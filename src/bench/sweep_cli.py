@@ -47,6 +47,10 @@ def add_parser(sub, root: Path) -> None:
                        help="only jobs whose id contains this (repeatable; OR'd)")
         q.add_argument("--jobs-from", type=Path,
                        help="exactly the job ids in this file (as `bench sweep submit` writes)")
+        if q.prog.split()[-1] in ("plan", "gather", "publish", "cost"):
+            q.add_argument("--slurm-config", type=Path,
+                           help="judge timing against this config's node type "
+                                "(default ./slurm.yaml)")
 
     q = ss.add_parser("list", help="the sweeps, their corpora and job counts")
     common(q)
@@ -88,8 +92,6 @@ def add_parser(sub, root: Path) -> None:
     q = ss.add_parser("gather", help="one report per sweep, into reports/sweeps/")
     common(q)
     q.add_argument("--reports", type=Path, default=root / "reports" / "sweeps")
-    q.add_argument("--slurm-config", type=Path,
-                   help="the timing node type comes from this config (default ./slurm.yaml)")
     q.set_defaults(fn=cmd_gather)
 
     q = ss.add_parser("publish", help="a sweep's rows, into published/sweeps/ (to commit)")
@@ -97,7 +99,6 @@ def add_parser(sub, root: Path) -> None:
     q.add_argument("--out", type=Path, default=root / "published" / "sweeps")
     q.add_argument("--allow-partial", action="store_true",
                    help="publish what has run (a pilot); the section records that it is partial")
-    q.add_argument("--slurm-config", type=Path)
     q.set_defaults(fn=cmd_publish)
 
     q = ss.add_parser("cost", help="the full sweeps' cost, from the measured results")
@@ -173,10 +174,10 @@ def cmd_fetch(args) -> int:
 
 
 def cmd_plan(args) -> int:
-    from .results import fingerprints_now, status
+    from .results import status
 
     _, js = load(args)
-    fps = fingerprints_now()
+    fps = _fingerprints(args)
     by_id = {j.id: j for j in js}
     sts = [status(j, args.results, fps, by_id) for j in js]
     if not args.quiet:

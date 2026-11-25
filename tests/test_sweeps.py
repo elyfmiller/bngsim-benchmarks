@@ -266,3 +266,31 @@ def test_local_parameters_get_engine_ids_and_a_promoted_copy(tmp_path):
     out = promote_local_parameters(path, tmp_path / "p" / "m.xml")
     m = libsbml.readSBMLFromFile(str(out)).getModel()
     assert m.getParameter("r_kl") is not None and m.getParameter("r_kl").getValue() == 8.0
+
+
+# --------------------------------------------------------------------------- #
+# Reports and cost
+# --------------------------------------------------------------------------- #
+def test_rank_sum_counts_each_rank_once():
+    from bench.sweep_report import _rank_sum
+
+    # Cost measured at ranks 0, 50 and 99 of a 100-model corpus: linear in between.
+    assert _rank_sum([0, 50, 99], [1.0, 1.0, 1.0], 100) == pytest.approx(100.0)
+    total = _rank_sum([99, 0], [100.0, 0.0], 100)
+    assert total == pytest.approx(sum(100.0 * i / 99 for i in range(100)))
+
+
+def test_sweep_cli_parses_every_subcommand(tmp_path):
+    import argparse
+
+    from bench import sweep_cli
+
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd")
+    sweep_cli.add_parser(sub, tmp_path)
+    for cmd in ("list", "fetch", "plan", "run", "submit", "gather", "publish", "cost"):
+        args = ap.parse_args(["sweep", cmd, "rr-sbml", "--sample", "3"])
+        assert args.names == ["rr-sbml"] and args.sample == 3
+    assert ap.parse_args(["sweep", "plan", "--slurm-config", "x.yaml"]).slurm_config.name == "x.yaml"
+    # The batch script passes --problems (bench submit's spelling) for the sweeps root.
+    assert ap.parse_args(["sweep", "run", "--problems", "/r"]).root == Path("/r")
