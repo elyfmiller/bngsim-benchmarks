@@ -299,8 +299,11 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
         rows.append(r)
     stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
     missing = [r["model"] for r in rows if r["outcome"] == "missing"]
-    if (stale or missing) and not allow_partial:
-        raise PublishError(f"{name}: {len(missing)} models without a correctness result and "
+    doc = sweeps.load_corpus(args.root, sw.corpus)
+    sampled = len(rows) < len(doc["models"])
+    if (stale or missing or sampled) and not allow_partial:
+        raise PublishError(f"{name}: {len(rows)} of the corpus's {len(doc['models'])} models "
+                           f"selected, {len(missing)} without a correctness result and "
                            f"{len(stale)} not current (e.g. {(missing + stale)[:3]}); run them, "
                            "or pass --allow-partial for a pilot")
     builds.discard(None)
@@ -315,11 +318,10 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
         w = csv.DictWriter(fh, fieldnames=list(PUBLISHED_COLUMNS), extrasaction="ignore")
         w.writeheader()
         w.writerows(shown)
-    doc = sweeps.load_corpus(args.root, sw.corpus)
     prov = {"sweep": name, "title": sw.title, "pair": sw.pair, "arbiters": list(sw.arbiters),
             "corpus": {"name": sw.corpus, "built_from": doc.get("built_from"),
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
-            "rows": len(shown), "partial": bool(missing or stale),
+            "rows": len(shown), "partial": bool(missing or stale or sampled),
             "bngsim": {k: b.get(k) for k in ("version", "build_commit")},
             "references": {"roadrunner": env.roadrunner_identity().get("version"),
                            "amici": env.amici_identity().get("version"),
