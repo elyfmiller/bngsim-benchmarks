@@ -1,0 +1,717 @@
+"""A sweep's AMICI pair: BNGsim against AMICI on trajectories AND forward sensitivities.
+
+The AMICI sweeps (``amici-sbml``, ``amici-net``; ``bench.sweeps``) compare, per model,
+BNGsim's CVODES forward sensitivities (its default, staggered corrector) with AMICI's,
+and the state trajectories both solve alongside them, reusing the ``sens``
+capability's engines and verdict:
+
+- a ``.net`` (amici-net): BNGsim reads the ``.net`` the model's own
+  ``generate_network`` builds, AMICI the SBML exported from it (``sens.AmiciSens``),
+  as in the sens-net suite; outputs are the species and the ``.net``'s observables;
+- an SBML model (amici-sbml): BNGsim reads the pinned SBML (``Model.from_sbml``, the
+  harness of the sens-sbml suite, ``sens_sbml.BngsimPetab``, on one condition: the
+  model as it is), AMICI imports the same file; outputs are the state species in SBML
+  units (an amount for a species with ``hasOnlySubstanceUnits``, else a concentration).
+
+**The sensitivity set** is the model's rate parameters -- on a ``.net``, every
+parameter written as a number that reaches a reaction rate (``rate_constants``); in
+SBML, every constant global parameter no rule, initial assignment or event sets, with
+a non-zero value, that a kinetic law or a rate rule reads, directly or through
+assignment rules and function definitions -- at most ``SENS_MAX_PARAMETERS`` of them
+and no more than ``SENS_CELL_BUDGET`` species x parameters: beyond that, an evenly
+spaced subset in the model's own order, recorded with what was left out. The time
+course is the model's from t = 0 (an SBML output start later than the integration
+start is not used: every output time from the start is compared; a ``t_start`` other
+than 0 shifts the time course to start at 0, which the job records, and refuses a
+model that reads the clock).
+
+**Correctness.** Each side builds and solves cold in its own fork under the sweep's
+per-engine budget. Two verdicts make the parity finding, which passes only when both
+do: the ODE gate on the state trajectories (``ode._verdict``) and the sensitivity
+column verdict on the semi-scaled ``p dy/dp`` (``bench.sensitivity``, the sens
+suites' ``VERDICT``). A DIFF is arbitrated (``bench.arbitration``): the trajectories
+by a third ODE engine (run_network on the ``.net``; libRoadRunner on the SBML), the
+sensitivities by central finite differences from an engine sharing no code with
+BNGsim (run_network on the ``.net``; libRoadRunner on the SBML), each finite-
+difference column judged only where its own two-step error estimate resolves it;
+and both by both sides re-run at tight tolerances.
+
+**Timing.** Interleaved round-robin: BNGsim's and AMICI's forward-sensitivity solves
+(the sweep's pair of timings), and beside them each one's plain solve of the same
+time course (BNGsim's own plain build; AMICI's compiled model with sensitivities
+off). Each engine's pre-simulation cost -- BNGsim's load and sensitivity code
+generation, AMICI's code generation and C++ compile and load -- is measured once,
+cold.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import time
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
+
+from .. import arbitration as attr
+from .. import env, fetch, netfile
+from .. import sensitivity as sv
+from ..jobs import CORRECTNESS, TIMING, Job
+from ..petab_problem import read_sbml, state_species
+from ..specs import Problem
+from ..timing import absolute_time_stats, round_robin_interleaved
+from . import ode, sens, sens_sbml
+from ._common import engine_role, outcome, prepare_network, progress, reproducibility, \
+    run_isolated, threads
+
+HARNESS_VERSION = "1"
+TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)
+VERDICT = sens.VERDICT
+FD_DEFAULTS = dict(sens.FD_DEFAULTS)
+TIGHT = {"rtol_factor": 1e-3, "rtol_min": 1e-12, "atol_factor": 1e-3}
+PARAMETER_RULE_VERSION = 1
+REPRO_TOL = sens.REPRO_TOL
+
+
+def _tag(msg: str) -> None:
+    progress("pair_sens", msg)
+
+
+def protocol(problem: Problem) -> dict[str, Any]:
+    p = dict(problem.protocol[problem.capabilities[0]])
+    p.setdefault("t_start", 0)
+    for k, v in FD_DEFAULTS.items():
+        p.setdefault(k, v)
+    p["fd_atol"] = min(float(p["fd_atol"]), float(p["atol"]) / 100.0)
+    return p
+
+
+def jobs(problem: Problem, sweep) -> list[Job]:
+    fmt = problem.source.get("format")
+    if fmt not in ("bngl", "sbml"):
+        return []
+    from ..sweeps import SWEEP_HARNESS_VERSION
+
+    proto = protocol(problem)
+    base = {
+        "harness": f"pair_sens/{HARNESS_VERSION}/sens/{sens.HARNESS_VERSION}",
+        "sweep": {"name": sweep.name, "harness": SWEEP_HARNESS_VERSION},
+        "source_sha256": problem.source["sha256"],
+        "input": fmt,
+        "protocol": proto,
+        "pair": sweep.pair,
+        "setting": {"sensitivity_method": "staggered", "codegen": "auto",
+                    "parameter_rule": PARAMETER_RULE_VERSION},
+        "reference_versions": {"amici": env.amici_identity().get("version")},
+    }
+    est_c, est_t = planning_seconds(problem)
+    correctness = Job(
+        sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
+        definition={**base, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
+                    "arbitration": {"version": attr.ATTRIBUTION_VERSION,
+                                    "arbiters": list(sweep.arbiters), "tight": TIGHT,
+                                    "arbiter_versions": {
+                                        "roadrunner": env.roadrunner_identity().get("version")}}},
+        est_seconds=est_c, timeout_seconds=max(1800.0, 4.0 * est_c, 7 * _budget({})),
+    )
+    timing = Job(
+        sweep.name, problem.id, sweep.engines, "auto", TIMING,
+        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": sens.REPRO_CHECK_VERSION},
+        est_seconds=est_t, timeout_seconds=max(1800.0, 4.0 * est_t), requires=correctness.id,
+    )
+    return [correctness, timing]
+
+
+def planning_seconds(problem: Problem) -> tuple[float, float]:
+    """AMICI's code generation and compile dominate (about 25 s at 100 reactions,
+    growing faster than the network)."""
+    reactions = problem.size.get("reactions") or 10 * problem.size.get("species", 30)
+    correctness = 40.0 + 0.003 * reactions ** 1.5
+    return correctness, 60.0 + 1.3 * correctness
+
+
+def _budget(ctx: dict[str, Any]) -> float:
+    from ..sweeps import ENGINE_BUDGET_SECONDS
+
+    return float(ctx.get("engine_budget_seconds") or ENGINE_BUDGET_SECONDS)
+
+
+# --------------------------------------------------------------------------- #
+# The sensitivity set
+# --------------------------------------------------------------------------- #
+def cap(params: list[str], n_species: int, rule: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """At most ``rule['max']`` parameters and ``rule['cell_budget']`` species x
+    parameters: an evenly spaced subset in the given order. (kept, left out)"""
+    n_max = max(1, min(int(rule["max"]), int(rule["cell_budget"]) // max(1, n_species)))
+    if len(params) <= n_max:
+        return list(params), []
+    idx = sorted({int(round(i * (len(params) - 1) / (n_max - 1))) for i in range(n_max)}) \
+        if n_max > 1 else [0]
+    kept = [params[i] for i in idx]
+    return kept, [p for p in params if p not in set(kept)]
+
+
+def sbml_rate_parameters(sbml: Path) -> tuple[list[str], dict[str, str]]:
+    """The SBML's rate parameters (see the module docstring), in document order, and
+    every other global parameter with why it is left out."""
+    import libsbml
+
+    doc = libsbml.readSBMLFromFile(str(sbml))
+    m = doc.getModel()
+    names_of: dict[str, set[str]] = {}
+
+    def names(ast) -> set[str]:
+        out: set[str] = set()
+        if ast is None:
+            return out
+        stack = [ast]
+        while stack:
+            node = stack.pop()
+            if node.isName() or node.getType() == libsbml.AST_FUNCTION:
+                if node.getName():
+                    out.add(node.getName())
+            stack.extend(node.getChild(i) for i in range(node.getNumChildren()))
+        return out
+
+    for f in m.getListOfFunctionDefinitions():
+        names_of[f.getId()] = names(f.getMath())
+    set_by = set()
+    for r in m.getListOfRules():
+        set_by.add(r.getVariable())
+        if r.isAssignment():
+            names_of[r.getVariable()] = names(r.getMath())
+    for ia in m.getListOfInitialAssignments():
+        set_by.add(ia.getSymbol())
+    for e in m.getListOfEvents():
+        for ea in e.getListOfEventAssignments():
+            set_by.add(ea.getVariable())
+    reached: set[str] = set()
+    todo: list[str] = []
+    for r in m.getListOfReactions():
+        if r.isSetKineticLaw():
+            todo.extend(names(r.getKineticLaw().getMath()))
+    for r in m.getListOfRules():
+        if r.isRate():
+            todo.extend(names(r.getMath()))
+    while todo:
+        n = todo.pop()
+        if n in reached:
+            continue
+        reached.add(n)
+        todo.extend(names_of.get(n, ()))
+    keep, left = [], {}
+    for p in m.getListOfParameters():
+        pid = p.getId()
+        v = p.getValue() if p.isSetValue() else float("nan")
+        if not p.getConstant():
+            left[pid] = "not constant"
+        elif pid in set_by:
+            left[pid] = "set by a rule, an initial assignment or an event"
+        elif pid not in reached:
+            left[pid] = "reaches no kinetic law or rate rule"
+        elif not np.isfinite(v) or v == 0.0:
+            left[pid] = "zero or no value: no relative step"
+        else:
+            keep.append(pid)
+    return keep, left
+
+
+# --------------------------------------------------------------------------- #
+# Preparation
+# --------------------------------------------------------------------------- #
+def _sens_proto(proto: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
+    """The sens capability's single-phase protocol from t = 0."""
+    t0 = float(proto.get("t_start", 0))
+    out = {k: proto[k] for k in ("rtol", "atol", "fd_step", "fd_rtol", "fd_atol")}
+    out.update(t_end=float(proto["t_end"]) - t0, n_steps=int(proto["n_steps"]))
+    if t0:
+        info["time_shift"] = t0
+    if "output_start" in proto and float(proto["output_start"]) > t0:
+        info["output_start_not_used"] = float(proto["output_start"])
+    return out
+
+
+def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+    proto = protocol(problem)
+    rule = proto["parameters"]
+    if problem.source.get("format") == "bngl":
+        shim = Problem(id=problem.id, layer=problem.layer, title=problem.title,
+                       source=problem.source, publications=(), verification={},
+                       capabilities=("sens",),
+                       protocol={"sens": {"netgen": proto["netgen"], "parameters": "rate_constants",
+                                          "rtol": proto["rtol"], "atol": proto["atol"],
+                                          "t_end": float(proto["t_end"]) - float(proto["t_start"]),
+                                          "n_steps": int(proto["n_steps"]),
+                                          **{k: proto[k] for k in FD_DEFAULTS}}},
+                       size=problem.size)
+        prep = sens._prepare(shim, ctx)
+        info = prep["info"]
+        if float(proto["t_start"]):
+            info["time_shift"] = float(proto["t_start"])
+            text = Path(prep["net"]).read_text(encoding="utf-8")
+            if re.search(r"\btime\s*\(\s*\)", text):
+                raise ValueError("UNSUPPORTED: t_start is not 0 and the network reads the "
+                                 "clock (time()); the sens path starts at 0")
+        kept, left = cap(prep["params"], len(prep["species_names"]), rule)
+        if left:
+            idx = [prep["params"].index(p) for p in kept]
+            prep.update(params=kept, values=prep["values"][idx], scales=prep["scales"][idx])
+            pinfo = info["parameters"]
+            pinfo.update(names=kept, n=len(kept), capped_out=left)
+        info["parameters"]["rule"] = rule
+        prep["format"] = "bngl"
+        prep["species"] = list(prep["species_names"])
+        prep["grid"] = sens.times(prep["proto"])
+        prep["output_names"] = sens._output_names(prep)
+        return prep
+
+    pinned = fetch.model_file(problem.source, ctx["cache_dir"])
+    workdir = Path(ctx["workdir"])
+    (workdir / "sbml").mkdir(parents=True, exist_ok=True)
+    sbml = workdir / "sbml" / pinned.name
+    shutil.copyfile(pinned, sbml)
+    model_info = read_sbml(sbml)
+    states = state_species(model_info)
+    if not states:
+        raise ValueError("the SBML has no state species to compare")
+    info: dict[str, Any] = {"network": {"species": len(model_info["species"]),
+                                        "state_species": len(states),
+                                        "events": model_info["events"]}}
+    sproto = _sens_proto(proto, info)
+    if info.get("time_shift"):
+        import libsbml
+
+        doc = libsbml.readSBMLFromFile(str(sbml))
+        text = libsbml.writeSBMLToString(doc)
+        if "http://www.sbml.org/sbml/symbols/time" in text:
+            raise ValueError("UNSUPPORTED: the time course does not start at 0 and the "
+                             "model reads the clock; the sens path starts at 0")
+    params, excluded = sbml_rate_parameters(sbml)
+    if not params:
+        raise ValueError(f"no rate parameter to differentiate (left out: "
+                         f"{dict(list(excluded.items())[:5])})")
+    kept, left = cap(params, len(states), rule)
+    values = np.array([model_info["parameters"][p] for p in kept], dtype=float)
+    factor = np.array([model_info["compartments"][model_info["species"][s]["compartment"]]
+                       ["size"] if model_info["species"][s]["hosu"] else 1.0 for s in states])
+    grid = np.linspace(0.0, sproto["t_end"], sproto["n_steps"] + 1)
+    cond = SimpleNamespace(id="model", sim="model", preeq=None, parameters={}, species={},
+                           preeq_parameters={}, preeq_species={}, times=grid)
+    petab = SimpleNamespace(model=model_info, conditions=[cond])
+    info["parameters"] = {"rule": rule, "selection": "SBML rate parameters", "n": len(kept),
+                          "names": kept, "excluded": excluded, "capped_out": left}
+    info["species_in_amount"] = [s for s in states if model_info["species"][s]["hosu"]]
+    return {"format": "sbml", "sbml": sbml, "files": {"sbml": sbml}, "petab": petab,
+            "proto": {**sproto, "preeq_max_time": 1e6}, "params": kept, "values": values,
+            "scales": np.abs(values), "states": states, "species": states,
+            "amount_factor": factor, "grid": grid, "times": [grid], "offsets": np.array([0]),
+            "observables": [], "cells": [], "output_names": list(states), "info": info}
+
+
+def _with(prep: dict[str, Any], **proto) -> dict[str, Any]:
+    return {**prep, "proto": {**prep["proto"], **proto}}
+
+
+def tight(prep: dict[str, Any]) -> dict[str, Any]:
+    p = prep["proto"]
+    return _with(prep, rtol=max(float(p["rtol"]) * TIGHT["rtol_factor"], TIGHT["rtol_min"]),
+                 atol=float(p["atol"]) * TIGHT["atol_factor"])
+
+
+# --------------------------------------------------------------------------- #
+# Engines (cold, in a fork)
+# --------------------------------------------------------------------------- #
+class _AmiciSbml(sens.AmiciSens):
+    """AMICI on the pinned SBML: ``sens.AmiciSens`` with the state species as their own
+    names (no export, no name map) and no observables."""
+
+    def __init__(self, prep: dict[str, Any]):
+        ids = list(prep["states"])
+        super().__init__(prep["sbml"], ids, {s: s for s in ids}, prep["proto"], prep["params"])
+
+
+def _amici(prep: dict[str, Any], workdir: Path):
+    if prep["format"] == "sbml":
+        return _AmiciSbml(prep)
+    return sens._build_reference("amici", prep, workdir, 0.0)
+
+
+def _bngsim(prep: dict[str, Any], method: str | None = "staggered"):
+    if prep["format"] == "sbml":
+        return sens_sbml.BngsimPetab(prep, sensitivity_method=method)
+    if method is None:
+        return sens.BngsimPlain(prep["net"], prep["proto"], schedule=prep["schedule"])
+    return sens.BngsimSens(prep["net"], prep["proto"], prep["params"],
+                           schedule=prep["schedule"], sensitivity_method=method)
+
+
+def _tensors(prep: dict[str, Any], engine, raw) -> tuple[np.ndarray, np.ndarray]:
+    """(S, X) of one run, either format."""
+    if prep["format"] == "sbml" and isinstance(engine, sens_sbml.BngsimPetab):
+        X, S = engine.tensors(raw)
+        return S[0], X[0]
+    return engine.tensors(raw)
+
+
+def cold_bngsim(prep: dict[str, Any]):
+    def fn(stage):
+        t0 = time.perf_counter()
+        stage("load + codegen (sensitivity RHS)")
+        eng = _bngsim(prep)
+        stage("first solve")
+        t1 = time.perf_counter()
+        raw = eng.run()
+        solve = time.perf_counter() - t1
+        S, X = _tensors(prep, eng, raw)
+        return sens.pack(S, X), {**eng.config(), "solve_seconds": solve,
+                                 "cold_seconds": time.perf_counter() - t0}
+    return fn
+
+
+def cold_amici(prep: dict[str, Any], workdir: Path):
+    def fn(stage):
+        t0 = time.perf_counter()
+        stage("SBML import + sensitivity code generation + C++ compile")
+        eng = _amici(prep, workdir)
+        stage("first solve")
+        t1 = time.perf_counter()
+        raw = eng.run()
+        solve = time.perf_counter() - t1
+        S, X = eng.tensors(raw)
+        return sens.pack(S, X), {**eng.config(), "covered": [bool(c) for c in eng.covered],
+                                 "solve_seconds": solve, "cold_seconds": time.perf_counter() - t0}
+    return fn
+
+
+def cold_fd(prep: dict[str, Any], workdir: Path, timeout: float):
+    if prep["format"] == "bngl":
+        return sens._cold_reference(sens.FD, prep, workdir, timeout)
+
+    def fn(stage):
+        t0 = time.perf_counter()
+        stage("libRoadRunner load")
+        eng = sens_sbml.FdRoadRunner(prep)
+        stage("perturbed solves")
+        X, fine, coarse = eng.run()
+        return sens.pack(fine[0], X[0], coarse[0]), {
+            **eng.config(), "covered": [True] * len(prep["params"]),
+            "cold_seconds": time.perf_counter() - t0}
+    return fn
+
+
+def cold_third_ode(prep: dict[str, Any], workdir: Path, timeout: float):
+    """The third ODE engine on the trajectories: run_network on the ``.net``,
+    libRoadRunner on the SBML (in SBML units), on the sens protocol's grid."""
+    p = prep["proto"]
+
+    def fn(stage):
+        t0 = time.perf_counter()
+        if prep["format"] == "bngl":
+            stage("run_network solve (subprocess)")
+            eng = ode.RunNetworkODE(prep["net"], {"t_start": 0, "t_end": p["t_end"],
+                                                   "n_steps": p["n_steps"], "rtol": p["rtol"],
+                                                   "atol": p["atol"]},
+                                    workdir / "third_run_network", sparse=False, timeout=timeout)
+            x = np.asarray(eng.run(), dtype=float)
+            name = "run_network"
+        else:
+            stage("libRoadRunner load")
+            eng = sens_sbml.RoadRunnerPetab(prep, rtol=float(p["rtol"]), atol=float(p["atol"]))
+            stage("solve")
+            x = eng.solve(prep["petab"].conditions[0])
+            name = "roadrunner"
+        return x, {**eng.config(), "engine": name, "cold_seconds": time.perf_counter() - t0}
+    return fn
+
+
+# --------------------------------------------------------------------------- #
+# Verdicts
+# --------------------------------------------------------------------------- #
+def _run(prep: dict[str, Any], packed: np.ndarray, config: dict[str, Any], *,
+         fd: bool = False) -> sens_sbml.Run:
+    """One engine's outputs (species, then any observables), semi-scaled."""
+    n_p = len(prep["params"])
+    tensors, X = sens.unpack(packed, n_p)
+    covered = np.asarray(config.get("covered", [True] * n_p), bool)
+    weights = prep.get("weights") if prep["format"] == "bngl" else None
+
+    def out(S):
+        if weights is not None:
+            return sv.outputs(S, X, weights)
+        return S, X
+    S_out, y = out(tensors[0])
+    sig = sv.scaled(S_out, prep["scales"])
+    est = None
+    if fd and len(tensors) > 1:
+        est = sv.fd_estimate(sv.scaled(out(tensors[1])[0], prep["scales"]), sig)
+    run = sens_sbml.Run(sig, y, covered, est)
+    run.x = X
+    return run
+
+
+def judge(a: sens_sbml.Run, b: sens_sbml.Run, atol: float) -> sv.Comparison:
+    y_peak = np.fmax(a.y_peak, b.y_peak)
+    judged = np.broadcast_to(a.covered & b.covered, a.sig.shape[1:]).copy()
+    for this, other in ((a, b), (b, a)):
+        if this.estimate is not None:
+            judged &= sv.fd_resolved(this.estimate, other.sig, this.sig, y_peak, atol=atol,
+                                     verdict=VERDICT)
+    return sv.compare(a.sig, b.sig, y_peak, atol=atol, verdict=VERDICT, judged=judged)
+
+
+class _Judge:
+    def __init__(self, prep: dict[str, Any]):
+        self.prep = prep
+        self.atol = float(prep["proto"]["atol"])
+
+    def trajectory(self, a: np.ndarray, b: np.ndarray) -> dict[str, Any]:
+        return ode._verdict(np.asarray(a), np.asarray(b), self.atol, species=self.prep["species"],
+                            times=self.prep["grid"])
+
+    def sensitivity(self, a, b) -> tuple[dict[str, Any], sv.Comparison]:
+        c = judge(a, b, self.atol)
+        return c.summary(self.prep["output_names"], self.prep["params"], self.prep["grid"],
+                         n_species=len(self.prep["species"])), c
+
+    def agree_x(self, a, b) -> bool | None:
+        return None if a is None or b is None else bool(self.trajectory(a, b).get("passed"))
+
+    def agree_s(self, a, b) -> bool | None:
+        if a is None or b is None:
+            return None
+        c = judge(a, b, self.atol)
+        return None if not c.judged.any() else bool(c.passed)
+
+
+def _x_summary(v: dict[str, Any]) -> dict[str, Any]:
+    sc = v.get("species_check") or {}
+    return {"passed": v.get("passed"), "vendored_passed": v.get("vendored_passed"),
+            "worst": sc.get("worst"), "n_fail": sc.get("n_fail")}
+
+
+def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
+    try:
+        prep = prepare(problem, ctx)
+    except Exception as exc:  # noqa: BLE001
+        msg = f"{type(exc).__name__}: {exc}"[:1000]
+        return {"outcome": "UNSUPPORTED" if "UNSUPPORTED" in msg else "BAD_TEST", "error": msg}
+    info = prep["info"]
+    workdir = Path(ctx["workdir"])
+    budget = _budget(ctx)
+    info["engine_budget_seconds"] = budget
+    timeout = min(float(ctx["subprocess_timeout"]), budget)
+
+    def isolated(name: str, fn) -> dict[str, Any]:
+        _tag(f"{name}: start (budget {budget:g} s; {threads()} threads)")
+        out = run_isolated(fn, budget, workdir / "isolated" / name.replace(" ", "_"))
+        _tag(f"{name}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
+        return out
+
+    rec: dict[str, Any] = {}
+    b = isolated("bngsim", cold_bngsim(prep))
+    a = isolated("amici", cold_amici(prep, workdir / "amici"))
+    bn = am = None
+    if "error" in b:
+        rec["bngsim_error"] = b["error"]
+    else:
+        info["bngsim"] = b["config"]
+        bn = _run(prep, b["trajectory"], b["config"])
+    if "error" in a:
+        rec["amici_error"] = a["error"]
+    else:
+        info["references"] = {"amici": {k: v for k, v in a["config"].items() if k != "covered"}}
+        am = _run(prep, a["trajectory"], a["config"])
+    j = _Judge(prep)
+    verdicts: dict[str, Any] = {}
+    passed = None
+    if bn is not None and am is not None:
+        xv = j.trajectory(bn.x, am.x)
+        sv_json, c = j.sensitivity(bn, am)
+        verdicts["amici"] = {"passed": bool(xv.get("passed")) and bool(c.passed),
+                             "trajectory": _x_summary(xv), "sensitivity": sv_json}
+        passed = verdicts["amici"]["passed"]
+    result = outcome(rec.get("bngsim_error"),
+                     {"amici": rec["amici_error"]} if "amici_error" in rec else {}, 1, passed)
+    if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
+        result = "TIMEOUT"
+    rec.update({"outcome": result, "measurements": info})
+    if verdicts:
+        rec["verdicts"] = verdicts
+    stored = {"bngsim": b.get("trajectory"), "amici": a.get("trajectory")}
+    if result == "DIFF":
+        rec["attribution"], extra = arbitrate(prep, bn, am, verdicts["amici"], sweep, isolated,
+                                              workdir, timeout, j)
+        stored.update(extra)
+    rec["_trajectories"] = {"time": prep["grid"],
+                            "species": np.asarray(prep["species"], dtype=str),
+                            "params": np.asarray(prep["params"], dtype=str),
+                            **{k: np.asarray(v, float) for k, v in stored.items() if v is not None}}
+    return rec
+
+
+def arbitrate(prep, bn, am, verdict, sweep, isolated, workdir: Path, timeout: float, j: _Judge):
+    """The checks of ``bench.arbitration`` on the part (trajectories, sensitivities)
+    that disagreed."""
+    checks: list[dict[str, Any]] = []
+    arrays: dict[str, np.ndarray] = {}
+    x_bad = not verdict["trajectory"]["passed"]
+    s_bad = not verdict["sensitivity"]["passed"]
+    if x_bad:
+        out = isolated("arbiter ode", cold_third_ode(prep, workdir, timeout))
+        name = "run_network" if prep["format"] == "bngl" else "roadrunner"
+        if "error" in out:
+            checks.append(attr.check(f"third engine {name} (trajectories)", [],
+                                     f"{name} failed: {out['error']}"[:300]))
+        else:
+            t = out["trajectory"]
+            arrays[f"arbiter_{name}"] = t
+            c = attr.third_engine(name, j.agree_x(t, bn.x), j.agree_x(t, am.x), "amici")
+            c["check"] += " (trajectories)"
+            checks.append(c)
+    if s_bad:
+        out = isolated("arbiter fd", cold_fd(prep, workdir / "fd", timeout))
+        name = sens.FD if prep["format"] == "bngl" else "fd_roadrunner"
+        if "error" in out:
+            checks.append(attr.check(f"third engine {name} (sensitivities)", [],
+                                     f"{name} failed: {out['error']}"[:300]))
+        else:
+            arrays[f"arbiter_{name}"] = out["trajectory"]
+            fd = _run(prep, out["trajectory"], out["config"], fd=True)
+            c = attr.third_engine(name, j.agree_s(fd, bn), j.agree_s(fd, am), "amici")
+            c["check"] += " (sensitivities)"
+            checks.append(c)
+    pt = tight(prep)
+    b = isolated("tight bngsim", cold_bngsim(pt))
+    a = isolated("tight amici", cold_amici(pt, workdir / "tight_amici"))
+    bt = None if "error" in b else _run(prep, b["trajectory"], b["config"])
+    at = None if "error" in a else _run(prep, a["trajectory"], a["config"])
+    for n, o in (("tight_bngsim", b), ("tight_amici", a)):
+        if "error" not in o:
+            arrays[n] = o["trajectory"]
+    for part, bad, agree, get in (("trajectories", x_bad, j.agree_x, lambda r: r.x),
+                                  ("sensitivities", s_bad, j.agree_s, lambda r: r)):
+        if not bad:
+            continue
+        if bt is None or at is None:
+            c = attr.consensus(f"tight tolerance ({part})", None, None, None, "amici",
+                               "at tight tolerances")
+        else:
+            rerun = agree(get(bt), get(at))
+            on_b = on_a = None
+            if rerun:
+                on_b = bool(agree(get(bn), get(bt)) and agree(get(bn), get(at)))
+                on_a = bool(agree(get(am), get(bt)) and agree(get(am), get(at)))
+            c = attr.consensus(f"tight tolerance ({part})", rerun, on_b, on_a, "amici",
+                               "at tight tolerances")
+        c["settings"] = {k: pt["proto"][k] for k in ("rtol", "atol")}
+        for n, o in (("bngsim", b), ("amici", a)):
+            if "error" in o:
+                c[f"{n}_error"] = o["error"][:300]
+        checks.append(c)
+    return attr.combine(checks), arrays
+
+
+# --------------------------------------------------------------------------- #
+# Timing
+# --------------------------------------------------------------------------- #
+class _AmiciPlain:
+    """AMICI's compiled model solving the time course with sensitivities off."""
+
+    def __init__(self, engine):
+        self.engine = engine
+
+    def run(self):
+        ss = self.engine._ss
+        solver = self.engine.model.create_solver()
+        solver.set_relative_tolerance(float(self.engine.proto["rtol"]))
+        solver.set_absolute_tolerance(float(self.engine.proto["atol"]))
+        solver.set_sensitivity_order(ss.SensitivityOrder.none)
+        rdata = ss.run_simulation(self.engine.model, solver)
+        if rdata.status != 0:
+            raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
+        return np.asarray(rdata.x, dtype=float)[:, self.engine.idx]
+
+
+def _presim(config: dict[str, Any]) -> dict[str, Any]:
+    keys = ("load_seconds", "codegen_seconds", "jacobian_seconds")
+    out = {k: config.get(k) for k in keys if isinstance(config.get(k), (int, float))}
+    out["total_seconds"] = sum(out.values()) if out else None
+    return out
+
+
+def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
+    try:
+        prep = prepare(problem, ctx)
+    except Exception as exc:  # noqa: BLE001
+        msg = f"{type(exc).__name__}: {exc}"[:1000]
+        return {"outcome": "UNSUPPORTED" if "UNSUPPORTED" in msg else "BAD_TEST", "error": msg}
+    info = prep["info"]
+    workdir = Path(ctx["workdir"])
+    rec: dict[str, Any] = {}
+
+    def capture(eng):
+        return lambda raw: sens.pack(*_tensors(prep, eng, raw))
+
+    t0 = time.perf_counter()
+    bngsim = _bngsim(prep)
+    first = bngsim.run()
+    info["bngsim_cold_seconds"] = time.perf_counter() - t0
+    info["bngsim"] = bngsim.config()
+    anchor = capture(bngsim)(first)
+    plain = _bngsim(prep, None)
+    plain.run()
+    info["bngsim_ode"] = plain.config()
+    runs = {"bngsim": bngsim.run, "bngsim_ode": plain.run}
+    caps = {"bngsim": capture(bngsim), "bngsim_ode": lambda raw: np.zeros(1)}
+    try:
+        t1 = time.perf_counter()
+        am = _amici(prep, workdir / "amici")
+        built = time.perf_counter() - t1
+        am.tensors(am.run())  # trial run
+        amp = _AmiciPlain(am)
+        amp.run()
+        runs.update({"amici": am.run, "amici_ode": amp.run})
+        caps.update({"amici": lambda raw: sens.pack(*am.tensors(raw)),
+                     "amici_ode": lambda raw: np.zeros(1)})
+        info["references"] = {"amici": {**am.config(), "build_seconds": built}}
+    except Exception as exc:  # noqa: BLE001
+        rec["amici_error"] = f"{type(exc).__name__}: {exc}"[:400]
+    _tag(f"interleaved timing of {', '.join(runs)}")
+    reps = round_robin_interleaved(runs, captures=caps, **job.definition["timing"])
+    outputs = {n: reps["engines"][n].pop("outputs") for n in runs}
+    repro = {"bngsim": reproducibility(_flat(anchor), [_flat(o) for o in outputs["bngsim"]],
+                                       REPRO_TOL)}
+    if "amici" in runs:
+        outs = [_flat(o) for o in outputs["amici"]]
+        repro["amici"] = reproducibility(outs[0], outs[1:], REPRO_TOL)
+    times = absolute_time_stats({n: reps["engines"][n]["seconds"] for n in runs})
+    presim = {"bngsim": _presim(info["bngsim"]), "bngsim_ode": _presim(info["bngsim_ode"])}
+    if "amici" in runs:
+        presim["amici"] = _presim(info["references"]["amici"])
+        presim["amici_ode"] = {**presim["amici"], "note": "the same compiled model"}
+    rec.update({
+        "outcome": "PASS" if all(r["passed"] for r in repro.values()) else "NOT_REPRODUCIBLE",
+        "measurements": {**info, "engine_roles": {n: engine_role(n) for n in runs},
+                         "repetitions": reps, "reproducibility": repro, "times": times,
+                         "presim": presim},
+    })
+    return rec
+
+
+def _flat(packed: np.ndarray) -> np.ndarray:
+    """A packed (S, X) as one 2-D array, for the reproducibility check."""
+    a = np.asarray(packed, dtype=float)
+    return a.reshape(a.shape[0], -1)
+
+
+def run(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
+    if job.kind == CORRECTNESS:
+        return run_correctness(job, problem, ctx, sweep)
+    if job.kind == TIMING:
+        return run_timing(job, problem, ctx, sweep)
+    raise ValueError(f"unknown job kind {job.kind!r}")
+
+
+__all__ = ["jobs", "run", "cap", "sbml_rate_parameters", "netfile"]

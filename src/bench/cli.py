@@ -15,6 +15,7 @@
     bench fetch-glibc                install a newer glibc loader (old-glibc Linux)
     bench fetch-rulemonkey           download RuleMonkey and build its rm_driver
     bench doctor                     the environment a job would record
+    bench sweep ...                  pairwise sweeps over whole corpora (bench sweep -h)
 
 PATTERN selects jobs whose id contains it (a problem id, a capability, "timing"),
 or names a core suite ("ode-net"), selecting every job of its members.
@@ -996,6 +997,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("doctor", help="the environment a job would record")
     _common(p)
     p.set_defaults(fn=cmd_doctor)
+
+    from . import sweep_cli
+
+    sweep_cli.add_parser(sub, ROOT)
 
     args = ap.parse_args(argv)
     try:
