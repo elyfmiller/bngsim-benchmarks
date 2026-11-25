@@ -6,6 +6,7 @@ outcome in the correctness and timing jobs."""
 from __future__ import annotations
 
 import json
+import subprocess
 import types
 from pathlib import Path
 
@@ -185,6 +186,60 @@ def test_run_network_runs_in_its_output_directory_and_says_how_it_failed(
         eng.trajectory(7)
     ran_in = Path((tmp_path / "out" / "ran_in.txt").read_text().strip())
     assert ran_in.resolve() == (tmp_path / "out").resolve()
+
+
+# B is produced and never consumed, so run_network asks BNG2.pl about it ("edgepop")
+# when it first becomes populated.
+EDGE_NET = """begin parameters
+    1 k 1
+end parameters
+begin species
+    1 A() 10
+    2 B() 0
+end species
+begin reactions
+    1 1 2 k #R1
+end reactions
+begin groups
+    1 B 2
+end groups
+"""
+
+
+def test_run_network_is_answered_as_bng2pl_answers_an_edgepop(monkeypatch, tmp_path):
+    # A stand-in that asks once, crashes unless BNG2.pl's reply comes, and counts
+    # the replies it was given.
+    script = tmp_path / "bin" / "run_network"
+    script.parent.mkdir()
+    script.write_text("#!/bin/sh\nulimit -c 0\necho 'edgepop: B()'\nread reply\n"
+                      "[ \"$reply\" = continue ] || kill -SEGV $$\n"
+                      "n=1; while read r; do n=$((n+1)); done; echo $n > replies.txt\n"
+                      "out=$2\nfor t in 0 2 4 6 8 10; do echo \"$t 10 0\"; done > $out.cdat\n")
+    script.chmod(0o755)
+    monkeypatch.setattr(ssa.env, "run_network_bin", lambda: script)
+    monkeypatch.setattr(ssa.env, "run_network_launch", lambda: [])
+    net = tmp_path / "m.net"
+    net.write_text(EDGE_NET, encoding="utf-8")
+    eng = ssa.RunNetworkSSA(net, {"t_end": 10, "n_steps": 5}, tmp_path / "out" / "rn", timeout=10)
+    assert eng.trajectory(7).shape == (6, 2)
+    # One reply per species and one more.
+    assert (tmp_path / "out" / "replies.txt").read_text().strip() == "3"
+
+
+@pytest.mark.integration
+def test_the_real_run_network_completes_once_its_edgepop_is_answered(tmp_path):
+    # Without a reply run_network reads end of file and is killed by signal 11
+    # (stock BioNetGen 2.9.3); with BNG2.pl's, it finishes.
+    net = tmp_path / "ab.net"
+    net.write_text(EDGE_NET, encoding="utf-8")
+    proto = {"t_end": 10, "n_steps": 5}
+    cmd = ssa.run_network_command(net, proto, tmp_path / "bare", 1)
+    bare = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                          cwd=tmp_path, check=False)
+    assert bare.returncode == -11 and "edgepop: B()" in bare.stdout
+    eng = ssa.RunNetworkSSA(net, proto, tmp_path / "rn" / "rn", timeout=60)
+    values = eng.trajectory(1)
+    assert values.shape == (6, 2) and values[-1].sum() == 10
 
 
 # --------------------------------------------------------------------------- #

@@ -405,6 +405,14 @@ the rule is in the job definition). A count farther from a whole number is the
 file's own (Rohrs 2018's LCK, 19.703) and stays as written; how each engine reads it
 is a result (§5.5). The SBML path reads the pinned file as it is.
 
+**run_network as BNG2.pl drives it.** run_network's stochastic methods write
+`edgepop: <species>` when a species no reaction consumes first becomes populated
+(the edge of the network, for on-the-fly generation) and wait on stdin for BNG2.pl's
+reply; simulating from a finished network, BNG2.pl replies `continue`. Every
+trajectory is given that reply once per species, and once more; without it
+run_network reads end of file and crashes (signal 11; Rohrs 2018's fully
+phosphorylated CD3z, or a bare `A -> B`). CVODE never asks.
+
 **SBML models** (the `ssa-sbml` suite; `bench.capabilities.ssa_sbml`) have no
 `netgen`: BNGsim, libRoadRunner and COPASI read the pinned SBML, its amounts as
 molecule counts (every compartment of size 1; COPASI's quantity unit set to `#`, and

@@ -98,7 +98,8 @@ from ._common import (
 
 CAPABILITY = "psa"
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: run_network's edgepop questions answered as BNG2.pl does (ssa.EDGEPOP_REPLY).
+HARNESS_VERSION = "2"
 
 REFERENCE = "run_network"
 ENGINES = ("bngsim", REFERENCE)

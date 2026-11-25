@@ -89,6 +89,7 @@ from ._common import (
     all_passed,
     correctness_timeouts,
     engine_role,
+    network_size,
     outcome,
     prepare_network,
     progress,
@@ -101,7 +102,8 @@ from ._common import (
 
 CAPABILITY = "ssa"
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: run_network's edgepop questions answered as BNG2.pl does (EDGEPOP_REPLY).
+HARNESS_VERSION = "2"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode.
@@ -387,13 +389,25 @@ def run_network_command(net: Path, proto: dict[str, Any], out_prefix: Path, seed
     ]
 
 
+# BNG2.pl's answer to run_network's ``edgepop: <species>``. run_network's stochastic
+# methods write that line when a species no reaction consumes (the network's edge, as
+# on-the-fly generation sees it) first becomes populated, and then read their stdin
+# for BNG2.pl's reply: ``read`` and new network blocks, or ``continue``. BNG2.pl,
+# running a simulation from a finished network, replies ``continue``
+# (BNGAction.pm, simulate). A run_network given no reply reads end of file and
+# crashes (signal 11; Rohrs 2018's fully phosphorylated CD3z). So every trajectory
+# gets BNG2.pl's reply on stdin once per species, more than it can ask for.
+EDGEPOP_REPLY = "continue\n"
+
+
 class RunNetworkSSA:
     """run_network's direct method as a reference: one fresh process per trajectory.
 
     There is no warm run_network -- BNG runs every ``simulate`` as a process that
     reads the ``.net`` -- so an ensemble of ``n`` is ``n`` processes, each with its
     own seed, each read back from its ``.cdat``. Its columns are in the ``.net``
-    species order, which is BNGsim's.
+    species order, which is BNGsim's. Each process is driven as BNG2.pl drives it,
+    its ``edgepop`` questions answered on stdin (``EDGEPOP_REPLY``).
     """
 
     NAME = "run_network"
@@ -406,13 +420,25 @@ class RunNetworkSSA:
         self.net, self.out_prefix = Path(net).absolute(), Path(out_prefix).absolute()
         self.proto, self.timeout = proto, timeout
         self.out_prefix.parent.mkdir(parents=True, exist_ok=True)
+        self._replies: str | None = None
+
+    def replies(self) -> str:
+        """What every trajectory reads on stdin: BNG2.pl's ``EDGEPOP_REPLY`` once per
+        species and once more, since each species can reach the edge only once."""
+        if self._replies is None:
+            try:
+                n = network_size(self.net).get("species", 0)
+            except OSError:
+                n = 0  # no network to read: run_network fails on it first
+            self._replies = EDGEPOP_REPLY * (n + 1)
+        return self._replies
 
     def trajectory(self, seed: int) -> np.ndarray:
         cmd = run_network_command(self.net, self.proto, self.out_prefix, seed, self.METHOD_ARGS)
         # Run in the job's scratch directory, so a crash's core file stays there.
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout,
-                                  check=False, cwd=self.out_prefix.parent)
+            proc = subprocess.run(cmd, input=self.replies(), capture_output=True, text=True,
+                                  timeout=self.timeout, check=False, cwd=self.out_prefix.parent)
         except subprocess.TimeoutExpired as exc:
             out = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) \
                 else (exc.stdout or "")
