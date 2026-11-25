@@ -709,16 +709,23 @@ def test_timing_drops_a_reference_or_an_adjoint_that_kills_its_process(monkeypat
     # Each trial runs in a forked child first, so a segfault in a reference's trial
     # (COPASI here) or in AMICI's adjoint trial is recorded and only that engine is
     # dropped; without it the worker and every engine's timing would be lost.
+    import faulthandler
     import os
+    import resource
     import signal
+
+    def segfault():
+        faulthandler.disable()  # no traceback
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))  # and no core file
+        os.kill(os.getpid(), signal.SIGSEGV)
 
     class SegfaultRun(_fake_reference(name="copasi")):
         def run(self):
-            os.kill(os.getpid(), signal.SIGSEGV)
+            segfault()
 
     class SegfaultAdjoint(_fake_reference(name="amici")):
         def adjoint_gradient(self, problem):
-            os.kill(os.getpid(), signal.SIGSEGV)
+            segfault()
 
     _install(monkeypatch, _refs(amici=SegfaultAdjoint, copasi=SegfaultRun))
     monkeypatch.setattr(sens, "BngsimPlain", _Plain)

@@ -751,12 +751,22 @@ def test_timing_drops_a_crashing_reference_and_times_the_rest(monkeypatch, tmp_p
     assert "bad" not in m["reproducibility"]
 
 
+def _segfault():
+    """Kill this process as a library's segfault would, without a traceback or a core
+    file (in a forked child: run_isolated's)."""
+    import faulthandler
+    import resource
+    faulthandler.disable()
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.kill(os.getpid(), signal.SIGSEGV)
+
+
 def _segfaulting_reference():
     # A reference whose library kills the process outright in its trial run, as
     # COPASI did in its build + trial on Koo 2013's Antimony (worker exit -11).
     class SegfaultRef(_fake_reference()):
         def run(self):
-            os.kill(os.getpid(), signal.SIGSEGV)
+            _segfault()
 
         warm = run
 

@@ -673,6 +673,10 @@ def test_timing_drops_a_reference_that_kills_its_process_in_its_trial(monkeypatc
 
     class Segfault(_fake_reference()):
         def solve_all(self, detailed=False):
+            import faulthandler
+            import resource
+            faulthandler.disable()  # no traceback
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))  # and no core file
             os.kill(os.getpid(), signal.SIGSEGV)
 
     _install(monkeypatch, _refs(copasi=Segfault))
