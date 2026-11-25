@@ -47,8 +47,8 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import nf
-from ._common import generate_network, network_size, outcome, progress, reproducibility, \
-    run_isolated, threads
+from ._common import correctness_timeouts, generate_network, network_size, outcome, progress, \
+    reproducibility, run_isolated, threads
 
 HARNESS_VERSION = "1"
 SYSTEM, OTHER = "nf_exact", "nf_reject"
@@ -60,6 +60,10 @@ LINEAGE = {"nfsim": "same code lineage as nf_reject (NFsim)",
            "rulemonkey": "same code lineage as nf_exact (RuleMonkey)",
            "run_network": "exact SSA on the generated network: independent of both"}
 REPRO_TOL = nf.REPRO_TOL
+# The standalone engines timed beside the pair where cheap: the nf capability's
+# references of those names (BNG2.pl's NFsim -- 2.0.1 once the nf capability wires
+# it -- and rm_driver).
+STANDALONE = ("nfsim", "rulemonkey")
 # Planning only: seconds per trajectory by lanl/bngsim's cost tier of the model.
 TIER_TRAJECTORY_SECONDS = {"original": 0.05, "fast": 0.05, "slow": 0.5, "glacial": 5.0}
 
@@ -271,7 +275,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     anchors: dict[str, np.ndarray] = {}
     presim: dict[str, Any] = {}
     rec: dict[str, Any] = {}
+    # An engine out of its budget in the correctness job would only be so again here,
+    # in-process and unbounded: record it and time the others.
+    timed_out = correctness_timeouts(job, ctx, [OTHER])
     for name in (SYSTEM, OTHER):
+        if name in timed_out:
+            rec[f"{name}_error"] = (f"TIMEOUT in the correctness job, so not timed "
+                                    f"({timed_out[name]})")
+            continue
         t0 = time.perf_counter()
         eng = nf.BngsimNF(name, prep["xml"], prep["nf"], prep["names"])
         build = time.perf_counter() - t0
@@ -280,7 +291,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
         presim[name] = {"xml_seconds": info.get("xml_seconds"), "session_seconds": build,
                         "total_seconds": float(info.get("xml_seconds") or 0.0) + build}
     limit = float(job.definition.get("standalone_trial_seconds", STANDALONE_TRIAL_SECONDS))
-    for name in ("nfsim", "rulemonkey"):
+    for name in STANDALONE:
         reason = nf._unsupported(name, prep)
         if reason:
             rec[f"{name}_skipped"] = reason[:300]
