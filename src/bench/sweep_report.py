@@ -42,10 +42,14 @@ def _worst(rec: dict[str, Any]) -> str:
             err = w.get("err_over_peak", w.get("error_over_peak"))
             cells.append(f"{name}: {w.get('species')} {err:.2g}" if isinstance(err, float)
                          else f"{name}: {w.get('species')}")
-        for key in ("sensitivity", "trajectory"):
-            sv = v.get(key) or {}
-            if sv.get("worst"):
-                cells.append(f"{name} {key}: {sv['worst']}")
+        tr = (v.get("trajectory") or {}).get("worst") or {}
+        if tr:
+            cells.append(f"{name} trajectory: {tr.get('species')} {tr.get('err_over_peak', 0):.2g}")
+        sw = (v.get("sensitivity") or {}).get("worst") or {}
+        if sw:
+            err = sw.get("error")
+            cells.append(f"{name} sensitivity: d{sw.get('output')}/d{sw.get('parameter')} "
+                         + (f"{err:.2g}" if isinstance(err, float) else str(err)))
         if v.get("p_value") is not None:
             cells.append(f"{name}: p={v['p_value']:.3g}")
     return "; ".join(cells)
