@@ -13,7 +13,7 @@ layer: core
 title: "Multisite EGFR phosphorylation (25 nM EGF time course)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl
   sha256: d58c5de8868b988e65efd2325cc70ea523bc97126c65de10780e476e457bc7f0
   format: bngl

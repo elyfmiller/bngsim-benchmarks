@@ -9,7 +9,7 @@ layer: core
 title: "Adaptive MAPK signaling under vemurafenib (pre-equilibrated)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: c467443f95775990fa05d916af3df05e7f2d22e0
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl
   sha256: 09244b803220aa9f717b46815b1056b01e7df306cbd02b614989565b91a40ae4
   format: bngl

@@ -634,9 +634,9 @@ Every correctness job draws BNGsim's and run_network's ensembles at exact SSA an
 ## sens-net: forward sensitivities on the `.net` generated from published BNGL
 
 BNGsim's CVODES forward sensitivities `dx/dp` against AMICI's, central finite
-differences from `run_network` and COPASI's (DESIGN §5.6). Every new member is pinned at
-`wshlavacek/BNGL-Models` `7d6d366`, where the upstream checks of #60–#66 are merged;
-members 6, 9 and 10 keep their `ode-net` pins (the same files). Each protocol is the
+differences from `run_network` and COPASI's (DESIGN §5.6). Every member is pinned at
+`wshlavacek/BNGL-Models` main `e1ea38c`, where the upstream checks of #60–#66 (and every
+later one) are merged; members 6, 9 and 10 are `ode-net`'s files. Each protocol is the
 member's published experiment: one measured phase from the network's seeds, or an
 ordered list of finite phases (`phases`: a duration, the parameters each sets, the
 species each resets; D3b). Members are ordered by N x N_p as the proposal counted it

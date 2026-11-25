@@ -20,7 +20,7 @@ layer: core
 title: "cSTAR SKMEL-133 melanoma signalling network (ERK inhibitor)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl
   sha256: 4098c494a4ee0661455b7b66113695de829198cec3d8ca99d2a90b7aa6f0ae35
   format: bngl

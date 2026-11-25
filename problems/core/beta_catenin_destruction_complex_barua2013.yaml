@@ -10,7 +10,7 @@ layer: core
 title: "Beta-catenin destruction complex"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 9ab070db47faf63853c7376cb715c3ff4f9c67bd
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl
   sha256: cf61ed161abb4efddb5cccd423b278f984aa63777996095f1f041005ec8deb97
   format: bngl

@@ -11,7 +11,7 @@ layer: core
 title: "Lac operon lactose induction"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl
   sha256: 8b09d978facc8b4b98b2e0e39ba838678264a6c5fe59f16303779ba6ee59a3de
   format: bngl

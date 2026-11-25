@@ -8,7 +8,7 @@ layer: core
 title: RPE-1 cell-cycle oscillator (fitted) (Antimony)
 source:
   repo: wshlavacek/BNGL-Models
-  commit: c2a33687e580c574ddeb299b9f119bb444a7e607
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl
   sha256: 64020c9b7f7cc6c0ff584b45fedaf34777fe2ff4062ed12545d381264afa6072
   format: bngl

@@ -21,7 +21,7 @@ layer: core
 title: "cSTAR core signalling network, TrkA (NGF), DMSO arm"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl
   sha256: 1f5d6fbbba78a165a6068f3b2e0f1fa8066697856fd8be7f71fd1c550ef59def
   format: bngl
