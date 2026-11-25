@@ -57,6 +57,24 @@ def test_registry_emits_one_correctness_and_one_timing_job(ss_spec, write_spec):
         * steady.engine_budget_seconds(problem)
 
 
+def test_a_timing_subset_keys_the_timing_job_only(ss_spec, write_spec):
+    # Imoto 2026 is timed on 4 of its 20 doses: the subset is in the timing job's
+    # definition alone, so the correctness job (every point) does not move with it.
+    ss_spec["protocol"]["steady_state"]["scan"] = {"parameter": "k", "values": [1, 2, 3, 4]}
+    corr_all, timing_all = steady.jobs(specs.load(write_spec(ss_spec)))
+    ss_spec["protocol"]["steady_state"]["timing_points"] = [0, 3]
+    problem = specs.load(write_spec(ss_spec))
+    corr_sub, timing_sub = steady.jobs(problem)
+    assert corr_sub.canonical() == corr_all.canonical()
+    assert "timing_points" not in corr_sub.definition["protocol"]
+    assert timing_sub.definition["timing_points"] == [0, 3]
+    assert "timing_points" not in timing_all.definition
+    assert {k: v for k, v in timing_sub.definition.items() if k != "timing_points"} \
+        == timing_all.definition
+    assert steady.n_points(problem) == 4 and steady.n_points(problem, steady.TIMING) == 2
+    assert timing_sub.est_seconds < timing_all.est_seconds
+
+
 def test_reference_versions_key_only_this_capability(ss_spec, write_spec, monkeypatch):
     monkeypatch.setattr(steady.env, "roadrunner_identity", lambda: {"version": "9.9.9"})
     monkeypatch.setattr(steady.env, "copasi_identity", lambda: {"version": "4.48.311"})
@@ -102,6 +120,13 @@ def test_a_spec_can_carry_ode_and_steady_state_and_the_ode_jobs_do_not_change(
     ({"scan": {"values": [1, 2]}}, "scan.parameter"),
     ({"scan": {"parameter": "k", "values": [1], "step": 2}}, "unknown key 'step'"),
     ({"scan": {"parameter": "k", "values": [1]}, "parameters": {"k": 2}}, "also set in parameters"),
+    ({"timing_points": [0]}, "timing_points: needs a scan"),
+    ({"scan": {"parameter": "k", "values": [1, 2, 3]}, "timing_points": [2, 0]},
+     "timing_points: an ascending list"),
+    ({"scan": {"parameter": "k", "values": [1, 2, 3]}, "timing_points": [0, 3]},
+     "timing_points: indices from 0 to 2"),
+    ({"scan": {"parameter": "k", "min": 1, "max": 2, "points": 4}, "timing_points": []},
+     "timing_points: an ascending list"),
 ])
 def test_invalid_steady_state_protocol_is_refused_with_its_name(ss_spec, write_spec, change,
                                                                 message):
@@ -540,6 +565,38 @@ def test_timing_interleaves_every_engine_and_reports_per_point_times(monkeypatch
     assert all(a["passed"] for a in m["answers"].values())
     assert m["engine_roles"]["run_network"] == "fresh subprocess"
     json.dumps(rec)
+
+
+def test_timing_solves_only_the_definitions_subset_of_points(monkeypatch, tmp_path):
+    asked = []
+
+    def prepare(problem, ctx, only=None):
+        asked.append(only)
+        return _prep([SCAN[i] for i in only] if only else SCAN)
+
+    _install(monkeypatch, _refs())
+    monkeypatch.setattr(steady, "_prepare", prepare)
+    monkeypatch.setattr(steady, "points", lambda proto: SCAN)
+
+    class Bngsim(_fake_bngsim()):
+        def solve_all(self, detailed=False):
+            return exact_states([SCAN[0], SCAN[-1]])
+
+    class Ref(_fake_reference()):
+        def solve_all(self, detailed=False):
+            return exact_states([SCAN[0], SCAN[-1]])
+
+    monkeypatch.setattr(steady, "BngsimSteady", Bngsim)
+    monkeypatch.setattr(steady, "REFERENCE_ENGINES", {
+        "run_network": _refs()["run_network"], "roadrunner": Ref, "copasi": Ref, "amici": Ref})
+    job = _timing_job()
+    job.definition["timing_points"] = [0, len(SCAN) - 1]
+    rec = steady.run_timing(job, None, _ctx(tmp_path))
+    assert asked == [[0, len(SCAN) - 1]]
+    m = rec["measurements"]
+    assert m["n_points"] == 2
+    assert m["timing_points"]["indices"] == [0, len(SCAN) - 1]
+    assert m["timing_points"]["of"] == len(SCAN)
 
 
 def test_timing_flags_an_engine_whose_rerun_is_not_its_first_run(monkeypatch, tmp_path):

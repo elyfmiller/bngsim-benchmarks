@@ -11,6 +11,10 @@
 # tolerances are the ode protocol's. Expensive (proposal D6b: kept at 20 doses, its own budget): at
 # RAFi1_0 = 10 one dose took BNGsim's Newton solve 504 s and run_network 707 s (x86 bench node), so
 # each engine gets 6 h instead of the capped hour, and the job needs a 48 h allocation.
+# The timing job solves 4 of the 20 doses (timing_points: indices 0, 6, 13, 19, evenly through the
+# ladder from its first to its last: RAFi1_0 = 0, 1.2, 5, 50): one round of every engine over all
+# 20 is about 9 h, and the timing protocol needs at least 8 rounds. The correctness job still
+# solves and judges all 20.
 id: ksr1_raf_mek_inhibitor_response_imoto2026
 layer: core
 title: "KSR1-RAF-MEK inhibitor response"
@@ -49,6 +53,7 @@ protocol:
     scan:
       parameter: RAFi1_0
       values: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0, 15.0, 20.0, 30.0, 50.0]
+    timing_points: [0, 6, 13, 19]
 size:
   species: 2709
   reactions: 27457

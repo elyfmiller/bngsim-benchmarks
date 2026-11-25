@@ -272,6 +272,15 @@ _PARAM_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 STEADY_MAX_POINTS = 1000
 
 
+def _scan_points(scan: Any) -> int | None:
+    """How many points a steady-state scan names, where it can be told."""
+    if not isinstance(scan, dict):
+        return None
+    if isinstance(scan.get("values"), list):
+        return len(scan["values"])
+    return scan["points"] if _int_in(scan.get("points"), 2, STEADY_MAX_POINTS) else None
+
+
 def _validate_steady_protocol(p: Any, where: str, errs: list[str],
                               source_format: str | None = None) -> None:
     """Steady state of the generated network, from its seed species
@@ -280,7 +289,9 @@ def _validate_steady_protocol(p: Any, where: str, errs: list[str],
     ``atol``, parameters set for every point (``parameters``), and optionally a
     dose-response ``scan`` of one parameter -- explicit ``values``, or ``min``,
     ``max`` and ``points``, spaced on a ``log`` scale or linearly -- and the
-    problem's own per-engine wall budget (``engine_budget_seconds``, planning only).
+    problem's own per-engine wall budget (``engine_budget_seconds``, planning only),
+    and the points its timing job solves when that is not every one
+    (``timing_points``: indices into the scan's points, ascending; timing only).
 
     An SBML model (the ss-sbml suite) has no ``netgen``; it may set species'
     initial concentrations for every point (``species``, SBML ids), and its scan
@@ -289,7 +300,8 @@ def _validate_steady_protocol(p: Any, where: str, errs: list[str],
         errs.append(f"{where}: must be a mapping")
         return
     sbml = source_format == "sbml"
-    allowed = {"t_end", "n_steps", "rtol", "atol", "parameters", "scan", "engine_budget_seconds"}
+    allowed = {"t_end", "n_steps", "rtol", "atol", "parameters", "scan", "engine_budget_seconds",
+               "timing_points"}
     allowed.add("species" if sbml else "netgen")
     for k in sorted(set(p) - allowed):
         errs.append(f"{where}: unknown key {k!r}")
@@ -332,6 +344,17 @@ def _validate_steady_protocol(p: Any, where: str, errs: list[str],
             errs.append(f"{where}.species.{name}: must be a non-negative number")
     params = {**params, **species}
     scan = p.get("scan")
+    if "timing_points" in p:
+        tp = p["timing_points"]
+        n = _scan_points(scan)
+        if scan is None:
+            errs.append(f"{where}.timing_points: needs a scan to choose points from")
+        elif not (isinstance(tp, list) and tp and all(isinstance(i, int) and not isinstance(i, bool)
+                                                       for i in tp)
+                  and tp == sorted(set(tp))):
+            errs.append(f"{where}.timing_points: an ascending list of distinct point indices")
+        elif n is not None and not (0 <= tp[0] and tp[-1] < n):
+            errs.append(f"{where}.timing_points: indices from 0 to {n - 1} (the scan's points)")
     if scan is None:
         return
     if not isinstance(scan, dict):

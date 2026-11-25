@@ -299,7 +299,8 @@ def point_networks(text: str, pts: list[dict[str, float]], doses: dict[str, str]
     return paths, nets
 
 
-def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+def prepare(problem: Problem, ctx: dict[str, Any],
+            only: list[int] | None = None) -> dict[str, Any]:
     """The pinned SBML (copied into the job's scratch, where AMICI compiles beside
     it), its state species and structure, the points and their doses, and the
     derived network with each point's ``.net`` -- or why run_network does not
@@ -312,7 +313,7 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     shutil.copyfile(pinned, sbml)
     species_ids, census = ode.sbml_species(sbml)
     structure = read_structure(sbml)
-    pts = steady.points(proto)
+    pts = steady.select_points(steady.points(proto), only)
     doses = dose_kinds(proto, structure)
     size = {"species": census["species"], "reactions": census["reactions"]}
     info: dict[str, Any] = {"network": size, "sbml": census, "points": pts, "doses": doses}

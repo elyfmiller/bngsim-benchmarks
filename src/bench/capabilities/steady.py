@@ -160,8 +160,10 @@ COMPARATORS = ("bngsim_integration",)
 
 def protocol(problem: Problem) -> dict[str, Any]:
     """The steady-state protocol with defaults filled in, as it enters a definition
-    (without the planning keys, which no result depends on)."""
-    p = {k: v for k, v in problem.protocol_for(CAPABILITY).items() if k not in PLANNING_KEYS}
+    (without the planning keys, which no result depends on, nor the timing job's
+    subset of points, which only the timing job's definition carries)."""
+    p = {k: v for k, v in problem.protocol_for(CAPABILITY).items()
+         if k not in PLANNING_KEYS and k not in TIMING_ONLY_KEYS}
     p.setdefault("n_steps", DEFAULT_N_STEPS)
     p["parameters"] = dict(p.get("parameters") or {})
     if "species" in p:
@@ -191,6 +193,11 @@ def points(proto: dict[str, Any]) -> list[dict[str, float]]:
     else:
         values = np.linspace(float(scan["min"]), float(scan["max"]), int(scan["points"])).tolist()
     return [{**base, str(scan_target(scan)): float(v)} for v in values]
+
+
+def select_points(pts: list[dict[str, float]], only: list[int] | None) -> list[dict[str, float]]:
+    """The points ``only`` names, in order; every point when it is None."""
+    return pts if not only else [pts[i] for i in only]
 
 
 def scan_target(scan: dict[str, Any]) -> str:
@@ -241,9 +248,13 @@ def jobs(problem: Problem) -> list[Job]:
         est_seconds=est_c,
         timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_c, backstop),
     )
+    timed = {"timing": TIMING_PROTOCOL, "timing_check": REPRO_CHECK_VERSION}
+    if timing_points(problem):
+        # Only a subset-timed job carries this, so every other timing definition is unchanged.
+        timed["timing_points"] = timing_points(problem)
     timing = Job(
         CAPABILITY, problem.id, engines, SETTING, TIMING,
-        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": REPRO_CHECK_VERSION},
+        definition={**base, **timed},
         est_seconds=est_t,
         timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_t),
         requires=correctness.id,
@@ -269,10 +280,24 @@ ENGINE_BUDGET_CAP_SECONDS = 3600.0
 # needs an allocation long enough for every engine to use it. Planning only: it is
 # left out of every definition, like the cap.
 PLANNING_KEYS = ("engine_budget_seconds",)
+# A spec may time a subset of its points (``timing_points``: indices into the scan's
+# points), where timing every point would outrun any allocation: Imoto 2026, whose
+# 20 doses are each a full relaxation of a 2709-species network, is timed on 4 of
+# them. The correctness job still solves and judges every point; only the timing
+# job's definition carries the subset, so no correctness result moves with it.
+TIMING_ONLY_KEYS = ("timing_points",)
 
 
-def n_points(problem: Problem) -> int:
-    return len(points(protocol(problem)))
+def timing_points(problem: Problem) -> list[int] | None:
+    """The indices of the points the timing job solves, or None for every point."""
+    tp = problem.protocol_for(CAPABILITY).get("timing_points")
+    return [int(i) for i in tp] if tp else None
+
+
+def n_points(problem: Problem, kind: str = CORRECTNESS) -> int:
+    """How many points a job of ``kind`` solves."""
+    tp = timing_points(problem) if kind == TIMING else None
+    return len(tp) if tp else len(points(protocol(problem)))
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:
@@ -283,7 +308,7 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
     n = n_points(problem)
     correctness = build + n * per_point
     tp = TIMING_PROTOCOL
-    rnd = n * per_point
+    rnd = n_points(problem, TIMING) * per_point
     measured = max(tp["min_rounds"] * rnd, min(tp["budget_seconds"] + rnd, tp["max_rounds"] * rnd))
     # + the cold builds (each reference twice: once in its isolated trial), BNGsim's
     # cold solve, the trial solves and the warm-up round.
@@ -1053,18 +1078,20 @@ def network_checks(text: str, pts: list[dict[str, float]],
     return out
 
 
-def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+def _prepare(problem: Problem, ctx: dict[str, Any],
+             only: list[int] | None = None) -> dict[str, Any]:
     """Build the network and the SBML once, read the ``.net`` (once per point, at
     that point's parameters), and write each point's ``.net`` for run_network. An
-    SBML model is prepared by ``steady_sbml``."""
+    SBML model is prepared by ``steady_sbml``. ``only`` keeps those points of the
+    protocol's, in order (a timing job's ``timing_points``)."""
     if problem.source.get("format") == "sbml":
         from . import steady_sbml
 
-        return steady_sbml.prepare(problem, ctx)
+        return steady_sbml.prepare(problem, ctx, only)
     proto = protocol(problem)
     prep = prepare_network(problem, ctx, proto["netgen"])
     prep["proto"] = proto
-    pts = points(proto)
+    pts = select_points(points(proto), only)
     prep["points"] = pts
     info = prep["info"]
     info["points"] = pts
@@ -1291,11 +1318,18 @@ def _correctness_errors(job: Job, ctx: dict[str, Any]) -> dict[str, str]:
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+    # The points this job times: the definition's subset (``timing_points``), else all.
+    only = ((getattr(job, "definition", None) or {}).get("timing_points")) or None
     try:
-        prep = _prepare(problem, ctx)
+        prep = _prepare(problem, ctx, only) if only else _prepare(problem, ctx)
     except Exception as exc:  # noqa: BLE001 - a bad test input, a labelled row
         return {"outcome": "BAD_TEST", "error": f"{type(exc).__name__}: {exc}"}
     proto, info = prep["proto"], prep["info"]
+    if only:
+        info["timing_points"] = {"indices": list(only),
+                                 "of": len(points(proto)),
+                                 "rule": "a subset of the protocol's points; the correctness "
+                                         "job solves and judges every one"}
     names, sinks = prep["species_names"], prep["sinks"]
     atol = float(proto["atol"])
     workdir = Path(ctx["workdir"])

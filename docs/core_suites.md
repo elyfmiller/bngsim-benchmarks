@@ -397,9 +397,13 @@ otherwise it is the verification's.
 - Barua 2013's four write-only sinks grow forever, so the full system has no steady
   state; they are left out of every comparison and check (BNGsim's `mask`).
 - Imoto 2026 is solved from the seed at every dose (its record's driver continues from
-  the previous dose), so each point is a full relaxation of a 2709-species network. It
-  keeps 20 doses with its own per-engine budget (`engine_budget_seconds` in its
-  protocol), and needs a long allocation.
+  the previous dose), so each point is a full relaxation of a 2709-species network. Its
+  correctness job keeps all 20 doses, with its own per-engine budget
+  (`engine_budget_seconds` in its protocol), and needs a long allocation. Its timing job
+  solves 4 of them (`timing_points`: RAFi1_0 = 0, 1.2, 5 and 50, evenly through the
+  ladder from its first dose to its last): one round of every engine over all 20 is
+  about 9 h, and the timing protocol needs at least 8 rounds. The subset is in the
+  timing job's definition only, so the correctness job does not move with it.
 
 ### What the suite spans (DESIGN §3.2, steady state)
 
