@@ -38,6 +38,7 @@ can never run code.
 from __future__ import annotations
 
 import ast
+import keyword
 import math
 import re
 from collections.abc import Mapping
@@ -235,6 +236,8 @@ _FUNCS = {
     "sin": math.sin, "cos": math.cos, "tan": math.tan,
 }
 _CONSTS = {"_pi": math.pi, "_e": math.e, "pi": math.pi}
+# How ``evaluate`` hides a BNGL name that is a Python keyword from Python's parser.
+_KEYWORD_PREFIX = "_bngl_kw_"
 _BINOPS = {
     ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
     ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b,
@@ -249,7 +252,10 @@ def evaluate(expr: str, names: dict[str, float]) -> float:
     unary minus and the functions in ``_FUNCS`` -- a function of the state, a
     BNGL ``if``, an unknown name.
     """
-    text = expr.strip().replace("^", "**")
+    # A BNGL name may be a Python keyword (Rubenstein 2007's ``lambda``): read it as a
+    # name. BNGL's ``if`` is then an unknown function, as it was before.
+    text = _NAME_RE.sub(lambda m: _KEYWORD_PREFIX + m.group(0) if keyword.iskeyword(m.group(0))
+                        else m.group(0), expr.strip().replace("^", "**"))
     try:
         tree = ast.parse(text, mode="eval")
     except SyntaxError as exc:
@@ -262,11 +268,13 @@ def evaluate(expr: str, names: dict[str, float]) -> float:
                 and not isinstance(node.value, bool):
             return float(node.value)
         if isinstance(node, ast.Name):
-            if node.id in names:
-                return float(names[node.id])
-            if node.id in _CONSTS:
-                return _CONSTS[node.id]
-            raise NetFileError(f"unknown name {node.id!r} in {expr!r}")
+            name = node.id[len(_KEYWORD_PREFIX):] if node.id.startswith(_KEYWORD_PREFIX) \
+                and keyword.iskeyword(node.id[len(_KEYWORD_PREFIX):]) else node.id
+            if name in names:
+                return float(names[name])
+            if name in _CONSTS:
+                return _CONSTS[name]
+            raise NetFileError(f"unknown name {name!r} in {expr!r}")
         if isinstance(node, ast.BinOp) and type(node.op) in _BINOPS:
             return float(_BINOPS[type(node.op)](ev(node.left), ev(node.right)))
         if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.UAdd)):
@@ -688,13 +696,16 @@ def with_initial_amounts(text: str, amounts) -> str:
     The way BNG2.pl continues a simulation in a fresh run_network process: the state
     one run ended in becomes the next run's initial amounts. An amount is a number,
     or an expression of the parameters (a string, written as it is), which the
-    engine reading the file evaluates -- a species reset to ``2*S0`` follows S0.
+    engine reading the file evaluates -- a species reset to ``2*S0`` follows S0 --
+    or None, which leaves that species' amount as the file writes it.
     Raises NetFileError when the count differs from the species block's, for a
     number that is not finite, or for an expression with a space or a comment.
     """
-    values: list[float | str] = []
+    values: list[float | str | None] = []
     for a in amounts:
-        if isinstance(a, str):
+        if a is None:
+            values.append(None)
+        elif isinstance(a, str):
             if not a or any(c.isspace() for c in a) or "#" in a:
                 raise NetFileError(f"bad initial-amount expression {a!r}")
             values.append(a)
@@ -714,9 +725,10 @@ def with_initial_amounts(text: str, amounts) -> str:
             if m and m.group(4):
                 if i >= len(values):
                     raise NetFileError(f"more species than the {len(values)} amounts given")
-                nl = "\n" if line.endswith("\n") else ""
-                v = values[i] if isinstance(values[i], str) else repr(values[i])
-                line = f"{m.group(1)}{m.group(2)}{m.group(3)}{v}{m.group(5)}{nl}"
+                if values[i] is not None:
+                    nl = "\n" if line.endswith("\n") else ""
+                    v = values[i] if isinstance(values[i], str) else repr(values[i])
+                    line = f"{m.group(1)}{m.group(2)}{m.group(3)}{v}{m.group(5)}{nl}"
                 i += 1
         out.append(line)
     if i != len(values):

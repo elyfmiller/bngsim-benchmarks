@@ -101,6 +101,13 @@ def test_a_derived_parameter_is_overridden_only_when_asked():
     assert st.literal("kon") == 2.0 and "kon_M" not in st.reaching_rates()
 
 
+def test_with_initial_amounts_leaves_a_species_given_none_as_written():
+    out = netfile.with_initial_amounts(NET, [None, 2.0, None])
+    before, after = NET.splitlines(), out.splitlines()
+    changed = [(a, b) for a, b in zip(before, after) if a != b]
+    assert len(changed) == 1 and changed[0][1].split()[2] == "2.0"
+
+
 def test_with_initial_amounts_sets_every_species_and_nothing_else():
     out = netfile.with_initial_amounts(NET, [1.5, 2.0, 0.25])
     st = netfile.structure(out)
