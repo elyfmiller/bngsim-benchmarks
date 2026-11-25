@@ -79,6 +79,14 @@ stay, with their references' failures recorded:
 BNGsim agrees with every reference that ran on all three (libRoadRunner and run_network;
 AMICI on Zhang 2023).
 
+- **BioNetGen 2.9.5**, which the harness pins, generates Fröhlich 2023's network, the
+  same network as 2.9.3's (1612 species, 17516 reactions). 2.9.4 refused it: its new check
+  that an Arrhenius rate law's activation energy not depend on the energy pattern's
+  parameter rejected the file's 14 `Ea0_*` (each `-ln(kf) - phi*dG`, the authors' own
+  parametrization, `labsyspharm/marm2-supplement` @ `7e97789`), although BioNetGen's rate
+  law keeps kr/kf = exp(dG) whatever Ea0 is. 2.9.5 removes the check
+  (RuleWorld/bionetgen#360).
+
 ### Membership decisions
 
 - **Seed:** the paper's six representative BNGL models, chosen there as "published,
@@ -292,12 +300,11 @@ left were removed, their sources' stay). Two members still choke a reference:
 
 - **Fröhlich 2023 (9):** as in ode-net, AMICI does not finish its import and compile
   within 3600 s, and COPASI has no column for the two `$`-clamped species.
-- **Pappalardo 2016 (2): COPASI segfaults** in `importSBML` on libantimony's SBML of the
-  model, every time (3 of 3 on the bench node). It reads the same SBML in a fresh process,
-  and reads the pinned SBML in ode-sbml: the crash comes only with libantimony 3.3.0
-  loaded in COPASI's process, which this suite's conversion does (each reference converts
-  the `.ant` inside its own build). libRoadRunner and AMICI agree with BNGsim (5.2e-5 and
-  1.2e-5 of a species' peak), and the cross-format check passes.
+- **Pappalardo 2016 (2): COPASI segfaults** in `importSBML` on the SBML libantimony
+  writes for the model: 10 of 12 loads crash, each in a fresh process with nothing else
+  loaded, where 12 of 12 loads of the pinned SBML (ode-sbml 2) succeed. libRoadRunner and
+  AMICI agree with BNGsim (5.2e-5 and 1.2e-5 of a species' peak), and the cross-format
+  check passes.
 
 ### Conversion
 
