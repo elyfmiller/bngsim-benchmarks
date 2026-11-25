@@ -66,8 +66,8 @@ from ..petab_problem import read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import engine_role, outcome, prepare_network, progress, reproducibility, \
-    run_isolated, threads
+from ._common import correctness_timeouts, engine_role, outcome, prepare_network, progress, \
+    reproducibility, run_isolated, threads
 
 HARNESS_VERSION = "1"
 TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)
@@ -767,7 +767,13 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     info["bngsim_ode"] = plain.config()
     runs = {"bngsim": bngsim.run, "bngsim_ode": plain.run}
     caps = {"bngsim": capture(bngsim), "bngsim_ode": lambda raw: np.zeros(1)}
+    # AMICI out of its budget in the correctness job (a compile of hours) would only be
+    # so again here, in-process and unbounded: record it and time BNGsim alone.
+    timed_out = correctness_timeouts(job, ctx, ["amici"])
     try:
+        if "amici" in timed_out:
+            raise TimeoutError(f"TIMEOUT in the correctness job, so not timed "
+                               f"({timed_out['amici']})")
         t1 = time.perf_counter()
         am = _amici(prep, workdir / "amici")
         built = time.perf_counter() - t1
@@ -778,6 +784,8 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
         caps.update({"amici": lambda raw: sens.pack(*am.tensors(raw)),
                      "amici_ode": lambda raw: np.zeros(1)})
         info["references"] = {"amici": {**am.config(), "build_seconds": built}}
+    except TimeoutError as exc:
+        rec["amici_error"] = str(exc)[:400]
     except Exception as exc:  # noqa: BLE001
         rec["amici_error"] = f"{type(exc).__name__}: {exc}"[:400]
     _tag(f"interleaved timing of {', '.join(runs)}")

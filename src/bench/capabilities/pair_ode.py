@@ -49,8 +49,8 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode
-from ._common import engine_role, outcome, prepare_network, progress, reproducibility, \
-    run_isolated, threads
+from ._common import correctness_timeouts, engine_role, outcome, prepare_network, progress, \
+    reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 HARNESS_VERSION = "1"
@@ -344,16 +344,22 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     anchor = ode._checked_trajectory(bngsim, first, prep)
     engines: dict[str, Any] = {"bngsim": bngsim}
     rec: dict[str, Any] = {}
-    try:
-        t1 = time.perf_counter()
-        other = ode._build_reference(pair, prep, sparse=False, out_prefix=workdir / pair,
-                                     timeout=timeout)
-        built = time.perf_counter() - t1
-        ode._checked_trajectory(other, other.warm(), prep)
-        engines[pair] = other
-        info["references"] = {pair: {**other.config(), "build_seconds": built}}
-    except Exception as exc:  # noqa: BLE001
-        rec[f"{pair}_error"] = f"{type(exc).__name__}: {exc}"[:400]
+    # An engine that ran out of its budget in the correctness job would only do so
+    # again here, in-process and unbounded: record it and time BNGsim alone.
+    timed_out = correctness_timeouts(job, ctx, [pair])
+    if pair in timed_out:
+        rec[f"{pair}_error"] = f"TIMEOUT in the correctness job, so not timed ({timed_out[pair]})"
+    else:
+        try:
+            t1 = time.perf_counter()
+            other = ode._build_reference(pair, prep, sparse=False, out_prefix=workdir / pair,
+                                         timeout=timeout)
+            built = time.perf_counter() - t1
+            ode._checked_trajectory(other, other.warm(), prep)
+            engines[pair] = other
+            info["references"] = {pair: {**other.config(), "build_seconds": built}}
+        except Exception as exc:  # noqa: BLE001
+            rec[f"{pair}_error"] = f"{type(exc).__name__}: {exc}"[:400]
 
     _tag(f"interleaved timing of {', '.join(engines)}")
     reps = round_robin_interleaved({n: e.warm for n, e in engines.items()},
