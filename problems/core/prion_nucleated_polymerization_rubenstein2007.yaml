@@ -12,10 +12,10 @@
 # tail, which is negligible: in a BioNetGen SSA run to 365 days no chain ever exceeded 27
 # subunits and 2e-4 of the aggregates at day 365 held 20 or more (probe, 2026-11-24), so both
 # exact-SSA engines are references for the network-free run. Its nf protocol is the ssa one as a
-# network-free run (the file's own NF route is none: its actions are SSA only), cut to its first
-# 200 days, past the take-off and PrPSc's saturation near day 150, output every 5 days: over the
-# whole year BNGsim's nf_exact spent over 24 s a trajectory on a scaling node and ran out of its
-# hour at 150 trajectories (correctness job 17415397, 2026-11-24).
+# network-free run over the whole year (the file's commented network-free action), output every
+# 5 days: per trajectory BNGsim's nf_exact 18 s, nf_reject 11 s, rm_driver 17 s, BNG2.pl's NFsim
+# 6 s, run_network 6 s (one-trajectory probe on a scaling node, 2026-11-25), so 100 trajectories
+# are under 2 h a job.
 id: prion_nucleated_polymerization_rubenstein2007
 layer: core
 title: "Prion nucleated polymerization"
@@ -45,7 +45,7 @@ protocol:
     seed: 1
   nf:
     actions: |
-      simulate({method=>"nf",suffix=>"nf",t_start=>0,t_end=>200,n_steps=>40,gml=>2147483647,print_functions=>1})
+      simulate({method=>"nf",suffix=>"nf",t_start=>0,t_end=>365,n_steps=>73,gml=>2147483647,print_functions=>1})
     netgen: "generate_network({overwrite=>1,max_stoich=>{PrP=>40}})"
     replicates: 100
     timing_replicates: 2

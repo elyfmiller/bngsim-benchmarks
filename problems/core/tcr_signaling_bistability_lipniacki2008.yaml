@@ -3,16 +3,18 @@
 # keeps commented out and the verification notebook runs in its place (time in seconds
 # since stimulation). The model body is the same either way.
 # Also member 7 of the ssa-net suite and member 5 of the psa-net suite. SSA and PSA: the record's
-# live SSA action (30 agonist pMHC on the primed state) over its first 10 min rather than its
-# 3 h, output every 10 s. A cost decision: one exact trajectory over 3 h is 1.3e8 events (bngsim
-# 70 s, run_network 133 s on a Darwin node), so even the smallest admissible ensemble (100) would
-# pass the harness's one-hour budget per engine; over 10 min libRoadRunner's gillespie still
-# takes about 16 s a trajectory (3.1 s per 2 min in the smoke run), bngsim about 4 s. The
-# deterministic switch is reached inside that window (ppERK 2.6e5 at 10 min, its peak, above its
-# 2.2e5 plateau), so the ensemble samples which cells switch. Populations 10 (pMHC) to 3e5 (ERK).
-# The SSA and PSA protocols are the same, so the PSA job's exact-SSA ensembles are the SSA job's
-# BNGsim and run_network ones. The file's verification is deterministic; its stochastic
-# behaviour is checked in the job (Q1).
+# live SSA action (30 agonist pMHC on the primed state) over its whole 3 h, output every minute.
+# One exact trajectory over 3 h is 1.3e8 events: per trajectory BNGsim 64 s, run_network 130 s,
+# libRoadRunner's gillespie 279 s and COPASI 56 s (one-trajectory probe of every engine on the
+# bench node, 2026-11-25). An ensemble of 100 is then 7.8 h of libRoadRunner, so its ensemble runs
+# as two chunks of 50 (ssa.chunks), each a part of its own inside the 8 h an engine has. The
+# deterministic switch peaks at 10 min (ppERK 2.6e5, above its 2.2e5 plateau) and the ensemble
+# then samples which cells hold it. Populations 10 (pMHC) to 3e5 (ERK). PSA: the same protocol,
+# 200 trajectories per N_c and 100 for exact SSA, so the PSA job's exact-SSA ensembles are the SSA
+# job's BNGsim and run_network ones (run_network's
+# exact SSA, 134 s a trajectory, is the slowest of its twelve ensembles; BNGsim's PSA costs 2-31 s
+# from N_c = 10 to 1000, run_network's 2-40 s). The file's verification is deterministic; its
+# stochastic behaviour is checked in the job (Q1).
 # Also member 4 of the ss-net suite: the steady states over N_agonist = 1 to 1000 (20 points, log),
 # the verification's doses, bistable for 8.845 < N < 772.1 (13 of the 20). Every point starts from
 # the file's seed species (the primed, ligand-free cell given N agonists), which reaches the ERK-high
@@ -21,9 +23,10 @@
 # byte-identical to the pinned one.
 # Also member 10 of the nf-xml-signaling suite (suites-stochastic.md §2.5), its high-particle
 # finite anchor: 925,633 particles on a 37-species network, so exact SSA on it is a reference. A
-# network-free trajectory of the ssa protocol's 600 s costs an engine 42-60 s (cost probe,
-# 2026-11-24), so 100 would outrun the hour each engine has; the nf protocol is its first 200 s,
-# output every 10 s, the same for every engine.
+# network-free trajectory of the whole 3 h would cost an engine 10-20 min, so the nf protocol is
+# the SSA action's first 10 min, through the switch's peak, output every 10 s, the same for every
+# engine: per trajectory BNGsim's nf_exact 70 s, nf_reject 37 s, rm_driver 69 s, BNG2.pl's NFsim
+# 31 s, run_network 7 s (one-trajectory probe on a scaling node, 2026-11-25), about 6 h a job.
 id: tcr_signaling_bistability_lipniacki2008
 layer: core
 title: "TCR signaling bistability"
@@ -56,15 +59,15 @@ protocol:
     atol: 1.0e-10
   ssa:
     netgen: "generate_network({overwrite=>1})"
-    t_end: 600
-    n_steps: 60
+    t_end: 10800
+    n_steps: 180
     replicates: 100
     timing_replicates: 1
     seed: 1
   psa:
     netgen: "generate_network({overwrite=>1})"
-    t_end: 600
-    n_steps: 60
+    t_end: 10800
+    n_steps: 180
     replicates: 200
     exact_replicates: 100
     timing_replicates: 1
@@ -79,7 +82,7 @@ protocol:
     scan: {parameter: N_agonist, min: 1, max: 1000, points: 20, log: true}
   nf:
     actions: |
-      simulate({method=>"nf",suffix=>"nf",t_start=>0,t_end=>200,n_steps=>20,gml=>2147483647})
+      simulate({method=>"nf",suffix=>"nf",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})
     netgen: "generate_network({overwrite=>1})"
     replicates: 100
     timing_replicates: 1
@@ -87,11 +90,27 @@ protocol:
 size:
   species: 37
   reactions: 97
-  ssa_events: 7200000
-  # Planning only: sized so the planned PSA job matches the probe (exact 4 s bngsim and
-  # 8 s run_network per trajectory; scaled 0.1-2.5 s and up to about 2.5 s).
-  psa_events: 600000
-  nf_events: 2000000
+  # Planning only: one trajectory of the 3 h protocol per engine (bench node, 2026-11-25), ms.
+  ssa_events: 129000000
+  ssa_ms_bngsim: 64000
+  ssa_ms_run_network: 130000
+  ssa_ms_roadrunner: 279000
+  ssa_ms_copasi: 57000
+  psa_events: 129000000
+  psa_ms_bngsim: 64300
+  psa_ms_run_network: 133900
+  psa_ms_bngsim@nc=10: 1800
+  psa_ms_run_network@nc=10: 1900
+  psa_ms_bngsim@nc=30: 3300
+  psa_ms_run_network@nc=30: 2900
+  psa_ms_bngsim@nc=100: 7000
+  psa_ms_run_network@nc=100: 6700
+  psa_ms_bngsim@nc=300: 13600
+  psa_ms_run_network@nc=300: 10300
+  psa_ms_bngsim@nc=1000: 30700
+  psa_ms_run_network@nc=1000: 40000
+  # nf: planning only, so the planned job (about 7.5 h) stays inside one allocation.
+  nf_events: 6000000
 suites:
   ode-net: 2
   ssa-net: 7

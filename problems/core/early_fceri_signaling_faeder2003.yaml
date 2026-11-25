@@ -4,23 +4,23 @@
 # Thousands of reactions, where the sum tree and the dependency graph matter: 354 species, 3680
 # reactions, populations Lyn 28, Rec 400, Syk 400, Lig 6000 (scaled molecule counts). The
 # protocol is the file's own condition (its commented SSA action beside the active ODE one:
-# 10 nM IgE dimer from the scaled initial state) over its first 2 min rather than 10, output
-# every 2 s. A cost decision: COPASI's direct method takes about 22 s a trajectory on this
-# network whatever the horizon (24 s at 2 min), so 100 of them fill most of the one-hour budget
-# per engine, and libRoadRunner's gillespie takes about 25 s per 10-min trajectory. Most of
+# 10 nM IgE dimer from the scaled initial state) over its whole 10 min, output every 10 s. Per
+# trajectory BNGsim takes 3.8 s, run_network 9.0 s, libRoadRunner's gillespie 47 s (after a
+# 26 s load) and COPASI 34 s (after a 36 s import; one-trajectory probe of every engine on the
+# bench node, 2026-11-25), so 200 trajectories are at most about 2.6 h of one engine. Most of
 # COPASI's is CStochDirectMethod::start(), 17-20 s here, which rebuilds one update sequence per
-# reaction at the start of every run, its own Scan repeats included (21.8 s a repeat); the
-# simulation over 2 min is about 2.5 s (ssa.CopasiSSA, docs/DESIGN.md §5.3). The verified
+# reaction at the start of every run (ssa.CopasiSSA, docs/DESIGN.md §5.3). The verified
 # figure is Fig. 3 (1.6 nM, 70 min), reproduced by the same model block at Lig_tot = 963.5; the
 # file's own condition is that of Figs. 4 and 7.
-# PSA: the same protocol, so its exact-SSA ensembles are the SSA job's BNGsim and run_network
-# ones. Every reaction has a low-copy participant, so in the probe and the smoke run nothing
-# scaled at any N_c: every N_c is gated as exact SSA.
+# PSA: the same protocol and ensemble size, so its exact-SSA ensembles are the SSA job's BNGsim
+# and run_network ones. Every reaction has a low-copy participant, so in the probe and the smoke
+# run nothing scaled at any N_c: every N_c is gated as exact SSA.
 # The pinned file's header says which condition its active protocol runs (BNGL-Models#74, a
 # comment-only change from the file of 7d6d366; the model block is unchanged).
 # Also member 5 of the nf-xml-signaling suite (suites-stochastic.md §2.5), the classic finite
 # anchor: network-free simulation against exact SSA on its generated network. nf protocol: the ssa
-# one as a network-free run (6,828 particles; ~2.8 s per trajectory in the slowest engine).
+# one as a network-free run (6,828 particles): BNGsim's nf_exact 22 s a trajectory, nf_reject
+# 14 s, BNG2.pl's NFsim 9 s (scaling node, 2026-11-25), so 200 trajectories, about 4.5 h a job.
 # Also member 6 of the ode-net suite since 2026-11-25, in place of Barua 2013 (COPASI has no column
 # for its species I): the ODE protocol is the file's own active simulate action (10 nM IgE dimer,
 # 600 s, output every 60 s, rtol = atol = 1e-8). Its ODE evidence: the record's independent SciPy
@@ -53,36 +53,50 @@ protocol:
     atol: 1.0e-8
   ssa:
     netgen: "generate_network({overwrite=>1})"
-    t_end: 120
+    t_end: 600
     n_steps: 60
-    replicates: 100
-    timing_replicates: 2
+    replicates: 200
+    timing_replicates: 1
     seed: 1
   psa:
     netgen: "generate_network({overwrite=>1})"
-    t_end: 120
+    t_end: 600
     n_steps: 60
-    replicates: 100
+    replicates: 200
     timing_replicates: 1
     seed: 1
     poplevels: [10, 30, 100, 300, 1000]
   nf:
     actions: |
-      simulate({method=>"nf",suffix=>"nf",t_start=>0,t_end=>120,n_steps=>60,gml=>2147483647})
+      simulate({method=>"nf",suffix=>"nf",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})
     netgen: "generate_network({overwrite=>1})"
-    replicates: 800
-    timing_replicates: 5
+    replicates: 200
+    timing_replicates: 1
     seed: 1
 size:
   species: 354
   reactions: 3680
-  # Planning only. ssa: sized so each engine's budget is the full hour, which COPASI's
-  # 22-24 s per trajectory needs; psa: so the planned job matches the smoke run (0.7 s
-  # exact bngsim, 2.5 s run_network; about 2 s per bngsim PSA trajectory, 3.5 s per
-  # run_network one).
-  ssa_events: 4500000
-  psa_events: 1400000
-  nf_events: 300000
+  # Planning only: one trajectory of the 10-min protocol per engine (bench node for ssa and
+  # psa, a scaling node for nf, 2026-11-25), ms; nf from its slowest engine (nf_exact).
+  ssa_events: 1100000
+  ssa_ms_bngsim: 3800
+  ssa_ms_run_network: 9000
+  ssa_ms_roadrunner: 47000
+  ssa_ms_copasi: 34000
+  psa_events: 1100000
+  psa_ms_bngsim: 2900
+  psa_ms_run_network: 7400
+  psa_ms_bngsim@nc=10: 6500
+  psa_ms_run_network@nc=10: 8500
+  psa_ms_bngsim@nc=30: 6500
+  psa_ms_run_network@nc=30: 8600
+  psa_ms_bngsim@nc=100: 6100
+  psa_ms_run_network@nc=100: 8400
+  psa_ms_bngsim@nc=300: 6400
+  psa_ms_run_network@nc=300: 8400
+  psa_ms_bngsim@nc=1000: 6500
+  psa_ms_run_network@nc=1000: 8400
+  nf_events: 2200000
 suites:
   ode-net: 6
   ssa-net: 10

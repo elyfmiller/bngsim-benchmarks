@@ -652,10 +652,10 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 | 4 | `noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair` | 7 / 10 | E 0–20, N 0–10 beside X ~1.8e3 | 10 s; 200 | noise-induced bistability; a repeated reactant | `data` (Fig. 3A) | replaces the seed's primary (B10) |
 | 5 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | genes 1, mRNA < 1 on average, proteins ~2e3 | 400 h; 10^3 | limit cycle under noise | `equations` + `data` | top-up; BNGL twin of `ssa-sbml`'s BIOMD0000000035 |
 | 6 | `two_state_gene_expression_noise_munsky2012` | 10 / 14 | promoters 1, mRNA 0–134 | 6000 s; 10^4 | bimodal, long-tailed and Poisson transcripts; `if()` laws | `theory` (FSP, Eq. 2) | paper seed (B11) |
-| 7 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | pMHC 30 … ERK 3e5 | 600 s; 100 | bistable switch | `data` (Fig. 7B, ODE) | paper seed (B13) |
+| 7 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | pMHC 30 … ERK 3e5 | 3 h; 100 | bistable switch | `data` (Fig. 7B, ODE) | paper seed (B13) |
 | 8 | `prion_nucleated_polymerization_rubenstein2007` | 41 / 483 | 3 seed trimers beside 600 PrPC | 365 d; 150 | nucleation or extinction | `data` (Fig. 2, SSA) | replaces the seed's `_benchmark` (B14) |
 | 9 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 143 / 284 | one substrate molecule | 1000 s; 2000 | Bernoulli occupancies; 20 identical sites | `data` + `theory` | top-up |
-| 10 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 120 s; 100 | early response, thousands of reactions | `data` (Fig. 3) | top-up, in place of B12 |
+| 10 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 600 s; 200 | early response, thousands of reactions | `data` (Fig. 3) | top-up, in place of B12 |
 
 ### Protocol and comparison
 
@@ -664,15 +664,18 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
   one seeded trajectory, or, where the record samples a stationary distribution from one
   long trajectory or has no SSA action, an ensemble relaxing from the seed state over
   a stated window (Lin, Shahrezaei, Munsky, Dushek). Each spec says which and why.
-- Horizons and ensemble sizes are set so that each engine's ensemble fits the harness's
-  one-hour budget per engine, from a one-trajectory probe of every engine on a Darwin node.
-  Two members are cut short. Lipniacki 2008's SSA action runs 3 h, at 70 s per BNGsim
-  trajectory and 133 s per run_network one, so its protocol is the first 10 min, in which
-  the deterministic switch peaks (libRoadRunner still takes about 16 s a trajectory there).
-  Faeder 2003 runs its file's condition for 2 min rather than 10: COPASI's direct method
-  takes about 22 s a trajectory on its 3680 reactions whatever the horizon (the task's
-  initialisation, repeated for each trajectory's seed), and libRoadRunner about 25 s per
-  10 min.
+- Every member runs its record's horizon. Each engine has up to 8 h for its ensemble, as a
+  part of its own (`bench submit` splits a long job into one array task per engine), and a
+  reference whose ensemble is planned past 4 h runs it in chunks of the same seeds (DESIGN
+  §5.3). Lipniacki 2008's 3 h costs per trajectory BNGsim 64 s, run_network 130 s,
+  libRoadRunner 279 s (its 100 run as two chunks of 50) and COPASI 56 s; Faeder 2003's
+  10 min BNGsim 3.8 s, run_network 9 s, libRoadRunner 47 s and COPASI 34 s, most of COPASI's
+  the task's initialisation, repeated for each trajectory's seed (one-trajectory probe of
+  every engine, 2026-11-25). The specs give each engine's cost (`size.ssa_ms_<engine>`).
+- Initial counts within 1e-9 of a whole number are float noise and are rounded to it for
+  every engine (DESIGN §5.3): Munsky 2012's three regulated transcripts start at
+  24.999999999999996 as the file evaluates, so libRoadRunner, which does not round, now
+  starts from the same 25 molecules as the rest.
 - libRoadRunner is UNSUPPORTED on member 4 (a repeated reactant, DESIGN §5.3).
 - Exact moments are declared only for member 3. Member 9's network is first order in one
   molecule, so its moments are known too, but 143 species is past the linear-moment
@@ -713,27 +716,35 @@ Every correctness job draws BNGsim's and run_network's ensembles at exact SSA an
 | 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5 beside protein ~1100 | 3.6e4 s; 10^4 | aborts at t = 0 (zeroth-order reaction) | top-up |
 | 2 | `noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair` | 7 / 10 | E, N ≤ 20 beside X ~1.8e3 | 10 s; 100 | runs | top-up |
 | 3 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | genes 1 beside proteins ~2e3 | 400 h; 500 | runs | top-up |
-| 4 | `mapk_relaxation_oscillations_kochanczyk2017` | 34 / 65 | 6e3–3e6 | 600 s; 200, exact 40 | runs | paper seed (B12) |
-| 5 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | 10–3e5 | 600 s; 200, exact 100 | runs | paper seed (B13) |
-| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | 65 / 192 | LCK 20 beside CD3ζ 2e4 | 60 min; 1000 | segfaults or hangs (exact SSA too) | top-up |
-| 7 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | 1e5–5e5 | 50 s; 100 | runs | top-up |
+| 4 | `mapk_relaxation_oscillations_kochanczyk2017` | 34 / 65 | 6e3–3e6 | 1 h; 200, exact 40 | runs | paper seed (B12) |
+| 5 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | 10–3e5 | 3 h; 200, exact 100 | runs | paper seed (B13) |
+| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | 65 / 192 | LCK 20 beside CD3ζ 2e4 | 1000 min; 1000 | runs, given BNG2.pl's edgepop replies | top-up |
+| 7 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | 1e5–5e5 | 500 s; 100 | runs | top-up |
 | 8 | `prion_nucleated_polymerization_rubenstein2007_benchmark` | 121 / 3843 | 3 seed trimers beside PrPC 3.8e3 | 10 d; 200 | segfaults at t = 0 | paper seed (B14) |
-| 9 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 120 s; 100 | runs | top-up |
-| 10 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | 1.3e4–1.2e6 | 10 s; 100 | runs | top-up |
+| 9 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 600 s; 200 | runs | top-up |
+| 10 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | 1.3e4–1.2e6 | 120 s; 100 | runs | top-up |
 
 ### Protocol and comparison
 
 - *exact N* (`exact_replicates`) is a smaller ensemble for the two exact-SSA ensembles
   alone, where an exact trajectory costs tens of seconds and a scaled one seconds
   (Kochańczyk: 49 s exact, 1.5–5.5 s scaled, per 10 min).
-- Kochańczyk, Kocieniewski and Blinov run the start of their own protocol (the record's PSA
-  hour, the ODE protocol's 500 s and 120 s) so that twelve ensembles fit one job: BNGsim's
-  PSA runs interpreted propensities and is no faster than exact SSA on Kocieniewski and
-  Blinov at the larger N_c. The specs give the probe's numbers.
-- **run_network's PSA segfaults on networks with null-species reactions** (Munsky 2012, both
-  Rubenstein 2007 files, Rohrs 2018 in the probe), beside its documented abort on a
-  zeroth-order reaction (Lin 2016). These are recorded as REFERENCE_FAILED, never worked
-  around; BNGsim's PSA is then gated against exact SSA only where nothing scaled.
+- Every member runs its record's protocol whole: Kochańczyk the record's PSA hour,
+  Lipniacki its 3 h, Kocieniewski and Blinov their ODE protocols' 500 s and 120 s (their
+  commented stochastic actions), Faeder its 10 min, Rohrs its 1000 min. Each of the twelve
+  ensembles has up to 8 h and is a part of its own (`bench submit` splits a long job into
+  one array task per ensemble). BNGsim's PSA runs interpreted propensities and is no faster
+  than exact SSA on Kocieniewski and Blinov at the larger N_c. The specs give each
+  ensemble's measured cost per trajectory (`size.psa_ms_<variant>`, one-trajectory probes,
+  2026-11-25); the slowest ensemble of the suite is Lipniacki's run_network exact SSA, about
+  3.7 h.
+- **run_network's PSA fails on a zeroth-order reaction** (0 -> X): its documented abort on
+  Lin 2016, and a crash at t = 0 on both Rubenstein 2007 files and Munsky 2012, genuine
+  run_network bugs (reported to BioNetGen). These are recorded as REFERENCE_FAILED, never
+  worked around; BNGsim's PSA is then gated against exact SSA only where nothing scaled.
+  Rohrs 2018's run_network failures were the harness's: run_network asks BNG2.pl
+  (`edgepop`) when a species no reaction consumes first appears, and was given no reply
+  (DESIGN §5.3).
 
 ### What the suite spans (DESIGN §3.2, PSA)
 
@@ -1073,7 +1084,7 @@ scan member runs.
 | # | problem | particles in the protocol | network | protocol (one network-free run) | replicates | evidence | how it entered |
 |---|---|---|---|---|---:|---|---|
 | 1 | `blbr_heterogeneity_goldstein1980` | 50 antibodies (excess-ligand mode) | unbounded chains | default dose 1e-8 M, 0–10 s, 50 steps, -bscb | 1000 | `theory`: Goldstein–Wofsy Eqs. 13–14 (Fig. 5) | paper seed (B18) |
-| 2 | `prion_nucleated_polymerization_rubenstein2007` | 600 PrPC + 3 seed trimers → ~3.7e4 PrPSc | unbounded chains; SSA on the 40-subunit truncation (41 / 483) | 0–200 days, 40 steps | 100 | `data`: Fig. 2, by SSA (shared with ssa-net 8) | top-up: polymerization with turnover |
+| 2 | `prion_nucleated_polymerization_rubenstein2007` | 600 PrPC + 3 seed trimers → ~3.7e4 PrPSc | unbounded chains; SSA on the 40-subunit truncation (41 / 483) | 0–365 days, 73 steps | 100 | `data`: Fig. 2, by SSA (shared with ssa-net 8) | top-up: polymerization with turnover |
 | 3 | `tnf_tnfr1_sequential_binding_mcmillan2021` | 3,613 | **finite, 9 / 24** | 0–10,000 s, 100 steps | 1000 | `data`: Fig. 1b Source Data, by ODE | top-up: the strict finite anchor |
 | 4 | `tlbr_solution_macken1982` | 4,500 | unbounded, acyclic | own: 0–500 s, 250 steps, -bscb | 1000 | `theory`: Eq. 11, Eq. 21, Theorem 1 | paper seed (B16) |
 | 5 | `tlbr_yang2008` | 4,500 | unbounded | own: 0–3000 s, 300 steps | 1000 | `theory`: mean-field bond ODE | paper seed (B15) |
@@ -1081,7 +1092,7 @@ scan member runs.
 | 7 | `blbr_rings_posner1995` | 33,000 | unbounded, with rings | own: 0–3000 s, 300 steps, -bscb -utl 5 | 250 | `theory`: Posner Eqs. 14a–i | paper seed (B19) |
 | 8 | `tlbr_steric_monine2010` | 4,515 at 7 nM (scan to ~1.3e5) | unbounded, acyclic | the record's single-dose run: 7 nM, 0–5000 s, 250 steps, -bscb | 500 | `data`: Fig. 2a | paper seed (B35) |
 | 9 | `blbr_cooperativity_posner2004` | 2,707 at 1 nM (scan to ~1.8e5) | unbounded | default 1 nM, 0–10 s, 50 steps | 1000 | `theory`: Wofsy–Goldstein Eqs. 10, 15, 17 | paper seed (B20) |
-| 10 | `egfr_oligomerization_mitra2019` | ~3.0e5 EGF + 900 receptors (30 nM) | unbounded, with rings | the file's 30 nM time course, cut to 0–150 s, 15 steps, -bscb -utl 5 | 120 | `data`: Kozer 2013 | paper seed (B31) |
+| 10 | `egfr_oligomerization_mitra2019` | ~3.0e5 EGF + 900 receptors (30 nM) | unbounded, with rings | the file's 30 nM time course, 0–600 s, 60 steps, -bscb -utl 5 | 100 | `data`: Kozer 2013 | paper seed (B31) |
 
 ### Protocol and comparison
 
@@ -1093,23 +1104,20 @@ scan member runs.
   the record's own single-dose alternative (Monine 7 nM, commented out in its action
   block), or the record's time course (Mitra). A scan is a series of independent runs, so
   one dose loses no engine path; the dose curve stays the record's own check.
-- **Mitra 2019 runs the first 150 s of its 600 s time course.** One engine spends about a
-  minute on the whole course (2.1e6 events at a steady ~3.5e3 per simulated second; RuleMonkey
-  55 s and `nf_exact` 60 s per trajectory on a general node), so 100 trajectories would
-  outrun the per-engine budget below, and a lower dose does not help (1 nM costs as much as
-  30 nM: the cost is in the receptors' clustering and phosphorylation, not the free EGF). The
-  window is cut, the same for every engine, rather than the model; clustering is still
-  evolving at 150 s.
+- **Mitra 2019 runs its whole 600 s time course.** It is 2.1e6 events at a steady ~3.5e3 per
+  simulated second: per trajectory `nf_exact` 63 s, rm_driver 59 s, `nf_reject` 37 s and
+  BNG2.pl's NFsim 34 s (scaling node, 2026-11-25), so its 100 trajectories, the fewest a job
+  takes, make a job of about 5.5 h.
 - **NFsim flags.** `-bscb` and `-cb` are the same in NFsim 1.14.3 (one seed, one
   trajectory under either; measured on Yang 2008 and Posner 1995), and BNG2.pl passes
   `-cb` by default, so every member blocks same-complex binding in every engine, whether
   or not its file writes `-bscb`. Posner 1995 and Mitra pass `-utl 5` (RuleWorld/nfsim#52).
-- **Ensemble sizes** fit each engine's ensemble inside the harness's per-engine budget
-  of one hour (`nf.ENGINE_BUDGET_CAP_SECONDS`): 1000 trajectories where one costs under
-  about 2 s in the slowest engine, fewer where it costs more (measured per engine on a
-  general node, 2026-11-24): Dembo 1978 and Monine 2010 about 5 s, Posner 1995 9 s,
-  Mitra 2019 (150 s) 15 s, and Rubenstein 2007 over 24 s for BNGsim's `nf_exact` on a scaling
-  node (its whole year timed out at 150 trajectories; it now runs 200 days, 100).
+- **Ensemble sizes**: 1000 trajectories where one costs under about 2 s in the slowest
+  engine, fewer where it costs more (measured per engine on a general node, 2026-11-24):
+  Dembo 1978 and Monine 2010 about 5 s, Posner 1995 9 s; 100, the fewest a job takes, for
+  Rubenstein 2007 (its whole year: `nf_exact` 18 s, rm_driver 17 s) and Mitra 2019. Each
+  engine has up to 8 h (`nf.ENGINE_BUDGET_CAP_SECONDS`), and a job runs its engines one
+  after another inside one allocation.
 - **NFsim's final state is not read back.** BNG2.pl reads NFsim's species file back after
   a run with `get_final_state=>1` (its default); on Dembo 1978's chains that took BNG2.pl
   over three minutes per trajectory against NFsim's 3 s. The harness runs the protocol's
@@ -1118,9 +1126,9 @@ scan member runs.
 - **Rubenstein 2007** is the one member whose network is truncated: exact SSA runs on the
   network `generate_network` writes at `max_stoich` 40, the file's own. The chain-length
   tail is negligible: in a BioNetGen SSA run to 365 days no chain ever exceeded 27
-  subunits, and at day 365 2e-4 of the aggregates held 20 or more. Its NF route has no
-  action of its own (the file runs SSA only), so the protocol is its SSA run as a
-  network-free one, output every five days.
+  subunits, and at day 365 2e-4 of the aggregates held 20 or more. Its NF protocol is its
+  SSA run over the whole year as a network-free one (the file's commented network-free
+  action), output every five days.
 
 ### Membership decisions
 
@@ -1129,24 +1137,24 @@ scan member runs.
 - TNF 2021 was the network-free capability's pilot; it entered unchanged as the strict
   finite anchor; both of its pilot jobs passed, correctness and timing.
 - Each member's network-free check of the exact file, not run through BNGsim, is the
-  upstream work of suites-stochastic.md §3.2 items 1–3, one BNGL-Models branch per
-  record. A spec names its branch under `verification.pending` until it is merged and
-  pinned. No branch changes a `.bngl`, so every member's source pin stays 7d6d366.
+  upstream work of suites-stochastic.md §3.2 items 1–3, one BNGL-Models PR per record,
+  all merged; every spec pins BNGL-Models main @ e1ea38c. No PR changed one of these
+  `.bngl` files.
 
 ### Evidence (BNG2.pl NFsim 1.14.3 or exact SSA, never BNGsim)
 
-| # | BNGL-Models branch @ commit | what is asserted | result |
+| # | BNGL-Models PR (commit) | what is asserted | result |
 |---|---|---|---|
-| 1 | `verify-blbr_heterogeneity_goldstein1980-asserts` @ 168a072 | 18 doses x 64 seeds against Eqs. 13–14, 4.32 SE + 0.01 | worst 0.41 of the tolerance |
+| 1 | #77 (168a072) | 18 doses x 64 seeds against Eqs. 13–14, 4.32 SE + 0.01 | worst 0.41 of the tolerance |
 | 2 | — (ssa-net's check) | SSA against Fig. 2's saturated levels, < 5% of full scale | 3.91% |
 | 3 | — (pilot) | ODE against Fig. 1b Source Data | as the pilot |
-| 4 | `verify-tlbr_solution_macken1982-asserts` @ 0c3b431 | 3 doses x 200 seeds against Eq. 11 kinetics and Eq. 21 | max \|z\| 3.76 of 5.33; Eq. 21 within 2.0% |
-| 5 | `verify-tlbr_yang2008-seeds-bscb` @ d4cceef | 200 seeds against the mean-field bond ODE; Fig. 3 caption's rejected fractions | bonds 293.13 ± 0.17 vs 293.21 |
-| 6 | `verify-blbr_dembo1978-execute-asserts` @ 05f6bb4 | 3 doses x 20 seeds against the exact chain theory and Perelson–DeLisi kinetics | max \|z\| 1.66 and 2.16 |
-| 7 | `verify-blbr_rings_posner1995-asserts` @ 78d7f9a | a measured ring identity, equilibrium and kinetics against Eqs. 14a–i, 60 seeds | max \|z\| 1.20, 1.58, 2.37 |
-| 8 | `verify-tlbr_steric_monine2010-replicates` @ 936660b | 24 fresh scans against Fig. 2a, RMS λ < 0.02 | 0.0153 ± 0.0005 |
-| 9 | `verify-blbr_cooperativity_posner2004-seeds-bscb` @ 2cd5a16 | 120 seeds x 20 doses against Wofsy–Goldstein | max \|q − theory\| 0.0016 |
-| 10 | `verify-egfr_oligomerization_mitra2019-replicates` @ 5b8ebb1 | Kozer 2013 data, χ² < 30 | 13.90 ± 0.50 |
+| 4 | #85 (0c3b431) | 3 doses x 200 seeds against Eq. 11 kinetics and Eq. 21 | max \|z\| 3.76 of 5.33; Eq. 21 within 2.0% |
+| 5 | #87 (d4cceef) | 200 seeds against the mean-field bond ODE; Fig. 3 caption's rejected fractions | bonds 293.13 ± 0.17 vs 293.21 |
+| 6 | #76 (05f6bb4) | 3 doses x 20 seeds against the exact chain theory and Perelson–DeLisi kinetics | max \|z\| 1.66 and 2.16 |
+| 7 | #78 (78d7f9a) | a measured ring identity, equilibrium and kinetics against Eqs. 14a–i, 60 seeds | max \|z\| 1.20, 1.58, 2.37 |
+| 8 | #86 (936660b) | 24 fresh scans against Fig. 2a, RMS λ < 0.02 | 0.0153 ± 0.0005 |
+| 9 | #75 (2cd5a16) | 120 seeds x 20 doses against Wofsy–Goldstein | max \|q − theory\| 0.0016 |
+| 10 | #79 (5b8ebb1) | Kozer 2013 data, χ² < 30 | 13.90 ± 0.50 |
 
 ## nf-xml-signaling: network-free on BNG-XML, signaling and gene circuits
 
@@ -1161,39 +1169,43 @@ Members are ordered by particle count.
 |---|---|---|---|---|---:|---|---|
 | 1 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 1 | **finite, 143 / 284** | 0-1000 s, 50 steps (the ssa protocol) | 2000 | `theory`: exact CTMC (shared with ssa-net 9) | top-up: finite anchor |
 | 2 | `lambda_switch_cortes2017` (`_pergenome`) | 1,001 | **finite, 22 / 82** | MOI 3, 0–60 min, 120 steps (the record's Fig. S3 condition) | 1000 | `data`: Fig. S3 by NFsim and by SSA; fails at MOI 1 ‖ | paper seed (B37) |
-| 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the first 300 s of the Fig. 6a run, 30 steps | 300 | none admissible ‖ | paper seed (B36) |
+| 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the first 300 s of the Fig. 6a run, 30 steps | 300 | `data`: Fig. 6a, being redone with NFsim 2.0.1 ‖ | paper seed (B36) |
 | 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the paper's baseline, multi-seed (pending) | paper seed (B33) |
-| 5 | `early_fceri_signaling_faeder2003` | 6,828 | **finite, 354 / 3680** | 0-120 s, 60 steps (the ssa protocol) | 800 | `data`: Fig. 3 (shared with ssa-net 10) | top-up: the classic finite anchor |
-| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-60 min, 60 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a non-integer seed |
+| 5 | `early_fceri_signaling_faeder2003` | 6,828 | **finite, 354 / 3680** | 0-600 s, 60 steps (the ssa protocol) | 200 | `data`: Fig. 3 (shared with ssa-net 10) | top-up: the classic finite anchor |
+| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a non-integer seed |
 | 7 | `camkii_holoenzyme_activation_michalski2012_nfsim` | 2,509 holoenzymes | not generable (44,368 configurations) | own: 0-6 s, 60 steps | 1000 | `theory` + `data`: BNG2.pl NFsim, cell [17] | top-up: the clean NF check |
 | 8 | `tcr_signaling_chylek2014` | ~8,400 at Fx = 0.0025 (67,042 at the file's 0.02) | unbounded | two-phase, the file's own, at Fx = 0.0025 (on-rates rescaled) | 100 | `data`: Fig. S6 by NFsim | paper seed (B34) |
 | 9 | `erbb_receptor_signaling_creamer2012` | ~4,800 at f = 0.001 (~9.6e4 at the file's 0.02) | unbounded | two-phase, the file's own, at f = 0.001 | 100 | `data`: Fig. 4 by NFsim, on the fixed file ‡ | paper seed (B32) |
-| 10 | `tcr_signaling_bistability_lipniacki2008` | 925,633 | **finite, 37 / 97** | 0-200 s, 20 steps (the first third of the ssa protocol) | 100 | `data`: Fig. 7B by ODE (shared with ode-net 2) | top-up: the high-particle finite anchor |
+| 10 | `tcr_signaling_bistability_lipniacki2008` | 925,633 | **finite, 37 / 97** | 0-600 s, 60 steps (the ssa action's first 10 min) | 100 | `data`: Fig. 7B by ODE (shared with ode-net 2) | top-up: the high-particle finite anchor |
 
-- ‖ **Open for the user.** Arkin 1998 `_exact` has no admissible check: stock NFsim 1.14.3
-  fires a symmetric functional-rate rule at half the exact rate (the defect bngsim fixed as
-  lanl/bngsim#195; reproducer 500.2 ± 2.0 against 1000.2), the file's dimer dilution rules
-  have that shape, and NFsim's Fig. 6a curve lies above the published one from MOI 4 up
-  (z 4.2–8.6). BNG2.pl also aborts the file's NFsim run after it completes (NFsim notes the
-  `~PLUS` states on stderr), so its `nfsim` reference is REFERENCE_FAILED. Q11's reserves are
-  Blinov 2006 and kinetic proofreading. Cortes 2017 `_pergenome` passes its engine check
-  (NFsim against exact SSA on its finite network) but misses Fig. S3 at MOI 1.
-- ‡ **Creamer 2012's file has a scaling bug**, fixed on an unmerged BNGL-Models branch: ten
+- ‖ **Arkin 1998 `_exact` stays** (decided 2026-11-25). Under stock NFsim 1.14.3 it had no
+  admissible check: that NFsim fires a symmetric functional-rate rule at half the exact rate
+  (the defect bngsim fixed as lanl/bngsim#195; reproducer 500.2 ± 2.0 against 1000.2), the
+  file's dimer dilution rules have that shape, and BNG2.pl aborted the file's NFsim run after
+  it completed (NFsim notes the `~PLUS` states on stderr). NFsim 2.0.1 fixes the defect and
+  BNG2.pl no longer aborts; its check against Fig. 6a is being redone with it (a BNGL-Models
+  branch). Cortes 2017 `_pergenome` is admitted with its Fig. S3 miss at MOI 1 recorded: its
+  engine check (NFsim against exact SSA on its finite network, without BNGsim) passes.
+- ‡ **Creamer 2012's file had a scaling bug**, fixed in BNGL-Models#80 and pinned: ten
   association constants were not divided by f, so below f = 1 they ran 1/f times too slow
-  (the pre-fix file fails Fig. 4 at z 25.3). The spec pins main's file until the fix is merged,
-  so its results compare the engines on the pre-fix rules.
+  (the pre-fix file fails Fig. 4 at z 25.3). Results from before the re-pin compare the
+  engines on the pre-fix rules.
 
 ### Protocol and comparison
 
 - **Finite anchors** (1, 2, 5, 6, 10) add exact SSA on the generated network (run_network and
   BNGsim) as references; their nf protocol is the ssa or psa one where the file sits in those
-  suites (Lipniacki's cut to its first 200 s: a 600 s network-free trajectory of its 925,633
-  particles costs an engine 42–60 s).
-- **Windows and subvolumes cut for cost**, the same for every engine, so each engine's ensemble
-  fits the hour it has: Arkin (first 300 s of 2100 s; BNGsim's nf_reject spends 140 s on the
-  whole run), Dolan (240 of 2400 min; 400–700 s per whole run), Lipniacki (200 of 600 s), Chylek
-  (Fx 0.02 → 0.0025, its two set on-rates scaled by 0.02/Fx, as the record's own reduced check
-  does) and Creamer (f 0.02 → 0.001).
+  suites, except Lipniacki's, the first 10 min of its 3 h: a network-free trajectory of its
+  925,633 particles over 10 min costs an engine 31–70 s, so the whole 3 h would cost 10–20
+  min a trajectory.
+- **Windows and subvolumes still cut for cost**, the same for every engine: a network-free job
+  runs its engines one after another inside one allocation (10 h), at least 100 trajectories
+  each, so these do not fit at the record's own horizon or subvolume: Arkin (first 300 s of
+  2100 s; BNGsim's nf_reject spends 140 s on the whole run), Dolan (240 of 2400 min; 400–700 s
+  per whole run), Lipniacki (10 of 180 min), Chylek (Fx 0.02 → 0.0025, its two set on-rates
+  scaled by 0.02/Fx, as the record's own reduced check does) and Creamer (f 0.02 → 0.001;
+  BNG2.pl's NFsim 5–6 min a trajectory at the file's f). Each would fit with its engines as
+  parts of their own, as the ssa and psa jobs have (an open item).
 - **Two-phase members (8, 9)** replay the file's own `setParameter` between the runs. Neither
   RuleMonkey can: `rm_driver` is UNSUPPORTED for a multi-step protocol, and BNGsim's
   `RuleMonkeySession` refuses `set_param` on a live session ("Cannot set_param during active
