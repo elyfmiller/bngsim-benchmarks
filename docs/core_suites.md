@@ -1156,6 +1156,21 @@ scan member runs.
 | 9 | #75 (2cd5a16) | 120 seeds x 20 doses against Wofsy–Goldstein | max \|q − theory\| 0.0016 |
 | 10 | #79 (5b8ebb1) | Kozer 2013 data, χ² < 30 | 13.90 ± 0.50 |
 
+### Outcomes and attribution (standalone NFsim 2.0.1, BioNetGen 2.9.4; 2026-11-25)
+
+- PASS in both settings: Goldstein 1980, Rubenstein 2007, TNF 2021, Yang 2008, Dembo 1978,
+  Posner 1995, Monine 2010.
+- **Macken 1982 `nf_reject`: BNGsim is wrong.** DIFF against NFsim 2.0.1 (z 13.6;
+  `Obs_Agg_1R_2L` at 2 s, 0.12 against 0.46): the reaction-pick bias of the NfsimSession
+  vendored in bngsim (NFsim #124; lanl/bngsim#1438). Its `nf_exact` passes. It stays: a bug to
+  fix in bngsim.
+- **Posner 2004 and Mitra 2019: DIFF from the seed-rounding convention only.** Their files seed
+  fractional counts (Posner 2004's ligand 1806.64, Mitra's EGFR 134.87), which BNGsim and
+  run_network round half up and NFsim and rm_driver truncate (RuleWorld/nfsim#160,
+  lanl/bngsim#1954). Given the half-up-rounded seeds, NFsim 2.0.1 agrees with BNGsim in both
+  settings (Posner 2004 p 0.096 and 0.24, Mitra 0.29 and 0.95). DIFF stays DIFF, and the seeds
+  stay as the files have them.
+
 ## nf-xml-signaling: network-free on BNG-XML, signaling and gene circuits
 
 The rest of the bngsim paper's network-free set -- site-dynamics signaling (B32 Creamer 2012,
@@ -1170,7 +1185,7 @@ Members are ordered by particle count.
 | 1 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 1 | **finite, 143 / 284** | 0-1000 s, 50 steps (the ssa protocol) | 2000 | `theory`: exact CTMC (shared with ssa-net 9) | top-up: finite anchor |
 | 2 | `lambda_switch_cortes2017` (`_pergenome`) | 1,001 | **finite, 22 / 82** | MOI 3, 0–60 min, 120 steps (the record's Fig. S3 condition) | 1000 | `data`: Fig. S3 by NFsim and by SSA; fails at MOI 1 ‖ | paper seed (B37) |
 | 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the first 300 s of the Fig. 6a run, 30 steps | 300 | `data`: Fig. 6a, being redone with NFsim 2.0.1 ‖ | paper seed (B36) |
-| 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the paper's baseline, multi-seed (pending) | paper seed (B33) |
+| 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the paper's baseline, 300 cells by NFsim; its transient-pulse claim unverified | paper seed (B33) |
 | 5 | `early_fceri_signaling_faeder2003` | 6,828 | **finite, 354 / 3680** | 0-600 s, 60 steps (the ssa protocol) | 200 | `data`: Fig. 3 (shared with ssa-net 10) | top-up: the classic finite anchor |
 | 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a non-integer seed |
 | 7 | `camkii_holoenzyme_activation_michalski2012_nfsim` | 2,509 holoenzymes | not generable (44,368 configurations) | own: 0-6 s, 60 steps | 1000 | `theory` + `data`: BNG2.pl NFsim, cell [17] | top-up: the clean NF check |
@@ -1209,8 +1224,26 @@ Members are ordered by particle count.
 - **Two-phase members (8, 9)** replay the file's own `setParameter` between the runs. Neither
   RuleMonkey can: `rm_driver` is UNSUPPORTED for a multi-step protocol, and BNGsim's
   `RuleMonkeySession` refuses `set_param` on a live session ("Cannot set_param during active
-  session"), so their `nf_exact` jobs record that refusal (EXCEPTION). `NfsimSession` applies
-  a live change to the rates.
-- **Non-integer seed counts.** BNGsim rounds a non-integer seed count to the nearest integer;
-  NFsim 1.14.3 and `rm_driver` truncate it. Rohrs 2018's LCK (19.703) is the member that tests
-  it on purpose (the aggregation suite's Posner 2004 and Mitra 2019 hit it too).
+  session"), a documented BNGsim limitation their `nf_exact` jobs record. `NfsimSession`
+  applies a live change to the rates.
+- **Non-integer seed counts.** BNGsim and run_network round a fractional seed count half up;
+  NFsim and `rm_driver` truncate it (RuleWorld/nfsim#160, lanl/bngsim#1954). Rohrs 2018's LCK
+  (19.703) is the member that tests it on purpose (the aggregation suite's Posner 2004 and
+  Mitra 2019 hit it too).
+
+### Outcomes and attribution (standalone NFsim 2.0.1, BioNetGen 2.9.4; 2026-11-25)
+
+- PASS in both settings: Dushek 2011, Cortes 2017, Faeder 2003, CaMKII 2012, Lipniacki 2008,
+  Arkin 1998 (NFsim 2.0.1 runs it through BNG2.pl and agrees with rm_driver), Dolan 2015 (NFsim
+  2.0.1 keeps the `$Sink` clamp that 1.14.3 ignored), and the `nf_reject` settings of Chylek
+  2014 and Creamer 2012. Creamer's earlier early-transient "lag" against NFsim 1.14.3 was that
+  NFsim not enforcing the `+`/`.` molecularity of its rules (fixed in NFsim 2.0.0); BNGsim was
+  right.
+- **Rohrs 2018: DIFF against NFsim from the seed convention only** (LCK 19.703 is 20 molecules
+  in BNGsim and run_network, 19 in NFsim and rm_driver). run_network, given BNG2.pl's edgepop
+  replies, runs and agrees with BNGsim (p 0.26 and 0.87), so BioNetGen's own two engines
+  disagree on this file.
+- **Chylek 2014 and Creamer 2012 `nf_exact`**: BNGsim's `RuleMonkeySession` refuses the
+  protocol's mid-run `set_param` (above): a BNGsim limitation, recorded, never worked around.
+- Arkin 1998 `_exact`: the file itself misses Fig. 6a from MOI 4 under NFsim 2.0.1 without
+  BNGsim (its BNGL-Models branch records it); the engines agree on it.
