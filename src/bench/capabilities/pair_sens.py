@@ -17,9 +17,12 @@ capability's engines and verdict:
 parameter written as a number that reaches a reaction rate (``rate_constants``); in
 SBML, every constant global parameter no rule, initial assignment or event sets, with
 a non-zero value, that a kinetic law or a rate rule reads, directly or through
-assignment rules and function definitions -- at most ``SENS_MAX_PARAMETERS`` of them
+assignment rules and function definitions, and every reaction-local parameter with a
+non-zero value -- at most ``SENS_MAX_PARAMETERS`` of them
 and no more than ``SENS_CELL_BUDGET`` species x parameters: beyond that, an evenly
-spaced subset in the model's own order, recorded with what was left out. The time
+spaced subset in the model's own order, recorded with what was left out. A model with no
+rate parameter at all is compared on its trajectories alone (``pair_ode``, BNGsim
+against AMICI), its record saying why its sensitivities were not. The time
 course is the model's from t = 0 (an SBML output start later than the integration
 start is not used: every output time from the start is compared; a ``t_start`` other
 than 0 shifts the time course to start at 0, which the job records, and refuses a
@@ -71,7 +74,12 @@ TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)
 VERDICT = sens.VERDICT
 FD_DEFAULTS = dict(sens.FD_DEFAULTS)
 TIGHT = {"rtol_factor": 1e-3, "rtol_min": 1e-12, "atol_factor": 1e-3}
-PARAMETER_RULE_VERSION = 1
+# Per input format, so a change to one path's rule restales only its results.
+# sbml 2: reaction-local parameters are rate parameters too.
+PARAMETER_RULE_VERSION = {"bngl": 1, "sbml": 2}
+# How BNGsim names a reaction-local SBML parameter; AMICI and libsbml's local
+# parameter converter name it <reaction>_<parameter>.
+LOCAL_PREFIX = "_lp_"
 REPRO_TOL = sens.REPRO_TOL
 
 
@@ -103,7 +111,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         "protocol": proto,
         "pair": sweep.pair,
         "setting": {"sensitivity_method": "staggered", "codegen": "auto",
-                    "parameter_rule": PARAMETER_RULE_VERSION},
+                    "parameter_rule": PARAMETER_RULE_VERSION[fmt]},
         "reference_versions": {"amici": env.amici_identity().get("version")},
     }
     est_c, est_t = planning_seconds(problem)
@@ -154,8 +162,9 @@ def cap(params: list[str], n_species: int, rule: dict[str, Any]) -> tuple[list[s
 
 
 def sbml_rate_parameters(sbml: Path) -> tuple[list[str], dict[str, str]]:
-    """The SBML's rate parameters (see the module docstring), in document order, and
-    every other global parameter with why it is left out."""
+    """The SBML's rate parameters (see the module docstring): the global ones in
+    document order, then every reaction-local one, named as BNGsim names it
+    (``_lp_<reaction>_<parameter>``); and every parameter left out, with why."""
     import libsbml
 
     doc = libsbml.readSBMLFromFile(str(sbml))
@@ -202,6 +211,21 @@ def sbml_rate_parameters(sbml: Path) -> tuple[list[str], dict[str, str]]:
         reached.add(n)
         todo.extend(names_of.get(n, ()))
     keep, left = [], {}
+    local: list[tuple[str, float]] = []
+    for r in m.getListOfReactions():
+        if not r.isSetKineticLaw():
+            continue
+        kl = r.getKineticLaw()
+        # Level 3 has local parameters; before it, a kinetic law's own parameters (libsbml
+        # lists level 3's local ones under both).
+        lps = kl.getListOfLocalParameters() if m.getLevel() >= 3 else kl.getListOfParameters()
+        for lp in lps:
+            v = lp.getValue() if lp.isSetValue() else float("nan")
+            name = f"{LOCAL_PREFIX}{r.getId()}_{lp.getId()}"
+            if not np.isfinite(v) or v == 0.0:
+                left[name] = "zero or no value: no relative step"
+            else:
+                local.append((name, float(v)))
     for p in m.getListOfParameters():
         pid = p.getId()
         v = p.getValue() if p.isSetValue() else float("nan")
@@ -215,7 +239,44 @@ def sbml_rate_parameters(sbml: Path) -> tuple[list[str], dict[str, str]]:
             left[pid] = "zero or no value: no relative step"
         else:
             keep.append(pid)
-    return keep, left
+    return keep + [n for n, _ in local], left
+
+
+def engine_id(name: str) -> str:
+    """A parameter's id for AMICI and libRoadRunner: a reaction-local one as libsbml's
+    local-parameter converter promotes it (what AMICI's importer does)."""
+    return name[len(LOCAL_PREFIX):] if name.startswith(LOCAL_PREFIX) else name
+
+
+def sbml_local_values(sbml: Path) -> dict[str, float]:
+    import libsbml
+
+    m = libsbml.readSBMLFromFile(str(sbml)).getModel()
+    out = {}
+    for r in m.getListOfReactions():
+        if r.isSetKineticLaw():
+            kl = r.getKineticLaw()
+            lps = (kl.getListOfLocalParameters() if m.getLevel() >= 3
+                   else kl.getListOfParameters())
+            for lp in lps:
+                if lp.isSetValue():
+                    out[f"{LOCAL_PREFIX}{r.getId()}_{lp.getId()}"] = float(lp.getValue())
+    return out
+
+
+def promote_local_parameters(sbml: Path, dest: Path) -> Path:
+    """A copy of the SBML with its reaction-local parameters made global, as AMICI's
+    importer makes them (libsbml's local-parameter converter), for libRoadRunner's
+    finite differences, which cannot set a local parameter."""
+    import libsbml
+
+    doc = libsbml.readSBMLFromFile(str(sbml))
+    if doc.convert(libsbml.SBMLLocalParameterConverter().getDefaultProperties()) != \
+            libsbml.LIBSBML_OPERATION_SUCCESS:
+        raise RuntimeError("libsbml could not promote the local parameters")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    libsbml.writeSBMLToFile(doc, str(dest))
+    return dest
 
 
 # --------------------------------------------------------------------------- #
@@ -246,7 +307,12 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
                                           "n_steps": int(proto["n_steps"]),
                                           **{k: proto[k] for k in FD_DEFAULTS}}},
                        size=problem.size)
-        prep = sens._prepare(shim, ctx)
+        try:
+            prep = sens._prepare(shim, ctx)
+        except ValueError as exc:
+            if str(exc).startswith("no parameter to differentiate"):
+                raise NoParameters(str(exc)) from exc
+            raise
         info = prep["info"]
         if float(proto["t_start"]):
             info["time_shift"] = float(proto["t_start"])
@@ -290,10 +356,15 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
                              "model reads the clock; the sens path starts at 0")
     params, excluded = sbml_rate_parameters(sbml)
     if not params:
-        raise ValueError(f"no rate parameter to differentiate (left out: "
-                         f"{dict(list(excluded.items())[:5])})")
+        raise NoParameters(f"no rate parameter to differentiate (left out: "
+                           f"{dict(list(excluded.items())[:5])})")
     kept, left = cap(params, len(states), rule)
-    values = np.array([model_info["parameters"][p] for p in kept], dtype=float)
+    local_values = sbml_local_values(sbml)
+    values = np.array([local_values[p] if p.startswith(LOCAL_PREFIX) else
+                       model_info["parameters"][p] for p in kept], dtype=float)
+    promoted = None
+    if any(p.startswith(LOCAL_PREFIX) for p in kept):
+        promoted = promote_local_parameters(sbml, workdir / "sbml_promoted" / sbml.name)
     factor = np.array([model_info["compartments"][model_info["species"][s]["compartment"]]
                        ["size"] if model_info["species"][s]["hosu"] else 1.0 for s in states])
     grid = np.linspace(0.0, sproto["t_end"], sproto["n_steps"] + 1)
@@ -303,7 +374,9 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     info["parameters"] = {"rule": rule, "selection": "SBML rate parameters", "n": len(kept),
                           "names": kept, "excluded": excluded, "capped_out": left}
     info["species_in_amount"] = [s for s in states if model_info["species"][s]["hosu"]]
+    info["parameters"]["local"] = sum(p.startswith(LOCAL_PREFIX) for p in kept)
     return {"format": "sbml", "sbml": sbml, "files": {"sbml": sbml}, "petab": petab,
+            "engine_params": [engine_id(p) for p in kept], "sbml_promoted": promoted,
             "proto": {**sproto, "preeq_max_time": 1e6}, "params": kept, "values": values,
             "scales": np.abs(values), "states": states, "species": states,
             "amount_factor": factor, "grid": grid, "times": [grid], "offsets": np.array([0]),
@@ -329,7 +402,8 @@ class _AmiciSbml(sens.AmiciSens):
 
     def __init__(self, prep: dict[str, Any]):
         ids = list(prep["states"])
-        super().__init__(prep["sbml"], ids, {s: s for s in ids}, prep["proto"], prep["params"])
+        super().__init__(prep["sbml"], ids, {s: s for s in ids}, prep["proto"],
+                         prep["engine_params"])
 
 
 def _amici(prep: dict[str, Any], workdir: Path):
@@ -392,7 +466,9 @@ def cold_fd(prep: dict[str, Any], workdir: Path, timeout: float):
     def fn(stage):
         t0 = time.perf_counter()
         stage("libRoadRunner load")
-        eng = sens_sbml.FdRoadRunner(prep)
+        fd_prep = {**prep, "params": prep["engine_params"],
+                   "files": {"sbml": prep.get("sbml_promoted") or prep["sbml"]}}
+        eng = sens_sbml.FdRoadRunner(fd_prep)
         stage("perturbed solves")
         X, fine, coarse = eng.run()
         return sens.pack(fine[0], X[0], coarse[0]), {
@@ -491,9 +567,33 @@ def _x_summary(v: dict[str, Any]) -> dict[str, Any]:
             "worst": sc.get("worst"), "n_fail": sc.get("n_fail")}
 
 
+class NoParameters(ValueError):
+    """The model has no rate parameter to differentiate."""
+
+
+# A model without a sensitivity set is compared on its trajectories alone, by the
+# ODE pair (pair_ode), with these arbiters; its record says so (``sensitivity``).
+TRAJECTORY_ARBITERS = {"sbml": ("roadrunner", "copasi"), "bngl": ("run_network", "copasi")}
+
+
+def _trajectories_only(job, problem, ctx, sweep, kind: str, why: str) -> dict[str, Any]:
+    from types import SimpleNamespace
+
+    from . import pair_ode
+
+    ode_sweep = SimpleNamespace(name=sweep.name, pair="amici",
+                                arbiters=TRAJECTORY_ARBITERS[problem.source["format"]])
+    run = pair_ode.run_correctness if kind == CORRECTNESS else pair_ode.run_timing
+    rec = run(job, problem, ctx, ode_sweep)
+    rec["sensitivity"] = {"applicable": False, "reason": why}
+    return rec
+
+
 def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
     try:
         prep = prepare(problem, ctx)
+    except NoParameters as exc:
+        return _trajectories_only(job, problem, ctx, sweep, CORRECTNESS, str(exc))
     except Exception as exc:  # noqa: BLE001
         msg = f"{type(exc).__name__}: {exc}"[:1000]
         return {"outcome": "UNSUPPORTED" if "UNSUPPORTED" in msg else "BAD_TEST", "error": msg}
@@ -644,6 +744,8 @@ def _presim(config: dict[str, Any]) -> dict[str, Any]:
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
     try:
         prep = prepare(problem, ctx)
+    except NoParameters as exc:
+        return _trajectories_only(job, problem, ctx, sweep, TIMING, str(exc))
     except Exception as exc:  # noqa: BLE001
         msg = f"{type(exc).__name__}: {exc}"[:1000]
         return {"outcome": "UNSUPPORTED" if "UNSUPPORTED" in msg else "BAD_TEST", "error": msg}

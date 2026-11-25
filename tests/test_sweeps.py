@@ -200,7 +200,9 @@ SBML = """<?xml version="1.0" encoding="UTF-8"?>
     </listOfReactants>
     <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
      <apply><plus/><apply><times/><ci>k1</ci><ci>A</ci></apply>
-      <apply><ci>f</ci><ci>A</ci></apply><ci>v</ci></apply></math></kineticLaw>
+      <apply><ci>f</ci><ci>A</ci></apply><ci>v</ci><ci>kl</ci><ci>k0</ci></apply></math>
+     <listOfLocalParameters><localParameter id="kl" value="8"/><localParameter id="k0" value="0"/>
+     </listOfLocalParameters></kineticLaw>
    </reaction>
   </listOfReactions>
  </model>
@@ -215,8 +217,10 @@ def test_sbml_rate_parameters(tmp_path):
     path = tmp_path / "m.xml"
     path.write_text(SBML, encoding="utf-8")
     keep, left = sbml_rate_parameters(path)
-    # k1 directly, kf through a function definition, kr through an assignment rule.
-    assert keep == ["k1", "kf", "kr"]
+    # k1 directly, kf through a function definition, kr through an assignment rule,
+    # then the reaction-local kl as BNGsim names it.
+    assert keep == ["k1", "kf", "kr", "_lp_r_kl"]
+    assert left["_lp_r_k0"].startswith("zero")
     assert left["unused"].startswith("reaches no")
     assert left["kz"].startswith("zero")
     assert left["v"] == "not constant"
@@ -248,3 +252,17 @@ def test_tight_and_capped_step_protocols():
     m = pair_ode.max_step_protocol(proto)
     # A tenth of the output interval (300 / 1000), the tolerances unchanged.
     assert m["max_step"] == pytest.approx(0.03) and m["rtol"] == proto["rtol"]
+
+
+def test_local_parameters_get_engine_ids_and_a_promoted_copy(tmp_path):
+    libsbml = pytest.importorskip("libsbml")
+    from bench.capabilities.pair_sens import (engine_id, promote_local_parameters,
+                                              sbml_local_values)
+
+    path = tmp_path / "m.xml"
+    path.write_text(SBML, encoding="utf-8")
+    assert sbml_local_values(path)["_lp_r_kl"] == 8.0
+    assert engine_id("_lp_r_kl") == "r_kl" and engine_id("k1") == "k1"
+    out = promote_local_parameters(path, tmp_path / "p" / "m.xml")
+    m = libsbml.readSBMLFromFile(str(out)).getModel()
+    assert m.getParameter("r_kl") is not None and m.getParameter("r_kl").getValue() == 8.0
