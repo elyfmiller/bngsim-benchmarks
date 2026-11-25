@@ -244,7 +244,9 @@ def jobs(problem: Problem) -> list[Job]:
 # RuleMonkey spend 2-10 us per event; run_network's launch is about 10 ms.
 MIN_TIMEOUT_SECONDS = 1800.0
 TIMEOUT_FACTOR = 4.0
-ENGINE_BUDGET_CAP_SECONDS = 3600.0
+# The most wall time one engine gets for its cold build and ensemble: the ssa
+# capability's, so a member runs its record's horizon (planning only; no key).
+ENGINE_BUDGET_CAP_SECONDS = 28800.0
 DEFAULT_EVENTS = 100_000
 EVENT_SECONDS = 1e-5
 TRAJECTORY_SECONDS = {"bngsim": 0.1, "nfsim": 0.8, "rulemonkey": 0.05, "run_network": 0.01,
