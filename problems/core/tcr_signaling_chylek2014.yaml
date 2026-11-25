@@ -17,7 +17,7 @@ layer: core
 title: "Early TCR signaling: phosphorylation-site dynamics"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl
   sha256: 5dde783b3dd52c60528c9a8aafec10e94cdf821a44a9337b0d211043f59a59c9
   format: bngl
@@ -39,9 +39,6 @@ verification:
     draw (max deviation 3.01/3.32 against null maxima 5.10/4.29). The earlier standalone-vs-bngsim
     disagreement (frac_pass 0.25) was a protocol artefact of that comparison: its standalone arm
     started the response from the seed species instead of the equilibrated state
-  pending: >-
-    BNGL-Models branch verify-tcr_signaling_chylek2014-data @ 6261d32 (not merged; the .bngl is
-    unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

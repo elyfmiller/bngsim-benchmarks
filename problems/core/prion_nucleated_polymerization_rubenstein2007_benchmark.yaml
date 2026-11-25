@@ -13,7 +13,7 @@ layer: core
 title: "Prion nucleated polymerization (Lin et al. 2019 parameterization)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007_benchmark.bngl
   sha256: 88acf773d57518e377932ea0ac9967166a0bab305eb149639e363caa3ba94c2e
   format: bngl

@@ -19,7 +19,7 @@ layer: core
 title: "Phage-lambda lysis-lysogeny decision, full circuit (paper-exact variant)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl
   sha256: 11a14341872f0b91218358cafd824f72486b7070261a52a36e968aa1f92dc4b2
   format: bngl
@@ -40,10 +40,6 @@ verification:
     file's dilution rules trigger, so it is not a valid reference for it. The values the record
     quoted as the paper's (0.30/0.55/0.70 at MOI 4/5/6) are not in the paper (digitized:
     0.171/0.386/0.456)
-  pending: >-
-    BNGL-Models branch verify-lambda_switch_arkin1998-fullcircuit-exact-nfsim @ d36d401 (not
-    merged; the .bngl is unchanged). Whether to keep B36 or swap in a reserve (Blinov 2006,
-    kinetic proofreading; suites-stochastic.md §3.1) is the user's call (Q11)
 capabilities: [nf]
 protocol:
   nf:

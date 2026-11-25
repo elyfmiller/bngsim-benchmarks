@@ -14,7 +14,7 @@ layer: core
 title: "Sequential binding of trivalent TNF to monovalent TNFR1"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl
   sha256: f7dde8619150ce100ffd73b099a0e93eb0d2c07cf3e0c40c3cdbacaedcf1ddb2
   format: bngl

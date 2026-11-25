@@ -12,7 +12,7 @@ layer: core
 title: "MAPK relaxation oscillations"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/mapk_relaxation_oscillations_kochanczyk2017/mapk_relaxation_oscillations_kochanczyk2017.bngl
   sha256: 9dac883b7f245dfdc92a4df37ae54f464a33addfd9fe8a10684370f044983004
   format: bngl

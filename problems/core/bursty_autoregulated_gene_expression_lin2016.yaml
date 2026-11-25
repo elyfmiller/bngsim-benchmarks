@@ -16,7 +16,7 @@ layer: core
 title: "Bursty autoregulated gene expression"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl
   sha256: 50f0ed2754c925bdfa8cae677190f433da97547083b94449ee4f870f0636e2d7
   format: bngl

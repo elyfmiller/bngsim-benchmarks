@@ -14,7 +14,7 @@ layer: core
 title: "EGFR higher-order oligomerization coupled to phosphorylation"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl
   sha256: 23ed0c39e61f9bcdb56277ccbb41c4e55cf08b770ccc713580f2e952e75e7df6
   format: bngl
@@ -33,8 +33,6 @@ verification:
     chi^2 13.90 +- 0.50 (Fig. 3B 3.40, 3D 4.72, 2B 2.53, 2D 3.24; the published fit scores 13.4); the old cache (4 distinct replicates of 6) read 14.91
   supporting: >-
     the record's own contrast, not evidence here: BNG2.pl's NFsim 1.14.3 reads 12.0% below RuleMonkey on pEGFR (281 against 317 at 1 nM)
-  pending: >-
-    BNGL-Models branch verify-egfr_oligomerization_mitra2019-replicates @ 5b8ebb1 (not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

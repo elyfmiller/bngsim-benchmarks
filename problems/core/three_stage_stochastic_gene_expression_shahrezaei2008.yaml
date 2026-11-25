@@ -11,7 +11,7 @@ layer: core
 title: "Three-stage stochastic gene expression"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/three_stage_stochastic_gene_expression_shahrezaei2008/three_stage_stochastic_gene_expression_shahrezaei2008.bngl
   sha256: 15f14b493f94c012cbf4addb16c2a3065661d4180420a4fa0b0354941a09b30b
   format: bngl

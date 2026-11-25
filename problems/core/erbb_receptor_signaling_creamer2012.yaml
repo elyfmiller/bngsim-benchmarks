@@ -8,20 +8,18 @@
 # 100 would outrun the hour each engine has; every count and rate constant derived from f follows
 # it. Neither RuleMonkey can replay it (rm_driver UNSUPPORTED; BNGsim's RuleMonkeySession refuses
 # set_param on a live session), so the nf_exact job records that refusal.
-# TODO(pin): this pins main's file, which has a scaling bug: ten association constants
-# (Grb2kp1-4, Gab1kp156-161) are not divided by f, so below f = 1 those reactions run 1/f times
-# too slow (it fails the Fig. 4 check: max z 25.3). The fix is on the unmerged BNGL-Models branch
-# verify-erbb_receptor_signaling_creamer2012-fig4-assert @ 56bab69 (new sha256
-# 23a778bfefef1cc5b8c54a0fb16cab6c55171d374fd3ab905d13e8dff2fb884d). Until it is merged and
-# re-pinned, this member's results compare the engines on the pre-fix rules only.
+# The pinned file is the fixed one (BNGL-Models#80): the file the record had before it did not
+# divide ten association constants (Grb2kp1-4, Gab1kp156-161) by f, so below f = 1 those
+# reactions ran 1/f times too slow, and it failed the Fig. 4 check (max z 25.3). Results from
+# before the re-pin (sha256 6672c0a8...) compare the engines on the pre-fix rules only.
 id: erbb_receptor_signaling_creamer2012
 layer: core
 title: "ERBB receptor signaling network"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl
-  sha256: 6672c0a8a2d75bc08697ee4c2c7ed7c58aab68ca0e98d6fe75e7b0211a452983
+  sha256: 23a778bfefef1cc5b8c54a0fb16cab6c55171d374fd3ab905d13e8dff2fb884d
   format: bngl
 publications:
   - citation: "Creamer MS, Stites EC, Aziz M, Cahill JA, Tan CW, Berens ME, Han H, Bussey KJ, Von Hoff DD, Hlavacek WS, Posner RG (2012). Specification, annotation, visualization and simulation of a large rule-based model for ERBB receptor signaling. BMC Syst Biol 6:107."
@@ -36,12 +34,9 @@ verification:
     max |z| <= 3.61 and rms z <= 1.39; the file equals the publisher's model at f = 1 and scales
     uniformly with f; asserted
   result: >-
-    fixed file: max |z| 1.70, rms 0.86; the pre-fix file (main's, pinned here) fails, max |z| 25.3,
+    fixed file (pinned here): max |z| 1.70, rms 0.86; the pre-fix file fails, max |z| 25.3,
     rms 10.8. The committed digitized CSV mapped the dendrogram margin onto 0-180 min; the new
     digitizer replaces it
-  pending: >-
-    BNGL-Models branch verify-erbb_receptor_signaling_creamer2012-fig4-assert @ 56bab69 (not
-    merged; it CHANGES the .bngl): re-pin source to the merged fixed file (TODO)
 capabilities: [nf]
 protocol:
   nf:

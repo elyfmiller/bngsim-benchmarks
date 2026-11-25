@@ -13,7 +13,7 @@ layer: core
 title: "Bivalent ligand on heterogeneous cell-surface antibody"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl
   sha256: e5f293a8cddbca5d42e83972bad4c8a00f5950326769efa8c48a68bd07b71b95
   format: bngl
@@ -30,8 +30,6 @@ verification:
     max |diff| 0.0100 (0.41 of its tolerance); control 0.0026 (0.38); the file's own 10 s horizon 0.35 of tolerance at the 13 excess-ligand doses; Eq. 13 solved two ways agrees to 2.3e-14
   supporting: >-
     explicit-ligand mode covers 5 of the 18 doses (the rising limb, x_poly 0.14-0.51); the peak and the prozone limb are in the excess-ligand mode, where Eq. 13 is the model's mean field exactly. Finding: the file's 10 s is short of equilibrium at the two lowest doses (0.023 below, about 3 SE); the suite's dose, 1e-8 M, is at equilibrium by 10 s
-  pending: >-
-    BNGL-Models branch verify-blbr_heterogeneity_goldstein1980-asserts @ 168a072 (not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

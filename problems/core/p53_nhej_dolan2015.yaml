@@ -12,7 +12,7 @@ layer: core
 title: "DNA damage repair (NHEJ) and p53/p21 early senescence signaling"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl
   sha256: 896e0421d215236f9ffae1377c9799810b39995bc0cd1a06e4c9faba878a880a
   format: bngl
@@ -36,9 +36,6 @@ verification:
     7,744 foci alive at 24 h; p53 rise 51.3 +- 5.8 at +90 min (z 8.9); 10x ROS 37.3% (56/150) vs 32%
     (+-18.1). Not verified: that the p53 pulse is transient (z 2.4 of 3.64; confounded by new breaks),
     printed and not asserted
-  pending: >-
-    BNGL-Models branch verify-p53_nhej_dolan2015-baseline-seeds @ 3c73f23 (not merged; the .bngl is
-    unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:
