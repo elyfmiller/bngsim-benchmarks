@@ -89,13 +89,19 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]
     bp, bs, bci = _times(shown, sweep.timing_names[0])
     op, os_, oci = _times(shown, sweep.timing_names[1])
     a = (crec or {}).get("attribution") or {}
+    if sweep.kind == "sens":
+        compared = ("trajectories" if ((crec or {}).get("sensitivity") or {}).get("applicable")
+                    is False else "trajectories+sensitivities")
+    else:
+        compared = "ensembles" if sweep.kind == "nf" else "trajectories"
     current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
     if shown is not None:
         current = current and shown.get("key") == freshness_key(job_t, fps[TIMING])
     return {
         "model": problem.id, "class": problem.verification.get("class"),
         "species": net.get("species"), "reactions": net.get("reactions"),
-        "outcome": (crec or {}).get("outcome", "missing"), "finding": _finding(crec),
+        "outcome": (crec or {}).get("outcome", "missing"), "compared": compared,
+        "finding": _finding(crec),
         "worst": _worst(crec or {}), "attribution": a.get("status", ""),
         "attributed_wrong": a.get("wrong") or "",
         "bngsim_presim_s": bp, "bngsim_solve_s": bs, "bngsim_solve_ci": bci,
@@ -155,7 +161,10 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
     tally = Counter(r["outcome"] for r in ran)
     att = Counter(f"{r['attribution']}{(': ' + r['attributed_wrong']) if r['attributed_wrong'] else ''}"
                   for r in ran if r["outcome"] == "DIFF")
-    timed = [r for r in ran if r["ratio_other_over_bngsim"]]
+    # A ratio compares like with like: an AMICI sweep's headline is its sensitivity
+    # solves, so a model compared on its trajectories alone is left out of it.
+    timed = [r for r in ran if r["ratio_other_over_bngsim"]
+             and not (sw.kind == "sens" and r.get("compared") == "trajectories")]
     g = _geomean_ci([r["ratio_other_over_bngsim"] for r in timed])
     a, b = sw.timing_names
     out = [f"## {sw.name}: {sw.title}", "",
@@ -254,7 +263,7 @@ class PublishError(RuntimeError):
     pass
 
 
-PUBLISHED_COLUMNS = ("model", "class", "species", "reactions", "outcome", "finding",
+PUBLISHED_COLUMNS = ("model", "class", "species", "reactions", "outcome", "compared", "finding",
                      "attribution", "attributed_wrong", "bngsim_presim_s", "bngsim_solve_s",
                      "bngsim_solve_ci", "other_presim_s", "other_solve_s", "other_solve_ci",
                      "timing")
