@@ -6,6 +6,7 @@
     bench sweep run    [SWEEP...] [--sample N]   run every job without a current result
     bench sweep submit [SWEEP...] [--sample N]   the same, as a Slurm job array
     bench sweep gather [SWEEP...]                one report per sweep, into reports/sweeps/
+    bench sweep publish SWEEP...                 a sweep's rows, into published/sweeps/
     bench sweep cost   [SWEEP...]                the full sweeps' cost, from measured results
 
 A sweep's jobs come from its corpus manifest (``sweeps/corpora/``), never from the
@@ -87,7 +88,17 @@ def add_parser(sub, root: Path) -> None:
     q = ss.add_parser("gather", help="one report per sweep, into reports/sweeps/")
     common(q)
     q.add_argument("--reports", type=Path, default=root / "reports" / "sweeps")
+    q.add_argument("--slurm-config", type=Path,
+                   help="the timing node type comes from this config (default ./slurm.yaml)")
     q.set_defaults(fn=cmd_gather)
+
+    q = ss.add_parser("publish", help="a sweep's rows, into published/sweeps/ (to commit)")
+    common(q)
+    q.add_argument("--out", type=Path, default=root / "published" / "sweeps")
+    q.add_argument("--allow-partial", action="store_true",
+                   help="publish what has run (a pilot); the section records that it is partial")
+    q.add_argument("--slurm-config", type=Path)
+    q.set_defaults(fn=cmd_publish)
 
     q = ss.add_parser("cost", help="the full sweeps' cost, from the measured results")
     common(q)
@@ -251,15 +262,47 @@ def cmd_submit(args) -> int:
     return 0
 
 
-def cmd_gather(args) -> int:
+def _fingerprints(args):
+    """This environment's fingerprints, with timing judged against the timing node
+    type the Slurm config names (``--slurm-config``, else ./slurm.yaml), where timing
+    ran, rather than this node's."""
+    from . import slurm
+    from .jobs import TIMING
     from .results import fingerprints_now
+
+    fps = fingerprints_now()
+    path = getattr(args, "slurm_config", None) or Path.cwd() / "slurm.yaml"
+    if Path(path).exists():
+        try:
+            nt = slurm.load_config(path).node_type
+        except slurm.ConfigError:
+            nt = None
+        if nt:
+            fps = {**fps, TIMING: {**fps[TIMING], "node_type": nt}}
+    return fps
+
+
+def cmd_gather(args) -> int:
     from .sweep_report import gather
 
-    out = gather(_names(args), load, args, fingerprints_now())
+    out = gather(_names(args), load, args, _fingerprints(args))
     for name, rows in out.items():
         print(f"{name}: {len(rows)} models -> {args.reports / (name + '.csv')}")
     print(f"summary -> {args.reports / 'summary.md'}")
     return 0
+
+
+def cmd_publish(args) -> int:
+    from .sweep_report import PublishError, publish
+
+    rc = 0
+    for name in _names(args):
+        try:
+            print(f"published {name} -> {publish(name, load, args, _fingerprints(args), allow_partial=args.allow_partial)}")
+        except PublishError as exc:
+            print(exc, file=sys.stderr)
+            rc = 1
+    return rc
 
 
 def cmd_cost(args) -> int:

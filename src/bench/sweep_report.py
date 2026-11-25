@@ -180,41 +180,140 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
 # --------------------------------------------------------------------------- #
 # Cost of the full sweeps, from what has been measured
 # --------------------------------------------------------------------------- #
-CORRECTNESS_CPUS_PER_NODE = 36  # a scaling node: one worker per physical core
-TIMING_WORKERS_PER_NODE = (1, 22)  # one per node (today), one per core of one socket (§9.2)
+CORRECTNESS_CPUS_PER_NODE = 36  # a scaling node: one correctness worker per physical core
+TIMING_WORKERS_PER_NODE = (1, 22)  # one per node (today); one per core of a socket (§9.2)
+# What a job costs outside its own record's wall time: the worker process's start and
+# imports, measured on the pilot (runner-reported minus recorded wall: 1.2 s per
+# correctness job, 0.6 s per timing job).
+JOB_OVERHEAD_SECONDS = {CORRECTNESS: 1.5, TIMING: 1.0}
+
+
+def _rank_sum(ranks: list[int], costs: list[float], n: int) -> float:
+    """The corpus total of a cost measured at some size ranks: the cost interpolated
+    linearly over rank (a pilot's ranks are evenly spaced, ``sweeps.sample``) and
+    summed over every rank 0..n-1, so the largest model counts once, not N/20 times."""
+    order = np.argsort(ranks)
+    r = np.asarray(ranks, float)[order]
+    c = np.asarray(costs, float)[order]
+    return float(np.interp(np.arange(n), r, c).sum())
 
 
 def cost(names: list[str], args) -> str:
-    """Node-hours for each full sweep: the measured mean wall time per model of each
-    job kind, times the corpus size, over the workers a node runs."""
+    """Node-hours for each full sweep, from the pilot's measured wall times: each job
+    kind's wall time interpolated over the corpus's size ranks and summed
+    (``_rank_sum``), over the workers a node runs."""
     from . import sweeps
     from .sweep_cli import load
 
-    lines = ["| sweep | corpus | measured (corr/timing) | mean corr s | p95 corr s | "
-             "mean timing s | corr node-h (36/node) | timing node-h (1/node) | "
-             "timing node-h (22/node) |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    total = [0.0, 0.0, 0.0]
+    lines = ["| sweep | corpus | measured corr/timing | corr s median (max) | timing s median "
+             "(max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) | "
+             "timing node-h (22/node) |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    total = [0.0, 0.0, 0.0, 0.0]
     sample = getattr(args, "sample", None)
     for name in names:
         sw = sweeps.SWEEPS[name]
-        n_corpus = len(sweeps.load_corpus(args.root, sw.corpus)["models"])
+        probs = sweeps.problems(sw, args.root)
+        ranked = sorted(probs, key=lambda p: (p.size.get("species", 0),
+                                              p.size.get("reactions", 0), p.id))
+        rank = {p.id: i for i, p in enumerate(ranked)}
         args.names, args.sample = [name], sample
         _, js = load(args)
-        cw = [r.get("wall_seconds") for j in js if j.kind == CORRECTNESS
-              for r in [read_result(args.results, j)] if r and r.get("wall_seconds")]
-        tw = [r.get("wall_seconds") for j in js if j.kind == TIMING
-              for r in [read_result(args.results, j)] if r and r.get("wall_seconds")]
+        walls: dict[str, tuple[list[int], list[float]]] = {CORRECTNESS: ([], []),
+                                                           TIMING: ([], [])}
+        for j in js:
+            r = read_result(args.results, j)
+            if r and r.get("wall_seconds") and j.problem in rank:
+                walls[j.kind][0].append(rank[j.problem])
+                walls[j.kind][1].append(float(r["wall_seconds"]) + JOB_OVERHEAD_SECONDS[j.kind])
+        (cr, cw), (tr, tw) = walls[CORRECTNESS], walls[TIMING]
+        n = len(probs)
         if not cw:
-            lines.append(f"| {name} | {n_corpus} | 0/0 | | | | | | |")
+            lines.append(f"| {name} | {n} | 0/0 | | | | | | |")
             continue
-        mc = float(np.mean(cw))
-        mt = float(np.mean(tw)) if tw else float("nan")
-        c_nh = mc * n_corpus / 3600 / CORRECTNESS_CPUS_PER_NODE
-        t1 = mt * n_corpus / 3600 / TIMING_WORKERS_PER_NODE[0]
-        t22 = mt * n_corpus / 3600 / TIMING_WORKERS_PER_NODE[1]
-        total = [total[0] + c_nh, total[1] + (t1 if tw else 0), total[2] + (t22 if tw else 0)]
-        lines.append(f"| {name} | {n_corpus} | {len(cw)}/{len(tw)} | {mc:.1f} | "
-                     f"{float(np.percentile(cw, 95)):.1f} | {mt:.1f} | {c_nh:.1f} | "
-                     f"{t1:.1f} | {t22:.1f} |")
-    lines.append(f"| total | | | | | | {total[0]:.1f} | {total[1]:.1f} | {total[2]:.1f} |")
+        c_cpu = _rank_sum(cr, cw, n) / 3600
+        t_tot = _rank_sum(tr, tw, n) / 3600 if tw else float("nan")
+        row = [c_cpu, c_cpu / CORRECTNESS_CPUS_PER_NODE, t_tot / TIMING_WORKERS_PER_NODE[0],
+               t_tot / TIMING_WORKERS_PER_NODE[1]]
+        total = [a + (b if np.isfinite(b) else 0.0) for a, b in zip(total, row)]
+        med = (lambda x: f"{np.median(x):.0f} ({max(x):.0f})" if x else "")
+        lines.append(f"| {name} | {n} | {len(cw)}/{len(tw)} | {med(cw)} | {med(tw)} | "
+                     + " | ".join(f"{x:.1f}" for x in row) + " |")
+    lines.append("| total | | | | | " + " | ".join(f"{x:.1f}" for x in total) + " |")
     return "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- #
+# A sweep's published section
+# --------------------------------------------------------------------------- #
+class PublishError(RuntimeError):
+    pass
+
+
+PUBLISHED_COLUMNS = ("model", "class", "species", "reactions", "outcome", "finding",
+                     "attribution", "attributed_wrong", "bngsim_presim_s", "bngsim_solve_s",
+                     "bngsim_solve_ci", "other_presim_s", "other_solve_s", "other_solve_ci",
+                     "timing")
+
+
+def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
+    """Write ``published/sweeps/<sweep>/<bngsim version>-<build>/``: the rows (one per
+    model), the summary and the provenance -- the corpus pin, the build, the engines'
+    versions, the timing node type. Every row's correctness result must be current (a
+    pilot passes ``allow_partial`` and the section says how many are), and every
+    timing shown must come from one node type and one BNGsim build."""
+    import datetime as dt
+
+    from . import env, sweeps
+
+    sw = sweeps.SWEEPS[name]
+    args.names = [name]
+    probs, js = load(args)
+    by_id = {j.id: j for j in js}
+    pmap = {p.id: p for p in probs}
+    rows, builds, nodes = [], set(), set()
+    for j in js:
+        if j.kind != CORRECTNESS:
+            continue
+        t = next((x for x in js if x.requires == j.id), None)
+        r = row(sw, j, t, args.results, fps, by_id, pmap[j.problem])
+        crec = read_result(args.results, j)
+        if crec is not None:
+            builds.add(((crec.get("environment") or {}).get("bngsim") or {}).get("build_commit"))
+        trec = read_result(args.results, t) if t is not None else None
+        if trec is not None and r["bngsim_solve_s"] is not None:
+            nodes.add((trec.get("environment") or {}).get("node_type"))
+        rows.append(r)
+    stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
+    missing = [r["model"] for r in rows if r["outcome"] == "missing"]
+    if (stale or missing) and not allow_partial:
+        raise PublishError(f"{name}: {len(missing)} models without a correctness result and "
+                           f"{len(stale)} not current (e.g. {(missing + stale)[:3]}); run them, "
+                           "or pass --allow-partial for a pilot")
+    builds.discard(None)
+    if len(builds) > 1 or len(nodes) > 1:
+        raise PublishError(f"{name}: results from {len(builds)} builds and {len(nodes)} node "
+                           "types; a published section is one build on one node type")
+    b = env.bngsim_identity()
+    out = Path(args.out) / name / f"bngsim-{b.get('version')}-{str(b.get('build_commit'))[:12]}"
+    out.mkdir(parents=True, exist_ok=True)
+    shown = [r for r in rows if r["outcome"] != "missing"]
+    with open(out / "rows.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(PUBLISHED_COLUMNS), extrasaction="ignore")
+        w.writeheader()
+        w.writerows(shown)
+    doc = sweeps.load_corpus(args.root, sw.corpus)
+    prov = {"sweep": name, "title": sw.title, "pair": sw.pair, "arbiters": list(sw.arbiters),
+            "corpus": {"name": sw.corpus, "built_from": doc.get("built_from"),
+                       "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
+            "rows": len(shown), "partial": bool(missing or stale),
+            "bngsim": {k: b.get(k) for k in ("version", "build_commit")},
+            "references": {"roadrunner": env.roadrunner_identity().get("version"),
+                           "amici": env.amici_identity().get("version"),
+                           "copasi": env.copasi_identity().get("version")},
+            "node_type": next(iter(nodes)) if nodes else None,
+            "harness": {k: env.harness_source().get(k) for k in ("commit", "dirty")},
+            "created": dt.datetime.now(dt.UTC).isoformat(timespec="seconds")}
+    (out / "provenance.json").write_text(json.dumps(prov, indent=1) + "\n", encoding="utf-8")
+    (out / "summary.md").write_text("\n".join(render(sw, shown)) + "\n", encoding="utf-8")
+    return out
