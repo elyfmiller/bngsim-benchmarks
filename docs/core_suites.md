@@ -131,7 +131,8 @@ AMICI on Zhang 2023).
 
   Screened and not taken: Kochanczyk 2017 (AMICI -1), Salazar-Cavazos 2020 and the
   reduced NF-κB model (clean, but their peak stiffness is below 10^3), Erickson 2019
-  (clean, a relaxation no member lacks), Rohrs 2018, Cheemalavagu 2024 and CaMKII `_pp1`
+  (clean, but a 27-species relaxation beside Lipniacki 2008, where the vacated slot was
+  mid-size), Rohrs 2018, Cheemalavagu 2024 and CaMKII `_pp1`
   (each has a species COPASI drops), Dushek 2011 (steady-state checks only).
 
 ## ode-sbml: ODE on published SBML, read as it is
@@ -840,6 +841,25 @@ differentiated and the fitted set is a job setting of its own (D3c).
   start from an earlier phase's, so it is `not_applicable` on 3, 5, 7 and 8. BNGsim 0.17.2
   refuses to carry sensitivities across a species reset (7, 8), which is BNGsim's result
   to record.
+- **Reference failures (2026-11-25): the suite keeps its ten.** Only Kirsch 2020 and
+  SK-MEL-133 (3, 5) run cleanly on every reference that applies. The others:
+  - COPASI's time-course sensitivities are refuted by AMICI and the finite differences on
+    the reduced NF-κB model (`k_3`, `k_deg`) and on the fitted sets of Erickson 2019 and
+    Salazar-Cavazos 2020; fail on Erickson 2019's zero-valued parameter; and run past
+    their budget (1800–3600 s) on Salazar-Cavazos 2020, Barua 2007, Lang 2024 and Blinov
+    2006. AMICI fails on Lang 2024 too.
+  - BNGsim refuses TrkA and TrkB (7, 8): it does not carry sensitivities across the
+    S := 2·S0 reset (AMICI's chain and the finite differences agree with each other there,
+    to 2.4e-5–1.7e-4). That is BNGsim's gap, a bug to fix, so they stay.
+
+  The accepted fallbacks of §2.1 (D3) were screened, and none is cleaner: AMICI stops
+  (status -1) on Miller 2026 `_kocieniewski2013` (TrkA's), Barua 2013 (TrkB's) and Vilar
+  2002 (the NF-κB model's), where COPASI also runs past its budget on the first two;
+  AMICI's sensitivity to the initial amount of a species no reaction changes (a
+  catalyst) is wrong on Cheemalavagu 2024 (SK-MEL-133's; PTP1 and PTP3, where the finite
+  differences agree with BNGsim) and on Rohrs 2018 (Erickson's; LCK), and COPASI is
+  refuted on Rohrs 2018 as well. BNGsim agrees with the finite differences on every one.
+  So the paper's members stay, each failure recorded.
 
 ## sens-sbml: forward sensitivities on SBML, from PEtab benchmark problems
 
