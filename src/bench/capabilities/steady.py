@@ -125,7 +125,14 @@ REPRO_TOL = 1e-6
 DEFAULT_N_STEPS = 20
 
 # The verdict (see the module docstring). In the correctness definition, so a
-# change restales every correctness result and nothing else.
+# change restales every correctness result and nothing else (this capability keeps
+# no states to re-score from, so its correctness jobs re-run).
+# Verdict 2 (2026-11-25): the engine-free checks take the three refinements first
+# found on the SBML path (ss-sbml), which are as true of a .net: the residual's floor
+# also scales with the gross flux at the point's initial state (an off state at the
+# origin, where every flux vanishes, is not judged on round-off); a law also passes
+# within ``atol_factor`` times the protocol's atol (a law whose total is zero); a
+# law's coefficient below ``law_coeff_floor`` is round-off of the SVD and is zeroed.
 VERDICT = {
     "agreement": "species by species at every point, |a-b| <= rtol*max(|a|,|b|) + atol/1",
     "rtol": 1e-4,
@@ -140,7 +147,13 @@ VERDICT = {
     "residual_floor": 1e-6,
     # |L_k (x - x0)| <= conservation_tol * |L_k| max(|x|, |x0|)
     "conservation_tol": 1e-6,
+    # Verdict 2: the refinements of the SBML path (see above).
+    "residual_floor_of": "max_j g_j at the state and at the point's initial state",
+    "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",
+    "law_coeff_floor": 1e-12,
 }
+# A law's coefficient below this is round-off of the SVD, not part of the law.
+LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]
 
 # How each engine is asked for its steady state. In every definition, so changing
 # one restales the results it produced.
@@ -1028,6 +1041,14 @@ def _progress(msg: str) -> None:
 # --------------------------------------------------------------------------- #
 # Preparation
 # --------------------------------------------------------------------------- #
+def _clean_laws(laws: np.ndarray) -> np.ndarray:
+    """Conservation laws with their round-off coefficients zeroed (``LAW_COEFF_FLOOR``):
+    a law over species that are all zero would otherwise be judged on 1e-16
+    coefficients of species that move."""
+    laws = np.asarray(laws, dtype=float)
+    return np.where(np.abs(laws) > LAW_COEFF_FLOOR, laws, 0.0)
+
+
 def network_checks(text: str, pts: list[dict[str, float]],
                    species_names: list[str]) -> dict[str, Any]:
     """What the engine-free checks need from the ``.net`` text: the network read at
@@ -1070,7 +1091,7 @@ def network_checks(text: str, pts: list[dict[str, float]],
         "x0": np.array([n.initial for n in nets], dtype=float),
         "sinks": sinks,
         "law_species": law_species,
-        "laws": sub.conservation_laws(),
+        "laws": _clean_laws(sub.conservation_laws()),
         "moving_basis": network.subspaces()[1],
     }
     if sinks:
@@ -1102,6 +1123,9 @@ def _prepare(problem: Problem, ctx: dict[str, Any],
         if key in checks:
             info[key] = checks.pop(key)
     prep.update(checks)
+    # Verdict 2's refinements, as the SBML path sets them (steady_sbml.prepare).
+    prep["residual_floor_initial"] = True
+    prep["conservation_atol"] = VERDICT["atol_factor"] * float(proto["atol"])
     if prep["point_networks"] is not None:
         info["conservation_laws"] = int(prep["laws"].shape[0])
     # run_network reads a file: one per point, with the point's parameters written in.

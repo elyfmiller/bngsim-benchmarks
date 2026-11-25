@@ -255,6 +255,36 @@ def binding_prep(pts=SCAN, text=BINDING, names=NAMES):
             **steady.network_checks(text, pts, names)}
 
 
+def test_the_net_verdict_carries_the_sbml_paths_refinements():
+    # Verdict 2: the .net path's engine-free checks take ss-sbml's refinements; only
+    # leaving out the species a rate rule moves stays the SBML path's (a .net has none).
+    from bench.capabilities import steady_sbml
+
+    for key in ("residual_floor_of", "conservation_atol", "law_coeff_floor"):
+        assert steady.VERDICT[key] == steady_sbml.VERDICT[key]
+    assert {k: v for k, v in steady_sbml.VERDICT.items() if k != "residual_leaves_out"} \
+        == steady.VERDICT
+    laws = steady._clean_laws(np.array([[1.0, 3e-17, -1.0]]))
+    assert laws.tolist() == [[1.0, 0.0, -1.0]]
+
+
+def test_net_origin_is_at_rest_and_a_zero_law_passes_within_atol():
+    # The toggle's species at round-off from zero, from an initial state that is not
+    # the origin: the residual's floor follows the initial state's gross flux.
+    text = BINDING.replace("1 A() A0", "1 A() 0").replace("2 B() B0", "2 B() 0")
+    prep = binding_prep([{"kr": 1.0}], text=text)
+    prep["x0"] = np.array([[1.0, 1.0, 0.0]])
+    x = np.array([[1e-17, 1e-17, 2e-17]])
+    with_floor = steady.engine_free(x, {**prep, "residual_floor_initial": True})["residual"]
+    without = steady.engine_free(x, prep)["residual"]
+    assert with_floor["passed"] and not without["passed"]
+    # A law whose total is zero passes within atol_factor * atol, not on its round-off.
+    prep = binding_prep([{"kr": 1.0}], text=text)
+    x = np.array([[0.0, 0.0, -5e-24]])
+    assert not steady.engine_free(x, prep)["conservation"]["passed"]
+    assert steady.engine_free(x, {**prep, "conservation_atol": 1e-9})["conservation"]["passed"]
+
+
 def test_network_checks_read_each_point_and_find_the_laws():
     prep = binding_prep([{"A0": 4.0}, {"A0": 1.0}])
     assert prep["x0"].tolist() == [[4.0, 1.0, 0.0], [1.0, 1.0, 0.0]]
