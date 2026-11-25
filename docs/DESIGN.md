@@ -438,7 +438,12 @@ parts (`Job.parts`): `bench submit` splits a job past half an allocation into on
 array-task unit per engine (`<job id>#<engine>` in a task file). Each part stores
 its ensemble beside the job's result, under the job's freshness key; the run that
 stores the last part then runs the job, which scores the stored ensembles rather
-than sampling them again, so the result is the same as an unsplit run's.
+than sampling them again, so the result is the same as an unsplit run's. Each engine
+has up to 8 h for its ensemble. A reference whose ensemble is planned past 4 h runs it
+as consecutive chunks of about equal size, each a part of its own (`<engine>.<k>ofK`):
+its trajectory `i` always takes its block's first seed plus `i`, so the chunks joined in
+order are the ensemble one run would draw, and an unsplit run draws them one after
+another. BNGsim's ensemble is one `run_replicates` call and is never chunked.
 
 **Seeds.** Each engine draws from a fixed block of its own, `seed + 10^7 k` (BNGsim
 k = 0, run_network 1, libRoadRunner 2, COPASI 3), so no two ensembles share a

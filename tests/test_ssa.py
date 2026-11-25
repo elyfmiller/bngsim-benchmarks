@@ -739,3 +739,71 @@ def test_copasi_times_its_per_run_start_once_and_it_leaves_no_trace(tmp_path, mo
     got = eng.ensemble(3, 7)
     monkeypatch.setattr(ssa.CopasiSSA, "_time_start", lambda self: None)
     np.testing.assert_array_equal(_copasi(tmp_path).ensemble(3, 7), got)
+
+
+# --------------------------------------------------------------------------- #
+# A reference too long for one budget runs as chunks of its ensemble
+# --------------------------------------------------------------------------- #
+def _seeded_reference():
+    """A reference whose trajectory i comes from seed + i alone, as every real one's."""
+    class SeededRef:
+        INPUT = "sbml"
+
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def ensemble(self, n, seed):
+            return np.concatenate([_fake_stack(1, seed + i) for i in range(n)])
+
+        def config(self):
+            return {"load_seconds": 0.02}
+
+    return SeededRef
+
+
+def test_a_long_reference_ensemble_is_planned_as_chunks(ssa_spec, write_spec):
+    ssa_spec["size"] = {"species": 2, "reactions": 4, "ssa_ms_roadrunner": 280000}
+    problem = specs.load(write_spec(ssa_spec))
+    correctness, _ = ssa.jobs(problem)
+    # 200 trajectories of 280 s is past CHUNK_SECONDS four times over: four chunks.
+    assert ssa.chunks(problem, ssa.protocol(problem))["roadrunner"] == [
+        ("roadrunner.1of4", 0, 50), ("roadrunner.2of4", 50, 50),
+        ("roadrunner.3of4", 100, 50), ("roadrunner.4of4", 150, 50)]
+    assert "roadrunner" not in correctness.parts and "bngsim" in correctness.parts
+    assert correctness.parts["roadrunner.2of4"] == pytest.approx(10.0 + 50 * 280.0)
+    assert ssa.engine_budget_seconds(problem) == ssa.ENSEMBLE_BUDGET_CAP_SECONDS
+    # BNGsim's ensemble is one run_replicates call and is never chunked.
+    ssa_spec["size"]["ssa_ms_bngsim"] = 280000
+    assert ssa.chunks(specs.load(write_spec(ssa_spec)), ssa.protocol(problem))["bngsim"] == [
+        ("bngsim", 0, 200)]
+
+
+def test_chunks_make_up_the_ensemble_the_whole_run_draws(monkeypatch, tmp_path, ssa_spec,
+                                                         write_spec):
+    from bench import results
+
+    ssa_spec["size"] = {"species": 2, "reactions": 4, "ssa_ms_copasi": 150000}
+    problem = specs.load(write_spec(ssa_spec))
+    _install(monkeypatch, {"run_network": _seeded_reference(), "copasi": _seeded_reference()})
+    job = ssa.jobs(problem)[0]
+    names = list(job.parts)
+    assert [n for n in names if n.startswith("copasi")] == ["copasi.1of3", "copasi.2of3",
+                                                           "copasi.3of3"]
+    ctx = _ctx(tmp_path / "w", results_dir=str(tmp_path / "res"), key="K1")
+    for name in names:
+        assert ssa.run_correctness(job.as_part(name), problem, {**ctx, "part": name}) == {
+            "outcome": "PART_STORED"}
+    rec = ssa.run_correctness(job, problem, ctx)
+    assert rec["outcome"] == "PASS", rec
+    assert sorted(rec["measurements"]["from_parts"]) == ["bngsim", "copasi", "run_network"]
+    # The chunks, joined, are the ensemble one whole run draws from the same seeds.
+    first = ssa.seed_for("copasi", 1)
+    whole = _seeded_reference()().ensemble(200, first)
+    joined = np.concatenate([results.read_part(tmp_path / "res", job, n, "K1")[1]["trajectory"]
+                             for n in ("copasi.1of3", "copasi.2of3", "copasi.3of3")])
+    assert np.array_equal(joined, whole)
+    assert [c["trajectories"] for c in rec["measurements"]["references"]["copasi"]["chunks"]] \
+        == [67, 67, 66]
+    # And a run with nothing stored runs the chunks one after another, to the same verdicts.
+    again = ssa.run_correctness(None, problem, _ctx(tmp_path / "w2"))
+    assert again["verdicts"]["copasi"]["p_value"] == rec["verdicts"]["copasi"]["p_value"]

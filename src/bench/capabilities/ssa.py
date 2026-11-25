@@ -253,10 +253,42 @@ def trajectory_seconds(problem: Problem) -> dict[str, float]:
     return out
 
 
+# A reference's ensemble planned longer than this runs as consecutive chunks, each a
+# part of its own (``chunks``): a reference's trajectory i always takes the engine's
+# first seed plus i, so the chunks make up the same ensemble. BNGsim's ensemble is one
+# ``run_replicates`` call, whose replicate seeds bngsim derives, and stays whole.
+CHUNK_SECONDS = 4 * 3600.0
+
+
+def chunks(problem: Problem | None, proto: dict[str, Any]) -> dict[str, list[tuple[str, int, int]]]:
+    """Each engine's pieces of the correctness job, in order: (part name, first
+    trajectory, trajectories). One piece named for the engine, unless the engine is
+    a reference whose planned ensemble passes ``CHUNK_SECONDS``: then ``K`` pieces of
+    about equal size, ``<engine>.<k>ofK``. With no problem to plan from, every
+    engine is one piece."""
+    n = int(proto["replicates"])
+    per = trajectory_seconds(problem) if problem is not None else {}
+    out: dict[str, list[tuple[str, int, int]]] = {}
+    for name in ("bngsim", *REFERENCE_ENGINES):
+        k = 1
+        if name != "bngsim" and name in per:
+            k = min(n, max(1, math.ceil((10.0 + n * per[name]) / CHUNK_SECONDS)))
+        if k == 1:
+            out[name] = [(name, 0, n)]
+            continue
+        size = math.ceil(n / k)
+        out[name] = [(f"{name}.{i + 1}of{k}", i * size, min(size, n - i * size))
+                     for i in range(k)]
+    return out
+
+
 def ensemble_seconds(problem: Problem) -> dict[str, float]:
-    """Planned seconds of each engine's correctness ensemble: the job's parts."""
-    n = int(protocol(problem)["replicates"])
-    return {name: 10.0 + n * t for name, t in trajectory_seconds(problem).items()}
+    """Planned seconds of each piece of the correctness job's ensembles (``chunks``):
+    the job's parts."""
+    per = trajectory_seconds(problem)
+    return {part: 10.0 + count * per[name]
+            for name, pieces in chunks(problem, protocol(problem)).items()
+            for part, _, count in pieces}
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:
@@ -855,16 +887,18 @@ def _derive_isolated(prep: dict[str, Any], workdir: Path, budget: float,
 
 
 def _engine_run(name: str, prep: dict[str, Any], n: int, seed: int, workdir: Path,
-                budget: float, timeout: float) -> dict[str, Any]:
+                budget: float, timeout: float, first: int = 0) -> dict[str, Any]:
     """One engine's correctness ensemble, cold, in its own forked child: what
     ``run_isolated`` returns; for a reference that cannot simulate the model,
     ``{"error": "UNSUPPORTED ..."}`` without running it; for one that does not
     apply to it (run_network on an SBML model with no faithful network),
-    ``{"not_applicable": reason}``."""
+    ``{"not_applicable": reason}``. A reference's chunk (``chunks``) is its
+    trajectories ``first`` to ``first + n - 1``."""
     def isolated(fn) -> dict[str, Any]:
-        _progress(f"{name}: start (budget {budget:g} s; {threads()} threads in the worker)")
-        out = run_isolated(fn, budget, workdir / "isolated" / name)
-        _progress(f"{name}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
+        what = name if not first else f"{name} (trajectories {first}-{first + n - 1})"
+        _progress(f"{what}: start (budget {budget:g} s; {threads()} threads in the worker)")
+        out = run_isolated(fn, budget, workdir / "isolated" / f"{name}-{first}")
+        _progress(f"{what}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
         return out
 
     if name == "bngsim":
@@ -880,7 +914,7 @@ def _engine_run(name: str, prep: dict[str, Any], n: int, seed: int, workdir: Pat
         if not derived.get("applicable"):
             return {"not_applicable": str(derived.get("reason")), **extra}
         prep["derived"] = derived
-    out = isolated(_cold_reference(name, prep, n, seed_for(name, seed),
+    out = isolated(_cold_reference(name, prep, n, seed_for(name, seed) + int(first),
                                    workdir / name / "rn", timeout))
     return {**out, **extra}
 
@@ -922,6 +956,26 @@ def _stored_part(job: Job, name: str, ctx: dict[str, Any]) -> dict[str, Any] | N
     return out
 
 
+def _joined(outs: list[dict[str, Any]]) -> dict[str, Any]:
+    """One engine's ensemble from its pieces (``chunks``), in order: the first
+    failure or not-applicable reason as the engine's, else the trajectories
+    concatenated, with the first piece's configuration and the pieces' times."""
+    if len(outs) == 1:
+        return outs[0]
+    for out in outs:
+        if "error" in out or "not_applicable" in out:
+            return out
+    joined = dict(outs[0])
+    joined["trajectory"] = np.concatenate([o["trajectory"] for o in outs])
+    joined["seconds"] = sum(float(o.get("seconds", 0.0)) for o in outs)
+    joined["config"] = {**outs[0].get("config", {}),
+                        "chunks": [{"seconds": o.get("seconds"),
+                                    "first_seed": (o.get("config") or {}).get("first_seed"),
+                                    "trajectories": int(len(o["trajectory"]))} for o in outs]}
+    joined["from_part"] = all(o.get("from_part") for o in outs)
+    return joined
+
+
 def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     try:
         prep = _prepare(problem, ctx)
@@ -934,15 +988,21 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     info["engine_budget_seconds"] = budget
     timeout = min(float(ctx["subprocess_timeout"]), budget)
 
+    pieces = chunks(problem, proto)
     part = ctx.get("part")
     if part:
-        # One engine only, stored for the run that scores the job (Job.parts).
-        _store_part(job, part, _engine_run(part, prep, n, seed, workdir, budget, timeout), ctx)
+        # One engine, or one chunk of one, stored for the run that scores the job
+        # (Job.parts).
+        name, first, count = next((name, first, count) for name, ps in pieces.items()
+                                  for p, first, count in ps if p == part)
+        _store_part(job, part, _engine_run(name, prep, count, seed, workdir, budget, timeout,
+                                           first), ctx)
         return {"outcome": "PART_STORED"}
     outs = {}
     for name in ("bngsim", *REFERENCE_ENGINES):
-        outs[name] = _stored_part(job, name, ctx) or _engine_run(
-            name, prep, n, seed, workdir, budget, timeout)
+        outs[name] = _joined([_stored_part(job, p, ctx) or _engine_run(
+            name, prep, count, seed, workdir, budget, timeout, first)
+            for p, first, count in pieces[name]])
     from_parts = [name for name, o in outs.items() if o.get("from_part")]
     if from_parts:
         info["from_parts"] = from_parts
