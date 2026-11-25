@@ -35,7 +35,8 @@ def _pin_to_cpu() -> int | None:
 
 
 # The front end's modules, which no job imports.
-_FRONT_END = frozenset({"cli", "gather", "publish", "rescore", "runner", "slurm", "worker"})
+_FRONT_END = frozenset({"cli", "gather", "publish", "rescore", "runner", "slurm", "worker",
+                        "sweep_cli", "sweep_report"})
 
 
 def _load_harness() -> None:
@@ -62,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--subprocess-timeout", type=float, default=1800.0)
     ap.add_argument("--part", help="run only this part of the job (Job.parts); the "
                     "capability stores it beside the job's result, and no result is written")
+    ap.add_argument("--sweeps", action="store_true",
+                    help="--problems is a sweeps root (bench.sweeps) and the job a sweep's")
     args = ap.parse_args(argv)
 
     # Before anything imports numpy or bngsim: one thread per job.
@@ -93,8 +96,18 @@ def main(argv: list[str] | None = None) -> int:
 
     amici_cache.configure(args.cache)
 
-    problems = specs.load_all(args.problems)
-    all_jobs = {j.id: j for j in jobs.jobs_for(problems)}
+    if args.sweeps:
+        from . import sweeps
+
+        name = args.job.split("/", 1)[0]
+        if name not in sweeps.SWEEPS:
+            print(f"no sweep {name!r} (job {args.job!r})", file=sys.stderr)
+            return 2
+        problems, sweep_jobs = sweeps.load_all(args.problems, [name])
+        all_jobs = {j.id: j for j in sweep_jobs}
+    else:
+        problems = specs.load_all(args.problems)
+        all_jobs = {j.id: j for j in jobs.jobs_for(problems)}
     job = all_jobs.get(args.job)
     if job is None:
         print(f"no job {args.job!r} under {args.problems}", file=sys.stderr)
@@ -104,7 +117,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"job {args.job!r} has no part {args.part!r}", file=sys.stderr)
             return 2
         job = job.as_part(args.part)
-    problem = next(p for p in problems if p.id == job.problem)
+    if args.sweeps:
+        problem = sweeps.problem_for(job, problems)
+    else:
+        problem = next(p for p in problems if p.id == job.problem)
     fp = env.fingerprint(timing=job.kind == jobs.TIMING)
     ctx = {
         "cache_dir": args.cache,
@@ -122,7 +138,10 @@ def main(argv: list[str] | None = None) -> int:
     started = dt.datetime.now(dt.UTC)
     t0 = time.perf_counter()
     try:
-        body = CAPABILITIES[job.capability].run(job, problem, ctx)
+        if args.sweeps:
+            body = sweeps.run(job, problem, ctx)
+        else:
+            body = CAPABILITIES[job.capability].run(job, problem, ctx)
     except Exception as exc:  # noqa: BLE001 - every failure becomes a result
         body = {
             "outcome": "EXCEPTION",

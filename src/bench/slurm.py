@@ -439,7 +439,7 @@ def pack(jobs: list[Job], cfg: SlurmConfig,
 
 def batch_script(cfg: SlurmConfig, *, n_tasks: int, sub_dir: Path, root: Path,
                  problems_dir: Path, results_dir: Path, cache_dir: Path,
-                 created: str) -> str:
+                 created: str, run_command: str = "run") -> str:
     for name, p in (("submission directory", sub_dir), ("repository", root)):
         if not _PLAIN_PATH.match(str(p)):
             raise SubmitError(f"the {name} path {str(p)!r} has characters a #SBATCH line "
@@ -474,7 +474,7 @@ def batch_script(cfg: SlurmConfig, *, n_tasks: int, sub_dir: Path, root: Path,
         "TASK=$(printf '%04d' \"$SLURM_ARRAY_TASK_ID\")",
         "# The deadline is the end of this allocation, less what has run already.",
         f"LEFT=$(( {cfg.time_limit_seconds} - ( $(date +%s) - START ) ))",
-        f"{cfg.bench} run --jobs-from {q(str(sub_dir / 'tasks'))}/\"$TASK\".txt \\",
+        f"{cfg.bench} {run_command} --jobs-from {q(str(sub_dir / 'tasks'))}/\"$TASK\".txt \\",
         (f"    --problems {q(str(problems_dir))} --results {q(str(results_dir))} "
          f"--cache {q(str(cache_dir))} \\"),
         (f"    --workers {cfg.cpus_per_task} --timing-workers {cfg.timing_workers} "
@@ -546,6 +546,7 @@ def submit(
     now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     sbatch: Callable[[Path], str] | None = None,
     check: Callable[[list[Problem], Path], None] | None = None,
+    run_command: str = "run",
 ) -> Submission:
     """Pack the jobs that need running, write a submission directory, and submit
     it (unless ``dry_run``). Nothing is written when nothing needs running.
@@ -600,7 +601,8 @@ def submit(
     script.write_text(batch_script(
         cfg, n_tasks=len(packing.tasks), sub_dir=sub_dir, root=root.resolve(),
         problems_dir=problems_dir.resolve(), results_dir=results_dir.resolve(),
-        cache_dir=cache_dir.resolve(), created=created.isoformat(timespec="seconds")),
+        cache_dir=cache_dir.resolve(), created=created.isoformat(timespec="seconds"),
+        run_command=run_command),
         encoding="utf-8")
     plan = {
         "created": created.isoformat(timespec="seconds"),

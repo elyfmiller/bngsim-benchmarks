@@ -54,6 +54,8 @@ class RunConfig:
     force: bool = False
     python: str = sys.executable
     quiet: bool = False
+    # The jobs are a sweep's (bench.sweeps) and problems_dir is the sweeps root.
+    sweeps: bool = False
 
 
 @dataclass
@@ -83,6 +85,8 @@ def subprocess_launcher(job: Job, timeout: float, cpu: int | None, cfg: RunConfi
     ]
     if job.part is not None:
         cmd += ["--part", job.part]
+    if cfg.sweeps:
+        cmd.append("--sweeps")
     from . import env as bench_env
 
     source = bench_env.read_harness_source()
