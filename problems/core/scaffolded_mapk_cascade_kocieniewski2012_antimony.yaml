@@ -1,0 +1,46 @@
+# Scaffolded MAPK cascade, read as Antimony. A core problem: member 3 of the ode-antimony suite
+# (docs/DESIGN.md §3.2, docs/core_suites.md), derived from member 3 of ode-net
+# (scaffolded_mapk_cascade_kocieniewski2012). The model, its pin, its evidence and its ODE protocol
+# are that member's (bench checks that they stay equal); the .ant is converted from it at job time,
+# and its sha256 is recorded in every result.
+id: scaffolded_mapk_cascade_kocieniewski2012_antimony
+layer: core
+title: Scaffolded MAPK cascade (Antimony)
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl
+  sha256: 5199f2dbedbc5282ca2b24bd1f4276d6622a2ec7e3a693ce4e77d6e509adb1e2
+  format: bngl
+derived:
+  from: scaffolded_mapk_cascade_kocieniewski2012
+  suite: ode-net
+  position: 3
+  format: antimony
+  conversion: BNGL -> .net (BNG2.pl, the protocol's netgen) -> SBML (bngsim.convert.write_sbml, as the
+    ode-net references read it) -> Antimony (libantimony), at job time
+publications:
+- citation: Kocieniewski P, Faeder JR, Lipniacki T (2012). The interplay of double phosphorylation and
+    scaffolding in MAPK pathways. J Theor Biol 295:116-124.
+  doi: 10.1016/j.jtbi.2011.11.014
+verification:
+  kind: data
+  evidence: models/scaffolded_mapk_cascade_kocieniewski2012/verify_kocieniewski2012.ipynb
+  check: digitized Fig. 2 (Scaff-22) steady states vs the generated network, 5% of full scale asserted
+  result: peak amplitude error 0.46% FS, RMS 0.20% FS
+  supporting: 'theory: active MAP3K steady state vs S*Atot/(S+u), 0.025% (printed, not asserted)'
+capabilities: [ode]
+protocol:
+  ode:
+    netgen: generate_network({overwrite=>1})
+    t_start: 0
+    t_end: 500
+    n_steps: 500
+    rtol: 1.0e-08
+    atol: 1.0e-06
+    sparse: false
+size:
+  species: 85
+  reactions: 487
+suites:
+  ode-antimony: 3

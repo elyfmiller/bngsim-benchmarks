@@ -1,5 +1,5 @@
 # The phosphotransferase system for glucose uptake in E. coli (BioModels BIOMD0000000571). A core
-# problem: member 4 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels
+# problem: member 8 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels
 # file as sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
 # (final/BIOMD0000000571/Nishio2008.sedml), whose <model source> is this file. rtol is the
 # SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's adjustment factor).
@@ -41,4 +41,4 @@ size:
   species: 76
   reactions: 92
 suites:
-  ode-sbml: 4
+  ode-sbml: 8

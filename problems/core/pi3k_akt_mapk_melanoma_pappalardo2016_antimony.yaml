@@ -1,0 +1,46 @@
+# PI3K/AKT and MAPK signalling pathways in melanoma, read as Antimony. A core problem: member 2 of
+# the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md), derived from member 2 of
+# ode-sbml (pi3k_akt_mapk_melanoma_pappalardo2016). The model, its pin, its evidence and its ODE
+# protocol are that member's (bench checks that they stay equal); the .ant is converted from it at
+# job time, and its sha256 is recorded in every result.
+id: pi3k_akt_mapk_melanoma_pappalardo2016_antimony
+layer: core
+title: PI3K/AKT and MAPK signalling pathways in melanoma (Antimony)
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000666/BIOMD0000000666_url.xml
+  sha256: 66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6
+  format: sbml
+derived:
+  from: pi3k_akt_mapk_melanoma_pappalardo2016
+  suite: ode-sbml
+  position: 2
+  format: antimony
+  conversion: pinned SBML -> Antimony (libantimony), at job time
+publications:
+- citation: Pappalardo F, Russo G, Candido S, Pennisi M, Cavalieri S, Motta S, McCubrey JA, Nicoletti
+    F, Libra M (2016). Computational modeling of PI3K/AKT and MAPK signaling pathways in melanoma cancer.
+    PLoS One 11:e0152104.
+  doi: 10.1371/journal.pone.0152104
+verification:
+  kind: author_file
+  evidence: 'BioModels BIOMD0000000666: its curation figure and curation notes, and final/BIOMD0000000666/BIOMD0000000666.sedml
+    at the pinned commit'
+  check: 'BioModels curation: the curators reproduced Fig. 4A of the paper in COPASI at the file''s dabrafenib
+    dose (1.25e-10); by their note the model is unstable for small times, so their plot starts at 70 s;
+    the SED-ML beside it at the pinned commit names Figure 4a and runs exactly this file'
+  result: curated; the curation figure reproduces Fig. 4A
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    t_end: 180000
+    n_steps: 1000
+    rtol: 1.0e-06
+    atol: 1.0e-09
+size:
+  species: 48
+  reactions: 48
+suites:
+  ode-antimony: 2

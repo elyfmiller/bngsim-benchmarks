@@ -1,0 +1,46 @@
+# p53 system response to irradiation in cell-fate decisions, read as Antimony. A core problem:
+# member 4 of the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md), derived from
+# member 4 of ode-sbml (p53_cell_fate_irradiation_hat2016). The model, its pin, its evidence and
+# its ODE protocol are that member's (bench checks that they stay equal); the .ant is converted
+# from it at job time, and its sha256 is recorded in every result.
+id: p53_cell_fate_irradiation_hat2016_antimony
+layer: core
+title: p53 system response to irradiation in cell-fate decisions (Antimony)
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000943/Hat2016.xml
+  sha256: 1531abbe31a8a2ce96039007cb0d1de5ca6126f5ce34f08ecc8bf48943d59dcc
+  format: sbml
+derived:
+  from: p53_cell_fate_irradiation_hat2016
+  suite: ode-sbml
+  position: 4
+  format: antimony
+  conversion: pinned SBML -> Antimony (libantimony), at job time
+publications:
+- citation: Hat B, Kochanczyk M, Bogdal MN, Lipniacki T (2016). Feedbacks, bifurcations, and cell fate
+    decision-making in the p53 system. PLoS Comput Biol 12:e1004787.
+  doi: 10.1371/journal.pcbi.1004787
+verification:
+  kind: author_file
+  evidence: 'BioModels BIOMD0000000943: its curation figure and curation notes, and final/BIOMD0000000943/Hat2016.sedml
+    at the pinned commit'
+  check: 'BioModels curation: the curators reproduced Fig. 7 of the paper in COPASI with the SED-ML beside
+    it (Hat2016.sedml at the pinned commit), which names Figure 7 and runs exactly this file, output from
+    t = 2592000 s'
+  result: curated; the curation figure reproduces Fig. 7
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    output_start: 2592000
+    t_end: 2851800
+    n_steps: 1000
+    rtol: 1.0e-06
+    atol: 1.0e-09
+size:
+  species: 53
+  reactions: 83
+suites:
+  ode-antimony: 4

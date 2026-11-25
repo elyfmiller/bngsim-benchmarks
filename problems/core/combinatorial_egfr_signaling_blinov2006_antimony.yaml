@@ -1,0 +1,46 @@
+# Combinatorial EGFR signaling, read as Antimony. A core problem: member 7 of the ode-antimony
+# suite (docs/DESIGN.md §3.2, docs/core_suites.md), derived from member 7 of ode-net
+# (combinatorial_egfr_signaling_blinov2006). The model, its pin, its evidence and its ODE protocol
+# are that member's (bench checks that they stay equal); the .ant is converted from it at job time,
+# and its sha256 is recorded in every result.
+id: combinatorial_egfr_signaling_blinov2006_antimony
+layer: core
+title: Combinatorial EGFR signaling (Antimony)
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl
+  sha256: 14f5668d43b031d4ef3e05e6b362c6ad643c617d8a74e4966a815480d3af3f4f
+  format: bngl
+derived:
+  from: combinatorial_egfr_signaling_blinov2006
+  suite: ode-net
+  position: 7
+  format: antimony
+  conversion: BNGL -> .net (BNG2.pl, the protocol's netgen) -> SBML (bngsim.convert.write_sbml, as the
+    ode-net references read it) -> Antimony (libantimony), at job time
+publications:
+- citation: Blinov ML, Faeder JR, Goldstein B, Hlavacek WS (2006). A network model of early events in
+    epidermal growth factor receptor signaling that accounts for combinatorial complexity. BioSystems
+    83:136-151.
+  doi: 10.1016/j.biosystems.2005.06.014
+verification:
+  kind: data
+  evidence: models/combinatorial_egfr_signaling_blinov2006/verify_blinov2006.ipynb
+  check: digitized Fig. 2 A/C/D/E network curves, RMS within 2-4 nM per panel asserted
+  result: RMS 0.44 / 1.51 / 1.33 / 1.72 nM
+capabilities: [ode]
+protocol:
+  ode:
+    netgen: generate_network({overwrite=>1})
+    t_start: 0
+    t_end: 120
+    n_steps: 600
+    rtol: 1.0e-10
+    atol: 1.0e-10
+    sparse: true
+size:
+  species: 356
+  reactions: 3749
+suites:
+  ode-antimony: 7

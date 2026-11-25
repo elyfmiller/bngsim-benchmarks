@@ -1,11 +1,15 @@
 # Regulation of insulin signalling by oxidative stress (BioModels BIOMD0000000474). A core
-# problem: member 9 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels
+# problem, in no suite since 2026-11-25 (until then member 9 of ode-sbml). The file is the curated BioModels
 # file as sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
 # (final/BIOMD0000000474/MODEL1212210000_eventsForFigure3A.sedml), whose <model source> is this
 # file. rtol is the SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's adjustment
 # factor), so atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses for it.
 # The file is the curators' events variant of the main model, not the main model: it adds the two
 # insulin administrations (t=0-15 and t=2785-2800) that Fig. 3A needs.
+# Not a member any more: AMICI never gives its first insulin dose (a DIFF where BNGsim is right)
+# and COPASI gives no column for 11 species no reaction changes, and ode-sbml takes members every
+# reference runs cleanly on (docs/core_suites.md, ode-sbml membership decisions). The spec stays,
+# so the result stays reproducible.
 id: insulin_signalling_oxidative_stress_smith2013
 layer: core
 title: "Regulation of insulin signalling by oxidative stress (with the Fig. 3A events)"
@@ -34,5 +38,3 @@ protocol:
 size:
   species: 133
   reactions: 367
-suites:
-  ode-sbml: 9

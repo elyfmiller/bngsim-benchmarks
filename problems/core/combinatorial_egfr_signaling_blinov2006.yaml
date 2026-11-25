@@ -1,4 +1,4 @@
-# Combinatorial EGFR signaling. A core problem: member 6 of the ode-net suite (docs/DESIGN.md §3.2).
+# Combinatorial EGFR signaling. A core problem: member 7 of the ode-net suite (docs/DESIGN.md §3.2).
 # The protocol is the model's own ODE simulate action, at the same commit.
 # Also member 10 of the sens-net suite: forward sensitivities over the same 0-120 s horizon on a
 # 1 s grid (121 points rather than the ODE protocol's 601, which would hold about 601 x 356 x 43
@@ -62,6 +62,6 @@ size:
   # Planning only: sized so the planned PSA job matches the probe.
   psa_events: 3500000
 suites:
-  ode-net: 6
+  ode-net: 7
   sens-net: 10
   psa-net: 10

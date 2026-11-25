@@ -1,6 +1,6 @@
 # MAP3K8 as mediator of vemurafenib resistance in thyroid cancer stem cells, read as Antimony. A
-# core problem: member 2 of the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md),
-# derived from member 2 of ode-sbml (map3k8_vemurafenib_resistance_giani2019). The model, its pin,
+# core problem: member 6 of the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md),
+# derived from member 6 of ode-sbml (map3k8_vemurafenib_resistance_giani2019). The model, its pin,
 # its evidence and its ODE protocol are that member's (bench checks that they stay equal); the .ant
 # is converted from it at job time, and its sha256 is recorded in every result.
 id: map3k8_vemurafenib_resistance_giani2019_antimony
@@ -15,7 +15,7 @@ source:
 derived:
   from: map3k8_vemurafenib_resistance_giani2019
   suite: ode-sbml
-  position: 2
+  position: 6
   format: antimony
   conversion: pinned SBML -> Antimony (libantimony), at job time
 publications:
@@ -44,4 +44,4 @@ size:
   species: 75
   reactions: 85
 suites:
-  ode-antimony: 2
+  ode-antimony: 6

@@ -1,0 +1,39 @@
+# Cerebral amyloid-beta proteostasis regulated by ABCC1 (BioModels BIOMD0000000618). A core
+# problem: member 3 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels
+# file as sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
+# (final/BIOMD0000000618/BIOMD0000000618.sedml), whose <model source> is this file. rtol is the
+# SED-ML's; atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses. 52 SBML species, bngsim
+# counts 52; 0 reactions, 0 events. Entered the suite on 2026-11-25, the next by the suite's
+# ranking every reference runs cleanly on (docs/core_suites.md). Rate rules only (no reactions);
+# the SED-ML also runs a second model with c_T changed, and the protocol is the file's own
+# (model1).
+id: amyloid_beta_proteostasis_abcc1_krohn2011
+layer: core
+title: "Cerebral amyloid-beta proteostasis regulated by ABCC1"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000618/BIOMD0000000618_url.xml
+  sha256: dcca78cd2447fd268837641b641213d03857ef3120b4cd0261b4b97a99885d67
+  format: sbml
+publications:
+  - citation: "Krohn M, Lange C, Hofrichter J, et al. (2011). Cerebral amyloid-beta proteostasis is regulated by the membrane transport protein ABCC1 in mice. J Clin Invest 121:3924-3931."
+    doi: 10.1172/JCI57867
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000618: its curation figure and curation notes, and final/BIOMD0000000618/BIOMD0000000618.sedml at the pinned commit"
+  check: "BioModels curation: the curators reproduced Fig. 2 of the paper with SBMLSimulator (time in days); the SED-ML beside it at the pinned commit runs this file unchanged (model1) and with c_T changed (model2); the protocol here is model1's"
+  result: "curated; the curation figure reproduces Fig. 2"
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    t_end: 150
+    n_steps: 1000
+    rtol: 1.0e-6
+    atol: 1.0e-9
+size:
+  species: 52
+  reactions: 0
+suites:
+  ode-sbml: 3

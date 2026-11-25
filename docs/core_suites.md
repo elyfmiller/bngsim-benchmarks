@@ -6,21 +6,31 @@ each suite's members and what they cover. The specs under `problems/core/` are t
 source of truth for membership; `bench list` prints every suite in order, and a suite
 name selects its jobs (`bench run ode-net`).
 
+**Clean members (2026-11-25).** A member is a model that BNGsim and every reference that
+applies to it run to completion and answer right: no crash, timeout, refusal
+(UNSUPPORTED), missing output, or reference found wrong. A reference that does not apply by
+design (run_network on an SBML file with no faithful BNGL form) is not a failure. Where a
+member choked a reference and a verified alternative meets the suite's own admission rule,
+the alternative replaced it, and the member's spec stays, in no suite, so its result stays
+reproducible. Where no such alternative exists, the suite keeps its most informative
+members and says why below. A member where BNGsim is the one that is wrong would stay: it
+is a bug to fix in BNGsim (none is, in the deterministic suites).
+
 ## ode-net: ODE on the `.net` generated from published BNGL
 
 Members are ordered by network size. Positions 1, 3, 5, 7 and 9 also seed the Antimony
-ODE suite (#38).
+ODE suite (#38). Every source is pinned at `wshlavacek/BNGL-Models` main `e1ea38c`.
 
 | # | problem | species / reactions | dynamics | stiffness ratio, peak (sustained) | evidence | how it entered |
 |---|---|---|---|---|---|---|
-| 1 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | oscillator (limit cycle, ~25.6 h) | 8.6e6 (8.8e3) ‡ | `equations` + `data` | top-up: small size; second oscillator |
+| 1 | `cell_cycle_mitotic_oscillator_lang2024` | 7 / 14 | oscillator (limit cycle, 137.8 min) | 2.7e4 (3.6e2) ‡ | `equations` (+ the paper's oscillation onset) | replaces Vilar 2002 (2026-11-25) |
 | 2 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | bistable switch | 1.2e3 (1.2e3) ‡ | `data` + `equations` | top-up: bistable switch; the paper vetted it for its SSA and PSA tables |
-| 3 | `cell_cycle_oscillator_lang2024` (`_fitted`) | 73 / 332 | oscillator | 1.7e7 (6.1e6) ‡ | `author_file` + `equations` | paper seed, at the authors' fitted parameters |
-| 4 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | relaxation (monostable) | 3.0e3 (2.8e3) † | `data` + `theory` | paper seed |
+| 3 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | relaxation (monostable) | 3.0e3 (2.8e3) † | `data` + `theory` | paper seed |
+| 4 | `mek_isoform_erk_feedback_miller2026_kocieniewski2013` | 109 / 689 | transient (EGF-induced ERK pulse) | 3.3e6 (1.0e6) ‡ | `data` + `equations` | replaces Lang 2024 `_fitted` (2026-11-25) |
 | 5 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | relaxation (monostable) | 2.1e4 (2.1e4) † | `data` + `structure` | paper seed |
-| 6 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | transient, then relaxation | 5.8e4 (2.7e2) † | `data` | paper seed |
-| 7 | `beta_catenin_destruction_complex_barua2013` | 409 / 2737 | relaxation (monostable) | 6.9e6 (5.2e6) † | `data` | paper seed |
-| 8 | `endothelial_vegfr2_and_cd47_signaling_zhang2023` | 870 / 5602 | transient | 7.3e9 (1.3e8) ‡ | `data` + `structure` | top-up: fills the gap between 409 and 1612 species |
+| 6 | `early_fceri_signaling_faeder2003` | 354 / 3680 | transient | 1.8e5 (1.75e5) ‡ | `data` + `equations` | replaces Barua 2013 (2026-11-25) |
+| 7 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | transient, then relaxation | 5.8e4 (2.7e2) † | `data` | paper seed |
+| 8 | `endothelial_vegfr2_and_cd47_signaling_zhang2023` | 870 / 5602 | transient | 7.3e9 (1.3e8) ‡ | `data` + `structure` | top-up: fills the gap between 356 and 1612 species |
 | 9 | `mapk_adaptive_resistance_frohlich2023` (`_preeq`) | 1612 / 17516 | transient (EGF-induced pERK pulse in vemurafenib-adapted cells) | 5.8e9 (1.7e9) ‡ | `author_file` + `equations` | replaces the paper's Faeder 2003 `_fyn` variant, which is not published; seeded with the authors' steady state |
 | 10 | `ksr1_raf_mek_inhibitor_response_imoto2026` | 2709 / 27457 | relaxation with overshoot | 2.6e8 (2.6e8) ‡ | `data` | top-up: thousands of species |
 
@@ -29,40 +39,54 @@ model's own trajectory. Peak is the maximum over time; sustained is the median.
 
 - † From the BNGsim paper's table of representative models: conservation-reduced
   Jacobian, from bngsim's Jacobian characterization.
-- ‡ Computed for this suite on the record's committed reference `.net`: bngsim's
-  analytical Jacobian at 16–40 points of the model's own horizon (rtol = atol = 1e-8),
-  with conservation modes (|λ| < 1e-10 · max |λ|) dropped. That cutoff caps the ratio at
-  10^10, and 8 and 9 come within a factor of 2 of it. For 9 the dropped modes are exactly
-  its 10 conservation laws at every sampled time (n − rank S), with a gap of at least 50×
-  to the smallest kept mode. For 8 the peak is its first sample, where the smallest kept
-  mode sits just above the cutoff, so its sustained value is the robust number.
+- ‡ Computed for this suite on the record's reference `.net` (or the `.net` BNG2.pl
+  generates from the pinned file): bngsim's analytical Jacobian at 16–40 points of the
+  model's own horizon (rtol = atol = 1e-8), with conservation modes
+  (|λ| < 1e-10 · max |λ|) dropped. That cutoff caps the ratio at 10^10, and 8 and 9 come
+  within a factor of 2 of it. For 9 the dropped modes are exactly its 10 conservation laws
+  at every sampled time (n − rank S), with a gap of at least 50× to the smallest kept
+  mode. For 8 the peak is its first sample, where the smallest kept mode sits just above
+  the cutoff, so its sustained value is the robust number.
 
 ### What the suite spans (DESIGN §3.2, ODE)
 
 | axis | members |
 |---|---|
-| size | 9 to 2709 species, roughly log-spaced |
-| linear-solver policy | the paper's runs put the seed on all three branches of bngsim's automatic policy: built-in dense (3, 4), KLU (5), BLAS dense (6, 7). Each correctness result records the branch every member takes. |
-| relaxation to steady state | 4, 5, 7, 10 |
-| oscillator | 1, 3 |
+| size | 7 to 2709 species, roughly log-spaced (6 and 7 sit together at 354 and 356) |
+| linear-solver policy | bngsim's automatic policy takes its built-in dense solver on 1–4 and KLU on 5–10 (on Darwin x86 the Linux wheel has no LAPACK, so the BLAS-dense branch never runs; the paper's macOS runs put 6–7 on it). Each correctness result records the branch every member takes. |
+| relaxation to steady state | 3, 5, 10 |
+| transient pulse | 4, 6, 8, 9 |
+| oscillator | 1 |
 | bistable switch | 2 |
 | strongly stiff | every member reaches a peak ratio above 10^3; 2 only just, 8, 9 and 10 above 10^8 |
+
+### Reference failures (members 8–10)
+
+The suite cannot reach ten clean members without losing its upper half. Members 8, 9 and
+10 are the only verified BNGL models in BNGL-Models from 409 to 2709 species that run as
+one ODE phase (Kocieniewski 2026, 609 species, needs a pre-equilibrated variant upstream;
+Barua 2007 `_shp2phos` fails its Fig. 5 check; Faeder 2003 `_fyn` is not published; Mu
+2010 is a two-phase protocol), and size is the axis this suite exists to span. So they
+stay, with their references' failures recorded:
+
+- **COPASI** (all three) has no column for a species that no reaction changes: Zhang
+  2023's `PTEN(PIP3docking)`, `mTOR(aktbd)`, `RasGDP(rafbd)` and `I`; Fröhlich 2023's
+  `$`-clamped `RAFi` and `EGF`; Imoto 2026's three `$`-clamped drugs (a `KeyError`;
+  COPASI 4.48 through BASICO 0.92, not worked around).
+- **AMICI** (9, 10) does not finish its SBML import and C++ compile within the per-engine
+  budget of 3600 s.
+
+BNGsim agrees with every reference that ran on all three (libRoadRunner and run_network;
+AMICI on Zhang 2023).
 
 ### Membership decisions
 
 - **Seed:** the paper's six representative BNGL models, chosen there as "published,
-  real-world, stiff systems lying along the density–size trend". Four are kept as they
+  real-world, stiff systems lying along the density–size trend". Three are kept as they
   are.
 - **Faeder 2003 `_fyn` dropped:** its own header states that the Fyn extension is not
   part of the published paper, so it cannot meet the published-and-verified rule (§4.1).
   `mapk_adaptive_resistance_frohlich2023` takes its place in the same size range.
-- **Lang 2024, `_fitted` in place of `_fused`:** the paper's table used `_fused`, but no
-  committed check covered that file. A check against the authors' release
-  (`paulflang/cell_cycle_petab`, MIT from `362b666`) found that `_fused` has the authors'
-  exact network but their pre-fit nominal parameters, and 13 promoter initial values that
-  differ from their PEtab problem. BNGL-Models now adds `_fitted`, written mechanically
-  from the authors' optimized table and PEtab wt condition. It reproduces the authors' own
-  simulation output to 5.4e-6, and it is the model the paper's figures show.
 - **Fröhlich 2023, `_preeq` in place of the primary:** the record's committed checks did
   not qualify: the comparison with the authors' model read a CSV that nothing committed
   generates, and the Fig. 2A comparison asserted no tolerance. A re-runnable check
@@ -73,8 +97,34 @@ model's own trajectory. Peak is the maximum over time; sustained is the median.
   simulation by up to 1.1e-2. BNGL-Models now adds `_preeq`, the same model seeded with
   the authors' steady state and written mechanically. Its run_network output reproduces
   the authors' own simulation to 1.8e-6.
-- **Top-ups** fill what the seed lacks: a small model, a bistable switch, the gap between
-  409 and 1612 species, and a network in the thousands.
+- **Top-ups** fill what the seed lacks: a small model, a bistable switch, the gap above
+  356 species, and a network in the thousands.
+- **Clean members (2026-11-25).** Three members choked a reference, and each has a
+  verified replacement every reference runs cleanly on (BNGsim-independent evidence on
+  the exact file, the file's own ODE action as the protocol):
+  - **Vilar 2002 → Lang 2024's mitotic oscillator** (the record's primary file, the
+    G2/M + M/A oscillator of S1 Appendix Eqs. 16–26). AMICI 1.1.0 cannot integrate
+    Vilar 2002 at its protocol's tolerances (status -1, too much work), as it cannot
+    Kochanczyk 2017's oscillator (the one other small verified oscillator); the Lang
+    oscillator keeps the suite's small oscillator and agrees with all four references to
+    1.0e-5. Its record's check (SciPy against BNG2.pl, 1.7e-6; the paper's oscillation
+    onset to 0.01%) printed its verdict without asserting it; the asserts are on
+    BNGL-Models branch `verify-cell_cycle_oscillator_lang2024-asserts` (not merged yet;
+    the `.bngl` is unchanged), recorded as pending in the spec.
+  - **Lang 2024 `_fitted` → the MEK isoform network at Kocieniewski and Lipniacki
+    2013's parameters** (`_kocieniewski2013`, its Fig. 4 WT curves asserted). `_fitted`
+    chokes AMICI (status -1) and COPASI (no column for its constant CCND). The
+    replacement is not an oscillator, which is why the oscillator moved to position 1.
+    `_fitted` stays in sens-net.
+  - **Barua 2013 → Faeder 2003** (its own active ODE action, 10 nM IgE dimer, 600 s; its
+    Fig. 3 asserted, and an independent SciPy integration of the generated network).
+    COPASI has no column for Barua 2013's `I`, which its only reaction leaves unchanged.
+    Barua 2013 stays in ss-net.
+
+  Screened and not taken: Kochanczyk 2017 (AMICI -1), Salazar-Cavazos 2020 and the
+  reduced NF-κB model (clean, but their peak stiffness is below 10^3), Erickson 2019
+  (clean, a relaxation no member lacks), Rohrs 2018, Cheemalavagu 2024 and CaMKII `_pp1`
+  (each has a species COPASI drops), Dushek 2011 (steady-state checks only).
 
 ## ode-sbml: ODE on published SBML, read as it is
 
@@ -86,41 +136,36 @@ ODE suite (#38).
 
 | # | problem | BioModels | species / reactions | events | output (from t=0) | evidence | how it entered |
 |---|---|---|---|---|---|---|---|
-| 1 | `brain_energy_metabolism_winter2017` | BIOMD0000000627 | 66 (65) / 64 | none | t=100–400, 1000 steps | `author_file`: Fig. 3 | top-up |
-| 2 | `map3k8_vemurafenib_resistance_giani2019` | BIOMD0000000883 | 75 / 85 | none | 0–14400, 1000 | `author_file`: Fig. 2C, the with-inhibitor curve | top-up |
-| 3 | `alpha_synuclein_parkinsons_bst_sass2009` | BIOMD0000000575 | 76 / 58 | none | 0–100, 1000 | `author_file`: Fig. 15, the baseline model | top-up |
-| 4 | `glucose_phosphotransferase_system_nishio2008` | BIOMD0000000571 | 76 / 92 | 1 (t=500) | 0–1000, 1000 | `author_file`: Fig. 3A | top-up |
-| 5 | `hepatocyte_calcium_propagation_verma2016` | BIOMD0000000834 | 76 (75) / 134 | 1 (t=200) | t=400–700, 43 | `author_file`: Fig. 2 ‡ | paper seed |
-| 6 | `shear_stress_nitric_oxide_koo2013` | BIOMD0000000468 | 79 / 74 | none | 0–12000, 1000 | `author_file`: Fig. 6, the shear-stress curve | paper seed |
-| 7 | `alpha_synuclein_neuronal_homeostasis_ouzounoglou2014` | BIOMD0000000559 | 90 / 136 | none | 0–600000, 1000 | `author_file`: Fig. 7 of Supplementary material 5 | paper seed |
-| 8 | `mapk_signalling_control_hornberg2005` | BIOMD0000000667 | 103 / 148 | none | 0–6000, 100 | `author_file`: Fig. 2 | paper seed |
-| 9 | `insulin_signalling_oxidative_stress_smith2013` | BIOMD0000000474 | 133 / 367 | 4 (t=0+, 15, 2785, 2800) | 0–2805, 1000 | `author_file`: Fig. 3A, from this events variant | paper seed |
-| 10 | `segment_polarity_network_vondassow2000` | BIOMD0000001065 | 148 / 480 | none | 0–1100, 220 | `author_file` † | paper seed |
+| 1 | `tau_network_ultrasensitivity_yuraszeck2010` | BIOMD0000000542 | 45 / 84 | none | 0–5000, 1000 steps | `author_file`: Fig. 6, the aggregation-prone simulation | ranking, 2026-11-25 |
+| 2 | `pi3k_akt_mapk_melanoma_pappalardo2016` | BIOMD0000000666 | 48 / 48 | none | 0–180000, 1000 | `author_file`: Fig. 4A | ranking, 2026-11-25 |
+| 3 | `amyloid_beta_proteostasis_abcc1_krohn2011` | BIOMD0000000618 | 52 / 0 (rate rules) | none | 0–150, 1000 | `author_file`: Fig. 2 | ranking, 2026-11-25 |
+| 4 | `p53_cell_fate_irradiation_hat2016` | BIOMD0000000943 | 53 (52) / 83 | 2 (irradiation on at t=2592000, off at 2592601) | t=2592000–2851800, 1000 | `author_file`: Fig. 7 | ranking, 2026-11-25 |
+| 5 | `cell_cycle_dna_damage_iwamoto2011` | BIOMD0000000939 | 60 / 126 | none | 0–6000, 1000 | `author_file`: Fig. 3 | ranking, 2026-11-25 |
+| 6 | `map3k8_vemurafenib_resistance_giani2019` | BIOMD0000000883 | 75 / 85 | none | 0–14400, 1000 | `author_file`: Fig. 2C, the with-inhibitor curve | top-up |
+| 7 | `alpha_synuclein_parkinsons_bst_sass2009` | BIOMD0000000575 | 76 / 58 | none | 0–100, 1000 | `author_file`: Fig. 15, the baseline model | top-up |
+| 8 | `glucose_phosphotransferase_system_nishio2008` | BIOMD0000000571 | 76 / 92 | 1 (t=500) | 0–1000, 1000 | `author_file`: Fig. 3A | top-up |
+| 9 | `hepatocyte_calcium_propagation_verma2016` | BIOMD0000000834 | 76 (75) / 134 | 1 (t=200) | t=400–700, 43 | `author_file`: Fig. 2 ‡ | paper seed |
+| 10 | `alpha_synuclein_neuronal_homeostasis_ouzounoglou2014` | BIOMD0000000559 | 90 / 136 | none | 0–600000, 1000 | `author_file`: Fig. 7 of Supplementary material 5 | paper seed |
 
 Species are counted as bngsim's `Model.from_sbml` counts them, the count the suite is
-ranked by; where the SBML's own count differs it is in parentheses. Winter 2017's
-count includes its rate-ruled compartment, and Verma 2016's the parameter its event
-sets. Each `author_file` row is a curated BioModels entry whose curators reproduced
-the named figure of the paper; the spec quotes what the curation reproduced and how it
-covers the pinned file.
+ranked by; where the SBML's own count differs it is in parentheses (Hat 2016's and Verma
+2016's include the parameter an event sets). Each `author_file` row is a curated BioModels
+entry whose curators reproduced the named figure of the paper; the spec quotes what the
+curation reproduced and how it covers the pinned file.
 
-- † von Dassow 2000's curation reproduced the paper's Fig. 2, a radial plot over the
-  model's parameters, and its SED-ML names no figure. So its 0–1100 time course is the
-  curators' protocol rather than a published figure. The same folder holds that time
-  course from AMICI, COPASI, tellurium and VCell.
 - ‡ The curators of Verma 2016 describe their reproduction of Fig. 2 as similar in
   pattern but not exact.
 
 ### Protocol and comparison
 
-- The output window and its steps are the SED-ML's. Winter 2017 and Verma 2016 output
-  from t=100 and t=400, after integrating from t=0, so the protocol has an
+- The output window and its steps are the SED-ML's. Hat 2016 and Verma 2016 output
+  from t=2592000 and t=400, after integrating from t=0, so the protocol has an
   `output_start` beside its `t_start`.
-- `rtol` is the SED-ML's: 1e-6, and 1e-8 for von Dassow 2000. The SED-MLs give no
-  absolute tolerance, only COPASI's adjustment factor, so `atol` is 1e-9, the value
-  lanl/bngsim's rr_parity job manifest uses for them. BNGsim takes it as a plain float,
-  its own per-species ceiling, as an SBML user passes it; on the `.net` path it is held
-  exactly instead, to match run_network.
+- `rtol` is the SED-ML's: 1e-6 on every member. The SED-MLs give no absolute tolerance,
+  only COPASI's adjustment factor, so `atol` is 1e-9, the value lanl/bngsim's rr_parity
+  job manifest uses for them. BNGsim takes it as a plain float, its own per-species
+  ceiling, as an SBML user passes it; on the `.net` path it is held exactly instead, to
+  match run_network.
 - **Nishio 2008's `atol` is 1e-15 instead.** 34 of its 59 compared species are promoter
   binding sites, free or bound, in molar units, whose peaks lie between 1.5e-11 and
   1e-9: wholly below 1e-9. At 1e-9, the engines that hold atol exactly do not resolve them:
@@ -152,55 +197,24 @@ covers the pinned file.
   charged to no engine. It gates run_network: BNGsim on the derived network must
   reproduce BNGsim on the SBML at a tight tolerance. Where the SBML has no faithful
   BNGL form, or the check fails, run_network is *not applicable*. That is recorded with
-  its reason, shown in the reports, and left out of the count of references. Winter
-  2017 is the one such member: the converter refuses its amount-valued species in
-  compartments whose volume is not 1.
+  its reason, shown in the reports, and left out of the count of references. Hat 2016 is
+  the one such member: the converter refuses its irradiation event, whose trigger is a
+  time window rather than a rising time threshold.
 - At an instant where the derived protocol changes the state (an event's time on the
-  output grid: Nishio 2008's t=500, Smith 2013's t=0), what run_network reports is the
-  conversion's convention, before or after the change. Those rows are left out of
-  run_network's verdict, and named in it.
-
-### Reference failures and disagreements
-
-A reference's failure is recorded and attributed, never worked around (DESIGN §5.2).
-A disagreement is DIFF even when BNGsim is the one that is right. The attribution
-below rests on evidence that does not depend on BNGsim.
-
-- **Winter 2017: DIFF, and BNGsim is right.** libRoadRunner is 0.13 of a capillary
-  species' peak off (CO2, `species_24`), and COPASI is 1.0 off (GLU). The model sits at
-  steady state until a stimulus that its assignment rules switch on in time, from
-  t ≈ 197. Both integrators step over that onset: libRoadRunner's catches up within
-  about 2 s, and COPASI's steps over the whole 40 s pulse, so none of its species ever
-  moves. Tightening rtol to 1e-10 changes neither result. Capping the internal step at
-  0.1 s brings both within 2e-5 of BNGsim's tight-tolerance run (libRoadRunner 1.6e-5,
-  COPASI 3.2e-6). AMICI 1.1.0 cannot import the model at all: its importer reads the
-  rate-ruled compartment `venous_balloon` with `getValue()`, which a libsbml
-  `Compartment` does not have.
-- **Smith 2013: DIFF, and AMICI is the outlier.** AMICI never gives the first insulin
-  dose. Its trigger, `time > 0`, is false at t = 0 and true from then on, so by SBML's
-  semantics it fires at once. libRoadRunner and run_network give the dose and agree
-  with BNGsim. COPASI fails as on Hornberg 2005 (below).
-- **Koo 2013: COPASI fails.** COPASI's own time series is right, but BASICO 0.92 drops
-  the times. Two species (`s23`, `s39`) are named `Time`, and BASICO treats every
-  column titled `Time` as the time column, so its frame is indexed by row number. The
-  harness refuses output that is not at the protocol's times.
-- **COPASI has no column for a species that no reaction changes** (a `KeyError`, for
-  example `EGF` on Hornberg 2005 and 11 species on Smith 2013). On the `.net` path the
-  same happens to a species that appears on both sides of its reactions, such as `I` on
-  Barua 2013.
-- **von Dassow 2000:** run_network on the derived network stops with CVODE error -4,
-  a convergence failure. AMICI returns status -10 (`AMICI_UNRECOVERABLE_ERROR`).
-  libRoadRunner and COPASI agree with BNGsim to 2e-6.
+  output grid: Nishio 2008's t=500), what run_network reports is the conversion's
+  convention, before or after the change. Those rows are left out of run_network's
+  verdict, and named in it.
 
 ### What the suite spans (DESIGN §3.2, ODE)
 
 | axis | members |
 |---|---|
-| size | 66 to 148 species: no curated BioModel with a figure-reproducing SED-ML has more than 148, so this suite cannot reach the thousands the `.net` suite does |
-| events | 4 (one), 5 (one, before the output starts), 9 (four) |
-| output after the integration start | 1, 5 |
-| compartments that are not of volume 1 | 1, 2, 9 |
-| linear-solver policy | bngsim's automatic policy takes KLU on all ten |
+| size | 45 to 90 species: no curated BioModel with a figure-reproducing SED-ML has more than 148, and the five above 90 each choke a reference (below), so this suite cannot reach the thousands the `.net` suite does |
+| events | 4 (two, a time window), 8 (one), 9 (one, before the output starts) |
+| output after the integration start | 4, 9 |
+| rate rules | 1 (four species), 3 (every species), 7 |
+| compartments that are not of volume 1 | 6 |
+| linear-solver policy | bngsim's automatic policy takes its dense solver on 1 and 2 and KLU on the rest |
 
 ### Membership decisions
 
@@ -208,15 +222,45 @@ below rests on evidence that does not depend on BNGsim.
   figure-reproducing SED-ML horizon. That is the `figure_sedml` tier of lanl/bngsim's
   rr_parity corpus, 424 models, ranked by bngsim's species count and then by SBML
   reactions. This ranking reproduces the paper's six exactly, including a three-way
-  tie at 76 species that Verma 2016 wins on reactions. The six take positions 5–10, and
-  the next four by the same ranking fill positions 1–4.
+  tie at 76 species that Verma 2016 wins on reactions.
 - **Pinning:** Giani 2019 is missing from lanl/bngsim's temp-biomodels manifest; its
   sha256 was checked against the file at the pinned commit.
-- **Smith 2013** is pinned as the curators' events variant
-  (`MODEL1212210000_eventsForFigure3A.xml`), not the main model: it adds the two insulin
-  administrations Fig. 3A needs, and the curation figure comes from it.
-- **Koo 2013:** its SED-ML is named for the no-shear-stress condition, but it runs the
-  file unchanged, which by the curation notes gives the shear-stress curve of Fig. 6.
+- **Clean members (2026-11-25).** Five of the ten choked a reference, four of them paper
+  seeds, and each is replaced by the next model down the same ranking that every
+  reference runs cleanly on (ranks 12, 19, 20, 22 and 23 of the tier). The suite's top end
+  falls from 148 species to 90: it keeps the criterion, and loses its largest models.
+  Their specs stay, in no suite:
+  - **Winter 2017 (BIOMD0000000627): DIFF, and BNGsim is right.** libRoadRunner is 0.13
+    of a capillary species' peak off (CO2, `species_24`), and COPASI is 1.0 off (GLU).
+    The model sits at steady state until a stimulus that its assignment rules switch on
+    in time, from t ≈ 197; both integrators step over that onset. Capping the internal
+    step at 0.1 s brings both within 2e-5 of BNGsim's tight-tolerance run. AMICI 1.1.0
+    cannot import the model (its importer reads the rate-ruled compartment
+    `venous_balloon` with `getValue()`, which a libsbml `Compartment` lacks).
+  - **Koo 2013 (BIOMD0000000468):** COPASI's own time series is right, but BASICO 0.92
+    drops the times: two species (`s23`, `s39`) are named `Time`, and BASICO treats every
+    column titled `Time` as the time column. The timing job of its Antimony form lost
+    its worker when COPASI's SBML load segfaulted on a Gold 6152 node (DESIGN §5.2).
+  - **Hornberg 2005 (BIOMD0000000667):** COPASI has no column for `EGF`, which no
+    reaction changes (a `KeyError`).
+  - **Smith 2013 (BIOMD0000000474, its events variant): DIFF, and AMICI is the
+    outlier.** AMICI never gives the first insulin dose (its trigger, `time > 0`, is
+    false at t = 0 and true from then on, so by SBML's semantics it fires at once);
+    libRoadRunner and run_network give it and agree with BNGsim. COPASI has no column
+    for 11 species no reaction changes.
+  - **von Dassow 2000 (BIOMD0000001065):** AMICI returns status -10
+    (`AMICI_UNRECOVERABLE_ERROR`), and run_network on the derived network stops with
+    CVODE error -4; libRoadRunner and COPASI agree with BNGsim to 2e-6.
+
+  Screened down the ranking and not taken: DiCamillo 2016 (rank 11) and Smith 2010
+  (14), COPASI drops a species no reaction changes; Reyes-Palomares 2012 (13), AMICI
+  cannot import `floor(time/24)`; Rao 2014 (16), run_network on the derived network is
+  off by 3.8e-2 of a species' peak where libRoadRunner, COPASI and AMICI agree with
+  BNGsim (to 1.3e-5); Padala 2017 (17) and Cloutier 2009 (18), BNGsim reports two species
+  under a renamed id (`null`, `NAn` read as `_ant_null`, `_ant_NAn`: bngsim renames an
+  SBML id that is an ExprTk reserved word and exposes the new name), a BNGsim defect
+  to fix that also fails Padala's COPASI; ranks 15 and 21 have only an auto-generated
+  SED-ML (no figure).
 
 ## ode-antimony: ODE on Antimony, converted from the other two ODE suites
 
@@ -230,16 +274,30 @@ published and verified as the model it came from.
 
 | # | problem | from | species / reactions | events | how it is converted |
 |---|---|---|---|---|---|
-| 1 | `noise_resistant_circadian_oscillator_vilar2002_antimony` | ode-net 1 | 9 / 16 | none | `.net` -> SBML -> Antimony |
-| 2 | `map3k8_vemurafenib_resistance_giani2019_antimony` | ode-sbml 2 | 75 / 85 | none | SBML -> Antimony |
-| 3 | `cell_cycle_oscillator_lang2024_antimony` (`_fitted`) | ode-net 3 | 73 / 332 | none | `.net` -> SBML -> Antimony |
-| 4 | `glucose_phosphotransferase_system_nishio2008_antimony` | ode-sbml 4 | 76 / 92 | 1 (t=500) | SBML -> Antimony |
+| 1 | `cell_cycle_mitotic_oscillator_lang2024_antimony` | ode-net 1 | 7 / 14 | none | `.net` -> SBML -> Antimony |
+| 2 | `pi3k_akt_mapk_melanoma_pappalardo2016_antimony` | ode-sbml 2 | 48 / 48 | none | SBML -> Antimony |
+| 3 | `scaffolded_mapk_cascade_kocieniewski2012_antimony` | ode-net 3 | 85 / 487 | none | `.net` -> SBML -> Antimony |
+| 4 | `p53_cell_fate_irradiation_hat2016_antimony` | ode-sbml 4 | 53 / 83 | 2 (a time window) | SBML -> Antimony |
 | 5 | `shp2_regulation_and_function_barua2007_antimony` | ode-net 5 | 149 / 1032 | none | `.net` -> SBML -> Antimony |
-| 6 | `shear_stress_nitric_oxide_koo2013_antimony` | ode-sbml 6 | 79 / 74 | none | SBML -> Antimony |
-| 7 | `beta_catenin_destruction_complex_barua2013_antimony` | ode-net 7 | 409 / 2737 | none | `.net` -> SBML -> Antimony |
-| 8 | `mapk_signalling_control_hornberg2005_antimony` | ode-sbml 8 | 103 / 148 | none | SBML -> Antimony |
+| 6 | `map3k8_vemurafenib_resistance_giani2019_antimony` | ode-sbml 6 | 75 / 85 | none | SBML -> Antimony |
+| 7 | `combinatorial_egfr_signaling_blinov2006_antimony` | ode-net 7 | 356 / 3749 | none | `.net` -> SBML -> Antimony |
+| 8 | `glucose_phosphotransferase_system_nishio2008_antimony` | ode-sbml 8 | 76 / 92 | 1 (t=500) | SBML -> Antimony |
 | 9 | `mapk_adaptive_resistance_frohlich2023_antimony` (`_preeq`) | ode-net 9 | 1612 / 17516 | none | `.net` -> SBML -> Antimony |
-| 10 | `segment_polarity_network_vondassow2000_antimony` | ode-sbml 10 | 148 / 480 | none | SBML -> Antimony |
+| 10 | `alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony` | ode-sbml 10 | 90 / 136 | none | SBML -> Antimony |
+
+The members follow their sources: when ode-net and ode-sbml took clean members on
+2026-11-25, six of these changed with them (Vilar 2002, Lang 2024 `_fitted`, Koo 2013,
+Barua 2013, Hornberg 2005 and von Dassow 2000 left; the derived specs of the members that
+left were removed, their sources' stay). Two members still choke a reference:
+
+- **Fröhlich 2023 (9):** as in ode-net, AMICI does not finish its import and compile
+  within 3600 s, and COPASI has no column for the two `$`-clamped species.
+- **Pappalardo 2016 (2): COPASI segfaults** in `importSBML` on libantimony's SBML of the
+  model, every time (3 of 3 on the bench node). It reads the same SBML in a fresh process,
+  and reads the pinned SBML in ode-sbml: the crash comes only with libantimony 3.3.0
+  loaded in COPASI's process, which this suite's conversion does (each reference converts
+  the `.ant` inside its own build). libRoadRunner and AMICI agree with BNGsim (5.2e-5 and
+  1.2e-5 of a species' peak), and the cross-format check passes.
 
 ### Conversion
 
@@ -257,14 +315,14 @@ published and verified as the model it came from.
   repository of its own, that could drift from the model it claims to be.
 - The `.ant` is read back once, before any engine runs, and must keep every compared
   species; a conversion that loses one is a bad test input, not an engine's failure.
-- libantimony is not cheap on two members: von Dassow 2000 takes it about a minute each
-  way, Fröhlich 2023 about 1.5 min. It is charged to no engine at preparation, and to the
+- libantimony is not cheap on the largest members: Fröhlich 2023 takes it about 1.5 min
+  each way, Blinov 2006 about 7 s. It is charged to no engine at preparation, and to the
   engine that reads the `.ant` at its load.
 - The round trip does not keep every flag: a species that the source declares both
   `constant` and a boundary condition comes back a boundary species that is not
-  `constant` (12 of Giani 2019's, 17 of Nishio 2008's, 4 of von Dassow 2000's and
-  Fröhlich 2023's 2 fixed species). Their values do not move either way. This is why the
-  compared species are taken from the source, not from the `.ant`.
+  `constant` (12 of Giani 2019's, 17 of Nishio 2008's and Fröhlich 2023's 2 fixed
+  species, among others). Their values do not move either way. This is why the compared
+  species are taken from the source, not from the `.ant`.
 
 ### Engines and comparison
 
@@ -296,11 +354,11 @@ references' verdict.
 
 | axis | members |
 |---|---|
-| size | 9 to 1612 species and 16 to 17516 reactions, the range of both source suites up to ode-net's 9 |
-| oscillator | 1, 3 |
-| relaxation to steady state | 5, 7 |
-| events | 4 (one, at t=500) |
-| linear-solver policy | dense (1, 3) and KLU (the rest), as bngsim's automatic policy chooses |
+| size | 7 to 1612 species and 14 to 17516 reactions, the range of both source suites up to ode-net's 9 |
+| oscillator | 1 |
+| relaxation to steady state | 3, 5 |
+| events | 4 (two, a time window), 8 (one, at t=500) |
+| linear-solver policy | dense (1, 2, 3) and KLU (the rest), as bngsim's automatic policy chooses |
 | conversion paths | both: `.net` -> SBML -> Antimony (odd), SBML -> Antimony (even) |
 
 ## ssa-sbml: exact SSA on published SBML, amounts as molecule counts

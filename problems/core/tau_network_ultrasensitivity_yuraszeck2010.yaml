@@ -1,0 +1,38 @@
+# Vulnerabilities in the tau network (BioModels BIOMD0000000542). A core problem: member 1 of the
+# ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels file as
+# sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
+# (final/BIOMD0000000542/5Yuraszeck2010.sedml), whose <model source> is this file. rtol is the
+# SED-ML's; atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses. 45 SBML species, bngsim
+# counts 45; 84 reactions, 0 events. Entered the suite on 2026-11-25, the next by the suite's
+# ranking every reference runs cleanly on (docs/core_suites.md). 7 of its 45 compared species never
+# rise past 10 atol (6 peak below it), so the per-species check judges them at its atol floor.
+id: tau_network_ultrasensitivity_yuraszeck2010
+layer: core
+title: "Vulnerabilities in the tau network"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000542/BIOMD0000000542_url.xml
+  sha256: df529c3fe4036ba71cb9dd9eeed207d8af51aed19f6cf08721d7c2eeba6d0634
+  format: sbml
+publications:
+  - citation: "Yuraszeck TM, Neveu P, Rodriguez-Fernandez M, Robinson A, Kosik KS, Doyle FJ 3rd (2010). Vulnerabilities in the tau network and the role of ultrasensitive points in tau pathophysiology. PLoS Comput Biol 6:e1000997."
+    doi: 10.1371/journal.pcbi.1000997
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000542: its curation figure and curation notes, and final/BIOMD0000000542/5Yuraszeck2010.sedml at the pinned commit"
+  check: "BioModels curation: the curators reproduced the aggregation-prone simulation of Fig. 6 of the paper in COPASI over 5000 time units; the SED-ML beside it at the pinned commit names Figure 6 and runs exactly this file"
+  result: "curated; the curation figure reproduces Fig. 6"
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    t_end: 5000
+    n_steps: 1000
+    rtol: 1.0e-6
+    atol: 1.0e-9
+size:
+  species: 45
+  reactions: 84
+suites:
+  ode-sbml: 1

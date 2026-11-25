@@ -1,0 +1,40 @@
+# p53 system response to irradiation in cell-fate decisions (BioModels BIOMD0000000943). A core
+# problem: member 4 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels
+# file as sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
+# (final/BIOMD0000000943/Hat2016.sedml), whose <model source> is this file. rtol is the SED-ML's;
+# atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses. 52 SBML species, bngsim counts 53; 83
+# reactions, 2 events. Entered the suite on 2026-11-25, the next by the suite's ranking every
+# reference runs cleanly on (docs/core_suites.md). The SED-ML integrates from t=0 and outputs from
+# t=2592000 (30 days); two events. run_network is not applicable: bngsim.convert.sbml_to_bngl
+# refuses the file.
+id: p53_cell_fate_irradiation_hat2016
+layer: core
+title: "p53 system response to irradiation in cell-fate decisions"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000943/Hat2016.xml
+  sha256: 1531abbe31a8a2ce96039007cb0d1de5ca6126f5ce34f08ecc8bf48943d59dcc
+  format: sbml
+publications:
+  - citation: "Hat B, Kochanczyk M, Bogdal MN, Lipniacki T (2016). Feedbacks, bifurcations, and cell fate decision-making in the p53 system. PLoS Comput Biol 12:e1004787."
+    doi: 10.1371/journal.pcbi.1004787
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000943: its curation figure and curation notes, and final/BIOMD0000000943/Hat2016.sedml at the pinned commit"
+  check: "BioModels curation: the curators reproduced Fig. 7 of the paper in COPASI with the SED-ML beside it (Hat2016.sedml at the pinned commit), which names Figure 7 and runs exactly this file, output from t = 2592000 s"
+  result: "curated; the curation figure reproduces Fig. 7"
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    output_start: 2592000
+    t_end: 2851800
+    n_steps: 1000
+    rtol: 1.0e-6
+    atol: 1.0e-9
+size:
+  species: 53
+  reactions: 83
+suites:
+  ode-sbml: 4

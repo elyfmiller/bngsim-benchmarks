@@ -1,9 +1,11 @@
-# Control of MAPK signalling (BioModels BIOMD0000000667). A core problem: member 8 of the ode-sbml
-# suite (docs/DESIGN.md §3.2). The file is the curated BioModels file as sys-bio/temp-biomodels
+# Control of MAPK signalling (BioModels BIOMD0000000667). A core problem, in no suite since 2026-11-25 (until then member 8 of ode-sbml). The file is the curated BioModels file as sys-bio/temp-biomodels
 # holds it; the protocol is the time course of the SED-ML beside it
 # (final/BIOMD0000000667/MODEL0848279215.sedml), whose <model source> is this file. rtol is the
 # SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's adjustment factor), so atol is
 # the 1e-9 lanl/bngsim's rr_parity job manifest uses for it. uses for it.
+# Not a member any more: COPASI gives no column for a species no reaction changes (EGF), and ode-
+# sbml takes members every reference runs cleanly on (docs/core_suites.md, ode-sbml membership
+# decisions). The spec stays, so the result stays reproducible.
 id: mapk_signalling_control_hornberg2005
 layer: core
 title: "Control of MAPK signalling"
@@ -32,5 +34,3 @@ protocol:
 size:
   species: 103
   reactions: 148
-suites:
-  ode-sbml: 8

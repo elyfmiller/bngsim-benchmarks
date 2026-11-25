@@ -1,0 +1,38 @@
+# Cell cycle regulation in response to DNA damage (BioModels BIOMD0000000939). A core problem:
+# member 5 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels file as
+# sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
+# (final/BIOMD0000000939/iwamoto2010_Fig3.sedml), whose <model source> is this file. rtol is the
+# SED-ML's; atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses. 60 SBML species, bngsim
+# counts 60; 126 reactions, 0 events. Entered the suite on 2026-11-25, the next by the suite's
+# ranking every reference runs cleanly on (docs/core_suites.md). 2 of its compared species never
+# rise past 10 atol.
+id: cell_cycle_dna_damage_iwamoto2011
+layer: core
+title: "Cell cycle regulation in response to DNA damage"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000939/Iwamoto2010.xml
+  sha256: b7c09584ab0e619c7fe70374be947b0af7fa4edf4432417c693913eb505ecc97
+  format: sbml
+publications:
+  - citation: "Iwamoto K, Hamada H, Eguchi Y, Okamoto M (2011). Mathematical modeling of cell cycle regulation in response to DNA damage: exploring mechanisms of cell-fate determination. Biosystems 103:384-391."
+    doi: 10.1016/j.biosystems.2010.11.011
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000939: its curation figure and curation notes, and final/BIOMD0000000939/iwamoto2010_Fig3.sedml at the pinned commit"
+  check: "BioModels curation: the curators reproduced Figs. 2, 3, 4 and 6 of the paper in COPASI with the SED-ML files beside it; this one (iwamoto2010_Fig3.sedml at the pinned commit) names Figure 3 (top and bottom) and runs exactly this file"
+  result: "curated; the curation figure reproduces Fig. 3"
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    t_end: 6000
+    n_steps: 1000
+    rtol: 1.0e-6
+    atol: 1.0e-9
+size:
+  species: 60
+  reactions: 126
+suites:
+  ode-sbml: 5

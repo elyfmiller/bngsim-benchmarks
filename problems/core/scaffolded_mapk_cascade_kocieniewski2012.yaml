@@ -1,4 +1,4 @@
-# Scaffolded MAPK cascade. A core problem: member 4 of the ode-net suite (docs/DESIGN.md §3.2).
+# Scaffolded MAPK cascade. A core problem: member 3 of the ode-net suite (docs/DESIGN.md §3.2).
 # The protocol is the model's own ODE simulate action, at the same commit.
 # Also member 7 of the psa-net suite: uniformly large populations (1e5-5e5). PSA: the ODE
 # protocol's start, its first 50 s, output every 1 s: an exact trajectory over 100 s is 1e7
@@ -57,6 +57,6 @@ size:
   # Planning only: sized so the planned PSA job matches the probe.
   psa_events: 3200000
 suites:
-  ode-net: 4
+  ode-net: 3
   psa-net: 7
   ss-net: 5

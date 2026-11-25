@@ -1,0 +1,49 @@
+# Mitotic oscillator (Lang et al. 2024, G2/M + metaphase/anaphase), read as Antimony. A core
+# problem: member 1 of the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md), derived
+# from member 1 of ode-net (cell_cycle_mitotic_oscillator_lang2024). The model, its pin, its
+# evidence and its ODE protocol are that member's (bench checks that they stay equal); the .ant is
+# converted from it at job time, and its sha256 is recorded in every result.
+id: cell_cycle_mitotic_oscillator_lang2024_antimony
+layer: core
+title: Mitotic oscillator (Lang et al. 2024, G2/M + metaphase/anaphase) (Antimony)
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl
+  sha256: 3be2a9a8a5aed197c110f27ee3b991609c7f0aae342cb64915ccfffbffebcdd7
+  format: bngl
+derived:
+  from: cell_cycle_mitotic_oscillator_lang2024
+  suite: ode-net
+  position: 1
+  format: antimony
+  conversion: BNGL -> .net (BNG2.pl, the protocol's netgen) -> SBML (bngsim.convert.write_sbml, as the
+    ode-net references read it) -> Antimony (libantimony), at job time
+publications:
+- citation: Lang PF, Penas DR, Banga JR, Weindl D, Novak B (2024). Reusable rule-based cell cycle model
+    explains compartment-resolved dynamics of 16 observables in RPE-1 cells. PLoS Comput Biol 20(1):e1011151.
+  doi: 10.1371/journal.pcbi.1011151
+verification:
+  kind: equations
+  evidence: models/cell_cycle_oscillator_lang2024/verify_lang2024.ipynb
+  check: independent SciPy (LSODA) integration of the published Eqs. 16-26 vs the BioNetGen time course
+    of the file's own action, max |difference| < 1e-3 asserted; the paper's oscillation onset kSyCb =
+    0.03335 /min reproduced within 0.5% and the file's own run a sustained oscillation, asserted
+  result: max |BNG - SciPy| 1.7e-6; onset 0.03335 (0.01%); period 137.8 min
+  pending: 'the asserts are on BNGL-Models branch verify-cell_cycle_oscillator_lang2024-asserts @ 0767b22
+    (on e1ea38c; not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands
+    (TODO)'
+capabilities: [ode]
+protocol:
+  ode:
+    netgen: generate_network({overwrite=>1})
+    t_start: 0
+    t_end: 1000
+    n_steps: 2000
+    rtol: 1.0e-10
+    atol: 1.0e-08
+size:
+  species: 7
+  reactions: 14
+suites:
+  ode-antimony: 1

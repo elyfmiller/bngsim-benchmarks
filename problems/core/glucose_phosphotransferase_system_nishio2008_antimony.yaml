@@ -1,5 +1,5 @@
 # Phosphotransferase system for glucose uptake in E. coli, read as Antimony. A core problem: member
-# 4 of the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md), derived from member 4 of
+# 8 of the ode-antimony suite (docs/DESIGN.md §3.2, docs/core_suites.md), derived from member 8 of
 # ode-sbml (glucose_phosphotransferase_system_nishio2008). The model, its pin, its evidence and its
 # ODE protocol are that member's (bench checks that they stay equal); the .ant is converted from it
 # at job time, and its sha256 is recorded in every result.
@@ -15,7 +15,7 @@ source:
 derived:
   from: glucose_phosphotransferase_system_nishio2008
   suite: ode-sbml
-  position: 4
+  position: 8
   format: antimony
   conversion: pinned SBML -> Antimony (libantimony), at job time
 publications:
@@ -42,4 +42,4 @@ size:
   species: 76
   reactions: 92
 suites:
-  ode-antimony: 4
+  ode-antimony: 8

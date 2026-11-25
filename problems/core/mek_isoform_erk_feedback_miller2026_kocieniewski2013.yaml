@@ -1,0 +1,39 @@
+# MEK1/MEK2 control of the ERK cascade, at the Kocieniewski and Lipniacki (2013) parameters. A core
+# problem: member 4 of the ode-net suite (docs/DESIGN.md §3.2). The record's _kocieniewski2013
+# variant: the MEK isoform network of the record at the published WT parameterization of
+# Kocieniewski and Lipniacki 2013, 109 species / 689 reactions, a transient EGF-induced ERK pulse.
+# The protocol is the file's own ODE simulate action (BioNetGen's default tolerances). ode-net since
+# 2026-11-25, in place of Lang 2024 _fitted (AMICI status -1; COPASI has no column for its constant
+# CCND): a verified mid-size network every reference runs cleanly on.
+id: mek_isoform_erk_feedback_miller2026_kocieniewski2013
+layer: core
+title: "MEK1/MEK2 ERK cascade (Kocieniewski and Lipniacki 2013 parameters)"
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: models/mek_isoform_erk_feedback_miller2026/mek_isoform_erk_feedback_miller2026_kocieniewski2013.bngl
+  sha256: 52219407f142e7e051cad25b3af2c57c0dbcec1ec285fc9954ceda53b59b23bf
+  format: bngl
+publications:
+  - citation: "Kocieniewski P, Lipniacki T (2013). MEK1 and MEK2 differentially control the duration and amplitude of the ERK cascade response. Phys Biol 10:035006."
+    doi: 10.1088/1478-3975/10/3/035006
+verification:
+  kind: data
+  evidence: models/mek_isoform_erk_feedback_miller2026/verify_miller2026.ipynb
+  check: "the WT model-prediction curves of Kocieniewski and Lipniacki 2013 Fig. 4 (MEK pRDS, pERK1/2; digitized from a 300 dpi rendering) vs the BioNetGen ODE of the file's own action: p95 nearest-curve distance <= 0.01 and max <= 0.05 of the axis ranges, peak time within 0.3 min, peak within 1 point of percent, asserted"
+  result: "within every asserted tolerance; values at 60 min within 0.17 and 0.41 points of percent"
+  supporting: "an independent SciPy integration of the generated network vs BioNetGen, max relative-or-absolute error 7.0e-7 (tolerance 1e-5, asserted); the reference outputs regenerate exactly"
+capabilities: [ode]
+protocol:
+  ode:
+    netgen: "generate_network({overwrite=>1})"
+    t_start: 0
+    t_end: 3600
+    n_steps: 360
+    rtol: 1.0e-8
+    atol: 1.0e-8
+size:
+  species: 109
+  reactions: 689
+suites:
+  ode-net: 4

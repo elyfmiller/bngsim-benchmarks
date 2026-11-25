@@ -1,9 +1,12 @@
-# RPE-1 cell-cycle oscillator, fitted. A core problem: member 3 of the ode-net suite (docs/DESIGN.md §3.2).
+# RPE-1 cell-cycle oscillator, fitted. A core problem: member 9 of the sens-net suite (docs/DESIGN.md
+# §3.2). Member 3 of ode-net until 2026-11-25: AMICI cannot integrate it (status -1) and COPASI gives
+# no column for its constant species CCND, and ode-net takes members every reference runs cleanly on
+# (docs/core_suites.md); the ODE protocol stays, so that result stays reproducible.
 # The file is the fused v3.2.0 network at the authors' fitted parameters and their PEtab wt
 # condition, written mechanically from their release; the BNGsim paper's table used the
 # `_fused` file, which carries the pre-fit nominal values (docs/core_suites.md).
 # The protocol is the model's own ODE simulate action, at the same commit (time in seconds).
-# Also member 9 of the sens-net suite: forward sensitivities over the same 0-136471.6 s horizon
+# In sens-net: forward sensitivities over the same 0-136471.6 s horizon
 # (two cell cycles) on a 300-step grid (every fourth point of the ODE protocol's 1200, which would
 # hold about 1201 x 73 x 158 sensitivities per engine), at the ODE protocol's tolerances, the
 # finite differences tighter still. The authors' fitted set is differentiated: the 114 kinetic
@@ -213,5 +216,4 @@ size:
   reactions: 332
   sens_parameters: 158
 suites:
-  ode-net: 3
   sens-net: 9
