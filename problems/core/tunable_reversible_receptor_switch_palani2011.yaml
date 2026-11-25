@@ -1,5 +1,5 @@
 # Synthetic conversion of a graded receptor signal into a tunable, reversible switch (minimal
-# two-feedback model) (BioModels BIOMD0000000325). A core problem: member 5 of the
+# two-feedback model) (BioModels BIOMD0000000325). A core problem, in no suite since 2026-11-25, until then member 5 of the
 # ss-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.4). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it, at the commit ode-sbml pins;
 # its curation note (final/BIOMD0000000325/curation_notes.txt there) names a steady-state
@@ -8,6 +8,10 @@
 # Receptor, complex, inhibitor and activator with two positive feedbacks; the ligand L is a
 # boundary species. The scan is L on a log scale, every point from the file's initial state
 # (the curation's two seeded branches need per-point seeding, not done yet).
+# Not a member any more: libRoadRunner returns an unstable root at a point the integration from the
+# initial state does not reach; ss-sbml takes members every reference runs cleanly on
+# (docs/core_suites.md, ss-sbml membership decisions). The spec stays, so the result stays
+# reproducible.
 id: tunable_reversible_receptor_switch_palani2011
 layer: core
 title: "Synthetic conversion of a graded receptor signal into a tunable, reversible switch (minimal two-feedback model)"
@@ -41,5 +45,3 @@ protocol:
 size:
   species: 6
   reactions: 10
-suites:
-  ss-sbml: 5

@@ -1,5 +1,5 @@
 # Bistability from multisite phosphorylation: MAPK double phosphorylation, random elementary-
-# step form (BioModels BIOMD0000000028). A core problem: member 7 of the
+# step form (BioModels BIOMD0000000028). A core problem: member 8 of the
 # ss-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.4). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it, at the commit ode-sbml pins;
 # its curation note (final/BIOMD0000000028/curation_notes.txt there) names a steady-state
@@ -46,4 +46,4 @@ size:
   species: 16
   reactions: 17
 suites:
-  ss-sbml: 7
+  ss-sbml: 8

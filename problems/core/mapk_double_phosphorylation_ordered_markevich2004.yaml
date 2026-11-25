@@ -1,5 +1,5 @@
 # Bistability from multisite phosphorylation: MAPK double phosphorylation, ordered Michaelis-
-# Menten form (BioModels BIOMD0000000027). A core problem: member 4 of the
+# Menten form (BioModels BIOMD0000000027). A core problem: member 5 of the
 # ss-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.4). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it, at the commit ode-sbml pins;
 # its curation note (final/BIOMD0000000027/curation_notes.txt there) names a steady-state
@@ -42,4 +42,4 @@ size:
   species: 5
   reactions: 4
 suites:
-  ss-sbml: 4
+  ss-sbml: 5

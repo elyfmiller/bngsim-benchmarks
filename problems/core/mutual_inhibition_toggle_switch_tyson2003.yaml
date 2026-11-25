@@ -1,0 +1,47 @@
+# Mutual inhibition: a toggle switch (sniffers, buzzers, toggles and blinkers) (BioModels
+# BIOMD0000000310). A core problem: member 4 of the ss-sbml suite (docs/DESIGN.md §3.2;
+# ~/wt/proposals/suites-deterministic.md §2.4). The file is the curated BioModels file as
+# sys-bio/temp-biomodels holds it, at the commit ode-sbml pins; its curation note
+# (final/BIOMD0000000310/curation_notes.txt there) names a steady-state figure. The dose grid
+# follows the curation figure (S from 0 to 2); the protocol's horizon and tolerances are the
+# suite's (docs/core_suites.md, ss-sbml).
+# R and the boundary signal S, with E and Ep set by assignment rules (a Goldbeter-Koshland
+# function); bistable for S between the folds at about 0.85 and 1.7. The scan is the signal
+# S, read as its initial concentration (a boundary species nothing changes).
+# Entered the suite on 2026-11-25, the next of the suite's criterion every reference runs cleanly
+# on (docs/core_suites.md).
+id: mutual_inhibition_toggle_switch_tyson2003
+layer: core
+title: "Mutual inhibition: a toggle switch (sniffers, buzzers, toggles and blinkers)"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000310/BIOMD0000000310_url.xml
+  sha256: 60d38e2e4376ded83abb2ea697daf4e0661442d6ff14e1d7e5468df93e93c0f7
+  format: sbml
+publications:
+  - citation: "Tyson JJ, Chen KC, Novak B (2003). Sniffers, buzzers, toggles and blinkers: dynamics of regulatory and signaling pathways in the cell. Curr Opin Cell Biol 15:221-231."
+    doi: 10.1016/s0955-0674(03)00017-6
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000310: its curation figure and curation notes (final/BIOMD0000000310/curation_notes.txt at the pinned commit): 'Bifurcation diagram showing the stable (thick line) and instable (thin line) steady state concentrations of R with varying concentrations of S as in fig 1f of the original publication. The diagram was created using the Auto2000 frontend created by Frank Bergman for Systems Biology Workbench.'"
+  check: "BioModels curation: the curators drew the bifurcation diagram of R against S of Fig. 1f of the paper from this file (AUTO2000), stable and unstable branches"
+  result: "curated; the curation figure reproduces Fig. 1f"
+capabilities: [steady_state]
+protocol:
+  steady_state:
+    t_end: 1.0e+6
+    n_steps: 20
+    rtol: 1.0e-08
+    atol: 1.0e-10
+    scan:
+      species: S
+      min: 0
+      max: 2
+      points: 20
+      log: false
+size:
+  species: 4
+  reactions: 6
+suites:
+  ss-sbml: 4
