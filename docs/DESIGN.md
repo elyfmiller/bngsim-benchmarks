@@ -555,6 +555,10 @@ a fresh process per trajectory. Each ensemble has a seed block of its own: level
 from block `2k + e`, so the exact-SSA ensembles are the ones an SSA job on the same
 protocol draws (§5.3). They must be disjoint: BNGsim's PSA at an N_c where nothing
 scales reproduces its exact SSA trajectory for trajectory from the same seed.
+Each ensemble has up to 8 h, as an SSA engine's does, and the ensembles are the
+job's parts (named as the variants: `bngsim`, `run_network@nc=100`, ...), so a job
+at a record's full horizon runs each ensemble as its own array task and scores the
+stored ensembles (§5.3, Parts).
 
 **What is gated.** These comparisons decide PASS or DIFF. Each is the SSA permutation
 max-T test on means and variances (§5.3, `alpha` = 10^-3 each), with bngsim's

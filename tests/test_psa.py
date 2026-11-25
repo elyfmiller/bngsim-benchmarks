@@ -527,3 +527,48 @@ def test_exact_replicates_lowers_the_planned_correctness_cost(psa_spec, write_sp
     psa_spec["protocol"]["psa"]["exact_replicates"] = 20
     fewer = psa.planning_seconds(specs.load(write_spec(psa_spec)))[0]
     assert fewer < base
+
+
+# --------------------------------------------------------------------------- #
+# Parts: one ensemble per run, stored, then scored
+# --------------------------------------------------------------------------- #
+def test_every_ensemble_is_a_part_planned_from_its_cost(psa_spec, write_spec):
+    psa_spec["protocol"]["psa"]["exact_replicates"] = 50
+    problem = specs.load(write_spec(psa_spec))
+    correctness, timing = psa.jobs(problem)
+    proto = psa.protocol(problem)
+    assert list(correctness.parts) == [name for name, *_ in psa.variants(proto)]
+    per = psa.trajectory_seconds(problem)
+    assert correctness.parts["bngsim"] == pytest.approx(10.0 + 50 * per["bngsim"])
+    assert correctness.parts["run_network@nc=100"] == pytest.approx(
+        10.0 + 200 * per["run_network"] * psa.PSA_COST_FACTOR)
+    assert not timing.parts
+    # An ensemble has the ssa capability's hours, not one.
+    huge = specs.load(write_spec({**psa_spec, "size": {"psa_events": 10**9}}))
+    assert psa.engine_budget_seconds(huge) == psa.ENSEMBLE_BUDGET_CAP_SECONDS \
+        == ssa.ENSEMBLE_BUDGET_CAP_SECONDS
+
+
+def test_psa_parts_are_stored_and_the_job_scores_them_without_sampling_again(
+        monkeypatch, tmp_path):
+    from bench import results
+    from bench.jobs import Job
+
+    _install(monkeypatch, laws=_scaled_everywhere())
+    names = [name for name, *_ in psa.variants(_prep()["proto"])]
+    job = Job("psa", "toy", "e", "auto", "correctness", definition={"x": 1},
+              parts={name: 10.0 for name in names})
+    ctx = _ctx(tmp_path / "w", results_dir=str(tmp_path / "res"), key="K1")
+    for name in names:
+        assert psa.run_correctness(job.as_part(name), None, {**ctx, "part": name}) == {
+            "outcome": "PART_STORED"}
+    assert all(results.read_part(tmp_path / "res", job, n, "K1") for n in names)
+    whole = psa.run_correctness(None, None, _ctx(tmp_path / "w2"))
+    monkeypatch.setattr(psa, "run_isolated", lambda *a, **k: pytest.fail("sampled again"))
+    rec = psa.run_correctness(job, None, ctx)
+    assert rec["outcome"] == "PASS", rec.get("verdicts")
+    assert sorted(rec["measurements"]["from_parts"]) == sorted(names)
+    # The regimes BNGsim's stored PSA ensembles reported still decide what is gated.
+    assert set(rec["verdicts"]) == {"run_network", "run_network@nc=10", "run_network@nc=100",
+                                    "run_network@nc=300"}
+    assert whole["verdicts"].keys() == rec["verdicts"].keys()

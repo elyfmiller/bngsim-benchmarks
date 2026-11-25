@@ -233,8 +233,6 @@ TIMEOUT_FACTOR = 4.0
 # correctness job: room for an ensemble of a few hours (a model whose every
 # trajectory takes minutes), inside one allocation when the engine runs as a part.
 ENSEMBLE_BUDGET_CAP_SECONDS = 28800.0
-# The cap the psa capability applies to its own engines (bench.capabilities.psa).
-ENGINE_BUDGET_CAP_SECONDS = 3600.0
 DEFAULT_EVENTS = 1000
 EVENT_SECONDS = 2e-6
 TRAJECTORY_SECONDS = {"bngsim": 1e-3, "run_network": 0.01, "roadrunner": 1e-3, "copasi": 1e-3}
