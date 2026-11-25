@@ -193,7 +193,7 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
 # --------------------------------------------------------------------------- #
 # Cost of the full sweeps, from what has been measured
 # --------------------------------------------------------------------------- #
-CORRECTNESS_CPUS_PER_NODE = 36  # a scaling node: one correctness worker per physical core
+CORRECTNESS_CPUS_PER_NODE = 36  # a 36-core correctness node: one worker per physical core
 TIMING_WORKERS_PER_NODE = (1, 22)  # one per node (today); one per core of a socket (§9.2)
 # What a job costs outside its own record's wall time: the worker process's start and
 # imports, measured on the pilot (runner-reported minus recorded wall: 1.2 s per
