@@ -98,6 +98,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
     engine_role,
+    isolated_trial,
     outcome,
     prepare_network,
     progress,
@@ -284,8 +285,9 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
     tp = TIMING_PROTOCOL
     rnd = n * per_point
     measured = max(tp["min_rounds"] * rnd, min(tp["budget_seconds"] + rnd, tp["max_rounds"] * rnd))
-    # + the cold builds, BNGsim's cold solve, the trial solves and the warm-up round.
-    timing = 60.0 + build + (tp["warmup_rounds"] + 2) * rnd + measured
+    # + the cold builds (each reference twice: once in its isolated trial), BNGsim's
+    # cold solve, the trial solves and the warm-up round.
+    timing = 60.0 + 2 * build + (tp["warmup_rounds"] + 2) * rnd + measured
     return correctness, timing
 
 
@@ -1320,10 +1322,23 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     except Exception as exc:  # noqa: BLE001
         errors["bngsim_integration"] = f"{type(exc).__name__}: {exc}"[:400]
     # A reference whose answer the correctness job did not accept has no time worth
-    # measuring: record why and time the rest. The others get a trial solve, so one
-    # that crashes is dropped rather than taking the interleave down.
+    # measuring: record why and time the rest. The others get a trial solve of every
+    # point, in a forked child (``isolated_trial``) forked where the in-process build
+    # would start, so one that raises, crashes the process outright or overruns its
+    # budget is recorded and dropped rather than taking the interleave (and every
+    # engine's timing) down. A survivor is then built in this process; its first
+    # solve here is the interleave's warm-up round, so the trial costs one extra
+    # build and no extra solve (a point can take minutes on Imoto 2026).
     failed = _correctness_errors(job, ctx)
     not_applicable = dict(prep.get("not_applicable") or {})
+    budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
+
+    def trial(name: str):
+        def fn():
+            _build_reference(name, prep, out_prefix=workdir / "trial" / name / "rn",
+                             timeout=timeout).solve_all()
+        return fn
+
     for name in REFERENCE_ENGINES:
         if name in not_applicable:
             _progress(f"{name}: not applicable ({not_applicable[name][:200]})")
@@ -1333,10 +1348,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             _progress(f"{name}: skipped, {errors[name]}")
             continue
         _progress(f"{name}: build + trial solve")
+        err, _ = isolated_trial(trial(name), budget, workdir / "isolated" / name)
+        if err is not None:
+            errors[name] = err[:400]
+            _progress(f"{name}: dropped after its trial solve, {err[:300]}")
+            continue
         try:
             engine = _build_reference(name, prep, out_prefix=workdir / name / "rn",
                                       timeout=timeout)
-            engine.solve_all()
             engines[name] = engine
             references[name] = engine.config()
         except Exception as exc:  # noqa: BLE001
@@ -1347,6 +1366,10 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     runs = {name: eng.solve_all for name, eng in engines.items()}
     captures = {name: np.array for name in engines}
     reps = round_robin_interleaved(runs, captures=captures, **job.definition["timing"])
+    # A reference's configuration as it last solved (run_network's settling, say).
+    for name in references:
+        if name in engines:
+            references[name] = engines[name].config()
 
     outputs = {name: reps["engines"][name].pop("outputs") for name in runs}
     repro: dict[str, Any] = {"bngsim": reproducibility(anchor, outputs["bngsim"], REPRO_TOL)}

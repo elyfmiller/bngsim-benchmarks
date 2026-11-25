@@ -705,6 +705,32 @@ def test_timing_drops_a_crashing_or_timed_out_reference_and_times_the_rest(
     assert rec["outcome"] == "PASS"
 
 
+def test_timing_drops_a_reference_or_an_adjoint_that_kills_its_process(monkeypatch, tmp_path):
+    # Each trial runs in a forked child first, so a segfault in a reference's trial
+    # (COPASI here) or in AMICI's adjoint trial is recorded and only that engine is
+    # dropped; without it the worker and every engine's timing would be lost.
+    import os
+    import signal
+
+    class SegfaultRun(_fake_reference(name="copasi")):
+        def run(self):
+            os.kill(os.getpid(), signal.SIGSEGV)
+
+    class SegfaultAdjoint(_fake_reference(name="amici")):
+        def adjoint_gradient(self, problem):
+            os.kill(os.getpid(), signal.SIGSEGV)
+
+    _install(monkeypatch, _refs(amici=SegfaultAdjoint, copasi=SegfaultRun))
+    monkeypatch.setattr(sens, "BngsimPlain", _Plain)
+    monkeypatch.setattr(sens, "RunNetworkPlain", _Plain)
+    rec = sens.run_timing(_timing_job(), None, _ctx(tmp_path))
+    crashed = f"crashed: killed by signal {int(signal.SIGSEGV)}"
+    assert rec["copasi_error"] == crashed and rec["amici_adjoint_error"] == crashed
+    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_simultaneous", "bngsim_ode",
+                                                 "run_network", "amici"}
+    assert rec["outcome"] == "PASS"
+
+
 # --------------------------------------------------------------------------- #
 # A two-phase protocol: pre-equilibrate, then stimulate
 # --------------------------------------------------------------------------- #

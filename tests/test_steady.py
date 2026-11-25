@@ -577,6 +577,27 @@ def test_timing_skips_a_reference_correctness_rejected_and_drops_one_that_crashe
     assert rec["outcome"] == "PASS"
 
 
+def test_timing_drops_a_reference_that_kills_its_process_in_its_trial(monkeypatch, tmp_path):
+    # The trial solve runs in a forked child, so a reference whose library segfaults
+    # there is recorded and dropped instead of taking the worker (and every engine's
+    # timing) down; the survivors are built and timed in-process.
+    import os
+    import signal
+
+    class Segfault(_fake_reference()):
+        def solve_all(self, detailed=False):
+            os.kill(os.getpid(), signal.SIGSEGV)
+
+    _install(monkeypatch, _refs(copasi=Segfault))
+    rec = steady.run_timing(_timing_job(), None, _ctx(tmp_path))
+    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_integration", "run_network",
+                                                 "roadrunner", "amici"}
+    assert rec["copasi_error"] == f"crashed: killed by signal {int(signal.SIGSEGV)}"
+    # A survivor's configuration is taken after it solved (run_network's settling).
+    assert rec["measurements"]["references"]["run_network"]["settled"]["max"] == 1e-6
+    assert rec["outcome"] == "PASS"
+
+
 def test_states_of_the_wrong_shape_fail_every_check_without_raising(monkeypatch, tmp_path):
     prep = binding_prep()
     assert not steady.engine_free(np.ones((3, 2)), prep)["passed"]

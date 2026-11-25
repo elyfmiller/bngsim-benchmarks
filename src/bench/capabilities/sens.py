@@ -114,8 +114,10 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import SENS_PARAMETER_CLASSES, Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    correctness_failures,
     correctness_timeouts,
     engine_role,
+    isolated_trial,
     prepare_network,
     progress,
     read_dat,
@@ -301,10 +303,12 @@ def planning_seconds(problem: Problem, setting: str = DEFAULT_SETTING) -> tuple[
     """Rough wall-clock estimates (correctness, timing) for one problem."""
     per = engine_seconds(problem, setting)
     correctness = 30.0 + sum(per.values())
-    # Timing rebuilds every engine but the FD reference, then repeats each solve over
-    # at least min_rounds plus a warm-up; the solves are a small part of the build.
+    # Timing rebuilds every engine but the FD reference (each reference twice: once in
+    # its isolated trial), then repeats each solve over at least min_rounds plus a
+    # warm-up; the solves are a small part of the build.
     builds = sum(v for k, v in per.items() if k != "run_network_fd")
-    timing = 60.0 + builds + (TIMING_PROTOCOL["min_rounds"] + 2) * 0.2 * builds
+    refs = sum(v for k, v in per.items() if k in ("amici", "copasi"))
+    timing = 60.0 + builds + refs + (TIMING_PROTOCOL["min_rounds"] + 2) * 0.2 * builds
     return correctness, timing
 
 
@@ -1841,12 +1845,25 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     info["configurations"] = configs
 
     # Each reference: build and give it one trial run, so one that crashes is
-    # recorded and dropped rather than taking the interleave down. The FD reference
-    # is not timed; its cost is the derived baseline below.
+    # recorded and dropped rather than taking the interleave down. The trial runs
+    # first in a forked child (``isolated_trial``), forked where the in-process build
+    # would start, so a reference that kills its process outright or overruns its
+    # budget is caught there too; a survivor is then built and tried in-process. The
+    # FD reference is not timed; its cost is the derived baseline below.
     references: dict[str, Any] = {}
     ref_errors: dict[str, str] = {}
     timed_out = correctness_timeouts(job, ctx, REFERENCE_ENGINES)
+    failed = correctness_failures(job, ctx, REFERENCE_ENGINES)
     skipped = not_applicable(prep)
+    budget = float(ctx.get("engine_budget_seconds")
+                   or engine_budget_seconds(problem, job.setting))
+
+    def trial(name: str):
+        def fn():
+            engine = _build_reference(name, prep, workdir / "trial" / name, timeout)
+            engine.tensors(engine.run())
+        return fn
+
     try:
         rn = RunNetworkPlain(prep["net"], proto, workdir / "rn_plain", timeout=timeout,
                              schedule=phases)
@@ -1862,7 +1879,16 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             ref_errors[name] = f"TIMEOUT in the correctness job, so not timed ({timed_out[name]})"
             _progress(f"{name}: skipped, {ref_errors[name]}")
             continue
+        if name in failed:
+            ref_errors[name] = f"failed in the correctness job, so not timed ({failed[name][:300]})"
+            _progress(f"{name}: skipped, {ref_errors[name]}")
+            continue
         _progress(f"{name}: build + trial run")
+        err, _ = isolated_trial(trial(name), budget, workdir / "isolated" / name)
+        if err is not None:
+            ref_errors[name] = err[:400]
+            _progress(f"{name}: dropped after its trial run, {err[:300]}")
+            continue
         try:
             engine = _build_reference(name, prep, workdir / name, timeout)
             engine.tensors(engine.run())
@@ -1872,24 +1898,37 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             ref_errors[name] = f"{type(exc).__name__}: {exc}"[:400]
     # D7: the gradient of a log-likelihood, AMICI's adjoint beside BNGsim's forward
     # sensitivities, when the network has observables and AMICI survived its trial.
+    # Its trial runs first in a forked child too (AMICI is built by then, so the
+    # child only integrates the adjoint), so an adjoint that kills the process loses
+    # only the adjoint's timing.
     adjoint: dict[str, Any] = {}
     if prep["observables"] and "amici" in engines:
         _progress("amici_adjoint: trial run")
-        try:
-            y = np.asarray(first.observables, dtype=float)
-            data, sigma = synthetic_likelihood(y, float(proto["atol"]))
-            grad_bn = BngsimGradient(bngsim_engine, data, sigma)
-            grad_am = AmiciAdjoint(engines["amici"], data, sigma)
-            g_bn, g_am = grad_bn.run(), grad_am.run()
-            engines["bngsim_gradient"], engines["amici_adjoint"] = grad_bn, grad_am
-            references["amici_adjoint"] = {"shared_build": "amici"}
-            adjoint = {"objective": "Gaussian negative log-likelihood of the observables",
-                       "data_factor": GRADIENT_DATA_FACTOR,
-                       "sigma_fraction_of_peak": GRADIENT_SIGMA_FRACTION,
-                       "observables": len(prep["observables"]),
-                       "agreement": gradient_agreement(g_bn, g_am, prep["scales"])}
-        except Exception as exc:  # noqa: BLE001 - a reference failure, recorded
-            ref_errors["amici_adjoint"] = f"{type(exc).__name__}: {exc}"[:400]
+        y = np.asarray(first.observables, dtype=float)
+        data, sigma = synthetic_likelihood(y, float(proto["atol"]))
+
+        def adjoint_trial():
+            AmiciAdjoint(engines["amici"], data, sigma).run()
+
+        adjoint_error, _ = isolated_trial(adjoint_trial, budget,
+                                          workdir / "isolated" / "amici_adjoint")
+        if adjoint_error is not None:
+            ref_errors["amici_adjoint"] = adjoint_error[:400]
+            _progress(f"amici_adjoint: dropped after its trial run, {adjoint_error[:300]}")
+        else:
+            try:
+                grad_bn = BngsimGradient(bngsim_engine, data, sigma)
+                grad_am = AmiciAdjoint(engines["amici"], data, sigma)
+                g_bn, g_am = grad_bn.run(), grad_am.run()
+                engines["bngsim_gradient"], engines["amici_adjoint"] = grad_bn, grad_am
+                references["amici_adjoint"] = {"shared_build": "amici"}
+                adjoint = {"objective": "Gaussian negative log-likelihood of the observables",
+                           "data_factor": GRADIENT_DATA_FACTOR,
+                           "sigma_fraction_of_peak": GRADIENT_SIGMA_FRACTION,
+                           "observables": len(prep["observables"]),
+                           "agreement": gradient_agreement(g_bn, g_am, prep["scales"])}
+            except Exception as exc:  # noqa: BLE001 - a reference failure, recorded
+                ref_errors["amici_adjoint"] = f"{type(exc).__name__}: {exc}"[:400]
     elif "amici" in engines:
         adjoint = {"skipped": "the network has no observables, so no likelihood"}
     info["references"] = references

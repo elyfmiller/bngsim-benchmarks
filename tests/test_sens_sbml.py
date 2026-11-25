@@ -526,8 +526,11 @@ def test_the_timing_plan_repeats_the_timed_conditions_in_every_round(petab_spec,
     runs = sum(timed[n] - build[n] for n in ("bngsim", "amici"))
     p = sens_sbml.TIMING_PROTOCOL
     _, timing = sens_sbml.planning_seconds(problem)
+    # AMICI's trial in a forked child (isolated_trial) builds it once more and runs the
+    # timed conditions once more.
     assert timing == pytest.approx(60.0 + build["bngsim"] + build["amici"]
-                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs)
+                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs
+                                   + timed["amici"])
     assert set(sens_sbml.refused_seconds(problem, timed=True).values()) == {0.0}
 
 
@@ -549,7 +552,8 @@ def test_the_timing_plan_runs_the_planned_time_courses_once(petab_spec, write_sp
     _, timing = sens_sbml.planning_seconds(problem)
     assert timing == pytest.approx(60.0 + build["bngsim"] + build["amici"] + once["bngsim"]
                                    + once["amici"]
-                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs)
+                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs
+                                   + timed["amici"] - once["amici"])
     assert timing < 8 * 3600
     # Where every timed condition is planned on the time course, the rounds repeat them all.
     every = _steady_problem(petab_spec, write_spec, gradient="sample", refused=50)
@@ -557,7 +561,7 @@ def test_the_timing_plan_runs_the_planned_time_courses_once(petab_spec, write_sp
     runs = sum(timed[n] - build[n] for n in ("bngsim", "amici"))
     assert sens_sbml.planning_seconds(every)[1] == pytest.approx(
         60.0 + build["bngsim"] + build["amici"]
-        + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs)
+        + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs + timed["amici"])
 
 
 def test_froehlich_deals_its_sampled_conditions_one_to_a_bngsim_part():

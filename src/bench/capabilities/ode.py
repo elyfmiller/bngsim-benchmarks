@@ -59,7 +59,10 @@ C++ compile, libRoadRunner's LLVM build on a 10^4-reaction network) costs at mos
 its budget and never the other engines' results. A reference that crashes the
 process outright (a segfault) is attributed the same way. The timing job does
 not re-try a reference that timed out in the correctness job: it records it and
-times the rest.
+times the rest, nor one that failed there in any other way. Every other reference
+gets its trial run in a forked child under the same budget (``isolated_trial``),
+before it is built in the timing process, so a reference that crashes or hangs
+there is recorded and dropped as well.
 
 **Column alignment** is the one real correctness risk, and it is self-checking:
 run_network reads the same ``.net`` as BNGsim, so its columns share that order by
@@ -139,9 +142,11 @@ from ..timing import absolute_time_stats, round_robin_interleaved
 # other capabilities; they keep their names here, where they were first written.
 from ._common import (  # noqa: F401 - re-exported under their ode names
     all_passed,
+    correctness_failures,
     correctness_timeouts,
     export_sbml,
     generate_network,
+    isolated_trial,
     max_err_over_peak,
     netgen_bngl,
     network_size,
@@ -337,8 +342,9 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
     """Rough wall-clock estimates (correctness, timing) for one problem."""
     reactions = problem.size.get("reactions") or 10 * problem.size.get("species", 100)
     correctness = 30.0 + 0.0021 * reactions ** 1.5
-    # Timing repeats every engine's solve over at least min_rounds plus warmup.
-    timing = 60.0 + 1.5 * correctness
+    # Timing repeats every engine's solve over at least min_rounds plus warmup, and
+    # builds each reference twice: once in its isolated trial, once to be timed.
+    timing = 60.0 + 2.0 * correctness
     return correctness, timing
 
 
@@ -2307,22 +2313,43 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     # source species and then raises on the missing column; AMICI can fail at
     # integration), and the interleave's warm-up round is not fault-isolated -- so a
     # trial run here is what keeps one crasher from taking down the whole timing job.
+    # The trial runs first in a forked child (``isolated_trial``), forked where the
+    # in-process build would start, so a reference that kills its process outright
+    # or overruns its budget is caught there; only a reference that survived it is
+    # built in-process. (COPASI's SBML load segfaults about half the time on Koo
+    # 2013's Antimony on a Gold 6152 node, in a process already holding
+    # libRoadRunner, and once took the worker and every engine's timing with it.
+    # A crash that only sometimes happens can still pass the trial and strike the
+    # in-process build; that is why a reference the correctness job recorded as
+    # failed, as it had COPASI there, is not built at all.)
     # A failed reference is recorded (as <name>_error) and dropped from the timed
     # set, exactly as the correctness job records REFERENCE_FAILED; BNGsim and the
-    # surviving references are still timed. The trial result is discarded (the real
-    # timing is the interleave below), at the cost of one extra cold run per engine.
+    # surviving references are still timed. The trial results are discarded (the real
+    # timing is the interleave below), at the cost of two extra cold runs per engine.
     # BNGsim is never dropped -- it ran cold above, and a BNGsim failure there is an
     # EXCEPTION the worker records, not an engine we quietly skip.
     #
     # run_network is timed as the authors ran it only if that run is right: time
     # sparse only where it agrees with the dense run. Its dense run and sparse check
-    # are themselves the trial, so no extra warm() is needed for it.
+    # are themselves the trial, so no extra warm() is needed for it; it runs as a
+    # subprocess, so it needs no fork of its own.
     references: dict[str, Any] = {}
     engines: dict[str, Any] = {"bngsim": bngsim_engine}
     ref_errors: dict[str, str] = {}
     # A reference that ran out of its budget in the correctness job would only do
-    # so again here, in-process and unbounded: record it and time the rest.
+    # so again here, in-process and unbounded: record it and time the rest. One that
+    # failed there otherwise gave no answer worth timing: record why, and time the rest.
     timed_out = _correctness_timeouts(job, ctx)
+    failed = correctness_failures(job, ctx, job_references(job))
+    budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
+
+    def trial(name: str):
+        def fn():
+            engine = _build_reference(name, prep, sparse=False,
+                                      out_prefix=workdir / "trial" / name, timeout=timeout)
+            _checked_trajectory(engine, engine.warm(), prep)
+        return fn
+
     for name in _registry(prep):
         if name in not_applicable:
             continue
@@ -2330,7 +2357,17 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             ref_errors[name] = f"TIMEOUT in the correctness job, so not timed ({timed_out[name]})"
             _progress(f"{name}: skipped, {ref_errors[name]}")
             continue
+        if name in failed:
+            ref_errors[name] = f"failed in the correctness job, so not timed ({failed[name][:300]})"
+            _progress(f"{name}: skipped, {ref_errors[name]}")
+            continue
         _progress(f"{name}: build + trial run")
+        if name != "run_network":
+            err, _ = isolated_trial(trial(name), budget, workdir / "isolated" / name)
+            if err is not None:
+                ref_errors[name] = err[:400]
+                _progress(f"{name}: dropped after its trial run, {err[:300]}")
+                continue
         try:
             if name == "run_network" and prep.get("format") not in ("sbml", "antimony"):
                 dense_engine = RunNetworkODE(prep["net"], proto, workdir / "rn_dense",

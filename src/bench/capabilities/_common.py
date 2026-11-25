@@ -305,6 +305,26 @@ def run_isolated(fn, budget: float, workdir: Path, *, poll: float = 0.2) -> dict
     return {"trajectory": np.load(traj_file), "config": rec["config"], "seconds": seconds}
 
 
+def isolated_trial(trial, budget: float, workdir: Path) -> tuple[str | None, dict[str, Any]]:
+    """A timing job's trial of one reference, in a forked child (``run_isolated``).
+
+    ``trial()`` builds the reference and runs it once, as the timing job is about
+    to do in its own process, and raises if the run is unusable; it may return a
+    JSON-able dict of what it found. The child is forked at that point, so it holds
+    every engine the job has already built and meets what an in-process build would
+    meet; a reference that raises, crashes the process outright (a segfault in a
+    library) or runs past ``budget`` is reported here, and the timing job records
+    it as ``<name>_error`` and times the rest, as the correctness job would.
+    Returns ``(None, found)`` when the trial ran, else ``(error, {})``. The child's
+    engine is discarded: the job then builds its own."""
+    def fn(stage):
+        stage("build + trial run")
+        return np.zeros(0), (trial() or {})
+
+    out = run_isolated(fn, budget, workdir)
+    return out.get("error"), (out.get("config") or {})
+
+
 # --------------------------------------------------------------------------- #
 # Closeness, reproducibility and outcome
 # --------------------------------------------------------------------------- #
@@ -415,3 +435,23 @@ def correctness_timeouts(job: Job, ctx: dict[str, Any], names) -> dict[str, str]
         return {}
     return {name: str(rec[f"{name}_error"]) for name in names
             if str(rec.get(f"{name}_error") or "").startswith("TIMEOUT")}
+
+
+def correctness_failures(job: Job, ctx: dict[str, Any], names) -> dict[str, str]:
+    """The references in ``names`` this timing job's correctness job recorded as
+    failed (any ``<name>_error``: a crash, a timeout, output it refused). Such a
+    reference gave no answer worth timing, and building it again in the timing
+    process only risks the timing of the rest: COPASI's SBML load segfaults about
+    half the time on Koo 2013's Antimony on a Gold 6152 node, in a process that
+    already holds libRoadRunner, where the correctness job had recorded its
+    off-grid output."""
+    from ..results import result_path
+
+    requires, results_dir = getattr(job, "requires", None), ctx.get("results_dir")
+    if not requires or not results_dir:
+        return {}
+    try:
+        rec = json.loads(result_path(results_dir, requires).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {name: str(rec[f"{name}_error"]) for name in names if rec.get(f"{name}_error")}
