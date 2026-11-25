@@ -294,3 +294,103 @@ def test_sweep_cli_parses_every_subcommand(tmp_path):
     assert ap.parse_args(["sweep", "plan", "--slurm-config", "x.yaml"]).slurm_config.name == "x.yaml"
     # The batch script passes --problems (bench submit's spelling) for the sweeps root.
     assert ap.parse_args(["sweep", "run", "--problems", "/r"]).root == Path("/r")
+
+
+# --------------------------------------------------------------------------- #
+# The AMICI sweeps' arbitration, on synthetic results
+# --------------------------------------------------------------------------- #
+def _sens_prep(n_t=11, n_x=2, n_p=2):
+    import numpy as np
+
+    grid = np.linspace(0.0, 10.0, n_t)
+    return {"format": "sbml", "params": [f"k{i}" for i in range(n_p)],
+            "scales": np.ones(n_p), "species": [f"S{i}" for i in range(n_x)], "grid": grid,
+            "output_names": [f"S{i}" for i in range(n_x)],
+            "proto": {"rtol": 1e-9, "atol": 1e-12}}
+
+
+def _packed(prep, x_scale=1.0, s_scale=1.0):
+    import numpy as np
+
+    from bench.capabilities import sens
+
+    t = prep["grid"]
+    X = np.stack([np.exp(-t / (i + 1)) * x_scale for i in range(len(prep["species"]))], axis=1)
+    S = np.stack([X * (k + 1) * s_scale for k in range(len(prep["params"]))], axis=2)
+    return sens.pack(S, X)
+
+
+def test_sens_arbitration_names_amici_when_finite_differences_and_tight_runs_side_with_bngsim(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    prep = _sens_prep()
+    good, bad = _packed(prep), _packed(prep, s_scale=1.5)  # AMICI's sensitivities off by half
+
+    def fake(packed, config=None):
+        return lambda *a, **k: (lambda stage: (packed, config or {}))
+    monkeypatch.setattr(pair_sens, "cold_fd", lambda prep, w, t: fake(good)())
+    monkeypatch.setattr(pair_sens, "cold_bngsim", lambda prep: fake(good)())
+    monkeypatch.setattr(pair_sens, "cold_amici", lambda prep, w: fake(good)())
+
+    def isolated(name, fn):
+        traj, config = fn(lambda s: None)
+        return {"trajectory": traj, "config": config, "seconds": 0.0}
+
+    j = pair_sens._Judge(prep)
+    bn = pair_sens._run(prep, good, {})
+    am = pair_sens._run(prep, bad, {})
+    xv = j.trajectory(bn.x, am.x)
+    sv_json, c = j.sensitivity(bn, am)
+    assert xv["passed"] and not c.passed
+    verdict = {"trajectory": {"passed": True}, "sensitivity": sv_json}
+    a, arrays = pair_sens.arbitrate(prep, bn, am, verdict,
+                                    SimpleNamespace(name="amici-sbml", pair="amici"),
+                                    isolated, tmp_path, 1.0, j)
+    assert a["status"] == "attributed" and a["wrong"] == "amici", a
+    assert set(a["basis"]) == {"third engine fd_roadrunner (sensitivities)",
+                               "tight tolerance (sensitivities)"}
+    assert "arbiter_fd_roadrunner" in arrays and "tight_bngsim" in arrays
+
+
+def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from bench.capabilities import nf, pair_nf
+    from bench.specs import Problem
+
+    rng = np.random.default_rng(3)
+    n = 200
+
+    def ens(lam):
+        return rng.poisson(lam, size=(n, 3, 1)).astype(float)
+    stacks = {"nf_exact": ens(10.0), "nf_reject": ens(20.0)}
+    monkeypatch.setattr(nf, "_cold_bngsim", lambda name, prep, k, seed:
+                        (lambda stage: (ens(10.0 if name == "nf_exact" else 20.0), {})))
+    monkeypatch.setattr(nf, "_cold_reference", lambda name, prep, k, seed, w, t:
+                        (lambda stage: (ens(10.0), {})))
+    monkeypatch.setattr(nf, "_unsupported", lambda name, prep:
+                        "UNSUPPORTED: multi-step" if name == "rulemonkey" else None)
+
+    def isolated(name, fn):
+        traj, config = fn(lambda s: None)
+        return {"trajectory": traj, "config": config, "seconds": 0.0}
+
+    prep = {"nf": SimpleNamespace(phases=[SimpleNamespace(duration=1.0, n_points=3, sets=[])]),
+            "names": ["A"], "text": "", "info": {}}
+    problem = Problem(id="m", layer="breadth", title="m", source={}, publications=(),
+                      verification={}, capabilities=("rm-nfsim",),
+                      protocol={"rm-nfsim": {"replicates": n}})
+    sweep = SimpleNamespace(name="rm-nfsim", arbiters=("nfsim", "rulemonkey", "run_network"))
+    a, arrays = pair_nf.arbitrate(problem, prep, stacks, sweep, isolated, tmp_path, 1.0, n, 1)
+    checks = {c["check"]: c for c in a["checks"]}
+    assert checks["fresh draw"]["votes"] == []  # the difference recurs
+    assert checks["third engine nfsim"]["votes"] == ["nf_reject"]
+    assert checks["third engine rulemonkey"]["votes"] == []
+    assert checks["third engine run_network"]["votes"] == []  # no finite network
+    assert a["status"] == "attributed" and a["wrong"] == "nf_reject"
+    assert "lineage" in checks["third engine nfsim"]
