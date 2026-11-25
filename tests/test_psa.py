@@ -572,3 +572,20 @@ def test_psa_parts_are_stored_and_the_job_scores_them_without_sampling_again(
     assert set(rec["verdicts"]) == {"run_network", "run_network@nc=10", "run_network@nc=100",
                                     "run_network@nc=300"}
     assert whole["verdicts"].keys() == rec["verdicts"].keys()
+
+
+def test_a_spec_may_give_each_ensembles_measured_cost(psa_spec, write_spec):
+    psa_spec["protocol"]["psa"].update(exact_replicates=50, poplevels=[10, 1000])
+    psa_spec["size"].update({"psa_ms_run_network": 134000, "psa_ms_bngsim@nc=1000": 30000})
+    problem = specs.load(write_spec(psa_spec))
+    per = psa.variant_seconds(problem)
+    assert per["run_network"] == 134.0 and per["bngsim@nc=1000"] == 30.0
+    # The rest keep the event-count estimate.
+    assert per["bngsim@nc=10"] == psa.trajectory_seconds(problem)["bngsim"] * psa.PSA_COST_FACTOR
+    parts = psa.ensemble_seconds(problem)
+    assert parts["run_network"] == 10.0 + 50 * 134.0
+    assert parts["bngsim@nc=1000"] == 10.0 + 200 * 30.0
+    assert psa.engine_budget_seconds(problem) == ssa.TIMEOUT_FACTOR * parts["run_network"]
+    # A run_network trajectory is stopped after 50 times its slowest planned cost.
+    assert psa.trajectory_timeout(problem, 1e9) == psa.TRAJECTORY_TIMEOUT_FACTOR * 134.0
+    assert psa.planning_seconds(problem)[0] > sum(parts.values())

@@ -544,7 +544,9 @@ as in bngsim's `psa` suite and Lin et al. Optionally `exact_replicates` (at leas
 most `replicates`) sizes the two exact-SSA ensembles alone, for a model whose exact
 trajectory costs minutes where a scaled one costs seconds; the permutation tests take
 unequal ensembles, so only their power changes. `size.psa_events`, the exact-SSA events per
-trajectory under this protocol, is a planning estimate (else `size.ssa_events`).
+trajectory under this protocol, is a planning estimate (else `size.ssa_events`); so is
+`size.psa_ms_<variant>`, one ensemble's measured milliseconds per trajectory
+(`psa_ms_run_network@nc=1000`), which replaces the estimate from events where given.
 
 **Ensembles.** A job draws `2 (K + 1)` ensembles of `replicates` trajectories: BNGsim
 and `run_network`, each at exact SSA (N_c = infinity) and at each of the K values of

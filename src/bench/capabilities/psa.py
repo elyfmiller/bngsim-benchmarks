@@ -260,37 +260,45 @@ def trajectory_seconds(problem: Problem) -> dict[str, float]:
 ENSEMBLE_BUDGET_CAP_SECONDS = ssa.ENSEMBLE_BUDGET_CAP_SECONDS
 
 
-def ensemble_seconds(problem: Problem) -> dict[str, float]:
-    """Planned seconds of each ensemble of the correctness job, by variant name: the
-    job's parts. A scaled ensemble is planned at ``PSA_COST_FACTOR`` exact ones."""
+def variant_seconds(problem: Problem) -> dict[str, float]:
+    """Planned seconds per trajectory of each ensemble, by variant name: the spec's
+    measured cost where it gives one (``size.psa_ms_<variant>``, milliseconds, e.g.
+    ``psa_ms_run_network@nc=1000``; planning only), else the event-count estimate, a
+    scaled ensemble at ``PSA_COST_FACTOR`` exact ones."""
     proto = protocol(problem)
     per = trajectory_seconds(problem)
-    return {name: 10.0 + ensemble_size(proto, nc) * per[engine]
-            * (1.0 if nc is None else PSA_COST_FACTOR)
-            for name, engine, nc, _ in variants(proto)}
+    out = {}
+    for name, engine, nc, _ in variants(proto):
+        ms = problem.size.get(f"psa_ms_{name}")
+        out[name] = ms / 1000.0 if ms is not None else \
+            per[engine] * (1.0 if nc is None else PSA_COST_FACTOR)
+    return out
 
 
-def _all_ensembles_seconds(problem: Problem, n: int, n_exact: int | None = None) -> float:
-    k = len(protocol(problem)["poplevels"])
-    per = sum(trajectory_seconds(problem).values())
-    return per * (int(n if n_exact is None else n_exact) + int(n) * PSA_COST_FACTOR * k)
+def ensemble_seconds(problem: Problem) -> dict[str, float]:
+    """Planned seconds of each ensemble of the correctness job, by variant name: the
+    job's parts."""
+    proto = protocol(problem)
+    per = variant_seconds(problem)
+    return {name: 10.0 + ensemble_size(proto, nc) * per[name]
+            for name, _, nc, _ in variants(proto)}
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:
     """Rough wall-clock estimates (correctness, timing) for one problem."""
     proto = protocol(problem)
-    correctness = 30.0 + _all_ensembles_seconds(problem, proto["replicates"],
-                                                ensemble_size(proto, None)) \
+    correctness = 30.0 + sum(ensemble_seconds(problem).values()) \
         + ssa.VERDICT_SECONDS * n_comparisons(proto)
     tp = ssa.TIMING_PROTOCOL
-    rnd = _all_ensembles_seconds(problem, proto["timing_replicates"])
+    rnd = int(proto["timing_replicates"]) * sum(variant_seconds(problem).values())
     measured = max(tp["min_rounds"] * rnd, min(tp["budget_seconds"] + rnd, tp["max_rounds"] * rnd))
     return correctness, 60.0 + (tp["warmup_rounds"] + 1) * rnd + measured
 
 
 def trajectory_timeout(problem: Problem, budget: float) -> float:
     """Seconds one run_network trajectory may take before it is stopped."""
-    planned = max(trajectory_seconds(problem).values()) * PSA_COST_FACTOR
+    planned = max(t for name, t in variant_seconds(problem).items()
+                  if base_engine(name) == REFERENCE)
     return min(float(budget), max(MIN_TRAJECTORY_TIMEOUT, TRAJECTORY_TIMEOUT_FACTOR * planned))
 
 
@@ -303,9 +311,10 @@ def _timeouts(problem: Problem, ctx: dict[str, Any]) -> tuple[float, float]:
 
 
 def engine_budget_seconds(problem: Problem) -> float:
-    """Wall budget for one ensemble's cold build + sampling in the correctness job."""
-    slowest = max(trajectory_seconds(problem).values()) * PSA_COST_FACTOR \
-        * int(protocol(problem)["replicates"])
+    """Wall budget for one ensemble's cold build + sampling in the correctness job:
+    ``TIMEOUT_FACTOR`` times the slowest planned ensemble, at most
+    ``ENSEMBLE_BUDGET_CAP_SECONDS``."""
+    slowest = max(ensemble_seconds(problem).values())
     return min(ENSEMBLE_BUDGET_CAP_SECONDS,
                max(ssa.MIN_TIMEOUT_SECONDS, ssa.TIMEOUT_FACTOR * slowest))
 
