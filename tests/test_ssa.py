@@ -211,27 +211,65 @@ def test_roadrunner_is_not_run_on_a_repeated_reactant():
     assert ssa.RoadRunnerSSA.unsupported(None) is None
 
 
-def test_roadrunner_is_not_run_from_a_non_integer_count():
-    # Munsky 2012's m_avg_reg evaluates to 24.999999999999996: the other engines start
-    # from 25 molecules, libRoadRunner's gillespie from the amount as it is.
-    net = netfile.parse("""begin parameters
+# Munsky 2012's m_avg_reg evaluates to 24.999999999999996 (float noise); Rohrs 2018's
+# LCK is 19.703 (the file's own fraction).
+NOISY_NET = """begin parameters
  1 k 100/300
  2 g 1/300
  3 m k/g*0.25
+ 4 lck 19.703
 end parameters
 begin species
  1 A() m
  2 B() 3
+ 3 C() lck  # a fractional seed
 end species
 begin reactions
  1 1 0 g #R_clear
 end reactions
-""")
-    reason = ssa.RoadRunnerSSA.unsupported(net)
-    assert reason.startswith("UNSUPPORTED: 1 species start at a non-integer count")
+"""
+
+
+def test_roadrunner_is_not_run_from_a_non_integer_count():
+    # libRoadRunner's gillespie starts from the amount as it is, the other engines
+    # from whole molecules.
+    reason = ssa.RoadRunnerSSA.unsupported(netfile.parse(NOISY_NET))
+    assert reason.startswith("UNSUPPORTED: 2 species start at a non-integer count")
     assert "A() = 24.999999999999996" in reason
     whole = netfile.parse("begin species\n 1 A() 25\n 2 B() 0\nend species\n")
     assert ssa.RoadRunnerSSA.unsupported(whole) is None
+
+
+def test_float_noise_is_rounded_for_every_engine_and_a_real_fraction_is_kept(tmp_path):
+    from bench.capabilities._common import round_float_noise
+
+    net = tmp_path / "model.net"
+    net.write_text(NOISY_NET, encoding="utf-8")
+    out, record = round_float_noise(net, tmp_path / "model.prepared.net")
+    assert out == tmp_path / "model.prepared.net"
+    assert record["rounded"] == [{"index": 1, "species": "A()", "evaluated": 24.999999999999996,
+                                  "rounded": 25}]
+    prepared = netfile.read(out)
+    assert prepared.initial == [25.0, 3.0, 19.703]
+    # Only the noisy amount is rewritten; the fraction keeps its expression and comment.
+    text = out.read_text(encoding="utf-8")
+    assert " 1 A() 25.0\n" in text and " 3 C() lck  # a fractional seed\n" in text
+    # libRoadRunner is then refused only for the file's own fraction.
+    reason = ssa.RoadRunnerSSA.unsupported(prepared)
+    assert reason.startswith("UNSUPPORTED: 1 species start at a non-integer count")
+    assert "C() = 19.703" in reason
+    # A network with nothing to round is read as it is.
+    clean = tmp_path / "clean.net"
+    clean.write_text("begin species\n 1 A() 25\nend species\n", encoding="utf-8")
+    assert round_float_noise(clean, tmp_path / "x.net") == (
+        clean, {"rule": ssa.FLOAT_NOISE_PREPARATION, "rounded": []})
+    assert not (tmp_path / "x.net").exists()
+
+
+def test_a_net_job_names_its_model_preparation(ssa_spec, write_spec):
+    correctness, timing = ssa.jobs(specs.load(write_spec(ssa_spec)))
+    for j in (correctness, timing):
+        assert j.definition["model_preparation"] == ssa.FLOAT_NOISE_PREPARATION
 
 
 # --------------------------------------------------------------------------- #

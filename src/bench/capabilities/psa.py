@@ -86,6 +86,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ssa
 from ._common import (
+    FLOAT_NOISE_PREPARATION,
     engine_role,
     outcome,
     prepare_network,
@@ -210,6 +211,8 @@ def jobs(problem: Problem) -> list[Job]:
         "source_sha256": problem.source["sha256"],
         "protocol": proto,
         "setting": {"method": "psa", "exact": "ssa", "propensities": "auto"},
+        # What both engines' network is made from (``_common.round_float_noise``).
+        "model_preparation": FLOAT_NOISE_PREPARATION,
     }
     est_c, est_t = planning_seconds(problem)
     backstop = (len(variants(proto)) + 1) * engine_budget_seconds(problem) \
@@ -387,7 +390,7 @@ def _progress(msg: str) -> None:
 # --------------------------------------------------------------------------- #
 def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     proto = protocol(problem)
-    prep = prepare_network(problem, ctx, proto["netgen"])
+    prep = prepare_network(problem, ctx, proto["netgen"], round_noise=True)
     prep["proto"] = proto
     # The zeroth-order reactions, read by the harness itself: run_network's PSA is
     # known to abort on one, and the record should show the network has them.

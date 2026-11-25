@@ -396,6 +396,15 @@ false-alarm rate, and every number it rests on is reproducible.
 only, like the rest of `size`; so is `size.ssa_ms_<engine>`, an engine's measured
 milliseconds per trajectory, which replaces the estimate from events where given.
 
+**Model preparation.** Every engine samples whole molecules, so an initial count
+within 1e-9 of a whole number, relative to it, is float noise from evaluating the
+file's expression (Munsky 2012's `m_avg_reg` is 24.999999999999996): the job rounds
+it to that number in the `.net` before any engine reads it, the SBML the SBML engines
+read included, and records each rounding (`model_preparation` in the measurements;
+the rule is in the job definition). A count farther from a whole number is the
+file's own (Rohrs 2018's LCK, 19.703) and stays as written; how each engine reads it
+is a result (§5.5). The SBML path reads the pinned file as it is.
+
 **SBML models** (the `ssa-sbml` suite; `bench.capabilities.ssa_sbml`) have no
 `netgen`: BNGsim, libRoadRunner and COPASI read the pinned SBML, its amounts as
 molecule counts (every compartment of size 1; COPASI's quantity unit set to `#`, and
@@ -481,8 +490,8 @@ SSA at all is recorded as `UNSUPPORTED` and not run: libRoadRunner's gillespie f
 the SBML rate law as the propensity, which for a repeated reactant (`A + A`) is
 `k A^2` where the exact propensity is `k A (A - 1)`; and it starts from an initial
 amount as written, where the other engines start from whole molecules, so it is not
-run on a network with a non-integer initial count either (Munsky 2012's
-24.999999999999996).
+run on a network whose file makes an initial count fractional either (float noise is
+rounded first, for every engine: model preparation, above).
 
 bngsim's own parity suites judge ensembles by a K-sigma test on the means that
 passes when 99% of cells pass (`parity_core.differ.ensemble_verdict`). It has no

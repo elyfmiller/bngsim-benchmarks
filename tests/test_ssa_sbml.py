@@ -40,6 +40,8 @@ def test_an_sbml_spec_gets_jobs_that_say_their_input(sbml_spec, write_spec):
         assert j.definition["input"] == {"format": "sbml",
                                          "harness": ssa_sbml.SBML_HARNESS_VERSION}
     assert "netgen" not in correctness.definition["protocol"]
+    # The pinned SBML is read as it is: no .net preparation in its definition.
+    assert "model_preparation" not in correctness.definition
     # Every engine is a part of the correctness job, planned from its cost.
     assert set(correctness.parts) == {"bngsim", *ssa.REFERENCE_ENGINES}
     assert correctness.parts["bngsim"] == pytest.approx(10.0 + 200 * 0.005)

@@ -36,9 +36,11 @@ recorded the same way, with an error starting ``UNSUPPORTED`` and without being 
 libRoadRunner's gillespie fires the SBML rate law as the propensity, so on a
 reaction with a repeated reactant (``A + A``) it uses ``k*A*A`` where the exact
 propensity is ``k*A*(A-1)`` (and since 2.9.3 can fire without end once ``A`` is 0);
-and it starts from an initial amount as written, so a count that is not a whole
-number (one that evaluates to 24.999999999999996) is not the state the other
-engines start from.
+and it starts from an initial amount as written, so a count the file makes
+fractional is not the state the other engines start from. Float noise is not that:
+a count within ``FLOAT_NOISE_REL`` of a whole number (one that evaluates to
+24.999999999999996) is rounded to it for every engine before any reads the network,
+as recorded model preparation (``_common.round_float_noise``).
 
 **Timing.** Each engine's timed unit is one ensemble of ``timing_replicates``
 trajectories with the same seeds every round, interleaved round-robin with the
@@ -82,6 +84,7 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    FLOAT_NOISE_PREPARATION,
     OUTCOME_RULE,
     all_passed,
     correctness_timeouts,
@@ -186,6 +189,9 @@ def jobs(problem: Problem) -> list[Job]:
 
         # Only an SBML job carries this, so a .net job's definition is unchanged.
         base["input"] = {"format": "sbml", "harness": SBML_HARNESS_VERSION}
+    else:
+        # What every engine's network is made from (``_common.round_float_noise``).
+        base["model_preparation"] = FLOAT_NOISE_PREPARATION
     est_c, est_t = planning_seconds(problem)
     comparisons = len(REFERENCE_ENGINES) + 1
     backstop = (len(REFERENCE_ENGINES) + 2) * engine_budget_seconds(problem) \
@@ -477,9 +483,11 @@ class RoadRunnerSSA:
                     "gillespie fires the SBML rate law k*A*A as the propensity, where exact SSA "
                     "uses k*A*(A-1), and can fire without end once A reaches 0")
         # libRoadRunner's gillespie starts from the SBML amount as it is, where the other
-        # engines start from whole molecules: a count that evaluates to 24.999999999999996
-        # (Munsky 2012's m_avg_reg) stays that, every trajectory then differs from the
-        # integer state at t = 0, and the ensembles cannot be compared.
+        # engines start from whole molecules, so from a fractional count every trajectory
+        # differs from the integer state at t = 0 and the ensembles cannot be compared.
+        # Float noise (Munsky 2012's m_avg_reg, 24.999999999999996) never gets here: the
+        # job rounds it for every engine first (``_common.round_float_noise``); what is
+        # left is a count the file itself makes fractional.
         frac = [(name, x) for name, x in zip(network.species, network.initial)
                 if math.isfinite(x) and x != round(x)]
         if frac:
@@ -692,7 +700,7 @@ def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         from .ssa_sbml import prepare
 
         return prepare(problem, ctx, proto)
-    prep = prepare_network(problem, ctx, proto["netgen"])
+    prep = prepare_network(problem, ctx, proto["netgen"], round_noise=True)
     prep["proto"] = proto
     # The harness's own reading of the network: for the exact moments and the
     # repeated-reactant screen. A .net it cannot read costs only those two.
