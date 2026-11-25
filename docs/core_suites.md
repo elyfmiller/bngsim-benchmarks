@@ -491,6 +491,33 @@ otherwise it is the verification's.
   members, `steady_states()` multistart root counts, the file's `parameter_scan`
   replayed by `run_bngl`, and steady-state sensitivities. The capability solves each
   point from the seed only; these are settings to add.
+- **Reference failures (2026-11-25): the suite keeps its ten.** Only the kinetic
+  proofreading model and the lac operon run cleanly on every reference; Imoto 2026's
+  correctness job is still running. BNGsim passes both engine-free checks and agrees
+  with run_network's settled integration on every member, and with every reference that
+  answered. The failures, recorded and not worked around:
+  - libRoadRunner's `steadyState` and COPASI's steady-state task land on a root the
+    integration from the seed does not reach on the two switches: the saddle on Gardner
+    2000 (both), the other branch on Lipniacki 2008 (libRoadRunner); on CaMKII `_pp1`
+    libRoadRunner moves a conservation law's total (by 0.92 of it), and on Dushek 2011
+    and Barua 2013 it returns no steady state (a net rate 0.96 of a species' gross flux;
+    NLEQ's singular Jacobian).
+  - COPASI finds no steady state from the seed on Lipniacki 2008, Kocieniewski 2012,
+    Dushek 2011 and Barua 2013.
+  - AMICI's simulation to steady state stops early on Barua 2007 (a net rate 1.6e-4 of a
+    species' gross flux against the checks' 1e-4).
+
+  No verified alternative meets the admission rule (proposal §2.3): Fröhlich 2023
+  `_preeq` has one steady state, not a published dose-response; the Ste5 `molar_1ps`
+  variant reinterprets its table's units; McMillan 2021 states no data tolerance; Dembo
+  1978 `_with_rings` has no committed network; Faeder 2003's primary has a continuum of
+  steady states; Miller 2026 does not converge and Kocieniewski 2026 oscillates. The two
+  switches are the suite's only bistable members, and a root-finder that lands on another
+  root of a switch is what this suite exists to find; the other five are its members from
+  85 to 409 species, a range no clean alternative covers. So they stay, and their failures
+  are results.
+- **Verdict 2 (2026-11-25):** the engine-free checks take ss-sbml's refinements (below);
+  on a bench-node re-run of eight members every outcome and attribution is as before.
 
 ## ss-sbml: steady state on published SBML, read as it is
 
