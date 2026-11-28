@@ -167,7 +167,9 @@ def _yaml_hint(v: Any, *, passes: Callable[[float], bool] = math.isfinite) -> st
     beside its reference."""
     if not isinstance(v, str) or not _EXPONENT_WITHOUT_POINT.fullmatch(v.strip()):
         return ""
-    number = float(v)
+    # The stripped text, the one matched: str.strip takes characters, such as
+    # the separators \x1c to \x1f, that float() refuses.
+    number = float(v.strip())
     if not (math.isfinite(number) and passes(number)):
         return ""
     mantissa, exponent = v.strip().lower().split("e")
@@ -413,6 +415,9 @@ class _UniqueKeyLoader(yaml.SafeLoader):
         for key_node, _ in node.value:
             if key_node.tag == "tag:yaml.org,2002:merge":
                 continue
+            if key_node.tag == "tag:yaml.org,2002:value":
+                # `=` as a key: text, as PyYAML's flatten_mapping re-tags it.
+                key_node.tag = "tag:yaml.org,2002:str"
             key = self.construct_object(key_node, deep=False)
             try:
                 repeated = key in seen
@@ -439,6 +444,12 @@ def load(path: str | Path) -> Task:
     try:
         data = yaml.load(text, Loader=_UniqueKeyLoader)  # a SafeLoader
     except yaml.YAMLError as exc:
+        raise TaskError(path, [f"not valid YAML: {exc}"]) from exc
+    except RecursionError as exc:
+        raise TaskError(path, ["not valid YAML: nested too deeply"]) from exc
+    except ValueError as exc:
+        # PyYAML converts an integer with int(), which refuses more than 4300
+        # digits.
         raise TaskError(path, [f"not valid YAML: {exc}"]) from exc
     return validate(data, path)
 

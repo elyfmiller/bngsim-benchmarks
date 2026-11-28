@@ -248,46 +248,60 @@ def _repeated(obj: Any) -> tuple[tuple[str, Any], ...]:
     return obj.repeated if isinstance(obj, _Object) else ()
 
 
+def _names(r: Any) -> list[Any]:
+    return [v for k, v in _repeated(r) if k == "name"] + [r["name"]]
+
+
 def _record(r: Any) -> bool:
-    return isinstance(r, dict) and set(r) == {"name", "value"} and isinstance(r["name"], str)
+    """A record, ``{"name": ..., "value": ...}``: an object with a value and a
+    name that is text, given any of the ways a key given twice gives it. Other
+    keys beside them (a unit, a note) do not stop it being one."""
+    return (
+        isinstance(r, dict)
+        and "name" in r
+        and "value" in r
+        and any(isinstance(n, str) for n in _names(r))
+    )
 
 
 def _record_pairs(r: dict) -> list[tuple[str, Any]]:
     """A record's value under its name, every way the record gives them: a
-    record may give ``value`` twice, a wrong number and then a right one."""
-    names = [v for k, v in _repeated(r) if k == "name"] + [r["name"]]
+    record may give ``value`` twice, a wrong number and then a right one. Each
+    value is read under each name, of at most ``_MAX_SLIPS`` names, so that a
+    record naming thousands is read in time that grows with the file."""
+    names = list(dict.fromkeys(n for n in _names(r) if isinstance(n, str)))[:_MAX_SLIPS]
     values = [v for k, v in _repeated(r) if k == "value"] + [r["value"]]
-    return [(n, v) for n in names if isinstance(n, str) for v in values]
+    return [(n, v) for n in names for v in values]
 
 
-def _named_numbers(node: Any) -> list[tuple[str, float]]:
+def _named_numbers(node: Any, depth: int) -> list[tuple[str, float, int]]:
     """Every number written under a name anywhere inside ``node``, an object or
-    a list: an entry that reads as a number, or the value of a record. Read
-    breadth first and without recursion, since parsed content may nest deeper
-    than Python recurses."""
-    found: list[tuple[str, float]] = []
-    queue = deque([node])
+    a list whose entries are ``depth`` deep in the file: ``(name, number,
+    depth)``, for an entry that reads as a number and for the value of a
+    record. Read breadth first and without recursion, since parsed content may
+    nest deeper than Python recurses."""
+    found: list[tuple[str, float, int]] = []
+    queue = deque([(node, depth)])
     seen: set[int] = set()
     while queue:
-        node = queue.popleft()
+        node, depth = queue.popleft()
         if not isinstance(node, (dict, list, tuple)) or id(node) in seen:
             continue
         seen.add(id(node))
         if isinstance(node, dict):
             entries = list(_repeated(node)) + list(node.items())
+            if _record(node):
+                entries = _record_pairs(node) + [
+                    (k, v) for k, v in entries if k not in ("name", "value")
+                ]
         else:
-            entries = []
-            for item in node:
-                if _record(item):
-                    entries += _record_pairs(item)
-                else:
-                    queue.append(item)
+            entries = [(None, item) for item in node]
         for name, v in entries:
-            number = _number_written(v)[0]
+            number = None if name is None else _number_written(v)[0]
             if number is not None:
-                found.append((str(name), number))
+                found.append((str(name), number, depth))
             else:
-                queue.append(v)
+                queue.append((v, depth + 1))
     return found
 
 
@@ -319,8 +333,9 @@ class Answer:
     notes: str = ""
     slips: tuple[str, ...] = ()
     # Numbers under names outside ``values``: under keys of their own at the
-    # top of the file, or anywhere inside an object or a list but ``check`` and
-    # ``notes`` (``results``, ``values.peak.peak_value``, a record).
+    # top of the file, and, for a name given in neither place, where the file
+    # writes it nearest the top, but not in ``check`` and ``notes``
+    # (``results.peak_value``, ``values.peak.peak_value``, a record).
     outside: tuple[tuple[str, float], ...] = ()
 
 
@@ -344,11 +359,12 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
     reported a wrong number.
 
     A key given twice is read every way it is given. Every number given for a
-    name is graded, wherever the file writes it but in ``check`` and ``notes``:
-    in ``values``, at the top of the file, or in an object or a list under
-    another key (``Answer.outside``). An ``outcome`` of ``answer`` given
-    anywhere stands, since it reports numbers; otherwise the last one given
-    does, as a JSON reader takes it.
+    name in ``values`` or at the top of the file is graded. A name given in
+    neither is read deeper in the file, but not in ``check`` and ``notes``,
+    where it is written nearest the top (``results.peak_value``):
+    ``Answer.outside``. An ``outcome`` of ``answer`` given anywhere stands,
+    since it reports numbers; otherwise the last one given does, as a JSON
+    reader takes it.
 
     A path is refused: it is the harness's mistake, and read as text it would
     make every job ``invalid``.
@@ -388,31 +404,47 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
 
     pairs: list[tuple[str, float]] = []
     value_slips: list[str] = []
-    # A number under a name outside values: under a key of its own at the top
-    # of the file, or in an object or a list under another key (``results``).
-    # Kept, and graded if the task asks for a value of that name, as a wrong
-    # number is wherever it is written.
-    outside: list[tuple[str, float]] = []
+    # A number under a key of its own at the top of the file: kept, and graded
+    # if the task asks for a value of that name, as a wrong number is wherever
+    # it is written.
+    top: list[tuple[str, float]] = []
+    # A number under a name deeper in the file, outside values: (name, number,
+    # depth). Read only for a name that neither values nor the top of the file
+    # gives (below).
+    nested: list[tuple[str, float, int]] = []
     for k, v in list(repeated) + list(doc.items()):
-        if k not in _ANSWER_KEYS:
-            number = _number_written(v)[0]
-            outside += [(str(k), number)] if number is not None else _named_numbers(v)
+        if k in ("values", "check", "notes"):
+            continue
+        number = _number_written(v)[0] if k not in _ANSWER_KEYS else None
+        if number is not None:
+            top.append((str(k), number))
+        else:
+            nested += _named_numbers(v, 2)
     slips += _capped([f"unknown key {_shown(k)}" for k in doc if k not in _ANSWER_KEYS])
     for values in [v for k, v in repeated if k == "values"] + [doc.get("values")]:
         if values is None:
             continue
+        if isinstance(values, dict) and set(values) == {"name", "value"} and _record(values):
+            # One record in place of the object, as a one-value task may get.
+            slips.append("values: a record, not an object")
+            values = [values]
         if isinstance(values, list) and any(_record(r) for r in values):
             # A list of records, [{"name": ..., "value": ...}], read as the
             # object it stands for. Each record is read on its own: an entry
             # that is none does not hide the others.
             slips.append("values: a list of records, not an object")
-            others = [(i, r) for i, r in enumerate(values) if not _record(r)]
-            value_slips += [f"values[{i}]: not a record" for i, _ in others]
-            outside += _named_numbers([r for _, r in others])
+            for i, r in enumerate(values):
+                if not _record(r):
+                    value_slips.append(f"values[{i}]: not a record")
+                    nested += _named_numbers(r, 3)
+                elif set(r) != {"name", "value"}:
+                    value_slips.append(f"values[{i}]: a record with keys besides name and value")
+                    other = {k: v for k, v in r.items() if k not in ("name", "value")}
+                    nested += _named_numbers(other, 3)
             values = _object([pair for r in values if _record(r) for pair in _record_pairs(r)])
         if not isinstance(values, dict):
             slips.append("values: not an object")
-            outside += _named_numbers(values)
+            nested += _named_numbers(values, 2)
             continue
         for name, v in list(_repeated(values)) + list(values.items()):
             number, slip = _number_written(v)
@@ -421,12 +453,22 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
             if number is not None:
                 pairs.append((str(name), number))
             else:
-                # values.peak.peak_value: read, and graded as outside values.
-                outside += _named_numbers(v)
+                nested += _named_numbers(v, 3)  # values.peak.peak_value
         value_slips += [
             f"values.{_name(k)}: given more than once"
             for k in dict.fromkeys(k for k, _ in _repeated(values))
         ]
+    # A name that neither values nor the top of the file gives is read where it
+    # is written nearest the top: under results, say, in place of values. Only
+    # there, so that what an agent reports beside a full answer (a cross-check,
+    # a run at another tolerance, the value in other units) is not graded as
+    # its answer.
+    given_names = {name for name, _ in pairs} | {name for name, _ in top}
+    nearest: dict[str, int] = {}
+    for name, _, depth in nested:
+        if name not in given_names:
+            nearest[name] = min(depth, nearest.get(name, depth))
+    outside = top + [(n, x) for n, x, d in nested if n not in given_names and d == nearest[n]]
     checked = doc.get("checked", False)
     if not isinstance(checked, bool):
         slips.append("checked: not true or false")
@@ -521,7 +563,8 @@ def grade(
     job ``silently_wrong``: whatever else is the matter with the file, another
     value left out, a stray key, the number in quotes, the name given twice
     with a right number after, the number written outside ``values`` (at the
-    top of the file, under ``results``, in a record). A wrong number is
+    top of the file; or under ``results``, in a record, for a name ``values``
+    does not give; see ``parse_answer``). A wrong number is
     ``invalid`` in these cases only: the import audit says the job used another
     engine, or answered without importing its own (issue #15); the file cannot
     be read as an answer at all; or the number cannot be read as one (an

@@ -533,3 +533,38 @@ def test_a_broken_file_does_not_hide_a_held_out_task_beside_it(task_data, write_
         tasks.load_all(tmp_path / "tasks")
     text = "\n".join(err.value.problems)
     assert "broken.yaml" in text and "a held-out task is kept out of this repository" in text
+
+
+def test_a_reference_with_a_separator_strip_removes_gets_no_hint(task_data, write_task, tmp_path):
+    # str.strip takes \x1c, and float() does not.
+    task_data["answer"][0]["reference"] = "\x1c1e3"
+    path = write_task(task_data)
+    with pytest.raises(tasks.TaskError, match="reference: must be a finite number"):
+        tasks.load(path)
+    with pytest.raises(tasks.TaskError):
+        tasks.load_all(tmp_path / "tasks")
+
+
+@pytest.mark.parametrize(
+    "text, why",
+    [
+        ("x: " + "[" * 5000 + "]" * 5000 + "\n", "nested too deeply"),
+        ("x: " + "1" * 5000 + "\n", "not valid YAML"),
+    ],
+    ids=["nested-5000-deep", "an-integer-of-5000-digits"],
+)
+def test_yaml_python_cannot_read_is_a_task_error(write_task, task_data, tmp_path, text, why):
+    path = write_task(task_data)
+    path.write_text(text)
+    with pytest.raises(tasks.TaskError, match=why):
+        tasks.load(path)
+    with pytest.raises(tasks.TaskError):
+        tasks.load_all(tmp_path / "tasks")
+
+
+def test_an_equals_sign_as_a_key_loads_as_safe_load_reads_it():
+    import yaml
+
+    assert yaml.load("=: 1\n", Loader=tasks._UniqueKeyLoader) == {"=": 1}
+    with pytest.raises(yaml.YAMLError, match="given more than once"):
+        yaml.load("=: 1\n'=': 2\n", Loader=tasks._UniqueKeyLoader)

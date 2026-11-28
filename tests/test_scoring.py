@@ -1287,17 +1287,24 @@ def test_numbers_in_the_check_and_the_notes_are_not_read(task):
 
 
 def test_one_entry_that_is_no_record_does_not_hide_the_records_beside_it(task):
+    records = [{"name": "peak_value", "value": 0.5}, {"name": "peak_time", "value": 17.5}, "ok"]
+    g = scoring.grade(task, "bngsim", {"outcome": "answer", "values": records})
+    assert g.outcome is Outcome.SILENTLY_WRONG and dict(g.misses)["peak_value"] > 1e4
+    assert "values[2]: not a record" in g.problems
+
+
+def test_a_record_with_a_unit_beside_its_name_and_value_is_read(task):
+    # Its name and its number are as plain as in any record; the unit is a slip.
     records = [
-        {"name": "peak_value", "value": 0.5},
+        {"name": "peak_value", "value": 0.0412},
         {"name": "peak_time", "value": 17.5, "unit": "s"},
     ]
     g = scoring.grade(task, "bngsim", {"outcome": "answer", "values": records})
-    assert g.outcome is Outcome.SILENTLY_WRONG and dict(g.misses)["peak_value"] > 1e4
-    assert "values[1]: not a record" in g.problems
-    # A number with its unit is still a value left out, as everywhere else.
-    records[0]["value"] = 0.0412
+    assert g.outcome is Outcome.CORRECT
+    assert "values[1]: a record with keys besides name and value" in g.problems
+    records.append({"name": "peak_value", "value": 0.5, "unit": "uM"})
     g = scoring.grade(task, "bngsim", {"outcome": "answer", "values": records})
-    assert g.outcome is Outcome.INVALID and "values: missing 'peak_time'" in g.problems
+    assert g.outcome is Outcome.SILENTLY_WRONG
 
 
 @pytest.mark.parametrize(
@@ -1306,6 +1313,7 @@ def test_one_entry_that_is_no_record_does_not_hide_the_records_beside_it(task):
         '{"name":"peak_value","value":0.5,"value":0.0412}',
         '{"name":"peak_value","value":0.0412,"value":0.5}',
         '{"name":"peak_value","name":"peak_value","value":0.5}',
+        '{"name":"peak_value","name":null,"value":0.5}',  # the last name is no text
     ],
 )
 def test_a_record_that_gives_a_key_twice_is_read_every_way(task, record):
@@ -1341,3 +1349,71 @@ def test_stray_keys_do_not_hide_what_is_the_matter_with_values(task):
     text = '{"outcome":"answer",' + '"peak_value":0.5,' * 1000 + '"peak_time":17.5}'
     g = scoring.grade(task, "bngsim", text)
     assert g.outcome is Outcome.SILENTLY_WRONG and len(g.problems) < 10
+
+
+@pytest.mark.parametrize(
+    "beside",
+    [
+        {
+            "convergence": [
+                {"rtol": 1e-4, "peak_value": 0.04093},
+                {"rtol": 1e-8, "peak_value": 0.0412},
+            ]
+        },
+        {"in_nM": {"peak_value": 41.2}},
+        {"cross_check": {"engine": "roadrunner", "peak_value": 0.04126}},
+        {"attempts": [{"name": "peak_value", "value": 0.5, "status": "discarded"}]},
+        {"result": {"name": "peak_value", "value": 0.5}},
+    ],
+    ids=[
+        "a-run-at-another-tolerance",
+        "other-units",
+        "a-cross-check",
+        "a-discarded-try",
+        "a-record",
+    ],
+)
+def test_what_an_agent_reports_beside_a_full_answer_is_not_graded_as_it(task, beside):
+    # A name values gives is read there, and at the top of the file; deeper,
+    # beside it, is the agent's context, which agents write often.
+    doc = {**_answer(peak_value=0.0412, peak_time=17.5), **beside}
+    assert scoring.grade(task, "bngsim", doc).outcome is Outcome.CORRECT
+
+
+def test_a_name_values_does_not_give_is_read_where_it_is_written_nearest_the_top(task):
+    doc = {
+        "outcome": "answer",
+        "results": {"peak_value": 0.0412, "peak_time": 17.5},
+        "convergence": [{"rtol": 1e-4, "peak_value": 0.04093}],
+    }
+    assert scoring.grade(task, "bngsim", doc).outcome is Outcome.CORRECT
+    doc["results"]["peak_value"] = 0.5
+    assert scoring.grade(task, "bngsim", doc).outcome is Outcome.SILENTLY_WRONG
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {"outcome": "answer", "values": {"name": "peak_value", "value": 0.5}},
+        {
+            "outcome": "answer",
+            "values": {"peak_time": 17.5},
+            "result": {"name": "peak_value", "value": 0.5},
+        },
+        {"outcome": "answer", "values": {"peak_time": 17.5}, "checked": {"peak_value": 0.5}},
+    ],
+    ids=["one-record-as-values", "a-record-under-another-key", "under-checked"],
+)
+def test_a_wrong_number_in_a_lone_record_or_under_checked_is_graded(task, doc):
+    g = scoring.grade(task, "bngsim", doc)
+    assert g.outcome is Outcome.SILENTLY_WRONG and dict(g.misses)["peak_value"] > 1e4
+
+
+def test_a_record_that_names_thousands_is_read_in_time_that_grows_with_the_file():
+    n = 4000
+    once = '"name":"peak_value",' * n + '"value":0.0412,' * n
+    answer, _ = scoring.parse_answer('{"outcome":"answer","values":[{' + once.rstrip(",") + "}]}")
+    assert len(answer.values) == n  # one name, every value
+    many = "".join(f'"name":"v{i}",' for i in range(n)) + '"value":0.0412,' * n
+    answer, _ = scoring.parse_answer('{"outcome":"answer","values":[{' + many.rstrip(",") + "}]}")
+    assert len(answer.values) == scoring._MAX_SLIPS * n
