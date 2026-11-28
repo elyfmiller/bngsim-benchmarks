@@ -463,3 +463,73 @@ def test_the_yaml_hint_names_a_form_that_reads_as_a_number_and_passes(
 
         fixed = hint.removeprefix("write ")
         assert isinstance(yaml.safe_load(f"x: {fixed}")["x"], float)
+
+
+# --------------------------------------------------------------------------- #
+# Found in a fifth review
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "field, written, hint",
+    [
+        ("rel_tol", ".e3", None),  # no digit: no number, and float() refused it
+        ("rel_tol", "+.e-3", None),
+        ("reference", "-.e3", None),
+        ("reference", "-.5e3", "write -0.5e+3"),  # PyYAML reads -.5e+3 as text
+        ("reference", "+.5e3", "write +0.5e+3"),
+        ("reference", ".5e3", "write 0.5e+3"),
+        ("reference", "5.e3", "write 5.e+3"),
+    ],
+)
+def test_the_yaml_hint_takes_a_mantissa_with_no_digit_before_its_point(
+    task_data, write_task, tmp_path, field, written, hint
+):
+    task_data["answer"][0][field] = written
+    path = write_task(task_data)
+    with pytest.raises(tasks.TaskError) as err:
+        tasks.load(path)
+    text = " ".join(err.value.problems)
+    if hint is None:
+        assert "YAML reads" not in text
+    else:
+        import yaml
+
+        assert hint in text
+        assert isinstance(yaml.safe_load(f"x: {hint.removeprefix('write ')}")["x"], float)
+    with pytest.raises(tasks.TaskError):
+        tasks.load_all(tmp_path / "tasks")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # A mapping that overrides a key it merges, and is merged into another
+        # before it is built itself: PyYAML has flattened it by then.
+        "outer:\n  inner: &inner\n    <<: {a: 1}\n    a: 2\nx:\n  <<: *inner\n",
+        "answer:\n  - [&pv {<<: {rel_tol: 1.0e-2}, rel_tol: 1.0e-3, name: p}]\n"
+        "  - <<: *pv\n    name: q\n",
+    ],
+)
+def test_a_merged_mapping_that_overrides_a_merged_key_loads(text):
+    import yaml
+
+    assert yaml.load(text, Loader=tasks._UniqueKeyLoader) == yaml.safe_load(text)
+
+
+def test_a_key_given_twice_in_a_mapping_merged_elsewhere_is_still_refused():
+    import yaml
+
+    text = "outer:\n  inner: &inner\n    a: 1\n    a: 2\nx:\n  <<: *inner\n"
+    with pytest.raises(yaml.YAMLError, match="key 'a' given more than once"):
+        yaml.load(text, Loader=tasks._UniqueKeyLoader)
+
+
+def test_a_broken_file_does_not_hide_a_held_out_task_beside_it(task_data, write_task, tmp_path):
+    task_data["split"] = "held_out"
+    path = write_task(task_data)
+    (path.parent / "broken.yaml").write_text("id: [\n")
+    with pytest.raises(tasks.TaskError) as err:
+        tasks.load_all(tmp_path / "tasks")
+    text = "\n".join(err.value.problems)
+    assert "broken.yaml" in text and "a held-out task is kept out of this repository" in text

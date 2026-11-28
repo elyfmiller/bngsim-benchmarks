@@ -153,8 +153,9 @@ def _number(v: Any) -> bool:
 
 
 # PyYAML's float needs a decimal point and a sign on the exponent: 1.0e-3 and
-# 1.0e+3 are numbers, 1e-3 and 1.0e3 are text.
-_EXPONENT_WITHOUT_POINT = re.compile(r"[+-]?([0-9]+[eE][+-]?|[0-9]*\.[0-9]*[eE])[0-9]+")
+# 1.0e+3 are numbers, 1e-3 and 1.0e3 are text. A mantissa needs a digit: .e3 is
+# no number at all.
+_EXPONENT_WITHOUT_POINT = re.compile(r"[+-]?([0-9]+[eE][+-]?|([0-9]+\.[0-9]*|\.[0-9]+)[eE])[0-9]+")
 
 
 def _yaml_hint(v: Any, *, passes: Callable[[float], bool] = math.isfinite) -> str:
@@ -170,9 +171,12 @@ def _yaml_hint(v: Any, *, passes: Callable[[float], bool] = math.isfinite) -> st
     if not (math.isfinite(number) and passes(number)):
         return ""
     mantissa, exponent = v.strip().lower().split("e")
+    sign, mantissa = (mantissa[0], mantissa[1:]) if mantissa[0] in "+-" else ("", mantissa)
     mantissa = mantissa if "." in mantissa else mantissa + ".0"
+    # PyYAML reads .5e+3 as a number and -.5e+3 as text: a digit goes first.
+    mantissa = "0" + mantissa if mantissa.startswith(".") else mantissa
     exponent = exponent if exponent[0] in "+-" else "+" + exponent
-    return f" (YAML reads {v.strip()} as text: write {mantissa}e{exponent})"
+    return f" (YAML reads {v.strip()} as text: write {sign}{mantissa}e{exponent})"
 
 
 def _spacing(x: float) -> float:
@@ -388,15 +392,28 @@ class _UniqueKeyLoader(yaml.SafeLoader):
     keeps the last, so ``split: held_out`` and then ``split: public`` would
     load as public, past the check that keeps held-out tasks out."""
 
-    def construct_mapping(self, node, deep=False):
+    def __init__(self, stream):
+        super().__init__(stream)
+        self._checked: set[int] = set()
+
+    def flatten_mapping(self, node):
         # A merge key, `<<: *base`, brings in another mapping's keys, and a key
         # of this mapping may override one of those: YAML's own rule, written
-        # on purpose. Only keys this mapping names itself are checked.
+        # on purpose. Only keys this mapping names itself are checked, and
+        # before PyYAML flattens it: it writes the merged keys in beside the
+        # mapping's own, and may do so while merging it into another mapping,
+        # before the mapping itself is built.
+        if id(node) not in self._checked:
+            self._checked.add(id(node))
+            self._check_unique(node)
+        super().flatten_mapping(node)
+
+    def _check_unique(self, node):
         seen = set()
         for key_node, _ in node.value:
             if key_node.tag == "tag:yaml.org,2002:merge":
                 continue
-            key = self.construct_object(key_node, deep=deep)
+            key = self.construct_object(key_node, deep=False)
             try:
                 repeated = key in seen
             except TypeError:
@@ -411,7 +428,6 @@ class _UniqueKeyLoader(yaml.SafeLoader):
                     None, None, f"key {key!r} given more than once", key_node.start_mark
                 )
             seen.add(key)
-        return super().construct_mapping(node, deep=deep)
 
 
 def load(path: str | Path) -> Task:
@@ -457,10 +473,10 @@ def load_all(
             # Under another spelling of the suffix a task would be skipped, and
             # with it the check that keeps a held-out task out of the repository.
             errors.append(TaskError(path, ["a task file ends in .yaml"]))
-    if errors:
-        raise TaskError(root, [str(e) for e in errors])
+    # The tasks that loaded are checked as well, so that a broken file does not
+    # hide a held-out task beside it until the next run.
     seen: dict[str, str] = {}
-    wrong: list[str] = []
+    wrong: list[str] = [str(e) for e in errors]
     known = None if problems is None else set(problems)
     for t in tasks:
         if t.id in seen:

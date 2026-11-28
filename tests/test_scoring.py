@@ -1232,3 +1232,112 @@ def test_an_outcome_that_is_none_beside_one_that_is_says_so():
 def test_the_table_refuses_its_fields_as_bytes():
     with pytest.raises(TypeError, match="not one name"):
         scoring.summarize(_study(), by=b"engine")
+
+
+# --------------------------------------------------------------------------- #
+# Found in a fifth review
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize(
+    "doc",
+    [
+        {"outcome": "answer", "results": {"peak_value": 0.5, "peak_time": 17.5}},
+        {"outcome": "answer", "value": {"peak_value": 0.5, "peak_time": 17.5}},
+        {"outcome": "answer", "values": {"peak_time": 17.5}, "answer": {"peak_value": 0.5}},
+        {"outcome": "answer", "values": {"peak": {"peak_value": 0.5}, "peak_time": 17.5}},
+        {"outcome": "answer", "values": [{"peak_value": 0.5}, {"peak_time": 17.5}]},
+        {"outcome": "answer", "results": [{"name": "peak_value", "value": 0.5}]},
+        {"outcome": "answer", "results": {"run": [{"peak_value": "0.5"}]}},
+    ],
+    ids=[
+        "under-results",
+        "under-value",
+        "one-under-answer",
+        "nested-in-values",
+        "a-list-of-objects",
+        "records-under-results",
+        "deep-and-in-quotes",
+    ],
+)
+def test_a_wrong_number_under_another_key_than_values_is_graded(task, doc):
+    # The number is under the task's own name: the agent reported it, in the
+    # wrong place. Graded invalid, it left the headline.
+    g = scoring.grade(task, "bngsim", json.dumps(doc))
+    assert g.outcome is Outcome.SILENTLY_WRONG, g
+    assert dict(g.misses)["peak_value"] > 1e4
+    assert g.problems.count("values.peak_value: given outside values") == 1
+
+
+def test_a_right_answer_under_another_key_is_correct_and_says_where_it_was(task):
+    g = scoring.grade(
+        task, "bngsim", {"outcome": "answer", "results": {"peak_value": 0.0412, "peak_time": 17.5}}
+    )
+    assert g.outcome is Outcome.CORRECT
+    assert "values.peak_value: given outside values" in g.problems
+
+
+def test_numbers_in_the_check_and_the_notes_are_not_read(task):
+    # Both are the agent's account of its answer, in text; a number there is
+    # not the answer.
+    doc = {**_answer(peak_value=0.0412, peak_time=17.5), "check": {"peak_value": 0.5}}
+    assert scoring.grade(task, "bngsim", doc).outcome is Outcome.CORRECT
+    doc = {**_answer(peak_value=0.0412, peak_time=17.5), "notes": [{"peak_value": 0.5}]}
+    assert scoring.grade(task, "bngsim", doc).outcome is Outcome.CORRECT
+
+
+def test_one_entry_that_is_no_record_does_not_hide_the_records_beside_it(task):
+    records = [
+        {"name": "peak_value", "value": 0.5},
+        {"name": "peak_time", "value": 17.5, "unit": "s"},
+    ]
+    g = scoring.grade(task, "bngsim", {"outcome": "answer", "values": records})
+    assert g.outcome is Outcome.SILENTLY_WRONG and dict(g.misses)["peak_value"] > 1e4
+    assert "values[1]: not a record" in g.problems
+    # A number with its unit is still a value left out, as everywhere else.
+    records[0]["value"] = 0.0412
+    g = scoring.grade(task, "bngsim", {"outcome": "answer", "values": records})
+    assert g.outcome is Outcome.INVALID and "values: missing 'peak_time'" in g.problems
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        '{"name":"peak_value","value":0.5,"value":0.0412}',
+        '{"name":"peak_value","value":0.0412,"value":0.5}',
+        '{"name":"peak_value","name":"peak_value","value":0.5}',
+    ],
+)
+def test_a_record_that_gives_a_key_twice_is_read_every_way(task, record):
+    text = '{"outcome":"answer","values":[' + record + ',{"name":"peak_time","value":17.5}]}'
+    g = scoring.grade(task, "bngsim", text)
+    assert g.outcome is Outcome.SILENTLY_WRONG, g
+    assert dict(g.misses)["peak_value"] > 1e4
+
+
+def test_content_nested_deeper_than_python_recurses_gets_a_verdict(task):
+    # Parsed content, which the JSON reader's depth limit never saw.
+    deep: dict = {}
+    for _ in range(100_000):
+        deep = {"x": deep}
+    doc = {"outcome": "answer", "results": deep, "values": {"peak_time": 17.5}}
+    doc["loop"] = doc  # and one that contains itself
+    g = scoring.grade(task, "bngsim", doc)
+    assert g.outcome is Outcome.INVALID and "values: missing 'peak_value'" in g.problems
+
+
+def test_a_path_is_the_harness_mistake_and_raises(task, tmp_path):
+    path = tmp_path / "answer.json"
+    path.write_text(json.dumps(_answer(peak_value=0.5, peak_time=17.5)))
+    with pytest.raises(TypeError, match="not its path"):
+        scoring.grade(task, "bngsim", path)
+    assert scoring.grade(task, "bngsim", path.read_bytes()).outcome is Outcome.SILENTLY_WRONG
+
+
+def test_stray_keys_do_not_hide_what_is_the_matter_with_values(task):
+    doc = {"outcome": "answer", **{f"key{i}": "x" for i in range(25)}, "values": [1, 2]}
+    g = scoring.grade(task, "bngsim", doc)
+    assert g.outcome is Outcome.INVALID and "values: not an object" in g.problems
+    text = '{"outcome":"answer",' + '"peak_value":0.5,' * 1000 + '"peak_time":17.5}'
+    g = scoring.grade(task, "bngsim", text)
+    assert g.outcome is Outcome.SILENTLY_WRONG and len(g.problems) < 10

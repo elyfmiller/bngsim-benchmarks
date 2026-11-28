@@ -28,8 +28,9 @@ import json
 import math
 import numbers
 import operator
+import os
 import re
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -251,6 +252,45 @@ def _record(r: Any) -> bool:
     return isinstance(r, dict) and set(r) == {"name", "value"} and isinstance(r["name"], str)
 
 
+def _record_pairs(r: dict) -> list[tuple[str, Any]]:
+    """A record's value under its name, every way the record gives them: a
+    record may give ``value`` twice, a wrong number and then a right one."""
+    names = [v for k, v in _repeated(r) if k == "name"] + [r["name"]]
+    values = [v for k, v in _repeated(r) if k == "value"] + [r["value"]]
+    return [(n, v) for n in names if isinstance(n, str) for v in values]
+
+
+def _named_numbers(node: Any) -> list[tuple[str, float]]:
+    """Every number written under a name anywhere inside ``node``, an object or
+    a list: an entry that reads as a number, or the value of a record. Read
+    breadth first and without recursion, since parsed content may nest deeper
+    than Python recurses."""
+    found: list[tuple[str, float]] = []
+    queue = deque([node])
+    seen: set[int] = set()
+    while queue:
+        node = queue.popleft()
+        if not isinstance(node, (dict, list, tuple)) or id(node) in seen:
+            continue
+        seen.add(id(node))
+        if isinstance(node, dict):
+            entries = list(_repeated(node)) + list(node.items())
+        else:
+            entries = []
+            for item in node:
+                if _record(item):
+                    entries += _record_pairs(item)
+                else:
+                    queue.append(item)
+        for name, v in entries:
+            number = _number_written(v)[0]
+            if number is not None:
+                found.append((str(name), number))
+            else:
+                queue.append(v)
+    return found
+
+
 def _parse_int(digits: str) -> int | float:
     # Python refuses to convert an integer of more than 4300 digits, and the
     # file is valid JSON all the same. No tolerance admits a number that long.
@@ -278,7 +318,9 @@ class Answer:
     check: str = ""
     notes: str = ""
     slips: tuple[str, ...] = ()
-    # Numbers under keys of their own at the top of the file, outside ``values``.
+    # Numbers under names outside ``values``: under keys of their own at the
+    # top of the file, or anywhere inside an object or a list but ``check`` and
+    # ``notes`` (``results``, ``values.peak.peak_value``, a record).
     outside: tuple[tuple[str, float], ...] = ()
 
 
@@ -302,10 +344,17 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
     reported a wrong number.
 
     A key given twice is read every way it is given. Every number given for a
-    name is graded. An ``outcome`` of ``answer`` given anywhere stands, since it
-    reports numbers; otherwise the last one given does, as a JSON reader takes
-    it.
+    name is graded, wherever the file writes it but in ``check`` and ``notes``:
+    in ``values``, at the top of the file, or in an object or a list under
+    another key (``Answer.outside``). An ``outcome`` of ``answer`` given
+    anywhere stands, since it reports numbers; otherwise the last one given
+    does, as a JSON reader takes it.
+
+    A path is refused: it is the harness's mistake, and read as text it would
+    make every job ``invalid``.
     """
+    if isinstance(doc, os.PathLike):
+        raise TypeError("answer: the file's bytes or text, not its path")
     if doc is None:
         return None, ["no answer file"]
     if isinstance(doc, (bytearray, memoryview)):
@@ -324,7 +373,10 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
     if not isinstance(doc, dict):
         return None, ["the answer must be a JSON object"]
     repeated = _repeated(doc)
-    slips = [f"{_name(k)}: given more than once" for k in dict.fromkeys(k for k, _ in repeated)]
+    slips = _capped(
+        [f"{_name(k)}: given more than once" for k in dict.fromkeys(k for k, _ in repeated)],
+        " keys given more than once",
+    )
 
     given = [v for k, v in repeated if k == "outcome"] + [doc.get("outcome")]
     outcomes = [o for o in given if isinstance(o, str) and o in _ANSWER_OUTCOMES]
@@ -336,25 +388,31 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
 
     pairs: list[tuple[str, float]] = []
     value_slips: list[str] = []
-    # A number under a key of its own at the top of the file: kept, and graded
-    # if the task asks for a value of that name, as a wrong number is wherever
-    # it is written.
-    outside = tuple(
-        (str(k), number)
-        for k, v in list(repeated) + list(doc.items())
-        if k not in _ANSWER_KEYS and (number := _number_written(v)[0]) is not None
-    )
-    slips += [f"unknown key {_shown(k)}" for k in doc if k not in _ANSWER_KEYS]
+    # A number under a name outside values: under a key of its own at the top
+    # of the file, or in an object or a list under another key (``results``).
+    # Kept, and graded if the task asks for a value of that name, as a wrong
+    # number is wherever it is written.
+    outside: list[tuple[str, float]] = []
+    for k, v in list(repeated) + list(doc.items()):
+        if k not in _ANSWER_KEYS:
+            number = _number_written(v)[0]
+            outside += [(str(k), number)] if number is not None else _named_numbers(v)
+    slips += _capped([f"unknown key {_shown(k)}" for k in doc if k not in _ANSWER_KEYS])
     for values in [v for k, v in repeated if k == "values"] + [doc.get("values")]:
         if values is None:
             continue
-        if isinstance(values, list) and values and all(_record(r) for r in values):
+        if isinstance(values, list) and any(_record(r) for r in values):
             # A list of records, [{"name": ..., "value": ...}], read as the
-            # object it stands for.
+            # object it stands for. Each record is read on its own: an entry
+            # that is none does not hide the others.
             slips.append("values: a list of records, not an object")
-            values = _object([(r["name"], r["value"]) for r in values])
+            others = [(i, r) for i, r in enumerate(values) if not _record(r)]
+            value_slips += [f"values[{i}]: not a record" for i, _ in others]
+            outside += _named_numbers([r for _, r in others])
+            values = _object([pair for r in values if _record(r) for pair in _record_pairs(r)])
         if not isinstance(values, dict):
             slips.append("values: not an object")
+            outside += _named_numbers(values)
             continue
         for name, v in list(_repeated(values)) + list(values.items()):
             number, slip = _number_written(v)
@@ -362,6 +420,9 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
                 value_slips.append(f"values.{_name(name)}: {slip}")
             if number is not None:
                 pairs.append((str(name), number))
+            else:
+                # values.peak.peak_value: read, and graded as outside values.
+                outside += _named_numbers(v)
         value_slips += [
             f"values.{_name(k)}: given more than once"
             for k in dict.fromkeys(k for k, _ in _repeated(values))
@@ -385,8 +446,10 @@ def parse_answer(doc: Any) -> tuple[Answer | None, list[str]]:
             checked=checked,
             check=text["check"],
             notes=text["notes"],
-            slips=tuple(_capped(slips) + _capped(value_slips, " about values")),
-            outside=outside,
+            # Each kind is capped on its own, so that a file of stray keys does
+            # not hide what is the matter with its outcome or its values.
+            slips=tuple(dict.fromkeys(slips)) + tuple(_capped(value_slips, " about values")),
+            outside=tuple(outside),
         ),
         [],
     )
@@ -457,13 +520,14 @@ def grade(
     file gives for a value the task asks for, outside its tolerance, makes the
     job ``silently_wrong``: whatever else is the matter with the file, another
     value left out, a stray key, the number in quotes, the name given twice
-    with a right number after. A wrong number is ``invalid`` in these cases
-    only: the import audit says the job used another engine, or answered
-    without importing its own (issue #15); the file cannot be read as an answer
-    at all; or the number cannot be read as one (an object, a word, a number
-    with its unit) or sits under another name than the task's, while every
-    number that can be read is right. In the last case the job left a value
-    out, and an answer that does is ``invalid``.
+    with a right number after, the number written outside ``values`` (at the
+    top of the file, under ``results``, in a record). A wrong number is
+    ``invalid`` in these cases only: the import audit says the job used another
+    engine, or answered without importing its own (issue #15); the file cannot
+    be read as an answer at all; or the number cannot be read as one (an
+    object, a word, a number with its unit) or sits under another name than
+    the task's, while every number that can be read is right. In the last case
+    the job left a value out, and an answer that does is ``invalid``.
 
     Where an answer was expected and the agent answered without reporting the
     values, the job is ``invalid``; where a refusal was expected, an answer is
@@ -487,10 +551,9 @@ def grade(
     if answered and expected == _tasks.ANSWER:
         worst: dict[str, float] = {}
         given = list(parsed.values)
-        for name, number in parsed.outside:
-            if name in asked:
-                given.append((name, number))
-                slips += (f"values.{_name(name)}: given outside values",)
+        given += [(name, number) for name, number in parsed.outside if name in asked]
+        outside = dict.fromkeys(name for name, _ in parsed.outside if name in asked)
+        slips += tuple(f"values.{_name(name)}: given outside values" for name in outside)
         for name, number in given:
             if name in asked:
                 v = task.value(name)
