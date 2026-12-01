@@ -211,3 +211,112 @@ def test_publish_looks_up_the_release_and_keeps_the_recorded_one_when_it_cannot(
     assert cli.main(["publish", "--index", *common]) == 0
     assert "keeping the recorded 0.17.2" in capsys.readouterr().err
     assert cli.main(["staleness", *common]) == 2
+
+
+# --------------------------------------------------------------------------- #
+# Like with like (issue #61)
+# --------------------------------------------------------------------------- #
+def _speedup_engines(lines: list[str], heading: str) -> list[str]:
+    """The engine columns of the speedup table under ``### <heading>``."""
+    i = lines.index(f"### {heading}")
+    header = next(line for line in lines[i:] if line.startswith("| #"))
+    cells = [c.strip() for c in header.strip("|").split("|")]
+    return [c for c in cells[cells.index("model") + 1:] if c != "setting"]
+
+
+def _section(lines: list[str], heading: str | None) -> list[str]:
+    """The lines from ``### <heading>`` (or the start) to the next ``###``."""
+    start = 0 if heading is None else lines.index(f"### {heading}") + 1
+    end = next((j for j in range(start, len(lines)) if lines[j].startswith("### ")),
+               len(lines))
+    return lines[start:end]
+
+
+def _engines_in(section: list[str]) -> set[str]:
+    return {c[4].strip() for c in (line.split("|") for line in section)
+            if len(c) > 5 and c[4].strip() and c[4].strip() not in ("engine", "---", "–")}
+
+
+def test_a_sensitivity_summary_compares_only_engines_that_compute_the_same_derivatives():
+    """BNGsim's table holds its sensitivities, AMICI's forward ones and the derived
+    central-FD gradients; AMICI's adjoint and the plain solves are tables of their own,
+    and no speedup divides one quantity by another."""
+    def row(engine, quantity, median):
+        return {"suite": "sens-sbml", "position": "1", "problem": "m", "setting": "auto",
+                "engine": engine, "quantity": quantity, "role": "", "status": "timed",
+                "presim_seconds": "", "sim_median_seconds": str(median),
+                "sim_ci_low_seconds": str(median), "sim_ci_high_seconds": str(median),
+                "rounds": "20", "reproducible": "True"}
+
+    timing = [row("bngsim", "sensitivities", 0.5), row("bngsim_simultaneous", "sensitivities", 0.5),
+              row("amici", "sensitivities", 0.03), row("amici_adjoint", "llh_gradient", 0.07),
+              row("bngsim_ode", "plain_solve", 0.004), row("roadrunner", "plain_solve", 0.002),
+              {**row("fd_roadrunner", "fd_gradient_central", 0.17), "status": "derived"}]
+    manifest = {"suite": "sens-sbml",
+                "jobs": [{"job_id": "sens/m/bngsim-vs-amici-fd_roadrunner/auto/timing"}]}
+    lines = summary._timing(summary.Snapshot(PUBLISHED, manifest, [], timing))
+
+    main = _section(lines, None)
+    assert _engines_in(main) == {"bngsim", "bngsim_simultaneous", "amici", "fd_roadrunner"}
+    assert any("| fd_roadrunner |" in line and "(derived)" in line for line in main)
+    assert _speedup_engines(lines, "Speedup (derived)") == ["amici", "fd_roadrunner"]
+    adjoint = _section(lines, "Gradient of a log-likelihood")
+    assert _engines_in(adjoint) == {"amici_adjoint"}
+    plain = "One plain solve, the unit of a finite-difference gradient"
+    assert _engines_in(_section(lines, plain)) == {"bngsim_ode", "roadrunner"}
+    assert _speedup_engines(lines, f"Speedup (derived): {plain.lower()}") == ["roadrunner"]
+    # No speedup for the adjoint: BNGsim computes no gradient of its own in this suite.
+    assert not any(line.startswith("### Speedup (derived): gradient") for line in lines)
+
+
+def test_no_committed_summary_compares_engines_that_compute_different_things():
+    """The guard for #61: in every committed snapshot, BNGsim's timing table and its
+    speedups hold only engines whose quantity is comparable with BNGsim's, and every
+    other row is in a table of its own quantity."""
+    from bench import quantities
+
+    checked = 0
+    for paths in summary.snapshots(PUBLISHED).values():
+        for path in paths:
+            snap = summary.read_snapshot(path)
+            sections = summary.timing_sections(snap)
+            main, first = sections[0]
+            same = set(quantities.comparable(main))
+            assert all(summary._quantity_of(snap, r) in same
+                       for r in first if r.get("engine")), path
+            for q, rows in sections[1:]:
+                assert q not in same, path
+                assert {summary._quantity_of(snap, r) for r in rows} == {q}, path
+            lines = summary.snapshot_readme(snap).split("\n")
+            if "### Speedup (derived)" in lines:
+                capability = quantities.capability_of(snap.suite)
+                for engine in _speedup_engines(lines, "Speedup (derived)"):
+                    assert quantities.quantity(capability, engine.split("@")[0]) in same, \
+                        (path, engine)
+            checked += 1
+    assert checked
+
+
+def test_a_speedup_needs_bngsim_in_the_same_table_for_that_model():
+    """sens-net times bngsim_gradient beside amici_adjoint for some models only: the
+    gradient table's speedup has a row only where both were timed."""
+    def row(pos, engine, quantity, median):
+        return {"suite": "sens-net", "position": str(pos), "problem": f"m{pos}",
+                "setting": "auto", "engine": engine, "quantity": quantity, "role": "",
+                "status": "timed", "presim_seconds": "", "sim_median_seconds": str(median),
+                "sim_ci_low_seconds": str(median), "sim_ci_high_seconds": str(median),
+                "rounds": "20", "reproducible": "True"}
+
+    timing = [row(1, "bngsim", "sensitivities", 0.5),
+              row(1, "bngsim_gradient", "llh_gradient", 0.02),
+              row(1, "amici_adjoint", "llh_gradient", 0.08),
+              row(2, "bngsim", "sensitivities", 0.4),
+              row(2, "amici_adjoint", "llh_gradient", 0.06)]
+    manifest = {"suite": "sens-net",
+                "jobs": [{"job_id": "sens/m1/bngsim-vs-amici-run_network_fd-copasi/auto/timing"}]}
+    lines = summary._timing(summary.Snapshot(PUBLISHED, manifest, [], timing))
+    heading = "Speedup (derived): gradient of a log-likelihood"
+    table = _section(lines, heading)
+    assert _speedup_engines(lines, heading) == ["amici_adjoint"]
+    assert [line.split("|")[2].strip() for line in table if line.startswith("| 1")
+            or line.startswith("| 2")] == ["m1"]

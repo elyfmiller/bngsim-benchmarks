@@ -429,3 +429,88 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
             {"petab"} if m["suite"] == "sens-sbml" else set()
         assert extra == want, m["suite"]
+
+
+# --------------------------------------------------------------------------- #
+# What each timing row computes (issue #61)
+# --------------------------------------------------------------------------- #
+def _times(median: float) -> dict:
+    return {"median_seconds": median, "ci_low": 0.9 * median, "ci_high": 1.1 * median}
+
+
+def test_each_timing_row_says_what_it_computes_and_fd_costs_are_derived_rows():
+    """A sensitivity timing names each engine's quantity, and adds each plain solve's
+    central finite-difference gradient as a derived row: 2N solves, N parameters."""
+    from types import SimpleNamespace
+
+    from bench.publish import TIMING_COLUMNS, timing_rows
+
+    problem = SimpleNamespace(id="m", suites={"sens-sbml": 3}, size={"species": 4})
+    n, plain = 43, 0.0016
+    rec = {"outcome": "PASS", "measurements": {
+        "times": {"bngsim": _times(0.52), "bngsim_simultaneous": _times(0.51),
+                  "amici": _times(0.033), "amici_adjoint": _times(0.067),
+                  "bngsim_ode": _times(0.0037), "roadrunner": _times(plain)},
+        "repetitions": {"rounds": 20},
+        "reproducibility": {"roadrunner": {"passed": True}},
+        "fd_baselines": {"roadrunner": {"forward_seconds": (n + 1) * plain,
+                                        "central_seconds": 2 * n * plain, "parameters": n},
+                         "bngsim_ode": {"forward_seconds": (n + 1) * 0.0037,
+                                        "central_seconds": 2 * n * 0.0037, "parameters": n}}}}
+    rows = timing_rows("sens-sbml", problem, rec, "auto")
+    assert {r["engine"]: r["quantity"] for r in rows} == {
+        "bngsim": "sensitivities", "bngsim_simultaneous": "sensitivities",
+        "amici": "sensitivities", "amici_adjoint": "llh_gradient",
+        "bngsim_ode": "plain_solve", "roadrunner": "plain_solve",
+        "fd_roadrunner": "fd_gradient_central"}
+    fd = next(r for r in rows if r["engine"] == "fd_roadrunner")
+    # Computed from a measured solve, not timed itself: a status a script can filter on.
+    assert fd["parameters"] == n and fd["status"] == "derived" and fd["rounds"] == 20
+    assert fd["sim_median_seconds"] == pytest.approx(2 * n * plain)
+    assert (fd["sim_ci_low_seconds"], fd["sim_ci_high_seconds"]) == (
+        pytest.approx(2 * n * 0.9 * plain), pytest.approx(2 * n * 1.1 * plain))
+    assert fd["role"].startswith("derived, not measured: central differences over the 43 "
+                                 "parameters, 2N = 86 plain solves of roadrunner")
+    assert fd["reproducible"] is True and fd.get("presim_seconds") is None
+    for r in rows:
+        assert set(r) <= set(TIMING_COLUMNS)
+
+
+def test_a_timing_of_any_other_capability_is_one_quantity():
+    from types import SimpleNamespace
+
+    from bench.publish import timing_rows
+
+    problem = SimpleNamespace(id="m", suites={"ode-net": 1}, size=None)
+    rec = {"outcome": "PASS", "measurements": {
+        "times": {"bngsim": _times(0.01), "run_network": _times(0.05)}}}
+    rows = timing_rows("ode-net", problem, rec)
+    assert {r["engine"]: r["quantity"] for r in rows} == {"bngsim": "solve",
+                                                          "run_network": "solve"}
+
+
+def test_a_committed_sensitivity_record_publishes_its_quantities_and_fd_row():
+    """The same, on a real record's shape: covid19's committed sens-sbml timing.json."""
+    from conftest import REPO
+
+    from bench.publish import timing_rows
+
+    problem = next(p for p in specs.load_all(REPO / "problems")
+                   if p.id == "covid19_italy_interventions_giordano2020")
+    path = next((REPO / "published" / "sens-sbml").glob(
+        f"*/jobs/sens/{problem.id}/*/*/timing.json"))
+    rec = json.loads(path.read_text())
+    m = rec["measurements"]
+    rows = {r["engine"]: r for r in timing_rows("sens-sbml", problem, rec, "auto")}
+    assert {e: r["quantity"] for e, r in rows.items() if r["status"] == "timed"} == {
+        "bngsim": "sensitivities", "bngsim_simultaneous": "sensitivities",
+        "amici": "sensitivities", "amici_adjoint": "llh_gradient",
+        "bngsim_ode": "plain_solve", "roadrunner": "plain_solve"}
+    fd, b = rows["fd_roadrunner"], m["fd_baselines"]["roadrunner"]
+    assert (fd["status"], fd["quantity"], fd["parameters"]) == (
+        "derived", "fd_gradient_central", b["parameters"])
+    assert fd["sim_median_seconds"] == b["central_seconds"] == pytest.approx(
+        2 * b["parameters"] * m["times"]["roadrunner"]["median_seconds"])
+    assert fd["sim_ci_low_seconds"] == pytest.approx(
+        2 * b["parameters"] * m["times"]["roadrunner"]["ci_low"])
+    assert "bngsim_fd" not in rows and rows["copasi"]["quantity"] == "sensitivities"

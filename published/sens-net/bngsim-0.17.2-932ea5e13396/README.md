@@ -65,110 +65,158 @@ How each engine is timed:
 | # | model | setting | rounds | engine | pre-sim | solve | 95% CI |
 |--:|---|---|--:|---|--:|--:|---|
 | 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 20 | bngsim | 1.36 | 0.0175 | 0.0174–0.0176 |
-|  |  |  |  | bngsim_gradient |  | 0.0176 | 0.0176–0.0178 |
-|  |  |  |  | bngsim_ode |  | 0.00175 | 0.00174–0.00182 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0174 | 0.0173–0.0175 |
 |  |  |  |  | amici | 21.5 | 0.0273 | 0.0272–0.0275 |
 |  |  |  |  | copasi | 0.0264 | 0.276 | 0.275–0.277 |
-|  |  |  |  | amici_adjoint |  | 0.0854 | 0.0852–0.0859 |
-|  |  |  |  | run_network |  | 0.00952 | 0.00942–0.00984 |
 | 2 | igf1r_ligand_binding_erickson2019 | auto | 20 | bngsim | 2.26 | 0.0179 | 0.0178–0.0180 |
-|  |  |  |  | bngsim_gradient |  | 0.0180 | 0.0180–0.0181 |
-|  |  |  |  | bngsim_ode |  | 0.000838 | 0.000837–0.000841 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0177 | 0.0177–0.0178 |
 |  |  |  |  | amici | 20.0 | 0.0247 | 0.0246–0.0248 |
 |  |  |  |  | copasi |  | not timed: crash |  |
-|  |  |  |  | amici_adjoint |  | 0.215 | 0.215–0.216 |
-|  |  |  |  | run_network |  | 0.00951 | 0.00935–0.00975 |
 |  |  | fitted | 20 | bngsim | 2.26 | 0.0151 | 0.0151–0.0152 |
-|  |  |  |  | bngsim_gradient |  | 0.0153 | 0.0152–0.0189 |
-|  |  |  |  | bngsim_ode |  | 0.000886 | 0.000885–0.00117 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0151 | 0.0150–0.0155 |
 |  |  |  |  | amici | 20.1 | 0.0189 | 0.0188–0.0190 |
 |  |  |  |  | copasi | 0.0854 | 4.47 | 4.46–4.47 |
-|  |  |  |  | amici_adjoint |  | 0.224 | 0.223–0.224 |
-|  |  |  |  | run_network |  | 0.0100 | 0.00964–0.0106 |
 | 3 | atf2_phosphoswitch_kirsch2020 | auto | 20 | bngsim | 2.81 | 0.0370 | 0.0369–0.0373 |
-|  |  |  |  | bngsim_gradient |  | 0.0373 | 0.0371–0.0374 |
-|  |  |  |  | bngsim_ode |  | 0.00454 | 0.00454–0.00455 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0404 | 0.0402–0.0406 |
 |  |  |  |  | amici | 25.1 | 0.0909 | 0.0906–0.0912 |
 |  |  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  |  | amici_adjoint |  | 0.235 | 0.235–0.236 |
-|  |  |  |  | run_network |  | 0.0253 | 0.0250–0.0256 |
 |  |  | fitted | 20 | bngsim | 1.64 | 0.0109 | 0.0108–0.0110 |
-|  |  |  |  | bngsim_gradient |  | 0.0109 | 0.0109–0.0110 |
-|  |  |  |  | bngsim_ode |  | 0.00455 | 0.00455–0.00457 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0116 | 0.0115–0.0117 |
 |  |  |  |  | amici | 20.5 | 0.0378 | 0.0377–0.0379 |
 |  |  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  |  | amici_adjoint |  | 0.229 | 0.228–0.229 |
-|  |  |  |  | run_network |  | 0.0248 | 0.0244–0.0249 |
 | 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 20 | bngsim | 11.2 | 0.162 | 0.161–0.163 |
-|  |  |  |  | bngsim_gradient |  | 0.163 | 0.162–0.164 |
-|  |  |  |  | bngsim_ode |  | 0.0108 | 0.0108–0.0111 |
 |  |  |  |  | bngsim_simultaneous |  | 0.164 | 0.163–0.165 |
 |  |  |  |  | amici | 34.7 | 0.607 | 0.604–0.610 |
 |  |  |  |  | copasi |  | not timed: timeout |  |
-|  |  |  |  | amici_adjoint |  | 4.29 | 4.28–4.30 |
-|  |  |  |  | run_network |  | 0.0670 | 0.0664–0.0676 |
 |  |  | fitted | 5 | bngsim | 11.1 | 0.0581 | 0.0576–0.0634 |
-|  |  |  |  | bngsim_gradient |  | 0.0654 | 0.0600–0.0668 |
-|  |  |  |  | bngsim_ode |  | 0.0108 | 0.0108–0.0109 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0591 | 0.0587–0.0597 |
 |  |  |  |  | amici | 35.1 | 0.266 | 0.265–0.268 |
 |  |  |  |  | copasi | 0.663 | 41.8 | 41.8–41.9 |
-|  |  |  |  | amici_adjoint |  | 4.27 | 4.26–4.29 |
-|  |  |  |  | run_network |  | 0.0703 | 0.0667–0.0721 |
 | 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 16 | bngsim | 5.07 | 0.375 | 0.373–0.377 |
-|  |  |  |  | bngsim_gradient |  | 0.383 | 0.382–0.385 |
-|  |  |  |  | bngsim_ode |  | 0.0251 | 0.0250–0.0253 |
 |  |  |  |  | bngsim_simultaneous |  | 0.382 | 0.382–0.383 |
 |  |  |  |  | amici | 35.4 | 0.588 | 0.587–0.591 |
 |  |  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  |  | amici_adjoint |  | 5.89 | 5.88–5.89 |
-|  |  |  |  | run_network |  | 0.0980 | 0.0973–0.0993 |
 | 6 | shp2_regulation_and_function_barua2007 | auto | 20 | bngsim | 10.7 | 0.0831 | 0.0825–0.0845 |
-|  |  |  |  | bngsim_gradient |  | 0.0837 | 0.0833–0.0840 |
-|  |  |  |  | bngsim_ode |  | 0.0102 | 0.0101–0.0102 |
 |  |  |  |  | bngsim_simultaneous |  | 0.0885 | 0.0881–0.0889 |
 |  |  |  |  | amici | 41.7 | 0.1980 | 0.1978–0.1984 |
 |  |  |  |  | copasi |  | not timed: timeout |  |
-|  |  |  |  | amici_adjoint |  | 5.38 | 5.38–5.39 |
-|  |  |  |  | run_network |  | 0.0744 | 0.0739–0.0756 |
 | 7 | cstar_trka_ngf_rukhlenko2022 | auto |  | – |  | withheld: correctness UNSUPPORTED |  |
 |  |  | fitted |  | – |  | withheld: correctness UNSUPPORTED |  |
 | 8 | cstar_trkb_bdnf_rukhlenko2022 | auto |  | – |  | withheld: correctness UNSUPPORTED |  |
 |  |  | fitted |  | – |  | withheld: correctness UNSUPPORTED |  |
 | 9 | cell_cycle_oscillator_lang2024 | auto | 6 | bngsim | 3.69 | 9.77 | 9.71–9.84 |
-|  |  |  |  | bngsim_ode |  | 0.122 | 0.122–0.123 |
 |  |  |  |  | bngsim_simultaneous |  | 10.1 | 10.0–10.1 |
 |  |  |  |  | amici |  | not timed: crash |  |
 |  |  |  |  | copasi |  | not timed: timeout |  |
-|  |  |  |  | run_network |  | 0.327 | 0.326–0.330 |
 | 10 | combinatorial_egfr_signaling_blinov2006 | auto | 5 | bngsim | 35.6 | 6.19 | 6.15–6.22 |
-|  |  |  |  | bngsim_gradient |  | 6.17 | 6.16–6.19 |
-|  |  |  |  | bngsim_ode |  | 0.413 | 0.412–0.413 |
 |  |  |  |  | bngsim_simultaneous |  | 6.11 | 6.07–6.13 |
 |  |  |  |  | amici | 249 | 14.6 | 14.5–14.6 |
 |  |  |  |  | copasi |  | not timed: timeout |  |
-|  |  |  |  | amici_adjoint |  | 8.53 | 8.50–8.55 |
-|  |  |  |  | run_network |  | 1.71 | 1.70–1.72 |
 
 ### Speedup (derived)
 
 Each reference's solve median divided by BNGsim's (`bngsim`; for a reference at `@nc=N`, `bngsim@nc=N`), from the table above: above 1, BNGsim solves faster. Pre-sim costs are not in it.
 
-| # | model | setting | amici | copasi | amici_adjoint | run_network |
-|--:|---|---|--:|--:|--:|--:|
-| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 1.6 | 16 | 4.9 | 0.54 |
-| 2 | igf1r_ligand_binding_erickson2019 | auto | 1.4 |  | 12 | 0.53 |
-| 2 | igf1r_ligand_binding_erickson2019 | fitted | 1.2 | 296 | 15 | 0.66 |
-| 3 | atf2_phosphoswitch_kirsch2020 | auto | 2.5 |  | 6.3 | 0.68 |
-| 3 | atf2_phosphoswitch_kirsch2020 | fitted | 3.5 |  | 21 | 2.3 |
-| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 3.8 |  | 27 | 0.41 |
-| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | fitted | 4.6 | 720 | 73 | 1.2 |
-| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 1.6 |  | 16 | 0.26 |
-| 6 | shp2_regulation_and_function_barua2007 | auto | 2.4 |  | 65 | 0.89 |
-| 9 | cell_cycle_oscillator_lang2024 | auto |  |  |  | 0.033 |
-| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 2.4 |  | 1.4 | 0.28 |
+| # | model | setting | amici | copasi |
+|--:|---|---|--:|--:|
+| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 1.6 | 16 |
+| 2 | igf1r_ligand_binding_erickson2019 | auto | 1.4 |  |
+| 2 | igf1r_ligand_binding_erickson2019 | fitted | 1.2 | 296 |
+| 3 | atf2_phosphoswitch_kirsch2020 | auto | 2.5 |  |
+| 3 | atf2_phosphoswitch_kirsch2020 | fitted | 3.5 |  |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 3.8 |  |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | fitted | 4.6 | 720 |
+| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 1.6 |  |
+| 6 | shp2_regulation_and_function_barua2007 | auto | 2.4 |  |
+| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 2.4 |  |
+
+### Gradient of a log-likelihood
+
+A different quantity from the table above: the gradient of one log-likelihood, not the full sensitivity matrix. AMICI's adjoint computes it with one backward solve. BNGsim has no adjoint; where it is timed here (`bngsim_gradient`), it computes the gradient from its forward sensitivities.
+
+| # | model | setting | rounds | engine | pre-sim | solve | 95% CI |
+|--:|---|---|--:|---|--:|--:|---|
+| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 20 | bngsim_gradient |  | 0.0176 | 0.0176–0.0178 |
+|  |  |  |  | amici_adjoint |  | 0.0854 | 0.0852–0.0859 |
+| 2 | igf1r_ligand_binding_erickson2019 | auto | 20 | bngsim_gradient |  | 0.0180 | 0.0180–0.0181 |
+|  |  |  |  | amici_adjoint |  | 0.215 | 0.215–0.216 |
+|  |  | fitted | 20 | bngsim_gradient |  | 0.0153 | 0.0152–0.0189 |
+|  |  |  |  | amici_adjoint |  | 0.224 | 0.223–0.224 |
+| 3 | atf2_phosphoswitch_kirsch2020 | auto | 20 | bngsim_gradient |  | 0.0373 | 0.0371–0.0374 |
+|  |  |  |  | amici_adjoint |  | 0.235 | 0.235–0.236 |
+|  |  | fitted | 20 | bngsim_gradient |  | 0.0109 | 0.0109–0.0110 |
+|  |  |  |  | amici_adjoint |  | 0.229 | 0.228–0.229 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 20 | bngsim_gradient |  | 0.163 | 0.162–0.164 |
+|  |  |  |  | amici_adjoint |  | 4.29 | 4.28–4.30 |
+|  |  | fitted | 5 | bngsim_gradient |  | 0.0654 | 0.0600–0.0668 |
+|  |  |  |  | amici_adjoint |  | 4.27 | 4.26–4.29 |
+| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 16 | bngsim_gradient |  | 0.383 | 0.382–0.385 |
+|  |  |  |  | amici_adjoint |  | 5.89 | 5.88–5.89 |
+| 6 | shp2_regulation_and_function_barua2007 | auto | 20 | bngsim_gradient |  | 0.0837 | 0.0833–0.0840 |
+|  |  |  |  | amici_adjoint |  | 5.38 | 5.38–5.39 |
+| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 5 | bngsim_gradient |  | 6.17 | 6.16–6.19 |
+|  |  |  |  | amici_adjoint |  | 8.53 | 8.50–8.55 |
+
+### Speedup (derived): gradient of a log-likelihood
+
+Each reference's solve median divided by BNGsim's (`bngsim_gradient`; for a reference at `@nc=N`, `bngsim_gradient@nc=N`), from the table above: above 1, BNGsim solves faster. Pre-sim costs are not in it.
+
+| # | model | setting | amici_adjoint |
+|--:|---|---|--:|
+| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 4.8 |
+| 2 | igf1r_ligand_binding_erickson2019 | auto | 12 |
+| 2 | igf1r_ligand_binding_erickson2019 | fitted | 15 |
+| 3 | atf2_phosphoswitch_kirsch2020 | auto | 6.3 |
+| 3 | atf2_phosphoswitch_kirsch2020 | fitted | 21 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 26 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | fitted | 65 |
+| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 15 |
+| 6 | shp2_regulation_and_function_barua2007 | auto | 64 |
+| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 1.4 |
+
+### One plain solve, the unit of a finite-difference gradient
+
+No derivatives: one solve of the model, not comparable with the rows above. A central finite-difference gradient over N parameters costs 2N of them.
+
+| # | model | setting | rounds | engine | pre-sim | solve | 95% CI |
+|--:|---|---|--:|---|--:|--:|---|
+| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 20 | bngsim_ode |  | 0.00175 | 0.00174–0.00182 |
+|  |  |  |  | run_network |  | 0.00952 | 0.00942–0.00984 |
+| 2 | igf1r_ligand_binding_erickson2019 | auto | 20 | bngsim_ode |  | 0.000838 | 0.000837–0.000841 |
+|  |  |  |  | run_network |  | 0.00951 | 0.00935–0.00975 |
+|  |  | fitted | 20 | bngsim_ode |  | 0.000886 | 0.000885–0.00117 |
+|  |  |  |  | run_network |  | 0.0100 | 0.00964–0.0106 |
+| 3 | atf2_phosphoswitch_kirsch2020 | auto | 20 | bngsim_ode |  | 0.00454 | 0.00454–0.00455 |
+|  |  |  |  | run_network |  | 0.0253 | 0.0250–0.0256 |
+|  |  | fitted | 20 | bngsim_ode |  | 0.00455 | 0.00455–0.00457 |
+|  |  |  |  | run_network |  | 0.0248 | 0.0244–0.0249 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 20 | bngsim_ode |  | 0.0108 | 0.0108–0.0111 |
+|  |  |  |  | run_network |  | 0.0670 | 0.0664–0.0676 |
+|  |  | fitted | 5 | bngsim_ode |  | 0.0108 | 0.0108–0.0109 |
+|  |  |  |  | run_network |  | 0.0703 | 0.0667–0.0721 |
+| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 16 | bngsim_ode |  | 0.0251 | 0.0250–0.0253 |
+|  |  |  |  | run_network |  | 0.0980 | 0.0973–0.0993 |
+| 6 | shp2_regulation_and_function_barua2007 | auto | 20 | bngsim_ode |  | 0.0102 | 0.0101–0.0102 |
+|  |  |  |  | run_network |  | 0.0744 | 0.0739–0.0756 |
+| 9 | cell_cycle_oscillator_lang2024 | auto | 6 | bngsim_ode |  | 0.122 | 0.122–0.123 |
+|  |  |  |  | run_network |  | 0.327 | 0.326–0.330 |
+| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 5 | bngsim_ode |  | 0.413 | 0.412–0.413 |
+|  |  |  |  | run_network |  | 1.71 | 1.70–1.72 |
+
+### Speedup (derived): one plain solve, the unit of a finite-difference gradient
+
+Each reference's solve median divided by BNGsim's (`bngsim_ode`; for a reference at `@nc=N`, `bngsim_ode@nc=N`), from the table above: above 1, BNGsim solves faster. Pre-sim costs are not in it.
+
+| # | model | setting | run_network |
+|--:|---|---|--:|
+| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 5.4 |
+| 2 | igf1r_ligand_binding_erickson2019 | auto | 11 |
+| 2 | igf1r_ligand_binding_erickson2019 | fitted | 11 |
+| 3 | atf2_phosphoswitch_kirsch2020 | auto | 5.6 |
+| 3 | atf2_phosphoswitch_kirsch2020 | fitted | 5.4 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 6.2 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | fitted | 6.5 |
+| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 3.9 |
+| 6 | shp2_regulation_and_function_barua2007 | auto | 7.3 |
+| 9 | cell_cycle_oscillator_lang2024 | auto | 2.7 |
+| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 4.1 |

@@ -37,14 +37,16 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from . import specs
+from . import quantities, specs
 from .gather import (WITHHELD, _errored_engines, _presim, _presim_total, _why, failed_check,
                      reference_agreement)
 from .jobs import CORRECTNESS, TIMING, Job
 from .results import (_sha256, freshness_key, read_result, result_path, trajectories_path,
                       unmet_requirement)
 
-SCHEMA = 1
+# 2: timing.csv names each row's quantity and parameters, and gets derived central-FD
+# rows for the sensitivity suites (issue #61). 1: before.
+SCHEMA = 2
 
 # Fields that say where a job ran, not what it measured: dropped before publishing.
 _DROP = (
@@ -59,7 +61,8 @@ CORRECTNESS_COLUMNS = [
     "cold_seconds", "error",
 ]
 TIMING_COLUMNS = [
-    "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
+    "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine",
+    "quantity", "role", "parameters",
     "status", "presim_seconds", "netgen_seconds", "codegen_seconds", "load_seconds",
     "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
     "rounds", "reproducible", "error",
@@ -74,6 +77,8 @@ TRAJECTORIES_LIMIT_BYTES = 5_000_000
 # The status of a reference that does not apply to the model: it was not run, and
 # its row says why (the record's ``not_applicable``).
 NOT_APPLICABLE = "not_applicable"
+# A row computed from measured ones, not timed itself (a central-FD gradient's cost).
+DERIVED = "derived"
 
 
 class PublishError(RuntimeError):
@@ -212,22 +217,29 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
 
 def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                 setting: str | None = None) -> list[dict]:
-    """One row per engine: its one-time pre-sim cost and per-solve time, or why it
-    was not timed. ``setting`` as in ``correctness_rows``."""
+    """One row per engine: what it computes (``quantity``), its one-time pre-sim cost and
+    per-solve time, or why it was not timed. A sensitivity timing also gets one derived
+    row per plain solve: the cost of a central finite-difference gradient (issue #61; see
+    ``_fd_rows``). ``setting`` as in ``correctness_rows``."""
     m = rec.get("measurements") or {}
     times = m.get("times") or {}
     presim = _presim(m)
     repro = m.get("reproducibility") or {}
     rounds = (m.get("repetitions") or {}).get("rounds")
     species, reactions = _size(rec, problem)
+    capability = quantities.capability_of(suite)
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
             "setting": setting or rec.get("setting"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome")}
+
+    def q(engine: str) -> str:
+        return quantities.quantity(capability, engine)
+
     rows = []
     for engine, t in times.items():
         p = presim.get(engine) or {}
-        rows.append({**base, "engine": engine, "role": p.get("role"), "status": "timed",
-                     "presim_seconds": _presim_total(p),
+        rows.append({**base, "engine": engine, "quantity": q(engine), "role": p.get("role"),
+                     "status": "timed", "presim_seconds": _presim_total(p),
                      "netgen_seconds": p.get("netgen_seconds"),
                      "codegen_seconds": p.get("codegen_seconds"),
                      "load_seconds": p.get("load_seconds"), "backend": p.get("backend"),
@@ -236,14 +248,45 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      "sim_ci_high_seconds": t.get("ci_high"), "rounds": rounds,
                      "reproducible": (repro.get(engine) or {}).get("passed"),
                      "error": None})
+    rows += _fd_rows(base, m, times, repro, rounds)
     for engine in sorted(_errored_engines(rec) - set(times)):
-        rows.append({**base, "engine": engine, "status": _why(rec, engine),
-                     "error": rec.get(f"{engine}_error")})
+        rows.append({**base, "engine": engine, "quantity": q(engine),
+                     "status": _why(rec, engine), "error": rec.get(f"{engine}_error")})
     for engine, reason in _not_applicable(rec, besides={r["engine"] for r in rows}).items():
-        rows.append({**base, "engine": engine, "status": NOT_APPLICABLE, "error": reason})
+        rows.append({**base, "engine": engine, "quantity": q(engine),
+                     "status": NOT_APPLICABLE, "error": reason})
     if not rows:
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
                      "error": rec.get("error") or rec.get("bngsim_error")})
+    return rows
+
+
+def _fd_rows(base: dict[str, Any], m: dict[str, Any], times: dict[str, Any],
+             repro: dict[str, Any], rounds: Any) -> list[dict]:
+    """One row per reference plain solve in ``fd_baselines`` (``quantities.FD_ROWS``):
+    what a central finite-difference gradient over the N parameters would cost, 2N times
+    that solve. Derived, not measured end to end, so its status is ``derived``, not
+    ``timed``: its median is ``central_seconds`` and its interval the plain solve's, both
+    scaled by 2N; ``parameters`` is N and ``role`` says how it was got."""
+    rows = []
+    for engine, b in sorted((m.get("fd_baselines") or {}).items()):
+        name = quantities.FD_ROWS.get(engine)
+        plain, n = times.get(engine) or {}, b.get("parameters")
+        if not (name and plain and n and b.get("central_seconds") is not None):
+            continue
+
+        def scaled(key: str) -> Any:
+            return None if plain.get(key) is None else 2 * n * plain[key]
+
+        rows.append({**base, "engine": name, "quantity": quantities.FD_GRADIENT_CENTRAL,
+                     "role": (f"derived, not measured: central differences over the {n} "
+                              f"parameters, 2N = {2 * n} plain solves of {engine} at its "
+                              "median (and interval) above"),
+                     "parameters": n, "status": DERIVED,
+                     "sim_median_seconds": b["central_seconds"],
+                     "sim_ci_low_seconds": scaled("ci_low"),
+                     "sim_ci_high_seconds": scaled("ci_high"), "rounds": rounds,
+                     "reproducible": (repro.get(engine) or {}).get("passed"), "error": None})
     return rows
 
 

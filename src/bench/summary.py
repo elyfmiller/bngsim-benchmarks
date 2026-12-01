@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import specs, staleness
+from . import quantities, specs, staleness
 
 INDEX_SCHEMA = 1
 README = "README.md"
@@ -372,7 +372,7 @@ def _timing(snap: Snapshot) -> list[str]:
              "outcome does not let it run is withheld.", ""]
     roles: dict[str, list[str]] = {}
     for r in sorted(snap.timing, key=lambda r: rank.get(r.get("engine") or "", len(rank))):
-        if r.get("status") == "timed" and r.get("role") \
+        if r.get("status") in ("timed", "derived") and r.get("role") \
                 and r["role"] not in roles.setdefault(r["engine"], []):
             roles[r["engine"]].append(r["role"])
     by_role: dict[str, list[str]] = {}
@@ -382,6 +382,63 @@ def _timing(snap: Snapshot) -> list[str]:
     if by_role:
         lines += ["How each engine is timed:", "",
                   *(f"- {', '.join(es)}: {role}" for role, es in by_role.items()), ""]
+    failed: list[str] = []
+    for i, (q, section) in enumerate(timing_sections(snap)):
+        sgroups = _groups(section)
+        table, solve, sfailed = _timing_table(sgroups, rank, multi)
+        failed += sfailed
+        names = {r["engine"] for r in section if r.get("engine")}
+        own = [e for e in engines if e in names and e.startswith("bngsim")]
+        if i == 0:
+            lines += table
+            if failed:
+                lines += ["", "Timing jobs that failed:", "", *failed]
+            anchor, heading = "bngsim", "Speedup (derived)"
+        else:
+            title, what = quantities.SEPARATE.get(q, (f"Quantity: {q}", ""))
+            lines += ["", f"### {title}", "", *([what, ""] if what else []), *table]
+            anchor, heading = (own[0] if own else None), f"Speedup (derived): {title.lower()}"
+        if anchor:
+            lines += _speedups(sgroups, solve, [e for e in engines if e in names], multi,
+                               anchor, heading)
+    return lines
+
+
+def _quantity_of(snap: Snapshot, row: dict[str, str]) -> str | None:
+    """A timing row's ``quantity``. A snapshot published before the column existed is
+    read with bench.quantities' mapping of its engines (issue #61)."""
+    if row.get("quantity"):
+        return row["quantity"]
+    if not row.get("engine"):
+        return None
+    return quantities.quantity(quantities.capability_of(snap.suite), row["engine"])
+
+
+def timing_sections(snap: Snapshot) -> list[tuple[str, list[dict[str, str]]]]:
+    """The timing rows in the tables the README shows, each as ``(quantity, rows)``.
+    First BNGsim's: every row whose quantity is comparable with BNGsim's, and each row
+    with no engine (a withheld or failed timing). Then one per other quantity, in
+    ``quantities.SEPARATE``'s order. No table, and no speedup, puts an engine beside one
+    that computes something else (issue #61)."""
+    main = quantities.quantity(quantities.capability_of(snap.suite), "bngsim")
+    same = set(quantities.comparable(main))
+    first: list[dict[str, str]] = []
+    other: dict[str, list[dict[str, str]]] = {}
+    for r in snap.timing:
+        q = _quantity_of(snap, r)
+        if q is None or q in same:
+            first.append(r)
+        else:
+            other.setdefault(q, []).append(r)
+    order = [q for q in quantities.SEPARATE if q in other] + sorted(
+        set(other) - set(quantities.SEPARATE))
+    return [(main, first), *((q, other[q]) for q in order)]
+
+
+def _timing_table(groups: list, rank: dict[str, int], multi: bool
+                  ) -> tuple[list[str], dict[tuple[int, str], dict[str, float]], list[str]]:
+    """One timing table: its lines, each (position, setting)'s solve medians by engine,
+    and a line for each timing job that failed."""
     header = ["#", "model", *(["setting"] if multi else []), "rounds", "engine",
               "pre-sim", "solve", "95% CI"]
     align = "rl" + ("l" if multi else "") + "rlrrl"
@@ -399,9 +456,11 @@ def _timing(snap: Snapshot) -> list[str]:
                     problem if first and not again else "",
                     *([setting if first else ""] if multi else []), rounds if first else ""]
             status = r.get("status") or ""
-            if status == "timed":
+            if status in ("timed", "derived"):
                 med, ci = solve_cells(r.get("sim_median_seconds"), r.get("sim_ci_low_seconds"),
                                       r.get("sim_ci_high_seconds"))
+                if status == "derived":
+                    med += " (derived)"
                 if r.get("reproducible") == "False":
                     med += " (not reproducible)"
                 rows.append([*lead, r["engine"], seconds(r.get("presim_seconds")), med, ci])
@@ -418,21 +477,18 @@ def _timing(snap: Snapshot) -> list[str]:
             else:
                 rows.append([*lead, r["engine"], "",
                              f"not timed: {NOT_TIMED.get(status, status)}", ""])
-    lines += _table(header, align, rows)
-    if failed:
-        lines += ["", "Timing jobs that failed:", "", *failed]
-    lines += _speedups(snap, groups, solve, engines, multi)
-    return lines
+    return _table(header, align, rows), solve, failed
 
 
-def _speedups(snap: Snapshot, groups: list, solve: dict[tuple[int, str], dict[str, float]],
-              engines: list[str], multi: bool) -> list[str]:
-    """Each reference's solve median over BNGsim's (``bngsim``, or ``bngsim@nc=N`` for
-    a reference at the same ``@nc=N``): derived from the table above, never stored."""
+def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
+              engines: list[str], multi: bool, anchor: str = "bngsim",
+              heading: str = "Speedup (derived)") -> list[str]:
+    """Each reference's solve median over BNGsim's (``anchor``, or ``anchor@nc=N`` for
+    a reference at the same ``@nc=N``), within one table: derived, never stored."""
     refs = [e for e in engines if not e.startswith("bngsim")]
 
     def ratio(times: dict[str, float], ref: str) -> str:
-        own = "bngsim" + (ref[ref.index("@"):] if "@" in ref else "")
+        own = anchor + (ref[ref.index("@"):] if "@" in ref else "")
         if ref in times and times.get(own):
             return _ratio(times[ref] / times[own])
         return ""
@@ -449,9 +505,9 @@ def _speedups(snap: Snapshot, groups: list, solve: dict[tuple[int, str], dict[st
     lead = 3 if multi else 2
     rows = [r[:lead] + [r[lead + i] for i in used] for r in rows]
     header = ["#", "model", *(["setting"] if multi else []), *(refs[i] for i in used)]
-    return (["", "### Speedup (derived)", "",
-             "Each reference's solve median divided by BNGsim's (`bngsim`; for a "
-             "reference at `@nc=N`, `bngsim@nc=N`), from the table above: above 1, "
+    return (["", f"### {heading}", "",
+             f"Each reference's solve median divided by BNGsim's (`{anchor}`; for a "
+             f"reference at `@nc=N`, `{anchor}@nc=N`), from the table above: above 1, "
              "BNGsim solves faster. Pre-sim costs are not in it.", ""]
             + _table(header, "rl" + ("l" if multi else "") + "r" * len(used), rows))
 
