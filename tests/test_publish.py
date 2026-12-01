@@ -16,8 +16,8 @@ from bench.jobs import CORRECTNESS, TIMING
 from bench.publish import PublishError, leaks, publish, scrub
 from bench.results import freshness_key, key_parts, write_result
 
-FPS = {CORRECTNESS: {"bngsim": {"version": "0.17.2", "build_commit": "932ea5e13396"}},
-       TIMING: {"bngsim": {"version": "0.17.2", "build_commit": "932ea5e13396"},
+FPS = {CORRECTNESS: {"bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"}},
+       TIMING: {"bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"},
                 "node_type": "LOGIN NODE"}}
 NODE = "Some CPU @ 2.10GHz | x86_64 | Linux"
 NOW = dt.datetime(2026, 11, 23, 12, 0, tzinfo=dt.UTC)
@@ -41,7 +41,7 @@ def suite(spec_data, write_spec, tmp_path):
 
 def _env(host="cn123", job="4242"):
     return {
-        "bngsim": {"version": "0.17.2", "build_commit": "932ea5e13396"},
+        "bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"},
         "bionetgen": {"version": "2.9.3", "bngpath": str(Path.home() / "x/BioNetGen-2.9.3")},
         "roadrunner": {"version": "2.11.0"}, "copasi": {"version": "4.48.311"},
         "amici": {"version": "1.1.0"},
@@ -89,7 +89,7 @@ def test_a_complete_suite_publishes_manifest_csvs_and_scrubbed_jobs(suite, tmp_p
     _write_all(jobs, results)
     dest = publish("ode-net", problems, jobs, results, tmp_path / "published", FPS,
                    root=tmp_path, now=NOW)
-    assert dest == tmp_path / "published" / "ode-net" / "bngsim-0.17.2-932ea5e13396"
+    assert dest == tmp_path / "published" / "ode-net" / "bngsim-0.18.0-3295c4d31f2e"
     manifest = json.loads((dest / "manifest.json").read_text())
     assert manifest["suite"] == "ode-net" and manifest["published"] == "2026-11-23T12:00:00Z"
     assert [m["position"] for m in manifest["members"]] == list(range(1, 11))

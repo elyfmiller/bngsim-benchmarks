@@ -14,7 +14,7 @@ from bench.capabilities import CAPABILITIES
 from bench.results import result_path
 
 FP = {
-    "bngsim": {"version": "0.17.2", "build_commit": "932ea5e13396"},
+    "bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"},
     "bionetgen": {"version": "2.9.3", "sha256": "c" * 64},
     "harness": env.harness_identity(),
 }
