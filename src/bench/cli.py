@@ -8,7 +8,7 @@
     bench gather                     assemble results into reports/
     bench publish SUITE              a suite's results, scrubbed, into published/ (to commit)
     bench publish --index            regenerate published/README.md, index.json and every
-                                     snapshot's README.md from the committed data
+                                     snapshot's CSVs and README.md from the committed data
     bench staleness                  which published snapshots are out of date, and why
     bench fetch-bionetgen            download and check BioNetGen
     bench fetch-models [PATTERN...]  download and check the pinned model files
@@ -924,7 +924,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=ROOT / "published")
     p.add_argument("--index", action="store_true",
                    help="only regenerate the summaries: published/README.md, index.json "
-                        "and every snapshot's README.md (publishing a suite does too)")
+                        "and every snapshot's CSVs and README.md, from its job records "
+                        "(publishing a suite does too)")
     p.add_argument("--offline", action="store_true",
                    help="judge the snapshots by the bngsim release index.json records "
                         "instead of looking up PyPI")

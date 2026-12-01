@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from conftest import REPO
 from test_publish import _edit, _member_jobs
 from test_staleness import published
@@ -16,13 +17,14 @@ PUBLISHED = REPO / "published"
 
 
 def test_every_committed_summary_is_what_the_committed_data_generates():
-    """The guard: each snapshot's README.md from its manifest and CSVs, and the index
-    from the snapshots, problems/, the code and the bngsim release index.json records.
-    A spec, a snapshot or the code that changes without its summaries fails here."""
+    """The guard: each snapshot's CSVs from its job records and its README.md from its
+    manifest and CSVs, and the index from the snapshots, problems/, the code and the
+    bngsim release index.json records. A spec, a snapshot or the code that changes
+    without its summaries fails here."""
     problems = specs.load_all(REPO / "problems")
     files = summary.generated(PUBLISHED, problems, jobs_mod.jobs_for(problems),
                               release=summary.recorded_release(PUBLISHED), root=REPO)
-    assert len(files) == sum(len(v) for v in summary.snapshots(PUBLISHED).values()) + 2
+    assert len(files) == 3 * sum(len(v) for v in summary.snapshots(PUBLISHED).values()) + 2
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
@@ -211,3 +213,199 @@ def test_publish_looks_up_the_release_and_keeps_the_recorded_one_when_it_cannot(
     assert cli.main(["publish", "--index", *common]) == 0
     assert "keeping the recorded 0.17.2" in capsys.readouterr().err
     assert cli.main(["staleness", *common]) == 2
+
+
+# --------------------------------------------------------------------------- #
+# Like with like: a timing is compared only with timings that computed the same
+# thing (timing.csv's ``quantity``)
+# --------------------------------------------------------------------------- #
+def _sens_problem(suite="sens-net"):
+    from bench.publish import _Member
+
+    return _Member("igf1r", {suite: 1}, None)
+
+
+def _sens_timing():
+    from test_gather import _sens_records
+
+    _, timing = _sens_records()
+    m = timing["measurements"]
+    m["times"]["bngsim_gradient"] = {"median_seconds": 0.0261, "ci_low": 0.026, "ci_high": 0.027}
+    m["times"]["amici_adjoint"] = {"median_seconds": 0.0302, "ci_low": 0.030, "ci_high": 0.031}
+    m["engine_roles"].update(bngsim_ode="warm, in-process (plain solve)",
+                             amici_adjoint="warm, in-process (adjoint gradient; timing only)")
+    m["reproducibility"].update(bngsim_gradient={"passed": True}, amici_adjoint={"passed": True})
+    return timing
+
+
+def test_each_sens_timing_row_says_what_it_computed():
+    from bench.publish import timing_rows
+
+    rows = {r["engine"]: r for r in timing_rows("sens-net", _sens_problem(), _sens_timing())}
+    assert {e: r["quantity"] for e, r in rows.items()} == {
+        "bngsim": "sensitivities", "bngsim_simultaneous": "sensitivities",
+        "amici": "sensitivities", "copasi": "sensitivities",
+        "run_network_central_fd": "sensitivities", "bngsim_ode_central_fd": "sensitivities",
+        "bngsim_gradient": "llh_gradient", "amici_adjoint": "llh_gradient",
+        "bngsim_ode": "plain_solve", "run_network": "plain_solve"}
+    # The role is the record's, for every engine it names (the plain solve too).
+    assert rows["bngsim_ode"]["role"] == "warm, in-process (plain solve)"
+    assert rows["run_network"]["role"] == "fresh subprocess"
+    # The pre-sim of a configuration is its own build's.
+    assert rows["bngsim_simultaneous"]["codegen_seconds"] == 0.001
+
+
+def test_a_finite_difference_row_is_derived_from_its_plain_solve_and_says_so():
+    from bench.publish import timing_rows
+
+    rows = {r["engine"]: r for r in timing_rows("sens-net", _sens_problem(), _sens_timing())}
+    fd, plain = rows["run_network_central_fd"], rows["run_network"]
+    assert fd["derived_from"] == "run_network" and fd["parameters"] == 11
+    assert fd["role"].startswith("computed, not measured: central differences")
+    assert fd["sim_median_seconds"] == pytest.approx(22 * 0.0097)
+    assert fd["sim_ci_low_seconds"] == pytest.approx(22 * plain["sim_ci_low_seconds"])
+    assert fd["sim_ci_high_seconds"] == pytest.approx(22 * plain["sim_ci_high_seconds"])
+    assert fd["reproducible"] is True and fd["rounds"] == 20
+    # A row measured, not derived, names nothing it was derived from.
+    assert all(r.get("derived_from") is None for e, r in rows.items()
+               if not e.endswith("_central_fd"))
+
+
+def test_a_plain_solve_with_no_time_gives_no_finite_difference_row():
+    from bench.publish import timing_rows
+
+    timing = _sens_timing()
+    del timing["measurements"]["times"]["run_network"]
+    engines = {r["engine"] for r in timing_rows("sens-net", _sens_problem(), timing)}
+    assert "run_network_central_fd" not in engines and "bngsim_ode_central_fd" in engines
+
+
+def test_a_sens_engine_with_no_quantity_is_refused():
+    from bench.publish import PublishError, timing_rows
+
+    timing = _sens_timing()
+    timing["measurements"]["times"]["newtool"] = {"median_seconds": 0.01}
+    with pytest.raises(PublishError, match="newtool"):
+        timing_rows("sens-net", _sens_problem(), timing)
+
+
+def test_every_other_suites_engines_compute_its_own_output():
+    from bench.gather import timing_quantity
+
+    for capability, _ in specs.SUITES.values():
+        if capability != "sens":
+            assert timing_quantity(capability, "bngsim") == capability
+            assert timing_quantity(capability, "run_network@nc=10") == capability
+    assert timing_quantity("sens", "run_network@nc=10") == "plain_solve"
+    assert timing_quantity("sens", "newtool") is None
+
+
+def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:
+    """Each table under ## Timing: (heading, the engines its rows name, the engines its
+    speedup table divides), the engine cell's derivation note cut off."""
+    text = readme.split("\n## Timing\n", 1)[1]
+    out: list[tuple[str, list[str], list[str]]] = []
+    heading, rows, ratios, header = "", [], [], None
+    for line in text.splitlines():
+        if line.startswith("###") and "Speedup" not in line:
+            if rows:
+                out.append((heading, rows, ratios))
+            heading, rows, ratios, header = line, [], [], None
+        elif line.startswith("| #"):
+            header = [c.strip() for c in line.strip("|").split("|")]
+        elif line.startswith("|--"):
+            continue
+        elif line.startswith("|") and header:
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if "engine" in header:
+                engine = cells[header.index("engine")].split(" (")[0]
+                if engine and engine != "–":
+                    rows.append(engine)
+            else:
+                ratios += [h for h, c in zip(header[2:], cells[2:]) if c and h != "setting"]
+    if rows:
+        out.append((heading, rows, ratios))
+    return out
+
+
+def _quantities(snap) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for r in snap.timing:
+        if r.get("engine"):
+            out.setdefault(r["engine"], set()).add(r.get("quantity") or "")
+    return out
+
+
+def _mixed(readme: str, quantity: dict[str, set[str]], label: str = "") -> list[str]:
+    """Every table of ``readme``'s timing that shows, or divides, timings of more than
+    one quantity."""
+    bad = []
+    for heading, engines, ratios in _timing_sections(readme):
+        seen = set().union(*(quantity[e] for e in engines + ratios))
+        if len(seen) > 1:
+            bad.append(f"{label} {heading or '(first table)'}: {sorted(seen)}")
+    return bad
+
+
+def test_no_committed_timing_table_compares_unlike_quantities():
+    """The guard asked for: a table, or its speedups, never puts a plain solve or a
+    log-likelihood gradient beside BNGsim's sensitivities, in any suite."""
+    checked = 0
+    for paths in summary.snapshots(PUBLISHED).values():
+        for p in paths:
+            snap = summary.read_snapshot(p)
+            assert all(r.get("quantity") for r in snap.timing if r.get("engine")), p
+            assert not _mixed((p / "README.md").read_text(), _quantities(snap), snap.label)
+            checked += 1
+    assert checked == sum(len(v) for v in summary.snapshots(PUBLISHED).values()) > 0
+
+
+def test_the_guard_fails_on_the_tables_as_first_published():
+    """A negative control: rendered without ``quantity``, as they were first
+    published, the sens snapshots put sensitivities, plain solves and log-likelihood
+    gradients in one table and its speedups, and the guard says so."""
+    import dataclasses
+
+    for suite in ("sens-net", "sens-sbml"):
+        [p] = summary.snapshots(PUBLISHED)[suite]
+        snap = summary.read_snapshot(p)
+        blank = dataclasses.replace(snap, timing=[{**r, "quantity": ""} for r in snap.timing])
+        [bad] = _mixed(summary.snapshot_readme(blank), _quantities(snap))
+        assert "'llh_gradient', 'plain_solve', 'sensitivities'" in bad
+
+
+def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_plain_solve():
+    [p] = summary.snapshots(PUBLISHED)["sens-sbml"]
+    readme = (p / "README.md").read_text()
+    sections = {h: (e, r) for h, e, r in _timing_sections(readme)}
+    engines, ratios = sections["### Forward sensitivities"]
+    assert "roadrunner_central_fd" in ratios and "roadrunner" not in ratios + engines
+    # Named apart from the correctness reference, which costs 4N solves, not 2N.
+    assert "fd_roadrunner" not in ratios + engines
+    assert "amici_adjoint" not in ratios + engines
+    assert set(sections["### One plain solve"][0]) == {"bngsim_ode", "roadrunner"}
+    assert "roadrunner_central_fd (2 × 43 roadrunner solves)" in readme
+
+
+def test_an_fd_row_of_an_nc_plain_solve_keeps_its_suffix_and_quantity():
+    from bench.publish import timing_rows
+
+    timing = _sens_timing()
+    m = timing["measurements"]
+    m["times"]["run_network@nc=10"] = m["times"].pop("run_network")
+    m["fd_baselines"]["run_network@nc=10"] = m["fd_baselines"].pop("run_network")
+    rows = {r["engine"]: r for r in timing_rows("sens-net", _sens_problem(), timing)}
+    assert rows["run_network_central_fd@nc=10"]["quantity"] == "sensitivities"
+
+
+def test_a_snapshot_with_no_bngsim_row_has_no_empty_section_or_derived_base():
+    import dataclasses
+
+    [p] = summary.snapshots(PUBLISHED)["sens-sbml"]
+    snap = summary.read_snapshot(p)
+    snap = dataclasses.replace(snap, timing=[r for r in snap.timing if r["engine"] != "bngsim"])
+    readme = summary.snapshot_readme(snap)
+    headings = [h for h, _, _ in _timing_sections(readme)]
+    assert headings[0] == "### Forward sensitivities"
+    assert [h for h in readme.splitlines() if h.startswith("#") and not h.strip("# ")] == []
+    assert "`bngsim_ode_central_fd`" not in readme.split("Speedup", 1)[1].split("\n\n")[1]

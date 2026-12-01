@@ -73,13 +73,16 @@ BNGsim's agreement with one reference.
 
 ## timing.csv
 
-One row per (problem, engine), BNGsim included. Times are absolute seconds; a speedup
-is a ratio of two rows, not stored.
+One row per (problem, engine), BNGsim included, and in a `sens` suite one more per
+finite-difference gradient derived from a plain solve. Times are absolute seconds; a
+speedup is a ratio of two rows of the same `quantity`, not stored.
 
 | column | meaning |
 |---|---|
 | `suite`, `position`, `problem`, `setting`, `species`, `reactions`, `outcome` | as above; `outcome` is `PASS` when every timed engine reproduced its first run, and `WITHHELD` (not a job outcome) on the one row of a withheld timing |
 | `engine`, `role` | the engine, and how it was timed (`warm, in-process`, or `fresh subprocess` when every solve is a new process) |
+| `quantity` | what the engine computed, so a time is compared only with one that computed the same thing: in every suite but the `sens` ones, the capability's own output, named by the capability (`ode`, `steady_state`, `psa`, `ssa`, `nf`); in a `sens` suite, `sensitivities` (every output's derivative with respect to every parameter: BNGsim, AMICI and COPASI forward sensitivities, and the finite-difference rows), `llh_gradient` (the gradient of a log-likelihood, one derivative per parameter of one number: `bngsim_gradient`, `amici_adjoint`) or `plain_solve` (a solve without derivatives, the unit of a finite-difference gradient: `bngsim_ode`, `run_network`, `roadrunner`); empty on a row with no engine |
+| `derived_from`, `parameters` | on a row computed rather than measured, the plain solve it is computed from and N, the parameters: a central finite-difference gradient costs 2N plain solves, so its `sim_*` columns are that solve's times 2N, and its pre-sim, rounds and `reproducible` are the plain solve's. Its engine is the plain solve's with `_central_fd` (`roadrunner_central_fd`, `run_network_central_fd`, `bngsim_ode_central_fd`). It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take steps h and h/2 (4N solves) at the tighter `fd_rtol`/`fd_atol`. Empty on a measured row |
 | `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers |
 | `presim_seconds` | the one-time cost before the timed solve, measured cold (BNGsim: network generation + code generation + load; a reference: its own code generation + load); empty for a fresh subprocess, whose load is inside every solve |
 | `netgen_seconds`, `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend |
@@ -124,17 +127,23 @@ which had no current result to measure.
 
 ## Summaries and staleness
 
-Three kinds of file under `published/` are generated, so that what people read cannot
+Four kinds of file under `published/` are generated, so that what people read cannot
 drift from the data:
 
+- `published/<suite>/<label>/correctness.csv` and `timing.csv`, written by `bench
+  publish SUITE` and rewritten by `bench publish --index` from that snapshot's
+  `manifest.json` and job records alone, so a change to their rows reaches every
+  committed snapshot without a rerun.
 - `published/<suite>/<label>/README.md`, written by `bench publish SUITE` from that
   snapshot's `manifest.json`, `correctness.csv` and `timing.csv` alone: a header (the
   BNGsim version and build, the engine versions, the harness version and commits, the
   timing node, the date), a correctness table (each member's outcome and every
   reference's verdict, then one line per check that did not pass, naming the engine and
   why), and a timing table (absolute pre-sim and solve medians with their 95% CI, per
-  engine). A speedup appears only as a view derived from that table (a reference's solve
-  median over BNGsim's); it is not stored.
+  engine), one per `quantity` where a suite timed more than one, BNGsim's own first. A
+  speedup appears only as a view derived from one table (a reference's solve median
+  over BNGsim's engine of the same quantity: `bngsim`, `bngsim_gradient`,
+  `bngsim_ode`); it is not stored.
 - `published/README.md` and `published/index.json`: every suite of `specs.SUITES`, its
   latest snapshot (by `published` time), the tally of its correctness outcomes, and its
   status: `CURRENT` (with a note for a newer bngsim release skipped on purpose), `OUT
