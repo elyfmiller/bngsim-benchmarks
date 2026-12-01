@@ -7,16 +7,18 @@
     published/index.json                  the same index, machine-readable
 
 A snapshot's README is a function of that snapshot's manifest.json, correctness.csv
-and timing.csv alone. The index is a function of the snapshots, problems/ and the
+and timing.csv alone, and its CSVs of its manifest and job records
+(``publish.snapshot_tables``). The index is a function of the snapshots, problems/ and the
 code (``bench.staleness``), and of the newest bngsim release seen on PyPI, which
 index.json records with the day it was looked up. So every one of these files can be
 regenerated from what is committed: tests/test_summary.py does so and fails on any
-difference, and ``bench publish --index`` rewrites them.
+difference, and ``bench publish --index`` rewrites them, the CSVs included.
 """
 
 from __future__ import annotations
 
 import csv
+import io
 import json
 import re
 from collections import Counter
@@ -353,11 +355,52 @@ def _correctness(snap: Snapshot) -> list[str]:
     return lines
 
 
+# What a timing row computed (timing.csv's ``quantity``), as a heading and what it
+# means, for a snapshot that timed more than one thing. A quantity not listed is
+# headed by its name.
+QUANTITIES = {
+    "sensitivities": ("Forward sensitivities",
+                      "Every engine here computes the sensitivities BNGsim does: each "
+                      "output's derivative with respect to each parameter. A "
+                      "`*_central_fd` row is computed, not measured: central differences, "
+                      "2N of the plain solves below by the engine it names, N the "
+                      "parameters (given beside it), at the protocol's tolerances; its "
+                      "interval is the plain solve's, scaled by 2N. It is not the cost of "
+                      "the correctness references `fd_roadrunner` and `run_network_fd`, "
+                      "which take two steps (4N solves) at tighter tolerances."),
+    "llh_gradient": ("Gradient of a log-likelihood",
+                     "One derivative per parameter of one number, not the sensitivity "
+                     "matrix above, so not comparable with it. `amici_adjoint` is AMICI's "
+                     "adjoint; `bngsim_gradient`, where the suite times one, is BNGsim's, "
+                     "from its forward sensitivities (BNGsim has no adjoint). A member "
+                     "with no row here timed no gradient; why, if a reason was recorded, "
+                     "is in the first table."),
+    "plain_solve": ("One plain solve",
+                    "No derivatives: the unit a finite-difference gradient repeats, timed "
+                    "beside the sensitivities so that cost can be derived. Not comparable "
+                    "with the derivatives above."),
+}
+
+
+def _quantity(row: dict[str, str]) -> str:
+    return row.get("quantity") or ""
+
+
+def _quantity_order(rows: list[dict[str, str]]) -> list[str]:
+    """The quantities a snapshot timed: BNGsim's own first, then QUANTITIES' order,
+    then the rest by name. A row with no engine (a withheld or failed timing) has none."""
+    seen = {_quantity(r) for r in rows if r.get("engine")}
+    own = next((_quantity(r) for r in rows if r.get("engine") == "bngsim"), None)
+    rest = [*(q for q in QUANTITIES if q in seen), *sorted(seen - set(QUANTITIES))]
+    if own is None:  # no bngsim row: the first quantity seen leads
+        return rest or [""]
+    return [own, *(q for q in rest if q != own)]
+
+
 def _timing(snap: Snapshot) -> list[str]:
     groups = _groups(snap.timing)
     if not groups:
         return ["", "## Timing", "", "No timing in this snapshot."]
-    multi = len({s for (_, s), _ in groups}) > 1
     engines = _engine_order({r["engine"] for r in snap.timing if r.get("engine")},
                             snap.manifest)
     rank = {e: i for i, e in enumerate(engines)}
@@ -382,6 +425,22 @@ def _timing(snap: Snapshot) -> list[str]:
     if by_role:
         lines += ["How each engine is timed:", "",
                   *(f"- {', '.join(es)}: {role}" for role, es in by_role.items()), ""]
+    quantities = _quantity_order(snap.timing)
+    for i, q in enumerate(quantities):
+        rows = [r for r in snap.timing
+                if _quantity(r) == q or (i == 0 and not r.get("engine"))]
+        if len(quantities) > 1:
+            title, meaning = QUANTITIES.get(q, (q, ""))
+            lines += ["", f"### {title}", "", *([meaning, ""] if meaning else [])]
+        lines += _timing_table(snap, _groups(rows), engines, rank,
+                               "####" if len(quantities) > 1 else "###")
+    return lines
+
+
+def _timing_table(snap: Snapshot, groups: list, engines: list[str],
+                  rank: dict[str, int], level: str = "###") -> list[str]:
+    """One table of timings that computed the same thing, and its speedups."""
+    multi = len({s for (_, s), _ in _groups(snap.timing)}) > 1
     header = ["#", "model", *(["setting"] if multi else []), "rounds", "engine",
               "pre-sim", "solve", "95% CI"]
     align = "rl" + ("l" if multi else "") + "rlrrl"
@@ -399,12 +458,15 @@ def _timing(snap: Snapshot) -> list[str]:
                     problem if first and not again else "",
                     *([setting if first else ""] if multi else []), rounds if first else ""]
             status = r.get("status") or ""
+            engine = r.get("engine") or ""
+            if r.get("derived_from") and r.get("parameters"):
+                engine += f" (2 × {r['parameters']} {r['derived_from']} solves)"
             if status == "timed":
                 med, ci = solve_cells(r.get("sim_median_seconds"), r.get("sim_ci_low_seconds"),
                                       r.get("sim_ci_high_seconds"))
                 if r.get("reproducible") == "False":
                     med += " (not reproducible)"
-                rows.append([*lead, r["engine"], seconds(r.get("presim_seconds")), med, ci])
+                rows.append([*lead, engine, seconds(r.get("presim_seconds")), med, ci])
                 if r.get("sim_median_seconds"):
                     solve.setdefault((pos, setting), {})[r["engine"]] = \
                         float(r["sim_median_seconds"])
@@ -416,25 +478,32 @@ def _timing(snap: Snapshot) -> list[str]:
                     failed.append(f"- #{pos} {problem}" + (f" [{setting}]" if multi else "")
                                   + f": {status}, {one_line(r.get('error'))}")
             else:
-                rows.append([*lead, r["engine"], "",
+                rows.append([*lead, engine, "",
                              f"not timed: {NOT_TIMED.get(status, status)}", ""])
-    lines += _table(header, align, rows)
+    lines = _table(header, align, rows)
     if failed:
         lines += ["", "Timing jobs that failed:", "", *failed]
-    lines += _speedups(snap, groups, solve, engines, multi)
+    names = [e for e in engines if any(r.get("engine") == e for _, g in groups for r in g)]
+    lines += _speedups(groups, solve, names, multi, level)
     return lines
 
 
-def _speedups(snap: Snapshot, groups: list, solve: dict[tuple[int, str], dict[str, float]],
-              engines: list[str], multi: bool) -> list[str]:
-    """Each reference's solve median over BNGsim's (``bngsim``, or ``bngsim@nc=N`` for
-    a reference at the same ``@nc=N``): derived from the table above, never stored."""
+def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
+              engines: list[str], multi: bool, level: str = "###") -> list[str]:
+    """Each reference's solve median over BNGsim's, among timings of one quantity:
+    BNGsim's engine is its first one there (``bngsim``, ``bngsim_gradient``,
+    ``bngsim_ode``; ``bngsim@nc=N`` for a reference at the same ``@nc=N``). Derived
+    from the table above, never stored."""
+    own = [e for e in engines if e.startswith("bngsim") and "_central_fd" not in e]
+    if not own:
+        return []
+    base = own[0].split("@", 1)[0]
     refs = [e for e in engines if not e.startswith("bngsim")]
 
     def ratio(times: dict[str, float], ref: str) -> str:
-        own = "bngsim" + (ref[ref.index("@"):] if "@" in ref else "")
-        if ref in times and times.get(own):
-            return _ratio(times[ref] / times[own])
+        mine = base + (ref[ref.index("@"):] if "@" in ref else "")
+        if ref in times and times.get(mine):
+            return _ratio(times[ref] / times[mine])
         return ""
 
     rows = []
@@ -449,10 +518,11 @@ def _speedups(snap: Snapshot, groups: list, solve: dict[tuple[int, str], dict[st
     lead = 3 if multi else 2
     rows = [r[:lead] + [r[lead + i] for i in used] for r in rows]
     header = ["#", "model", *(["setting"] if multi else []), *(refs[i] for i in used)]
-    return (["", "### Speedup (derived)", "",
-             "Each reference's solve median divided by BNGsim's (`bngsim`; for a "
-             "reference at `@nc=N`, `bngsim@nc=N`), from the table above: above 1, "
-             "BNGsim solves faster. Pre-sim costs are not in it.", ""]
+    whose = ("BNGsim's (`bngsim`; for a reference at `@nc=N`, `bngsim@nc=N`)"
+             if base == "bngsim" else f"BNGsim's (`{base}`)")
+    return (["", f"{level} Speedup (derived)", "",
+             f"Each reference's solve median divided by {whose}, from the table above: "
+             "above 1, BNGsim solves faster. Pre-sim costs are not in it.", ""]
             + _table(header, "rl" + ("l" if multi else "") + "r" * len(used), rows))
 
 
@@ -626,11 +696,22 @@ def recorded_release(published: Path) -> dict[str, str] | None:
 def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
               release: dict[str, str] | None, root: Path) -> dict[Path, str]:
     """Every generated file under ``published`` and what it should hold."""
+    from .publish import CORRECTNESS_COLUMNS, TIMING_COLUMNS, csv_text, snapshot_tables
+
     published = Path(published)
     files = {}
     for paths in snapshots(published).values():
         for p in paths:
-            files[p / README] = snapshot_readme(read_snapshot(p))
+            # The CSVs from the snapshot's own records, then the README from them.
+            corr, timing = snapshot_tables(p)
+            texts = {"correctness.csv": csv_text(CORRECTNESS_COLUMNS, corr),
+                     "timing.csv": csv_text(TIMING_COLUMNS, timing)}
+            files.update({p / name: text for name, text in texts.items()})
+            snap = read_snapshot(p)
+            snap = Snapshot(p, snap.manifest, *(
+                list(csv.DictReader(io.StringIO(texts[name])))
+                for name in ("correctness.csv", "timing.csv")))
+            files[p / README] = snapshot_readme(snap)
     idx = index(published, problems, jobs, release=release, root=root)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
     files[published / README] = index_readme(idx)

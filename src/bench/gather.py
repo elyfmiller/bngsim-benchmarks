@@ -397,6 +397,37 @@ SPEEDUP_BASELINE = "run_network"
 SPEEDUP_BASELINES = {"nf": "nfsim", "sens": "amici"}
 
 
+# What each engine of a timing computes, so a time is compared only with one that
+# computed the same thing. In every capability but ``sens`` each engine computes the
+# capability's own output (a trajectory, a steady state, an ensemble), named by the
+# capability. A sensitivity timing also times what is not a sensitivity solve: a plain
+# solve (the unit of a finite-difference gradient) and the gradient of a
+# log-likelihood (one derivative per parameter of one number, not the sensitivity
+# matrix). The finite-difference rows ``bench publish`` derives from the plain solves
+# compute the sensitivities, by central differences.
+SENSITIVITIES, LLH_GRADIENT, PLAIN_SOLVE = "sensitivities", "llh_gradient", "plain_solve"
+SENS_QUANTITIES = {
+    "bngsim": SENSITIVITIES, "bngsim_simultaneous": SENSITIVITIES,
+    "amici": SENSITIVITIES, "copasi": SENSITIVITIES,
+    "bngsim_gradient": LLH_GRADIENT, "amici_adjoint": LLH_GRADIENT,
+    "bngsim_ode": PLAIN_SOLVE, "run_network": PLAIN_SOLVE, "roadrunner": PLAIN_SOLVE,
+}
+# The finite-difference gradient derived from each plain solve: 2N of them. Not the
+# correctness references fd_roadrunner and run_network_fd, which take steps h and h/2
+# (4N solves) at tighter tolerances, so named apart from them.
+FD_SUFFIX = "_central_fd"
+SENS_QUANTITIES.update({f"{plain}{FD_SUFFIX}": SENSITIVITIES
+                        for plain, q in list(SENS_QUANTITIES.items()) if q == PLAIN_SOLVE})
+
+
+def timing_quantity(capability: str, engine: str) -> str | None:
+    """What ``engine`` computes in a ``capability`` timing (``SENS_QUANTITIES``); None
+    for a sensitivity engine not in the table, which nothing should be compared with."""
+    if capability not in SENSITIVITY:
+        return capability
+    return SENS_QUANTITIES.get(engine.split("@", 1)[0])
+
+
 def _engine_order(rows: list[dict[str, Any]]) -> list[str]:
     """Every engine seen across the timing rows, BNGsim first then references in
     first-seen order, so the per-engine table has a stable column set."""
@@ -428,8 +459,13 @@ def render(reports: dict[str, list[dict[str, Any]]]) -> str:
                           else _correctness_table(rows))
         elif name.endswith(TIMING):
             lines += _timing_table(rows, per_trajectory=stochastic,
-                                   baseline=SPEEDUP_BASELINES.get(capability, SPEEDUP_BASELINE))
+                                   baseline=SPEEDUP_BASELINES.get(capability, SPEEDUP_BASELINE),
+                                   capability=capability)
             if capability in SENSITIVITY:
+                lines += ["", f"*x {SPEEDUP_BASELINES['sens']}* divides sensitivities by "
+                          "sensitivities only: a plain solve (the unit of a finite-difference "
+                          "gradient) and a log-likelihood gradient compute something else, "
+                          "and the tables below put each beside its like."]
                 lines += _fd_baseline_table(rows)
                 lines += _gradient_table(rows)
         extra = getattr(_capability(capability), "report_lines", None)
@@ -678,7 +714,7 @@ def _worst_cell(w: dict[str, Any] | None) -> str:
 
 
 def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
-                  baseline: str = SPEEDUP_BASELINE) -> list[str]:
+                  baseline: str = SPEEDUP_BASELINE, capability: str = "") -> list[str]:
     """One row per (problem, engine): the one-time pre-sim cost (load/compile) and its
     breakdown beside the per-solve median time with its bootstrap CI, whether the
     engine reproduced its first run, and a derived speedup versus the baseline
@@ -728,7 +764,10 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
             median = t.get("median_seconds")
             ci = (f"{_sec(t.get('ci_low'))}–{_sec(t.get('ci_high'))}"
                   if trusted and t.get("ci_low") is not None else "")
-            speed = (base / median if trusted and base and median else None)
+            like = (timing_quantity(capability, engine) is not None
+                    and timing_quantity(capability, engine)
+                    == timing_quantity(capability, baseline))
+            speed = (base / median if trusted and like and base and median else None)
             rep = repro.get(engine)
             total, parts = _presim_cells(presim.get(engine))
             lines.append("| " + " | ".join([

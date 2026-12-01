@@ -557,6 +557,17 @@ def test_sens_timing_shows_every_configuration_and_the_fd_baselines(sens_gathere
     assert "| igf1r | 11 | run_network | 0.0097 | 0.1164 | 0.2134 | 0.0255 |" in summary
 
 
+def test_sens_timing_divides_only_timings_of_the_same_quantity(sens_gathered):
+    """x amici divides AMICI's sensitivities by another engine's sensitivities only: a
+    plain solve (the unit of a finite-difference gradient) gets none."""
+    _, summary, _ = sens_gathered
+    header = _row(summary, "problem", "species", "engine", "outcome", "pre-sim (s)")
+    cols = lambda engine: dict(zip(header, _row(summary, "igf1r", "27", engine)))  # noqa: E731
+    assert cols("bngsim_simultaneous")["x amici"] == "1.63"
+    assert cols("copasi")["x amici"] == "0.01"
+    assert cols("run_network")["x amici"] == "" and cols("bngsim_ode")["x amici"] == ""
+
+
 def test_a_sensitivity_disagreement_nobody_refutes_reads_diff():
     row = {"verdicts": {"a": {"passed": True}, "b": {"passed": False},
                         "c": {"passed": False, "refuted_by": ["a"]}}}

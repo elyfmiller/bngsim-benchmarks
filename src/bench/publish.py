@@ -30,16 +30,18 @@ from __future__ import annotations
 import csv
 import datetime as dt
 import getpass
+import io
 import json
 import os
 import re
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from . import specs
-from .gather import (WITHHELD, _errored_engines, _presim, _presim_total, _why, failed_check,
-                     reference_agreement)
+from .gather import (FD_SUFFIX, SENSITIVITY, WITHHELD, _errored_engines, _presim, _presim_total,
+                     _sens_presim, _why, failed_check, reference_agreement, timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
 from .results import (_sha256, freshness_key, read_result, result_path, trajectories_path,
                       unmet_requirement)
@@ -60,7 +62,7 @@ CORRECTNESS_COLUMNS = [
 ]
 TIMING_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
-    "status", "presim_seconds", "netgen_seconds", "codegen_seconds", "load_seconds",
+    "quantity", "derived_from", "parameters", "status", "presim_seconds", "netgen_seconds", "codegen_seconds", "load_seconds",
     "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
     "rounds", "reproducible", "error",
 ]
@@ -210,13 +212,59 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     return rows
 
 
+def _quantity(capability: str, engine: str) -> str:
+    """``timing_quantity``, refusing a sensitivity engine it does not know: a new one
+    must say what it computes before it is published beside the others."""
+    q = timing_quantity(capability, engine)
+    if q is None:
+        raise PublishError(f"no quantity for the {capability} engine {engine!r}: add it to "
+                           "bench.gather.SENS_QUANTITIES")
+    return q
+
+
+def _fd_rows(base: dict, m: dict[str, Any], timed: list[dict]) -> list[dict]:
+    """A central finite-difference gradient's cost, one row per timed plain solve that
+    ``fd_baselines`` derives one from: 2N of its solves, N the parameters. Computed,
+    not measured (``derived_from`` names the plain solve; the interval is its interval
+    scaled by 2N); its pre-sim is the plain solve's, paid once."""
+    by_engine = {r["engine"]: r for r in timed}
+    rows = []
+    for plain, b in sorted((m.get("fd_baselines") or {}).items()):
+        src = by_engine.get(plain)
+        n = (b or {}).get("parameters")
+        if src is None or not isinstance(n, int) or n < 1:
+            continue
+
+        def scaled(x: Any, k: int = 2 * n) -> Any:
+            return None if x is None else k * x
+
+        engine, at, nc = plain.partition("@")
+        name = f"{engine}{FD_SUFFIX}{at}{nc}"
+        rows.append({**base, "engine": name,
+                     "role": (f"computed, not measured: central differences, 2N plain solves "
+                              f"by {plain} (N, the parameters)"),
+                     "quantity": _quantity(base["capability"], name), "derived_from": plain,
+                     "parameters": n, "status": "timed",
+                     **{k: src.get(k) for k in ("presim_seconds", "netgen_seconds",
+                                                "codegen_seconds", "load_seconds", "backend",
+                                                "rounds", "reproducible")},
+                     "sim_median_seconds": b.get("central_seconds"),
+                     "sim_ci_low_seconds": scaled(src.get("sim_ci_low_seconds")),
+                     "sim_ci_high_seconds": scaled(src.get("sim_ci_high_seconds")),
+                     "error": None})
+    return rows
+
+
 def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                 setting: str | None = None) -> list[dict]:
-    """One row per engine: its one-time pre-sim cost and per-solve time, or why it
-    was not timed. ``setting`` as in ``correctness_rows``."""
+    """One row per engine: what it computed (``quantity``), its one-time pre-sim cost
+    and per-solve time, or why it was not timed; for a sensitivity timing, also the
+    central finite-difference gradient each plain solve gives (``_fd_rows``).
+    ``setting`` as in ``correctness_rows``."""
     m = rec.get("measurements") or {}
     times = m.get("times") or {}
-    presim = _presim(m)
+    capability = specs.SUITES[suite][0]
+    presim = _sens_presim(m) if capability in SENSITIVITY else _presim(m)
     repro = m.get("reproducibility") or {}
     rounds = (m.get("repetitions") or {}).get("rounds")
     species, reactions = _size(rec, problem)
@@ -226,7 +274,8 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     rows = []
     for engine, t in times.items():
         p = presim.get(engine) or {}
-        rows.append({**base, "engine": engine, "role": p.get("role"), "status": "timed",
+        rows.append({**base, "engine": engine, "role": p.get("role"),
+                     "quantity": _quantity(capability, engine), "status": "timed",
                      "presim_seconds": _presim_total(p),
                      "netgen_seconds": p.get("netgen_seconds"),
                      "codegen_seconds": p.get("codegen_seconds"),
@@ -236,11 +285,15 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      "sim_ci_high_seconds": t.get("ci_high"), "rounds": rounds,
                      "reproducible": (repro.get(engine) or {}).get("passed"),
                      "error": None})
+    rows += _fd_rows({**base, "capability": capability}, m, rows)
+    for row in rows:
+        row.pop("capability", None)
     for engine in sorted(_errored_engines(rec) - set(times)):
-        rows.append({**base, "engine": engine, "status": _why(rec, engine),
-                     "error": rec.get(f"{engine}_error")})
+        rows.append({**base, "engine": engine, "quantity": _quantity(capability, engine),
+                     "status": _why(rec, engine), "error": rec.get(f"{engine}_error")})
     for engine, reason in _not_applicable(rec, besides={r["engine"] for r in rows}).items():
-        rows.append({**base, "engine": engine, "status": NOT_APPLICABLE, "error": reason})
+        rows.append({**base, "engine": engine, "quantity": _quantity(capability, engine),
+                     "status": NOT_APPLICABLE, "error": reason})
     if not rows:
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
                      "error": rec.get("error") or rec.get("bngsim_error")})
@@ -259,12 +312,56 @@ def withheld_timing_row(suite: str, problem: specs.Problem, correctness: dict[st
             "engine": None, "status": "withheld", "error": reason}
 
 
+def csv_text(columns: list[str], rows: list[dict]) -> str:
+    """The CSV a snapshot commits for ``rows``: every column, empty for None."""
+    fh = io.StringIO()
+    w = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore", lineterminator="\n")
+    w.writeheader()
+    for row in rows:
+        w.writerow({c: ("" if row.get(c) is None else row.get(c)) for c in columns})
+    return fh.getvalue()
+
+
 def _write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore", lineterminator="\n")
-        w.writeheader()
-        for row in rows:
-            w.writerow({c: ("" if row.get(c) is None else row.get(c)) for c in columns})
+    path.write_text(csv_text(columns, rows), encoding="utf-8", newline="")
+
+
+@dataclass(frozen=True)
+class _Member:
+    """A member as its snapshot's manifest records it: what the row functions read of
+    a ``specs.Problem``."""
+    id: str
+    suites: dict[str, int]
+    size: dict[str, Any] | None
+
+
+def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
+    """The rows of a snapshot's correctness.csv and timing.csv, rebuilt from its own
+    manifest.json and job records, in the order ``publish`` writes them. Its CSVs are
+    a function of the snapshot alone, as its README is, so a change to the rows
+    reaches every committed snapshot without a rerun (``bench publish --index``)."""
+    path = Path(path)
+    manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+    suite = manifest["suite"]
+    members = {m["problem"]: _Member(m["problem"], {suite: m["position"]}, m.get("size"))
+               for m in manifest.get("members") or []}
+    corr_rows: list[dict] = []
+    time_rows: list[dict] = []
+    for entry in manifest.get("jobs") or []:
+        parts = entry["job_id"].split("/")
+        problem, setting = members[entry["problem"]], parts[3]
+        if entry.get("withheld"):
+            requires = "/".join([*parts[:-1], CORRECTNESS])
+            rec = json.loads((path / "jobs" / f"{requires}.json").read_text(encoding="utf-8"))
+            time_rows.append(withheld_timing_row(suite, problem, rec, entry["withheld"],
+                                                 setting))
+            continue
+        rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
+        if entry["kind"] == CORRECTNESS:
+            corr_rows += correctness_rows(suite, problem, rec, setting)
+        else:
+            time_rows += timing_rows(suite, problem, rec, setting)
+    return corr_rows, time_rows
 
 
 # --------------------------------------------------------------------------- #
