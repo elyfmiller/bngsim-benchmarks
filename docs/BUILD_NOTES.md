@@ -36,7 +36,7 @@ untouched; this is additive.
 
 | Engine | aarch64 availability | Build effort | Needs LLVM? |
 | --- | --- | --- | --- |
-| **BNGsim** (system under test) | x86-64 PyPI wheel only; **aarch64 builds from the `v0.18.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
+| **BNGsim** (system under test) | PyPI wheels for x86-64 and, since 0.17.3, aarch64 (`manylinux_2_28`; not yet tried here); **aarch64 builds from the `v0.18.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
 | **run_network** (BioNetGen) | no aarch64 prebuilt; **build from 2.9.3 source** | moderate CMake | no |
 | **AMICI** | PyPI **sdist** on every platform → `uv pip install amici` compiles it (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
 | **COPASI** (via BASICO) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`python-copasi`); `copasi-basico` is pure Python | none — no build on any platform | no |
@@ -88,9 +88,10 @@ Two gotchas that will waste an afternoon if you hit them cold:
 
 ## BNGsim on aarch64 (from the git checkout, conda-forge toolchain)
 
-PyPI ships only an x86-64 wheel for BNGsim, so on aarch64 the native core is
-built locally. Two non-obvious requirements — miss either and the build
-"succeeds" but the result is unusable:
+Through 0.17.2 PyPI had no Linux aarch64 wheel for BNGsim, so on aarch64 the native
+core is built locally. Since 0.17.3 PyPI also has `manylinux_2_28` aarch64 wheels; none
+has been tried with this harness, so this build stays the recipe. Two non-obvious
+requirements — miss either and the build "succeeds" but the result is unusable:
 
 1. **Build from the `v0.18.0` git checkout, not the PyPI sdist.** BNGsim's CMake
    bakes the build commit from `git rev-parse` into the compiled core, and that

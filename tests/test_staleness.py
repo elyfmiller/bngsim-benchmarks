@@ -73,6 +73,8 @@ def test_a_newer_bngsim_release_makes_it_out_of_date(spec_data, write_spec, tmp_
         "bngsim 0.18.10 is on PyPI (snapshot: 0.18.0)"]
     # An older one, or one that is not a final release, does not.
     assert _reasons(dest, tmp_path, release={"version": "0.17.2", "checked": "x"}) == []
+    # Compared as release numbers, not as text: as text, "0.9.0" sorts after "0.18.0".
+    assert _reasons(dest, tmp_path, release={"version": "0.9.0", "checked": "x"}) == []
     assert _reasons(dest, tmp_path, release={"version": "0.18.1rc1", "checked": "x"}) == []
 
 
