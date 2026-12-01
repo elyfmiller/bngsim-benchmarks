@@ -50,7 +50,9 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -81,7 +83,9 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -137,7 +141,9 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -180,7 +186,9 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -211,7 +219,9 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -253,7 +263,9 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -283,9 +295,11 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
     "verdict changed: all 10 members",
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -317,9 +331,11 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
     "verdict changed: all 10 members",
-    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)"
+    "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
+    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"

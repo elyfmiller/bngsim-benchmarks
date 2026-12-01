@@ -48,7 +48,7 @@ ninja = "*"
 # The build under test. Every result records the version and compiled build
 # commit it measured, so a result from another build is never mistaken for one
 # from this one.
-bngsim = "==0.17.2"
+bngsim = "==0.18.0"
 # libRoadRunner, a second reference ODE engine. PyPI-only (no conda-forge build);
 # the import name is `roadrunner`. 2.11.0 ships a cp312 manylinux_2_28 x86_64
 # wheel (matches Darwin's glibc 2.28) and a macosx_14_0_arm64 wheel. There is no

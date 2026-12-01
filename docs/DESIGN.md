@@ -657,10 +657,10 @@ distribution whose `NFsim` launches the unchanged binary under the loader swap.
 - `rulemonkey`: RuleMonkey's `rm_driver` v3.13.0, built from its pinned source with
   the environment's compiler (`bench fetch-rulemonkey`), one process per trajectory on
   the same XML. It is the **same code lineage** as BNGsim's `nf_exact` engine (bngsim
-  0.17.2 embeds v3.13.0 plus five vendoring and documentation commits): it checks the
-  embedding and is a cost comparator, a secondary reference, not an algorithmically
-  independent answer. It cannot change a parameter between runs, so a multi-step
-  protocol is `UNSUPPORTED` for it.
+  0.17.2 and 0.18.0 embed v3.13.0 plus five vendoring and documentation commits): it
+  checks the embedding and is a cost comparator, a secondary reference, not an
+  algorithmically independent answer. It cannot change a parameter between runs, so a
+  multi-step protocol is `UNSUPPORTED` for it.
 - `run_network` and `bngsim_ssa`: where the spec names `netgen`, exact SSA on the
   generated network, by BioNetGen and by BNGsim. Network-free simulation of a finite
   network samples the law of exact SSA on it, so these are the strictest references;
