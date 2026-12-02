@@ -783,6 +783,26 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   of a log-transformed observable, as PEtab's do) and against AMICI's stored value; its
   gradient over the sensitivity set against AMICI's forward gradient, within 1e-3 of the
   size of the rows' contributions (at the fitted point the gradient is a cancelled sum).
+- **A sampled verdict** (`protocol.sens.sample`) is for a problem too large to compare whole.
+  No member sets it; the core problem `pan_cancer_drug_response_froehlich2018` does.
+  - `conditions`: the simulation conditions the column verdict reads, for every engine.
+  - `fd_parameters`: the parameters the finite differences move, on those conditions.
+  - Each is the given number of ids ranked first by the sha256 of `<seed>:<id>`. With one
+    seed, a smaller sample is part of a larger one. The record lists both.
+  - The likelihood and gradient checks against AMICI still cover every condition and
+    parameter. The likelihood check against the finite differences covers the sampled
+    conditions. libRoadRunner refutes a likelihood disagreement with AMICI only if AMICI
+    also disagrees on those conditions and agrees on the others.
+  - A refutation of AMICI's columns excuses a gradient disagreement only for the parameters
+    whose columns were refuted, and for none where conditions are sampled. Such a DIFF, with
+    `gradient_vs_amici_unrefuted_parameters` passed, means that AMICI's columns were refuted
+    inside the sample and that nothing vouches outside it.
+  - Where conditions are sampled, BNGsim's second configuration is compared with the default
+    by its likelihood and gradient as well, which cover every condition.
+  - A sampled verdict's scales are the sample's own, and so are the columns the finite
+    differences resolve and those counted as significant. A PASS on more
+    conditions does not imply a PASS on fewer: not of the whole problem for a sample, nor of
+    a larger sample for a smaller one.
 - `rtol` 1e-8 and `atol` 1e-10 on every member; a pre-equilibration may integrate to 1e6.
 - **Timing** interleaves one evaluation of the whole problem per engine: both BNGsim
   correctors, AMICI's forward sensitivities and its adjoint gradient of the PEtab

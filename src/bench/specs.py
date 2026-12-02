@@ -509,9 +509,31 @@ def _values(v: Any, where: str, errs: list[str], *, positive: bool = False) -> d
 # may hold: the solves' tolerances, the sensitivity set as the PEtab tables give it
 # (re-derived from them by the harness and a unit test, so a spec cannot drift from
 # the problem), the finite differences' step and tolerances, how long a
-# pre-equilibration may integrate, and AMICI's v1.1.0 benchmark log-likelihood.
+# pre-equilibration may integrate, AMICI's v1.1.0 benchmark log-likelihood, and a
+# seeded sample for a problem too large to compare whole (``_validate_sens_sample``).
 _SENS_SBML_KEYS = {"rtol", "atol", "parameters", "fd_step", "fd_rtol", "fd_atol",
-                   "preeq_max_time", "llh_reference", "max_steps"}
+                   "preeq_max_time", "llh_reference", "max_steps", "sample"}
+# protocol.sens.sample: the seed, how many simulation conditions the column verdict
+# reads, and how many parameters of the sensitivity set the finite differences move
+# (bench.capabilities.sens_sbml.sampled draws them).
+_SENS_SAMPLE_KEYS = {"seed", "conditions", "fd_parameters"}
+
+
+def _validate_sens_sample(s: Any, where: str, errs: list[str]) -> None:
+    if not isinstance(s, dict):
+        errs.append(f"{where}: must be a mapping")
+        return
+    for k in sorted(set(s) - _SENS_SAMPLE_KEYS):
+        errs.append(f"{where}: unknown key {k!r}")
+    if "seed" not in s:
+        errs.append(f"{where}: missing 'seed'")
+    elif not _int_in(s["seed"], 0, 2**32 - 1):
+        errs.append(f"{where}.seed: an integer from 0 to 4294967295")
+    if not set(s) & {"conditions", "fd_parameters"}:
+        errs.append(f"{where}: samples nothing (give conditions, fd_parameters or both)")
+    for k in ("conditions", "fd_parameters"):
+        if k in s and not _int_in(s[k], 1, 10**6):
+            errs.append(f"{where}.{k}: a positive integer")
 
 
 def _validate_sens_sbml_protocol(p: Any, where: str, errs: list[str]) -> None:
@@ -538,6 +560,8 @@ def _validate_sens_sbml_protocol(p: Any, where: str, errs: list[str]) -> None:
         errs.append(f"{where}.llh_reference: a finite number")
     if "max_steps" in p and not _int_in(p["max_steps"], 1, 10**9):
         errs.append(f"{where}.max_steps: a positive integer")
+    if "sample" in p:
+        _validate_sens_sample(p["sample"], f"{where}.sample", errs)
 
 
 def _validate_sens_protocol(p: Any, where: str, errs: list[str],
