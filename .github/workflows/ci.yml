@@ -14,7 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-15]  # macos-15 is Apple Silicon (osx-arm64)
+        # Linux only. The benchmarks run on a Linux cluster, never on macOS, and
+        # GitHub's macOS runners queue for hours. The lock still resolves for
+        # osx-arm64, so the suite installs on a Mac; CI just does not test it.
+        os: [ubuntu-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
