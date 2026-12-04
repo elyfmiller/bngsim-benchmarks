@@ -345,12 +345,16 @@ def _sec(x: Any) -> str:
     return "" if x is None else f"{x:.4g}"
 
 
-# Pre-simulation cost: the one-time load/build an engine pays before the timed solve.
-# BNGsim's is network generation + codegen + load; a reference's is its own codegen
-# (AMICI compiles SBML->C++) + load. It is reported beside the solve time because a
+# Pre-simulation cost: the one-time load/build an engine pays before the timed solve,
+# its own code generation (AMICI compiles SBML->C++, BNGsim its right-hand side) and
+# load, the same parts for every engine. It is reported beside the solve time because a
 # small solve can hide a large build -- the re-simulation claim (docs/DESIGN.md 1, 7.3).
-# A network-free BNGsim has no network: its BNG2.pl step writes the XML instead.
-_PRESIM_PARTS = ("netgen_seconds", "xml_seconds", "codegen_seconds", "load_seconds")
+_PRESIM_PARTS = ("codegen_seconds", "load_seconds")
+# The shared input step, timed beside BNGsim's pre-sim but in no engine's: BNG2.pl
+# generating the network every engine reads (the .net, or the SBML exported from it),
+# or, network-free, writing the BNG-XML BNGsim and rm_driver read (NFsim's BNG2.pl runs
+# write it inside every trajectory).
+INPUT_PARTS = ("netgen_seconds", "xml_seconds")
 
 
 def _presim(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -413,9 +417,20 @@ def _presim_total(d: dict[str, Any] | None) -> float | None:
     return sum(vals) if vals else None
 
 
+def input_seconds(d: dict[str, Any] | None) -> tuple[str, float] | None:
+    """The shared input step recorded beside an engine's pre-sim (``INPUT_PARTS``), as
+    (its name, seconds), or None."""
+    for key in INPUT_PARTS:
+        v = (d or {}).get(key)
+        if isinstance(v, (int, float)):
+            return key[: -len("_seconds")], float(v)
+    return None
+
+
 def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
     """The (total, breakdown) pre-sim cells for one engine. A fresh-subprocess engine
-    is labelled, not given an invented split; a missing number stays blank."""
+    is labelled, not given an invented split; a missing number stays blank. The shared
+    input step is named after the parts, outside the total."""
     if d and d.get("role") == _FRESH_SUBPROCESS:
         return _IN_SIM, "fresh subprocess per rep"
     parts = []
@@ -426,7 +441,11 @@ def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
             if key == "codegen_seconds" and (d or {}).get("backend"):
                 label += f" [{d['backend']}]"
             parts.append(f"{label} {_sec(v)}")
-    return _sec(_presim_total(d)), " + ".join(parts)
+    text = " + ".join(parts)
+    shared = input_seconds(d)
+    if shared:
+        text += f"; shared input, not in it: {shared[0]} {_sec(shared[1])}"
+    return _sec(_presim_total(d)), text
 
 
 # The derived-speedup baseline: the reference every other engine's time is divided
@@ -844,8 +863,11 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
                 "yes" if r["current"] else "no",
             ]) + " |")
     lines += ["", "Times in seconds. *pre-sim* is the one-time load/build before the "
-              "timed solve, measured once (cold), so it has no CI: bngsim = netgen + "
-              "codegen [backend] + load; a reference = its own codegen + load. *in sim*: "
+              "timed solve, measured once (cold), so it has no CI: every engine's own "
+              "codegen [backend] + load. The shared input step (BNG2.pl's network "
+              "generation, *netgen*, or network-free its BNG-XML, *xml*), which every "
+              "engine's input comes from, is named beside bngsim's parts and is in no "
+              "engine's pre-sim. *in sim*: "
               "the engine runs as a fresh subprocess per solve, so its load is inside "
               "every sim rep. *sim* is the warm-solve median over the rounds, with a "
               "bootstrap 95% CI; *crash*: the reference failed to run and was dropped "

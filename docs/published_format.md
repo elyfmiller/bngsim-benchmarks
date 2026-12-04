@@ -93,8 +93,19 @@ speedup is a ratio of two rows of the same `quantity`, not stored.
 | `quantity` | what the engine computed, so a time is compared only with one that computed the same thing: in every suite but the `sens` ones, the capability's own output, named by the capability (`ode`, `steady_state`, `psa`, `ssa`, `nf`); in a `sens` suite, `sensitivities` (every output's derivative with respect to every parameter: BNGsim, AMICI and COPASI forward sensitivities, and the finite-difference rows), `llh_gradient` (the gradient of a log-likelihood, one derivative per parameter of one number: `bngsim_gradient`, `amici_adjoint`) or `plain_solve` (a solve without derivatives, the unit of a finite-difference gradient: `bngsim_ode`, `run_network`, `roadrunner`); empty on a row with no engine |
 | `derived_from`, `parameters` | on a row computed rather than measured, the plain solve it is computed from and N, the parameters: a central finite-difference gradient costs 2N plain solves, so its `sim_*` columns are that solve's times 2N, and its pre-sim, rounds and `reproducible` are the plain solve's. Its engine is the plain solve's with `_central_fd` (`roadrunner_central_fd`, `run_network_central_fd`, `bngsim_ode_central_fd`). It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take steps h and h/2 (4N solves) at the tighter `fd_rtol`/`fd_atol`. Empty on a measured row |
 | `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers |
-| `presim_seconds` | the one-time cost before the timed solve, measured cold (BNGsim: network generation + code generation + load; a reference: its own code generation + load); empty for a fresh subprocess, whose load is inside every solve |
-| `netgen_seconds`, `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend |
+| `presim_seconds` | the one-time cost before the timed solve, measured cold: the engine's own code generation + load, for BNGsim as for a reference; empty for a fresh subprocess, whose load is inside every solve |
+| `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend |
+| `netgen_seconds`, `xml_seconds` | on BNGsim's row, the shared input step timed beside it, in no engine's `presim_seconds`: BNG2.pl generating the network every engine reads (the `.net`, and the SBML exported from it), or, network-free, writing the BNG-XML BNGsim and `rm_driver` read (standalone NFsim's BNG2.pl writes it inside every trajectory) |
+
+**`presim_seconds` changed meaning in December 2026.** Before, BNGsim's was network
+generation + code generation + load (`netgen_seconds` + `codegen_seconds` +
+`load_seconds`; network-free, `xml_seconds` + load), while a reference's was its own code
+generation + load; so BNGsim was charged for the input step every engine shares (ode-net
+Vilar 2002: 0.261 s, of which 0.261 s was netgen and 0.00037 s BNGsim's load). Now every
+engine's `presim_seconds` is its own code generation + load, and BNGsim's row gives the
+shared input step apart, as `netgen_seconds` (a column before, then a part of the total)
+and `xml_seconds` (new). The committed snapshots' timing.csv were regenerated so;
+`netgen_seconds` + `presim_seconds` gives the old total.
 | `sim_median_seconds` | median warm solve over the timed rounds; where a sens-sbml job timed some conditions once (its record's `timed_once`: BNGsim took their sensitivities from a time course to the steady state), each round's seconds include theirs, and the interval and `reproducible` cover the repeated conditions only (docs/core_suites.md, sens-sbml) |
 | `sim_ci_low_seconds`, `sim_ci_high_seconds` | bootstrap 95% confidence interval of that median |
 | `rounds` | timed rounds (engines interleaved round-robin, docs/DESIGN.md section 7) |

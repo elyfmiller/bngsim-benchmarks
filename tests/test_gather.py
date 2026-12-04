@@ -76,9 +76,12 @@ def test_timing_shows_presim_beside_sim_for_each_engine(gathered):
     assert amici["sim median (s)"] == "0.7154"      # ...behind a sub-second solve
     assert amici["sim 95% CI (s)"] == "0.713–0.7256"
 
+    # BNGsim's own pre-sim, as a reference's: its code generation and load. The network
+    # BNG2.pl generates, which every engine reads, is named beside it, not in it.
     bngsim = cols("bngsim")
-    assert bngsim["pre-sim (s)"] == "32.37"
-    assert bngsim["pre-sim parts (s)"] == "netgen 21.85 + codegen [cc] 10.51 + load 0.01143"
+    assert bngsim["pre-sim (s)"] == "10.52"
+    assert bngsim["pre-sim parts (s)"] == ("codegen [cc] 10.51 + load 0.01143; shared input, "
+                                           "not in it: netgen 21.85")
     assert bngsim["sim median (s)"] == "0.5237"
 
     assert cols("roadrunner")["pre-sim parts (s)"] == "load 11.51"
@@ -272,7 +275,8 @@ def test_ssa_timing_shows_ensemble_and_per_trajectory_times(ssa_gathered):
     cols = lambda engine: dict(zip(header, _row(summary, "toy", "4", engine)))  # noqa: E731
     bn = cols("bngsim")
     assert bn["ensemble median (s)"] == "0.0264" and bn["per trajectory (s)"] == "0.000264"
-    assert bn["pre-sim parts (s)"] == "netgen 0.8 + codegen [cc] 0.097 + load 0.0013"
+    assert bn["pre-sim parts (s)"] == ("codegen [cc] 0.097 + load 0.0013; shared input, not "
+                                       "in it: netgen 0.8")
     assert cols("run_network")["pre-sim (s)"] == "in sim"
     assert cols("run_network")["x run_network"] == "1.00"
     assert cols("roadrunner")["ensemble median (s)"] == "n/a"
@@ -460,7 +464,7 @@ def test_nf_rows_carry_the_cross_setting_check_and_divide_by_nfsim(tmp_path):
     header = _row(summary, "problem", "species", "engine", "outcome", "pre-sim (s)")
     cols = lambda engine: dict(zip(header, _row(summary, "toy [nf_exact]", "", engine)))  # noqa: E501,E731
     bn = cols("bngsim")
-    assert bn["pre-sim parts (s)"] == "xml 0.69 + load 0.012"
+    assert bn["pre-sim parts (s)"] == "load 0.012; shared input, not in it: xml 0.69"
     assert bn["solve per trajectory (s)"] == "0.1" and bn["x nfsim"] == "4.69"
     assert cols("nfsim")["pre-sim (s)"] == "in sim"
     assert cols("rulemonkey")["solve per trajectory (s)"] == "0.27"

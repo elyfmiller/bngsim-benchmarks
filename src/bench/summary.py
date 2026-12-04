@@ -664,9 +664,13 @@ def _timing(snap: Snapshot) -> list[str]:
     rank = {e: i for i, e in enumerate(engines)}
     lines = ["", "## Timing", "",
              "Absolute seconds on the timing node. *pre-sim*: the one-time cost before the "
-             "timed solves, measured cold (BNGsim: network generation, code generation and "
-             "load; a reference: its own code generation and load); blank for an engine "
-             "started fresh for every solve, whose load is inside every solve. *solve*: "
+             "timed solves, measured cold: each engine's own code generation and load, "
+             "BNGsim's as a reference's; blank for an engine started fresh for every "
+             "solve, whose load is inside every solve. *shared input*: BNG2.pl generating "
+             "the network every engine reads (the `.net`, or the SBML exported from it) or, "
+             "network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside "
+             "every trajectory); it is timed once beside BNGsim and is in no engine's "
+             "pre-sim. *solve*: "
              "the median warm solve over the timed rounds, with its bootstrap 95% "
              "confidence interval. An engine that did not run in the correctness job is "
              "not timed (its reason is under Correctness); a timing whose correctness "
@@ -699,9 +703,10 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                   rank: dict[str, int], level: str = "###") -> list[str]:
     """One table of timings that computed the same thing, and its speedups."""
     multi = len({s for (_, s), _ in _groups(snap.timing)}) > 1
-    header = ["#", "model", *(["setting"] if multi else []), "rounds", "engine",
-              "pre-sim", "solve", "95% CI"]
-    align = "rl" + ("l" if multi else "") + "rlrrl"
+    shared = any(_shared_input(r) for _, g in groups for r in g)
+    header = ["#", "model", *(["setting"] if multi else []), "rounds",
+              *(["shared input"] if shared else []), "engine", "pre-sim", "solve", "95% CI"]
+    align = "rl" + ("l" if multi else "") + "r" + ("r" if shared else "") + "lrrl"
     rows, failed = [], []
     solve: dict[tuple[int, str], dict[str, float]] = {}
     last = None
@@ -709,12 +714,14 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
         g = sorted(g, key=lambda r: rank.get(r.get("engine") or "", len(rank)))
         problem = g[0]["problem"]
         rounds = next((r.get("rounds") for r in g if r.get("rounds")), "") or ""
+        step = next((x for x in map(_shared_input, g) if x), "")
         again, last = pos == last, pos
         for i, r in enumerate(g):
             first = i == 0
             lead = [str(pos) if first and not again else "",
                     problem if first and not again else "",
-                    *([setting if first else ""] if multi else []), rounds if first else ""]
+                    *([setting if first else ""] if multi else []), rounds if first else "",
+                    *([step if first else ""] if shared else [])]
             status = r.get("status") or ""
             engine = r.get("engine") or ""
             if r.get("derived_from") and r.get("parameters"):
@@ -744,6 +751,16 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
     names = [e for e in engines if any(r.get("engine") == e for _, g in groups for r in g)]
     lines += _speedups(groups, solve, names, multi, level)
     return lines
+
+
+def _shared_input(row: dict[str, str]) -> str:
+    """The shared input step a timing row records beside BNGsim's pre-sim: ``netgen
+    0.261`` (BNG2.pl's network generation) or ``xml 0.217`` (network-free, its BNG-XML),
+    or blank."""
+    for key, label in (("netgen_seconds", "netgen"), ("xml_seconds", "xml")):
+        if row.get(key):
+            return f"{label} {seconds(row[key])}"
+    return ""
 
 
 def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],

@@ -64,8 +64,8 @@ CORRECTNESS_COLUMNS = [
 ]
 TIMING_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
-    "quantity", "derived_from", "parameters", "status", "presim_seconds", "netgen_seconds", "codegen_seconds", "load_seconds",
-    "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
+    "quantity", "derived_from", "parameters", "status", "presim_seconds", "codegen_seconds",
+    "load_seconds", "netgen_seconds", "xml_seconds", "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
     "rounds", "reproducible", "error",
 ]
 
@@ -259,9 +259,10 @@ def _fd_rows(base: dict, m: dict[str, Any], timed: list[dict]) -> list[dict]:
                               f"by {plain} (N, the parameters)"),
                      "quantity": _quantity(base["capability"], name), "derived_from": plain,
                      "parameters": n, "status": "timed",
-                     **{k: src.get(k) for k in ("presim_seconds", "netgen_seconds",
-                                                "codegen_seconds", "load_seconds", "backend",
-                                                "rounds", "reproducible")},
+                     **{k: src.get(k) for k in ("presim_seconds", "codegen_seconds",
+                                                "load_seconds", "netgen_seconds",
+                                                "xml_seconds", "backend", "rounds",
+                                                "reproducible")},
                      "sim_median_seconds": b.get("central_seconds"),
                      "sim_ci_low_seconds": scaled(src.get("sim_ci_low_seconds")),
                      "sim_ci_high_seconds": scaled(src.get("sim_ci_high_seconds")),
@@ -290,10 +291,13 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
         p = presim.get(engine) or {}
         rows.append({**base, "engine": engine, "role": p.get("role"),
                      "quantity": _quantity(capability, engine), "status": "timed",
+                     # The engine's own code generation + load; the shared input
+                     # step (netgen, network-free xml) beside it, in no engine's.
                      "presim_seconds": _presim_total(p),
-                     "netgen_seconds": p.get("netgen_seconds"),
                      "codegen_seconds": p.get("codegen_seconds"),
-                     "load_seconds": p.get("load_seconds"), "backend": p.get("backend"),
+                     "load_seconds": p.get("load_seconds"),
+                     "netgen_seconds": p.get("netgen_seconds"),
+                     "xml_seconds": p.get("xml_seconds"), "backend": p.get("backend"),
                      "sim_median_seconds": t.get("median_seconds"),
                      "sim_ci_low_seconds": t.get("ci_low"),
                      "sim_ci_high_seconds": t.get("ci_high"), "rounds": rounds,

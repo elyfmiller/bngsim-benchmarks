@@ -932,9 +932,11 @@ reason, or that stored no trajectories, is left to re-run.
   always tagged with its platform (§7.5). With more than two engines there is no pairwise
   matrix: any speedup is a derived column against a baseline the reader chooses.
 - `gather` assembles per-job results into one report per capability and layer.
-- **Timing is two numbers per engine, never one:** the one-time *pre-sim* cost (load
-  plus any network generation or codegen/compile, measured once and cold, so it has no
-  CI) beside the warm *sim* median with its bootstrap 95% CI. A small solve can hide a
+- **Timing is two numbers per engine, never one:** the one-time *pre-sim* cost (the
+  engine's own load plus any codegen/compile, measured once and cold, so it has no CI)
+  beside the warm *sim* median with its bootstrap 95% CI. BNG2.pl's network generation
+  (network-free, its BNG-XML), the input every engine reads, is timed beside BNGsim's
+  pre-sim as the shared input step and is in no engine's. A small solve can hide a
   large build -- AMICI's SBML-to-C++ compile, libRoadRunner's SBML read -- and the
   re-simulation claim of §1 (claim 2) needs both; see §7.3. An engine run as a fresh
   subprocess per solve (run_network) has its load inside every rep, and is labelled

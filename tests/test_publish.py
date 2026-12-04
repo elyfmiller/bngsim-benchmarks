@@ -109,7 +109,9 @@ def test_a_complete_suite_publishes_manifest_csvs_and_scrubbed_jobs(suite, tmp_p
         timing = list(csv.DictReader(fh))
     row = next(r for r in timing if r["problem"] == "model_01" and r["engine"] == "bngsim")
     assert float(row["sim_median_seconds"]) == 0.5
-    assert float(row["presim_seconds"]) == pytest.approx(3.1)  # netgen + codegen + load
+    # BNGsim's own pre-sim (codegen + load); the network generation beside it.
+    assert float(row["presim_seconds"]) == pytest.approx(2.1)
+    assert float(row["netgen_seconds"]) == pytest.approx(1.0)
 
     # Each job's record is there in full, minus where it ran.
     job = next(j for j in jobs if j.kind == TIMING)

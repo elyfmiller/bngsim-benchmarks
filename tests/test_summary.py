@@ -81,8 +81,10 @@ def test_publish_writes_the_snapshot_readme_from_its_own_files(spec_data, write_
     assert "10 failures, each the reference's own, not BNGsim's: COPASI 4.48.311 10 (10 not "\
         "filed yet)." in text
     # Absolute times; the speedup only derived from them.
-    assert "| 1 | model_01 | 5 | bngsim | 3.10 | 0.500 | 0.400–0.600 |" in text
-    assert "|  |  |  | roadrunner | 3.00 | 0.800 | 0.700–0.900 |" in text
+    # BNGsim's own pre-sim (codegen + load), as a reference's; BNG2.pl's network
+    # generation, every engine's input, beside it and in neither.
+    assert "| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.500 | 0.400–0.600 |" in text
+    assert "|  |  |  |  | roadrunner | 3.00 | 0.800 | 0.700–0.900 |" in text
     assert "| 1 | model_01 | 1.6 |" in text  # roadrunner / bngsim = 0.8 / 0.5
 
 
@@ -109,7 +111,7 @@ def test_a_diff_a_withheld_timing_and_a_reference_that_does_not_apply(spec_data,
     # The one BNGsim got wrong is named, with how far off, and linked to its record.
     assert ("  - #2 model_02: disagrees with roadrunner (max error / peak 0.25; failed the "
             "per-species check) ([record](jobs/ode/model_02/") in text
-    assert "| 2 | model_02 |  | – |  | withheld: correctness DIFF |  |" in text
+    assert "| 2 | model_02 |  |  | – |  | withheld: correctness DIFF |  |" in text
     assert f"- run_network, #3: `{why}`" in text
 
 
