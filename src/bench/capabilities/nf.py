@@ -22,7 +22,7 @@ same protocol:
   (``env.bng_launch_tree``); the binary's bytes are untouched. NFsim 1.14.3
   (BioNetGen 2.9.3) is for comparison runs only (``BNGPATH`` naming that
   distribution); which ran is in the key, through BioNetGen's sha256.
-- **rulemonkey** -- standalone RuleMonkey's ``rm_driver`` (v3.13.0, built from its
+- **rulemonkey** -- RuleMonkey's own driver ``rm_driver`` (v3.13.0, built from its
   pinned source by ``bench fetch-rulemonkey``), a fresh process per trajectory, on
   the same XML. It is the **same code lineage** as BNGsim's embedded ``nf_exact``
   engine, so it checks the embedding and is a cost comparator, but it is not an
@@ -658,7 +658,7 @@ class NfsimBNG2:
 
 
 class RuleMonkeyCLI:
-    """Standalone RuleMonkey's ``rm_driver``, a fresh process per trajectory, on
+    """RuleMonkey's own driver ``rm_driver``, a fresh process per trajectory, on
     the harness's XML. It reads the gdat ``rm_driver`` prints and the simulation
     time it reports on stderr."""
 

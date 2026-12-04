@@ -767,7 +767,7 @@ def _check_nfsim_loads(env) -> bool:
 
 
 def _check_rulemonkey_runs(env) -> bool:
-    """Whether the standalone RuleMonkey driver is built and runs here.
+    """Whether the RuleMonkey driver (rm_driver) is built and runs here.
 
     It is not part of the pinned environment (it is built from source by `bench
     fetch-rulemonkey`), so a missing driver is a warning -- only the network-free

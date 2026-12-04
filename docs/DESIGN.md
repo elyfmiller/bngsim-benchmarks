@@ -24,7 +24,8 @@ Implemented so far:
   `run_network`'s at each critical population size N_c, and with exact SSA, its
   N_c = infinity limit (§5.4), on two provisional pilot models.
 - a fourth: network-free simulation of BNGL models, BNGsim's two network-free
-  engines against standalone NFsim and RuleMonkey and, where a model's network is
+  engines against standalone NFsim (and `rm_driver`, RuleMonkey's own driver for the code
+  BNGsim runs as `nf_exact`, as a same-lineage cross-check) and, where a model's network is
   finite, exact SSA on it (§5.5), on two provisional pilot models.
 - a fifth: forward sensitivities on the generated network, comparing BNGsim's with
   AMICI's, with finite differences from `run_network` and with COPASI's (§5.6), on
@@ -71,7 +72,7 @@ The suite is built so that anyone can run it:
 | Re-simulation of a loaded model with new parameters | — | `run_network`, libRoadRunner, AMICI |
 | Exact stochastic simulation (SSA) | `run_network` SSA, libRoadRunner and COPASI (ensemble statistics, §5.3); exact moments of first-order networks; DSMTS analytic moments | `run_network` SSA; libRoadRunner; COPASI (core only) |
 | Partial scaling (PSA) | exact SSA, as the critical population N_c varies; `run_network` PSA | `run_network` PSA; exact SSA |
-| Network-free simulation (BNGsim's `nf_reject` and `nf_exact`, two settings) | standalone NFsim driven by BNG2.pl through the protocol's own actions; standalone RuleMonkey (same lineage as `nf_exact`, a secondary reference); exact SSA (`run_network`, BNGsim) on the generated network where it is finite (ensemble statistics, §5.5); BNGsim's two engines against each other (recorded) | standalone NFsim; standalone RuleMonkey |
+| Network-free simulation (BNGsim's `nf_reject` and `nf_exact`, two settings) | standalone NFsim driven by BNG2.pl through the protocol's own actions; `rm_driver`, RuleMonkey's own driver for the code BNGsim runs as `nf_exact` (same lineage, a cross-check, not an independent reference); exact SSA (`run_network`, BNGsim) on the generated network where it is finite (ensemble statistics, §5.5); BNGsim's two engines against each other (recorded) | standalone NFsim; `rm_driver` (timed, no speedup: it is the code BNGsim runs) |
 | Forward sensitivities | AMICI; finite differences | AMICI; COPASI (core only) |
 | Steady state | long-time integration; AMICI steady state | integration to steady state; AMICI |
 | SBML compliance | SBML Test Suite semantic cases; DSMTS | — |
@@ -770,7 +771,7 @@ The ensembles are stored with the record (§6.1), so a changed verdict is re-sco
 without re-simulating.
 
 **Timing.** As §5.3: an ensemble of `timing_replicates` trajectories from the same
-seeds every round, interleaved round-robin with standalone NFsim and RuleMonkey (the
+seeds every round, interleaved round-robin with standalone NFsim and `rm_driver` (the
 exact-SSA references are timed by the SSA capability). BNGsim's session is built
 once, cold (`load`, after BNG2.pl's `writeXML`, `xml`); each trajectory re-initialises
 it from the XML and simulates. The references run as fresh processes, so their
