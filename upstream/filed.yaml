@@ -160,3 +160,15 @@ filed:
     date: "2026-12-04"
     kit: "bngsim/forward-sens-slow-giordano2020"
     title: "Forward sensitivities on a model with time switches spend most of each run in clock_crossing_compensated: Giordano 2020 takes 0.63 s, twice its own central finite differences"
+  - url: "https://github.com/AMICI-dev/AMICI/issues/3508"
+    repo: "AMICI-dev/AMICI"
+    kind: "existing"
+    date: "2026-11-04"
+    kit: "amici/strict-time-trigger-at-t0"
+    title: "Strict event triggers (`>`, `<`) are true when both sides are equal: lost or spurious events at t0, output at the trigger time after the event"
+    about: "amici"
+    covers:
+      suites: ["ode-sbml"]
+      problems: ["insulin_signalling_oxidative_stress_smith2013"]
+      settings: ["auto"]
+    rows: ["published:ode-sbml:insulin_signalling_oxidative_stress_smith2013:auto:amici:DIFF (attributed)"]
