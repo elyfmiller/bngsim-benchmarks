@@ -308,8 +308,9 @@ def engine_build_seconds(problem: Problem) -> dict[str, float]:
     # Froehlich (2,686 reactions) the build took 286 s with its 4,088 parameters, and
     # 267 s and 384 s with 1 and 3.
     bngsim = 5.0 + 2e-2 * rxn + 2.2e-5 * n_p * rxn
+    # libRoadRunner compiles the model as it loads it: 45 s on Froehlich.
     return {"bngsim": bngsim, "bngsim_simultaneous": bngsim, "amici": 30.0 + 0.5 * rxn,
-            "fd_roadrunner": 2.0}
+            "fd_roadrunner": 2.0 + 1.6e-2 * rxn}
 
 
 def steady_state_course_seconds(problem: Problem) -> float:
@@ -377,7 +378,7 @@ def refused_seconds(problem: Problem, timed: bool = False) -> dict[str, float]:
 def engine_seconds(problem: Problem, timed: bool = False) -> dict[str, float]:
     """Planned seconds for each engine's cold build and first evaluation, of every
     condition or, with ``timed``, of those the timing job solves (``_conditions``)."""
-    rxn, n_p, conds, _ = _shape(problem)
+    rxn, n_p, conds, steady = _shape(problem)
     n = _conditions(problem, timed)
     per_condition = _course_seconds(rxn)
     # A time course integrates the state and its sensitivity columns together.
@@ -387,18 +388,21 @@ def engine_seconds(problem: Problem, timed: bool = False) -> dict[str, float]:
     bngsim_ss = (1 - refused) * ss["bngsim"] + refused * ss["bngsim_course"]
     bngsim = course + n["steady_sens"] * bngsim_ss + n["steady_plain"] * ss["plain"]
     amici = 0.3 * course + n["steady_sens"] * ss["amici"] + n["steady_plain"] * ss["plain"]
-    # The finite differences move only a sample's parameters, on its conditions; at a
-    # steady state they integrate to preeq_max_time.
+    # The finite differences move only a sample's parameters, on its conditions, at the
+    # finite-difference tolerances: a time course costs 3 times a plain one's seconds, and
+    # an integration to preeq_max_time at a steady state 4.2 times (on Froehlich it took
+    # 7.4-21.8 s, 11.6 s on average, at the 50 sampled conditions: a Slurm pilot).
     sample = problem.protocol_for(CAPABILITY).get("sample") or {}
     fd_p = min(n_p, sample.get("fd_parameters", n_p))
     fd_conds = min(conds, sample.get("conditions", conds))
-    fd_solve = fd_conds * per_condition
+    share = steady / conds if conds else 0.0
+    fd_solve = fd_conds * per_condition * (3.0 * (1 - share) + 4.2 * share)
     build = engine_build_seconds(problem)
     return {
         "bngsim": build["bngsim"] + bngsim,
         "bngsim_simultaneous": build["bngsim_simultaneous"] + bngsim,
         "amici": build["amici"] + amici,
-        "fd_roadrunner": build["fd_roadrunner"] + (4 * fd_p + 1) * 3.0 * fd_solve,
+        "fd_roadrunner": build["fd_roadrunner"] + (4 * fd_p + 1) * fd_solve,
     }
 
 

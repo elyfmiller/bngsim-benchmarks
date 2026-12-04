@@ -874,7 +874,11 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   the others: `steady_state_conditions`, the conditions measured at t = inf, and
   `steady_state_sensitivities_refused`, the number of sampled conditions (of all conditions,
   where none are sampled) at which BNGsim refused the steady-state sensitivities in a pilot.
-  Each of those is planned at its time course's cost.
+  Each of those is planned at its time course's cost. The finite differences' integration
+  to the steady state is planned at 4.2 times a plain time course's seconds, from a pilot
+  of libRoadRunner at Froehlich's 50 sampled conditions (11.6 s on average); a
+  finite-difference time course stays at 3 times. libRoadRunner's load grows with the
+  model (45 s on Froehlich).
 
 ### What the suite spans (DESIGN §3.2, sensitivities)
 
