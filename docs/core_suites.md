@@ -665,7 +665,7 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 | 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5, protein up to ~1100 | 3600 s; 10^4 | bursty autoregulation; Hill law | `data` (Fig. 3b) | paper seed (B07) |
 | 2 | `demographic_noise_predator_prey_cycles_mckane2005` | 3 / 5 | N = 3200 individuals | 1200; 10^3 | noise-sustained quasi-cycles | `theory` (LNA spectrum) | paper seed (B08) |
 | 3 | `three_stage_stochastic_gene_expression_shahrezaei2008` | 4 / 6 | DNA 1, mRNA 0–4, protein 0–155 | 2e4 s; 10^4, exact moments | promoter switching, bursts | `theory` (CME) | paper seed (B09) |
-| 4 | `noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair` | 7 / 10 | E 0–20, N 0–10 beside X ~1.8e3 | 10 s; 200 | noise-induced bistability; a repeated reactant | `data` (Fig. 3A) | replaces the seed's primary (B10) |
+| 4 | `kinetic_proofreading_hlavacek2001` | 9 / 14 | 602 ligands beside 3e5 receptors; dimers 10–60 | 600 s; 10^4 | relaxation to a proofreading steady state | `theory` (exact steady state) | in place of Samoilov 2005 `_unordered_pair` (B10's replacement) |
 | 5 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | genes 1, mRNA < 1 on average, proteins ~2e3 | 400 h; 10^3 | limit cycle under noise | `equations` + `data` | top-up; BNGL twin of `ssa-sbml`'s BIOMD0000000035 |
 | 6 | `two_state_gene_expression_noise_munsky2012` | 10 / 14 | promoters 1, mRNA 0–134 | 6000 s; 10^4 | bimodal, long-tailed and Poisson transcripts; `if()` laws | `theory` (FSP, Eq. 2) | paper seed (B11) |
 | 7 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | pMHC 30 … ERK 3e5 | 3 h; 100 | bistable switch | `data` (Fig. 7B, ODE) | paper seed (B13) |
@@ -675,8 +675,8 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 
 ### Protocol and comparison
 
-- A protocol is the record's own stochastic action (McKane, Samoilov, Vilar, Lipniacki,
-  Rubenstein, Faeder), run as an ensemble from the record's seed state rather than as its
+- A protocol is the record's own stochastic action (McKane, kinetic proofreading, Vilar,
+  Lipniacki, Rubenstein, Faeder), run as an ensemble from the record's seed state rather than as its
   one seeded trajectory, or, where the record samples a stationary distribution from one
   long trajectory or has no SSA action, an ensemble relaxing from the seed state over
   a stated window (Lin, Shahrezaei, Munsky, Dushek). Each spec says which and why.
@@ -692,7 +692,6 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
   Munsky 2012's three regulated transcripts start at 24.999999999999996 as the file
   evaluates, so libRoadRunner, which does not round, now starts from the same 25 molecules
   as the rest. It is the only member with a count that is not whole.
-- libRoadRunner is UNSUPPORTED on member 4 (a repeated reactant, DESIGN §5.3).
 - Exact moments are declared only for member 3. Member 9's network is first order in one
   molecule, so its moments are known too, but 143 species is past the linear-moment
   solver's limit of 40.
@@ -703,9 +702,9 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 |---|---|
 | copy numbers | one molecule (9); single-copy genes or promoters (1, 3, 5, 6); up to ~3e5 (7) |
 | size | 2–354 species, 4–3680 reactions |
-| known moments | in the job: exact moments (3); in the records' checks: LNA spectrum (2), CME (3), FSP (6), the Markov chain's null space (9) |
-| dynamics | stationary distributions (1, 3, 6); limit cycle (5); quasi-cycles (2); noise-induced bistability (4); bistable switch (7); nucleation and extinction (8); relaxation (9, 10) |
-| rate laws | mass action; a repeated reactant (4); functional: Hill (1), `if()` (6) |
+| known moments | in the job: exact moments (3); in the records' checks: LNA spectrum (2), CME (3), FSP (6), the Markov chain's null space (9); the CME's stationary mean ratios of the proofreading chain (4: E[D_i]/E[D_i-1] = 2/3, checked on the smoke) |
+| dynamics | stationary distributions (1, 3, 6); limit cycle (5); quasi-cycles (2); bistable switch (7); nucleation and extinction (8); relaxation (4, 9, 10) |
+| rate laws | mass action; functional: Hill (1), `if()` (6) |
 
 ### Membership decisions
 
@@ -714,6 +713,17 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 - **Samoilov 2005, `_unordered_pair` for the primary:** the primary's driver `N + N` fires
   at twice the convention under which `_unordered_pair` reproduces the paper's Fig. 3A
   (one mode where the paper has two); BNGL-Models#72 asserts that check.
+- **Kinetic proofreading (Hlavacek 2001) in place of Samoilov `_unordered_pair`**
+  (2026-12-04): Samoilov's repeated reactant (`N + N`) makes libRoadRunner UNSUPPORTED by
+  design, so not every reference could judge it; it stays in `psa-net`. Kinetic proofreading
+  meets the admission criterion: published, its file verified without BNGsim (the exact
+  steady state against BNG2.pl, 1e-6 asserted), counts, and the record's own (commented) SSA
+  action. Its first-order modification steps pin the CME's stationary means
+  (E[D_i]/E[D_i-1] = 2/3, E[D_5]/E[D_4] = 2), which every engine met within 4e-4 on a 10^4
+  smoke (bngsim 0.18.0, BioNetGen 2.9.5); that smoke passed against all three references
+  (COPASI p 0.27, libRoadRunner p 0.012, run_network p 0.12). No other candidate keeps a
+  repeated reactant with libRoadRunner able to run it, so that axis now rests on `psa-net`
+  (Samoilov) and on `ssa-sbml`'s laws written `k*X*(X-1)/2`.
 - **Kochańczyk 2017 out:** its record declares no exact-SSA action, and exact SSA is about
   6e8 events per hour of its protocol. It stays in `psa-net`.
 - **Rubenstein 2007, the primary for `_benchmark`:** `_benchmark` has no stochastic check;
