@@ -252,6 +252,52 @@ def test_stale_correctness_resubmits_its_timing_job_too(tmp_path, pair):
     assert slurm.to_run([c, t], tmp_path, FPS) == [c, t]
 
 
+# --- one kind of job only (bench submit --kind) ----------------------------------
+
+
+def test_kind_correctness_packs_no_timing_job(tmp_path, pair):
+    c, t = pair
+    assert slurm.to_run([c, t], tmp_path, FPS, kind=CORRECTNESS) == [c]
+    record(tmp_path, c, "PASS", FPS[CORRECTNESS])
+    assert slurm.to_run([c, t], tmp_path, FPS, kind=CORRECTNESS) == []
+
+
+def test_kind_timing_runs_only_timing_jobs_whose_correctness_is_current(tmp_path, pair):
+    c, t = pair
+    # No correctness result yet: a plain submit packs both, a timing-only one neither,
+    # and says the timing job is waiting.
+    assert slurm.to_run([c, t], tmp_path, FPS) == [c, t]
+    assert slurm.to_run([c, t], tmp_path, FPS, kind=TIMING) == []
+    assert slurm.waiting_timing([c, t], tmp_path, FPS) == [t]
+    for outcome in ("PASS", "REFERENCE_FAILED"):
+        record(tmp_path, c, outcome, FPS[CORRECTNESS])
+        assert slurm.to_run([c, t], tmp_path, FPS, kind=TIMING) == [t]
+        assert slurm.waiting_timing([c, t], tmp_path, FPS) == []
+
+
+@pytest.mark.parametrize("outcome", ["DIFF", "EXCEPTION", "TIMEOUT", "BAD_TEST", "UNSUPPORTED"])
+def test_kind_timing_leaves_a_timing_job_out_behind_a_failed_correctness_job(tmp_path, pair,
+                                                                             outcome):
+    c, t = pair
+    record(tmp_path, c, outcome, FPS[CORRECTNESS])
+    assert slurm.to_run([c, t], tmp_path, FPS, kind=TIMING) == []
+    assert slurm.waiting_timing([c, t], tmp_path, FPS) == []  # blocked, not waiting
+
+
+def test_kind_timing_never_repacks_a_stale_correctness_job(tmp_path, pair):
+    c, t = pair
+    old = {CORRECTNESS: {"bngsim": {"build_commit": "old"}}}
+    record(tmp_path, c, "PASS", old[CORRECTNESS])
+    assert slurm.to_run([c, t], tmp_path, FPS) == [c, t]
+    assert slurm.to_run([c, t], tmp_path, FPS, kind=TIMING) == []
+    assert slurm.waiting_timing([c, t], tmp_path, FPS) == [t]
+
+
+def test_an_unknown_kind_is_refused(tmp_path, pair):
+    with pytest.raises(ValueError, match="kind must be one of"):
+        slurm.to_run(list(pair), tmp_path, FPS, kind="timings")
+
+
 # --- submit --------------------------------------------------------------------
 
 
@@ -366,6 +412,42 @@ def test_node_type_judges_timing_results_for_the_compute_nodes(setup):
     assert sub.directory is None
 
 
+def test_submit_by_kind_splits_correctness_from_timing(setup):
+    import datetime as dt
+
+    _, all_jobs, paths = setup
+    stamps = iter(dt.datetime(2026, 12, 5, 0, m, tzinfo=dt.UTC) for m in range(10))
+    tick = lambda: next(stamps)  # noqa: E731 - one submission directory per call
+    sub = do_submit(setup, cfg_with(), dry_run=True, kind=CORRECTNESS, now=tick)
+    packed = [j for t in sub.packing.tasks for j in t.jobs]
+    assert packed and {j.kind for j in packed} == {CORRECTNESS}
+    plan = json.loads((sub.directory / "plan.json").read_text())
+    assert plan["kind"] == CORRECTNESS and plan["waiting"] == []
+    listed = [ln for f in (sub.directory / "tasks").glob("*.txt")
+              for ln in f.read_text().splitlines()]
+    assert sorted(listed) == sorted(j.id for j in all_jobs if j.kind == CORRECTNESS)
+    # Before any correctness result is stored, a timing-only submit has nothing to run
+    # and writes nothing; every timing job is waiting.
+    sbatch = Recorder()
+    sub = do_submit(setup, cfg_with(), kind=TIMING, sbatch=sbatch, now=tick)
+    assert sub.directory is None and sbatch.calls == []
+    assert sorted(sub.waiting) == sorted(j.id for j in all_jobs if j.kind == TIMING)
+    # One problem's correctness passed, the other's has no result (its task ran out of
+    # time, say): only the first problem's timing is packed, and no correctness job.
+    for j in all_jobs:
+        if j.kind == CORRECTNESS and j.problem == "toy_model":
+            record(paths["results_dir"], j, "PASS", FPS[CORRECTNESS])
+    sub = do_submit(setup, cfg_with(), kind=TIMING, sbatch=sbatch, now=tick)
+    packed = [j for t in sub.packing.tasks for j in t.jobs]
+    assert [(j.problem, j.kind) for j in packed] == [("toy_model", TIMING)]
+    assert sub.waiting == [j.id for j in all_jobs
+                           if j.kind == TIMING and j.problem == "second_model"]
+    plan = json.loads((sub.directory / "plan.json").read_text())
+    assert plan["kind"] == TIMING and plan["waiting"] == sub.waiting
+    listed = (sub.directory / "tasks" / "0000.txt").read_text().split()
+    assert listed == [packed[0].id]
+
+
 def test_a_path_a_sbatch_line_cannot_hold_is_refused(setup):
     problems, all_jobs, paths = setup
     paths = {**paths, "out_dir": paths["root"] / "my runs"}
@@ -477,6 +559,27 @@ def test_cli_submit_end_to_end_with_a_fake_sbatch(setup, fake_sbatch, monkeypatc
     config.write_text("time_limit: 1\n")
     assert cli.main(["submit", *args]) == 2
     assert len(list(paths["out_dir"].iterdir())) == 1
+
+
+def test_cli_submit_kind_timing_says_what_waits(setup, fake_sbatch, monkeypatch, capsys):
+    _, all_jobs, paths = setup
+    config = paths["root"] / "slurm.yaml"
+    config.write_text(yaml.safe_dump({"time_limit": "1:00:00", "cpus_per_task": 8}))
+    fake_sbatch('echo 556\n')
+    monkeypatch.setattr(slurm, "preflight", lambda problems, cache: None)
+    monkeypatch.setattr(results, "fingerprints_now", lambda: FPS)
+    for j in all_jobs:
+        if j.kind == CORRECTNESS and j.problem == "toy_model":
+            record(paths["results_dir"], j, "PASS", FPS[CORRECTNESS])
+    args = ["submit", "--kind", "timing", "--problems", str(paths["problems_dir"]),
+            "--results", str(paths["results_dir"]), "--cache", str(paths["cache_dir"]),
+            "--config", str(config), "--out", str(paths["out_dir"])]
+    assert cli.main(args) == 0
+    out = capsys.readouterr().out
+    assert "not submitted: 1 timing jobs whose correctness result is missing" in out
+    assert "1 jobs in 1 array task of 8 CPUs" in out and "submitted Slurm job 556" in out
+    with pytest.raises(SystemExit):
+        cli.main([*args[:2], "timings", *args[3:]])
 
 
 def test_run_jobs_from_refuses_unknown_ids_and_patterns(setup, tmp_path):

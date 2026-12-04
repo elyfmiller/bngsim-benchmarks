@@ -158,11 +158,16 @@ login node:
 |---|---|
 | `pixi run bench submit --dry-run` | write the job array to `slurm/<time>/` without submitting it |
 | `pixi run bench submit` | the same, then submit it with `sbatch` |
+| `pixi run bench submit --kind correctness` | correctness jobs only, for nodes that need not be the timing node type |
+| `pixi run bench submit --kind timing` | timing jobs only, those whose correctness result is current and lets them run |
 
 Before submitting, `bench submit` downloads and checks every model the array
 needs, so compute nodes need no network once `pixi install` has run on the login
 node. A job that does not finish within its task's allocation leaves no result;
 `bench plan` shows what is left, and the next `bench submit` picks it up.
+
+Measuring a new bngsim release (bump the pin, run every suite, collect, publish) is
+[docs/release_run.md](docs/release_run.md), driven by `tools/release_run.py`.
 
 ## Surveying a cluster
 

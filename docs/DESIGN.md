@@ -1160,6 +1160,11 @@ view (unconfirmed). So:
   - That bound stays within the time limit, less a margin and a start-up allowance.
   - A problem's correctness and timing jobs go to the same task, so a timing job
     never waits on another task.
+  - `--kind` submits one kind only, so correctness can run on any node and timing on
+    the declared timing node type: `--kind correctness` packs no timing job, and
+    `--kind timing` packs only timing jobs whose correctness result is current and
+    lets them run, never a correctness job, and never one still waiting on its
+    correctness result. The release run (docs/release_run.md) uses the two in turn.
   - Each task's `bench run` also has a deadline at the end of its allocation, so an
     underestimate costs only the jobs in flight. Those jobs run again at the next
     submit.

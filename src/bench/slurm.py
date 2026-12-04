@@ -18,6 +18,12 @@ correctness and timing jobs always go to the same task, so a timing job never
 waits on another task. A job that does not finish by the deadline is stopped
 without a result; ``bench plan`` shows it and the next submit picks it up.
 
+``--kind`` submits one kind of job only, so the two can run on different nodes:
+``--kind correctness`` packs no timing job, and ``--kind timing`` packs only the
+timing jobs whose correctness result is current and lets them run -- never a
+correctness job, and never a timing job still waiting on one (tools/release_run.py
+runs correctness on any node and timing on the timing nodes this way).
+
 The cluster settings come from a YAML file that is not committed, because it
 names local infrastructure. ``slurm.example.yaml`` shows every key.
 """
@@ -37,7 +43,7 @@ from typing import Any
 
 import yaml
 
-from .jobs import TIMING, Job
+from .jobs import KINDS, TIMING, Job
 from .specs import Problem
 
 
@@ -269,20 +275,46 @@ class Packing:
 
 
 def to_run(jobs: list[Job], results_dir: Path | str,
-           fingerprints: dict[str, dict[str, Any]], attributions: Any = None) -> list[Job]:
+           fingerprints: dict[str, dict[str, Any]], attributions: Any = None,
+           kind: str | None = None) -> list[Job]:
     """The jobs ``bench run`` would launch: correctness jobs without a current
     result, and timing jobs without one whose correctness job has passed or will
     run first. Blocked timing jobs (their correctness job did not pass) are left
-    out."""
+    out.
+
+    ``kind`` keeps one kind only. ``CORRECTNESS``: the correctness jobs alone.
+    ``TIMING``: the timing jobs whose correctness result is current and lets them
+    run now; one still waiting on its correctness job (no result, or one not
+    current) is left out, as is the correctness job itself, so a timing-only
+    submission never runs correctness."""
     from .results import status
 
+    if kind not in (None, *KINDS):
+        raise ValueError(f"kind must be one of {', '.join(KINDS)}, not {kind!r}")
     by_id = {j.id: j for j in jobs}
     out = []
     for j in jobs:
+        if kind is not None and j.kind != kind:
+            continue
         st = status(j, results_dir, fingerprints, by_id, attributions=attributions).state
-        if st in ("missing", "stale") or (j.kind == TIMING and st == "waiting"):
+        if st in ("missing", "stale") or (kind is None and j.kind == TIMING
+                                          and st == "waiting"):
             out.append(j)
     return out
+
+
+def waiting_timing(jobs: list[Job], results_dir: Path | str,
+                   fingerprints: dict[str, dict[str, Any]], attributions: Any = None
+                   ) -> list[Job]:
+    """The timing jobs without a current result that wait on a correctness result
+    that is missing or not current: what ``to_run(kind=TIMING)`` leaves out besides
+    the blocked ones."""
+    from .results import status
+
+    by_id = {j.id: j for j in jobs}
+    return [j for j in jobs if j.kind == TIMING
+            and status(j, results_dir, fingerprints, by_id,
+                       attributions=attributions).state == "waiting"]
 
 
 # A unit whose correctness job has parts is split once its bound passes this share
@@ -444,6 +476,9 @@ class Submission:
     directory: Path | None
     packing: Packing
     job_id: str | None = None
+    # With kind TIMING: the timing jobs left out because their correctness result
+    # is missing or not current (``waiting_timing``), by id.
+    waiting: list[str] = field(default_factory=list)
 
 
 def submit(
@@ -459,19 +494,24 @@ def submit(
     fingerprints: dict[str, dict[str, Any]],
     dry_run: bool = False,
     skip_long: bool = False,
+    kind: str | None = None,
     now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     sbatch: Callable[[Path], str] | None = None,
     check: Callable[[list[Problem], Path], None] | None = None,
 ) -> Submission:
     """Pack the jobs that need running, write a submission directory, and submit
-    it (unless ``dry_run``). Nothing is written when nothing needs running."""
+    it (unless ``dry_run``). Nothing is written when nothing needs running.
+    ``kind`` submits one kind of job only (``to_run``)."""
     if cfg.node_type:
         # Judge timing results against the compute nodes' type, not this node's.
         fingerprints = {**fingerprints,
                         TIMING: {**fingerprints[TIMING], "node_type": cfg.node_type}}
     from . import attribution
 
-    todo = to_run(jobs, results_dir, fingerprints, attribution.beside(problems_dir))
+    notes = attribution.beside(problems_dir)
+    todo = to_run(jobs, results_dir, fingerprints, notes, kind=kind)
+    waiting = ([j.id for j in waiting_timing(jobs, results_dir, fingerprints, notes)]
+               if kind == TIMING else [])
     from .results import part_fresh
 
     done_parts = {j.id: {p for p in j.parts if part_fresh(results_dir, j, p, fingerprints[j.kind])}
@@ -485,7 +525,7 @@ def submit(
             "Run them on a checked-out node with `bench run`, or pass --skip-long "
             "to submit the rest.")
     if not packing.tasks:
-        return Submission(None, packing)
+        return Submission(None, packing, waiting=waiting)
     if len(packing.tasks) > cfg.max_array_size:
         raise SubmitError(
             f"{len(packing.tasks)} array tasks exceed max_array_size {cfg.max_array_size}; "
@@ -516,11 +556,13 @@ def submit(
         "tasks": [{"index": i, "est_seconds": round(t.bound(cfg), 1),
                    "jobs": [j.task_id for j in t.jobs]} for i, t in enumerate(packing.tasks)],
         "long": [[j.task_id for j in u] for u in packing.long],
+        "kind": kind,
+        "waiting": waiting,
         "slurm_job_id": None,
     }
     plan_path = sub_dir / "plan.json"
     plan_path.write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
-    sub = Submission(sub_dir, packing)
+    sub = Submission(sub_dir, packing, waiting=waiting)
     if dry_run:
         return sub
     sub.job_id = (sbatch or run_sbatch)(script)
