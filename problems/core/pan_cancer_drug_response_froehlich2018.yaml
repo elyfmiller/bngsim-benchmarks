@@ -2,9 +2,10 @@
 # pan-cancer pathway model (PEtab Froehlich_CellSystems2018): AMICI's flagship large application.
 # A core problem, not a sens-sbml member (docs/DESIGN.md §3.2): the reproduction stage of issue #64,
 # and the problem of issue #67 (gradient cost against the number of parameters, forward vs adjoint).
-# Every measurement is at t = inf (a steady state). sens-sbml refuses those until it takes
-# steady-state measurements (#64), so until then this spec's sens jobs record that refusal; #67's
-# time-course arm integrates its conditions from t = 0 instead and needs only this spec.
+# Every measurement is at t = inf (a steady state), solved from each condition's initial state:
+# BNGsim's steady_state (or, where it refuses the sensitivities, the time course to the steady
+# state that its refusal names), AMICI's PEtab simulation, libRoadRunner integrating to
+# preeq_max_time. #67's time-course arm integrates its conditions from t = 0 instead.
 # The PEtab problem as the harness reads it (bench.petab_problem): 9169 simulation condition(s), none
 # with pre-equilibration, 9169 measurements of 1 observable (proliferation), all at t = inf; the
 # condition table (9570 rows) sets 122 SBML parameters and 23 species; 4231 estimated parameters, all
@@ -13,8 +14,12 @@
 # scaling_proliferation_* parameters (not SBML parameters).
 # Too large to compare whole: one engine's sensitivities of every state and observable at every
 # condition would take some 370 GB. So the column verdict reads a seeded sample of 50 conditions,
-# and the finite differences move 20 parameters on them (protocol.sens.sample). The likelihood and
-# gradient checks against AMICI cover every condition and parameter.
+# and the finite differences move 20 parameters on them (protocol.sens.sample). The likelihood check
+# against AMICI covers every condition. The gradient checks cover the sampled conditions
+# (sample.gradient): BNGsim's steady_state with the sensitivities takes some 9 s a condition here,
+# and where it refuses them (12 of the 50 sampled) the time course to the steady state takes some
+# 30 min a condition: some 1,100 h over all 9,169 if as many are refused. The conditions outside
+# the sample are solved without them.
 id: pan_cancer_drug_response_froehlich2018
 layer: core
 title: Prediction of drug response with a mechanistic pan-cancer pathway model
@@ -64,6 +69,7 @@ protocol:
       seed: 64
       conditions: 50
       fd_parameters: 20
+      gradient: sample
     parameters:
     - weight_proliferation_SP_64_6
     - weight_proliferation_SP_258_6
@@ -4157,5 +4163,9 @@ size:
   species: 1396
   reactions: 2686
   conditions: 9169
+  steady_state_conditions: 9169
   measurements: 9169
   sens_parameters: 4088
+  # Planning only: of the 50 sampled conditions, those where bngsim 0.18.0's steady_state
+  # refused the sensitivities in a pilot, so that the time course gives them.
+  steady_state_sensitivities_refused: 12

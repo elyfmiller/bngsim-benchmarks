@@ -86,7 +86,7 @@ speedup is a ratio of two rows of the same `quantity`, not stored.
 | `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers |
 | `presim_seconds` | the one-time cost before the timed solve, measured cold (BNGsim: network generation + code generation + load; a reference: its own code generation + load); empty for a fresh subprocess, whose load is inside every solve |
 | `netgen_seconds`, `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend |
-| `sim_median_seconds` | median warm solve over the timed rounds |
+| `sim_median_seconds` | median warm solve over the timed rounds; where a sens-sbml job timed some conditions once (its record's `timed_once`: BNGsim took their sensitivities from a time course to the steady state), each round's seconds include theirs, and the interval and `reproducible` cover the repeated conditions only (docs/core_suites.md, sens-sbml) |
 | `sim_ci_low_seconds`, `sim_ci_high_seconds` | bootstrap 95% confidence interval of that median |
 | `rounds` | timed rounds (engines interleaved round-robin, docs/DESIGN.md section 7) |
 | `reproducible` | whether every timed repetition reproduced the engine's first run |

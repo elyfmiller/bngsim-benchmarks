@@ -113,6 +113,17 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                              "of_conditions": m["sample"]["of_conditions"],
                              "fd_parameters": len(m["sample"]["fd_parameters"]),
                              "of_parameters": m["sample"]["of_parameters"]}
+            if m["sample"].get("gradient") == "the sampled conditions":
+                # The gradient checks covered the sampled conditions too.
+                row["sample"]["gradient"] = "sample"
+        bn_steady = (m.get("steady_state") or {}).get("bngsim")
+        if bn_steady:
+            # Conditions measured at steady state: how many BNGsim solved, and where it
+            # took their sensitivities from (steady_state, the time course its
+            # refusal names, or none).
+            row["steady_state"] = {k: bn_steady[k] for k in
+                                   ("conditions", "solved", "refused", "sensitivities")
+                                   if k in bn_steady}
         if m.get("protocol_phases"):
             row["phases"] = len(m["protocol_phases"])
         if m.get("references_agreement"):
@@ -162,6 +173,11 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                        parameters=(m.get("parameters") or {}).get("n"),
                        convention=(m.get("parameters") or {}).get("convention"),
                        adjoint=m.get("adjoint"))
+            if m.get("timed_once"):
+                # Conditions each engine ran once, their seconds added to every round
+                # of the others (sens_sbml.TIMED_ONCE).
+                row["timed_once"] = {"conditions": len(m["timed_once"]["conditions"]),
+                                     "seconds": m["timed_once"]["seconds"]}
         if job.capability in STOCHASTIC:
             # A timed repetition is an ensemble; the per-trajectory time is derived.
             row.update(timing_replicates=m.get("timing_replicates"),
