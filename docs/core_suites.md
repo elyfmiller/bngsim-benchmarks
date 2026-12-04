@@ -1103,7 +1103,7 @@ BNGL, on the multivalent-aggregation models of the bngsim paper's network-free s
 B15–B20, B31 and B35, kept whole) plus two top-ups: the strict finite-network anchor and
 polymerization with turnover (suites-stochastic.md §2.4). Every job runs one of BNGsim's
 two network-free engines (`nf_reject`, `nf_exact`, two settings) against standalone NFsim
-driven by BNG2.pl, standalone RuleMonkey (same lineage as `nf_exact`, so it cannot pass or
+driven by BNG2.pl, `rm_driver` (RuleMonkey's own driver for the code BNGsim runs as `nf_exact`, so it cannot pass or
 refute BNGsim alone; DESIGN §5.5) and, on a finite or negligibly truncated network, exact
 SSA by run_network and by BNGsim. Members are ordered by particle count as the proposal
 ranked them (at the largest dose of a scan); see the protocol notes for the one dose each
@@ -1258,7 +1258,8 @@ Members are ordered by particle count.
   BNG2.pl's NFsim 5–6 min a trajectory at the file's f). Each would fit with its engines as
   parts of their own, as the ssa and psa jobs have (an open item).
 - **Two-phase members (8, 9)** replay the file's own `setParameter` between the runs. Neither
-  RuleMonkey can: `rm_driver` is UNSUPPORTED for a multi-step protocol, and BNGsim's
+  RuleMonkey path replays them: our harness does not drive `rm_driver` through a multi-step protocol
+  (its --save-state/--load-state could; an adapter limitation of ours), and BNGsim's
   `RuleMonkeySession` refuses `set_param` on a live session ("Cannot set_param during active
   session"), a documented BNGsim limitation their `nf_exact` jobs record. `NfsimSession`
   applies a live change to the rates.

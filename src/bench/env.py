@@ -449,7 +449,7 @@ def bng_launch_tree(dest: Path) -> Path:
 
 
 def rulemonkey_root() -> Path | None:
-    """The standalone RuleMonkey install, a directory holding ``bin/rm_driver``.
+    """The RuleMonkey driver install, a directory holding ``bin/rm_driver``.
 
     ``$BENCH_RULEMONKEY_PATH`` names it when set; otherwise it is the build `bench
     fetch-rulemonkey` makes in the cache, found from BNGPATH the way the glibc tree
@@ -477,7 +477,7 @@ def rulemonkey_bin() -> Path:
 
 @lru_cache(maxsize=1)
 def rulemonkey_identity() -> dict[str, Any]:
-    """The standalone RuleMonkey: version, commit and toolchain from its build
+    """The RuleMonkey driver (rm_driver): version, commit and toolchain from its build
     marker. ``built`` is false for a driver found without one (usable, recorded as
     unverified, and never keyed as the pinned build)."""
     root = rulemonkey_root()
