@@ -11,12 +11,14 @@ A synthetic network with `N` reactions `X_i -> P`, reaction `i` at rate `k*X_i*g
 <!-- include repro.py -->
 
 ```
-N =   500: code generation    12.8 s; computing dwdw     1.2 s, dwdx    0.6 s
-N =  1000: code generation    45.3 s; computing dwdw     4.8 s, dwdx    1.7 s
-N =  2000: code generation   188.3 s; computing dwdw    23.4 s, dwdx    5.4 s
+$ python repro.py --sizes 1000 2000 4000
+amici 1.2.0
+N =  1000: code generation    48.1 s; computing dwdw     4.7 s, dwdx    1.7 s, dxdotdw   11.9 s
+N =  2000: code generation   189.3 s; computing dwdw    23.2 s, dwdx    5.4 s, dxdotdw   47.6 s
+N =  4000: code generation  1411.4 s; computing dwdw   337.0 s, dwdx   18.8 s, dxdotdw  199.0 s
 ```
 
-`dwdw` has only `N` nonzero entries, yet `computing dwdw` grows as `N^2.3` from 1000 to 2000 reactions, and the dense product it contains grows as `N^3`.
+`dwdw` has only `N` nonzero entries, yet `computing dwdw` grows as `N^2.3` from 1000 to 2000 reactions and as `N^3.9` from 2000 to 4000, and the dense product it contains grows as `N^3`.
 
 On a published network the cost is hours. Froehlich et al. 2023's MARM2 model (MAPK signaling under RAF and MEK inhibitors), as BioNetGen generates it from the authors' BNGL, has 1612 species, 17516 mass-action reactions, 414 parameters and 58 assignment rules, so `n_w = 17828`. On one core, `sbml2amici(..., generate_sensitivity_code=False)` with AMICI's defaults otherwise reached `computing dwdx` after 354 s; `smart_jacobian(w, w)` then took 330 s and turning the pattern into a dense array took another 474 s: a 17828 x 17828 object array of 2.5 GB, with 17154 nonzero entries among 318 million. Python stack samples every four minutes from 24 to 32 minutes were all at line 2276, `recursion = recursion.dot(nonzeros)`. A run without sampling was stopped at 85 minutes, still in code generation, its last finished step `computing dwdx` at 354 s. One product of two 17828 x 17828 `int64` arrays alone would take two to three and a half hours on that core, by timing the same operation at 500 to 2000 rows. A second network of the same kind (2709 species, 27457 reactions) was also stopped at 85 minutes, still in code generation, its last finished step `computing dwdx` at 678 s. I can share the MARM2 SBML file (24 MB, 0.44 MB gzipped); `repro.py --marm2` runs it.
 
@@ -31,9 +33,9 @@ TIMEOUT 3600 s in "SBML import + C++ compile". The same dwdw code is in 1.1.0, s
 Network files: BNGL-Models e1ea38c (same sha256 as the snapshot's), BNG2.pl 2.9.5 generate_network, exported to SBML by
 bngsim 0.18.0 (bngsim.convert.write_sbml), as the ode-net job does. Imoto's SBML (34 MB) is not in the kit.
 Evidence (scratch, kits-amici-b): run/imp-froh-1cpu (the MARM2 import, 85 min budget), run/imp-imoto-1cpu,
-run/imp-froh-1cpu-stacks/out.at-cancel.txt (stack samples), run/dwdw-froh (dwdw probe), run/synth/synth1.txt (the
-synthetic table, from bin/synthetic_dwdw.py: the same model and settings as repro.py's default), run/kit-synth,
-run/dense_int_dot_scaling.txt.
+run/imp-froh-1cpu-stacks/out.at-cancel.txt (stack samples), run/dwdw-froh (dwdw probe), run/kit-synth/out.txt (the
+synthetic table: repro.py --sizes 1000 2000 4000 on one core), run/synth/synth1.txt (the same model at N = 500,
+1000, 2000 from bin/synthetic_dwdw.py), run/dense_int_dot_scaling.txt.
 Searched for duplicates, 2026-12-04: gh search issues --repo AMICI-dev/AMICI "dwdw" | "nilpotent" | "nilpotency" |
 "recursion depth" | "w_recursion_depth" | "large models" | "compilation" | "performance" | "import time" | "slow import";
 gh search prs "dwdw": no issue about the dwdw depth computation. Related: #883 (open, "Parallelize model import": "For

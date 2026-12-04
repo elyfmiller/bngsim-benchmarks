@@ -24,7 +24,7 @@
   "error": "SBML import \\+ C\\+\\+ compile"
  },
  "verify": {
-  "env": "amici-patched",
+  "env": "bench",
   "run": [
    "python",
    "-I",
@@ -38,8 +38,15 @@
    "platform": "Linux x86_64, Python 3.12, one core of a Xeon E5-2695 v4",
    "reproduced": true,
    "summary": "MARM2 (1612 species, 17516 reactions, n_w 17828): sbml2amici stopped at 85 min, still in code generation (last finished step computing dwdx at 354 s; 14.5 MB of C++ written); smart_jacobian(w,w) 330 s, dense 0/1 copy 474 s (2.5 GB object array, 17154 nonzeros), then stack samples 24-32 min all at de_model.py:2276 recursion.dot(nonzeros). Imoto (2709 species, 27457 reactions): stopped at 85 min, still in code generation (last finished step computing dwdx at 678 s). Synthetic X_i -> P (same model, scratch bin/synthetic_dwdw.py): computing dwdw 1.2/4.8/23.4 s at N = 500/1000/2000 (N^2.3). The same dwdw code is in 1.1.0, stock 1.2.0 and main 06c9c48."
+  },
+  {
+   "version": "amici 1.2.0",
+   "date": "2026-12-04",
+   "env": "amici-patched",
+   "platform": "Linux x86_64, Python 3.12, one core of a Xeon E5-2695 v4",
+   "reproduced": true,
+   "summary": "repro.py --sizes 1000 2000 4000: computing dwdw 4.7 / 23.2 / 337.0 s, code generation 48.1 / 189.3 / 1411.4 s; REPRODUCED: computing dwdw grows as N^3.9 (from 23.2 s at N = 2000 to 337.0 s at N = 4000). repro.py --marm2 with a 5100 s budget: REPRODUCED, did not finish (stopped in generating cpp code)"
   }
  ],
- "filed": null,
- "pending": "kit repro.py --sizes 1000 2000 4000 run in flight (scratch run/kit-synth/out.txt); the 85-min MARM2 and Imoto runs (run/imp-froh-1cpu, run/imp-imoto-1cpu) end about 15:02"
+ "filed": null
 }
