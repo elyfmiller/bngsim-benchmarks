@@ -317,6 +317,12 @@ def parse(data: Any, where: str = FILE) -> Notes:
     return Notes(tuple(diffs), tuple(issues), tuple(harness), tuple(screening))
 
 
+def beside(problems_dir: Path | str) -> Notes:
+    """The attributions of the repository whose problems are at ``problems_dir``
+    (``<root>/problems`` beside ``<root>/published``), as the runner reads them."""
+    return load(Path(problems_dir).parent / "published")
+
+
 def load(published: Path | str) -> Notes:
     """The attributions under ``published`` (none when there is no file)."""
     path = Path(published) / FILE

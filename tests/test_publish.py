@@ -535,3 +535,57 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
             {"petab"} if m["suite"] == "sens-sbml" else set()
         assert extra == want, m["suite"]
+
+
+# --------------------------------------------------------------------------- #
+# The runner's side: an attributed DIFF lets its timing run, and the timing job does
+# not time a reference the correctness job refuted or an attribution blames
+# --------------------------------------------------------------------------- #
+def test_an_attributed_diff_lets_its_timing_run(suite, tmp_path):
+    from bench import attribution
+    from bench.results import status, unmet_requirement
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    _attributed_diff(results, corr, tmp_path)
+    by_id = {j.id: j for j in jobs}
+    # Without the attributions (what publish and gather ask), the DIFF blocks it ...
+    assert unmet_requirement(tim, results, FPS, by_id) == ("blocked", "correctness DIFF")
+    # ... and with them (what bench run, bench submit and bench plan ask), it runs.
+    notes = attribution.beside(tmp_path / "problems")
+    assert notes.diffs
+    assert unmet_requirement(tim, results, FPS, by_id, attributions=notes) is None
+    (results / f"{tim.id}.json").unlink()
+    assert status(tim, results, FPS, by_id, attributions=notes).state == "missing"
+    assert status(tim, results, FPS, by_id).state == "blocked"
+    # A DIFF nothing attributes still blocks it.
+    other_corr, other_tim = _member_jobs(jobs, "model_02")
+    _edit(results, other_corr, outcome="DIFF", verdicts={"roadrunner": {
+        "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+    assert unmet_requirement(other_tim, results, FPS, by_id, attributions=notes) == (
+        "blocked", "correctness DIFF")
+
+
+def test_the_timing_job_skips_a_reference_correctness_refuted_or_blamed(suite, tmp_path):
+    from bench.capabilities._common import correctness_failures
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    _attributed_diff(results, corr, tmp_path)
+    ctx = {"results_dir": results, "problems_dir": tmp_path / "problems"}
+    failed = correctness_failures(tim, ctx, ("roadrunner", "copasi", "amici"))
+    assert failed["copasi"].startswith("TIMEOUT")  # recorded as failed, as before
+    assert failed["roadrunner"] == ("its disagreement with BNGsim is attributed to it "
+                                    "(published/attributions.yaml)")
+    assert "amici" not in failed
+    # A reference two others refuted is not timed either.
+    corr2, tim2 = _member_jobs(jobs, "model_02")
+    _edit(results, corr2, outcome="REFERENCE_FAILED", verdicts={
+        "roadrunner": {"passed": True}, "run_network": {"passed": True},
+        "amici": {"passed": False, "refuted_by": ["roadrunner", "run_network"]}})
+    failed = correctness_failures(tim2, ctx, ("roadrunner", "run_network", "amici"))
+    assert failed == {"amici": "refuted by roadrunner, run_network"}

@@ -357,6 +357,37 @@ def attributed_diff(suite: str, problem: Any, rec: dict[str, Any] | None,
     return bngsim_result(rows, [specs.SUITES[suite][0]]) == ("correct", "attributed")
 
 
+def _attributed_suites(job: Job, notes: attribution.Notes) -> list[str]:
+    """The suites of ``job``'s capability where ``notes`` attribute a disagreement on
+    its problem."""
+    return sorted({d.suite for d in notes.diffs if d.problem == job.problem
+                   and specs.SUITES.get(d.suite, ("",))[0] == job.capability})
+
+
+def attributed_job(job: Job, rec: dict[str, Any] | None, notes: attribution.Notes) -> bool:
+    """Whether ``rec``, the result of the correctness job ``job``, is a DIFF every
+    disagreement of which ``notes`` attribute, in a suite of its capability: BNGsim is
+    counted correct there, so its timing may run (``results.unmet_requirement``)."""
+    return any(attributed_diff(suite, _Member(job.problem, {suite: 0}, None), rec,
+                               job.setting, notes)
+               for suite in _attributed_suites(job, notes))
+
+
+def blamed_references(job: Job, rec: dict[str, Any] | None,
+                      notes: attribution.Notes) -> set[str]:
+    """The references whose disagreement in ``rec`` (``job``'s correctness result, or
+    that of the timing job ``job`` requires) ``notes`` put on the reference."""
+    if not rec:
+        return set()
+    out: set[str] = set()
+    for suite in _attributed_suites(job, notes):
+        for r in correctness_rows(suite, _Member(job.problem, {suite: 0}, None), rec,
+                                  job.setting, notes):
+            if r.get("attributed_to") == "reference":
+                out.add(r["engine"])
+    return out
+
+
 @dataclass(frozen=True)
 class _Member:
     """A member as its snapshot's manifest records it: what the row functions read of
