@@ -73,16 +73,16 @@ antimony = "==3.3.0"
 # with it (as 1.1.0's did).
 petab = "==0.10.0"
 # COPASI, a third reference ODE engine, driven through BASICO (`copasi-basico`,
-# imported as `basico`), a pure-Python wrapper over the SWIG bindings. basico 0.92
-# is `py3-none-any`; the native code lives in `python-copasi`, pinned explicitly so
-# the lock is reproducible. python-copasi 4.48.311 ships cp312 manylinux_2_28
-# wheels for BOTH x86_64 and linux-aarch64 (and macosx arm64) -- so unlike
-# libRoadRunner, COPASI needs no from-source build on any platform the suite runs
-# on. The adapter reads SBML exported from the same `.net` (see ode.py). Not yet in
-# REFERENCE_ENGINES: adding it re-ids the ODE corpus, deferred past the section 9.1
-# cross-platform timing leg (docs/DESIGN.md section 9.1).
-copasi-basico = "==0.92"
-python-copasi = "==4.48.311"
+# imported as `basico`), a pure-Python wrapper over the SWIG bindings. Both at their
+# latest releases: COPASI 4.49 (Build 312, `python-copasi` 4.49.312, 2026-12-02) and
+# BASICO 0.93 (2026-11-26). basico is `py3-none-any`; the native code lives in
+# `python-copasi`, pinned explicitly so the lock is reproducible. python-copasi
+# 4.49.312 ships cp312 manylinux_2_28 wheels for BOTH x86_64 and linux-aarch64 (and
+# macosx arm64) -- so unlike libRoadRunner, COPASI needs no from-source build on any
+# platform the suite runs on. The adapter reads SBML exported from the same `.net`
+# (see ode.py).
+copasi-basico = "==0.93"
+python-copasi = "==4.49.312"
 # AMICI, a fourth reference ODE engine (CVODES BDF), reading the same exported
 # SBML. AMICI ships no wheels, only source, so installing it compiles its C++/SWIG
 # core (SUNDIALS is vendored; no LLVM), and every model it runs compiles a fresh

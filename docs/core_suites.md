@@ -72,7 +72,7 @@ stay, with their references' failures recorded:
 - **COPASI** (all three) has no column for a species that no reaction changes: Zhang
   2023's `PTEN(PIP3docking)`, `mTOR(aktbd)`, `RasGDP(rafbd)` and `I`; Fröhlich 2023's
   `$`-clamped `RAFi` and `EGF`; Imoto 2026's three `$`-clamped drugs (a `KeyError`;
-  COPASI 4.48 through BASICO 0.92, not worked around).
+  COPASI 4.48 through BASICO 0.92, the versions then pinned, not worked around).
 - **AMICI** (9, 10) does not finish its SBML import and C++ compile within the per-engine
   budget of 3600 s.
 
@@ -253,7 +253,11 @@ curation reproduced and how it covers the pinned file.
     the gate, the worst (`dHb`) 0.99 of its peak at t = 253, after the stimulus onset.
   - **Koo 2013 (BIOMD0000000468):** COPASI's own time series is right, but BASICO 0.92
     drops the times: two species (`s23`, `s39`) are named `Time`, and BASICO treats every
-    column titled `Time` as the time column. The timing job of its Antimony form lost
+    column titled `Time` as the time column (copasi/basico#91, fixed in BASICO 0.93,
+    which the environment now pins). With 0.93 (and COPASI 4.49.312, 2026-12-04) the
+    times come back, and COPASI then has no column for five species no reaction
+    changes, each only a modifier (`s1`, `s15`, `s18`, `s24`, `s119`: a `KeyError`, as
+    on Hornberg 2005 below). The timing job of its Antimony form lost
     its worker when COPASI's SBML load segfaulted on a Gold 6152 node (DESIGN §5.2).
   - **Hornberg 2005 (BIOMD0000000667):** COPASI has no column for `EGF`, which no
     reaction changes (a `KeyError`).
