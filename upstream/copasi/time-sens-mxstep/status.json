@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "kit": "copasi/time-sens-mxstep",
+ "engine": "copasi",
+ "repo": "tracker.copasi.org",
+ "layer": "COPASI core (Time-Course Sensitivities task, LSODA Sensitivities); reproduced with the python-copasi API alone, no BASICO",
+ "triage": "bug",
+ "found_on": "4.48.311 (BASICO 0.92)",
+ "rows": [
+  "published:sens-net:igf1r_ligand_binding_erickson2019:auto:copasi:crash"
+ ],
+ "covers": [
+  {
+   "about": "copasi",
+   "suites": [
+    "sens-net"
+   ],
+   "problems": [
+    "igf1r_ligand_binding_erickson2019"
+   ],
+   "settings": [
+    "auto"
+   ],
+   "error": "time-course sensitivities run failed"
+  }
+ ],
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "COPASI 4.48.311 (python-copasi; BASICO 0.92 env)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "d/dIGF1_cold_conc: MXSTEP 10000 at t=39.7279 after 60.6 s; d/dIGF1_hot_conc 1.37 s, d/dIGF1_cold_total 0.25 s, time course 0.005 s"
+  },
+  {
+   "version": "COPASI 4.49.312 (python-copasi; BASICO 0.93 venv)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "same: MXSTEP at t=39.7279 after 64.1 s; others 1.42 s / 0.27 s"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the sensitivities to IGF1_cold_conc stop at LSODA's step limit",
+   "env": "copasi-latest"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO)",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the sensitivities to IGF1_cold_conc stop at LSODA's step limit"
+  }
+ ],
+ "evidence": {
+  "scratch": "kits-copasi/run/sensrun/erickson-auto.txt (11 params: MXSTEP at t=42.6 after 468 s), erickson-perparam.txt, erickson-cold-*"
+ },
+ "filed": null
+}

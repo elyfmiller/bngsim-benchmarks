@@ -1,0 +1,440 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">
+  <model id="bngsim_model">
+    <listOfCompartments>
+      <compartment id="compartment_1" spatialDimensions="3" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="IKK_st_n" name="IKK(st~n)" compartment="compartment_1" initialConcentration="1" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IKK_st_a" name="IKK(st~a)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IkBa_2" name="IkBa()" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IkBa_mRNA" name="IkBa_mRNA()" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="A20_2" name="A20()" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="NFkB" name="NFkB()" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="Clock" name="Clock()" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k_deg" value="0.000107" constant="true"/>
+      <parameter id="k_1" value="0.00195" constant="true"/>
+      <parameter id="k_3" value="0.00145" constant="true"/>
+      <parameter id="k_2" value="0.0357" constant="true"/>
+      <parameter id="a_3" value="0.0946" constant="true"/>
+      <parameter id="delta" value="0.1083" constant="true"/>
+      <parameter id="epsilon" value="0.0428" constant="true"/>
+      <parameter id="c_deg" value="0.000106" constant="true"/>
+      <parameter id="c_4a" value="0.00313" constant="true"/>
+      <parameter id="a_2" value="0.0763" constant="true"/>
+      <parameter id="c_5a" value="5.78e-05" constant="true"/>
+      <parameter id="i_1a" value="0.000595" constant="true"/>
+      <parameter id="c_3a" value="0.000372" constant="true"/>
+      <parameter id="t_tnf_off" value="7200" constant="true"/>
+      <parameter id="_rateLaw2" value="0.001557" constant="true"/>
+      <parameter id="_rateLaw4" value="1" constant="true"/>
+      <parameter id="IKK_a" constant="false"/>
+      <parameter id="NFkB_n" constant="false"/>
+      <parameter id="A20" constant="false"/>
+      <parameter id="IkBa" constant="false"/>
+      <parameter id="tIkBa" constant="false"/>
+      <parameter id="IKK_n" constant="false"/>
+      <parameter id="simtime" constant="false"/>
+      <parameter id="TRfunc" constant="false"/>
+      <parameter id="k_NFkBimport" constant="false"/>
+      <parameter id="k_NFkBexport" constant="false"/>
+      <parameter id="k_IkBatransport" constant="false"/>
+      <parameter id="IkBa_star" constant="false"/>
+      <parameter id="_rateLaw1" constant="false"/>
+      <parameter id="_rateLaw3" constant="false"/>
+    </listOfParameters>
+    <listOfInitialAssignments>
+      <initialAssignment symbol="_rateLaw2">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <plus/>
+            <ci> k_deg </ci>
+            <ci> k_3 </ci>
+          </apply>
+        </math>
+      </initialAssignment>
+    </listOfInitialAssignments>
+    <listOfRules>
+      <assignmentRule variable="IKK_a">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IKK_st_a </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="NFkB_n">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> NFkB </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="A20">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> A20_2 </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="IkBa">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IkBa_2 </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="tIkBa">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IkBa_mRNA </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="IKK_n">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IKK_st_n </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="simtime">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> Clock </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="TRfunc">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <piecewise>
+            <piece>
+              <cn type="integer"> 1 </cn>
+              <apply>
+                <lt/>
+                <ci> simtime </ci>
+                <ci> t_tnf_off </ci>
+              </apply>
+            </piece>
+            <otherwise>
+              <cn type="integer"> 0 </cn>
+            </otherwise>
+          </piecewise>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="k_NFkBimport">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <divide/>
+            <apply>
+              <times/>
+              <ci> a_3 </ci>
+              <ci> delta </ci>
+              <apply>
+                <minus/>
+                <cn type="integer"> 1 </cn>
+                <ci> NFkB_n </ci>
+              </apply>
+            </apply>
+            <apply>
+              <plus/>
+              <ci> IkBa </ci>
+              <ci> delta </ci>
+            </apply>
+          </apply>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="k_NFkBexport">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <divide/>
+            <ci> i_1a </ci>
+            <apply>
+              <plus/>
+              <ci> NFkB_n </ci>
+              <ci> epsilon </ci>
+            </apply>
+          </apply>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="k_IkBatransport">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <plus/>
+            <ci> a_2 </ci>
+            <apply>
+              <divide/>
+              <apply>
+                <times/>
+                <ci> a_3 </ci>
+                <apply>
+                  <minus/>
+                  <cn type="integer"> 1 </cn>
+                  <ci> NFkB_n </ci>
+                </apply>
+              </apply>
+              <apply>
+                <plus/>
+                <ci> IkBa </ci>
+                <ci> delta </ci>
+              </apply>
+            </apply>
+          </apply>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="IkBa_star">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <minus/>
+            <apply>
+              <plus/>
+              <ci> IkBa </ci>
+              <cn type="integer"> 1 </cn>
+            </apply>
+            <ci> NFkB_n </ci>
+          </apply>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="_rateLaw1">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <ci> k_1 </ci>
+            <ci> TRfunc </ci>
+          </apply>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="_rateLaw3">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <ci> k_2 </ci>
+            <ci> TRfunc </ci>
+          </apply>
+        </math>
+      </assignmentRule>
+    </listOfRules>
+    <listOfReactions>
+      <reaction id="r1" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IKK_st_n" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> _rateLaw1 </ci>
+              <ci> IKK_st_n </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r2" reversible="false">
+        <listOfProducts>
+          <speciesReference species="IKK_st_n" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <ci> k_deg </ci>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r3" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> _rateLaw2 </ci>
+              <ci> IKK_st_a </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r4" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IKK_st_n" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_deg </ci>
+              <ci> IKK_st_n </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r5" reversible="false">
+        <listOfReactants>
+          <speciesReference species="NFkB" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="A20_2" stoichiometry="1" constant="true"/>
+          <speciesReference species="NFkB" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> c_deg </ci>
+              <ci> NFkB </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r6" reversible="false">
+        <listOfReactants>
+          <speciesReference species="A20_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> c_deg </ci>
+              <ci> A20_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r7" reversible="false">
+        <listOfReactants>
+          <speciesReference species="NFkB" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IkBa_mRNA" stoichiometry="1" constant="true"/>
+          <speciesReference species="NFkB" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> c_3a </ci>
+              <ci> NFkB </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r8" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IkBa_mRNA" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> c_3a </ci>
+              <ci> IkBa_mRNA </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r9" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IkBa_mRNA" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IkBa_2" stoichiometry="1" constant="true"/>
+          <speciesReference species="IkBa_mRNA" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> c_4a </ci>
+              <ci> IkBa_mRNA </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r10" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IkBa_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> c_5a </ci>
+              <ci> IkBa_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r11" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+          <speciesReference species="A20_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="A20_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> _rateLaw3 </ci>
+              <ci> IKK_st_a </ci>
+              <ci> A20_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r12" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+          <speciesReference species="NFkB" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_NFkBimport </ci>
+              <ci> IKK_st_a </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r13" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IkBa_2" stoichiometry="1" constant="true"/>
+          <speciesReference species="NFkB" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_NFkBexport </ci>
+              <ci> IkBa_2 </ci>
+              <ci> NFkB </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r14" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+          <speciesReference species="IkBa_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IKK_st_a" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> k_IkBatransport </ci>
+              <ci> IKK_st_a </ci>
+              <ci> IkBa_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r15" reversible="false">
+        <listOfProducts>
+          <speciesReference species="Clock" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <ci> _rateLaw4 </ci>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>

@@ -1,0 +1,77 @@
+{
+ "schema": 1,
+ "kit": "copasi/time-sens-slow",
+ "engine": "copasi",
+ "repo": "tracker.copasi.org",
+ "layer": "COPASI core (Time-Course Sensitivities task); reproduced with the python-copasi API alone, no BASICO",
+ "triage": "performance",
+ "found_on": "4.48.311 (BASICO 0.92)",
+ "rows": [
+  "published:sens-net:multisite_egfr_phosphorylation_salazarcavazos2020:auto:copasi:timeout",
+  "published:sens-net:shp2_regulation_and_function_barua2007:auto:copasi:timeout",
+  "published:sens-net:cell_cycle_oscillator_lang2024:auto:copasi:timeout",
+  "published:sens-net:combinatorial_egfr_signaling_blinov2006:auto:copasi:timeout"
+ ],
+ "covers": [
+  {
+   "about": "copasi",
+   "suites": [
+    "sens-net"
+   ],
+   "settings": [
+    "auto"
+   ],
+   "problems": [
+    "multisite_egfr_phosphorylation_salazarcavazos2020",
+    "shp2_regulation_and_function_barua2007",
+    "cell_cycle_oscillator_lang2024",
+    "combinatorial_egfr_signaling_blinov2006"
+   ],
+   "error": "TIMEOUT"
+  }
+ ],
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "COPASI 4.48.311 (python-copasi; BASICO 0.92 env)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 (Xeon E5-2660 v3), Python 3.12",
+   "reproduced": true,
+   "summary": "cycle n=25..200: sensitivities to one parameter 9-278x the time course (8.18 s vs 0.029 s at n=200); Salazar-Cavazos 75 species: 32.1 s vs 0.132 s (244x)"
+  },
+  {
+   "version": "COPASI 4.49.312 (python-copasi; BASICO 0.93 venv)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 (Xeon E5-2660 v3), Python 3.12",
+   "reproduced": true,
+   "summary": "cycle 21-251x (7.82 s vs 0.031 s at n=200); Salazar-Cavazos 33.8 s vs 0.134 s (253x)"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO), Linux x86_64",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: one parameter's sensitivities cost up to 271 plain time courses, and the ratio grows with the network's size",
+   "env": "copasi-latest"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO), Linux x86_64",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: one parameter's sensitivities cost up to 272 plain time courses, and the ratio grows with the network's size"
+  }
+ ],
+ "evidence": {
+  "scratch": "kits-copasi/run/perf/chain.py; run/sensrun/perparam-*barua2007*.txt (290-476 s per single parameter vs 0.6 s plain); run/sensrun/nparams-salazar.txt (1 param 26.6 s, 3 params 60.9 s)"
+ },
+ "filed": null
+}

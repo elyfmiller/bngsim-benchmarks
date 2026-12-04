@@ -1,0 +1,51 @@
+{
+ "schema": 1,
+ "kit": "bngsim/reserved-id-renamed",
+ "engine": "bngsim",
+ "repo": "lanl/bngsim",
+ "triage": "bug",
+ "found_on": "0.17.2",
+ "rows": [
+  "bngsim_own:ode-sbml:brain_energy_metabolism_cloutier2009:auto:bngsim:crash",
+  "bngsim_own:ode-sbml:erk_akt_wnt_signalling_network_padala2017:auto:bngsim:crash"
+ ],
+ "covers": {
+  "about": "bngsim",
+  "suites": [
+   "ode-sbml"
+  ],
+  "problems": [
+   "brain_energy_metabolism_cloutier2009",
+   "erk_akt_wnt_signalling_network_padala2017"
+  ]
+ },
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "0.18.0",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "null, nan, NAn, time reported as _ant_<id>; Padala: null -> _ant_null; Cloutier: NAn -> _ant_NAn"
+  },
+  {
+   "version": "bngsim 0.18.0",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: a species whose SBML id is a reserved word is reported under a renamed id (_ant_<id>)",
+   "env": "bench"
+  }
+ ],
+ "filed": {
+  "url": "https://github.com/lanl/bngsim/issues/2157",
+  "date": "2026-12-04"
+ }
+}

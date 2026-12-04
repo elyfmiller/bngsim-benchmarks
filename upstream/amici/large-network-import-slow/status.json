@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "kit": "amici/large-network-import-slow",
+ "engine": "amici",
+ "repo": "AMICI-dev/AMICI",
+ "triage": "performance",
+ "found_on": "1.1.0",
+ "rows": [
+  "published:ode-net:mapk_adaptive_resistance_frohlich2023:auto:amici:timeout",
+  "published:ode-net:ksr1_raf_mek_inhibitor_response_imoto2026:auto:amici:timeout"
+ ],
+ "covers": {
+  "about": "amici",
+  "suites": [
+   "ode-net"
+  ],
+  "problems": [
+   "mapk_adaptive_resistance_frohlich2023",
+   "ksr1_raf_mek_inhibitor_response_imoto2026"
+  ],
+  "settings": [
+   "auto"
+  ],
+  "error": "SBML import \\+ C\\+\\+ compile"
+ },
+ "verify": {
+  "env": "amici-patched",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "1.2.0 + backports (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12, one core of a Xeon E5-2695 v4",
+   "reproduced": true,
+   "summary": "MARM2 (1612 species, 17516 reactions, n_w 17828): sbml2amici still in code generation after 65 min (last step computing dwdx at 354 s); smart_jacobian(w,w) 330 s, dense 0/1 copy 474 s (2.5 GB object array, 17154 nonzeros), then stack samples 24-32 min all at de_model.py:2276 recursion.dot(nonzeros). Imoto (2709 species, 27457 reactions): still in code generation after 65 min. Synthetic X_i -> P (same model, scratch bin/synthetic_dwdw.py): computing dwdw 1.2/4.8/23.4 s at N = 500/1000/2000 (N^2.3). The same dwdw code is in 1.1.0, stock 1.2.0 and main 06c9c48."
+  }
+ ],
+ "filed": null,
+ "pending": "kit repro.py --sizes 1000 2000 4000 run in flight (scratch run/kit-synth/out.txt); the 85-min MARM2 and Imoto runs (run/imp-froh-1cpu, run/imp-imoto-1cpu) end about 15:02"
+}

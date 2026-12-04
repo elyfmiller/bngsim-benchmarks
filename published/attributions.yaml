@@ -187,75 +187,21 @@ diffs:
       rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
 
-# Upstream issues, each linked from the rows it explains. `about` is the engine it is
-# filed about: a reference (its rows that match), or bngsim (every row of the jobs that
-# match, as BNGsim's result there). A row matches when every field given matches:
-# suites, problems, settings, versions (the engine's own version), and error (a regular
-# expression searched in the row's error).
+# Upstream issues, each linked from the rows it explains. A FILED issue (or comment) is
+# recorded in ../upstream/filed.yaml (`python3 tools/upstream_kits.py record`), which
+# `bench publish --index` reads with this file; list here only a failure that needs
+# checking before an issue can be filed: `status: "check: <what>"`. `about` is the
+# engine (a reference, whose matching rows it explains, or bngsim, every row of the
+# jobs that match, as BNGsim's result there). A row matches when every field given
+# matches: suites, problems, settings, versions (the engine's own version), and error
+# (a regular expression searched in the row's error).
 issues:
-  - url: https://github.com/AMICI-dev/AMICI/issues/3620
-    summary: >-
-      SBML import fails with "'Compartment' object has no attribute 'getValue'" when an
-      initial assignment reads a compartment that has a rate rule
-    about: amici
-    error: "'Compartment' object has no attribute 'getValue'"
   - status: "check: BASICO or our column selection"
     summary: >-
       the time course BASICO returns has no column for a species no reaction changes;
       whether BASICO drops it or the harness asks for it wrongly is not yet checked
     about: copasi
     error: "not in index"
-  - url: https://github.com/copasi/basico/issues/91
-    summary: >-
-      run_time_course(use_sbml_id=True) still loses the time index when a species is
-      named "Time"
-    about: copasi
-    problems: [shear_stress_nitric_oxide_koo2013]
-    error: "output is not at the protocol's times"
-  - url: https://github.com/RuleWorld/bionetgen/issues/358
-    summary: >-
-      run_network's partial scaling (-p psa) segfaults on a zeroth-order reaction 0 -> A,
-      or, with a function rate, exits with "scaling factor of 0 th reaction < 1"
-    about: run_network
-    suites: [psa-net]
-    error: "null species|scaling factor of 0 th reaction < 1"
-  - url: https://github.com/RuleWorld/nfsim/issues/160
-    summary: >-
-      A non-integer seed amount is truncated where BioNetGen's SSA rounds it
-    about: nfsim
-    problems: [blbr_cooperativity_posner2004, egfr_oligomerization_mitra2019,
-               car_cd3zeta_phosphorylation_rohrs2018]
-    suites: [nf-xml-aggregation, nf-xml-signaling]
-  - url: https://github.com/lanl/bngsim/issues/1954
-    summary: >-
-      NfsimSession and RuleMonkeySession round a non-integer seed amount without a
-      warning, where NFsim and RuleMonkey truncate it
-    about: bngsim
-    problems: [blbr_cooperativity_posner2004, egfr_oligomerization_mitra2019,
-               car_cd3zeta_phosphorylation_rohrs2018]
-    suites: [nf-xml-aggregation, nf-xml-signaling]
-  - url: https://github.com/lanl/bngsim/issues/1438
-    summary: >-
-      The NfsimSession vendored in bngsim picks reactions with a bias (NFsim #124)
-    about: bngsim
-    suites: [nf-xml-aggregation]
-    problems: [tlbr_solution_macken1982]
-    settings: [nf_reject]
-  - url: https://github.com/lanl/bngsim/issues/1482
-    summary: >-
-      RuleMonkeySession takes set_param before initialize only, so nf_exact cannot run a
-      protocol that sets a parameter between network-free steps
-    about: bngsim
-    suites: [nf-xml-signaling]
-    problems: [tcr_signaling_chylek2014, erbb_receptor_signaling_creamer2012]
-    settings: [nf_exact]
-  - url: https://github.com/lanl/bngsim/issues/1950
-    summary: >-
-      Forward sensitivities cannot be carried across a species reset between two ODE
-      phases
-    about: bngsim
-    suites: [sens-net]
-    problems: [cstar_trka_ngf_rukhlenko2022, cstar_trkb_bdnf_rukhlenko2022]
 
 # A reference's failure our own harness caused: it ran the engine in a way the engine
 # does not support. Kept off the reference-failure ledger and its counts, and named as

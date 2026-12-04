@@ -1,0 +1,96 @@
+{
+ "schema": 1,
+ "kit": "copasi/time-sens-initial-assignment",
+ "engine": "copasi",
+ "repo": "tracker.copasi.org",
+ "layer": "COPASI core (Time-Course Sensitivities task); reproduced with the python-copasi API alone, no BASICO",
+ "triage": "bug",
+ "found_on": "4.48.311 (BASICO 0.92)",
+ "rows": [
+  "published:sens-net:nfkb_reduced_onoff_jaruszewiczblonska2023:auto:copasi:refuted",
+  "published:sens-net:igf1r_ligand_binding_erickson2019:fitted:copasi:refuted",
+  "published:sens-net:multisite_egfr_phosphorylation_salazarcavazos2020:fitted:copasi:refuted",
+  "screening:sens-net:car_cd3zeta_phosphorylation_rohrs2018:auto:copasi:refuted"
+ ],
+ "covers": [
+  {
+   "about": "copasi",
+   "suites": [
+    "sens-net"
+   ],
+   "problems": [
+    "nfkb_reduced_onoff_jaruszewiczblonska2023"
+   ],
+   "settings": [
+    "auto"
+   ]
+  },
+  {
+   "about": "copasi",
+   "suites": [
+    "sens-net"
+   ],
+   "problems": [
+    "igf1r_ligand_binding_erickson2019",
+    "multisite_egfr_phosphorylation_salazarcavazos2020"
+   ],
+   "settings": [
+    "fitted"
+   ]
+  },
+  {
+   "about": "copasi",
+   "suites": [
+    "sens-net"
+   ],
+   "problems": [
+    "car_cd3zeta_phosphorylation_rohrs2018"
+   ],
+   "error": "time-course sensitivities off"
+  }
+ ],
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "COPASI 4.48.311 (python-copasi; BASICO 0.92 env)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "dA/dk1 = dA/dk2 = 0 (exact -6.0653 at t=1) for k = k1 + k2; dB/dE0 = 0 for E = 3*E0 (E unchanged by reactions); Jaruszewicz-Blonska d[IKK(st~a)]/dk_3 = 0 vs central FD -84.47 at t=600"
+  },
+  {
+   "version": "COPASI 4.49.312 (python-copasi; BASICO 0.93 venv)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "identical to 4.48.311"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the sensitivities task leaves out a parameter's effect through a parameter set by an initial assignment (dA/dk1 = 0 where the exact value is -t A)",
+   "env": "copasi-latest"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO)",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the sensitivities task leaves out a parameter's effect through a parameter set by an initial assignment (dA/dk1 = 0 where the exact value is -t A)"
+  }
+ ],
+ "evidence": {
+  "scratch": "kits-copasi/run/sens-ia/probe.py, probe3.py; run/sensfd/rohrs.txt (Rohrs: the 10 parameters off are exactly those feeding an initial assignment of a constant quantity: A_sim, KiA1..KiC2, _InitialConc1 -> LCK, which no reaction changes; CD3z_T -> _InitialConc2 -> a species reactions change is right, 8e-8)"
+ },
+ "filed": null
+}

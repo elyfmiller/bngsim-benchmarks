@@ -1,0 +1,29 @@
+{
+ "schema": 1,
+ "kit": "roadrunner/steady-state-small-compartment",
+ "engine": "roadrunner",
+ "repo": "sys-bio/roadrunner",
+ "triage": "bug",
+ "found_on": "2.11.0",
+ "rows": [
+  "screening:ss-sbml:mapk_cascade_ultrasensitivity_huang1996:newton:roadrunner:wrong answer"
+ ],
+ "covers": {
+  "about": "roadrunner",
+  "suites": ["ss-sbml"],
+  "problems": ["mapk_cascade_ultrasensitivity_huang1996"],
+  "settings": ["newton"],
+  "error": "not a steady state"
+ },
+ "verify": {"env": "bench", "run": ["python", "-I", "repro.py"]},
+ "confirmed": [
+  {
+   "version": "2.11.0",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "cycle model: steadyState() wrong at compartment size 1e-9 and 4e-12 ([P_KKK] 0.00168, 0.00299 vs 1.078e-4), right at 1 and 1e-6; BIOMD0000000009 at E1 = 1.12884e-5 returns the initial state ([K] 1.2 vs 0.00355), right with size 1; no error raised"
+  }
+ ],
+ "filed": null
+}

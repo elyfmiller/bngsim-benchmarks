@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "kit": "bngsim/steady-state-newton-never-polishes",
+ "engine": "bngsim",
+ "repo": "lanl/bngsim",
+ "triage": "performance",
+ "found_on": "0.17.2",
+ "rows": [],
+ "source": "published/ss-sbml/bngsim-0.17.2-932ea5e13396/timing.csv (bngsim vs bngsim_integration vs roadrunner) and each newton job's correctness.json (measurements.bngsim.methods_used)",
+ "covers": null,
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "bngsim 0.18.0",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 (Xeon E5-2650 v4), Python 3.12, libRoadRunner 2.11.0",
+   "reproduced": true,
+   "summary": "Curien 2009, 20 points: method='newton' 0.111 s, method_used integration at every point (median 488 steps; integration 506 steps, 0.112 s); KINSOL alone diverges (Ile ~ -5e6) from the IC and runs to t<=100, converges from t>=1000 only at its 200-iteration cap; libRoadRunner NLEQ2 from the IC 0.0016 s (67x), same root to 1.4e-9"
+  },
+  {
+   "version": "bngsim 0.18.0",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12, libRoadRunner 2.11.0 (second run, another node)",
+   "reproduced": true,
+   "summary": "REPRODUCED: method=\"newton\" integrates at every point (0.101 s), 40x libRoadRunner's NLEQ2 (0.0025 s)"
+  }
+ ],
+ "filed": null
+}

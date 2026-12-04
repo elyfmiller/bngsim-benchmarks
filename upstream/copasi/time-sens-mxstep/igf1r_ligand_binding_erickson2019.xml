@@ -1,0 +1,1969 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">
+  <model id="bngsim_model">
+    <listOfCompartments>
+      <compartment id="compartment_1" spatialDimensions="3" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="IGF1_ds_hs_label_hot" name="IGF1(ds,hs,label~hot)" compartment="compartment_1" initialConcentration="8852.5469172" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_hs_label_cold" name="IGF1(ds,hs,label~cold)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" name="IGF1R(C!1,S1,S2).IGF1R(C!1,S1,S2)" compartment="compartment_1" initialConcentration="10000" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" name="IGF1(ds!1,hs,label~hot).IGF1R(C!2,S1!1,S2).IGF1R(C!2,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" name="IGF1(ds!1,hs,label~cold).IGF1R(C!2,S1!1,S2).IGF1R(C!2,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" name="IGF1(ds,hs!1,label~hot).IGF1R(C!2,S1,S2!1).IGF1R(C!2,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" name="IGF1(ds,hs!1,label~cold).IGF1R(C!2,S1,S2!1).IGF1R(C!2,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" name="IGF1(ds!1,hs,label~hot).IGF1(ds!2,hs,label~hot).IGF1R(C!3,S1!2,S2).IGF1R(C!3,S1!1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" name="IGF1(ds!1,hs,label~cold).IGF1(ds!2,hs,label~hot).IGF1R(C!3,S1!1,S2).IGF1R(C!3,S1!2,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" name="IGF1(ds!1,hs,label~hot).IGF1(ds,hs!2,label~hot).IGF1R(C!3,S1!1,S2!2).IGF1R(C!3,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" name="IGF1(ds!1,hs,label~hot).IGF1(ds,hs!2,label~cold).IGF1R(C!3,S1!1,S2!2).IGF1R(C!3,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" name="IGF1(ds!1,hs,label~cold).IGF1(ds!2,hs,label~cold).IGF1R(C!3,S1!2,S2).IGF1R(C!3,S1!1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" name="IGF1(ds!1,hs,label~cold).IGF1(ds,hs!2,label~hot).IGF1R(C!3,S1!1,S2!2).IGF1R(C!3,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" name="IGF1(ds!1,hs,label~cold).IGF1(ds,hs!2,label~cold).IGF1R(C!3,S1!1,S2!2).IGF1R(C!3,S1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" name="IGF1(ds,hs!1,label~hot).IGF1(ds,hs!2,label~hot).IGF1R(C!3,S1,S2!2).IGF1R(C!3,S1,S2!1)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" name="IGF1(ds,hs!1,label~cold).IGF1(ds,hs!2,label~hot).IGF1R(C!3,S1,S2!1).IGF1R(C!3,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" name="IGF1(ds,hs!1,label~cold).IGF1(ds,hs!2,label~cold).IGF1R(C!3,S1,S2!2).IGF1R(C!3,S1,S2!1)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" name="IGF1(ds!1,hs!2,label~hot).IGF1R(C!3,S1!1,S2).IGF1R(C!3,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" name="IGF1(ds!1,hs!2,label~cold).IGF1R(C!3,S1!1,S2).IGF1R(C!3,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" name="IGF1(ds!1,hs!2,label~hot).IGF1(ds!3,hs,label~hot).IGF1R(C!4,S1!3,S2!2).IGF1R(C!4,S1!1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" name="IGF1(ds!1,hs!2,label~cold).IGF1(ds!3,hs,label~hot).IGF1R(C!4,S1!3,S2!2).IGF1R(C!4,S1!1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" name="IGF1(ds!1,hs!2,label~hot).IGF1(ds!3,hs,label~cold).IGF1R(C!4,S1!3,S2!2).IGF1R(C!4,S1!1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" name="IGF1(ds!1,hs!2,label~cold).IGF1(ds!3,hs,label~cold).IGF1R(C!4,S1!3,S2!2).IGF1R(C!4,S1!1,S2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" name="IGF1(ds!1,hs!2,label~hot).IGF1(ds,hs!3,label~hot).IGF1R(C!4,S1!1,S2!3).IGF1R(C!4,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" name="IGF1(ds!1,hs!2,label~cold).IGF1(ds,hs!3,label~hot).IGF1R(C!4,S1!1,S2!3).IGF1R(C!4,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" name="IGF1(ds!1,hs!2,label~hot).IGF1(ds,hs!3,label~cold).IGF1R(C!4,S1!1,S2!3).IGF1R(C!4,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" name="IGF1(ds!1,hs!2,label~cold).IGF1(ds,hs!3,label~cold).IGF1R(C!4,S1!1,S2!3).IGF1R(C!4,S1,S2!2)" compartment="compartment_1" initialConcentration="0" hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="f" value="1" constant="true"/>
+      <parameter id="NA" value="6.02214076e+23" constant="true"/>
+      <parameter id="V_ref" value="2.1e-09" constant="true"/>
+      <parameter id="a1_perMpers" value="280000" constant="true"/>
+      <parameter id="a2_perMpers" value="15000" constant="true"/>
+      <parameter id="d1" value="0.05" constant="true"/>
+      <parameter id="d2" value="0.00019" constant="true"/>
+      <parameter id="kcr" value="0.0056" constant="true"/>
+      <parameter id="d1prime" value="1.9e-05" constant="true"/>
+      <parameter id="d2prime" value="0.013" constant="true"/>
+      <parameter id="a1" value="2.21405208956513e-10" constant="true"/>
+      <parameter id="a2" value="1.1860993336956e-11" constant="true"/>
+      <parameter id="a1prime" value="0.0056" constant="true"/>
+      <parameter id="a2prime" value="54.0166204986149" constant="true"/>
+      <parameter id="IGF1_hot_conc" value="7e-12" constant="true"/>
+      <parameter id="IGF1_cold_conc" value="0" constant="true"/>
+      <parameter id="IGF1_hot_total" value="8852.5469172" constant="true"/>
+      <parameter id="IGF1_cold_total" value="0" constant="true"/>
+      <parameter id="IGF1R_total" value="20000" constant="true"/>
+      <parameter id="_InitialConc1" value="10000" constant="true"/>
+      <parameter id="IGF1_hot_bound" constant="false"/>
+      <parameter id="IGF1_hot_free" constant="false"/>
+      <parameter id="IGF1_hot_crosslinked" constant="false"/>
+    </listOfParameters>
+    <listOfInitialAssignments>
+      <initialAssignment symbol="V_ref">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <cn type="e-notation"> 2.1 <sep/> -9 </cn>
+            <ci> f </ci>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="a1">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <divide/>
+            <ci> a1_perMpers </ci>
+            <apply>
+              <times/>
+              <ci> NA </ci>
+              <ci> V_ref </ci>
+            </apply>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="a2">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <divide/>
+            <ci> a2_perMpers </ci>
+            <apply>
+              <times/>
+              <ci> NA </ci>
+              <ci> V_ref </ci>
+            </apply>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="a1prime">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> kcr </ci>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="a2prime">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <divide/>
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> a1prime </ci>
+              <ci> d1 </ci>
+              <ci> d2prime </ci>
+            </apply>
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> d1prime </ci>
+              <ci> d2 </ci>
+            </apply>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="IGF1_hot_total">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <ci> IGF1_hot_conc </ci>
+            <ci> NA </ci>
+            <ci> V_ref </ci>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="IGF1_cold_total">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <ci> IGF1_cold_conc </ci>
+            <ci> NA </ci>
+            <ci> V_ref </ci>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="IGF1R_total">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <cn type="integer"> 20000 </cn>
+            <ci> f </ci>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="_InitialConc1">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <times/>
+            <cn> 0.5 </cn>
+            <ci> IGF1R_total </ci>
+          </apply>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="IGF1_ds_hs_label_hot">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IGF1_hot_total </ci>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="IGF1_ds_hs_label_cold">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IGF1_cold_total </ci>
+        </math>
+      </initialAssignment>
+      <initialAssignment symbol="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> _InitialConc1 </ci>
+        </math>
+      </initialAssignment>
+    </listOfInitialAssignments>
+    <listOfRules>
+      <assignmentRule variable="IGF1_hot_bound">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <plus/>
+            <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2 </ci>
+            </apply>
+            <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2 </ci>
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+            <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1 </ci>
+            </apply>
+            <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+            <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+            <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+          </apply>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="IGF1_hot_free">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <ci> IGF1_ds_hs_label_hot </ci>
+        </math>
+      </assignmentRule>
+      <assignmentRule variable="IGF1_hot_crosslinked">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply>
+            <plus/>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+          </apply>
+        </math>
+      </assignmentRule>
+    </listOfRules>
+    <listOfReactions>
+      <reaction id="r1" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r2" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r3" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r4" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r5" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r6" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r7" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r8" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r9" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r10" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r11" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r12" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r13" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r14" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r15" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r16" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r17" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r18" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r19" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r20" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r21" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r22" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r23" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r24" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1R_C_1_S1_S2__IGF1R_C_1_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r25" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r26" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r27" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r28" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r29" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r30" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r31" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r32" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r33" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r34" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r35" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r36" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r37" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r38" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r39" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r40" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r41" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r42" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_hot </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r43" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r44" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2 </ci>
+              <ci> IGF1_ds_hs_label_cold </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r45" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r46" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r47" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r48" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r49" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r50" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r51" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r52" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r53" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r54" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r55" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r56" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r57" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r58" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1R_C_2_S1_1_S2__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r59" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r60" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r61" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r62" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a2prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r63" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r64" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r65" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r66" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r67" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r68" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1R_C_2_S1_S2_1__IGF1R_C_2_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r69" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r70" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r71" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r72" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <cn> 2 </cn>
+              <ci> a1prime </ci>
+              <ci> IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r73" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r74" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r75" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r76" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1 </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r77" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r78" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_hot" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r79" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r80" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_label_cold" stoichiometry="1" constant="true"/>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2 </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r81" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r82" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r83" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r84" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r85" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r86" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r87" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_hot__IGF1R_C_3_S1_1_S2__IGF1R_C_3_S1_2_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r88" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_2_hs_label_cold__IGF1R_C_3_S1_2_S2__IGF1R_C_3_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d2prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r89" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r90" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_hot__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_hot__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r91" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r92" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_1_hs_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_1_S2_2__IGF1R_C_3_S1_S2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_3_hs_label_cold__IGF1R_C_4_S1_3_S2_2__IGF1R_C_4_S1_1_S2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r93" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_hot__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r94" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_hot__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r95" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_hot__IGF1R_C_3_S1_S2_1__IGF1R_C_3_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_hot__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+      <reaction id="r96" reversible="false">
+        <listOfReactants>
+          <speciesReference species="IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2" stoichiometry="1" constant="true"/>
+        </listOfReactants>
+        <listOfProducts>
+          <speciesReference species="IGF1_ds_hs_1_label_cold__IGF1_ds_hs_2_label_cold__IGF1R_C_3_S1_S2_2__IGF1R_C_3_S1_S2_1" stoichiometry="1" constant="true"/>
+        </listOfProducts>
+        <kineticLaw>
+          <math xmlns="http://www.w3.org/1998/Math/MathML">
+            <apply>
+              <times/>
+              <ci> d1prime </ci>
+              <ci> IGF1_ds_1_hs_2_label_cold__IGF1_ds_hs_3_label_cold__IGF1R_C_4_S1_1_S2_3__IGF1R_C_4_S1_S2_2 </ci>
+            </apply>
+          </math>
+        </kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>

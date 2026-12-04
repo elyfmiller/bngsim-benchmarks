@@ -1,0 +1,68 @@
+{
+ "schema": 1,
+ "kit": "amici/strict-time-trigger-at-t0",
+ "engine": "amici",
+ "repo": "AMICI-dev/AMICI",
+ "triage": "bug",
+ "found_on": "1.1.0",
+ "post_as": {
+  "comment_on": "https://github.com/AMICI-dev/AMICI/issues/3508"
+ },
+ "existing_issue": "https://github.com/AMICI-dev/AMICI/issues/3508",
+ "rows": [
+  "published:ode-sbml:insulin_signalling_oxidative_stress_smith2013:auto:amici:DIFF (attributed)"
+ ],
+ "covers": {
+  "about": "amici",
+  "suites": [
+   "ode-sbml"
+  ],
+  "problems": [
+   "insulin_signalling_oxidative_stress_smith2013"
+  ],
+  "settings": [
+   "auto"
+  ]
+ },
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "1.2.0 + backports (v1.2.0-bench.2)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "minimal L2V4 model: X = 0 at t = 0, 0.5, 1, 2 (expected 0, 0.5, 1, 1); BIOMD0000000474: Ins = 0 at t = 5.61 and 14.0 (expected 500000), 500000 at 2799.4"
+  },
+  {
+   "version": "main 06c9c48 (built from source)",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "same output: not fixed by #3565"
+  },
+  {
+   "version": "amici 1.2.0",
+   "date": "2026-12-04",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the event whose trigger is `time > 0` does not fire after t0 = 0 (minimal X(2) = 0, expected 1; BIOMD0000000474 Ins stays 0 until t = 15)",
+   "env": "amici-patched"
+  },
+  {
+   "version": "amici 1.2.0",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the event whose trigger is `time > 0` does not fire after t0 = 0 (minimal X(2) = 0, expected 1; BIOMD0000000474 Ins stays 0 until t = 15)"
+  }
+ ],
+ "filed": null
+}
