@@ -317,6 +317,10 @@ def test_every_other_suites_engines_compute_its_own_output():
     assert timing_quantity("sens", "newtool") is None
 
 
+# A timing table's cell as people read it, back to the engine it names.
+_ENGINE_OF = {"rm_driver": "rulemonkey", "NFsim": "nfsim", "RuleMonkey vs NFsim": "bngsim"}
+
+
 def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:
     """Each table under ## Timing: (heading, the engines its rows name, the engines its
     speedup table divides), the engine cell's derivation note cut off."""
@@ -337,9 +341,10 @@ def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:
             if "engine" in header:
                 engine = cells[header.index("engine")].split(" (")[0]
                 if engine and engine != "–":
-                    rows.append(engine)
+                    rows.append(_ENGINE_OF.get(engine, engine))
             else:
-                ratios += [h for h, c in zip(header[2:], cells[2:]) if c and h != "setting"]
+                ratios += [_ENGINE_OF.get(h.split(" (")[0], h.split(" (")[0])
+                           for h, c in zip(header[2:], cells[2:]) if c and h != "setting"]
     if rows:
         out.append((heading, rows, ratios))
     return out
@@ -396,7 +401,9 @@ def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_
     readme = (p / "README.md").read_text()
     sections = {h: (e, r) for h, e, r in _timing_sections(readme)}
     engines, ratios = sections["### Forward sensitivities"]
+    # The same quantity by another method, named as such (#61).
     assert "roadrunner_central_fd" in ratios and "roadrunner" not in ratios + engines
+    assert "| roadrunner_central_fd (central finite differences) |" in readme
     # Named apart from the correctness reference, which costs 4N solves, not 2N.
     assert "fd_roadrunner" not in ratios + engines
     assert "amici_adjoint" not in ratios + engines
@@ -527,3 +534,15 @@ def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
         assert text.index("## BNGsim's result") < text.index("## Correctness") \
             < text.index("## What the reference engines got wrong")
         assert f"- **BNGsim correct: {t['correct']} of {t['jobs']}**" in text
+
+
+def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver():
+    [p] = summary.snapshots(PUBLISHED)["nf-xml-signaling"]
+    readme = (p / "README.md").read_text()
+    speed = readme.split("### Speedup (derived)", 1)[1]
+    assert ("| # | model | setting | NFsim (standalone) | RuleMonkey vs NFsim (both in BNGsim) |"
+            in speed)
+    assert "| rulemonkey |" not in speed
+    # rm_driver's times are there, named for what it is.
+    assert "| rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact) |" \
+        in readme.split("## Timing", 1)[1]

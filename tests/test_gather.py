@@ -465,7 +465,10 @@ def test_nf_rows_carry_the_cross_setting_check_and_divide_by_nfsim(tmp_path):
     cols = lambda engine: dict(zip(header, _row(summary, "toy [nf_exact]", "", engine)))  # noqa: E501,E731
     bn = cols("bngsim")
     assert bn["pre-sim parts (s)"] == "load 0.012; shared input, not in it: xml 0.69"
+    # Both settings against standalone NFsim; rm_driver, the code BNGsim runs as
+    # nf_exact, is shown but not divided.
     assert bn["solve per trajectory (s)"] == "0.1" and bn["x nfsim"] == "4.69"
+    assert cols("nfsim")["x nfsim"] == "1.00" and cols("rulemonkey")["x nfsim"] == ""
     assert cols("nfsim")["pre-sim (s)"] == "in sim"
     assert cols("rulemonkey")["solve per trajectory (s)"] == "0.27"
     assert "x run_network" not in summary

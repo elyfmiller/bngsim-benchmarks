@@ -724,6 +724,10 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                     *([step if first else ""] if shared else [])]
             status = r.get("status") or ""
             engine = r.get("engine") or ""
+            if engine == "rulemonkey":
+                from .gather import RM_DRIVER
+
+                engine = RM_DRIVER
             if r.get("derived_from") and r.get("parameters"):
                 engine += f" (2 × {r['parameters']} {r['derived_from']} solves)"
             if status == "timed":
@@ -749,8 +753,27 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
     if failed:
         lines += ["", "Timing jobs that failed:", "", *failed]
     names = [e for e in engines if any(r.get("engine") == e for _, g in groups for r in g)]
-    lines += _speedups(groups, solve, names, multi, level)
+    capability = next(iter(snap.manifest.get("capabilities") or []), "")
+    lines += _speedups(groups, solve, names, multi, level, capability)
     return lines
+
+
+# The method of an engine whose method differs from BNGsim's in the same table.
+METHODS = {"_central_fd": "central finite differences", "amici_adjoint": "adjoint"}
+RM_DRIVER_NOTE = ("rm_driver, RuleMonkey's own driver, runs the code BNGsim runs as "
+                  "`nf_exact`: its times are shown, and divide nothing.")
+
+
+def _method_label(engine: str, capability: str = "") -> str:
+    """``roadrunner_central_fd (central finite differences)``, ``amici_adjoint
+    (adjoint)``, network-free ``NFsim (standalone)``; any other engine as it is."""
+    if capability == "nf" and engine == "nfsim":
+        return "NFsim (standalone)"
+    base = engine.split("@", 1)[0]
+    for key, method in METHODS.items():
+        if base.endswith(key) or base == key:
+            return f"{engine} ({method})"
+    return engine
 
 
 def _shared_input(row: dict[str, str]) -> str:
@@ -763,41 +786,73 @@ def _shared_input(row: dict[str, str]) -> str:
     return ""
 
 
+# Network-free: BNGsim's two engines, divided one by the other in the speedup view.
+NF_SETTINGS = {"nf_reject": "NFsim vendored in BNGsim", "nf_exact": "RuleMonkey in BNGsim"}
+NF_PAIR = "RuleMonkey vs NFsim (both in BNGsim)"
+
+
 def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
-              engines: list[str], multi: bool, level: str = "###") -> list[str]:
-    """Each reference's solve median over BNGsim's, among timings of one quantity:
-    BNGsim's engine is its first one there (``bngsim``, ``bngsim_gradient``,
-    ``bngsim_ode``; ``bngsim@nc=N`` for a reference at the same ``@nc=N``). Derived
-    from the table above, never stored."""
+              engines: list[str], multi: bool, level: str = "###",
+              capability: str = "") -> list[str]:
+    """Each reference's solve median over BNGsim's, among timings of one quantity, each
+    column naming its method where that differs from BNGsim's (``METHODS``): BNGsim's
+    engine is its first one there (``bngsim``, ``bngsim_gradient``, ``bngsim_ode``;
+    ``bngsim@nc=N`` for a reference at the same ``@nc=N``). Network-free, standalone
+    NFsim divides both settings, BNGsim's two engines are divided one by the other
+    (``NF_PAIR``, on the nf_exact row: nf_reject's time over nf_exact's), and rm_driver,
+    the code BNGsim runs as nf_exact, divides nothing (``gather.like_for_like``).
+    Derived from the table above, never stored."""
+    from .gather import like_for_like
+
     own = [e for e in engines if e.startswith("bngsim") and "_central_fd" not in e]
     if not own:
         return []
     base = own[0].split("@", 1)[0]
     refs = [e for e in engines if not e.startswith("bngsim")]
 
-    def ratio(times: dict[str, float], ref: str) -> str:
+    def ratio(times: dict[str, float], ref: str, setting: str) -> str:
         mine = base + (ref[ref.index("@"):] if "@" in ref else "")
-        if ref in times and times.get(mine):
+        if ref in times and times.get(mine) and like_for_like(capability, setting, ref):
             return _ratio(times[ref] / times[mine])
         return ""
+
+    def pair(pos: int, setting: str) -> str:
+        """nf_reject's time over nf_exact's, BNGsim's own two engines on one member."""
+        if capability != "nf" or setting != "nf_exact":
+            return ""
+        exact = (solve.get((pos, "nf_exact")) or {}).get(base)
+        reject = (solve.get((pos, "nf_reject")) or {}).get(base)
+        return _ratio(reject / exact) if exact and reject else ""
 
     rows = []
     for (pos, setting), g in groups:
         times = solve.get((pos, setting)) or {}
-        cells = [ratio(times, r) for r in refs]
+        cells = [ratio(times, r, setting) for r in refs] + [pair(pos, setting)]
         if any(cells):
             rows.append([str(pos), g[0]["problem"], *([setting] if multi else []), *cells])
     if not rows:
         return []
-    used = [i for i in range(len(refs)) if any(r[-len(refs) + i] for r in rows)]
+    names = [*refs, NF_PAIR]
+    used = [i for i in range(len(names)) if any(r[-len(names) + i] for r in rows)]
     lead = 3 if multi else 2
     rows = [r[:lead] + [r[lead + i] for i in used] for r in rows]
-    header = ["#", "model", *(["setting"] if multi else []), *(refs[i] for i in used)]
+    header = ["#", "model", *(["setting"] if multi else []),
+              *(_method_label(names[i], capability) for i in used)]
     whose = ("BNGsim's (`bngsim`; for a reference at `@nc=N`, `bngsim@nc=N`)"
              if base == "bngsim" else f"BNGsim's (`{base}`)")
+    like = {"nf": " Both BNGsim settings are divided by standalone NFsim (BNG2.pl running "
+                  "NFsim, a fresh process for every trajectory, so its start-up is in its "
+                  "time): `nf_reject`, the NFsim vendored in BNGsim, and `nf_exact`, "
+                  f"RuleMonkey in BNGsim. *{NF_PAIR}* divides BNGsim's `nf_reject` time by its "
+                  "`nf_exact` time on the same member (two timing jobs on one node type): "
+                  f"above 1, its RuleMonkey is the faster. {RM_DRIVER_NOTE}",
+            "sens": " A column computed by another method than BNGsim's says which: "
+                    "central finite differences (2N plain solves by the engine it names, the "
+                    "way a user of that engine gets the same sensitivities) or AMICI's "
+                    "adjoint (another way to the same gradient)."}.get(capability, "")
     return (["", f"{level} Speedup (derived)", "",
              f"Each reference's solve median divided by {whose}, from the table above: "
-             "above 1, BNGsim solves faster. Pre-sim costs are not in it.", ""]
+             f"above 1, BNGsim solves faster. Pre-sim costs are not in it.{like}", ""]
             + _table(header, "rl" + ("l" if multi else "") + "r" * len(used), rows))
 
 

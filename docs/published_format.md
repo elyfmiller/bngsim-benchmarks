@@ -180,7 +180,18 @@ drift from the data:
   medians with their 95% CI, per engine), one per `quantity` where a suite timed more
   than one, BNGsim's own first. A speedup appears only as a view derived from one table
   (a reference's solve median over BNGsim's engine of the same quantity: `bngsim`,
-  `bngsim_gradient`, `bngsim_ode`); it is not stored.
+  `bngsim_gradient`, `bngsim_ode`); it is not stored. It divides only times of the same
+  quantity, whatever the method, and names a method that differs from BNGsim's in the
+  column: `roadrunner_central_fd (central finite differences)` (how a libRoadRunner user
+  gets the same sensitivities), `amici_adjoint (adjoint)` (another way to the same
+  gradient). Network-free, standalone NFsim (`NFsim (standalone)`) divides both BNGsim
+  settings, `nf_reject` (the NFsim vendored in BNGsim) and `nf_exact` (RuleMonkey in
+  BNGsim), and `RuleMonkey vs NFsim (both in BNGsim)`, on the `nf_exact` row, divides
+  BNGsim's `nf_reject` time by its `nf_exact` time. `rulemonkey` is `rm_driver`,
+  RuleMonkey's own driver: RuleMonkey is BNGsim's `nf_exact` engine, not a separate tool,
+  so rm_driver runs the code BNGsim runs as `nf_exact`; its times are shown, labelled so,
+  and divide nothing (`gather.like_for_like`). PSA at `@nc=N` is divided by the same
+  `@nc=N`.
 
   **BNGsim's result** counts the jobs (`summary.bngsim_result`, from the job's rows):
   *correct* where BNGsim agrees with every reference that ran (`PASS`;

@@ -483,6 +483,23 @@ SENS_QUANTITIES.update({f"{plain}{FD_SUFFIX}": SENSITIVITIES
                         for plain, q in list(SENS_QUANTITIES.items()) if q == PLAIN_SOLVE})
 
 
+# A speedup divides BNGsim's time by another engine's time of the same quantity
+# (``timing_quantity``), whatever the method, and the tables name the method: a
+# finite-difference gradient is how a libRoadRunner or run_network user gets the same
+# sensitivities, AMICI's adjoint another way to the same gradient, and network-free,
+# standalone NFsim divides both BNGsim settings (nf_reject, the NFsim vendored in BNGsim;
+# nf_exact, RuleMonkey in BNGsim). rm_driver is not divided: it is RuleMonkey's own
+# driver, the code BNGsim runs as nf_exact, not another tool.
+SAME_CODE = {"nf": ("rulemonkey",)}
+RM_DRIVER = "rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact)"
+
+
+def like_for_like(capability: str, setting: str | None, engine: str) -> bool:
+    """Whether ``engine``'s time may be divided by BNGsim's in a ``capability`` timing
+    (beside the same ``timing_quantity``): not where it runs BNGsim's own code."""
+    return engine.split("@", 1)[0] not in SAME_CODE.get(capability, ())
+
+
 def timing_quantity(capability: str, engine: str) -> str | None:
     """What ``engine`` computes in a ``capability`` timing (``SENS_QUANTITIES``); None
     for a sensitivity engine not in the table, which nothing should be compared with."""
@@ -822,7 +839,8 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
         # A derived number is only trusted when the job passed; a NOT_REPRODUCIBLE
         # (or failed) row would otherwise publish a speedup against times it distrusts.
         trusted = r.get("outcome") == "PASS"
-        base = (times.get(baseline) or {}).get("median_seconds") if trusted else None
+        base_engine = baseline
+        base = (times.get(base_engine) or {}).get("median_seconds") if trusted else None
         split = r.get("solve_split") or {}
         k = r.get("timing_replicates")
         for engine in engines:
@@ -832,9 +850,10 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
             median = t.get("median_seconds")
             ci = (f"{_sec(t.get('ci_low'))}–{_sec(t.get('ci_high'))}"
                   if trusted and t.get("ci_low") is not None else "")
-            like = (timing_quantity(capability, engine) is not None
+            same = (timing_quantity(capability, engine) is not None
                     and timing_quantity(capability, engine)
-                    == timing_quantity(capability, baseline))
+                    == timing_quantity(capability, base_engine))
+            like = same and like_for_like(capability, r.get("setting"), engine)
             speed = (base / median if trusted and like and base and median else None)
             rep = repro.get(engine)
             total, parts = _presim_cells(presim.get(engine))
