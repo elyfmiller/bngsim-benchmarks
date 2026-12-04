@@ -105,6 +105,7 @@ from ._common import (
     read_dat,
     recorded_command,
     reproducibility,
+    require_finite_amici,
     run_isolated,
     threads,
 )
@@ -898,11 +899,10 @@ class AmiciSteady:
                 raise RuntimeError(f"AMICI steady state failed at point {i} with status "
                                    f"{rdata.status} (posteq_status "
                                    f"{[int(s) for s in rdata.posteq_status]})")
-            x = np.asarray(rdata.x, dtype=float)[-1][self.idx]
-            if not np.all(np.isfinite(x)):
-                raise RuntimeError(f"AMICI returned non-finite values with a success status "
-                                   f"at point {i}")
-            out.append(x)
+            # Every state AMICI returned, not only the compared ones, must be finite
+            # (AMICI-dev/AMICI#3513: NaN with a success status).
+            require_finite_amici("rdata.x", rdata.x, where=f" at point {i}")
+            out.append(np.asarray(rdata.x, dtype=float)[-1][self.idx])
         return np.array(out)
 
     def config(self) -> dict[str, Any]:

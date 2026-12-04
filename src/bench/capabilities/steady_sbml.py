@@ -55,7 +55,7 @@ import numpy as np
 from .. import env, fetch, netfile
 from ..specs import Problem
 from . import ode, steady
-from ._common import run_isolated
+from ._common import require_finite_amici, run_isolated
 
 # The SBML path's own version, a key only SBML jobs carry.
 SBML_HARNESS_VERSION = "1"
@@ -605,11 +605,8 @@ class AmiciSteadySBML(steady.AmiciSteady):
                 raise RuntimeError(f"AMICI steady state failed at point {i} with status "
                                    f"{rdata.status} (posteq_status "
                                    f"{[int(s) for s in rdata.posteq_status]})")
-            x = np.asarray(rdata.x, dtype=float)[-1][self.idx]
-            if not np.all(np.isfinite(x)):
-                raise RuntimeError(f"AMICI returned non-finite values with a success status "
-                                   f"at point {i}")
-            out.append(x)
+            require_finite_amici("rdata.x", rdata.x, where=f" at point {i}")
+            out.append(np.asarray(rdata.x, dtype=float)[-1][self.idx])
         return np.array(out)
 
     def config(self) -> dict[str, Any]:

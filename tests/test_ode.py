@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 from bench import jobs, specs
-from bench.capabilities import ode
+from bench.capabilities import _common, ode
 
 MODEL = r"""setOption("NumberPerQuantityUnit",6.0221e23)
 begin model
@@ -439,9 +439,11 @@ class _FakeModel:
 
 
 class _FakeRData:
-    def __init__(self, x, status=0):
+    def __init__(self, x, status=0, ts=None):
         self.x = x
         self.status = status
+        # The output times, as AMICI's ReturnData carries them.
+        self.ts = np.arange(len(x), dtype=float) if ts is None else np.asarray(ts, float)
 
 
 class _FakeAmici(types.ModuleType):
@@ -483,7 +485,9 @@ class _FakeAmici(types.ModuleType):
 
         def _run_simulation(model, solver):
             outer.run_calls.append((model, solver))
-            return _FakeRData(outer._x, status=outer._status)
+            ts = model.timepoints if model.timepoints is not None and \
+                len(model.timepoints) == len(outer._x) else None
+            return _FakeRData(outer._x, status=outer._status, ts=ts)
 
         sundials.run_simulation = _run_simulation
         self._sundials = sundials
@@ -532,7 +536,8 @@ def test_amici_run_uses_a_fresh_solver_configured_for_deterministic_bdf(fake_ami
                        {"t_start": 0, "t_end": 1, "n_steps": 1, "rtol": 1e-7, "atol": 1e-9})
     eng.run()
     eng.run()
-    # A new solver per run (no carried CVODES state -- the 1.2.0 #3512 hazard).
+    # A new solver per run (no carried CVODES state -- the hazard of the 1.2.0
+    # release, AMICI-dev/AMICI#3512).
     assert len(fake_amici._model.solvers) == 2
     s = fake_amici._model.solvers[0]
     assert s.rtol == 1e-7 and s.atol == 1e-9
@@ -542,28 +547,55 @@ def test_amici_run_uses_a_fresh_solver_configured_for_deterministic_bdf(fake_ami
 
 def test_amici_run_rejects_a_nonzero_status(monkeypatch):
     x = np.array([[1.0, 0.0], [0.5, 0.5]])
-    fake = _FakeAmici(state_ids=["A", "B"], x=x, status=1)
-    monkeypatch.setitem(sys.modules, "amici", fake)
-    monkeypatch.setitem(sys.modules, "amici.sim", types.ModuleType("amici.sim"))
-    monkeypatch.setitem(sys.modules, "amici.sim.sundials", fake._sundials)
+    _install_fake_amici(monkeypatch, _FakeAmici(state_ids=["A", "B"], x=x, status=1))
     eng = ode.AmiciODE(Path("m.xml"), ["A()"], {"A()": "A"},
                        {"t_start": 0, "t_end": 1, "n_steps": 1, "rtol": 1e-8, "atol": 1e-8})
     with pytest.raises(RuntimeError, match="status 1"):
         eng.run()
 
 
-def test_amici_run_rejects_nan_with_success_status(monkeypatch):
-    # AMICI issue #3513: status 0 but a NaN row. A silent NaN would slip past the
-    # verdict's nan-skipping metric, so the adapter must reject it.
-    x = np.array([[1.0, 0.0], [np.nan, 0.5]])
-    fake = _FakeAmici(state_ids=["A", "B"], x=x, status=0)
+def _install_fake_amici(monkeypatch, fake):
     monkeypatch.setitem(sys.modules, "amici", fake)
     monkeypatch.setitem(sys.modules, "amici.sim", types.ModuleType("amici.sim"))
     monkeypatch.setitem(sys.modules, "amici.sim.sundials", fake._sundials)
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_amici_run_rejects_nan_with_success_status(monkeypatch, bad):
+    # AMICI-dev/AMICI#3513 (open): status 0 but a NaN row. A silent NaN would slip
+    # past the verdict's NaN-skipping metric, so the adapter must reject it -- in a
+    # species no comparison reads (B) too, and an infinity as a NaN.
+    x = np.array([[1.0, 0.0], [0.5, bad]])
+    _install_fake_amici(monkeypatch, _FakeAmici(state_ids=["A", "B"], x=x, status=0))
     eng = ode.AmiciODE(Path("m.xml"), ["A()"], {"A()": "A"},
                        {"t_start": 0, "t_end": 1, "n_steps": 1, "rtol": 1e-8, "atol": 1e-8})
-    with pytest.raises(RuntimeError, match="non-finite"):
+    with pytest.raises(_common.AmiciNonFiniteOutput,
+                       match=r"non-finite output with status success \(AMICI-dev/AMICI#3513\)"
+                             r": 1 of 4 values of rdata.x, first at t = 1.0"):
         eng.run()
+
+
+def test_an_amici_nan_with_success_status_is_amicis_failure_not_a_diff(monkeypatch, tmp_path):
+    # The whole correctness job, with the real AmiciODE adapter on a stand-in AMICI
+    # that returns a row of NaN with status 0 (#3513) at one output time: AMICI is
+    # recorded as failed, with the reason; it is never scored, so its NaN can
+    # neither pass nor turn into a DIFF of BNGsim, and BNGsim is still judged
+    # against the reference that ran.
+    x = _decay()
+    x[37] = np.nan
+    _install_fake_amici(monkeypatch, _FakeAmici(state_ids=["idB", "idA"], x=x, status=0))
+    monkeypatch.setattr(ode, "_prepare", lambda problem, ctx: _correctness_prep())
+    monkeypatch.setattr(ode, "BngsimODE", _fake_bngsim())
+    monkeypatch.setattr(ode, "REFERENCE_ENGINES", {
+        "good": _fake_reference(), "amici": ode.AmiciODE})
+    rec = ode.run_correctness(job=None, problem=None, ctx={
+        "workdir": str(tmp_path), "subprocess_timeout": 60, "engine_budget_seconds": 30.0})
+    assert rec["outcome"] == "REFERENCE_FAILED"
+    assert rec["amici_error"].startswith(
+        "AmiciNonFiniteOutput: non-finite output with status success (AMICI-dev/AMICI#3513)")
+    assert "first at t = 3.7" in rec["amici_error"]
+    assert "amici" not in rec["verdicts"]
+    assert rec["verdicts"]["good"]["passed"] is True
 
 
 def test_amici_config_reports_cvodes_bdf_amounts(fake_amici, monkeypatch):

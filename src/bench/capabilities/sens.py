@@ -123,6 +123,7 @@ from ._common import (
     read_dat,
     recorded_command,
     reproducibility,
+    require_finite_amici,
     run_isolated,
     threads,
 )
@@ -949,6 +950,10 @@ class AmiciSens:
                                         self._solver(self._ss.SensitivityMethod.adjoint), edata)
         if rdata.status != 0:
             raise RuntimeError(f"AMICI adjoint simulation failed with status {rdata.status}")
+        # The gradient is compared on its finite entries only (gradient_agreement), so
+        # a NaN with a success status (AMICI-dev/AMICI#3513) must fail here instead.
+        require_finite_amici("llh", rdata.llh, where=" (adjoint)")
+        require_finite_amici("sllh", rdata.sllh, where=" (adjoint)")
         grad = np.full(len(self.params), np.nan)
         grad[self.covered] = -np.asarray(rdata.sllh, dtype=float)
         return grad
@@ -958,6 +963,11 @@ class AmiciSens:
                                         self._solver(self._ss.SensitivityMethod.forward), edata)
         if rdata.status != 0:
             raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
+        # Every state and sensitivity AMICI returned, of every phase (a chained
+        # protocol starts the next phase from this one's end), must be finite: a NaN
+        # with a success status (AMICI-dev/AMICI#3513) is AMICI's failure.
+        require_finite_amici("rdata.x", rdata.x, times=rdata.ts)
+        require_finite_amici("rdata.sx", rdata.sx, times=rdata.ts)
         return rdata
 
     def run(self):
@@ -989,9 +999,10 @@ class AmiciSens:
         x = np.concatenate([np.asarray(r.x, dtype=float)[:, self.idx] for r in rdatas])
         sx = np.concatenate([np.transpose(np.asarray(r.sx, dtype=float), (0, 2, 1))[:, self.idx, :]
                              for r in rdatas])
-        # A success status does not guarantee finite numbers (as in ode).
-        if not (np.all(np.isfinite(x)) and np.all(np.isfinite(sx))):
-            raise RuntimeError("AMICI returned non-finite values with a success status")
+        # A success status does not guarantee finite numbers (as in ode; _simulate
+        # has checked each run, this is the belt to its braces).
+        require_finite_amici("rdata.x", x)
+        require_finite_amici("rdata.sx", sx)
         S = np.full((x.shape[0], x.shape[1], len(self.params)), np.nan)
         S[:, :, self.covered] = sx
         return S, x

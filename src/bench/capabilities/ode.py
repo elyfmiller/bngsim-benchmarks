@@ -157,6 +157,7 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     progress,
     read_dat,
     recorded_command,
+    require_finite_amici,
     run_isolated,
 )
 from ._common import engine_role as _engine_role
@@ -694,11 +695,11 @@ class AmiciODE:
         if rdata.status != 0:
             raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
         x = np.asarray(rdata.x)
-        # A success status does not by itself guarantee finite output (AMICI issue
-        # #3513 returns NaN with status 0); and a silent NaN would slip past the
-        # verdict's nan-skipping error metric, so reject it here.
-        if not np.all(np.isfinite(x)):
-            raise RuntimeError("AMICI returned non-finite values with a success status")
+        # A success status does not by itself guarantee finite output
+        # (AMICI-dev/AMICI#3513, open: NaN with status 0), and a silent NaN would
+        # slip past the verdict's NaN-skipping error metric, so every state at every
+        # output time must be finite, or this run is AMICI's failure.
+        require_finite_amici("rdata.x", x, times=rdata.ts)
         return rdata, x
 
     def run(self):
