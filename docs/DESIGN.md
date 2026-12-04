@@ -621,9 +621,10 @@ it.
 
 **Failures.** As for SSA: a BNGsim ensemble that fails is EXCEPTION (TIMEOUT); a
 `run_network` ensemble that fails is REFERENCE_FAILED with its `<variant>_error`, and
-BNGsim is judged against the rest. `run_network`'s PSA aborts at t = 0 on a
+BNGsim is judged against the rest. `run_network` 2.9.3's PSA aborted at t = 0 on a
 zeroth-order reaction (`ERROR: scaling factor of 0 th reaction < 1`, for Lin &
-Doering 2016 at every N_c); that is recorded, never worked around, and the record
+Doering 2016 at every N_c; a crash on Rubenstein 2007's); BioNetGen 2.9.5 fixed it
+(bionetgen#358). A failure like that is recorded, never worked around, and the record
 counts the network's zeroth-order reactions beside it. A `run_network` trajectory is
 stopped after 50 times its planned cost (at least 60 s), so a process that hangs
 fails its ensemble quickly.

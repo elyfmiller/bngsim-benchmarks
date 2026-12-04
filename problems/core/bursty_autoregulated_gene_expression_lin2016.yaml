@@ -10,7 +10,11 @@
 # PSA: low-copy mRNA (0-5) beside a protein that reaches about 1100, whose bimodal stationary
 # distribution over-aggressive scaling would distort. The PSA protocol runs ten protein lifetimes
 # (36000 s) from the seed species, to reach that distribution. The record notes that BioNetGen's
-# PSA aborts on the zeroth-order transcription rule; that is recorded, not worked around.
+# PSA aborts on the zeroth-order transcription rule: run_network 2.9.3 did, at t = 0 at every N_c;
+# BioNetGen 2.9.5 fixed it (bionetgen#358). Smoke on 2.9.5 (2026-12-04, this protocol, scaling
+# node): PASS, all seven verdicts (run_network exact p 0.48, PSA p 0.15-0.74; BNGsim's PSA = exact
+# SSA at N_c = 1000, where nothing scaled, p 0.77); 10^4 trajectories in 17-27 s for BNGsim and
+# 150-170 s for run_network per ensemble.
 id: bursty_autoregulated_gene_expression_lin2016
 layer: core
 title: "Bursty autoregulated gene expression"

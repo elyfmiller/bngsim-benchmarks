@@ -713,14 +713,14 @@ Every correctness job draws BNGsim's and run_network's ensembles at exact SSA an
 
 | # | problem | species / reactions | populations | protocol (t_end; ensemble) | run_network PSA | how it entered |
 |---|---|---|---|---|---|---|
-| 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5 beside protein ~1100 | 3.6e4 s; 10^4 | aborts at t = 0 (zeroth-order reaction) | top-up |
+| 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5 beside protein ~1100 | 3.6e4 s; 10^4 | runs (2.9.3 aborted at t = 0: a zeroth-order reaction) | top-up |
 | 2 | `noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair` | 7 / 10 | E, N ≤ 20 beside X ~1.8e3 | 10 s; 100 | runs | top-up |
 | 3 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | genes 1 beside proteins ~2e3 | 400 h; 500 | runs | top-up |
 | 4 | `mapk_relaxation_oscillations_kochanczyk2017` | 34 / 65 | 6e3–3e6 | 1 h; 200, exact 40 | runs | paper seed (B12) |
 | 5 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | 10–3e5 | 3 h; 200, exact 100 | runs | paper seed (B13) |
 | 6 | `car_cd3zeta_phosphorylation_rohrs2018` | 65 / 192 | LCK 20 beside CD3ζ 2e4 | 1000 min; 1000 | runs, given BNG2.pl's edgepop replies | top-up |
 | 7 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | 1e5–5e5 | 500 s; 100 | runs | top-up |
-| 8 | `prion_nucleated_polymerization_rubenstein2007_benchmark` | 121 / 3843 | 3 seed trimers beside PrPC 3.8e3 | 10 d; 200 | segfaults at t = 0 | paper seed (B14) |
+| 8 | `prion_nucleated_polymerization_rubenstein2007_benchmark` | 121 / 3843 | 3 seed trimers beside PrPC 3.8e3 | 10 d; 200 | runs (2.9.3 crashed at t = 0: a zeroth-order reaction) | paper seed (B14) |
 | 9 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 600 s; 200 | runs | top-up |
 | 10 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | 1.3e4–1.2e6 | 120 s; 100 | runs | top-up |
 
@@ -738,13 +738,15 @@ Every correctness job draws BNGsim's and run_network's ensembles at exact SSA an
   ensemble's measured cost per trajectory (`size.psa_ms_<variant>`, one-trajectory probes,
   2026-11-25); the slowest ensemble of the suite is Lipniacki's run_network exact SSA, about
   3.7 h.
-- **run_network's PSA fails on a zeroth-order reaction** (0 -> X): its documented abort on
-  Lin 2016, and a crash at t = 0 on both Rubenstein 2007 files and Munsky 2012, genuine
-  run_network bugs (reported to BioNetGen). These are recorded as REFERENCE_FAILED, never
-  worked around; BNGsim's PSA is then gated against exact SSA only where nothing scaled.
-  Rohrs 2018's run_network failures were the harness's: run_network asks BNG2.pl
-  (`edgepop`) when a species no reaction consumes first appears, and was given no reply
-  (DESIGN §5.3).
+- **run_network's PSA on a zeroth-order reaction** (0 -> X): run_network 2.9.3 aborted at
+  t = 0 on Lin 2016 (its documented "scaling factor of 0 th reaction < 1") and crashed at
+  t = 0 on both Rubenstein 2007 files and Munsky 2012. BioNetGen 2.9.5 fixed it
+  (bionetgen#358): on 2.9.5 Lin 2016 passes all seven verdicts (run_network exact p 0.48,
+  PSA p 0.15–0.74) and Rubenstein `_benchmark` all six (p 0.80; 0.006–0.74), their full
+  protocols (smoke, 2026-12-04, bngsim 0.18.0). So both stay; the swaps drafted for them
+  under 2.9.3 (kinetic proofreading, TNF 2021) were not made. Rohrs 2018's run_network
+  failures were the harness's: run_network asks BNG2.pl (`edgepop`) when a species no
+  reaction consumes first appears, and was given no reply (DESIGN §5.3).
 
 ### What the suite spans (DESIGN §3.2, PSA)
 
