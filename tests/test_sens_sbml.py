@@ -343,8 +343,9 @@ def test_the_plan_counts_only_the_sampled_finite_differences(petab_spec, write_s
     part = sens_sbml.engine_seconds(specs.load(write_spec(petab_spec)))
     # The spec: 2 reactions, 3 conditions, 2 parameters; one of each sampled.
     per_condition = 0.003 + 2e-5 * 2 ** 1.5
-    assert whole["fd_roadrunner"] == pytest.approx(2.0 + 9 * 3.0 * 3 * per_condition)
-    assert part["fd_roadrunner"] == pytest.approx(2.0 + 5 * 3.0 * 1 * per_condition)
+    load = 2.0 + 1.6e-2 * 2
+    assert whole["fd_roadrunner"] == pytest.approx(load + 9 * 3.0 * 3 * per_condition)
+    assert part["fd_roadrunner"] == pytest.approx(load + 5 * 3.0 * 1 * per_condition)
     # BNGsim and AMICI still run every condition and parameter (the gradient check).
     assert {k: v for k, v in part.items() if k != "fd_roadrunner"} == \
         {k: v for k, v in whole.items() if k != "fd_roadrunner"}
@@ -453,6 +454,11 @@ def test_a_large_steady_state_problem_is_split_into_parts_of_each_engine(petab_s
     # About 9 s a condition for BNGsim at 4,088 parameters with the analytic
     # right-hand side, as the pilot measured.
     assert 8 * 9169 < per["bngsim"] < 11 * 9169
+    # libRoadRunner: 81 integrations to preeq_max_time at each of the 50 sampled
+    # conditions, 11.6 s each on average in the pilot, after a 45 s load.
+    fd_build = sens_sbml.engine_build_seconds(problem)["fd_roadrunner"]
+    assert fd_build == pytest.approx(45.0, abs=1.0)
+    assert (per["fd_roadrunner"] - fd_build) / (81 * 50) == pytest.approx(11.6, rel=0.02)
     corr, timing = sens_sbml.jobs(problem)
     assert corr.definition["parts"] == counts and "parts" not in timing.definition
     assert len(corr.parts) == sum(counts.values())
