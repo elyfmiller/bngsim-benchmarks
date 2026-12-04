@@ -1,0 +1,213 @@
+# The ledger's failures (published/reference-failures.json), grouped by root cause:
+# one group per engine and failure mechanism, never one per model. Reviewed by hand;
+# `python3 tools/upstream_kits.py plan` assigns every ledger row to the one group whose
+# `match` takes it and writes PLAN.md (it fails on a row in no group, or in two).
+#
+# Each group: id (<engine>/<slug>, its kit's directory), title, repo (where its issue
+# goes), triage (bug | performance | expected-behavior | ours | fixed-in-current |
+# needs-check), reason (why there is no issue, for every triage but bug and
+# performance), and match: engine, and any of sections (published, screening,
+# bngsim_own), suites, problems, settings, kinds, versions (the engine's own version)
+# and error (a regular expression searched in a snapshot row's error, or in a
+# screening finding's symptom). Values are JSON literals (bench.upstream).
+schema: 1
+groups:
+  - id: "run_network/psa-zeroth-order-segfault"
+    title: "run_network -p psa segfaults on a zeroth-order reaction 0 -> A"
+    repo: "RuleWorld/bionetgen"
+    triage: "bug"
+    match:
+      engine: "run_network"
+      suites: ["psa-net"]
+      error: "null species|scaling factor of 0 th reaction < 1"
+  - id: "copasi/species-named-time-use-sbml-id"
+    title: "run_time_course(use_sbml_id=True) loses the time index when a species is named Time"
+    repo: "copasi/basico"
+    triage: "bug"
+    match:
+      engine: "copasi"
+      problems: ["shear_stress_nitric_oxide_koo2013"]
+  - id: "copasi/fixed-species-not-in-time-course"
+    title: "the time course has no column for a species no reaction changes"
+    repo: "lanl/bngsim-benchmarks"
+    triage: "ours"
+    reason: "COPASI leaves constant species out of the time series by design (CTimeSeries.cpp: \"We do not expose Fixed values\"; a species no reaction changes is fixed), and BASICO's run_time_course returns what it records, while run_time_course_with_output returns those species too. Our adapter indexes the frame by every species (src/bench/capabilities/ode.py, CopasiODE.run and CopasiSBML.trajectory). Checked on Hornberg 2005, DiCamillo 2016 and Smith 2013, COPASI 4.48.311 and 4.49.312."
+    match:
+      engine: "copasi"
+      kinds: ["missing output"]
+      error: "not in index|has no column"
+  - id: "copasi/time-sens-initial-assignment"
+    title: "Time-Course Sensitivities leave out a parameter's effect through an initial assignment"
+    repo: "tracker.copasi.org"
+    triage: "bug"
+    match:
+      engine: "copasi"
+      suites: ["sens-net"]
+      kinds: ["refuted"]
+  - id: "copasi/time-sens-slow"
+    title: "Time-Course Sensitivities cost hundreds of plain time courses for one parameter"
+    repo: "tracker.copasi.org"
+    triage: "performance"
+    match:
+      engine: "copasi"
+      suites: ["sens-net"]
+      kinds: ["timeout"]
+  - id: "copasi/time-sens-mxstep"
+    title: "Time-Course Sensitivities stop at LSODA's step limit on a model whose time course takes 5 ms"
+    repo: "tracker.copasi.org"
+    triage: "bug"
+    match:
+      engine: "copasi"
+      suites: ["sens-net"]
+      kinds: ["crash"]
+  - id: "copasi/newton-unstable-root"
+    title: "the steady-state task returns an unstable steady state of a multistable model"
+    repo: "tracker.copasi.org"
+    triage: "expected-behavior"
+    reason: "Newton finds a root of the rate equations, and an unstable steady state is one; COPASI does not claim the state is stable, and its own eigenvalues report it unstable (largest real part 0.277 at S = 0.8 in Wilhelm 2009, 4.4e-4 at OCT4_SOX2 = 10.53 in Chickarmane 2008). Same on 4.49.312."
+    match:
+      engine: "copasi"
+      suites: ["ss-sbml"]
+      kinds: ["wrong answer"]
+  - id: "copasi/steady-state-resolution"
+    title: "the steady-state task finds no steady state from the file's initial state"
+    repo: "tracker.copasi.org"
+    triage: "expected-behavior"
+    reason: "COPASI accepts a steady state when each species' rate over its value is at most Resolution (1e-9 by default); at this state the largest is 8.9e-8 (absolute rates about 1e-12, flat to t = 1e7), so by its documented criterion it is not one yet. With Resolution 1e-6 it finds the same state."
+    match:
+      engine: "copasi"
+      problems: ["tryptophan_metabolism_liver_stavrum2013"]
+  - id: "amici/initial-assignment-reads-rate-ruled-compartment"
+    title: "SBML import fails when an initial assignment reads a rate-ruled compartment"
+    repo: "AMICI-dev/AMICI"
+    triage: "bug"
+    match:
+      engine: "amici"
+      error: "'Compartment' object has no attribute 'getValue'"
+  - id: "amici/max-steps-total-budget"
+    title: "the forward run stops with status -1 (CVODES TOO_MUCH_WORK) on long runs"
+    repo: "AMICI-dev/AMICI"
+    triage: "expected-behavior"
+    reason: "AMICI's default max_steps, 10,000, is a budget for the whole forward run (\"maximum number of solver steps for the forward problem\"; solver.cpp passes each CVODE call what is left), not per output interval as in libRoadRunner and COPASI. No output interval needs more than 1,181 steps; every run finishes with set_max_steps(1e5) or 1e6 (10,449 to 68,224 steps). 1.2.0 + backports."
+    match:
+      engine: "amici"
+      error: "status -1(?!\\d)"
+  - id: "amici/vondassow-nan-negative-state"
+    title: "von Dassow 2000 fails with status -10 (repeated RHS failures)"
+    repo: "AMICI-dev/AMICI"
+    triage: "expected-behavior"
+    reason: "The rate laws raise species to non-integer powers (EN_0_0^2.62), which are undefined below zero; the integrator takes EN_0_0 to -9.7e-11, inside atol, the rate is NaN, and AMICI reports it (repeated right-hand-side failures at t = 245). It fails with non-negativity constraints and atol 1e-12 too; libRoadRunner's run happens to stay positive. 1.2.0 + backports."
+    match:
+      engine: "amici"
+      problems: ["segment_polarity_network_vondassow2000"]
+  - id: "amici/strict-time-trigger-at-t0"
+    title: "an event triggered by time > 0 from t0 = 0 never fires: Smith 2013's first dose"
+    repo: "AMICI-dev/AMICI"
+    triage: "bug"
+    match:
+      engine: "amici"
+      problems: ["insulin_signalling_oxidative_stress_smith2013"]
+  - id: "amici/floor-unsupported"
+    title: "SBML import refuses floor(time/24)"
+    repo: "AMICI-dev/AMICI"
+    triage: "expected-behavior"
+    reason: "AMICI documents floor() as unsupported (doc/python_interface.rst: \"unlikely to be supported ... due to incompatibility with symbolic sensitivity computations\"); import still refuses it on 1.2.0 + backports."
+    match:
+      engine: "amici"
+      problems: ["polyamine_sulfur_amino_acid_metabolism_reyespalomares2012"]
+  - id: "bngsim/reserved-id-renamed"
+    title: "Model.from_sbml reports a species whose SBML id is a reserved word under a new name"
+    repo: "lanl/bngsim"
+    triage: "bug"
+    match:
+      engine: "bngsim"
+      sections: ["bngsim_own"]
+      problems: ["brain_energy_metabolism_cloutier2009", "erk_akt_wnt_signalling_network_padala2017"]
+  - id: "run_network/vondassow-nan-negative-state"
+    title: "von Dassow 2000: CVODE error -4 (convergence failures) in run_network"
+    repo: "RuleWorld/bionetgen"
+    triage: "expected-behavior"
+    reason: "Same mechanism as AMICI's: the rate laws raise species to non-integer powers, undefined below zero; species dip to about -1e-13 (min -1.0e-11), x^nu is NaN, and CVODE fails at t = 335.8 (BioNetGen 2.9.5 and 2.9.3). The derived .net is faithful (bngsim on it matches the SBML to 3.5e-14); with max(x,0)^nu it runs through; a 2-species model fails the same way in run_network and libRoadRunner. (kits-rr-bng)"
+    match:
+      engine: "run_network"
+      problems: ["segment_polarity_network_vondassow2000"]
+  - id: "nfsim/arkin1998-abort-1.14.3"
+    title: "NFsim 1.14.3 aborts on Arkin 1998's full circuit"
+    repo: "RuleWorld/nfsim"
+    triage: "fixed-in-current"
+    reason: "NFsim 1.14.3 aborts because it cannot read the 'PLUS' state; NFsim 2.0.1 (BioNetGen 2.9.5, byte-identical to 2.9.4's) runs it. kits-rr-bng nf/FIXED-IN-CURRENT.md."
+    match:
+      engine: "nfsim"
+      problems: ["lambda_switch_arkin1998_fullcircuit_exact"]
+  - id: "nfsim/sink-clamp-1.14.3"
+    title: "NFsim 1.14.3 does not hold a $-clamped species fixed (Dolan 2015)"
+    repo: "RuleWorld/nfsim"
+    triage: "fixed-in-current"
+    reason: "Fixed upstream in NFsim 2.0.0 (RuleWorld/nfsim #60); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80); on BioNetGen 2.9.5 a $-clamp probe holds the species, where 1.14.3 lets it reach 867.7."
+    match:
+      engine: "nfsim"
+      problems: ["p53_nhej_dolan2015"]
+  - id: "nfsim/bonds-not-enforced-1.14.3"
+    title: "NFsim 1.14.3 does not enforce a rule's + and . (Creamer 2012)"
+    repo: "RuleWorld/nfsim"
+    triage: "fixed-in-current"
+    reason: "NFsim 2.0.1 enforces them (with -no-bscb it reproduces 1.14.3's faster AKT_T308 response) and agrees with BNGsim (p 0.47); on BioNetGen 2.9.5 a ring probe keeps the bond, which 1.14.3 breaks in 40 of 40 runs."
+    match:
+      engine: "nfsim"
+      problems: ["erbb_receptor_signaling_creamer2012"]
+  - id: "roadrunner/winter2017-step-cap-not-applied"
+    title: "Winter 2017: libRoadRunner steps over the stimulus"
+    repo: "lanl/bngsim-benchmarks"
+    triage: "ours"
+    reason: "The model's SED-ML sets Max Internal Step Size = 1 (KISAO:0000467); the harness takes rtol from it but not the step cap. With the cap at 1, libRoadRunner agrees with BNGsim to 2.4e-5 of a species' peak (kits-rr-bng run/winter_cap1.out). Being fixed by the harness-corrections agent."
+    match:
+      engine: "roadrunner"
+      problems: ["brain_energy_metabolism_winter2017"]
+  - id: "copasi/winter2017-step-cap-not-applied"
+    title: "Winter 2017: COPASI steps over the stimulus"
+    repo: "lanl/bngsim-benchmarks"
+    triage: "ours"
+    reason: "As for libRoadRunner: the harness does not apply the SED-ML's Max Internal Step Size = 1; with it, COPASI agrees with BNGsim to 3e-5 of a species' peak. Being fixed by the harness-corrections agent."
+    match:
+      engine: "copasi"
+      problems: ["brain_energy_metabolism_winter2017"]
+  - id: "roadrunner/newton-other-root"
+    title: "the steady-state solver returns another root of a multistable model"
+    repo: "sys-bio/roadrunner"
+    triage: "expected-behavior"
+    reason: "NLEQ2 finds a root of the rate equations and makes no stability claim: Wilhelm 2009 a stable root the integration does not reach (max Re eigenvalue -1.5), Palani 2011 and Chickarmane 2008 unstable roots (max Re +0.005 and +1.9). (kits-rr-bng)"
+    match:
+      engine: "roadrunner"
+      suites: ["ss-sbml"]
+      problems: ["smallest_bistable_reaction_wilhelm2009", "tunable_reversible_receptor_switch_palani2011", "stem_cell_lineage_nanog_gata6_switch_chickarmane2008"]
+  - id: "roadrunner/steady-state-small-compartment"
+    title: "steadyState() returns about the initial state in a 4e-12 compartment"
+    repo: "sys-bio/roadrunner"
+    triage: "bug"
+    match:
+      engine: "roadrunner"
+      problems: ["mapk_cascade_ultrasensitivity_huang1996"]
+  - id: "amici/large-network-import-slow"
+    title: "SBML import and compile take over an hour on 2,700- to 5,000-species networks"
+    repo: "AMICI-dev/AMICI"
+    triage: "performance"
+    match:
+      engine: "amici"
+      kinds: ["timeout"]
+  - id: "amici/steady-state-wrms-criterion"
+    title: "the steady state it returns is 1e-3 of the gross flux from steady"
+    repo: "AMICI-dev/AMICI"
+    triage: "expected-behavior"
+    reason: "AMICI stops at its documented criterion, the WRMS norm of the right-hand side below 1 at its tolerances (posteq_wrms 0.989 on Curien 2009, 0.954 on Haffez 2017; 1.2.0 + backports); our engine-free check is stricter. (kits-amici-b)"
+    match:
+      engine: "amici"
+      suites: ["ss-sbml"]
+  - id: "amici/conservation-law-ic-sensitivity"
+    title: "sensitivities to the parameters of a conserved catalyst's amount are zero"
+    repo: "AMICI-dev/AMICI"
+    triage: "fixed-in-current"
+    reason: "AMICI #3249, fixed by PR #3270 (in 1.2.0): on 1.2.0 + backports the LCK_T, A_ref and f columns agree with central differences to 1.5e-3, against 1.0-1.1 of a column's peak on 1.1.0. (kits-amici-b)"
+    match:
+      engine: "amici"
+      suites: ["sens-net"]
+      problems: ["car_cd3zeta_phosphorylation_rohrs2018"]
