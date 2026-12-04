@@ -636,6 +636,33 @@ def test_timing_interleaves_ensembles_and_reports_per_trajectory_times(monkeypat
     assert m["bngsim"]["propensity_backend"] == "cc"
 
 
+@pytest.mark.parametrize("n", [1, 3])
+def test_bngsims_ensemble_keeps_its_replicate_axis_for_one_trajectory(fake_bngsim, n):
+    # bngsim's squeeze returns a one-replicate run's lone Result, whose arrays are 2-D.
+    stack = ssa.BngsimSSA(Path("m.net"), dict(PROTOCOL)).ensemble(n, 7)
+    assert stack.shape == (n, PROTOCOL["n_steps"] + 1, 2)
+    assert ssa._summary(stack).shape == (PROTOCOL["n_steps"] + 1, 4)
+
+
+def test_timing_of_one_trajectory_per_ensemble_times_bngsim(fake_bngsim, monkeypatch, tmp_path):
+    # Every .net timing job with timing_replicates 1 failed in BNGsim's anchor
+    # (AxisError in _summary) before BngsimSSA.ensemble kept the replicate axis.
+    real = ssa.BngsimSSA
+    _install(monkeypatch, {"copasi": _fake_reference()}, bngsim=real)
+    prep = _prep()
+    prep["proto"]["timing_replicates"] = 1
+    monkeypatch.setattr(ssa, "_prepare", lambda problem, ctx: prep)
+    rec = ssa.run_timing(_timing_job(), None, _ctx(tmp_path))
+    assert rec["outcome"] == "PASS", rec
+    assert rec["measurements"]["reproducibility"]["bngsim"]["passed"]
+
+
+def test_a_timing_job_restales_with_the_timing_check(ssa_spec, write_spec):
+    problem = specs.load(write_spec(ssa_spec))
+    _, timing = ssa.jobs(problem)
+    assert timing.definition["timing_check"] == ssa.REPRO_CHECK_VERSION == 2
+
+
 def test_timing_flags_an_engine_whose_rerun_is_not_its_first_run(monkeypatch, tmp_path):
     class Drifting(_fake_reference()):
         calls = 0

@@ -210,6 +210,14 @@ def test_the_real_run_network_completes_once_its_edgepop_is_answered(tmp_path):
     assert values.shape == (6, 2) and values[-1].sum() == 10
 
 
+@pytest.mark.parametrize("n", [1, 3])
+def test_bngsims_exact_ssa_reference_keeps_its_replicate_axis(fake_bngsim, n):
+    prep = {"net": Path("m.net"), "names": ["B", "A"],
+            "nf": nfactions.protocol('simulate({method=>"nf",t_end=>10,n_steps=>5})')}
+    stack = nf.BngsimSSA(prep).ensemble(n, 7)
+    assert stack.shape == (n, 6, 2)
+
+
 def test_the_grid_is_every_steps_points_from_its_own_start():
     assert nf.times(TWO_STEP).tolist() == [0, 1, 2, 3, 4, 5] * 2
 

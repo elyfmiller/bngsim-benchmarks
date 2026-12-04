@@ -106,8 +106,10 @@ CAPABILITY = "ssa"
 HARNESS_VERSION = "2"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
-# A timing-only part of the key, as in ode.
-REPRO_CHECK_VERSION = 1
+# A timing-only part of the key, as in ode. 2: BNGsim's timed ensemble of one
+# trajectory keeps its replicate axis (``replicate_stack``); before, every .net
+# timing job with timing_replicates 1 failed with an AxisError.
+REPRO_CHECK_VERSION = 2
 # A repetition reruns the same seeds, so it must reproduce the first run exactly;
 # the tolerance only absorbs summation order in the summary it is compared on.
 REPRO_TOL = 1e-9
@@ -325,6 +327,15 @@ def times(proto: dict[str, Any]) -> np.ndarray:
     return np.linspace(0.0, t_end, n_steps + 1)
 
 
+def replicate_stack(values) -> np.ndarray:
+    """A squeezed ``run_replicates`` result's array (``species`` or ``observables``)
+    as ``(n_replicates, n_times, n_columns)``. bngsim's ``Result.squeeze`` returns the
+    lone Result of a one-replicate run as it is, so there the array is 2-D
+    ``(n_times, n_columns)``; it is 3-D for two or more."""
+    stack = np.array(values, dtype=float)
+    return stack[None] if stack.ndim == 2 else stack
+
+
 class BngsimSSA:
     """BNGsim's exact SSA on the ``.net``: one loaded model, sampled repeatedly.
 
@@ -364,7 +375,7 @@ class BngsimSSA:
         result = self.sim.run_replicates(int(n), seed=int(seed), squeeze=True, **self._span())
         self.backend = (getattr(result, "ssa_diagnostics", None) or {}).get("propensity_backend")
         self.last_result = result  # read outside the timed region, if at all
-        return np.array(result.species, dtype=float)
+        return replicate_stack(result.species)
 
     def ensemble_detailed(self, n: int, seed: int) -> np.ndarray:
         """The same ensemble one Result per replicate, to record each one's event

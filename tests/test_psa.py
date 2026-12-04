@@ -450,6 +450,31 @@ def test_timing_interleaves_every_variant_and_reports_per_trajectory_times(
     assert m["engine_roles"]["bngsim@nc=10"].startswith("warm, in-process")
 
 
+def test_timing_of_one_trajectory_per_ensemble_times_bngsims_exact_ssa_and_psa(
+        fake_bngsim, monkeypatch, tmp_path):
+    # Samoilov, Kochanczyk, Lipniacki, Kocieniewski, Faeder and Blinov time one
+    # trajectory per ensemble; BNGsim's anchors failed there (AxisError) until its
+    # ensemble of one kept the replicate axis. run_network stays a fake here.
+    prep = _prep([10, 100])
+    prep["proto"]["timing_replicates"] = 1
+    monkeypatch.setattr(psa, "_prepare", lambda problem, ctx: prep)
+    fake = _factory()
+    real = psa._build
+
+    def build(engine, nc, prep, *, out_prefix, timeout):
+        if engine == "bngsim":
+            return real(engine, nc, prep, out_prefix=out_prefix, timeout=timeout)
+        return fake(engine, nc, prep, out_prefix=out_prefix, timeout=timeout)
+
+    monkeypatch.setattr(psa, "_build", build)
+    rec = psa.run_timing(_timing_job(), None, _ctx(tmp_path))
+    assert rec["outcome"] == "PASS", rec
+    m = rec["measurements"]
+    assert m["timing_replicates"] == 1
+    assert {"bngsim", "bngsim@nc=10", "bngsim@nc=100"} <= set(m["times"])
+    assert m["references"]["bngsim@nc=10"]["psa"]["trajectories"] == 1
+
+
 def test_timing_skips_what_failed_in_correctness_and_drops_a_failing_trial(
         monkeypatch, tmp_path):
     from bench.results import result_path

@@ -107,6 +107,7 @@ from ._common import (
     threads,
 )
 from .ssa import VERDICT as SSA_VERDICT
+from .ssa import replicate_stack
 
 CAPABILITY = "nf"
 # Bump when this module's computation changes; every result it wrote goes stale.
@@ -734,7 +735,7 @@ class BngsimSSA:
         r = self.sim.run_replicates(int(n), seed=int(seed), squeeze=True,
                                     t_span=(0.0, p.duration), n_points=p.n_points)
         self.backend = (getattr(r, "ssa_diagnostics", None) or {}).get("propensity_backend")
-        obs = np.asarray(r.observables, dtype=float)
+        obs = replicate_stack(r.observables)
         have = list(r.observable_names)
         return np.stack([_columns(o, have, self.names, "bngsim ssa") for o in obs])
 
