@@ -1,0 +1,161 @@
+# Upstream issues and comments filed about what the benchmarks found: the
+# registry `bench publish --index` reads to link each ledger row
+# (published/reference-failures.md) to the issues that cover it.
+#
+# Written by `python3 tools/upstream_kits.py record <kit> <url>`; see README.md.
+# Each entry: url, repo, kind (issue | comment), date, kit (the group in
+# groups.yaml, and its kit dir if it has one), title; about (the engine) and
+# covers (the rows it explains, matched like attributions.yaml's issues: suites,
+# problems, settings, versions, error), and rows (their ids when recorded).
+# A comment covers rows as the issue it is on. Values are JSON literals.
+schema: 1
+filed:
+  - url: "https://github.com/lanl/bngsim/issues/1949"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "PSA costs about twice as much per event as exact SSA and never gets the compiled propensities: on Vilar 2002 at N_c = 30 it is 3.0x slower than exact SSA while psa_diagnostics[\"speedup\"] reports 1.3"
+  - url: "https://github.com/lanl/bngsim/issues/1950"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "Forward sensitivities cannot be carried across a species reset between two ODE phases (BNGL simulate; setConcentration; simulate), though parameter_scan's on_point hook already gets the closed form"
+    about: "bngsim"
+    covers:
+      suites: ["sens-net"]
+      problems: ["cstar_trka_ngf_rukhlenko2022", "cstar_trkb_bdnf_rukhlenko2022"]
+  - url: "https://github.com/lanl/bngsim/issues/1951"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "Model.from_antimony takes 95 s on von Dassow 2000 (BIOMD0000001065), a 90 KB Antimony file whose SBML loads in 0.8 s; nearly all of it is libantimony's"
+  - url: "https://github.com/AMICI-dev/AMICI/issues/3620"
+    repo: "AMICI-dev/AMICI"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: "amici/initial-assignment-reads-rate-ruled-compartment"
+    title: "SBML import fails with \"'Compartment' object has no attribute 'getValue'\" when an initial assignment reads a compartment that has a rate rule"
+    about: "amici"
+    covers:
+      error: "'Compartment' object has no attribute 'getValue'"
+    rows: ["published:ode-sbml:brain_energy_metabolism_winter2017:auto:amici:crash"]
+  - url: "https://github.com/copasi/basico/issues/91"
+    repo: "copasi/basico"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: "copasi/species-named-time-use-sbml-id"
+    title: "run_time_course(use_sbml_id=True) still loses the time index when a species is named \"Time\""
+    about: "copasi"
+    covers:
+      problems: ["shear_stress_nitric_oxide_koo2013"]
+      error: "output is not at the protocol's times"
+    rows: ["published:ode-sbml:shear_stress_nitric_oxide_koo2013:auto:copasi:missing output"]
+  - url: "https://github.com/RuleWorld/bionetgen/issues/358"
+    repo: "RuleWorld/bionetgen"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: "run_network/psa-zeroth-order-segfault"
+    title: "run_network's partial scaling (-p psa) segfaults on a zeroth-order reaction 0 -> A: rxn_rate_scaled reads r_index[0] of a reaction with no reactants"
+    about: "run_network"
+    covers:
+      suites: ["psa-net"]
+      error: "null species|scaling factor of 0 th reaction < 1"
+    rows: ["published:psa-net:bursty_autoregulated_gene_expression_lin2016:auto:run_network:crash", "published:psa-net:prion_nucleated_polymerization_rubenstein2007_benchmark:auto:run_network:crash"]
+  - url: "https://github.com/AMICI-dev/AMICI/issues/3557#issuecomment-7170676001"
+    repo: "AMICI-dev/AMICI"
+    kind: "comment"
+    date: "2026-11-25"
+    kit: ""
+    title: "Comment on #3557: a model with no observables reaches the same macOS exit"
+  - url: "https://github.com/sys-bio/antimony/issues/191"
+    repo: "sys-bio/antimony"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "One layout statement makes loadString and getSBMLString quadratic in model size: 200 reactions take 14 s to load with model.layout = on and 0.09 s without"
+  - url: "https://github.com/lanl/bngsim/issues/1953"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "run_replicates' psa_diagnostics reports time = 0.0 and both event integrals = 0.0 beside active = True, where the docstring says the integrals are left NaN; each run's own report is right"
+  - url: "https://github.com/lanl/bngsim/issues/1951#issuecomment-7171090444"
+    repo: "lanl/bngsim"
+    kind: "comment"
+    date: "2026-11-25"
+    kit: ""
+    title: "Comment on #1951"
+  - url: "https://github.com/RuleWorld/nfsim/issues/160"
+    repo: "RuleWorld/nfsim"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "A non-integer seed amount is truncated where BioNetGen's SSA rounds it: B() 19.703 starts simulate_nf at 19 and simulate({method=>\"ssa\"}) at 20"
+    about: "nfsim"
+    covers:
+      suites: ["nf-xml-aggregation", "nf-xml-signaling"]
+      problems: ["blbr_cooperativity_posner2004", "egfr_oligomerization_mitra2019", "car_cd3zeta_phosphorylation_rohrs2018"]
+  - url: "https://github.com/lanl/bngsim/issues/1954"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "NfsimSession and RuleMonkeySession round a non-integer seed amount without a warning, where NFsim and RuleMonkey truncate it: B() 19.703 starts at 20 in bngsim and 19 in both engines"
+    about: "bngsim"
+    covers:
+      suites: ["nf-xml-aggregation", "nf-xml-signaling"]
+      problems: ["blbr_cooperativity_posner2004", "egfr_oligomerization_mitra2019", "car_cd3zeta_phosphorylation_rohrs2018"]
+  - url: "https://github.com/lanl/bngsim/issues/1438#issuecomment-7172235421"
+    repo: "lanl/bngsim"
+    kind: "comment"
+    date: "2026-11-25"
+    kit: ""
+    title: "Comment on #1438: the #124 pick bias is in 0.17.3's default NfsimSession, moves a benchmark ensemble, and also keeps v1143_compat from matching NFsim 1.14.3"
+    about: "bngsim"
+    covers:
+      suites: ["nf-xml-aggregation"]
+      problems: ["tlbr_solution_macken1982"]
+      settings: ["nf_reject"]
+  - url: "https://github.com/lanl/bngsim/issues/519#issuecomment-7172235903"
+    repo: "lanl/bngsim"
+    kind: "comment"
+    date: "2026-11-25"
+    kit: ""
+    title: "Comment on #519: NFsim 2.0.1 has every upstream fix in the table above, and the benchmark's network-free models agree with it"
+  - url: "https://github.com/lanl/bngsim/issues/1482#issuecomment-7172236555"
+    repo: "lanl/bngsim"
+    kind: "comment"
+    date: "2026-11-25"
+    kit: ""
+    title: "Comment on #1482: RuleMonkey can already carry a session across a parameter change, through save_state/load_state"
+    about: "bngsim"
+    covers:
+      suites: ["nf-xml-signaling"]
+      problems: ["tcr_signaling_chylek2014", "erbb_receptor_signaling_creamer2012"]
+      settings: ["nf_exact"]
+  - url: "https://github.com/RuleWorld/bionetgen/issues/360"
+    repo: "RuleWorld/bionetgen"
+    kind: "issue"
+    date: "2026-11-25"
+    kit: ""
+    title: "BioNetGen 2.9.4 refuses an Arrhenius activation energy written in terms of an energy pattern's free energy, but only if the model has a second energy pattern; Fröhlich et al.'s 2023 MAPK model no longer loads"
+  - url: "https://github.com/lanl/bngsim/issues/2157"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-12-04"
+    kit: "bngsim/reserved-id-renamed"
+    title: "Model.from_sbml reports a species whose SBML id is a reserved word under a new name: `null` comes back as `_ant_null`"
+    about: "bngsim"
+    covers:
+      suites: ["ode-sbml"]
+      problems: ["brain_energy_metabolism_cloutier2009", "erk_akt_wnt_signalling_network_padala2017"]
+    rows: ["bngsim_own:ode-sbml:brain_energy_metabolism_cloutier2009:auto:bngsim:crash", "bngsim_own:ode-sbml:erk_akt_wnt_signalling_network_padala2017:auto:bngsim:crash"]
+  - url: "https://github.com/lanl/bngsim/issues/2158"
+    repo: "lanl/bngsim"
+    kind: "issue"
+    date: "2026-12-04"
+    kit: "bngsim/forward-sens-slow-giordano2020"
+    title: "Forward sensitivities on a model with time switches spend most of each run in clock_crossing_compensated: Giordano 2020 takes 0.63 s, twice its own central finite differences"

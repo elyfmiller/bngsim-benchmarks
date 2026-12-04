@@ -331,13 +331,39 @@ def beside(problems_dir: Path | str) -> Notes:
 
 
 def load(published: Path | str) -> Notes:
-    """The attributions under ``published`` (none when there is no file)."""
+    """The attributions under ``published`` (none when there is no file), with the
+    upstream issues the repo's registry records (``bench.upstream``: upstream/filed.yaml
+    beside published/), which replace any entry of this file with the same URL."""
     path = Path(published) / FILE
-    if not path.exists():
-        return Notes()
-    import yaml
+    notes = Notes()
+    if path.exists():
+        import yaml
 
-    return parse(yaml.safe_load(path.read_text(encoding="utf-8")), str(path.name))
+        notes = parse(yaml.safe_load(path.read_text(encoding="utf-8")), str(path.name))
+    return with_filed(notes, Path(published).parent)
+
+
+def with_filed(notes: Notes, root: Path | str) -> Notes:
+    """``notes`` with the issues filed under the repo ``root`` (upstream/filed.yaml):
+    each entry that ``covers`` ledger rows becomes an ``Issue`` matched as this file's
+    are (a comment's, linking the issue it is on); an entry of ``notes`` with the same
+    URL is dropped."""
+    from . import upstream
+
+    filed = []
+    for k, e in enumerate(upstream.load_filed(root)):
+        if e.get("covers") is None:
+            continue
+        at = f"{upstream.DIR}/{upstream.FILED} filed[{k}]"
+        about = str(e["about"])
+        match = _match({**e["covers"], "engine": None if about == "bngsim" else about}, at)
+        filed.append(Issue(url=_url(str(e["url"]).split("#", 1)[0], at), summary=" ".join(
+            str(e.get("title") or "").split()), about=about, match=match))
+    if not filed:
+        return notes
+    urls = {i.url for i in filed}
+    kept = tuple(i for i in notes.issues if not i.url or i.url not in urls)
+    return Notes(notes.diffs, kept + tuple(filed), notes.harness, notes.screening)
 
 
 # --------------------------------------------------------------------------- #
