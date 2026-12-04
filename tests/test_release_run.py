@@ -54,6 +54,16 @@ class FakeShell(rr.Shell):
         return [c for c in self.calls if c[:len(prefix)] == prefix]
 
 
+
+@pytest.fixture(autouse=True)
+def _git_identity(monkeypatch):
+    """The driver commits with the user's own git identity; a CI runner has none,
+    so every test here gets one through git's environment variables."""
+    for var, value in (("GIT_AUTHOR_NAME", "t"), ("GIT_AUTHOR_EMAIL", "t@x"),
+                       ("GIT_COMMITTER_NAME", "t"), ("GIT_COMMITTER_EMAIL", "t@x")):
+        monkeypatch.setenv(var, value)
+
+
 @pytest.fixture
 def shell(monkeypatch):
     fake = FakeShell()
