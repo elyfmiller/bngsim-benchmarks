@@ -13,6 +13,7 @@ capability never restales a result.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import signal
@@ -131,64 +132,67 @@ def export_sbml(net: Path, out: Path) -> tuple[Path, list[str], dict[str, str]]:
     return out, species_names, name_to_id
 
 
-# A stochastic engine samples whole molecules. An initial count within this distance
-# of a whole number, relative to it (absolute below 1), is float noise from evaluating
-# the file's expression -- Munsky 2012's m_avg_reg is 24.999999999999996 -- and is
-# rounded to it for every engine before any engine reads the network
-# (``round_float_noise``). A count farther from a whole number is the file's own
-# (Rohrs 2018's LCK 19.703) and is left as it is: how each engine reads it is a result.
-FLOAT_NOISE_REL = 1e-9
+# A stochastic engine samples whole molecules, and the engines read a count that is
+# not whole in different ways: BNGsim and run_network round it half up, NFsim and
+# rm_driver truncate it (RuleWorld/nfsim#160, lanl/bngsim#1954), libRoadRunner starts
+# from it as written. So every non-integer initial count is rounded half up, as BNGsim
+# and run_network do, before any engine reads the model (``round_counts``): float
+# noise from evaluating the file's expression (Munsky 2012's m_avg_reg,
+# 24.999999999999996 -> 25) and a fraction the file itself makes (Rohrs 2018's LCK,
+# 19.703 -> 20) alike. Every engine then starts from the same integer state, and each
+# rounding is recorded (``model_preparation``). Decided 2026-12-04; until then only
+# float noise was rounded (``/1``).
 # Names that preparation in a stochastic job's definition, so a change to it restales them.
-FLOAT_NOISE_PREPARATION = f"initial counts within {FLOAT_NOISE_REL:g} relative of a whole number " \
-    "rounded to it, for every engine/1"
+COUNT_ROUNDING = "every non-integer initial count rounded half up to a whole number, " \
+    "for every engine/2"
 
 
-def float_noise_counts(species: list[str], initial: list[float]) -> list[dict[str, Any]]:
-    """The species whose initial count is float noise around a whole number: name, the
-    count as evaluated, and the whole number (``FLOAT_NOISE_REL``)."""
-    out = []
-    for i, (name, x) in enumerate(zip(species, initial)):
-        if not np.isfinite(x) or x == round(x):
-            continue
-        n = round(x)
-        if abs(x - n) <= FLOAT_NOISE_REL * max(1.0, abs(n)):
-            out.append({"index": i + 1, "species": name, "evaluated": x, "rounded": int(n)})
-    return out
+def round_half_up(x: float) -> int:
+    """``x`` to the nearest whole number, a half up: run_network's and BNGsim's rule."""
+    return int(math.floor(x + 0.5))
 
 
-def round_float_noise(net: Path, out: Path) -> tuple[Path, dict[str, Any]]:
-    """``net`` with every float-noise initial count (``float_noise_counts``) written as
+def non_integer_counts(species: list[str], initial: list[float]) -> list[dict[str, Any]]:
+    """The species whose initial count is not a whole number: its (1-based) index,
+    name, the count as the model gives it and the whole number every engine gets."""
+    return [{"index": i + 1, "species": name, "from": x, "to": round_half_up(x)}
+            for i, (name, x) in enumerate(zip(species, initial))
+            if math.isfinite(x) and x != math.floor(x)]
+
+
+def round_counts(net: Path, out: Path) -> tuple[Path, dict[str, Any]]:
+    """``net`` with every non-integer initial count (``non_integer_counts``) written as
     its whole number, every other byte unchanged, at ``out``; ``net`` itself when there
     is none. Returns the network every engine then reads and what was done, for the
     record (``model_preparation``). A network the harness cannot evaluate is left as
     it is, with the reason."""
     from .. import netfile
 
-    record: dict[str, Any] = {"rule": FLOAT_NOISE_PREPARATION, "rounded": []}
+    record: dict[str, Any] = {"rule": COUNT_ROUNDING, "rounded": []}
     text = net.read_text(encoding="utf-8")
     try:
         network = netfile.parse(text)
     except (netfile.NetFileError, ValueError, ArithmeticError) as exc:
         record["not_checked"] = f"{type(exc).__name__}: {exc}"[:400]
         return net, record
-    noise = float_noise_counts(network.species, network.initial)
-    if not noise:
+    rounded = non_integer_counts(network.species, network.initial)
+    if not rounded:
         return net, record
     amounts: list[float | None] = [None] * len(network.species)
-    for entry in noise:
-        amounts[entry["index"] - 1] = float(entry["rounded"])
+    for entry in rounded:
+        amounts[entry["index"] - 1] = float(entry["to"])
     out.write_text(netfile.with_initial_amounts(text, amounts), encoding="utf-8")
-    record["rounded"] = noise
+    record["rounded"] = rounded
     return out, record
 
 
 def prepare_network(problem: Problem, ctx: dict[str, Any], netgen_call: str, *,
-                    round_noise: bool = False) -> dict[str, Any]:
+                    whole_counts: bool = False) -> dict[str, Any]:
     """Fetch the problem's BNGL, build its network with ``netgen_call`` and export
-    the network to SBML, once per job and charged to no engine. With ``round_noise``
-    (the stochastic capabilities), float-noise initial counts are first rounded to
-    whole molecules (``round_float_noise``), so every engine, the SBML-reading ones
-    included, starts from the same integer state; ``info["model_preparation"]``
+    the network to SBML, once per job and charged to no engine. With ``whole_counts``
+    (the stochastic capabilities), every non-integer initial count is first rounded
+    half up to whole molecules (``round_counts``), so every engine, the SBML-reading
+    ones included, starts from the same integer state; ``info["model_preparation"]``
     records it.
 
     Returns the ``.net`` and SBML paths, BNGsim's species order, the species-name
@@ -202,8 +206,8 @@ def prepare_network(problem: Problem, ctx: dict[str, Any], netgen_call: str, *,
         timeout=ctx["subprocess_timeout"],
     )
     preparation = None
-    if round_noise:
-        net, preparation = round_float_noise(net, net.with_name("model.prepared.net"))
+    if whole_counts:
+        net, preparation = round_counts(net, net.with_name("model.prepared.net"))
     size = network_size(net)
     sbml, species_names, name_to_id = export_sbml(net, workdir / "model.xml")
     info: dict[str, Any] = {"netgen_seconds": netgen_seconds, "network": size}

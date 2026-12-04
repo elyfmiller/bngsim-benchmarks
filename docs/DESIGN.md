@@ -396,14 +396,18 @@ false-alarm rate, and every number it rests on is reproducible.
 only, like the rest of `size`; so is `size.ssa_ms_<engine>`, an engine's measured
 milliseconds per trajectory, which replaces the estimate from events where given.
 
-**Model preparation.** Every engine samples whole molecules, so an initial count
-within 1e-9 of a whole number, relative to it, is float noise from evaluating the
-file's expression (Munsky 2012's `m_avg_reg` is 24.999999999999996): the job rounds
-it to that number in the `.net` before any engine reads it, the SBML the SBML engines
-read included, and records each rounding (`model_preparation` in the measurements;
-the rule is in the job definition). A count farther from a whole number is the
-file's own (Rohrs 2018's LCK, 19.703) and stays as written; how each engine reads it
-is a result (§5.5). The SBML path reads the pinned file as it is.
+**Model preparation.** Every engine samples whole molecules, and the engines read a
+count that is not whole in different ways: BNGsim and run_network round it half up,
+NFsim and rm_driver truncate it (RuleWorld/nfsim#160), libRoadRunner starts from it as
+written. So every non-integer initial count is rounded half up, as BNGsim and
+run_network round it, before any engine reads the model: float noise from evaluating
+the file's expression (Munsky 2012's `m_avg_reg`, 24.999999999999996 -> 25) and a
+fraction the file itself makes (Rohrs 2018's LCK, 19.703 -> 20) alike (decided
+2026-12-04; until then only float noise was rounded). The ssa and psa jobs round it in
+the `.net`, the SBML the SBML engines read included; the network-free jobs by BNG2.pl's
+own `setConcentration` (§5.5). Each job records every species rounded, from and to
+(`model_preparation` in the measurements); the rule is in its definition. The SBML
+path reads the pinned file as it is: no `ssa-sbml` member has a fractional count.
 
 **run_network as BNG2.pl drives it.** run_network's stochastic methods write
 `edgepop: <species>` when a species no reaction consumes first becomes populated
@@ -503,8 +507,8 @@ SSA at all is recorded as `UNSUPPORTED` and not run: libRoadRunner's gillespie f
 the SBML rate law as the propensity, which for a repeated reactant (`A + A`) is
 `k A^2` where the exact propensity is `k A (A - 1)`; and it starts from an initial
 amount as written, where the other engines start from whole molecules, so it is not
-run on a network whose file makes an initial count fractional either (float noise is
-rounded first, for every engine: model preparation, above).
+run from a fractional count either (a `.net` job rounds every one first, for every
+engine: model preparation, above).
 
 bngsim's own parity suites judge ensembles by a K-sigma test on the means that
 passes when 99% of cells pass (`parity_core.differ.ensemble_verdict`). It has no
@@ -678,6 +682,16 @@ under NFsim 2 a `complex=>0` run would still block (BNG2.pl 2.9.4 and 2.9.5 do n
 `-no-bscb` for it). BNG2.pl execs `$BNGPATH/bin/NFsim` itself,
 so on a host whose glibc is too old the job points BNG2.pl at a mirror of the fetched
 distribution whose `NFsim` launches the unchanged binary under the loader swap.
+
+**Seed counts.** NFsim and rm_driver truncate a fractional seed count, BNGsim and
+run_network round it half up, so a file that seeds a fraction (a concentration times
+a volume) would start the engines from different states. Every one is rounded half up
+first, for every engine (§5.3): after BNG2.pl writes the XML, each seed species whose
+count is not whole gets BNG2.pl's own `setConcentration` to its rounded count before
+the protocol, and BNG2.pl writes the XML again; BNGsim and rm_driver read that XML,
+BNG2.pl runs the same `setConcentration` before the protocol it drives NFsim through
+(so the XML it writes for NFsim is that XML, which the record checks), and the network
+for exact SSA is generated after it. The record lists each species rounded.
 
 **References.**
 

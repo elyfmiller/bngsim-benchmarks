@@ -41,7 +41,7 @@ def test_registry_emits_one_correctness_and_one_timing_job(psa_spec, write_spec)
     assert proto["seed"] == ssa.DEFAULT_SEED
     assert correctness.definition["verdict"] == psa.VERDICT
     assert correctness.definition["accuracy"] == psa.ACCURACY
-    assert correctness.definition["model_preparation"] == ssa.FLOAT_NOISE_PREPARATION
+    assert correctness.definition["model_preparation"] == ssa.COUNT_ROUNDING
     assert "verdict" not in timing.definition and "accuracy" not in timing.definition
     assert timing.definition["timing"] == ssa.TIMING_PROTOCOL
     # One budget per ensemble, two engines at every level, plus the verdicts.

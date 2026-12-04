@@ -35,6 +35,12 @@ same protocol:
   exact SSA on it, so these are the strictest references there are; one run from
   the seed species only.
 
+**Seed counts.** A seed count that is not a whole number is read differently by
+the engines -- BNGsim and run_network round it half up, NFsim and rm_driver truncate
+it (RuleWorld/nfsim#160) -- so every one is rounded half up first, for every engine,
+as recorded model preparation (``whole_seed_counts``, by BNG2.pl's own
+``setConcentration``; ``model_preparation`` in the measurements).
+
 **Correctness.** Every engine draws ``replicates`` trajectories, from seeds in a
 block of its own, on the protocol's grid (each network-free step's ``n_steps + 1``
 points, the steps one after another); the comparison is on the model's
@@ -92,12 +98,14 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    COUNT_ROUNDING,
     all_passed,
     correctness_timeouts,
     engine_role,
     generate_network,
     netgen_bngl,
     network_size,
+    non_integer_counts,
     outcome,
     progress,
     read_dat,
@@ -209,6 +217,8 @@ def jobs(problem: Problem) -> list[Job]:
             "source_sha256": problem.source["sha256"],
             "protocol": proto,
             "setting": {"method": setting, "session": SESSION[setting]},
+            # What every engine's model is made from (``whole_seed_counts``).
+            "model_preparation": COUNT_ROUNDING,
             # The one reference outside the global fingerprint (NFsim rides on
             # BioNetGen's sha256): it keys only this capability.
             "reference_versions": {"rulemonkey": {"version": rm.get("version"),
@@ -318,11 +328,12 @@ def observable_names(xml: Path) -> list[str]:
 
 
 def write_xml(bngl_text: str, nf: nfactions.Protocol, workdir: Path, *,
-              timeout: float) -> tuple[Path, float]:
+              timeout: float, seed_sets: str = "") -> tuple[Path, float]:
     """The BNG-XML every engine but BNG2.pl's NFsim reads: BNG2.pl's ``writeXML()``
-    after the protocol's first ``setParameter`` steps, exactly what BNG2.pl writes
-    for the first network-free step."""
-    pre = "".join(s.render() + "\n" for s in nf.phases[0].sets)
+    after ``seed_sets`` (``whole_seed_counts``) and the protocol's first
+    ``setParameter`` steps, exactly what BNG2.pl writes for the first network-free
+    step."""
+    pre = seed_sets + "".join(s.render() + "\n" for s in nf.phases[0].sets)
     t0 = time.perf_counter()
     proc = _bng2(netgen_bngl(bngl_text, pre + "writeXML()"), workdir, timeout=timeout)
     seconds = time.perf_counter() - t0
@@ -330,6 +341,68 @@ def write_xml(bngl_text: str, nf: nfactions.Protocol, workdir: Path, *,
     if proc.returncode != 0 or not xml.exists():
         raise RuntimeError(f"BNG2.pl writeXML failed: {_tail(proc)}")
     return xml, seconds
+
+
+def seed_counts(xml: Path) -> list[tuple[str, float]]:
+    """The XML's seed species in order, each with its initial count as the engines
+    read it: the ``concentration`` as a number, or the value of the parameter it
+    names (BNG2.pl writes both to 8 significant digits)."""
+    root = ET.parse(xml).getroot()
+    values: dict[str, float] = {}
+    for el in root.iter():
+        if el.tag.split("}")[-1] == "Parameter" and el.get("id") is not None:
+            try:
+                values[el.get("id")] = float(el.get("value"))
+            except (TypeError, ValueError):
+                pass
+    out = []
+    for el in root.iter():
+        if el.tag.split("}")[-1] != "Species" or el.get("concentration") is None:
+            continue
+        name, conc = el.get("name") or el.get("id"), el.get("concentration")
+        try:
+            x = float(conc)
+        except ValueError:
+            if conc not in values:
+                raise ValueError(f"seed species {name}: concentration {conc!r} is neither "
+                                 "a number nor a parameter") from None
+            x = values[conc]
+        out.append((name, x))
+    return out
+
+
+def set_concentrations(rounded: list[dict[str, Any]]) -> str:
+    """BNG2.pl's actions that give each species of ``rounded`` its whole count."""
+    return "".join(f'setConcentration("{r["species"]}",{r["to"]})\n' for r in rounded)
+
+
+def whole_seed_counts(text: str, nf: nfactions.Protocol, xml: Path, workdir: Path, *,
+                      timeout: float) -> tuple[Path, str, dict[str, Any], float]:
+    """Every engine's model with each non-integer seed count rounded half up
+    (``_common.COUNT_ROUNDING``): NFsim and rm_driver truncate a fraction where
+    BNGsim and run_network round it, so a fraction would start them from different
+    states. The rounding is BNG2.pl's own ``setConcentration`` before the protocol,
+    so the XML BNGsim and rm_driver read, the XML BNG2.pl writes for its NFsim and
+    the generated network all carry the same whole counts. Returns the XML, those
+    actions ("" when every count is whole), the record (``model_preparation``) and
+    the seconds BNG2.pl took to write the XML again."""
+    record: dict[str, Any] = {"rule": COUNT_ROUNDING, "rounded": []}
+    counts = seed_counts(xml)
+    rounded = non_integer_counts([n for n, _ in counts], [x for _, x in counts])
+    if not rounded:
+        return xml, "", record, 0.0
+    sets = set_concentrations(rounded)
+    whole, seconds = write_xml(text, nf, workdir, timeout=timeout, seed_sets=sets)
+    got = seed_counts(whole)
+    wrong = [r["species"] for r in rounded
+             if len(got) != len(counts) or got[r["index"] - 1][1] != r["to"]]
+    left = non_integer_counts([n for n, _ in got], [x for _, x in got])
+    if wrong or left:
+        raise RuntimeError("BNG2.pl's setConcentration did not make every seed count whole "
+                           f"(not set: {wrong[:3]}, still fractional: "
+                           f"{[r['species'] for r in left][:3]})")
+    record["rounded"] = rounded
+    return whole, sets, record, seconds
 
 
 def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
@@ -343,22 +416,42 @@ def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     workdir = Path(ctx["workdir"])
     timeout = float(ctx["subprocess_timeout"])
     xml, xml_seconds = write_xml(text, nf, workdir / "xml", timeout=timeout)
+    xml, seed_sets, preparation, more = whole_seed_counts(text, nf, xml, workdir / "xml.whole",
+                                                         timeout=timeout)
+    xml_seconds += more
     names = observable_names(xml)
     if not names:
         raise RuntimeError("the model declares no observables to compare")
     info: dict[str, Any] = {"xml_seconds": xml_seconds, "protocol": nf.describe(),
-                            "observables": names, "xml_sha256": fetch.sha256_file(xml)}
+                            "observables": names, "xml_sha256": fetch.sha256_file(xml),
+                            "model_preparation": preparation}
     prep: dict[str, Any] = {"text": text, "nf": nf, "xml": xml, "names": names, "info": info,
-                            "proto": proto, "net": None}
+                            "proto": proto, "net": None, "seed_sets": seed_sets}
     if proto.get("netgen"):
-        pre = "".join(s.render() + "\n" for s in nf.phases[0].sets)
+        pre = seed_sets + "".join(s.render() + "\n" for s in nf.phases[0].sets)
         net, netgen_seconds = generate_network(text, pre + proto["netgen"], workdir / "netgen",
                                                timeout=timeout)
+        _check_whole(net)
         prep["net"] = net
         # Only the exact-SSA references read it: not BNGsim's pre-simulation cost.
         info["ssa_netgen_seconds"] = netgen_seconds
         info["network"] = network_size(net)
     return prep
+
+
+def _check_whole(net: Path) -> None:
+    """The generated network starts from whole counts, as the XML does (a network
+    the harness cannot read is left to its engines)."""
+    from .. import netfile
+
+    try:
+        network = netfile.read(net)
+    except (netfile.NetFileError, ValueError, ArithmeticError):
+        return
+    left = non_integer_counts(network.species, network.initial)
+    if left:
+        raise RuntimeError(f"the generated network seeds {left[0]['species']} at "
+                           f"{left[0]['from']!r}, not a whole count")
 
 
 def times(nf: nfactions.Protocol) -> np.ndarray:
@@ -480,7 +573,9 @@ class NfsimBNG2:
     output suffix; each step's ``.gdat`` is read back. The last step runs with
     ``get_final_state=>0``: nothing follows it, and BNG2.pl reading NFsim's final
     species back (minutes per trajectory on blbr_dembo1978's chains) is no part of
-    the simulation. BNG2.pl writes the XML and
+    the simulation. The protocol is preceded by the job's ``setConcentration``
+    actions, if any (``whole_seed_counts``), so BNG2.pl writes the XML every other
+    engine reads. BNG2.pl writes the XML and
     starts NFsim with its own flags (``-cb`` by default), so the run is what a user
     of BioNetGen gets. On an old-glibc host BNG2.pl is pointed at a mirror of the
     distribution whose ``bin/NFsim`` launches the unchanged binary under the
@@ -505,8 +600,9 @@ class NfsimBNG2:
 
     def trajectory(self, seed: int) -> np.ndarray:
         seeds = [phase_seed(seed, k) for k in range(len(self.nf.phases))]
-        bngl = netgen_bngl(self.prep["text"], nfactions.render(self.nf, seeds, suffix="nfp",
-                                                               read_back_last=False))
+        bngl = netgen_bngl(self.prep["text"], self.prep.get("seed_sets", "")
+                           + nfactions.render(self.nf, seeds, suffix="nfp",
+                                              read_back_last=False))
         for old in self.dir.glob("model_nfp*"):
             old.unlink()
         proc = _bng2(bngl, self.dir, timeout=self.timeout, bngpath=self.tree)

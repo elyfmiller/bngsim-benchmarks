@@ -672,10 +672,10 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
   10 min BNGsim 3.8 s, run_network 9 s, libRoadRunner 47 s and COPASI 34 s, most of COPASI's
   the task's initialisation, repeated for each trajectory's seed (one-trajectory probe of
   every engine, 2026-11-25). The specs give each engine's cost (`size.ssa_ms_<engine>`).
-- Initial counts within 1e-9 of a whole number are float noise and are rounded to it for
-  every engine (DESIGN §5.3): Munsky 2012's three regulated transcripts start at
-  24.999999999999996 as the file evaluates, so libRoadRunner, which does not round, now
-  starts from the same 25 molecules as the rest.
+- Every non-integer initial count is rounded half up for every engine (DESIGN §5.3):
+  Munsky 2012's three regulated transcripts start at 24.999999999999996 as the file
+  evaluates, so libRoadRunner, which does not round, now starts from the same 25 molecules
+  as the rest. It is the only member with a count that is not whole.
 - libRoadRunner is UNSUPPORTED on member 4 (a repeated reactant, DESIGN §5.3).
 - Exact moments are declared only for member 3. Member 9's network is first order in one
   molecule, so its moments are known too, but 143 species is past the linear-moment
@@ -1168,8 +1168,9 @@ scan member runs.
   fractional counts (Posner 2004's ligand 1806.64, Mitra's EGFR 134.87), which BNGsim and
   run_network round half up and NFsim and rm_driver truncate (RuleWorld/nfsim#160,
   lanl/bngsim#1954). Given the half-up-rounded seeds, NFsim 2.0.1 agrees with BNGsim in both
-  settings (Posner 2004 p 0.096 and 0.24, Mitra 0.29 and 0.95). DIFF stays DIFF, and the seeds
-  stay as the files have them.
+  settings (Posner 2004 p 0.096 and 0.24, Mitra 0.29 and 0.95). Since 2026-12-04 every engine
+  is given the half-up-rounded seeds (model preparation, DESIGN §5.3 and §5.5), so that
+  convention no longer enters a verdict; these results predate it.
 
 ## nf-xml-signaling: network-free on BNG-XML, signaling and gene circuits
 
@@ -1227,9 +1228,11 @@ Members are ordered by particle count.
   session"), a documented BNGsim limitation their `nf_exact` jobs record. `NfsimSession`
   applies a live change to the rates.
 - **Non-integer seed counts.** BNGsim and run_network round a fractional seed count half up;
-  NFsim and `rm_driver` truncate it (RuleWorld/nfsim#160, lanl/bngsim#1954). Rohrs 2018's LCK
-  (19.703) is the member that tests it on purpose (the aggregation suite's Posner 2004 and
-  Mitra 2019 hit it too).
+  NFsim and `rm_driver` truncate it (RuleWorld/nfsim#160, lanl/bngsim#1954). So every one is
+  rounded half up first, for every engine, by BNG2.pl's own `setConcentration` before the
+  protocol (DESIGN §5.5; decided 2026-12-04), and the record lists each species rounded:
+  Rohrs 2018's LCK 19.703 -> 20, CaMKII's, Chylek's and Creamer's seeds here, and in the
+  aggregation suite TNF 2021's, Monine 2010's, Posner 2004's and Mitra 2019's.
 
 ### Outcomes and attribution (standalone NFsim 2.0.1, BioNetGen 2.9.4; 2026-11-25)
 
@@ -1239,10 +1242,10 @@ Members are ordered by particle count.
   2014 and Creamer 2012. Creamer's earlier early-transient "lag" against NFsim 1.14.3 was that
   NFsim not enforcing the `+`/`.` molecularity of its rules (fixed in NFsim 2.0.0); BNGsim was
   right.
-- **Rohrs 2018: DIFF against NFsim from the seed convention only** (LCK 19.703 is 20 molecules
-  in BNGsim and run_network, 19 in NFsim and rm_driver). run_network, given BNG2.pl's edgepop
-  replies, runs and agrees with BNGsim (p 0.26 and 0.87), so BioNetGen's own two engines
-  disagree on this file.
+- **Rohrs 2018: DIFF against NFsim from the seed convention only** (LCK 19.703 was 20
+  molecules in BNGsim and run_network, 19 in NFsim and rm_driver; every engine now gets 20).
+  run_network, given BNG2.pl's edgepop replies, runs and agrees with BNGsim (p 0.26 and
+  0.87), so BioNetGen's own two engines disagreed on this file.
 - **Chylek 2014 and Creamer 2012 `nf_exact`**: BNGsim's `RuleMonkeySession` refuses the
   protocol's mid-run `set_param` (above): a BNGsim limitation, recorded, never worked around.
 - Arkin 1998 `_exact`: the file itself misses Fig. 6a from MOI 4 under NFsim 2.0.1 without

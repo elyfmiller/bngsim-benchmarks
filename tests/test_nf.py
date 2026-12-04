@@ -691,6 +691,71 @@ def test_nfsim_adapter_names_bng2pls_error(tmp_path, monkeypatch):
         ref.trajectory(5)
 
 
+# A stand-in for BNG2.pl's writeXML on a model seeding A() at 19.703 through a
+# parameter, as BNG2.pl writes it; a setConcentration("A()",N) before it sets N in
+# the XML, as BNG2.pl's concentration array does.
+FAKE_WRITEXML = r"""#!/usr/bin/env perl
+use strict;
+my $file = $ARGV[0];
+open(my $in, '<', $file) or die;
+my $text = do { local $/; <$in> };
+exit 0 unless $text =~ /writeXML\(\)/;
+my $conc = "A0";
+$conc = $1 if $text =~ /setConcentration\("A\(\)",(\d+)\)/;
+open(my $x, '>', "model.xml") or die;
+print $x qq{<sbml xmlns="http://www.sbml.org/sbml/level3"><model><ListOfParameters>}
+  . qq{<Parameter id="A0" type="Constant" value="19.703" expr="19.703"/></ListOfParameters>}
+  . qq{<ListOfSpecies><Species id="S1" concentration="$conc" name="A()"/>}
+  . qq{<Species id="S2" concentration="0" name="B()"/></ListOfSpecies>}
+  . qq{<ListOfObservables><Observable id="O1" name="B" type="Molecules"/>}
+  . qq{<Observable id="O2" name="A" type="Molecules"/></ListOfObservables></model></sbml>};
+close $x;
+exit 0;
+"""
+
+
+def test_every_nf_job_names_its_model_preparation(nf_spec, write_spec):
+    for j in nf.jobs(specs.load(write_spec(nf_spec))):
+        assert j.definition["model_preparation"] == nf.COUNT_ROUNDING
+
+
+def test_a_fractional_seed_is_rounded_half_up_for_every_engine(tmp_path, monkeypatch):
+    # NFsim and rm_driver would truncate 19.703 to 19, BNGsim round it to 20: every
+    # engine is given 20, by BNG2.pl's own setConcentration, and the record says so.
+    bng = tmp_path / "bng"
+    _exe(bng / "BNG2.pl", FAKE_WRITEXML)
+    monkeypatch.setenv("BNGPATH", str(bng))
+    model = tmp_path / "m.bngl"
+    model.write_text("begin model\nend model\n")
+    monkeypatch.setattr(nf.fetch, "model_file", lambda source, cache: model)
+    problem = types.SimpleNamespace(protocol_for=lambda cap: dict(PROTOCOL), source={})
+    monkeypatch.setattr(nf, "protocol", lambda p: {**PROTOCOL, "seed": 1})
+    prep = nf._prepare(problem, {"workdir": str(tmp_path / "w"), "subprocess_timeout": 60,
+                                 "cache_dir": str(tmp_path)})
+    assert prep["info"]["model_preparation"] == {"rule": nf.COUNT_ROUNDING, "rounded": [
+        {"index": 1, "species": "A()", "from": 19.703, "to": 20}]}
+    # BNGsim's sessions and rm_driver read this XML ...
+    assert nf.seed_counts(prep["xml"]) == [("A()", 20.0), ("B()", 0.0)]
+    assert prep["info"]["xml_sha256"] == nf.fetch.sha256_file(prep["xml"])
+    # ... and BNG2.pl, driving NFsim, sets the same count before the protocol.
+    assert prep["seed_sets"] == 'setConcentration("A()",20)\n'
+    _exe(bng / "BNG2.pl", FAKE_BNG2)
+    monkeypatch.setattr(nf.env, "run_network_launch", lambda: [])
+    ref = nf.NfsimBNG2(prep, tmp_path / "work", timeout=60)
+    ref.trajectory(5)
+    bngl = (tmp_path / "work" / "run" / "model.bngl").read_text()
+    assert bngl.index('setConcentration("A()",20)') < bngl.index("simulate(")
+
+
+def test_whole_seed_counts_leave_the_model_as_it_is(tmp_path):
+    xml = tmp_path / "m.xml"
+    xml.write_text('<sbml><model><ListOfSpecies><Species id="S1" concentration="25" '
+                   'name="A()"/></ListOfSpecies></model></sbml>')
+    out, sets, record, seconds = nf.whole_seed_counts("", None, xml, tmp_path / "w", timeout=1)
+    assert (out, sets, record, seconds) == (xml, "", {"rule": nf.COUNT_ROUNDING, "rounded": []},
+                                            0.0)
+
+
 def test_observable_names_come_from_the_xml_in_order(tmp_path):
     xml = tmp_path / "m.xml"
     xml.write_text('<sbml xmlns="http://www.sbml.org/sbml/level3"><model><ListOfObservables>'

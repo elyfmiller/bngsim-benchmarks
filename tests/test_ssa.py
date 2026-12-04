@@ -295,36 +295,47 @@ def test_roadrunner_is_not_run_from_a_non_integer_count():
     assert ssa.RoadRunnerSSA.unsupported(whole) is None
 
 
-def test_float_noise_is_rounded_for_every_engine_and_a_real_fraction_is_kept(tmp_path):
-    from bench.capabilities._common import round_float_noise
+def test_every_non_integer_count_is_rounded_half_up_for_every_engine(tmp_path):
+    from bench.capabilities._common import round_counts
 
     net = tmp_path / "model.net"
     net.write_text(NOISY_NET, encoding="utf-8")
-    out, record = round_float_noise(net, tmp_path / "model.prepared.net")
+    out, record = round_counts(net, tmp_path / "model.prepared.net")
     assert out == tmp_path / "model.prepared.net"
-    assert record["rounded"] == [{"index": 1, "species": "A()", "evaluated": 24.999999999999996,
-                                  "rounded": 25}]
+    # Float noise and the file's own fraction alike, each recorded from -> to.
+    assert record == {"rule": ssa.COUNT_ROUNDING, "rounded": [
+        {"index": 1, "species": "A()", "from": 24.999999999999996, "to": 25},
+        {"index": 3, "species": "C()", "from": 19.703, "to": 20}]}
     prepared = netfile.read(out)
-    assert prepared.initial == [25.0, 3.0, 19.703]
-    # Only the noisy amount is rewritten; the fraction keeps its expression and comment.
+    assert prepared.initial == [25.0, 3.0, 20.0]
+    # Only the rounded amounts are rewritten; the whole one keeps its text.
     text = out.read_text(encoding="utf-8")
-    assert " 1 A() 25.0\n" in text and " 3 C() lck  # a fractional seed\n" in text
-    # libRoadRunner is then refused only for the file's own fraction.
-    reason = ssa.RoadRunnerSSA.unsupported(prepared)
-    assert reason.startswith("UNSUPPORTED: 1 species start at a non-integer count")
-    assert "C() = 19.703" in reason
+    assert " 1 A() 25.0\n" in text and " 2 B() 3\n" in text and " 3 C() 20.0" in text
+    # Every engine reads this network (the SBML ones its export), so libRoadRunner,
+    # which would start from 19.703 as written, now runs from the same 20 molecules.
+    assert ssa.RoadRunnerSSA.unsupported(prepared) is None
     # A network with nothing to round is read as it is.
     clean = tmp_path / "clean.net"
     clean.write_text("begin species\n 1 A() 25\nend species\n", encoding="utf-8")
-    assert round_float_noise(clean, tmp_path / "x.net") == (
-        clean, {"rule": ssa.FLOAT_NOISE_PREPARATION, "rounded": []})
+    assert round_counts(clean, tmp_path / "x.net") == (
+        clean, {"rule": ssa.COUNT_ROUNDING, "rounded": []})
     assert not (tmp_path / "x.net").exists()
+
+
+@pytest.mark.parametrize("x, whole", [(19.703, 20), (2.5, 3), (3.5, 4), (0.4999, 0),
+                                      (24.999999999999996, 25), (134.87276, 135)])
+def test_a_count_is_rounded_a_half_up_as_run_network_and_bngsim_round_it(x, whole):
+    from bench.capabilities._common import non_integer_counts, round_half_up
+
+    assert round_half_up(x) == whole  # Python's round(2.5) would give 2
+    assert non_integer_counts(["X()", "Y()"], [x, 7.0]) == [
+        {"index": 1, "species": "X()", "from": x, "to": whole}]
 
 
 def test_a_net_job_names_its_model_preparation(ssa_spec, write_spec):
     correctness, timing = ssa.jobs(specs.load(write_spec(ssa_spec)))
     for j in (correctness, timing):
-        assert j.definition["model_preparation"] == ssa.FLOAT_NOISE_PREPARATION
+        assert j.definition["model_preparation"] == ssa.COUNT_ROUNDING
 
 
 # --------------------------------------------------------------------------- #

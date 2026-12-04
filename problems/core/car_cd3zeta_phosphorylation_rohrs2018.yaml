@@ -1,6 +1,6 @@
 # CAR CD3zeta site-specific phosphorylation by LCK. A core problem: member 6 of the psa-net suite
 # (docs/DESIGN.md §3.2). Six-site phosphorylation of 20,000 CD3zeta by about 20 LCK (the seeded
-# 19.703 is the file's own fraction; BNGsim and run_network round it to 20) through
+# 19.703 is the file's own fraction, rounded half up to 20 for every engine: DESIGN §5.3) through
 # Michaelis-Menten rate laws with competitive inhibition (functional propensities), 64
 # phosphoforms. LCK is a reactant of every reaction, so the smallest participating population is
 # at most 20 and scaling can engage only at the smallest N_c. The protocol is the record's
@@ -11,8 +11,8 @@
 # gives it BNG2.pl's reply (docs/DESIGN.md §5.3). Without one it crashed, which the pilot recorded
 # as run_network segfaulting on this network.
 # Also member 6 of the nf-xml-signaling suite (suites-stochastic.md §2.5): finite (65 / 192), so
-# exact SSA on its network is a reference, with functional Michaelis-Menten propensities and the
-# non-integer LCK seed (19.703), which shows how each network-free engine converts a count. nf
+# exact SSA on its network is a reference, with functional Michaelis-Menten propensities. Its
+# LCK seed (19.703), which NFsim and rm_driver would truncate to 19, is 20 for every engine. nf
 # protocol: the psa one as a network-free run: per trajectory BNG2.pl's NFsim 4.9 s, nf_reject
 # 3.4 s, nf_exact and rm_driver 1.7 s (scaling node, 2026-11-25).
 id: car_cd3zeta_phosphorylation_rohrs2018
