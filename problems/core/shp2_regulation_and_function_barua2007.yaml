@@ -13,7 +13,7 @@ layer: core
 title: "Shp2 regulation and function"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 9ab070db47faf63853c7376cb715c3ff4f9c67bd
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl
   sha256: 067378ad7b63bcaf6a05e05e2d78d02a20b6f5e2b19b40503dcb2165d21255ba
   format: bngl

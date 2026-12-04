@@ -1,5 +1,5 @@
 # MAP3K8 and vemurafenib resistance in thyroid cancer stem cells (BioModels BIOMD0000000883). A
-# core problem: member 2 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated
+# core problem: member 6 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated
 # BioModels file as sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML
 # beside it (final/BIOMD0000000883/Giani2019.sedml), whose <model source> is this file. rtol is
 # the SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's adjustment factor), so atol
@@ -35,4 +35,4 @@ size:
   species: 75
   reactions: 85
 suites:
-  ode-sbml: 2
+  ode-sbml: 6

@@ -1,5 +1,5 @@
 # Alpha-synuclein oligomerization and dopaminergic neuronal homeostasis (BioModels
-# BIOMD0000000559). A core problem: member 7 of the ode-sbml suite (docs/DESIGN.md §3.2). The file
+# BIOMD0000000559). A core problem: member 10 of the ode-sbml suite (docs/DESIGN.md §3.2). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it; the protocol is the time
 # course of the SED-ML beside it (final/BIOMD0000000559/Ouzounoglou2014.sedml), whose <model
 # source> is this file. rtol is the SED-ML's; the SED-ML gives no absolute tolerance (only
@@ -34,4 +34,4 @@ size:
   species: 90
   reactions: 136
 suites:
-  ode-sbml: 7
+  ode-sbml: 10

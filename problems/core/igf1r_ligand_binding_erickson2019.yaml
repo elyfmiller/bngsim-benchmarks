@@ -14,7 +14,7 @@ layer: core
 title: "IGF1 binding to the IGF1 receptor dimer"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl
   sha256: 90672c73670a408a01cb4e660cfde9b43d827c2896171f71a8781b7b9cf13fb3
   format: bngl

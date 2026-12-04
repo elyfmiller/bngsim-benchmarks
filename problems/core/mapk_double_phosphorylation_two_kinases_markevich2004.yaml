@@ -1,0 +1,47 @@
+# Bistability from multisite phosphorylation: MAPK double phosphorylation by two MAPKKs,
+# ordered Michaelis-Menten form (BioModels BIOMD0000000031). A core problem: member 6 of the
+# ss-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.4). The file is
+# the curated BioModels file as sys-bio/temp-biomodels holds it, at the commit ode-sbml pins;
+# its curation note (final/BIOMD0000000031/curation_notes.txt there) names a steady-state
+# figure. The dose grid follows the curation figure (MAPKK2 from 0 to 5 nM, at the file's
+# MAPKK1 of 100 nM, one of the figure's three curves); the protocol's horizon and tolerances
+# are the suite's (docs/core_suites.md, ss-sbml).
+# M, Mp and Mpp (one conservation law); the constant kinases MAPKK1, MAPKK2 and the constant
+# phosphatase MKP3. Bistable for MAPKK2 between about 2.3 and 3.2 nM at MAPKK1 = 100 nM.
+# Entered the suite on 2026-11-25, the next of the suite's criterion every reference runs cleanly
+# on (docs/core_suites.md).
+id: mapk_double_phosphorylation_two_kinases_markevich2004
+layer: core
+title: "Bistability from multisite phosphorylation: MAPK double phosphorylation by two MAPKKs, ordered Michaelis-Menten form"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000031/BIOMD0000000031_url.xml
+  sha256: 7d65a6c78b4189d2df5a7973a842b51f45b4675eee41349d6cd44fb638997685
+  format: sbml
+publications:
+  - citation: "Markevich NI, Hoek JB, Kholodenko BN (2004). Signaling switches and bistability arising from multisite phosphorylation in protein kinase cascades. J Cell Biol 164:353-359."
+    doi: 10.1083/jcb.200308060
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000031: its curation figure and curation notes (final/BIOMD0000000031/curation_notes.txt at the pinned commit): 'Steady state behavior of the model for varying concentrations of MAPKK2 and MAPKK1, as in supplementary figure 9 of the article. Each curve is calculated for a different initial concentration of MAPKK1. A parameter scan to determine the steady states at different parameter values was performed using Copasi 4.6.'"
+  check: "BioModels curation: the curators reproduced supplementary Fig. 9B of the paper from this file in COPASI 4.6, steady-state MPP against MAPKK2 from 0 to 5 nM at MAPKK1 = 100, 200 and 300 nM"
+  result: "curated; the curation figure reproduces supplementary Fig. 9B"
+capabilities: [steady_state]
+protocol:
+  steady_state:
+    t_end: 1.0e+6
+    n_steps: 20
+    rtol: 1.0e-08
+    atol: 1.0e-10
+    scan:
+      species: MAPKK2
+      min: 0
+      max: 5
+      points: 20
+      log: false
+size:
+  species: 6
+  reactions: 4
+suites:
+  ss-sbml: 6

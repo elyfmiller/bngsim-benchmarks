@@ -1,5 +1,8 @@
-# Noise-resistant circadian oscillator. A core problem: member 1 of the ode-net suite, member 5 of
-# the ssa-net suite and member 3 of the psa-net suite (docs/DESIGN.md §3.2).
+# Noise-resistant circadian oscillator. A core problem: member 5 of the ssa-net suite and member 3
+# of the psa-net suite (docs/DESIGN.md §3.2). Member 1 of ode-net until 2026-11-25: AMICI cannot
+# integrate it at the ODE protocol's tolerances (status -1, too much work), and ode-net takes members
+# every reference runs cleanly on (docs/core_suites.md); the ODE protocol stays, so that result
+# stays reproducible.
 # The ODE protocol is the model's own ODE simulate action, at the same commit (time in hours).
 # SSA: the record's own exact-SSA action (t = 0..400 h from the empty state), as an ensemble,
 # output every 0.5 h rather than every 0.1 h. Single-copy genes, mRNA below one molecule on average
@@ -12,7 +15,7 @@ layer: core
 title: "Noise-resistant circadian oscillator"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 9ab070db47faf63853c7376cb715c3ff4f9c67bd
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl
   sha256: 0495750da101490549b9bed83b4d70f2e829d46244466a87e418f7f3882273d9
   format: bngl
@@ -58,6 +61,5 @@ size:
   # interpreted propensities, 0.6-1 s per trajectory against 0.2 s exact).
   psa_events: 380000
 suites:
-  ode-net: 1
   ssa-net: 5
   psa-net: 3

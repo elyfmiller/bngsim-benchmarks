@@ -25,7 +25,7 @@ layer: core
 title: "Membrane-anchored multisite phosphorylation"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl
   sha256: a7ae14839044fac6cf2862d9c9d1ce4280a0207efe0a87879f8a34b4bce44126
   format: bngl

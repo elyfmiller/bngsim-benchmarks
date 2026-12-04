@@ -1,5 +1,5 @@
 # Aspartate metabolism in Arabidopsis from measured kinetic parameters (BioModels
-# BIOMD0000000212). A core problem: member 9 of the
+# BIOMD0000000212). A core problem, in no suite since 2026-11-25, until then member 9 of the
 # ss-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.4). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it, at the commit ode-sbml pins;
 # its curation note (final/BIOMD0000000212/curation_notes.txt there) names a steady-state
@@ -8,6 +8,10 @@
 # A metabolic network (8 dynamic species, 23 boundary metabolites and enzymes). The scan is
 # V_AA_RS, which three assignment rules pass to the Lys, Thr and Ile tRNA synthetases. At the
 # low end the threonine pool takes about 1e7 s to settle, hence t_end = 1e8.
+# Not a member any more: AMICI's integration to steady state stops before the threonine pool
+# settles (a net rate 9.5e-4 of its gross flux at the lowest dose); ss-sbml takes members every
+# reference runs cleanly on (docs/core_suites.md, ss-sbml membership decisions). The spec stays, so
+# the result stays reproducible.
 id: aspartate_metabolism_curien2009
 layer: core
 title: "Aspartate metabolism in Arabidopsis from measured kinetic parameters"
@@ -41,5 +45,3 @@ protocol:
 size:
   species: 31
   reactions: 18
-suites:
-  ss-sbml: 9

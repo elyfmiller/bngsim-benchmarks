@@ -1,10 +1,14 @@
 # Shear-stress-induced nitric oxide production in endothelial cells (BioModels BIOMD0000000468). A
-# core problem: member 6 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated
+# core problem, in no suite since 2026-11-25 (until then member 6 of ode-sbml). The file is the curated
 # BioModels file as sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML
 # beside it (final/BIOMD0000000468/Integratedmodel_noshearstress.sedml), whose <model source> is
 # this file. rtol is the SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's
 # adjustment factor), so atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses for it. uses
 # for it.
+# Not a member any more: COPASI's output loses its times (BASICO 0.92 takes its two species named
+# Time for the time column), and ode-sbml takes members every reference runs cleanly on
+# (docs/core_suites.md, ode-sbml membership decisions). The spec stays, so the result stays
+# reproducible.
 id: shear_stress_nitric_oxide_koo2013
 layer: core
 title: "Shear-stress-induced nitric oxide production in endothelial cells"
@@ -33,5 +37,3 @@ protocol:
 size:
   species: 79
   reactions: 74
-suites:
-  ode-sbml: 6

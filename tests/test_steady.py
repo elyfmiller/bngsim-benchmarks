@@ -57,6 +57,24 @@ def test_registry_emits_one_correctness_and_one_timing_job(ss_spec, write_spec):
         * steady.engine_budget_seconds(problem)
 
 
+def test_a_timing_subset_keys_the_timing_job_only(ss_spec, write_spec):
+    # Imoto 2026 is timed on 4 of its 20 doses: the subset is in the timing job's
+    # definition alone, so the correctness job (every point) does not move with it.
+    ss_spec["protocol"]["steady_state"]["scan"] = {"parameter": "k", "values": [1, 2, 3, 4]}
+    corr_all, timing_all = steady.jobs(specs.load(write_spec(ss_spec)))
+    ss_spec["protocol"]["steady_state"]["timing_points"] = [0, 3]
+    problem = specs.load(write_spec(ss_spec))
+    corr_sub, timing_sub = steady.jobs(problem)
+    assert corr_sub.canonical() == corr_all.canonical()
+    assert "timing_points" not in corr_sub.definition["protocol"]
+    assert timing_sub.definition["timing_points"] == [0, 3]
+    assert "timing_points" not in timing_all.definition
+    assert {k: v for k, v in timing_sub.definition.items() if k != "timing_points"} \
+        == timing_all.definition
+    assert steady.n_points(problem) == 4 and steady.n_points(problem, steady.TIMING) == 2
+    assert timing_sub.est_seconds < timing_all.est_seconds
+
+
 def test_reference_versions_key_only_this_capability(ss_spec, write_spec, monkeypatch):
     monkeypatch.setattr(steady.env, "roadrunner_identity", lambda: {"version": "9.9.9"})
     monkeypatch.setattr(steady.env, "copasi_identity", lambda: {"version": "4.48.311"})
@@ -102,6 +120,13 @@ def test_a_spec_can_carry_ode_and_steady_state_and_the_ode_jobs_do_not_change(
     ({"scan": {"values": [1, 2]}}, "scan.parameter"),
     ({"scan": {"parameter": "k", "values": [1], "step": 2}}, "unknown key 'step'"),
     ({"scan": {"parameter": "k", "values": [1]}, "parameters": {"k": 2}}, "also set in parameters"),
+    ({"timing_points": [0]}, "timing_points: needs a scan"),
+    ({"scan": {"parameter": "k", "values": [1, 2, 3]}, "timing_points": [2, 0]},
+     "timing_points: an ascending list"),
+    ({"scan": {"parameter": "k", "values": [1, 2, 3]}, "timing_points": [0, 3]},
+     "timing_points: indices from 0 to 2"),
+    ({"scan": {"parameter": "k", "min": 1, "max": 2, "points": 4}, "timing_points": []},
+     "timing_points: an ascending list"),
 ])
 def test_invalid_steady_state_protocol_is_refused_with_its_name(ss_spec, write_spec, change,
                                                                 message):
@@ -228,6 +253,36 @@ SCAN = [{"kr": 0.5}, {"kr": 1.0}, {"kr": 2.0}]
 def binding_prep(pts=SCAN, text=BINDING, names=NAMES):
     return {"species_names": names, "points": pts, "info": {},
             **steady.network_checks(text, pts, names)}
+
+
+def test_the_net_verdict_carries_the_sbml_paths_refinements():
+    # Verdict 2: the .net path's engine-free checks take ss-sbml's refinements; only
+    # leaving out the species a rate rule moves stays the SBML path's (a .net has none).
+    from bench.capabilities import steady_sbml
+
+    for key in ("residual_floor_of", "conservation_atol", "law_coeff_floor"):
+        assert steady.VERDICT[key] == steady_sbml.VERDICT[key]
+    assert {k: v for k, v in steady_sbml.VERDICT.items() if k != "residual_leaves_out"} \
+        == steady.VERDICT
+    laws = steady._clean_laws(np.array([[1.0, 3e-17, -1.0]]))
+    assert laws.tolist() == [[1.0, 0.0, -1.0]]
+
+
+def test_net_origin_is_at_rest_and_a_zero_law_passes_within_atol():
+    # The toggle's species at round-off from zero, from an initial state that is not
+    # the origin: the residual's floor follows the initial state's gross flux.
+    text = BINDING.replace("1 A() A0", "1 A() 0").replace("2 B() B0", "2 B() 0")
+    prep = binding_prep([{"kr": 1.0}], text=text)
+    prep["x0"] = np.array([[1.0, 1.0, 0.0]])
+    x = np.array([[1e-17, 1e-17, 2e-17]])
+    with_floor = steady.engine_free(x, {**prep, "residual_floor_initial": True})["residual"]
+    without = steady.engine_free(x, prep)["residual"]
+    assert with_floor["passed"] and not without["passed"]
+    # A law whose total is zero passes within atol_factor * atol, not on its round-off.
+    prep = binding_prep([{"kr": 1.0}], text=text)
+    x = np.array([[0.0, 0.0, -5e-24]])
+    assert not steady.engine_free(x, prep)["conservation"]["passed"]
+    assert steady.engine_free(x, {**prep, "conservation_atol": 1e-9})["conservation"]["passed"]
 
 
 def test_network_checks_read_each_point_and_find_the_laws():
@@ -542,6 +597,38 @@ def test_timing_interleaves_every_engine_and_reports_per_point_times(monkeypatch
     json.dumps(rec)
 
 
+def test_timing_solves_only_the_definitions_subset_of_points(monkeypatch, tmp_path):
+    asked = []
+
+    def prepare(problem, ctx, only=None):
+        asked.append(only)
+        return _prep([SCAN[i] for i in only] if only else SCAN)
+
+    _install(monkeypatch, _refs())
+    monkeypatch.setattr(steady, "_prepare", prepare)
+    monkeypatch.setattr(steady, "points", lambda proto: SCAN)
+
+    class Bngsim(_fake_bngsim()):
+        def solve_all(self, detailed=False):
+            return exact_states([SCAN[0], SCAN[-1]])
+
+    class Ref(_fake_reference()):
+        def solve_all(self, detailed=False):
+            return exact_states([SCAN[0], SCAN[-1]])
+
+    monkeypatch.setattr(steady, "BngsimSteady", Bngsim)
+    monkeypatch.setattr(steady, "REFERENCE_ENGINES", {
+        "run_network": _refs()["run_network"], "roadrunner": Ref, "copasi": Ref, "amici": Ref})
+    job = _timing_job()
+    job.definition["timing_points"] = [0, len(SCAN) - 1]
+    rec = steady.run_timing(job, None, _ctx(tmp_path))
+    assert asked == [[0, len(SCAN) - 1]]
+    m = rec["measurements"]
+    assert m["n_points"] == 2
+    assert m["timing_points"]["indices"] == [0, len(SCAN) - 1]
+    assert m["timing_points"]["of"] == len(SCAN)
+
+
 def test_timing_flags_an_engine_whose_rerun_is_not_its_first_run(monkeypatch, tmp_path):
     class Drifting(_fake_reference()):
         n = 0
@@ -574,6 +661,31 @@ def test_timing_skips_a_reference_correctness_rejected_and_drops_one_that_crashe
                                                  "copasi"}
     assert rec["roadrunner_error"].startswith("failed in the correctness job, so not timed")
     assert "compile" in rec["amici_error"]
+    assert rec["outcome"] == "PASS"
+
+
+def test_timing_drops_a_reference_that_kills_its_process_in_its_trial(monkeypatch, tmp_path):
+    # The trial solve runs in a forked child, so a reference whose library segfaults
+    # there is recorded and dropped instead of taking the worker (and every engine's
+    # timing) down; the survivors are built and timed in-process.
+    import os
+    import signal
+
+    class Segfault(_fake_reference()):
+        def solve_all(self, detailed=False):
+            import faulthandler
+            import resource
+            faulthandler.disable()  # no traceback
+            resource.setrlimit(resource.RLIMIT_CORE, (0, 0))  # and no core file
+            os.kill(os.getpid(), signal.SIGSEGV)
+
+    _install(monkeypatch, _refs(copasi=Segfault))
+    rec = steady.run_timing(_timing_job(), None, _ctx(tmp_path))
+    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_integration", "run_network",
+                                                 "roadrunner", "amici"}
+    assert rec["copasi_error"] == f"crashed: killed by signal {int(signal.SIGSEGV)}"
+    # A survivor's configuration is taken after it solved (run_network's settling).
+    assert rec["measurements"]["references"]["run_network"]["settled"]["max"] == 1e-6
     assert rec["outcome"] == "PASS"
 
 

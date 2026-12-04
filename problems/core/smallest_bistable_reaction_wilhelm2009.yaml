@@ -1,5 +1,5 @@
 # The smallest chemical reaction system with bistability (BioModels BIOMD0000000233). A core
-# problem: member 2 of the
+# problem, in no suite since 2026-11-25, until then member 2 of the
 # ss-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.4). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it, at the commit ode-sbml pins;
 # its curation note (final/BIOMD0000000233/curation_notes.txt there) names a steady-state
@@ -8,6 +8,10 @@
 # Four species (S and P constant), mass action. The scan is the constant species S, the
 # curation's continuation parameter, from the file's X(0) = 1 (the curation's off-branch
 # seed); the on branch (X(0) = 4) needs per-point seeding, which the protocol does not do yet.
+# Not a member any more: COPASI returns the saddle and libRoadRunner the other branch, at points
+# the integration from the initial state does not reach; ss-sbml takes members every reference runs
+# cleanly on (docs/core_suites.md, ss-sbml membership decisions). The spec stays, so the result
+# stays reproducible.
 id: smallest_bistable_reaction_wilhelm2009
 layer: core
 title: "The smallest chemical reaction system with bistability"
@@ -41,5 +45,3 @@ protocol:
 size:
   species: 4
   reactions: 4
-suites:
-  ss-sbml: 2

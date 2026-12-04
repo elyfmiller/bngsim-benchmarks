@@ -1,0 +1,48 @@
+# Negative feedback: homeostasis (sniffers, buzzers, toggles and blinkers) (BioModels
+# BIOMD0000000309). A core problem: member 2 of the ss-sbml suite (docs/DESIGN.md §3.2;
+# ~/wt/proposals/suites-deterministic.md §2.4). The file is the curated BioModels file as
+# sys-bio/temp-biomodels holds it, at the commit ode-sbml pins; its curation note
+# (final/BIOMD0000000309/curation_notes.txt there) names a steady-state figure. The dose grid
+# follows the curation figure (S from 0.1 to 2; at S = 0 no engine finds a steady
+# state and the integration does not settle within 1e6); the protocol's horizon and tolerances are the
+# suite's (docs/core_suites.md, ss-sbml).
+# R and the boundary signal S, with E and Ep set by assignment rules (a Goldbeter-Koshland
+# function); monostable, R held near 0.5 over most of the range. The scan is the signal S,
+# read as its initial concentration (a boundary species nothing changes).
+# Entered the suite on 2026-11-25, the next of the suite's criterion every reference runs cleanly
+# on (docs/core_suites.md).
+id: negative_feedback_homeostasis_tyson2003
+layer: core
+title: "Negative feedback: homeostasis (sniffers, buzzers, toggles and blinkers)"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000309/BIOMD0000000309_url.xml
+  sha256: 4ca87089fcbf3dcfd655af8d7413651f4f51ab00f1604ca8c14553886732bb49
+  format: sbml
+publications:
+  - citation: "Tyson JJ, Chen KC, Novak B (2003). Sniffers, buzzers, toggles and blinkers: dynamics of regulatory and signaling pathways in the cell. Curr Opin Cell Biol 15:221-231."
+    doi: 10.1016/s0955-0674(03)00017-6
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000309: its curation figure and curation notes (final/BIOMD0000000309/curation_notes.txt at the pinned commit): 'Steady state concentration of R for varying values of S as in figure 1g. The plot was generated performing a parameter scan with steady state analysis in Copasi 4.6.'"
+  check: "BioModels curation: the curators reproduced the steady-state response of R to S of Fig. 1g of the paper from this file, a COPASI 4.6 parameter scan with steady-state analysis"
+  result: "curated; the curation figure reproduces Fig. 1g"
+capabilities: [steady_state]
+protocol:
+  steady_state:
+    t_end: 1.0e+6
+    n_steps: 20
+    rtol: 1.0e-08
+    atol: 1.0e-10
+    scan:
+      species: S
+      min: 0.1
+      max: 2
+      points: 20
+      log: false
+size:
+  species: 4
+  reactions: 4
+suites:
+  ss-sbml: 2

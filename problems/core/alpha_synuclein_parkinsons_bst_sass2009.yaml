@@ -1,5 +1,5 @@
 # An alpha-synuclein-based biochemical systems model of Parkinson's disease (BioModels
-# BIOMD0000000575). A core problem: member 3 of the ode-sbml suite (docs/DESIGN.md §3.2). The file
+# BIOMD0000000575). A core problem: member 7 of the ode-sbml suite (docs/DESIGN.md §3.2). The file
 # is the curated BioModels file as sys-bio/temp-biomodels holds it; the protocol is the time
 # course of the SED-ML beside it (final/BIOMD0000000575/Sass2009.sedml), whose <model source> is
 # this file. rtol is the SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's
@@ -34,4 +34,4 @@ size:
   species: 76
   reactions: 58
 suites:
-  ode-sbml: 3
+  ode-sbml: 7

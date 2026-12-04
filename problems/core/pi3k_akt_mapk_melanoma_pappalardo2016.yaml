@@ -1,0 +1,38 @@
+# PI3K/AKT and MAPK signalling pathways in melanoma (BioModels BIOMD0000000666). A core problem:
+# member 2 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels file as
+# sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
+# (final/BIOMD0000000666/BIOMD0000000666.sedml), whose <model source> is this file. rtol is the
+# SED-ML's; atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses. 48 SBML species, bngsim
+# counts 48; 48 reactions, 0 events. Entered the suite on 2026-11-25, the next by the suite's
+# ranking every reference runs cleanly on (docs/core_suites.md). By the curators' note the model is
+# unstable for small times, so their plot starts at 70 s; every engine agrees from t = 0.
+id: pi3k_akt_mapk_melanoma_pappalardo2016
+layer: core
+title: "PI3K/AKT and MAPK signalling pathways in melanoma"
+source:
+  repo: sys-bio/temp-biomodels
+  commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
+  path: final/BIOMD0000000666/BIOMD0000000666_url.xml
+  sha256: 66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6
+  format: sbml
+publications:
+  - citation: "Pappalardo F, Russo G, Candido S, Pennisi M, Cavalieri S, Motta S, McCubrey JA, Nicoletti F, Libra M (2016). Computational modeling of PI3K/AKT and MAPK signaling pathways in melanoma cancer. PLoS One 11:e0152104."
+    doi: 10.1371/journal.pone.0152104
+verification:
+  kind: author_file
+  evidence: "BioModels BIOMD0000000666: its curation figure and curation notes, and final/BIOMD0000000666/BIOMD0000000666.sedml at the pinned commit"
+  check: "BioModels curation: the curators reproduced Fig. 4A of the paper in COPASI at the file's dabrafenib dose (1.25e-10); by their note the model is unstable for small times, so their plot starts at 70 s; the SED-ML beside it at the pinned commit names Figure 4a and runs exactly this file"
+  result: "curated; the curation figure reproduces Fig. 4A"
+capabilities: [ode]
+protocol:
+  ode:
+    t_start: 0
+    t_end: 180000
+    n_steps: 1000
+    rtol: 1.0e-6
+    atol: 1.0e-9
+size:
+  species: 48
+  reactions: 48
+suites:
+  ode-sbml: 2

@@ -173,7 +173,8 @@ from ..petab_problem import PetabError, PetabProblem, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
-from ._common import correctness_timeouts, engine_role, reproducibility, run_isolated, threads
+from ._common import (correctness_failures, correctness_timeouts, engine_role, isolated_trial,
+                      reproducibility, run_isolated, threads)
 
 CAPABILITY = sens.CAPABILITY
 # The SBML path's own version, a key only SBML jobs carry.
@@ -461,6 +462,10 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
     runs = sum(timed[name] - build[name] - once[name] for name in timed_names)
     timing = (60.0 + builds + once_all + (1 + TIMING_PROTOCOL["warmup_rounds"]) * runs
               + max(TIMING_PROTOCOL["min_rounds"] * runs, TIMING_PROTOCOL["budget_seconds"]))
+    # AMICI's trial runs first in a forked child (isolated_trial): one more build, and one
+    # more run of the repeated conditions.
+    if "amici" in timed_names:
+        timing += timed["amici"] - once["amici"]
     return correctness, timing
 
 
@@ -2248,27 +2253,58 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                                  lambda raw, e=plain: np.concatenate(e.tensors(raw)[0]))
     info["configurations"] = configs
 
+    # Each reference's trial runs first in a forked child (``isolated_trial``), forked
+    # where its in-process build would start, so one that raises, crashes the process
+    # outright or overruns its budget is recorded and dropped, not the whole job.
     references: dict[str, Any] = {}
     ref_errors: dict[str, str] = {}
     timed_out = correctness_timeouts(job, ctx, REFERENCES)
-    try:
-        rr = RoadRunnerPetab(prep, rtol=float(prep["proto"]["rtol"]),
-                             atol=float(prep["proto"]["atol"]))
+    failed = correctness_failures(job, ctx, REFERENCES)
+    budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
+    rtol, atol = float(prep["proto"]["rtol"]), float(prep["proto"]["atol"])
 
-        def rr_runner(ks, rr=rr):
-            cs = [hc[k] for k in ks]
-            return lambda: [rr.solve(c) for c in cs]
-        rr_runner(repeated)()
-        if once:
-            once_s["roadrunner"] = once_seconds(rr_runner(once))
-        timed["roadrunner"] = _Timed(rr_runner(repeated), lambda raw: np.concatenate(raw))
-        references["roadrunner"] = rr.config()
-    except Exception as exc:  # noqa: BLE001
-        ref_errors["roadrunner"] = f"{type(exc).__name__}: {exc}"[:400]
+    def rr_trial():
+        rr = RoadRunnerPetab(prep, rtol=rtol, atol=atol)
+        for k in repeated:
+            rr.solve(hc[k])
+
+    _progress("roadrunner: build + trial run")
+    if "fd_roadrunner" in failed:  # its plain solves are what the FD reference ran
+        ref_errors["roadrunner"] = ("failed in the correctness job, so not timed "
+                                    f"({failed['fd_roadrunner'][:300]})")
+    else:
+        err, _ = isolated_trial(rr_trial, budget, workdir / "isolated" / "roadrunner")
+        if err is not None:
+            ref_errors["roadrunner"] = err[:400]
+    if "roadrunner" not in ref_errors:
+        try:
+            rr = RoadRunnerPetab(prep, rtol=rtol, atol=atol)
+
+            def rr_runner(ks, rr=rr):
+                cs = [hc[k] for k in ks]
+                return lambda: [rr.solve(c) for c in cs]
+            rr_runner(repeated)()
+            if once:
+                once_s["roadrunner"] = once_seconds(rr_runner(once))
+            timed["roadrunner"] = _Timed(rr_runner(repeated), lambda raw: np.concatenate(raw))
+            references["roadrunner"] = rr.config()
+        except Exception as exc:  # noqa: BLE001
+            ref_errors["roadrunner"] = f"{type(exc).__name__}: {exc}"[:400]
+
+    def amici_trial():
+        am = AmiciPetab(prep, workdir / "trial" / "amici", conditions=conds)
+        am.tensors(am.run(repeated))
+
     if "amici" in timed_out:
         ref_errors["amici"] = f"TIMEOUT in the correctness job, so not timed ({timed_out['amici']})"
+    elif "amici" in failed:
+        ref_errors["amici"] = f"failed in the correctness job, so not timed ({failed['amici'][:300]})"
     else:
         _progress("amici: build + trial run")
+        err, _ = isolated_trial(amici_trial, budget, workdir / "isolated" / "amici")
+        if err is not None:
+            ref_errors["amici"] = err[:400]
+    if "amici" not in ref_errors:
         try:
             am = AmiciPetab(prep, workdir / "amici", conditions=conds)
             am.tensors(am.run(repeated))
@@ -2277,19 +2313,28 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             timed["amici"] = _Timed(lambda: am.run(repeated), sens_capture(am))
             references["amici"] = {k: v for k, v in am.config().items()
                                    if k != "steady_state_conditions"}
-            try:
-                adj = AmiciPetab.__new__(AmiciPetab)
-                adj.__dict__.update(am.__dict__)
-                adj.adjoint = True
-                g = adj.run(repeated)
-                if once:
-                    once_s["amici_adjoint"] = once_seconds(lambda: adj.run(once))
-                timed["amici_adjoint"] = _Timed(
-                    lambda: adj.run(repeated), lambda raw: np.array([[float(raw["llh"])]]))
-                references["amici_adjoint"] = {"shared_build": "amici",
-                                               "llh": float(g["llh"])}
-            except Exception as exc:  # noqa: BLE001
-                ref_errors["amici_adjoint"] = f"{type(exc).__name__}: {exc}"[:400]
+            adj = AmiciPetab.__new__(AmiciPetab)
+            adj.__dict__.update(am.__dict__)
+            adj.adjoint = True
+
+            def adjoint_trial(adj=adj):
+                adj.run(repeated)
+
+            err, _ = isolated_trial(adjoint_trial, budget,
+                                    workdir / "isolated" / "amici_adjoint")
+            if err is not None:
+                ref_errors["amici_adjoint"] = err[:400]
+            else:
+                try:
+                    g = adj.run(repeated)
+                    if once:
+                        once_s["amici_adjoint"] = once_seconds(lambda: adj.run(once))
+                    timed["amici_adjoint"] = _Timed(
+                        lambda: adj.run(repeated), lambda raw: np.array([[float(raw["llh"])]]))
+                    references["amici_adjoint"] = {"shared_build": "amici",
+                                                   "llh": float(g["llh"])}
+                except Exception as exc:  # noqa: BLE001
+                    ref_errors["amici_adjoint"] = f"{type(exc).__name__}: {exc}"[:400]
         except Exception as exc:  # noqa: BLE001
             ref_errors["amici"] = f"{type(exc).__name__}: {exc}"[:400]
     info["references"] = references

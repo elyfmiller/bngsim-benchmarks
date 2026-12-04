@@ -14,7 +14,7 @@ layer: core
 title: "JNK/p38/ATF2 phosphoswitch: p38-ATF2 binding after anisomycin"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl
   sha256: bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0
   format: bngl

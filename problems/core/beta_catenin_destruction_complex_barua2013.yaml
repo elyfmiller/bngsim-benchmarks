@@ -1,6 +1,9 @@
-# Beta-catenin destruction complex. A core problem: member 7 of the ode-net suite (docs/DESIGN.md §3.2).
+# Beta-catenin destruction complex. A core problem: member 9 of the ss-net suite (docs/DESIGN.md
+# §3.2). Member 7 of ode-net until 2026-11-25: COPASI gives no column for its species I, which its
+# only reaction leaves unchanged, and ode-net takes members every reference runs cleanly on
+# (docs/core_suites.md); the ODE protocol stays, so that result stays reproducible.
 # The protocol is the model's own ODE simulate action, at the same commit.
-# Also member 9 of the ss-net suite: the file's own parameter_scan of full-length APC APCtot (31855
+# In ss-net: the file's own parameter_scan of full-length APC APCtot (31855
 # to 3185540 molecules, 11 points, log, at its rtol 1e-8, atol 1e-6), the Fig. 5A dose response the
 # verification checks. Four write-only sink species grow forever, so the full system has no steady
 # state: they are left out of every comparison and check (BNGsim's mask). The horizon is ours, 1e6 s,
@@ -10,7 +13,7 @@ layer: core
 title: "Beta-catenin destruction complex"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 9ab070db47faf63853c7376cb715c3ff4f9c67bd
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl
   sha256: cf61ed161abb4efddb5cccd423b278f984aa63777996095f1f041005ec8deb97
   format: bngl
@@ -44,5 +47,4 @@ size:
   species: 409
   reactions: 2737
 suites:
-  ode-net: 7
   ss-net: 9

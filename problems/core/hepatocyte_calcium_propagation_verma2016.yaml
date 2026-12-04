@@ -1,5 +1,5 @@
 # Ca2+ signal propagation along hepatocyte cords (BioModels BIOMD0000000834). A core problem:
-# member 5 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels file as
+# member 9 of the ode-sbml suite (docs/DESIGN.md §3.2). The file is the curated BioModels file as
 # sys-bio/temp-biomodels holds it; the protocol is the time course of the SED-ML beside it
 # (final/BIOMD0000000834/Verma2016.sedml), whose <model source> is this file. rtol is the
 # SED-ML's; the SED-ML gives no absolute tolerance (only COPASI's adjustment factor), so atol is
@@ -36,4 +36,4 @@ size:
   species: 76
   reactions: 134
 suites:
-  ode-sbml: 5
+  ode-sbml: 9

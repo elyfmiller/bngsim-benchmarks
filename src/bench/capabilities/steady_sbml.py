@@ -74,14 +74,17 @@ REFERENCE_SETTINGS = {
 # The SBML path's verdict: the .net path's, with the residual's floor also scaled
 # by the gross flux at each point's initial state (``residual_floor_initial``): a
 # bistable SBML model's off state is often the origin, where every flux vanishes
-# and the floor of the state's own largest flux is round-off.
+# and the floor of the state's own largest flux is round-off. That refinement, the
+# absolute law tolerance and the law coefficient floor were found here and are the
+# .net path's too since its verdict 2; leaving out the species a rate rule moves is
+# this path's alone (a .net has no rate rules). Spelled out, so it stays this dict.
 VERDICT = {**steady.VERDICT,
            "residual_floor_of": "max_j g_j at the state and at the point's initial state",
            "residual_leaves_out": "species a rate rule moves",
            "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",
            "law_coeff_floor": 1e-12}
 # A law's coefficient below this is round-off of the SVD, not part of the law.
-LAW_COEFF_FLOOR = 1e-12
+LAW_COEFF_FLOOR = steady.LAW_COEFF_FLOOR
 # When run_network does not apply, the reference whose integration from the
 # initial state decides which state that reaches.
 FALLBACK_INTEGRATION_REFERENCE = "amici"
@@ -299,7 +302,8 @@ def point_networks(text: str, pts: list[dict[str, float]], doses: dict[str, str]
     return paths, nets
 
 
-def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+def prepare(problem: Problem, ctx: dict[str, Any],
+            only: list[int] | None = None) -> dict[str, Any]:
     """The pinned SBML (copied into the job's scratch, where AMICI compiles beside
     it), its state species and structure, the points and their doses, and the
     derived network with each point's ``.net`` -- or why run_network does not
@@ -312,7 +316,7 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     shutil.copyfile(pinned, sbml)
     species_ids, census = ode.sbml_species(sbml)
     structure = read_structure(sbml)
-    pts = steady.points(proto)
+    pts = steady.select_points(steady.points(proto), only)
     doses = dose_kinds(proto, structure)
     size = {"species": census["species"], "reactions": census["reactions"]}
     info: dict[str, Any] = {"network": size, "sbml": census, "points": pts, "doses": doses}

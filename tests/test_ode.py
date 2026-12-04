@@ -4,6 +4,8 @@ command, reading BioNetGen output, and turning engine results into an outcome.""
 
 from __future__ import annotations
 
+import os
+import signal
 import sys
 import types
 from pathlib import Path
@@ -713,7 +715,7 @@ def _fake_reference(error=None):
     return FakeRef
 
 
-def test_timing_drops_a_crashing_reference_and_times_the_rest(monkeypatch):
+def test_timing_drops_a_crashing_reference_and_times_the_rest(monkeypatch, tmp_path):
     # The 5-engine shakedown case: one reference (like COPASI on beta_catenin)
     # raises inside run(), not __init__. It must be recorded and dropped from the
     # timed set while BNGsim and the surviving references are still timed -- never
@@ -730,7 +732,8 @@ def test_timing_drops_a_crashing_reference_and_times_the_rest(monkeypatch):
     })
 
     rec = ode.run_timing(job=_timing_job(), problem=None,
-                         ctx={"workdir": ".", "subprocess_timeout": 60})
+                         ctx={"workdir": str(tmp_path), "subprocess_timeout": 60,
+                              "engine_budget_seconds": 60})
 
     m = rec["measurements"]
     # BNGsim and the surviving reference are timed; the crasher is not.
@@ -746,6 +749,52 @@ def test_timing_drops_a_crashing_reference_and_times_the_rest(monkeypatch):
     assert rec["outcome"] == "PASS"
     assert m["reproducibility"]["good"]["passed"] is True
     assert "bad" not in m["reproducibility"]
+
+
+def _segfault():
+    """Kill this process as a library's segfault would, without a traceback or a core
+    file (in a forked child: run_isolated's)."""
+    import faulthandler
+    import resource
+    faulthandler.disable()
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.kill(os.getpid(), signal.SIGSEGV)
+
+
+def _segfaulting_reference():
+    # A reference whose library kills the process outright in its trial run, as
+    # COPASI did in its build + trial on Koo 2013's Antimony (worker exit -11).
+    class SegfaultRef(_fake_reference()):
+        def run(self):
+            _segfault()
+
+        warm = run
+
+    return SegfaultRef
+
+
+def test_timing_drops_a_reference_that_kills_its_process_and_times_the_rest(
+        monkeypatch, tmp_path):
+    # The trial runs in a forked child first, so a segfault there is recorded and the
+    # reference dropped; without that it would take this process (the worker) down.
+    proto = {"t_start": 0, "t_end": 10, "n_steps": 100, "rtol": 1e-8, "atol": 1e-6,
+             "sparse": False}
+    prep = {"net": Path("m.net"), "sbml": Path("m.xml"), "proto": proto, "info": {},
+            "species_names": ["A()", "B()"], "name_to_id": {"A()": "idA", "B()": "idB"}}
+    monkeypatch.setattr(ode, "_prepare", lambda problem, ctx: prep)
+    monkeypatch.setattr(ode, "BngsimODE", _fake_bngsim())
+    monkeypatch.setattr(ode, "REFERENCE_ENGINES", {
+        "good": _fake_reference(), "segv": _segfaulting_reference()})
+
+    rec = ode.run_timing(job=_timing_job(), problem=None,
+                         ctx={"workdir": str(tmp_path), "subprocess_timeout": 60,
+                              "engine_budget_seconds": 60})
+
+    m = rec["measurements"]
+    assert set(m["times"]) == {"bngsim", "good"}
+    assert rec["segv_error"] == f"crashed: killed by signal {int(signal.SIGSEGV)}"
+    assert "segv" not in m["references"]
+    assert rec["outcome"] == "PASS"
 
 
 def test_correctness_prep_failure_is_a_bad_test_row(monkeypatch):
@@ -990,9 +1039,44 @@ def test_timing_does_not_retry_a_reference_that_timed_out_in_correctness(monkeyp
     job = _timing_job()
     job.requires = corr_id
     rec = ode.run_timing(job=job, problem=None, ctx={
-        "workdir": str(tmp_path), "subprocess_timeout": 60, "results_dir": str(tmp_path)})
+        "workdir": str(tmp_path), "subprocess_timeout": 60, "results_dir": str(tmp_path),
+        "engine_budget_seconds": 60})
     assert set(rec["measurements"]["times"]) == {"bngsim", "good"}
     assert rec["slow_error"].startswith("TIMEOUT in the correctness job")
+    assert rec["outcome"] == "PASS"
+
+
+def test_timing_does_not_build_a_reference_that_failed_in_correctness(monkeypatch, tmp_path):
+    # Koo 2013's Antimony: the correctness job recorded COPASI's off-grid output, and
+    # building COPASI again in the timing process segfaulted it on a Gold 6152 node.
+    # A reference that gave no accepted answer is recorded, not built, and the rest timed.
+    import json
+
+    from bench.results import result_path
+
+    corr_id = "ode/m/bngsim-vs-good-bad/auto/correctness"
+    path = result_path(tmp_path, corr_id)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"outcome": "REFERENCE_FAILED",
+                                "bad_error": "RuntimeError: output is not at the protocol's times"}))
+    built = []
+
+    class Bad(_segfaulting_reference()):
+        def __init__(self, *args):
+            built.append(1)
+
+    monkeypatch.setattr(ode, "_prepare", lambda problem, ctx: _correctness_prep())
+    monkeypatch.setattr(ode, "BngsimODE", _fake_bngsim())
+    monkeypatch.setattr(ode, "REFERENCE_ENGINES", {"good": _fake_reference(), "bad": Bad})
+    job = _timing_job()
+    job.requires = corr_id
+    rec = ode.run_timing(job=job, problem=None, ctx={
+        "workdir": str(tmp_path), "subprocess_timeout": 60, "results_dir": str(tmp_path),
+        "engine_budget_seconds": 60})
+    assert set(rec["measurements"]["times"]) == {"bngsim", "good"}
+    assert rec["bad_error"].startswith("failed in the correctness job, so not timed")
+    assert "not at the protocol's times" in rec["bad_error"]
+    assert not built
     assert rec["outcome"] == "PASS"
 
 

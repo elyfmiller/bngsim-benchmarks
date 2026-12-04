@@ -16,20 +16,23 @@
 # PSA: the same protocol, so its exact-SSA ensembles are the SSA job's BNGsim and run_network
 # ones. Every reaction has a low-copy participant, so in the probe and the smoke run nothing
 # scaled at any N_c: every N_c is gated as exact SSA.
-# TODO(pin): the .bngl header calls its active protocol a "Fig. 3-style time course"; a fix is a
-# local BNGL-Models branch (verify-early_fceri_signaling_faeder2003-header). Re-pin source.commit
-# and source.sha256 to the merged fix; the model block is unchanged, but the results restale.
+# The pinned file's header says which condition its active protocol runs (BNGL-Models#74, a
+# comment-only change from the file of 7d6d366; the model block is unchanged).
 # Also member 5 of the nf-xml-signaling suite (suites-stochastic.md §2.5), the classic finite
 # anchor: network-free simulation against exact SSA on its generated network. nf protocol: the ssa
 # one as a network-free run (6,828 particles; ~2.8 s per trajectory in the slowest engine).
+# Also member 6 of the ode-net suite since 2026-11-25, in place of Barua 2013 (COPASI has no column
+# for its species I): the ODE protocol is the file's own active simulate action (10 nM IgE dimer,
+# 600 s, output every 60 s, rtol = atol = 1e-8). Its ODE evidence: the record's independent SciPy
+# integration of the generated network under that action, and Fig. 3 of the same model block.
 id: early_fceri_signaling_faeder2003
 layer: core
 title: "Early FceRI signaling"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl
-  sha256: 7dc745c07702bb75567495b1372d64b18353c656673224644955cd53dc6955c4
+  sha256: 726bfe4c34967a756d2ed715077666b229ed838f35075a21c9453e1885ec2173
   format: bngl
 publications:
   - citation: "Faeder JR, Hlavacek WS, Reischl I, Blinov ML, Metzger H, Redondo A, Wofsy C, Goldstein B (2003). Investigation of early events in Fc epsilon RI-mediated signaling using a detailed mathematical model. J Immunol 170:3769-3781."
@@ -39,8 +42,15 @@ verification:
   check: "the nine model curves of Fig. 3 (1.6 nM IgE dimer, 70 min; digitized from the publisher's raster, 528 points) vs the unchanged model block at the Fig. 3 dose, per curve RMSE <= 0.5% and max <= 1% of panel full scale asserted; the nine numbers the Results section reads off Fig. 3, asserted"
   result: "worst RMSE 0.14% (panel a), worst point 0.21%; 9 of 9 numbers; 0.9x and 1.1x the dose fail every curve"
   supporting: "equations: BioNetGen ODE vs SciPy on the generated network, 4.1e-7 (shipped protocol) and 4.7e-7 (Fig. 3 protocol) scaled; structure: 354 species, 3680 reactions"
-capabilities: [ssa, psa, nf]
+capabilities: [ode, ssa, psa, nf]
 protocol:
+  ode:
+    netgen: "generate_network({overwrite=>1})"
+    t_start: 0
+    t_end: 600
+    n_steps: 10
+    rtol: 1.0e-8
+    atol: 1.0e-8
   ssa:
     netgen: "generate_network({overwrite=>1})"
     t_end: 120
@@ -74,6 +84,7 @@ size:
   psa_events: 1400000
   nf_events: 300000
 suites:
+  ode-net: 6
   ssa-net: 10
   psa-net: 9
   nf-xml-signaling: 5

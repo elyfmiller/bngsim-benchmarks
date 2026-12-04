@@ -98,6 +98,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
     engine_role,
+    isolated_trial,
     outcome,
     prepare_network,
     progress,
@@ -124,7 +125,14 @@ REPRO_TOL = 1e-6
 DEFAULT_N_STEPS = 20
 
 # The verdict (see the module docstring). In the correctness definition, so a
-# change restales every correctness result and nothing else.
+# change restales every correctness result and nothing else (this capability keeps
+# no states to re-score from, so its correctness jobs re-run).
+# Verdict 2 (2026-11-25): the engine-free checks take the three refinements first
+# found on the SBML path (ss-sbml), which are as true of a .net: the residual's floor
+# also scales with the gross flux at the point's initial state (an off state at the
+# origin, where every flux vanishes, is not judged on round-off); a law also passes
+# within ``atol_factor`` times the protocol's atol (a law whose total is zero); a
+# law's coefficient below ``law_coeff_floor`` is round-off of the SVD and is zeroed.
 VERDICT = {
     "agreement": "species by species at every point, |a-b| <= rtol*max(|a|,|b|) + atol/1",
     "rtol": 1e-4,
@@ -139,7 +147,13 @@ VERDICT = {
     "residual_floor": 1e-6,
     # |L_k (x - x0)| <= conservation_tol * |L_k| max(|x|, |x0|)
     "conservation_tol": 1e-6,
+    # Verdict 2: the refinements of the SBML path (see above).
+    "residual_floor_of": "max_j g_j at the state and at the point's initial state",
+    "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",
+    "law_coeff_floor": 1e-12,
 }
+# A law's coefficient below this is round-off of the SVD, not part of the law.
+LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]
 
 # How each engine is asked for its steady state. In every definition, so changing
 # one restales the results it produced.
@@ -159,8 +173,10 @@ COMPARATORS = ("bngsim_integration",)
 
 def protocol(problem: Problem) -> dict[str, Any]:
     """The steady-state protocol with defaults filled in, as it enters a definition
-    (without the planning keys, which no result depends on)."""
-    p = {k: v for k, v in problem.protocol_for(CAPABILITY).items() if k not in PLANNING_KEYS}
+    (without the planning keys, which no result depends on, nor the timing job's
+    subset of points, which only the timing job's definition carries)."""
+    p = {k: v for k, v in problem.protocol_for(CAPABILITY).items()
+         if k not in PLANNING_KEYS and k not in TIMING_ONLY_KEYS}
     p.setdefault("n_steps", DEFAULT_N_STEPS)
     p["parameters"] = dict(p.get("parameters") or {})
     if "species" in p:
@@ -190,6 +206,11 @@ def points(proto: dict[str, Any]) -> list[dict[str, float]]:
     else:
         values = np.linspace(float(scan["min"]), float(scan["max"]), int(scan["points"])).tolist()
     return [{**base, str(scan_target(scan)): float(v)} for v in values]
+
+
+def select_points(pts: list[dict[str, float]], only: list[int] | None) -> list[dict[str, float]]:
+    """The points ``only`` names, in order; every point when it is None."""
+    return pts if not only else [pts[i] for i in only]
 
 
 def scan_target(scan: dict[str, Any]) -> str:
@@ -240,9 +261,13 @@ def jobs(problem: Problem) -> list[Job]:
         est_seconds=est_c,
         timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_c, backstop),
     )
+    timed = {"timing": TIMING_PROTOCOL, "timing_check": REPRO_CHECK_VERSION}
+    if timing_points(problem):
+        # Only a subset-timed job carries this, so every other timing definition is unchanged.
+        timed["timing_points"] = timing_points(problem)
     timing = Job(
         CAPABILITY, problem.id, engines, SETTING, TIMING,
-        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": REPRO_CHECK_VERSION},
+        definition={**base, **timed},
         est_seconds=est_t,
         timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_t),
         requires=correctness.id,
@@ -268,10 +293,24 @@ ENGINE_BUDGET_CAP_SECONDS = 3600.0
 # needs an allocation long enough for every engine to use it. Planning only: it is
 # left out of every definition, like the cap.
 PLANNING_KEYS = ("engine_budget_seconds",)
+# A spec may time a subset of its points (``timing_points``: indices into the scan's
+# points), where timing every point would outrun any allocation: Imoto 2026, whose
+# 20 doses are each a full relaxation of a 2709-species network, is timed on 4 of
+# them. The correctness job still solves and judges every point; only the timing
+# job's definition carries the subset, so no correctness result moves with it.
+TIMING_ONLY_KEYS = ("timing_points",)
 
 
-def n_points(problem: Problem) -> int:
-    return len(points(protocol(problem)))
+def timing_points(problem: Problem) -> list[int] | None:
+    """The indices of the points the timing job solves, or None for every point."""
+    tp = problem.protocol_for(CAPABILITY).get("timing_points")
+    return [int(i) for i in tp] if tp else None
+
+
+def n_points(problem: Problem, kind: str = CORRECTNESS) -> int:
+    """How many points a job of ``kind`` solves."""
+    tp = timing_points(problem) if kind == TIMING else None
+    return len(tp) if tp else len(points(protocol(problem)))
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:
@@ -282,10 +321,11 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
     n = n_points(problem)
     correctness = build + n * per_point
     tp = TIMING_PROTOCOL
-    rnd = n * per_point
+    rnd = n_points(problem, TIMING) * per_point
     measured = max(tp["min_rounds"] * rnd, min(tp["budget_seconds"] + rnd, tp["max_rounds"] * rnd))
-    # + the cold builds, BNGsim's cold solve, the trial solves and the warm-up round.
-    timing = 60.0 + build + (tp["warmup_rounds"] + 2) * rnd + measured
+    # + the cold builds (each reference twice: once in its isolated trial), BNGsim's
+    # cold solve, the trial solves and the warm-up round.
+    timing = 60.0 + 2 * build + (tp["warmup_rounds"] + 2) * rnd + measured
     return correctness, timing
 
 
@@ -1001,6 +1041,14 @@ def _progress(msg: str) -> None:
 # --------------------------------------------------------------------------- #
 # Preparation
 # --------------------------------------------------------------------------- #
+def _clean_laws(laws: np.ndarray) -> np.ndarray:
+    """Conservation laws with their round-off coefficients zeroed (``LAW_COEFF_FLOOR``):
+    a law over species that are all zero would otherwise be judged on 1e-16
+    coefficients of species that move."""
+    laws = np.asarray(laws, dtype=float)
+    return np.where(np.abs(laws) > LAW_COEFF_FLOOR, laws, 0.0)
+
+
 def network_checks(text: str, pts: list[dict[str, float]],
                    species_names: list[str]) -> dict[str, Any]:
     """What the engine-free checks need from the ``.net`` text: the network read at
@@ -1043,7 +1091,7 @@ def network_checks(text: str, pts: list[dict[str, float]],
         "x0": np.array([n.initial for n in nets], dtype=float),
         "sinks": sinks,
         "law_species": law_species,
-        "laws": sub.conservation_laws(),
+        "laws": _clean_laws(sub.conservation_laws()),
         "moving_basis": network.subspaces()[1],
     }
     if sinks:
@@ -1051,18 +1099,20 @@ def network_checks(text: str, pts: list[dict[str, float]],
     return out
 
 
-def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+def _prepare(problem: Problem, ctx: dict[str, Any],
+             only: list[int] | None = None) -> dict[str, Any]:
     """Build the network and the SBML once, read the ``.net`` (once per point, at
     that point's parameters), and write each point's ``.net`` for run_network. An
-    SBML model is prepared by ``steady_sbml``."""
+    SBML model is prepared by ``steady_sbml``. ``only`` keeps those points of the
+    protocol's, in order (a timing job's ``timing_points``)."""
     if problem.source.get("format") == "sbml":
         from . import steady_sbml
 
-        return steady_sbml.prepare(problem, ctx)
+        return steady_sbml.prepare(problem, ctx, only)
     proto = protocol(problem)
     prep = prepare_network(problem, ctx, proto["netgen"])
     prep["proto"] = proto
-    pts = points(proto)
+    pts = select_points(points(proto), only)
     prep["points"] = pts
     info = prep["info"]
     info["points"] = pts
@@ -1073,6 +1123,9 @@ def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         if key in checks:
             info[key] = checks.pop(key)
     prep.update(checks)
+    # Verdict 2's refinements, as the SBML path sets them (steady_sbml.prepare).
+    prep["residual_floor_initial"] = True
+    prep["conservation_atol"] = VERDICT["atol_factor"] * float(proto["atol"])
     if prep["point_networks"] is not None:
         info["conservation_laws"] = int(prep["laws"].shape[0])
     # run_network reads a file: one per point, with the point's parameters written in.
@@ -1289,11 +1342,18 @@ def _correctness_errors(job: Job, ctx: dict[str, Any]) -> dict[str, str]:
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+    # The points this job times: the definition's subset (``timing_points``), else all.
+    only = ((getattr(job, "definition", None) or {}).get("timing_points")) or None
     try:
-        prep = _prepare(problem, ctx)
+        prep = _prepare(problem, ctx, only) if only else _prepare(problem, ctx)
     except Exception as exc:  # noqa: BLE001 - a bad test input, a labelled row
         return {"outcome": "BAD_TEST", "error": f"{type(exc).__name__}: {exc}"}
     proto, info = prep["proto"], prep["info"]
+    if only:
+        info["timing_points"] = {"indices": list(only),
+                                 "of": len(points(proto)),
+                                 "rule": "a subset of the protocol's points; the correctness "
+                                         "job solves and judges every one"}
     names, sinks = prep["species_names"], prep["sinks"]
     atol = float(proto["atol"])
     workdir = Path(ctx["workdir"])
@@ -1320,10 +1380,23 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     except Exception as exc:  # noqa: BLE001
         errors["bngsim_integration"] = f"{type(exc).__name__}: {exc}"[:400]
     # A reference whose answer the correctness job did not accept has no time worth
-    # measuring: record why and time the rest. The others get a trial solve, so one
-    # that crashes is dropped rather than taking the interleave down.
+    # measuring: record why and time the rest. The others get a trial solve of every
+    # point, in a forked child (``isolated_trial``) forked where the in-process build
+    # would start, so one that raises, crashes the process outright or overruns its
+    # budget is recorded and dropped rather than taking the interleave (and every
+    # engine's timing) down. A survivor is then built in this process; its first
+    # solve here is the interleave's warm-up round, so the trial costs one extra
+    # build and no extra solve (a point can take minutes on Imoto 2026).
     failed = _correctness_errors(job, ctx)
     not_applicable = dict(prep.get("not_applicable") or {})
+    budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
+
+    def trial(name: str):
+        def fn():
+            _build_reference(name, prep, out_prefix=workdir / "trial" / name / "rn",
+                             timeout=timeout).solve_all()
+        return fn
+
     for name in REFERENCE_ENGINES:
         if name in not_applicable:
             _progress(f"{name}: not applicable ({not_applicable[name][:200]})")
@@ -1333,10 +1406,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             _progress(f"{name}: skipped, {errors[name]}")
             continue
         _progress(f"{name}: build + trial solve")
+        err, _ = isolated_trial(trial(name), budget, workdir / "isolated" / name)
+        if err is not None:
+            errors[name] = err[:400]
+            _progress(f"{name}: dropped after its trial solve, {err[:300]}")
+            continue
         try:
             engine = _build_reference(name, prep, out_prefix=workdir / name / "rn",
                                       timeout=timeout)
-            engine.solve_all()
             engines[name] = engine
             references[name] = engine.config()
         except Exception as exc:  # noqa: BLE001
@@ -1347,6 +1424,10 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     runs = {name: eng.solve_all for name, eng in engines.items()}
     captures = {name: np.array for name in engines}
     reps = round_robin_interleaved(runs, captures=captures, **job.definition["timing"])
+    # A reference's configuration as it last solved (run_network's settling, say).
+    for name in references:
+        if name in engines:
+            references[name] = engines[name].config()
 
     outputs = {name: reps["engines"][name].pop("outputs") for name in runs}
     repro: dict[str, Any] = {"bngsim": reproducibility(anchor, outputs["bngsim"], REPRO_TOL)}

@@ -357,9 +357,15 @@ it, so there is still a comparison worth timing. A disagreement takes precedence
 over a failure in every capability: when a reference that ran disagrees with
 BNGsim the outcome is DIFF, whatever else failed (each failed reference is still
 recorded as `<name>_error`), so a wrong answer is never timed. The timing job then
-gives each reference a trial run and drops any that crash (recording a
-`<name>_error`, exactly as correctness does), timing BNGsim against the engines
-that survive. Any other correctness outcome (DIFF, EXCEPTION, BAD_TEST, …) blocks
+times BNGsim against the references that survive. A reference the correctness job
+recorded as failed gave no answer worth timing and is not built again (its error
+reads `failed in the correctness job, so not timed`, or `TIMEOUT in the correctness
+job` for a timeout). Every other reference gets a trial run and is dropped if it
+crashes (recording a `<name>_error`, exactly as correctness does). The trial runs in
+a forked child under the reference's correctness budget, forked where the timing
+process would build it, so a reference that kills its process outright (a segfault
+in its library) or hangs is caught there too and costs only its own timing; a
+survivor is then built in the timing process. Any other correctness outcome (DIFF, EXCEPTION, BAD_TEST, …) blocks
 the timing job.
 
 The same rule decides whether a timing is reported. A timing record can outlive the

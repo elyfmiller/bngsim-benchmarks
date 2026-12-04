@@ -13,7 +13,7 @@ layer: core
 title: "Genetic toggle switch"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl
   sha256: 9a2dec25f8d16f7f8912c514bc7baa2871138f8bcb9f11d740e4c63b84b6a57e
   format: bngl

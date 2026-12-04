@@ -10,7 +10,7 @@ layer: core
 title: "Kinetic proofreading in receptor signaling"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl
   sha256: 81d11fc2095ed4f3f2e39c8997334fb772d2b81e8add9463cb0b603ae0e3698c
   format: bngl
