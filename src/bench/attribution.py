@@ -87,11 +87,16 @@ def is_external(engine: str | None) -> bool:
 def engine_version(rec: dict[str, Any], engine: str) -> str | None:
     """The version of ``engine`` that ran in the job ``rec`` records, from its
     environment; COPASI's with the BASICO it is driven through, e.g. ``4.48.311
-    (BASICO 0.92)``."""
+    (BASICO 0.92)``; a build that is not a release by its ``label`` (AMICI built
+    from a fork's tag reports the release's version: ``env.amici_identity``), e.g.
+    ``1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)``, never
+    as the release."""
     fam = family(engine)
     d = (rec.get("environment") or {}).get(VERSION_KEYS.get(fam, fam)) or {}
     if not isinstance(d, dict) or d.get("version") is None:
         return None
+    if "label" in d:
+        return None if d["label"] is None else str(d["label"])
     v = str(d["version"])
     if fam == "copasi" and d.get("basico"):
         v += f" (BASICO {d['basico']})"
@@ -107,8 +112,10 @@ def label(engine: str, version: str | None) -> str:
 
 def _version_key(version: str | None) -> str:
     """The engine's own version, without the wrapper: ``4.48.311 (BASICO 0.92)`` ->
-    ``4.48.311``."""
-    return str(version or "").split(" ", 1)[0]
+    ``4.48.311``. A build that is not a release keeps what it is, so it never matches
+    an attribution of the release: ``1.2.0 + backported fixes (wshlavacek/AMICI ...)``
+    -> ``1.2.0 + backported fixes``."""
+    return str(version or "").split(" (", 1)[0]
 
 
 # --------------------------------------------------------------------------- #
