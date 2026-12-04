@@ -39,9 +39,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import specs
+from . import attribution, specs
 from .gather import (FD_SUFFIX, SENSITIVITY, WITHHELD, _errored_engines, _presim, _presim_total,
-                     _sens_presim, _why, failed_check, reference_agreement, timing_quantity)
+                     _sens_presim, _why, failed_check, reference_agreement, refuters,
+                     timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
 from .results import (_sha256, freshness_key, read_result, result_path, trajectories_path,
                       unmet_requirement)
@@ -57,13 +58,14 @@ _DROP = (
 
 CORRECTNESS_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
-    "engine", "status", "passed", "failed_check", "max_err_over_peak", "max_rel", "n_cells",
-    "cold_seconds", "error",
+    "engine", "engine_version", "status", "passed", "failed_check", "refuted_by",
+    "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "error",
+    "attributed_to", "attribution", "evidence", "issue", "bngsim_issue",
 ]
 TIMING_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
-    "quantity", "derived_from", "parameters", "status", "presim_seconds", "netgen_seconds", "codegen_seconds", "load_seconds",
-    "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
+    "quantity", "derived_from", "parameters", "status", "presim_seconds", "codegen_seconds",
+    "load_seconds", "netgen_seconds", "xml_seconds", "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
     "rounds", "reproducible", "error",
 ]
 
@@ -176,11 +178,14 @@ def _not_applicable(rec: dict[str, Any], *, besides: set[str]) -> dict[str, str]
 
 
 def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
-                     setting: str | None = None) -> list[dict]:
+                     setting: str | None = None,
+                     notes: attribution.Notes | None = None) -> list[dict]:
     """One row per reference engine: its verdict, or why it has none -- including a
     reference that does not apply to the model, so no engine is left out. ``setting``
     is the job's (a member may have a job per setting: network-free ``nf_exact`` and
-    ``nf_reject``); the record's own when not given."""
+    ``nf_reject``); the record's own when not given. Each row carries the version of
+    its engine that ran and what the reviewed ``notes`` (published/attributions.yaml)
+    say about it (``attribution.annotate``); the verdict itself is the record's."""
     verdicts = rec.get("verdicts") or {}
     refs = (rec.get("measurements") or {}).get("references") or {}
     species, reactions = _size(rec, problem)
@@ -189,27 +194,36 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
             "agreement": reference_agreement(rec)}
     rows = []
+    refuted = refuters(rec)
     for engine in sorted(set(verdicts) | _errored_engines(rec)):
         v = verdicts.get(engine)
         if v is not None:
             status = "ok" if v.get("passed") else "DIFF"
         else:
             status = _why(rec, engine)
-        rows.append({**base, "engine": engine, "status": status,
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "status": status,
                      "passed": None if v is None else bool(v.get("passed")),
                      # Which half of the ODE gate a DIFF failed (vendored, species, both).
                      "failed_check": None if v is None else failed_check(v),
+                     # The references whose agreement with BNGsim refutes this one's
+                     # disagreement: the status stays DIFF, the raw verdict.
+                     "refuted_by": " ".join(refuted.get(engine) or []) or None,
                      "max_err_over_peak": (v or {}).get("max_err_over_peak"),
                      "max_rel": (v or {}).get("max_rel"),
                      "n_cells": (v or {}).get("n_cells"),
                      "cold_seconds": (refs.get(engine) or {}).get("cold_seconds"),
                      "error": rec.get(f"{engine}_error")})
     for engine, reason in _not_applicable(rec, besides={r["engine"] for r in rows}).items():
-        rows.append({**base, "engine": engine, "status": NOT_APPLICABLE, "error": reason})
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "status": NOT_APPLICABLE, "error": reason})
     if not rows:  # the job failed before any engine ran
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
                      "error": rec.get("error") or rec.get("bngsim_error")})
-    return rows
+    notes = notes or attribution.Notes()
+    return [attribution.annotate(notes, r) for r in rows]
 
 
 def _quantity(capability: str, engine: str) -> str:
@@ -245,9 +259,10 @@ def _fd_rows(base: dict, m: dict[str, Any], timed: list[dict]) -> list[dict]:
                               f"by {plain} (N, the parameters)"),
                      "quantity": _quantity(base["capability"], name), "derived_from": plain,
                      "parameters": n, "status": "timed",
-                     **{k: src.get(k) for k in ("presim_seconds", "netgen_seconds",
-                                                "codegen_seconds", "load_seconds", "backend",
-                                                "rounds", "reproducible")},
+                     **{k: src.get(k) for k in ("presim_seconds", "codegen_seconds",
+                                                "load_seconds", "netgen_seconds",
+                                                "xml_seconds", "backend", "rounds",
+                                                "reproducible")},
                      "sim_median_seconds": b.get("central_seconds"),
                      "sim_ci_low_seconds": scaled(src.get("sim_ci_low_seconds")),
                      "sim_ci_high_seconds": scaled(src.get("sim_ci_high_seconds")),
@@ -276,10 +291,13 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
         p = presim.get(engine) or {}
         rows.append({**base, "engine": engine, "role": p.get("role"),
                      "quantity": _quantity(capability, engine), "status": "timed",
+                     # The engine's own code generation + load; the shared input
+                     # step (netgen, network-free xml) beside it, in no engine's.
                      "presim_seconds": _presim_total(p),
-                     "netgen_seconds": p.get("netgen_seconds"),
                      "codegen_seconds": p.get("codegen_seconds"),
-                     "load_seconds": p.get("load_seconds"), "backend": p.get("backend"),
+                     "load_seconds": p.get("load_seconds"),
+                     "netgen_seconds": p.get("netgen_seconds"),
+                     "xml_seconds": p.get("xml_seconds"), "backend": p.get("backend"),
                      "sim_median_seconds": t.get("median_seconds"),
                      "sim_ci_low_seconds": t.get("ci_low"),
                      "sim_ci_high_seconds": t.get("ci_high"), "rounds": rounds,
@@ -326,6 +344,50 @@ def _write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.write_text(csv_text(columns, rows), encoding="utf-8", newline="")
 
 
+def attributed_diff(suite: str, problem: Any, rec: dict[str, Any] | None,
+                    setting: str | None, notes: attribution.Notes) -> bool:
+    """Whether ``rec``, a correctness result, is a DIFF every disagreement of which
+    the reviewed ``notes`` attribute to the reference: BNGsim is counted correct there
+    (``summary.bngsim_result``), so its timing is not withheld."""
+    if not rec or rec.get("outcome") != "DIFF":
+        return False
+    from .summary import bngsim_result
+
+    rows = correctness_rows(suite, problem, rec, setting, notes)
+    return bngsim_result(rows, [specs.SUITES[suite][0]]) == ("correct", "attributed")
+
+
+def _attributed_suites(job: Job, notes: attribution.Notes) -> list[str]:
+    """The suites of ``job``'s capability where ``notes`` attribute a disagreement on
+    its problem."""
+    return sorted({d.suite for d in notes.diffs if d.problem == job.problem
+                   and specs.SUITES.get(d.suite, ("",))[0] == job.capability})
+
+
+def attributed_job(job: Job, rec: dict[str, Any] | None, notes: attribution.Notes) -> bool:
+    """Whether ``rec``, the result of the correctness job ``job``, is a DIFF every
+    disagreement of which ``notes`` attribute, in a suite of its capability: BNGsim is
+    counted correct there, so its timing may run (``results.unmet_requirement``)."""
+    return any(attributed_diff(suite, _Member(job.problem, {suite: 0}, None), rec,
+                               job.setting, notes)
+               for suite in _attributed_suites(job, notes))
+
+
+def blamed_references(job: Job, rec: dict[str, Any] | None,
+                      notes: attribution.Notes) -> set[str]:
+    """The references whose disagreement in ``rec`` (``job``'s correctness result, or
+    that of the timing job ``job`` requires) ``notes`` put on the reference."""
+    if not rec:
+        return set()
+    out: set[str] = set()
+    for suite in _attributed_suites(job, notes):
+        for r in correctness_rows(suite, _Member(job.problem, {suite: 0}, None), rec,
+                                  job.setting, notes):
+            if r.get("attributed_to") == "reference":
+                out.add(r["engine"])
+    return out
+
+
 @dataclass(frozen=True)
 class _Member:
     """A member as its snapshot's manifest records it: what the row functions read of
@@ -342,6 +404,7 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
     reaches every committed snapshot without a rerun (``bench publish --index``)."""
     path = Path(path)
     manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+    notes = attribution.load(path.parent.parent)
     suite = manifest["suite"]
     members = {m["problem"]: _Member(m["problem"], {suite: m["position"]}, m.get("size"))
                for m in manifest.get("members") or []}
@@ -358,7 +421,7 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
             continue
         rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
         if entry["kind"] == CORRECTNESS:
-            corr_rows += correctness_rows(suite, problem, rec, setting)
+            corr_rows += correctness_rows(suite, problem, rec, setting, notes)
         else:
             time_rows += timing_rows(suite, problem, rec, setting)
     return corr_rows, time_rows
@@ -446,13 +509,27 @@ def publish(
 
     # A timing whose member's current correctness result blocks it is withheld: not
     # demanded, not read, not shipped. (One whose correctness result is missing or
-    # stale is not withheld: the correctness job makes the snapshot incomplete.)
+    # stale is not withheld: the correctness job makes the snapshot incomplete.) The
+    # exception is a DIFF every disagreement of which is attributed to the reference
+    # (published/attributions.yaml): BNGsim is counted correct there, so its timing is
+    # shown where a current one exists, and withheld, saying so, where none does.
     by_id = {j.id: j for j in jobs}
+    notes = attribution.load(out_dir)
     withheld: dict[str, str] = {}
+    beside_attributed: set[str] = set()
     for job in suite_jobs:
         unmet = (unmet_requirement(job, results_dir, fingerprints, by_id)
                  if job.kind == TIMING else None)
-        if unmet is not None and unmet[0] == "blocked":
+        if unmet is None or unmet[0] != "blocked":
+            continue
+        req = by_id[job.requires]
+        if attributed_diff(suite, by_problem[job.problem], read_result(results_dir, req),
+                           req.setting, notes):
+            if read_result(results_dir, job) is not None:
+                beside_attributed.add(job.id)
+                continue
+            withheld[job.id] = f"{unmet[1]}, attributed to the reference; no timing was run"
+        else:
             withheld[job.id] = unmet[1]
 
     raw: dict[str, dict[str, Any]] = {}
@@ -466,8 +543,9 @@ def publish(
         else:
             raw[job.id] = rec
     # A timing is current on the node type it was measured on: judge it there.
+    # (A timing beside an attributed DIFF is not demanded, so it does not decide it.)
     node_types = sorted({r.get("environment", {}).get("node_type") for j, r in raw.items()
-                         if r.get("kind") == TIMING} - {None})
+                         if r.get("kind") == TIMING and j not in beside_attributed} - {None})
     if len(node_types) > 1:
         raise PublishError("timing results come from more than one node type: "
                            + "; ".join(node_types))
@@ -477,6 +555,11 @@ def publish(
     for job in suite_jobs:
         rec = raw.get(job.id)
         if rec is not None and rec.get("key") != freshness_key(job, fps[job.kind]):
+            if job.id in beside_attributed:  # not demanded: withheld, saying why
+                raw.pop(job.id)
+                withheld[job.id] = ("correctness DIFF, attributed to the reference; its "
+                                    "timing is not current")
+                continue
             missing.append(f"{job.id}: result is stale")
     if missing:
         raise PublishError(f"suite {suite!r} is not complete and current:\n  "
@@ -537,7 +620,7 @@ def publish(
             continue
         rec = scrubbed[job.id]
         if job.kind == CORRECTNESS:
-            corr_rows += correctness_rows(suite, p, rec, job.setting)
+            corr_rows += correctness_rows(suite, p, rec, job.setting, notes)
         else:
             time_rows += timing_rows(suite, p, rec, job.setting)
         entry = {"job_id": job.id, "problem": job.problem, "kind": job.kind,

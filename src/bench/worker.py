@@ -103,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
     ctx = {
         "cache_dir": args.cache,
         "results_dir": args.results,
+        # The repository's reviewed attributions are read beside its problems.
+        "problems_dir": args.problems,
         "workdir": str(scratch),
         "subprocess_timeout": args.subprocess_timeout,
         # The job's freshness key, which a part is stored under and a job checks

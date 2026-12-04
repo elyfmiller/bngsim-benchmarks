@@ -1,0 +1,546 @@
+# What people have established about the published results (bench.attribution).
+#
+# Reviewed by hand and committed; `bench publish --index` applies it to every snapshot
+# under published/ (correctness.csv's attributed_to, attribution, evidence, issue and
+# bngsim_issue columns, each snapshot's README, published/README.md and
+# published/reference-failures.md). A verdict is never changed by it: a row keeps its
+# status and a job its outcome. Every entry needs evidence a reader can follow.
+schema: 1
+
+# A DIFF the evidence puts on the reference (wrong: reference) or on a convention the
+# engines differ in (wrong: convention), for one suite / problem / setting / reference,
+# at the reference version it was established on. It applies only while the row's
+# reference ran that version; otherwise the DIFF stands. The summaries then count the
+# job under "BNGsim correct", with the reason and the evidence.
+diffs:
+  - suite: ode-sbml
+    problem: brain_energy_metabolism_winter2017
+    setting: auto
+    engine: roadrunner
+    version: "2.11.0"
+    wrong: reference
+    reason: >-
+      steps over the stimulus the model switches on from t = 197 (0.13 of species_24's
+      peak off); with its internal step capped at 0.5 or 0.05 it agrees with BNGsim to
+      2.8e-5 and 2.4e-5
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
+  - suite: ode-sbml
+    problem: brain_energy_metabolism_winter2017
+    setting: auto
+    engine: copasi
+    version: "4.48.311"
+    wrong: reference
+    reason: >-
+      steps over the whole 40 s stimulus the model switches on from t = 197, so no species
+      moves (1.0 of GLU's peak off); with its internal step capped at 0.1 s it agrees with
+      BNGsim to 3.2e-6
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
+  # Scored by verdict 2, before refutation (docs/DESIGN.md §6.4); re-scored by verdict 3,
+  # AMICI is refuted by libRoadRunner and run_network and this entry no longer applies.
+  - suite: ode-sbml
+    problem: insulin_signalling_oxidative_stress_smith2013
+    setting: auto
+    engine: amici
+    version: "1.1.0"
+    wrong: reference
+    reason: >-
+      AMICI is the outlier: libRoadRunner and run_network agree with BNGsim (to 1.1e-5 and
+      2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182
+
+  # NFsim 1.14.3, the snapshots' standalone NFsim (BioNetGen 2.9.3). Each applies only
+  # while a row's NFsim is 1.14.3; the release run's is 2.0.1. The rm_driver entries
+  # cannot make a job correct alone: its NFsim row must be attributed too.
+  - suite: nf-xml-signaling
+    problem: p53_nhej_dolan2015
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: reference
+    reason: >-
+      NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: p53_nhej_dolan2015
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: reference
+    reason: >-
+      NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: erbb_receptor_signaling_creamer2012
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: reference
+    reason: >-
+      NFsim 1.14.3 does not enforce the rules' + and . (NFsim 2.0.1 with -no-bscb, which restores that, reproduces its faster AKT_T308 response); NFsim 2.0.1 agrees with BNGsim (p 0.47)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.096)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_exact
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.096)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.24)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_reject
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.24)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.29)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_exact
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.29)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.95)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_reject
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.95)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.32)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_exact
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.32)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_reject
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+
+# Upstream issues, each linked from the rows it explains. `about` is the engine it is
+# filed about: a reference (its rows that match), or bngsim (every row of the jobs that
+# match, as BNGsim's result there). A row matches when every field given matches:
+# suites, problems, settings, versions (the engine's own version), and error (a regular
+# expression searched in the row's error).
+issues:
+  - url: https://github.com/AMICI-dev/AMICI/issues/3620
+    summary: >-
+      SBML import fails with "'Compartment' object has no attribute 'getValue'" when an
+      initial assignment reads a compartment that has a rate rule
+    about: amici
+    error: "'Compartment' object has no attribute 'getValue'"
+  - status: "check: BASICO or our column selection"
+    summary: >-
+      the time course BASICO returns has no column for a species no reaction changes;
+      whether BASICO drops it or the harness asks for it wrongly is not yet checked
+    about: copasi
+    error: "not in index"
+  - url: https://github.com/copasi/basico/issues/91
+    summary: >-
+      run_time_course(use_sbml_id=True) still loses the time index when a species is
+      named "Time"
+    about: copasi
+    problems: [shear_stress_nitric_oxide_koo2013]
+    error: "output is not at the protocol's times"
+  - url: https://github.com/RuleWorld/bionetgen/issues/358
+    summary: >-
+      run_network's partial scaling (-p psa) segfaults on a zeroth-order reaction 0 -> A,
+      or, with a function rate, exits with "scaling factor of 0 th reaction < 1"
+    about: run_network
+    suites: [psa-net]
+    error: "null species|scaling factor of 0 th reaction < 1"
+  - url: https://github.com/RuleWorld/nfsim/issues/160
+    summary: >-
+      A non-integer seed amount is truncated where BioNetGen's SSA rounds it
+    about: nfsim
+    problems: [blbr_cooperativity_posner2004, egfr_oligomerization_mitra2019,
+               car_cd3zeta_phosphorylation_rohrs2018]
+    suites: [nf-xml-aggregation, nf-xml-signaling]
+  - url: https://github.com/lanl/bngsim/issues/1954
+    summary: >-
+      NfsimSession and RuleMonkeySession round a non-integer seed amount without a
+      warning, where NFsim and RuleMonkey truncate it
+    about: bngsim
+    problems: [blbr_cooperativity_posner2004, egfr_oligomerization_mitra2019,
+               car_cd3zeta_phosphorylation_rohrs2018]
+    suites: [nf-xml-aggregation, nf-xml-signaling]
+  - url: https://github.com/lanl/bngsim/issues/1438
+    summary: >-
+      The NfsimSession vendored in bngsim picks reactions with a bias (NFsim #124)
+    about: bngsim
+    suites: [nf-xml-aggregation]
+    problems: [tlbr_solution_macken1982]
+    settings: [nf_reject]
+  - url: https://github.com/lanl/bngsim/issues/1482
+    summary: >-
+      RuleMonkeySession takes set_param before initialize only, so nf_exact cannot run a
+      protocol that sets a parameter between network-free steps
+    about: bngsim
+    suites: [nf-xml-signaling]
+    problems: [tcr_signaling_chylek2014, erbb_receptor_signaling_creamer2012]
+    settings: [nf_exact]
+  - url: https://github.com/lanl/bngsim/issues/1950
+    summary: >-
+      Forward sensitivities cannot be carried across a species reset between two ODE
+      phases
+    about: bngsim
+    suites: [sens-net]
+    problems: [cstar_trka_ngf_rukhlenko2022, cstar_trkb_bdnf_rukhlenko2022]
+
+# A reference's failure our own harness caused: it ran the engine in a way the engine
+# does not support. Kept off the reference-failure ledger and its counts, and named as
+# ours.
+harness:
+  - engine: run_network
+    problems: [car_cd3zeta_phosphorylation_rohrs2018]
+    error: "edgepop: "
+    reason: >-
+      run_network's stochastic methods write "edgepop: <species>" when a species no
+      reaction consumes first becomes populated, then wait on standard input for
+      BNG2.pl's reply; the harness gave run_network no standard input, so it read end of
+      file and stopped. The harness now replies as BNG2.pl does (ssa and psa harness
+      version 2)
+    evidence: ""
+
+  - engine: rulemonkey
+    error: "rm_driver cannot change a parameter between runs"
+    reason: >-
+      our adapter runs rm_driver once per trajectory and does not replay a protocol that
+      sets a parameter between network-free steps; rm_driver's --save-state and
+      --load-state can (a probe on 2026-11-25 replayed one that way)
+    evidence: ""
+
+# Reference-engine failures found while screening candidate members that were then
+# left out of the suites (2026-11-25, bngsim 0.17.2, BioNetGen 2.9.3, libRoadRunner
+# 2.11.0, COPASI 4.48.311 with BASICO 0.92, AMICI 1.1.0). The suites now avoid models a
+# reference fails on, so the published snapshots do not show these. Each entry names the
+# model at a pinned commit, the engine and version, what failed, and how it was run.
+# An entry for a model still in a published snapshot is shown with that snapshot's rows.
+screening:
+  - suite: ode-sbml
+    problem: brain_energy_metabolism_winter2017
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
+    engine: roadrunner
+    version: "2.11.0"
+    kind: DIFF (attributed)
+    symptom: >-
+      steps over the stimulus that the assignment rules switch on from t = 197 (f_CBF_dyn,
+      a logistic rise centred at t = 199): unchanged until about t = 200, then catches up
+      within about 2 s; 0.13 of species_24's peak off BNGsim
+    evidence: >-
+      SED-ML time course, 0-400 (output from 100, 1000 steps), rtol 1e-6, atol 1e-9.
+      Tightening rtol to 1e-10 does not change it; with maximum_time_step 0.5 or 0.05
+      libRoadRunner agrees with BNGsim to 2.8e-5 and 2.4e-5 of a species' peak
+      (docs/evidence/winter2017_maxstep.py reruns it).
+    link: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
+  - suite: ode-sbml
+    problem: brain_energy_metabolism_winter2017
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: DIFF (attributed)
+    symptom: >-
+      LSODA steps over the whole 40 s stimulus that the assignment rules switch on from
+      t = 197, so no species moves; 1.0 of GLU's peak off BNGsim
+    evidence: >-
+      SED-ML time course, 0-400 (output from 100, 1000 steps), rtol 1e-6, atol 1e-9.
+      Tightening rtol to 1e-10 does not change it; capping the internal step at 0.1 s
+      brings COPASI within 3.2e-6 of BNGsim's tight-tolerance run.
+    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
+  - suite: ode-sbml
+    problem: brain_energy_metabolism_winter2017
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
+    engine: amici
+    version: "1.1.0"
+    kind: crash
+    symptom: >-
+      SBML import fails: AttributeError: 'Compartment' object has no attribute 'getValue'
+      (an initial assignment reads the rate-ruled compartment venous_balloon)
+    evidence: >-
+      amici.importers.sbml reads the compartment with getValue(), which a libsbml
+      Compartment does not have.
+    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
+    issue: https://github.com/AMICI-dev/AMICI/issues/3620
+  - suite: ode-sbml
+    problem: insulin_signalling_rule_based_dicamillo2016
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000833/DiCamillo2016.xml
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: missing output
+    symptom: >-
+      the time course BASICO's run_time_course(use_sbml_id=True) returned has no column
+      for S13, S28, S29 (species no reaction changes)
+    evidence: >-
+      basico.run_time_course(0, 60, 100, method="deterministic", r_tol=1e-6, a_tol=1e-9,
+      automatic=False, use_concentrations=True, use_sbml_id=True) on the file; selecting
+      those ids from the returned frame raises KeyError: "['S13', 'S28', 'S29'] not in
+      index". run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.8e-5 of a
+      species' peak).
+    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
+    issue: "check: BASICO or our column selection"
+  - suite: ode-sbml
+    problem: foxo_post_translational_modifications_smith2010
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000706/BIOMD0000000706_url.xml
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: missing output
+    symptom: >-
+      the time course BASICO's run_time_course(use_sbml_id=True) returned has no column
+      for 13 species no reaction changes (E2F1, SGK, CDK2, AMPK, IKKb, JNK, PP2A, CBPP300,
+      SIRT1, E3, USP7, SCF, Proteasome)
+    evidence: >-
+      As for DiCamillo 2016, over 0-720 in 100 steps; KeyError on the 13 ids.
+      run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.1e-5 of a
+      species' peak).
+    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
+    issue: "check: BASICO or our column selection"
+  - suite: ode-sbml
+    problem: erk_akt_wnt_signalling_network_padala2017
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000648/BIOMD0000000648_url.xml
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: missing output
+    symptom: >-
+      the time course BASICO's run_time_course(use_sbml_id=True) returned has no column
+      for PP2A, PTEN, RafPPtase, Rap1Gap, RasGap (species no reaction changes)
+    evidence: >-
+      As for DiCamillo 2016, over 0-15000 in 100 steps; KeyError on the 5 ids. BNGsim
+      failed on this model too (below), so no reference was compared with it.
+    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
+    issue: "check: BASICO or our column selection"
+  - suite: ode-sbml
+    problem: polyamine_sulfur_amino_acid_metabolism_reyespalomares2012
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000674/BIOMD0000000674_url.xml
+    engine: amici
+    version: "1.1.0"
+    kind: crash
+    symptom: >-
+      SBML import fails: SBMLException: Encountered unsupported expression "floor" of type
+      "<class 'sympy.core.function.FunctionClass'>" as part of a daytime: "floor(time/24)"
+    evidence: >-
+      At SBML import, before any simulation. libRoadRunner and COPASI agree with BNGsim
+      (at most 3.6e-5 of a species' peak) over 0-24 in 1000 steps, rtol 1e-6, atol 1e-9.
+  - suite: ode-net
+    problem: mapk_relaxation_oscillations_kochanczyk2017
+    model: https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/mapk_relaxation_oscillations_kochanczyk2017/mapk_relaxation_oscillations_kochanczyk2017.bngl
+    engine: amici
+    version: "1.1.0"
+    kind: crash
+    symptom: >-
+      AMICI simulation failed with status -1, on the SBML bngsim exports from the .net
+      BNG2.pl generates (an oscillator, 0-86400 s in 1440 steps, rtol = atol = 1e-8)
+    evidence: >-
+      run_network, libRoadRunner and COPASI agree with BNGsim on the same network (at
+      most 6.5e-6 of a species' peak). AMICI's forward problem returns status -1 on the
+      published ode-net oscillators too (Vilar 2002, Lang 2024).
+  - suite: sens-net
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    model: https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl
+    engine: amici
+    version: "1.1.0"
+    kind: refuted
+    symptom: >-
+      forward sensitivities to LCK_T, A_ref and f (the parameters of LCK's seed amount)
+      are off by 1.0 of their columns' peaks; run_network's central finite differences
+      agree with BNGsim (4.9e-5) and disagree with AMICI
+    evidence: >-
+      sens-net protocol: 0-1000 min in 1000 steps, rtol = atol = 1e-8, every independent
+      parameter (12).
+  - suite: sens-net
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    model: https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: refuted
+    symptom: >-
+      time-course sensitivities off by up to 1.78 of their columns' peaks on 10
+      parameters; AMICI and run_network's finite differences agree with BNGsim there and
+      disagree with COPASI
+    evidence: >-
+      sens-net protocol: 0-1000 min in 1000 steps, rtol = atol = 1e-8, every independent
+      parameter (12).
+  - suite: sens-net
+    problem: noise_resistant_circadian_oscillator_vilar2002
+    model: https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl
+    engine: amici
+    version: "1.1.0"
+    kind: crash
+    symptom: >-
+      forward-sensitivity simulation failed with status -1 (an oscillator, 0-400 h), at
+      rtol = atol = 1e-10 and again at 1e-8
+    evidence: >-
+      COPASI agrees with BNGsim on every column (1.0e-7 of a column's peak), and so does
+      run_network's finite differences on the 17 columns they resolve (5.4e-7).
+  - suite: sens-net
+    problem: beta_catenin_destruction_complex_barua2013
+    model: https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl
+    engine: amici
+    version: "1.1.0"
+    kind: crash
+    symptom: >-
+      forward-sensitivity simulation failed with status -1 (0-250000 s, rtol = atol =
+      1e-8, 30 parameters), on a network whose plain ODE AMICI solves in ode-net
+    evidence: >-
+      run_network's finite differences agree with BNGsim on every column (1.1e-4).
+  - suite: ss-sbml
+    problem: stem_cell_lineage_nanog_gata6_switch_chickarmane2008
+    setting: newton
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000210/BIOMD0000000210_url.xml
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: wrong answer
+    symptom: >-
+      at OCT4_SOX2 = 10.53 its steady-state task returned an unstable steady state (a
+      saddle or a source) that integration from the initial state does not reach (NANOG
+      off by 7.5e3 of the tolerance; 18 of 20 points agree)
+    evidence: >-
+      Steady states over OCT4_SOX2 = 0-20 (20 points), each also reached by integration
+      from the initial state (to t = 1e6). run_network and AMICI agree with BNGsim at
+      every point.
+  - suite: ss-sbml
+    problem: stem_cell_lineage_nanog_gata6_switch_chickarmane2008
+    setting: newton
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000210/BIOMD0000000210_url.xml
+    engine: roadrunner
+    version: "2.11.0"
+    kind: wrong answer
+    symptom: >-
+      at OCT4_SOX2 = 0 its steady-state solver returned an unstable steady state (a
+      saddle or a source) that integration from the initial state does not reach (CDX2
+      off by 1e4 of the tolerance; 13 of 20 points agree)
+    evidence: >-
+      As for COPASI on this model. run_network and AMICI agree with BNGsim at every
+      point.
+  - suite: ss-sbml
+    problem: mapk_cascade_ultrasensitivity_huang1996
+    setting: newton
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000009/BIOMD0000000009_url.xml
+    engine: roadrunner
+    version: "2.11.0"
+    kind: wrong answer
+    symptom: >-
+      at E1 = 1.13e-5 the state its steady-state solver returned is not a steady state:
+      K has a net rate of 1 of its gross flux
+    evidence: >-
+      Steady states over E1 = 1e-6-1e-2 (20 points, log). run_network, COPASI and AMICI
+      agree with BNGsim at every point.
+  - suite: ss-sbml
+    problem: tryptophan_metabolism_liver_stavrum2013
+    setting: newton
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000602/BIOMD0000000602_url.xml
+    engine: copasi
+    version: "4.48.311 (BASICO 0.92)"
+    kind: crash
+    symptom: >-
+      its steady-state task found no steady state from the file's initial state
+    evidence: >-
+      One steady state, from the file's initial state. run_network, libRoadRunner and
+      AMICI agree with BNGsim.
+  - suite: ss-sbml
+    problem: rar_retinoid_coactivator_binding_haffez2017
+    setting: newton
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000629/BIOMD0000000629_url.xml
+    engine: amici
+    version: "1.1.0"
+    kind: wrong answer
+    symptom: >-
+      at L = 3.16e-5 the state its steady-state solver returned is not a steady state: L
+      has a net rate of 1.2e-3 of its gross flux
+    evidence: >-
+      Steady states over L = 3.16e-5-10 (20 points, log). run_network, libRoadRunner and
+      COPASI agree with BNGsim at every point.
+  - suite: ode-sbml
+    problem: erk_akt_wnt_signalling_network_padala2017
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000648/BIOMD0000000648_url.xml
+    engine: bngsim
+    version: "0.17.2"
+    kind: crash
+    symptom: >-
+      BNGsim reports the SBML species null as _ant_null: it renames an id that is a
+      reserved word of its expression parser, and the new name is what species_names and
+      the results show, so the harness finds no column for null
+    evidence: >-
+      Model.from_sbml on the file (bngsim 0.17.2; bngsim 0.18.0 does the same for the ids
+      null, nan, NAn and time on a two-species model).
+  - suite: ode-sbml
+    problem: brain_energy_metabolism_cloutier2009
+    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000554/BIOMD0000000554_url.xml
+    engine: bngsim
+    version: "0.17.2"
+    kind: crash
+    symptom: >-
+      BNGsim reports the SBML species NAn as _ant_NAn: it renames an id that is a reserved
+      word of its expression parser (nan, in any case), and the new name is what
+      species_names and the results show
+    evidence: >-
+      Model.from_sbml on the file (bngsim 0.17.2; bngsim 0.18.0 does the same).

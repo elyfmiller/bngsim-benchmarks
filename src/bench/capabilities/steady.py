@@ -1327,18 +1327,11 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
 # Timing
 # --------------------------------------------------------------------------- #
 def _correctness_errors(job: Job, ctx: dict[str, Any]) -> dict[str, str]:
-    """The references this timing job's correctness job recorded as failed."""
-    from ..results import result_path
+    """The references this timing job's correctness job recorded as failed, or whose
+    disagreement a reviewed attribution puts on them (``correctness_failures``)."""
+    from ._common import correctness_failures
 
-    requires, results_dir = getattr(job, "requires", None), ctx.get("results_dir")
-    if not requires or not results_dir:
-        return {}
-    try:
-        rec = json.loads(result_path(results_dir, requires).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return {name: str(rec[f"{name}_error"]) for name in REFERENCE_ENGINES
-            if rec.get(f"{name}_error")}
+    return correctness_failures(job, ctx, REFERENCE_ENGINES)
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:

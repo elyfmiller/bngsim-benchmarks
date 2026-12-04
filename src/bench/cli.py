@@ -153,7 +153,10 @@ def cmd_plan(args) -> int:
     jobs = _load_jobs(args)
     fps = fingerprints_now()
     by_id = {j.id: j for j in jobs}
-    sts = [status(j, args.results, fps, by_id) for j in jobs]
+    from . import attribution
+
+    notes = attribution.beside(args.problems)
+    sts = [status(j, args.results, fps, by_id, attributions=notes) for j in jobs]
     for st in sts:
         extra = f"  {st.outcome}" if st.outcome else ""
         reason = f"  ({st.reason})" if st.reason else ""

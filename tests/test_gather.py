@@ -76,9 +76,12 @@ def test_timing_shows_presim_beside_sim_for_each_engine(gathered):
     assert amici["sim median (s)"] == "0.7154"      # ...behind a sub-second solve
     assert amici["sim 95% CI (s)"] == "0.713–0.7256"
 
+    # BNGsim's own pre-sim, as a reference's: its code generation and load. The network
+    # BNG2.pl generates, which every engine reads, is named beside it, not in it.
     bngsim = cols("bngsim")
-    assert bngsim["pre-sim (s)"] == "32.37"
-    assert bngsim["pre-sim parts (s)"] == "netgen 21.85 + codegen [cc] 10.51 + load 0.01143"
+    assert bngsim["pre-sim (s)"] == "10.52"
+    assert bngsim["pre-sim parts (s)"] == ("codegen [cc] 10.51 + load 0.01143; shared input, "
+                                           "not in it: netgen 21.85")
     assert bngsim["sim median (s)"] == "0.5237"
 
     assert cols("roadrunner")["pre-sim parts (s)"] == "load 11.51"
@@ -272,7 +275,8 @@ def test_ssa_timing_shows_ensemble_and_per_trajectory_times(ssa_gathered):
     cols = lambda engine: dict(zip(header, _row(summary, "toy", "4", engine)))  # noqa: E731
     bn = cols("bngsim")
     assert bn["ensemble median (s)"] == "0.0264" and bn["per trajectory (s)"] == "0.000264"
-    assert bn["pre-sim parts (s)"] == "netgen 0.8 + codegen [cc] 0.097 + load 0.0013"
+    assert bn["pre-sim parts (s)"] == ("codegen [cc] 0.097 + load 0.0013; shared input, not "
+                                       "in it: netgen 0.8")
     assert cols("run_network")["pre-sim (s)"] == "in sim"
     assert cols("run_network")["x run_network"] == "1.00"
     assert cols("roadrunner")["ensemble median (s)"] == "n/a"
@@ -317,6 +321,31 @@ def test_correctness_shows_which_half_of_the_gate_failed_and_the_worst_species(t
     assert cols["vs a"] == "DIFF (species)" and cols["vs b"] == "ok"
     assert cols["worst species"] == "`Ins` (a) 1.0e+00 of peak"
     assert cols["references"] == "DIFF 1/2 (a: diff)"
+
+
+def test_an_ode_reference_two_others_refute_reads_refuted_and_leaves_the_worst(tmp_path):
+    # Smith 2013 under verdict 3: AMICI refuted by libRoadRunner and run_network. It is
+    # named refuted, not DIFF, and its error is not the row's worst.
+    job = Job(capability="ode", problem="smith", engines="bngsim-vs-a-b-c", setting="auto",
+              kind=CORRECTNESS)
+    rec = {"outcome": "REFERENCE_FAILED", "measurements": {"network": {"species": 133}},
+           "verdicts": {"a": {"passed": False, "max_err_over_peak": 5.2e219,
+                              "vendored_passed": True, "species_check": {"passed": False},
+                              "refuted_by": ["b", "c"]},
+                        "b": {"passed": True, "max_err_over_peak": 1.1e-5},
+                        "c": {"passed": True, "max_err_over_peak": 2.8e-5}},
+           "d_error": "KeyError: 'x'"}
+    path = tmp_path / "results" / f"{job.id}.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(rec))
+    out = g.gather([job], tmp_path / "results", tmp_path / "reports", {CORRECTNESS: {}, TIMING: {}})
+    [row] = out["ode-correctness"]
+    assert row["verdicts"]["a"]["refuted_by"] == ["b", "c"]
+    assert row["max_err_over_peak"] == pytest.approx(2.8e-5)
+    assert g.reference_agreement(rec) == "PARTIAL 2/4 (a: refuted, d: crash)"
+    summary = (tmp_path / "reports" / "summary.md").read_text(encoding="utf-8")
+    cols = dict(zip(_row(summary, "problem", "species", "outcome"), _row(summary, "smith", "133")))
+    assert cols["vs a"] == "refuted" and cols["outcome"] == "REFERENCE_FAILED"
 
 
 # --------------------------------------------------------------------------- #
@@ -435,8 +464,11 @@ def test_nf_rows_carry_the_cross_setting_check_and_divide_by_nfsim(tmp_path):
     header = _row(summary, "problem", "species", "engine", "outcome", "pre-sim (s)")
     cols = lambda engine: dict(zip(header, _row(summary, "toy [nf_exact]", "", engine)))  # noqa: E501,E731
     bn = cols("bngsim")
-    assert bn["pre-sim parts (s)"] == "xml 0.69 + load 0.012"
+    assert bn["pre-sim parts (s)"] == "load 0.012; shared input, not in it: xml 0.69"
+    # Both settings against standalone NFsim; rm_driver, the code BNGsim runs as
+    # nf_exact, is shown but not divided.
     assert bn["solve per trajectory (s)"] == "0.1" and bn["x nfsim"] == "4.69"
+    assert cols("nfsim")["x nfsim"] == "1.00" and cols("rulemonkey")["x nfsim"] == ""
     assert cols("nfsim")["pre-sim (s)"] == "in sim"
     assert cols("rulemonkey")["solve per trajectory (s)"] == "0.27"
     assert "x run_network" not in summary

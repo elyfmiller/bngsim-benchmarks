@@ -109,7 +109,9 @@ def test_a_complete_suite_publishes_manifest_csvs_and_scrubbed_jobs(suite, tmp_p
         timing = list(csv.DictReader(fh))
     row = next(r for r in timing if r["problem"] == "model_01" and r["engine"] == "bngsim")
     assert float(row["sim_median_seconds"]) == 0.5
-    assert float(row["presim_seconds"]) == pytest.approx(3.1)  # netgen + codegen + load
+    # BNGsim's own pre-sim (codegen + load); the network generation beside it.
+    assert float(row["presim_seconds"]) == pytest.approx(2.1)
+    assert float(row["netgen_seconds"]) == pytest.approx(1.0)
 
     # Each job's record is there in full, minus where it ran.
     job = next(j for j in jobs if j.kind == TIMING)
@@ -326,6 +328,48 @@ def test_a_diff_names_the_half_of_the_ode_gate_that_failed(suite, tmp_path,
     assert rows[("model_01", "copasi")]["failed_check"] == ""  # timed out: no verdict
 
 
+def test_a_reviewed_attribution_reaches_the_csv_beside_the_raw_verdict(suite, tmp_path):
+    from bench import summary
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    job = next(j for j in jobs if j.kind == CORRECTNESS and j.problem == "model_01")
+    _edit(results, job, outcome="DIFF", verdicts={"roadrunner": {
+        "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+    out = tmp_path / "published"
+    out.mkdir()
+    (out / "attributions.yaml").write_text(
+        "schema: 1\n"
+        "diffs:\n"
+        "  - {suite: ode-net, problem: model_01, setting: auto, engine: roadrunner,\n"
+        "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
+        "     evidence: 'https://example.org/note'}\n"
+        "issues:\n"
+        "  - {url: 'https://example.org/copasi/1', summary: s, about: copasi,\n"
+        "     error: 'TIMEOUT'}\n")
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    with open(dest / "correctness.csv", encoding="utf-8") as fh:
+        rows = {(r["problem"], r["engine"]): r for r in csv.DictReader(fh)}
+    rr = rows[("model_01", "roadrunner")]
+    # The raw verdict stays; the attribution is beside it, with the version it ran.
+    assert (rr["outcome"], rr["status"], rr["passed"]) == ("DIFF", "DIFF", "False")
+    assert (rr["engine_version"], rr["attributed_to"], rr["evidence"]) == (
+        "2.11.0", "reference", "https://example.org/note")
+    assert rows[("model_01", "copasi")]["issue"] == "https://example.org/copasi/1"
+    assert rows[("model_02", "roadrunner")]["attributed_to"] == ""
+    # The CSVs are regenerated from the snapshot and the reviewed file alone.
+    from bench.publish import CORRECTNESS_COLUMNS, csv_text, snapshot_tables
+
+    corr, _ = snapshot_tables(dest)
+    assert csv_text(CORRECTNESS_COLUMNS, corr) == (dest / "correctness.csv").read_text()
+    # Without the file, the same rows say nothing of it.
+    (out / "attributions.yaml").unlink()
+    corr, _ = snapshot_tables(dest)
+    assert not any(r.get("attributed_to") for r in corr)
+    assert summary  # the README reads the CSV (bench.summary)
+
+
 # --------------------------------------------------------------------------- #
 # A timing its member's correctness does not let run is withheld, not demanded
 # --------------------------------------------------------------------------- #
@@ -381,6 +425,68 @@ def test_a_diff_member_needs_no_timing_result_but_a_passing_one_does(suite, tmp_
     assert row["status"] == "withheld" and row["error"] == "correctness DIFF"
 
 
+ATTRIBUTED = ("schema: 1\n"
+              "diffs:\n"
+              "  - {suite: ode-net, problem: model_01, setting: auto, engine: roadrunner,\n"
+              "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
+              "     evidence: 'https://example.org/note'}\n")
+
+
+def _attributed_diff(results, corr, tmp_path):
+    _edit(results, corr, outcome="DIFF", verdicts={"roadrunner": {
+        "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+    out = tmp_path / "published"
+    out.mkdir(exist_ok=True)
+    (out / "attributions.yaml").write_text(ATTRIBUTED)
+    return out
+
+
+def _model_01_timing(dest):
+    with open(dest / "timing.csv", encoding="utf-8") as fh:
+        return [r for r in csv.DictReader(fh) if r["problem"] == "model_01"]
+
+
+def test_a_timing_beside_an_attributed_diff_is_shown(suite, tmp_path):
+    # BNGsim is counted correct where every disagreement is the reference's, so the
+    # timing a run left is published, numbers and all.
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    out = _attributed_diff(results, corr, tmp_path)
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    rows = {r["engine"]: r for r in _model_01_timing(dest)}
+    assert rows["bngsim"]["status"] == "timed" and rows["bngsim"]["sim_median_seconds"] == "0.5"
+    assert (dest / "jobs" / f"{tim.id}.json").exists()
+    readme = (dest / "README.md").read_text()
+    assert "| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.500 | 0.400–0.600 |" in readme
+    # Without the attribution, the same DIFF withholds it.
+    (out / "attributions.yaml").unlink()
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    assert [r["status"] for r in _model_01_timing(dest)] == ["withheld"]
+
+
+def test_a_timing_beside_an_attributed_diff_that_was_not_run_says_so(suite, tmp_path):
+    problems, jobs = suite
+    results = tmp_path / "results"
+    corr, tim = _member_jobs(jobs)
+    _write_all(jobs, results, skip=tim.id)
+    out = _attributed_diff(results, corr, tmp_path)
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    (row,) = _model_01_timing(dest)
+    assert (row["status"], row["error"]) == (
+        "withheld", "correctness DIFF, attributed to the reference; no timing was run")
+    # One left that is not current is withheld too, and does not block the snapshot.
+    _write_all(jobs, results)
+    _attributed_diff(results, corr, tmp_path)
+    _edit(results, tim, key="an earlier run's key",
+          environment={**_env(), "node_type": "Another CPU | x86_64 | Linux"})
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    (row,) = _model_01_timing(dest)
+    assert row["error"] == "correctness DIFF, attributed to the reference; its timing is " \
+        "not current"
+
+
 def test_every_row_names_its_jobs_setting(suite, tmp_path):
     # A member has one job per setting where a capability runs several (network-free
     # nf_exact and nf_reject), so a row is only identified with its setting.
@@ -429,3 +535,57 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
             {"petab"} if m["suite"] == "sens-sbml" else set()
         assert extra == want, m["suite"]
+
+
+# --------------------------------------------------------------------------- #
+# The runner's side: an attributed DIFF lets its timing run, and the timing job does
+# not time a reference the correctness job refuted or an attribution blames
+# --------------------------------------------------------------------------- #
+def test_an_attributed_diff_lets_its_timing_run(suite, tmp_path):
+    from bench import attribution
+    from bench.results import status, unmet_requirement
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    _attributed_diff(results, corr, tmp_path)
+    by_id = {j.id: j for j in jobs}
+    # Without the attributions (what publish and gather ask), the DIFF blocks it ...
+    assert unmet_requirement(tim, results, FPS, by_id) == ("blocked", "correctness DIFF")
+    # ... and with them (what bench run, bench submit and bench plan ask), it runs.
+    notes = attribution.beside(tmp_path / "problems")
+    assert notes.diffs
+    assert unmet_requirement(tim, results, FPS, by_id, attributions=notes) is None
+    (results / f"{tim.id}.json").unlink()
+    assert status(tim, results, FPS, by_id, attributions=notes).state == "missing"
+    assert status(tim, results, FPS, by_id).state == "blocked"
+    # A DIFF nothing attributes still blocks it.
+    other_corr, other_tim = _member_jobs(jobs, "model_02")
+    _edit(results, other_corr, outcome="DIFF", verdicts={"roadrunner": {
+        "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+    assert unmet_requirement(other_tim, results, FPS, by_id, attributions=notes) == (
+        "blocked", "correctness DIFF")
+
+
+def test_the_timing_job_skips_a_reference_correctness_refuted_or_blamed(suite, tmp_path):
+    from bench.capabilities._common import correctness_failures
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    _attributed_diff(results, corr, tmp_path)
+    ctx = {"results_dir": results, "problems_dir": tmp_path / "problems"}
+    failed = correctness_failures(tim, ctx, ("roadrunner", "copasi", "amici"))
+    assert failed["copasi"].startswith("TIMEOUT")  # recorded as failed, as before
+    assert failed["roadrunner"] == ("its disagreement with BNGsim is attributed to it "
+                                    "(published/attributions.yaml)")
+    assert "amici" not in failed
+    # A reference two others refuted is not timed either.
+    corr2, tim2 = _member_jobs(jobs, "model_02")
+    _edit(results, corr2, outcome="REFERENCE_FAILED", verdicts={
+        "roadrunner": {"passed": True}, "run_network": {"passed": True},
+        "amici": {"passed": False, "refuted_by": ["roadrunner", "run_network"]}})
+    failed = correctness_failures(tim2, ctx, ("roadrunner", "run_network", "amici"))
+    assert failed == {"amici": "refuted by roadrunner, run_network"}

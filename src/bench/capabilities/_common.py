@@ -504,7 +504,9 @@ def correctness_timeouts(job: Job, ctx: dict[str, Any], names) -> dict[str, str]
 
 def correctness_failures(job: Job, ctx: dict[str, Any], names) -> dict[str, str]:
     """The references in ``names`` this timing job's correctness job recorded as
-    failed (any ``<name>_error``: a crash, a timeout, output it refused). Such a
+    failed (any ``<name>_error``: a crash, a timeout, output it refused), refuted
+    (``refuted_by``), or blamed by a reviewed attribution of its disagreement
+    (``publish.blamed_references``, read beside ``ctx["problems_dir"]``). Such a
     reference gave no answer worth timing, and building it again in the timing
     process only risks the timing of the rest: COPASI's SBML load segfaults about
     half the time on Koo 2013's Antimony on a Gold 6152 node, in a process that
@@ -519,4 +521,21 @@ def correctness_failures(job: Job, ctx: dict[str, Any], names) -> dict[str, str]
         rec = json.loads(result_path(results_dir, requires).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return {name: str(rec[f"{name}_error"]) for name in names if rec.get(f"{name}_error")}
+    out = {name: str(rec[f"{name}_error"]) for name in names if rec.get(f"{name}_error")}
+    # A reference whose answer the correctness job rejected is not timed either: one
+    # refuted by the others, or one a reviewed attribution puts its disagreement on.
+    from ..gather import refuters
+
+    for name, by in refuters(rec).items():
+        if name in names and name not in out:
+            out[name] = f"refuted by {', '.join(by)}"
+    if ctx.get("problems_dir") and rec.get("outcome") == "DIFF":
+        from .. import attribution
+        from ..publish import blamed_references
+
+        notes = attribution.beside(ctx["problems_dir"])
+        for name in sorted(blamed_references(job, rec, notes)):
+            if name in names and name not in out:
+                out[name] = ("its disagreement with BNGsim is attributed to it "
+                             "(published/attributions.yaml)")
+    return out

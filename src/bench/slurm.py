@@ -269,7 +269,7 @@ class Packing:
 
 
 def to_run(jobs: list[Job], results_dir: Path | str,
-           fingerprints: dict[str, dict[str, Any]]) -> list[Job]:
+           fingerprints: dict[str, dict[str, Any]], attributions: Any = None) -> list[Job]:
     """The jobs ``bench run`` would launch: correctness jobs without a current
     result, and timing jobs without one whose correctness job has passed or will
     run first. Blocked timing jobs (their correctness job did not pass) are left
@@ -279,7 +279,7 @@ def to_run(jobs: list[Job], results_dir: Path | str,
     by_id = {j.id: j for j in jobs}
     out = []
     for j in jobs:
-        st = status(j, results_dir, fingerprints, by_id).state
+        st = status(j, results_dir, fingerprints, by_id, attributions=attributions).state
         if st in ("missing", "stale") or (j.kind == TIMING and st == "waiting"):
             out.append(j)
     return out
@@ -469,7 +469,9 @@ def submit(
         # Judge timing results against the compute nodes' type, not this node's.
         fingerprints = {**fingerprints,
                         TIMING: {**fingerprints[TIMING], "node_type": cfg.node_type}}
-    todo = to_run(jobs, results_dir, fingerprints)
+    from . import attribution
+
+    todo = to_run(jobs, results_dir, fingerprints, attribution.beside(problems_dir))
     from .results import part_fresh
 
     done_parts = {j.id: {p for p in j.parts if part_fresh(results_dir, j, p, fingerprints[j.kind])}

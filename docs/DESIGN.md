@@ -356,7 +356,9 @@ marked REFERENCE_FAILED -- BNGsim ran and every surviving reference agreed with
 it, so there is still a comparison worth timing. A disagreement takes precedence
 over a failure in every capability: when a reference that ran disagrees with
 BNGsim the outcome is DIFF, whatever else failed (each failed reference is still
-recorded as `<name>_error`), so a wrong answer is never timed. The timing job then
+recorded as `<name>_error`), so a wrong answer is never timed. A disagreement that
+other references refute is the exception: it is that reference's failure, as a crash
+is (ODE §6.4, network-free §5.5, sensitivities §5.6). The timing job then
 times BNGsim against the references that survive. A reference the correctness job
 recorded as failed gave no answer worth timing and is not built again (its error
 reads `failed in the correctness job, so not timed`, or `TIMEOUT in the correctness
@@ -930,16 +932,23 @@ reason, or that stored no trajectories, is left to re-run.
   always tagged with its platform (§7.5). With more than two engines there is no pairwise
   matrix: any speedup is a derived column against a baseline the reader chooses.
 - `gather` assembles per-job results into one report per capability and layer.
-- **Timing is two numbers per engine, never one:** the one-time *pre-sim* cost (load
-  plus any network generation or codegen/compile, measured once and cold, so it has no
-  CI) beside the warm *sim* median with its bootstrap 95% CI. A small solve can hide a
+- **Timing is two numbers per engine, never one:** the one-time *pre-sim* cost (the
+  engine's own load plus any codegen/compile, measured once and cold, so it has no CI)
+  beside the warm *sim* median with its bootstrap 95% CI. BNG2.pl's network generation
+  (network-free, its BNG-XML), the input every engine reads, is timed beside BNGsim's
+  pre-sim as the shared input step and is in no engine's. A small solve can hide a
   large build -- AMICI's SBML-to-C++ compile, libRoadRunner's SBML read -- and the
   re-simulation claim of §1 (claim 2) needs both; see §7.3. An engine run as a fresh
   subprocess per solve (run_network) has its load inside every rep, and is labelled
   so rather than split.
 - **A timing is reported only beside a current correctness result that lets it run**
-  (PASS or REFERENCE_FAILED, §5.2). Otherwise its row is WITHHELD, with the reason
-  and no numbers, even where an earlier run left a timing record. A suite still
+  (PASS or REFERENCE_FAILED, §5.2), or beside a DIFF every disagreement of which a
+  reviewed attribution puts on the reference (published/attributions.yaml), where
+  BNGsim is counted correct: shown where a current timing was run. Otherwise its row is
+  WITHHELD, with the reason and no numbers, even where an earlier run left a timing
+  record. The runner runs that timing (`results.unmet_requirement`, given the
+  attributions), and the timing job does not time a reference whose answer the
+  correctness job rejected: one that failed, was refuted, or that an attribution blames. A suite still
   publishes when a member's correctness blocks its timing (DIFF, EXCEPTION,
   BAD_TEST, TIMEOUT). That member's timing is not demanded and its record is not
   shipped. It gets one `timing.csv` row reading `withheld`, with the reason
@@ -1040,11 +1049,23 @@ Its spec records the change ([core_suites.md](core_suites.md)).
 Both keep deciding on the vendored verdict alone, so the timing job decides as before.
 The correctness record carries the per-species check of each beside it.
 
+**Refutation.** A reference that disagrees with BNGsim is *refuted* when at least two
+other references agree with BNGsim and disagree with it, each judged against it by the
+same two checks on its own trajectory, and no reference agrees with it: two
+independent engines against one, as in §5.5 and §5.6. Every ODE reference reads the
+model with code of its own, independent of BNGsim's (the cross-format check's
+reference is BNGsim itself, so it takes no part). The refuted reference has failed,
+as a crash has: the outcome is REFERENCE_FAILED, and its verdict keeps `passed` false
+and records `refuted_by` (the references that refute it) and `vs_refuters` (its
+distance from each). Any other disagreement is DIFF. AMICI on Smith 2013 is refuted
+this way: libRoadRunner and run_network agree with BNGsim to 3e-5 of a species' peak.
+
 **Versioning.** The check's version is `VERDICT_VERSION`, part of the correctness
 job's definition only (§6.2). Changing the check, its constants, how the two
 checks combine, or how the verdicts become an outcome (§5.2) bumps it. Version 2
 made a disagreement DIFF even when another reference failed; it had been
-REFERENCE_FAILED, so a wrong answer could be timed (Winter 2017, Smith 2013). Every correctness result then goes stale and is re-scored
+REFERENCE_FAILED, so a wrong answer could be timed (Winter 2017, Smith 2013).
+Version 3 added refutation. Every correctness result then goes stale and is re-scored
 with `bench rescore`, from the trajectories it stored (§6.1).
 
 ## 7. Timing protocol

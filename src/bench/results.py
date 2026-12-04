@@ -242,15 +242,19 @@ def status(
     results_dir: str | Path,
     fingerprints: dict[str, dict[str, Any]],
     by_id: dict[str, Job],
+    *,
+    attributions: Any = None,
 ) -> Status:
     """Where ``job`` stands. ``fingerprints`` maps CORRECTNESS/TIMING to the
-    environment fingerprint for that kind of job."""
+    environment fingerprint for that kind of job; ``attributions`` as for
+    ``unmet_requirement``."""
     fp = fingerprints[job.kind]
     rec = read_result(results_dir, job)
     want = freshness_key(job, fp)
     if rec is not None and rec.get("key") == want:
         return Status(job, "fresh", outcome=rec.get("outcome"))
-    unmet = unmet_requirement(job, results_dir, fingerprints, by_id)
+    unmet = unmet_requirement(job, results_dir, fingerprints, by_id,
+                              attributions=attributions)
     if unmet is not None:
         return Status(job, *unmet)
     if rec is None:
@@ -264,12 +268,17 @@ def unmet_requirement(
     results_dir: str | Path,
     fingerprints: dict[str, dict[str, Any]],
     by_id: dict[str, Job],
+    *,
+    attributions: Any = None,
 ) -> tuple[str, str] | None:
     """Why ``job``'s requirement does not let it run, as ``(state, reason)``, or None
     when it has no requirement or the requirement is met. ``waiting`` when the
     requirement has no current result (``"no correctness result"``, ``"correctness
     not current"``); ``blocked`` when its current result reached an outcome that
-    blocks the job (``"correctness DIFF"``).
+    blocks the job (``"correctness DIFF"``). With ``attributions`` (``bench.attribution``,
+    as the runner reads them), a DIFF every disagreement of which they attribute to the
+    reference, or to a convention, does not block it: BNGsim is counted correct there
+    (``publish.attributed_job``).
 
     The same test decides whether a dependent job's result may be shown or published
     at all (``gather``, ``publish``): a timing is reported only beside a current
@@ -286,6 +295,11 @@ def unmet_requirement(
     if req_rec.get("key") != freshness_key(req, fingerprints[req.kind]):
         return "waiting", f"{kind} not current"
     if req_rec.get("outcome") not in _REQUIREMENT_SATISFIED:
+        if attributions is not None and req_rec.get("outcome") == "DIFF":
+            from .publish import attributed_job
+
+            if attributed_job(req, req_rec, attributions):
+                return None
         return "blocked", f"{kind} {req_rec.get('outcome')}"
     return None
 

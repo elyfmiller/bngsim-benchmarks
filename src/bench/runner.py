@@ -257,13 +257,17 @@ def run(
         fingerprints = fingerprints_now()
     by_id = {j.id: j.whole() for j in jobs}
     summary = RunSummary()
+    # A DIFF a reviewed attribution puts on the reference lets its timing run.
+    from . import attribution
+
+    notes = attribution.beside(cfg.problems_dir)
 
     def todo(kind: str) -> list[Job]:
         out = []
         for j in jobs:
             if j.kind != kind or j.part is not None:
                 continue
-            st = status(j, cfg.results_dir, fingerprints, by_id)
+            st = status(j, cfg.results_dir, fingerprints, by_id, attributions=notes)
             if st.state in ("missing", "stale") or (cfg.force and st.state == "fresh"):
                 out.append(j)
             else:
@@ -293,7 +297,7 @@ def run(
     scoring = []
     for jid, j in whole.items():
         done = all(part_fresh(cfg.results_dir, j, p, fingerprints[j.kind]) for p in j.parts)
-        st = status(j, cfg.results_dir, fingerprints, by_id)
+        st = status(j, cfg.results_dir, fingerprints, by_id, attributions=notes)
         if st.state == "fresh" and not cfg.force:
             summary.skipped[jid] = "fresh"
         elif done:

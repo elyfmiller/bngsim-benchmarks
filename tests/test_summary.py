@@ -24,7 +24,8 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     problems = specs.load_all(REPO / "problems")
     files = summary.generated(PUBLISHED, problems, jobs_mod.jobs_for(problems),
                               release=summary.recorded_release(PUBLISHED), root=REPO)
-    assert len(files) == 3 * sum(len(v) for v in summary.snapshots(PUBLISHED).values()) + 2
+    # Each snapshot's CSVs and README; the index (README, json); the ledger (md, json).
+    assert len(files) == 3 * sum(len(v) for v in summary.snapshots(PUBLISHED).values()) + 4
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
@@ -68,14 +69,23 @@ def test_publish_writes_the_snapshot_readme_from_its_own_files(spec_data, write_
                  "- Timing node: Some CPU @ 2.10GHz, x86_64, Linux",
                  "- Published: 2026-11-23 12:00 UTC"):
         assert line in text.splitlines()
-    assert "10 PASS. Each reference column" in text
-    # A reference that timed out is named, with why, once per member.
-    assert ("- #1 model_01, copasi: timeout, `TIMEOUT: no result within the 3600 s "
-            "per-engine budget`") in text
-    assert text.count("copasi: timeout") == 10
+    # BNGsim's own result leads; the outcome codes stay in the CSV, and are named.
+    assert text.index("## BNGsim's result") < text.index("## Correctness")
+    assert "- **BNGsim correct: 10 of 10** (10 with every reference agreeing)" in text
+    assert "- **BNGsim wrong: 0**" in text and "- **BNGsim declines: 0**" in text
+    assert "The outcome codes are in correctness.csv: 10 PASS." in text
+    # A reference that timed out is the reference's failure, listed once per member
+    # under its own heading, with an upstream issue or "not filed yet".
+    assert ("| COPASI 4.48.311 | 1 | model_01 | timeout | no result within the 3600 s "
+            "per-engine budget | not filed yet |") in text
+    assert text.count("| timeout | no result within the 3600 s") == 10
+    assert "10 failures, each the reference's own, not BNGsim's: COPASI 4.48.311 10 (10 not "\
+        "filed yet)." in text
     # Absolute times; the speedup only derived from them.
-    assert "| 1 | model_01 | 5 | bngsim | 3.10 | 0.500 | 0.400–0.600 |" in text
-    assert "|  |  |  | roadrunner | 3.00 | 0.800 | 0.700–0.900 |" in text
+    # BNGsim's own pre-sim (codegen + load), as a reference's; BNG2.pl's network
+    # generation, every engine's input, beside it and in neither.
+    assert "| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.500 | 0.400–0.600 |" in text
+    assert "|  |  |  |  | roadrunner | 3.00 | 0.800 | 0.700–0.900 |" in text
     assert "| 1 | model_01 | 1.6 |" in text  # roadrunner / bngsim = 0.8 / 0.5
 
 
@@ -94,12 +104,15 @@ def test_a_diff_a_withheld_timing_and_a_reference_that_does_not_apply(spec_data,
 
     _, _, dest = _snapshot(spec_data, write_spec, tmp_path, edit)
     text = (dest / "README.md").read_text()
-    assert "9 PASS, 1 DIFF." in text
+    assert "- **BNGsim correct: 9 of 10**" in text and "- **BNGsim wrong: 1**:" in text
+    assert "The outcome codes are in correctness.csv: 9 PASS, 1 DIFF." in text
     assert ("| 2 | [model_02](https://github.com/owner/models/blob/" + "a" * 40
-            + "/models/m2/m2.bngl) | 9 / 14 | DIFF |  | DIFF (species) | timeout |") in text
-    assert ("- #2 model_02, roadrunner: DIFF, BNGsim disagrees with it; "
-            "max error / peak 0.25; failed the per-species check") in text
-    assert "| 2 | model_02 |  | – |  | withheld: correctness DIFF |  |" in text
+            + "/models/m2/m2.bngl) | 9 / 14 | wrong (DIFF) |  | DIFF (species) | timeout |"
+            ) in text
+    # The one BNGsim got wrong is named, with how far off, and linked to its record.
+    assert ("  - #2 model_02: disagrees with roadrunner (max error / peak 0.25; failed the "
+            "per-species check) ([record](jobs/ode/model_02/") in text
+    assert "| 2 | model_02 |  |  | – |  | withheld: correctness DIFF |  |" in text
     assert f"- run_network, #3: `{why}`" in text
 
 
@@ -133,11 +146,16 @@ def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp
     assert {e["status"] for e in others} == {staleness.NOT_PUBLISHED}
     text = summary.index_readme(idx)
     assert "Newest bngsim release on PyPI: 0.18.1 (looked up 2026-11-25)." in text
-    assert ("| [ode-net](ode-net/bngsim-0.18.0-3295c4d31f2e/README.md) | "
-            + summary.DESCRIPTIONS["ode-net"] + " | 10 | bngsim 0.18.0, 2026-11-23 | 10 PASS | "
+    readme = "ode-net/bngsim-0.18.0-3295c4d31f2e/README.md"
+    assert (f"| [ode-net]({readme}) | " + summary.DESCRIPTIONS["ode-net"]
+            + f" | 10 | bngsim 0.18.0, 2026-11-23 | [correct 10 of 10; wrong 0]({readme}"
+            f"#bngsims-result) | [10]({readme}#what-the-reference-engines-got-wrong) | "
             "**OUT OF DATE**: bngsim 0.18.1 is on PyPI (snapshot: 0.18.0)") in text
-    assert "| ss-net | " + summary.DESCRIPTIONS["ss-net"] + " | 0 | – | – | not published |" \
-        in text
+    assert ("| ss-net | " + summary.DESCRIPTIONS["ss-net"]
+            + " | 0 | – | – | – | not published |") in text
+    assert "- **BNGsim correct: 10 of 10** (10 with every reference agreeing)" in text
+    assert entry["bngsim_result"]["correct"] == 10 and entry["bngsim_result"]["wrong"] == 0
+    assert entry["reference_failures"] == {"failures": 10, "not_filed": 10}
     md = summary.staleness_markdown(idx, shown=False, link_base="https://x/published")
     assert "[bngsim-0.18.0-3295c4d31f2e](https://x/published/ode-net/" in md
     assert "does not show this yet" in md
@@ -154,7 +172,7 @@ def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, wr
     assert (entry["status"], entry["reasons"]) == (staleness.CURRENT, [])
     assert entry["notes"] == [f"bngsim 0.18.1 skipped: {why}"]
     assert idx["skipped_releases"] == {"0.18.1": why}
-    assert f"| 10 PASS | CURRENT (bngsim 0.18.1 skipped: {why}) |" in summary.index_readme(idx)
+    assert f"| CURRENT (bngsim 0.18.1 skipped: {why}) |" in summary.index_readme(idx)
 
 
 def test_no_committed_snapshot_is_out_of_date_for_a_skipped_release():
@@ -300,6 +318,10 @@ def test_every_other_suites_engines_compute_its_own_output():
     assert timing_quantity("sens", "newtool") is None
 
 
+# A timing table's cell as people read it, back to the engine it names.
+_ENGINE_OF = {"rm_driver": "rulemonkey", "NFsim": "nfsim", "RuleMonkey vs NFsim": "bngsim"}
+
+
 def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:
     """Each table under ## Timing: (heading, the engines its rows name, the engines its
     speedup table divides), the engine cell's derivation note cut off."""
@@ -320,9 +342,10 @@ def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:
             if "engine" in header:
                 engine = cells[header.index("engine")].split(" (")[0]
                 if engine and engine != "–":
-                    rows.append(engine)
+                    rows.append(_ENGINE_OF.get(engine, engine))
             else:
-                ratios += [h for h, c in zip(header[2:], cells[2:]) if c and h != "setting"]
+                ratios += [_ENGINE_OF.get(h.split(" (")[0], h.split(" (")[0])
+                           for h, c in zip(header[2:], cells[2:]) if c and h != "setting"]
     if rows:
         out.append((heading, rows, ratios))
     return out
@@ -379,7 +402,9 @@ def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_
     readme = (p / "README.md").read_text()
     sections = {h: (e, r) for h, e, r in _timing_sections(readme)}
     engines, ratios = sections["### Forward sensitivities"]
+    # The same quantity by another method, named as such (#61).
     assert "roadrunner_central_fd" in ratios and "roadrunner" not in ratios + engines
+    assert "| roadrunner_central_fd (central finite differences) |" in readme
     # Named apart from the correctness reference, which costs 4N solves, not 2N.
     assert "fd_roadrunner" not in ratios + engines
     assert "amici_adjoint" not in ratios + engines
@@ -409,3 +434,117 @@ def test_a_snapshot_with_no_bngsim_row_has_no_empty_section_or_derived_base():
     assert headings[0] == "### Forward sensitivities"
     assert [h for h in readme.splitlines() if h.startswith("#") and not h.strip("# ")] == []
     assert "`bngsim_ode_central_fd`" not in readme.split("Speedup", 1)[1].split("\n\n")[1]
+
+
+# --------------------------------------------------------------------------- #
+# BNGsim's own result, apart from what the reference engines got wrong
+# --------------------------------------------------------------------------- #
+def _r(outcome, engine="roadrunner", status="ok", **kw):
+    return {"outcome": outcome, "engine": engine, "status": status, **kw}
+
+
+@pytest.mark.parametrize("rows, caps, result", [
+    ([_r("PASS")], ["ode"], ("correct", "PASS")),
+    ([_r("REFERENCE_FAILED"), _r("REFERENCE_FAILED", "copasi", "crash")], ["ode"],
+     ("correct", "REFERENCE_FAILED")),
+    # Refuted: the job is REFERENCE_FAILED and the DIFF row says by whom.
+    ([_r("REFERENCE_FAILED"), _r("REFERENCE_FAILED", "amici", "DIFF", refuted_by="a b")],
+     ["ode"], ("correct", "REFERENCE_FAILED")),
+    ([_r("DIFF", status="DIFF")], ["ode"], ("wrong", "DIFF")),
+    # Every disagreement attributed to the reference: correct, the DIFF kept in the CSV.
+    ([_r("DIFF", status="DIFF", attributed_to="reference"),
+      _r("DIFF", "copasi", "DIFF", attributed_to="convention"), _r("DIFF", "amici", "crash")],
+     ["ode"], ("correct", "attributed")),
+    # One attributed and one standing: wrong.
+    ([_r("DIFF", status="DIFF", attributed_to="reference"), _r("DIFF", "copasi", "DIFF")],
+     ["ode"], ("wrong", "DIFF")),
+    # A DIFF no row shows (a sens configuration disagreeing) stays wrong, and so does a
+    # sens job whose rows are attributed: its DIFF can come from elsewhere.
+    ([_r("DIFF")], ["ode"], ("wrong", "DIFF")),
+    ([_r("DIFF", status="DIFF", attributed_to="reference")], ["sens"], ("wrong", "DIFF")),
+    # BNGsim's own check disagreeing (PSA against its exact SSA) is never attributable.
+    ([_r("DIFF", "exact@nc=10", "DIFF")], ["psa"], ("wrong", "DIFF")),
+    ([_r("EXCEPTION", "bngsim", "crash")], ["nf"], ("wrong", "EXCEPTION")),
+    ([_r("TIMEOUT", None, "TIMEOUT")], ["ode"], ("wrong", "TIMEOUT")),
+    ([_r("UNSUPPORTED", "bngsim", "crash")], ["sens"], ("declines", "UNSUPPORTED")),
+    ([_r("BAD_TEST", None, "BAD_TEST")], ["ode"], ("not judged", "BAD_TEST")),
+])
+def test_bngsims_result_on_a_job(rows, caps, result):
+    assert summary.bngsim_result(rows, caps) == result
+
+
+def test_reference_failures_are_the_references_own_and_collapse_by_model():
+    rows = [_r("REFERENCE_FAILED", f"run_network@nc={n}", "crash", suite="psa-net",
+               position="1", problem="lin", setting="auto", engine_version="2.9.3",
+               error=f"RuntimeError: run_network failed at seed {n}: ERROR: x",
+               issue="https://github.com/RuleWorld/bionetgen/issues/358") for n in (10, 30)]
+    rows += [_r("REFERENCE_FAILED", "bngsim_ssa", "crash", problem="lin"),
+             _r("REFERENCE_FAILED", "run_network", "crash", problem="rohrs",
+                attributed_to="harness", attribution="no reply on stdin"),
+             _r("REFERENCE_FAILED", "copasi", "not_applicable", problem="x")]
+    fails = summary.reference_failures(rows)
+    assert [f["engine"] for f in fails] == ["run_network@nc=10", "run_network@nc=30"]
+    [one] = summary.collapse(fails)
+    assert one["symptom"] == "in run_network@nc=10, run_network@nc=30: run_network failed at " \
+        "seed 10: ERROR: x"
+    assert summary.issues_cell(one["issue"]) == (
+        "[RuleWorld/bionetgen#358](https://github.com/RuleWorld/bionetgen/issues/358)")
+    assert summary.issues_cell(None) == "not filed yet"
+    assert [r["problem"] for r in summary.harness_failures(rows)] == ["rohrs"]
+
+
+def test_an_attributed_diff_reads_correct_and_names_the_reference_and_the_evidence(
+        spec_data, write_spec, tmp_path):
+    def edit(jobs, results):
+        corr, _ = _member_jobs(jobs, "model_02")
+        _edit(results, corr, outcome="DIFF", verdicts={"roadrunner": {
+            "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+
+    (tmp_path / "published").mkdir()
+    (tmp_path / "published" / "attributions.yaml").write_text(
+        "schema: 1\n"
+        "diffs:\n"
+        "  - {suite: ode-net, problem: model_02, setting: auto, engine: roadrunner,\n"
+        "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
+        "     evidence: 'https://example.org/note'}\n")
+    _, _, dest = _snapshot(spec_data, write_spec, tmp_path, edit)
+    text = (dest / "README.md").read_text()
+    assert ("- **BNGsim correct: 10 of 10** (9 with every reference agreeing; 1 where every "
+            "disagreement is the reference's, or a convention's, by a reviewed attribution "
+            "(below))") in text
+    assert ("- #2 model_02, libRoadRunner 2.11.0: steps over the stimulus "
+            "([evidence](https://example.org/note))") in text
+    assert "| correct (attributed) | DIFF, attributed | timeout |" in text
+    assert ("| libRoadRunner 2.11.0 | 2 | model_02 | DIFF (attributed) | steps over the "
+            "stimulus | not filed yet |") in text
+    # The raw verdict is still the CSV's.
+    assert "The outcome codes are in correctness.csv: 9 PASS, 1 DIFF." in text
+
+
+def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    for e in idx["suites"]:
+        if not e["snapshot"]:
+            continue
+        t = e["bngsim_result"]
+        assert t["jobs"] == e["correctness"]["jobs"]
+        assert t["correct"] + t["wrong"] + t["declines"] + t["not_judged"] == t["jobs"]
+        assert t["pass"] + t["reference_failed"] + t["attributed"] == t["correct"]
+        assert t["pass"] == e["correctness"]["outcomes"].get("PASS", 0)
+        assert t["declines"] == e["correctness"]["outcomes"].get("UNSUPPORTED", 0)
+        text = (PUBLISHED / e["snapshot"] / "README.md").read_text()
+        assert text.index("## BNGsim's result") < text.index("## Correctness") \
+            < text.index("## What the reference engines got wrong")
+        assert f"- **BNGsim correct: {t['correct']} of {t['jobs']}**" in text
+
+
+def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver():
+    [p] = summary.snapshots(PUBLISHED)["nf-xml-signaling"]
+    readme = (p / "README.md").read_text()
+    speed = readme.split("### Speedup (derived)", 1)[1]
+    assert ("| # | model | setting | NFsim (standalone) | RuleMonkey vs NFsim (both in BNGsim) |"
+            in speed)
+    assert "| rulemonkey |" not in speed
+    # rm_driver's times are there, named for what it is.
+    assert "| rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact) |" \
+        in readme.split("## Timing", 1)[1]

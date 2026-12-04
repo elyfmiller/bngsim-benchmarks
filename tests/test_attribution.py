@@ -1,0 +1,154 @@
+"""The reviewed attributions of published results (published/attributions.yaml)."""
+
+from __future__ import annotations
+
+import pytest
+import yaml
+from conftest import REPO
+
+from bench import attribution as a
+
+EVIDENCE = "https://example.org/note"
+
+
+def _notes(**sections):
+    return a.parse({"schema": 1, **sections})
+
+
+def _diff(**kw):
+    return {"suite": "ode-sbml", "problem": "winter", "setting": "auto", "engine": "roadrunner",
+            "version": "2.11.0", "wrong": "reference", "reason": "steps over the stimulus",
+            "evidence": EVIDENCE, **kw}
+
+
+def _row(**kw):
+    return {"suite": "ode-sbml", "problem": "winter", "setting": "auto", "engine": "roadrunner",
+            "engine_version": "2.11.0", "status": "DIFF", "error": None, **kw}
+
+
+def test_the_committed_file_is_valid_and_every_link_is_a_url():
+    notes = a.load(REPO / "published")
+    assert notes.diffs and notes.issues and notes.screening
+    for d in notes.diffs:
+        assert d.evidence.startswith("https://") and a.is_reference(d.engine)
+    for s in notes.screening:
+        assert s.kind in a.KINDS and s.model.startswith("https://")
+        assert (s.issue == a.NOT_FILED or s.issue.startswith("https://")
+                or s.issue.startswith(a.CHECK))
+
+
+def test_a_diff_is_attributed_only_at_the_version_it_was_established_on():
+    notes = _notes(diffs=[_diff()])
+    row = a.annotate(notes, _row())
+    assert (row["attributed_to"], row["attribution"], row["evidence"]) == (
+        "reference", "steps over the stimulus", EVIDENCE)
+    # Another libRoadRunner: the DIFF stands.
+    assert "attributed_to" not in a.annotate(notes, _row(engine_version="2.12.0"))
+    # Only a DIFF is attributed, and never a refuted one (it already failed).
+    assert "attributed_to" not in a.annotate(notes, _row(status="ok"))
+    assert "attributed_to" not in a.annotate(notes, _row(refuted_by="a b"))
+    # COPASI's version is matched without the wrapper beside it.
+    copasi = _notes(diffs=[_diff(engine="copasi", version="4.48.311")])
+    assert a.annotate(copasi, _row(engine="copasi", engine_version="4.48.311 (BASICO 0.92)"))[
+        "attributed_to"] == "reference"
+
+
+@pytest.mark.parametrize("entry, message", [
+    (_diff(wrong="bngsim"), "`wrong` must be one of"),
+    (_diff(evidence="see the notes"), "evidence must be a URL"),
+    (_diff(engine="bngsim_ssa"), "BNGsim's own"),
+    (_diff(reason=""), "`reason` is required"),
+])
+def test_an_attribution_without_what_it_needs_is_refused(entry, message):
+    with pytest.raises(a.AttributionError, match=message):
+        _notes(diffs=[entry])
+
+
+def test_an_unknown_section_or_schema_is_refused():
+    with pytest.raises(a.AttributionError, match="unknown section"):
+        a.parse({"schema": 1, "masks": []})
+    with pytest.raises(a.AttributionError, match="schema"):
+        a.parse({"schema": 2})
+    assert a.parse(None) == a.Notes()
+
+
+def test_issues_link_the_rows_they_explain():
+    notes = _notes(issues=[
+        {"url": "https://x/amici/1", "summary": "s", "about": "amici",
+         "error": "has no attribute 'getValue'"},
+        {"url": "https://x/bngsim/2", "summary": "s", "about": "bngsim",
+         "problems": ["macken"], "settings": ["nf_reject"]}])
+    crash = _row(engine="amici", status="crash",
+                 error="AttributeError: 'Compartment' object has no attribute 'getValue'")
+    assert a.annotate(notes, crash)["issue"] == "https://x/amici/1"
+    assert a.annotate(notes, _row(engine="amici", status="crash", error="other"))["issue"] is None
+    # An issue about BNGsim is linked from every row of the jobs it matches.
+    nf = _row(suite="nf-xml-aggregation", problem="macken", setting="nf_reject", engine="nfsim")
+    out = a.annotate(notes, nf)
+    assert out["bngsim_issue"] == "https://x/bngsim/2" and out["issue"] is None
+    assert a.annotate(notes, {**nf, "setting": "nf_exact"})["bngsim_issue"] is None
+
+
+def test_a_failure_the_harness_caused_is_named_as_ours():
+    notes = _notes(harness=[{"engine": "run_network", "problems": ["rohrs"],
+                             "error": "edgepop: ", "reason": "no reply on stdin"}])
+    row = _row(problem="rohrs", engine="run_network@nc=10", status="crash",
+               error="RuntimeError: run_network failed (killed by signal 11): edgepop: CD3z()")
+    assert a.annotate(notes, row)["attributed_to"] == "harness"
+    assert "attributed_to" not in a.annotate(notes, {**row, "error": "CVODE error -4"})
+    with pytest.raises(a.AttributionError, match="reference engine"):
+        _notes(harness=[{"problems": ["rohrs"], "reason": "r"}])
+
+
+def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
+    assert a.family("run_network@nc=10") == "run_network" == a.family("run_network_fd")
+    assert a.family("fd_roadrunner") == "roadrunner"
+    for own in ("bngsim", "bngsim_ssa", "bngsim@nc=30", "exact@nc=100", "engine_free"):
+        assert a.family(own) == "bngsim" and not a.is_reference(own)
+    rec = {"environment": {"bionetgen": {"version": "2.9.3"},
+                           "copasi": {"version": "4.48.311", "basico": "0.92"}}}
+    assert a.engine_version(rec, "run_network@nc=10") == "2.9.3"
+    assert a.engine_version(rec, "copasi") == "4.48.311 (BASICO 0.92)"
+    assert a.engine_version(rec, "amici") is None
+    assert a.label("run_network", "2.9.3") == "run_network (BioNetGen 2.9.3)"
+
+
+@pytest.mark.parametrize("row, kind, symptom", [
+    (_row(engine="copasi", status="crash", error="KeyError: \"['EGF', 'I'] not in index\""),
+     "missing output", "the time course BASICO's run_time_course returned has no column for "
+     "EGF, I (KeyError: \"['EGF', 'I'] not in index\")"),
+    (_row(engine="copasi", status="crash",
+          error="RuntimeError: output is not at the protocol's times: 1001 times from 0 to 1000"),
+     "missing output", "the time course returned is not at the requested times: 1001 times "
+     "from 0 to 1000"),
+    (_row(engine="amici", status="timeout", error="TIMEOUT: no result within the 3600 s budget"),
+     "timeout", "no result within the 3600 s budget"),
+    (_row(engine="rulemonkey", status="n/a", error="UNSUPPORTED: rm_driver cannot replay it"),
+     "unsupported", "rm_driver cannot replay it"),
+    (_row(engine="roadrunner", status="crash", error="OTHER_STATE: at point 7 it returned x"),
+     "wrong answer", "OTHER_STATE: at point 7 it returned x"),
+    (_row(engine="amici", status="crash", error="RuntimeError: AMICI simulation failed"),
+     "crash", "AMICI simulation failed"),
+    (_row(engine="amici", status="DIFF", refuted_by="roadrunner run_network",
+          max_err_over_peak="5.2e+219"),
+     "refuted", "disagrees with BNGsim (worst species off by 5.2e+219 of its peak); roadrunner, "
+     "run_network agree with BNGsim and disagree with it"),
+    (_row(status="DIFF", attributed_to="reference", attribution="steps over it"),
+     "DIFF (attributed)", "steps over it"),
+])
+def test_a_reference_row_says_what_it_got_wrong_in_one_line(row, kind, symptom):
+    assert (a.kind(row), a.symptom(row)) == (kind, symptom)
+
+
+def test_a_row_that_got_nothing_wrong_has_no_kind():
+    assert a.kind(_row(status="ok")) is None
+    assert a.kind(_row(status="not_applicable")) is None
+    # A DIFF nobody attributed is a disagreement of BNGsim's, not a reference failure.
+    assert a.kind(_row(status="DIFF")) is None
+    assert a.kind(_row(status="DIFF", attributed_to="convention")) is None
+
+
+def test_the_committed_issues_match_what_they_name():
+    data = yaml.safe_load((REPO / "published" / a.FILE).read_text())
+    assert {i["about"] for i in data["issues"]} <= {"bngsim", "amici", "copasi", "run_network",
+                                                    "nfsim", "roadrunner", "rulemonkey"}

@@ -43,16 +43,8 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                                   "z_max": v.get("z_max"), "alpha": v.get("alpha"),
                                   "replicates": v.get("replicates"), "test": v.get("test")}
                            for name, v in verdicts.items()}
-        basis = rec.get("verdict_basis") or {}
-        if basis.get("same_lineage_disagreement"):
-            # Network-free: a disagreement only a reference of BNGsim's own code
-            # lineage found is the reference's, refuted by the independent ones.
-            agreed = [n for n in basis.get("independent") or []
-                      if (row["verdicts"].get(n) or {}).get("passed")]
-            for name in basis.get("same_lineage") or []:
-                v = row["verdicts"].get(name)
-                if v is not None and not v.get("passed"):
-                    v["refuted_by"] = agreed
+        for name, by in refuters(rec).items():
+            row["verdicts"][name]["refuted_by"] = by
         ps = [_p_value(v) for v in verdicts.values() if _p_value(v) is not None]
         row["min_p_value"] = min(ps) if ps else None
         row["replicates"] = (m.get("ensembles") or {}).get("bngsim", {}).get("replicates")
@@ -143,12 +135,17 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                                   # Both halves of the gate, where the record has them
                                   # (one scored before the per-species check has neither).
                                   "vendored_passed": v.get("vendored_passed"),
-                                  "species_check": _species_summary(v.get("species_check"))}
+                                  "species_check": _species_summary(v.get("species_check")),
+                                  # Other references that refute its disagreement.
+                                  **({"refuted_by": v["refuted_by"]}
+                                     if v.get("refuted_by") else {})}
                            for name, v in verdicts.items()}
-        peaks = [v.get("max_err_over_peak") for v in verdicts.values()
+        # A refuted reference's error is its own, not BNGsim's: left out of the worst.
+        judged = {n: v for n, v in verdicts.items() if not v.get("refuted_by")}
+        peaks = [v.get("max_err_over_peak") for v in judged.values()
                  if v.get("max_err_over_peak") is not None]
         row["max_err_over_peak"] = max(peaks) if peaks else None
-        row["worst_species"] = worst_species(verdicts)
+        row["worst_species"] = worst_species(judged)
     else:
         # Absolute time per engine (bngsim + each reference), with its bootstrap CI
         # and whether that engine reproduced its first run. A speedup is derived in
@@ -216,6 +213,25 @@ STOCHASTIC = frozenset({"ssa", "psa", "nf"})
 STEADY = frozenset({"steady_state"})
 # Capabilities whose correctness verdict is a sensitivity column error.
 SENSITIVITY = frozenset({"sens"})
+
+
+def refuters(rec: dict[str, Any]) -> dict[str, list[str]]:
+    """Each reference whose disagreement with BNGsim other references refute, and
+    which: an ODE or sensitivity verdict's own ``refuted_by``; network-free, a
+    reference of BNGsim's own code lineage that alone disagreed (``verdict_basis``),
+    refuted by the independent references that agreed."""
+    verdicts = rec.get("verdicts") or {}
+    out = {name: list(v["refuted_by"]) for name, v in verdicts.items()
+           if not v.get("passed") and v.get("refuted_by")}
+    basis = rec.get("verdict_basis") or {}
+    if basis.get("same_lineage_disagreement"):
+        agreed = [n for n in basis.get("independent") or []
+                  if (verdicts.get(n) or {}).get("passed")]
+        for name in basis.get("same_lineage") or []:
+            v = verdicts.get(name)
+            if v is not None and not v.get("passed"):
+                out[name] = agreed
+    return out
 
 
 def _p_value(v: dict[str, Any]) -> float | None:
@@ -329,12 +345,16 @@ def _sec(x: Any) -> str:
     return "" if x is None else f"{x:.4g}"
 
 
-# Pre-simulation cost: the one-time load/build an engine pays before the timed solve.
-# BNGsim's is network generation + codegen + load; a reference's is its own codegen
-# (AMICI compiles SBML->C++) + load. It is reported beside the solve time because a
+# Pre-simulation cost: the one-time load/build an engine pays before the timed solve,
+# its own code generation (AMICI compiles SBML->C++, BNGsim its right-hand side) and
+# load, the same parts for every engine. It is reported beside the solve time because a
 # small solve can hide a large build -- the re-simulation claim (docs/DESIGN.md 1, 7.3).
-# A network-free BNGsim has no network: its BNG2.pl step writes the XML instead.
-_PRESIM_PARTS = ("netgen_seconds", "xml_seconds", "codegen_seconds", "load_seconds")
+_PRESIM_PARTS = ("codegen_seconds", "load_seconds")
+# The shared input step, timed beside BNGsim's pre-sim but in no engine's: BNG2.pl
+# generating the network every engine reads (the .net, or the SBML exported from it),
+# or, network-free, writing the BNG-XML BNGsim and rm_driver read (NFsim's BNG2.pl runs
+# write it inside every trajectory).
+INPUT_PARTS = ("netgen_seconds", "xml_seconds")
 
 
 def _presim(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -397,9 +417,20 @@ def _presim_total(d: dict[str, Any] | None) -> float | None:
     return sum(vals) if vals else None
 
 
+def input_seconds(d: dict[str, Any] | None) -> tuple[str, float] | None:
+    """The shared input step recorded beside an engine's pre-sim (``INPUT_PARTS``), as
+    (its name, seconds), or None."""
+    for key in INPUT_PARTS:
+        v = (d or {}).get(key)
+        if isinstance(v, (int, float)):
+            return key[: -len("_seconds")], float(v)
+    return None
+
+
 def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
     """The (total, breakdown) pre-sim cells for one engine. A fresh-subprocess engine
-    is labelled, not given an invented split; a missing number stays blank."""
+    is labelled, not given an invented split; a missing number stays blank. The shared
+    input step is named after the parts, outside the total."""
     if d and d.get("role") == _FRESH_SUBPROCESS:
         return _IN_SIM, "fresh subprocess per rep"
     parts = []
@@ -410,7 +441,11 @@ def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
             if key == "codegen_seconds" and (d or {}).get("backend"):
                 label += f" [{d['backend']}]"
             parts.append(f"{label} {_sec(v)}")
-    return _sec(_presim_total(d)), " + ".join(parts)
+    text = " + ".join(parts)
+    shared = input_seconds(d)
+    if shared:
+        text += f"; shared input, not in it: {shared[0]} {_sec(shared[1])}"
+    return _sec(_presim_total(d)), text
 
 
 # The derived-speedup baseline: the reference every other engine's time is divided
@@ -446,6 +481,23 @@ SENS_QUANTITIES = {
 FD_SUFFIX = "_central_fd"
 SENS_QUANTITIES.update({f"{plain}{FD_SUFFIX}": SENSITIVITIES
                         for plain, q in list(SENS_QUANTITIES.items()) if q == PLAIN_SOLVE})
+
+
+# A speedup divides BNGsim's time by another engine's time of the same quantity
+# (``timing_quantity``), whatever the method, and the tables name the method: a
+# finite-difference gradient is how a libRoadRunner or run_network user gets the same
+# sensitivities, AMICI's adjoint another way to the same gradient, and network-free,
+# standalone NFsim divides both BNGsim settings (nf_reject, the NFsim vendored in BNGsim;
+# nf_exact, RuleMonkey in BNGsim). rm_driver is not divided: it is RuleMonkey's own
+# driver, the code BNGsim runs as nf_exact, not another tool.
+SAME_CODE = {"nf": ("rulemonkey",)}
+RM_DRIVER = "rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact)"
+
+
+def like_for_like(capability: str, setting: str | None, engine: str) -> bool:
+    """Whether ``engine``'s time may be divided by BNGsim's in a ``capability`` timing
+    (beside the same ``timing_quantity``): not where it runs BNGsim's own code."""
+    return engine.split("@", 1)[0] not in SAME_CODE.get(capability, ())
 
 
 def timing_quantity(capability: str, engine: str) -> str | None:
@@ -535,12 +587,12 @@ def reference_agreement(r: dict[str, Any]) -> str:
     if not attempted:
         return ""
     passed = sum(1 for v in verdicts.values() if v.get("passed"))
-    # A reference whose disagreement other references refute (a sensitivity
-    # verdict's ``refuted_by``) failed, as a crash did: it is not a DIFF of BNGsim.
-    refuted = sorted(name for name, v in verdicts.items()
-                     if not v.get("passed") and v.get("refuted_by"))
+    # A reference whose disagreement other references refute (``refuters``) failed,
+    # as a crash did: it is not a DIFF of BNGsim.
+    refuted = sorted(set(refuters(r)) | {name for name, v in verdicts.items()
+                                         if not v.get("passed") and v.get("refuted_by")})
     diffs = sorted(name for name, v in verdicts.items()
-                   if not v.get("passed") and not v.get("refuted_by"))
+                   if not v.get("passed") and name not in refuted)
     misses = sorted([(name, _why(r, name)) for name in crashed]
                     + [(name, "diff") for name in diffs]
                     + [(name, "refuted") for name in refuted]
@@ -584,15 +636,18 @@ def _correctness_table(rows: list[dict[str, Any]]) -> list[str]:
             _fmt(r.get("max_err_over_peak"), ".2e"), _worst_cell(r.get("worst_species")),
             *cells, "yes" if r["current"] else "no",
         ]) + " |")
-    lines += ["", "*max error / peak*: the worst disagreement over every reference, as a "
-              "fraction of the reference's own peak of that species (1.0 where one engine "
-              "holds a species at zero and the other reports round-off). *worst species*: "
-              "the species nearest to failing the per-species check, over every reference: "
+    lines += ["", "*max error / peak*: the worst disagreement over every reference not "
+              "refuted, as a fraction of the reference's own peak of that species (1.0 where "
+              "one engine holds a species at zero and the other reports round-off). *worst "
+              "species*: the species nearest to failing the per-species check, over the same "
+              "references: "
               "its worst error as a fraction of its own peak over both engines or, where "
               "the species is so small that the check's atol floor sets what it may be "
               "off by, as a percentage of that floor. A reference passes only "
               "when bngsim's vendored verdict AND the per-species check both pass; *DIFF "
-              "(species)*, *DIFF (vendored)* or *DIFF (both)* says which failed."]
+              "(species)*, *DIFF (vendored)* or *DIFF (both)* says which failed. *refuted*: "
+              "the reference disagreed with BNGsim, while at least two others agree with "
+              "BNGsim and disagree with it, and none agrees with it."]
     return lines
 
 
@@ -715,10 +770,12 @@ def failed_check(v: dict[str, Any]) -> str | None:
 
 
 def _verdict_cell(v: dict[str, Any]) -> str:
-    """``ok``, or ``DIFF`` with which half of the gate failed, where the record
-    has both halves."""
+    """``ok``, ``refuted`` (other references refute its disagreement), or ``DIFF``
+    with which half of the gate failed, where the record has both halves."""
     if v.get("passed"):
         return "ok"
+    if v.get("refuted_by"):
+        return "refuted"
     half = failed_check(v)
     return f"DIFF ({half})" if half else "DIFF"
 
@@ -782,7 +839,8 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
         # A derived number is only trusted when the job passed; a NOT_REPRODUCIBLE
         # (or failed) row would otherwise publish a speedup against times it distrusts.
         trusted = r.get("outcome") == "PASS"
-        base = (times.get(baseline) or {}).get("median_seconds") if trusted else None
+        base_engine = baseline
+        base = (times.get(base_engine) or {}).get("median_seconds") if trusted else None
         split = r.get("solve_split") or {}
         k = r.get("timing_replicates")
         for engine in engines:
@@ -792,9 +850,10 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
             median = t.get("median_seconds")
             ci = (f"{_sec(t.get('ci_low'))}–{_sec(t.get('ci_high'))}"
                   if trusted and t.get("ci_low") is not None else "")
-            like = (timing_quantity(capability, engine) is not None
+            same = (timing_quantity(capability, engine) is not None
                     and timing_quantity(capability, engine)
-                    == timing_quantity(capability, baseline))
+                    == timing_quantity(capability, base_engine))
+            like = same and like_for_like(capability, r.get("setting"), engine)
             speed = (base / median if trusted and like and base and median else None)
             rep = repro.get(engine)
             total, parts = _presim_cells(presim.get(engine))
@@ -823,8 +882,11 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
                 "yes" if r["current"] else "no",
             ]) + " |")
     lines += ["", "Times in seconds. *pre-sim* is the one-time load/build before the "
-              "timed solve, measured once (cold), so it has no CI: bngsim = netgen + "
-              "codegen [backend] + load; a reference = its own codegen + load. *in sim*: "
+              "timed solve, measured once (cold), so it has no CI: every engine's own "
+              "codegen [backend] + load. The shared input step (BNG2.pl's network "
+              "generation, *netgen*, or network-free its BNG-XML, *xml*), which every "
+              "engine's input comes from, is named beside bngsim's parts and is in no "
+              "engine's pre-sim. *in sim*: "
               "the engine runs as a fresh subprocess per solve, so its load is inside "
               "every sim rep. *sim* is the warm-solve median over the rounds, with a "
               "bootstrap 95% CI; *crash*: the reference failed to run and was dropped "
