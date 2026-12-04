@@ -222,11 +222,15 @@ def cmd_submit(args) -> int:
             jobs, problems, cfg, root=ROOT, problems_dir=args.problems,
             results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
             fingerprints=fingerprints_now(), dry_run=args.dry_run, skip_long=args.skip_long,
+            kind=args.kind,
         )
     except slurm.SubmitError as exc:
         print(f"bench submit: {exc}", file=sys.stderr)
         return 2
     p = sub.packing
+    if sub.waiting:
+        print(f"not submitted: {len(sub.waiting)} timing jobs whose correctness result is "
+              "missing or not current (`bench plan` lists them as waiting)")
     if not p.tasks:
         print("nothing to run: every selected job has a current result"
               + (f" ({len(p.long)} too long for one allocation, skipped)" if p.long else ""))
@@ -910,6 +914,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="write the submission directory but do not call sbatch")
     p.add_argument("--skip-long", action="store_true",
                    help="submit the rest when some problems would not fit one allocation")
+    p.add_argument("--kind", choices=jobs_mod.KINDS,
+                   help="submit only this kind of job: correctness (no timing job), or "
+                        "timing (only those whose correctness result is current and lets "
+                        "them run; never a correctness job)")
     p.set_defaults(fn=cmd_submit)
 
     p = sub.add_parser("rescore",
