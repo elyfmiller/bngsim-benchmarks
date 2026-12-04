@@ -114,12 +114,12 @@ from ._common import (
     run_isolated,
     threads,
 )
+from .ssa import edgepop_replies, replicate_stack
 from .ssa import VERDICT as SSA_VERDICT
-from .ssa import replicate_stack
 
 CAPABILITY = "nf"
 # Bump when this module's computation changes; every result it wrote goes stale.
-# 3: run_network's edgepop questions answered as BNG2.pl does (EDGEPOP_REPLY).
+# 3: run_network's edgepop questions answered as BNG2.pl does (ssa.EDGEPOP_REPLY).
 HARNESS_VERSION = "3"
 # BNGsim's two network-free engines: each is the system under test of one setting.
 SETTINGS = ("nf_reject", "nf_exact")
@@ -733,24 +733,12 @@ def _single_step_ssa(prep: dict[str, Any]) -> str | None:
     return None
 
 
-# BNG2.pl's answer to run_network's ``edgepop: <species>`` (as in the ssa
-# capability). run_network's stochastic methods write that line when a species no
-# reaction consumes (the network's edge, as on-the-fly generation sees it) first
-# becomes populated, and then read their stdin for BNG2.pl's reply: ``read`` and new
-# network blocks, or ``continue``. BNG2.pl, running a simulation from a finished
-# network, replies ``continue`` (BNGAction.pm, simulate). A run_network given no
-# reply reads end of file and crashes (signal 11; Rohrs 2018's fully phosphorylated
-# CD3z). So every trajectory gets BNG2.pl's reply on stdin once per species, more
-# than it can ask for.
-EDGEPOP_REPLY = "continue\n"
-
-
 class RunNetworkSSA:
     """BioNetGen's ``run_network -p ssa`` on the generated network, a fresh
     process per trajectory, read back from its observables (``.gdat``). Each
     process is driven as BNG2.pl drives it, its ``edgepop`` questions answered on
-    stdin (``EDGEPOP_REPLY``), in the job's scratch directory (a crash's core file
-    stays there)."""
+    stdin as the ssa capability's are (``ssa.edgepop_replies``), in the job's scratch
+    directory (a crash's core file stays there)."""
 
     NAME = "run_network"
     unsupported = staticmethod(_single_step_ssa)
@@ -764,14 +752,9 @@ class RunNetworkSSA:
         self._replies: str | None = None
 
     def replies(self) -> str:
-        """What every trajectory reads on stdin: BNG2.pl's ``EDGEPOP_REPLY`` once per
-        species and once more, since each species can reach the edge only once."""
+        """What every trajectory reads on stdin (``edgepop_replies``)."""
         if self._replies is None:
-            try:
-                n = network_size(self.net).get("species", 0)
-            except OSError:
-                n = 0  # no network to read: run_network fails on it first
-            self._replies = EDGEPOP_REPLY * (n + 1)
+            self._replies = edgepop_replies(self.net)
         return self._replies
 
     def command(self, seed: int) -> list[str]:

@@ -441,6 +441,17 @@ def run_network_command(net: Path, proto: dict[str, Any], out_prefix: Path, seed
 EDGEPOP_REPLY = "continue\n"
 
 
+def edgepop_replies(net: Path | None) -> str:
+    """What every run_network trajectory on ``net`` reads on stdin: BNG2.pl's
+    ``EDGEPOP_REPLY`` once per species and once more, since each species can reach
+    the edge only once (the ssa, psa and nf capabilities' run_network alike)."""
+    try:
+        n = network_size(net).get("species", 0) if net is not None else 0
+    except OSError:
+        n = 0  # no network to read: run_network fails on it first
+    return EDGEPOP_REPLY * (n + 1)
+
+
 class RunNetworkSSA:
     """run_network's direct method as a reference: one fresh process per trajectory.
 
@@ -464,14 +475,9 @@ class RunNetworkSSA:
         self._replies: str | None = None
 
     def replies(self) -> str:
-        """What every trajectory reads on stdin: BNG2.pl's ``EDGEPOP_REPLY`` once per
-        species and once more, since each species can reach the edge only once."""
+        """What every trajectory reads on stdin (``edgepop_replies``)."""
         if self._replies is None:
-            try:
-                n = network_size(self.net).get("species", 0)
-            except OSError:
-                n = 0  # no network to read: run_network fails on it first
-            self._replies = EDGEPOP_REPLY * (n + 1)
+            self._replies = edgepop_replies(self.net)
         return self._replies
 
     def trajectory(self, seed: int) -> np.ndarray:
