@@ -2,24 +2,23 @@
 # and McAdams 1998). A core problem: member 3 of the nf-xml-signaling suite (docs/DESIGN.md §3.2,
 # suites-stochastic.md §2.5; the bngsim paper's B36). A gene circuit with functional rates,
 # elongation counters (loc~PLUS states) and growth dilution; its network cannot be generated
-# (2,284 counter states). The file's action block only writes the XML; the record's Fig. 6a run
-# goes to 2100 s (35 min, the decision time) at the file's default MOI 6, but there one
-# trajectory costs BNGsim's nf_reject 140 s (BNGsim's RuleMonkey 3.8 s; cost probe 2026-11-24),
-# so 100 would outrun the hour each engine has. The protocol is that run's first 300 s at MOI 6
-# (6.8 s a trajectory), in 10-s steps, the same for every engine: the circuit's early transcription
-# and dimerization, not the decision. 1,212 particles at the start.
-# Known reference gaps, recorded, never worked around: stock NFsim 1.14.3 fires a symmetric
-# functional-rate rule at the wrong rate (the bug bngsim fixed as lanl/bngsim#195; a three-species
-# reproducer gives 500.2 +- 2.0 against an exact 1000.2), and the file's dimer dilution rules have
-# that shape; and BNG2.pl's simulate_nf reports the run as failed after it completes, because
-# NFsim writes notes about the ~PLUS states to stderr. So the nfsim reference is REFERENCE_FAILED
-# here, and with RuleMonkey of BNGsim's own lineage this member can neither pass nor be refuted.
+# (2,284 counter states). The file's action block only writes the XML; the protocol is the
+# record's Fig. 6a run, to 2100 s (35 min, the decision time) at the file's default MOI 6, in 10-s
+# steps, the same for every engine. 1,212 particles at the start. Per trajectory BNGsim's
+# nf_reject 3.3 s, nf_exact 4.1 s, BNG2.pl's NFsim 3.6 s and rm_driver 4.4 s (20 and 2
+# trajectories, scaling node, bngsim 0.18.0, 2026-12-04; bngsim 0.17's nf_reject took 140 s,
+# which is why the suite ran the first 300 s until then).
+# Stock NFsim 1.14.3 fired a symmetric functional-rate rule at the wrong rate (the bug bngsim
+# fixed as lanl/bngsim#195), which the file's dimer dilution rules trigger, and BNG2.pl 2.9.3
+# reported the file's run as failed after it completed. NFsim 2.0.1 (BioNetGen 2.9.4 and 2.9.5)
+# fixes both, so it is the admissible nfsim reference here; the record's check was redone with
+# it, without BNGsim (BNGL-Models#88, pinned; the file is unchanged).
 id: lambda_switch_arkin1998_fullcircuit_exact
 layer: core
 title: "Phage-lambda lysis-lysogeny decision, full circuit (paper-exact variant)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  commit: e511c4acb367898758dc7794ed89157428d73cb9
   path: models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl
   sha256: 11a14341872f0b91218358cafd824f72486b7070261a52a36e968aa1f92dc4b2
   format: bngl
@@ -31,24 +30,25 @@ verification:
   evidence: models/lambda_switch_arkin1998/verify_arkin1998.ipynb and run_fullcircuit.py
   check: >-
     Fig. 6a (lysis fraction vs MOI, "Full"), digitized from the journal scan
-    (digitize_arkin1998.py), against stock NFsim 1.14.3 run on the file's writeXML() output,
-    200 seeds per MOI at MOI 1-8, 10, 12, |z| <= 3.29 fixed before the run; the symmetric
-    functional-rate defect of stock NFsim asserted on a reproducer
+    (digitize_arkin1998.py), against stock NFsim 2.0.1 (BioNetGen 2.9.4) run on the file's
+    writeXML() output, 200 seeds per MOI at MOI 1-8, 10, 12, |z| <= 3.29 fixed before the run;
+    NFsim 2.0.1's symmetric-pattern rate asserted exact on a reproducer, and BNG2.pl's
+    simulate_nf asserted to run the file; no bngsim (verify_arkin1998.ipynb Part 5)
   result: >-
-    NO ADMISSIBLE CHECK. MOI 1-3 pass (MOI 3 at z 3.22); MOI 4-12 lie above the published curve
-    (z 4.2-8.6), asserted as a finding, and stock NFsim carries the symmetric-dimer defect this
-    file's dilution rules trigger, so it is not a valid reference for it. The values the record
-    quoted as the paper's (0.30/0.55/0.70 at MOI 4/5/6) are not in the paper (digitized:
-    0.171/0.386/0.456)
+    The engine is admissible (reproducer 1003.3 +- 2.1 against an exact 1000.2; simulate_nf
+    exits 0). The file misses Fig. 6a from MOI 4 up: f_lyso 0.000/0.015/0.165 within the
+    published curve at MOI 1-3, above it at MOI 4-12 (z +4.4 to +7.3), asserted as the finding;
+    within 2.5 s.e. of the NFsim 1.14.3 sweep at every MOI
 capabilities: [nf]
 protocol:
   nf:
     actions: |
-      simulate_nf({suffix=>"nf",t_start=>0,t_end=>300,n_steps=>30,gml=>2147483647})
+      simulate_nf({suffix=>"nf",t_start=>0,t_end=>2100,n_steps=>210,gml=>2147483647})
     replicates: 300
     timing_replicates: 3
     seed: 1
 size:
-  nf_events: 2000000
+  # Planning only: sized to the probe (about 4.5 s a trajectory in the slowest engine).
+  nf_events: 450000
 suites:
   nf-xml-signaling: 3

@@ -1185,7 +1185,7 @@ Members are ordered by particle count.
 |---|---|---|---|---|---:|---|---|
 | 1 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 1 | **finite, 143 / 284** | 0-1000 s, 50 steps (the ssa protocol) | 2000 | `theory`: exact CTMC (shared with ssa-net 9) | top-up: finite anchor |
 | 2 | `lambda_switch_cortes2017` (`_pergenome`) | 1,001 | **finite, 22 / 82** | MOI 3, 0–60 min, 120 steps (the record's Fig. S3 condition) | 1000 | `data`: Fig. S3 by NFsim and by SSA; fails at MOI 1 ‖ | paper seed (B37) |
-| 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the first 300 s of the Fig. 6a run, 30 steps | 300 | `data`: Fig. 6a, being redone with NFsim 2.0.1 ‖ | paper seed (B36) |
+| 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the Fig. 6a run to the decision, 0–2100 s, 210 steps | 300 | `data`: Fig. 6a by NFsim 2.0.1; misses it from MOI 4 ‖ | paper seed (B36) |
 | 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the paper's baseline, 300 cells by NFsim; its transient-pulse claim unverified | paper seed (B33) |
 | 5 | `early_fceri_signaling_faeder2003` | 6,828 | **finite, 354 / 3680** | 0-600 s, 60 steps (the ssa protocol) | 200 | `data`: Fig. 3 (shared with ssa-net 10) | top-up: the classic finite anchor |
 | 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a non-integer seed |
@@ -1199,9 +1199,13 @@ Members are ordered by particle count.
   (the defect bngsim fixed as lanl/bngsim#195; reproducer 500.2 ± 2.0 against 1000.2), the
   file's dimer dilution rules have that shape, and BNG2.pl aborted the file's NFsim run after
   it completed (NFsim notes the `~PLUS` states on stderr). NFsim 2.0.1 fixes the defect and
-  BNG2.pl no longer aborts; its check against Fig. 6a is being redone with it (a BNGL-Models
-  branch). Cortes 2017 `_pergenome` is admitted with its Fig. S3 miss at MOI 1 recorded: its
-  engine check (NFsim against exact SSA on its finite network, without BNGsim) passes.
+  BNG2.pl no longer aborts, and the record's Fig. 6a check was redone with it, without BNGsim
+  (BNGL-Models#88, pinned; the file is unchanged): the engine is admissible and the file misses
+  Fig. 6a from MOI 4 up (z +4.4 to +7.3), asserted as the finding. Its protocol is now the
+  record's whole Fig. 6a run to the decision (2100 s): on bngsim 0.18.0 a trajectory costs
+  3–5 s in every engine (BNGsim's `nf_reject` took 140 s on bngsim 0.17). Cortes 2017
+  `_pergenome` is admitted with its Fig. S3 miss at MOI 1 recorded: its engine check (NFsim
+  against exact SSA on its finite network, without BNGsim) passes.
 - ‡ **Creamer 2012's file had a scaling bug**, fixed in BNGL-Models#80 and pinned: ten
   association constants were not divided by f, so below f = 1 they ran 1/f times too slow
   (the pre-fix file fails Fig. 4 at z 25.3). Results from before the re-pin compare the
@@ -1216,9 +1220,8 @@ Members are ordered by particle count.
   min a trajectory.
 - **Windows and subvolumes still cut for cost**, the same for every engine: a network-free job
   runs its engines one after another inside one allocation (10 h), at least 100 trajectories
-  each, so these do not fit at the record's own horizon or subvolume: Arkin (first 300 s of
-  2100 s; BNGsim's nf_reject spends 140 s on the whole run), Dolan (240 of 2400 min; 400–700 s
-  per whole run), Lipniacki (10 of 180 min), Chylek (Fx 0.02 → 0.0025, its two set on-rates
+  each, so these do not fit at the record's own horizon or subvolume: Dolan (240 of 2400 min;
+  400–700 s per whole run), Lipniacki (10 of 180 min), Chylek (Fx 0.02 → 0.0025, its two set on-rates
   scaled by 0.02/Fx, as the record's own reduced check does) and Creamer (f 0.02 → 0.001;
   BNG2.pl's NFsim 5–6 min a trajectory at the file's f). Each would fit with its engines as
   parts of their own, as the ssa and psa jobs have (an open item).
