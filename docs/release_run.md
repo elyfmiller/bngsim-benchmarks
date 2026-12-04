@@ -1,0 +1,244 @@
+# Re-running the suites for a new bngsim release
+
+Every bngsim release is measured the same way: bump the pin, run every suite, collect
+the results, publish them. `tools/release_run.py` does each step. A person starts each
+one with a single command and reviews what needs judgment: two pull requests (the bump,
+then the results) and any disagreement the run finds that no one has explained yet.
+
+| step | command | needs a person for |
+|---|---|---|
+| 1. notice | `tools/release_run.py check` (daily) | nothing; it exits 10 when a release waits |
+| 2. bump | `tools/release_run.py bump 0.19.0` | the bump PR: lock, verdict code, doctor, tests |
+| 3. run | `tools/release_run.py launch 0.19.0` (after the bump is merged) | nothing; it mails the report |
+| 4. watch | `tools/release_run.py status 0.19.0` | nothing |
+| 5. review | read the run report | each disagreement that stands, each new reference failure |
+| 6. publish | `tools/release_run.py publish 0.19.0` | the results PR |
+
+Nothing is pushed for you: `bump` and `publish` commit on a new branch and print the
+`git push` and `gh pr create` lines.
+
+## Before the first run
+
+The driver needs Python 3.11 and PyYAML: any `python3` that has it, or the
+environment's (`pixi run python tools/release_run.py ...`). It reads the local Slurm
+settings from the checkout it is run from (`--configs` names another directory). These
+files are git-ignored, because they name local infrastructure:
+
+| file | used for | template |
+|---|---|---|
+| `slurm.yaml` | timing arrays, on the one node type timing is published for | `slurm.example.yaml` |
+| `slurm.correctness.yaml` | correctness arrays, on any nodes | `slurm.correctness.example.yaml` |
+| `slurm.correctness-long.yaml` (optional) | correctness units longer than one allocation of the above | the same, with a longer QOS and `time_limit` |
+| `slurm.timing-long.yaml` (optional) | timing units longer than one allocation of `slurm.yaml` | `slurm.yaml`, with a longer QOS and `time_limit` |
+
+`slurm.yaml` must set `node_type` (and the `constraint` that selects it), so every timing
+result is judged on the node type it ran on. Without a long config, a unit too long for
+the normal one is recorded in the run manifest as not fitting and is not submitted.
+
+The bump, run and publish worktrees go in `$BENCH_RELEASE_HOME` (or `--home`; the
+default is `../bngsim-release` beside the checkout). A worktree gets a `.cache` symlink
+to the checkout's, so the downloaded models, BioNetGen and RuleMonkey are shared.
+
+On a login node, every step that installs the environment or imports the engines runs
+on a compute node, through `srun` on the correctness config's partition. Inside an
+allocation, it runs where it is.
+
+## 1. Notice a release: `check`
+
+`check` compares the newest final bngsim release on PyPI with what `origin/main` pins
+(`pixi.toml`) and with `published/skipped-releases.json`, the releases skipped on
+purpose. It exits
+
+- 0: nothing to do (`--quiet` then prints nothing);
+- 10: a release is waiting; it names the `bump` to run;
+- 11: main pins a release no published suite has measured yet (the bump is merged, the
+  run is not published); it names the `launch` to run;
+- 2: it could not tell (no network, no `origin/main`).
+
+The weekly staleness workflow (`.github/workflows/staleness.yml`) already opens an issue
+when a published suite goes out of date, a new release included; `check` is the local,
+daily version. To run it daily under Slurm's cron and be mailed when there is
+something to do (a non-zero exit fails the job, and Slurm mails on failure),
+`scrontab -e` and add:
+
+```
+#SCRON --time=0:10:00 --mail-type=FAIL
+17 7 * * * python3 /path/to/bngsim-benchmarks/tools/release_run.py check --quiet
+```
+
+with `#SCRON --account=... --partition=...` as the cluster needs. Some clusters disable
+`scrontab` (it prints `scrontab is disabled on this cluster`). Then use `crontab -e` on a
+login node, where cron mails whatever the job prints (with `--quiet`, only when there is
+something to do):
+
+```
+MAILTO=you@example.org
+17 7 * * * cd /path/to/bngsim-benchmarks && python3 tools/release_run.py check --quiet
+```
+
+or a job that submits itself again a day later:
+
+```
+sbatch --begin=now+1day --time=0:10:00 --mail-type=FAIL --output=/dev/null \
+  --wrap 'python3 tools/release_run.py check --quiet; rc=$?; sbatch --begin=now+1day ... ; exit $rc'
+```
+
+## 2. Bump: `bump VERSION`
+
+```
+tools/release_run.py bump 0.19.0
+```
+
+refuses a version that is not a final release on PyPI, not newer than the pin, or skipped
+on purpose. Then, in a new worktree `<home>/bump-bngsim-VERSION` on a new branch of the
+same name, from `origin/main`, it
+
+1. sets the `bngsim = "==VERSION"` line of `pixi.toml`, and no other;
+2. re-vendors the parity comparison core at the release tag (`tools/vendor_parity_core.py
+   --ref vVERSION`, docs/DESIGN.md section 10), since the verdict code moves with the
+   release (`--no-vendor` skips it);
+3. on a correctness node: `pixi lock`, `pixi install --locked`, `bench fetch-bionetgen`,
+   `bench doctor`, the unit tests, and `bench publish --index`, which records the PyPI
+   lookup that finds the release as the newest (falling back to `--offline`);
+4. on a timing node: `bench doctor` again (`--no-timing-doctor` skips it when that
+   partition has no node free soon; the commit then says it was not run);
+5. commits `pixi.toml`, `pixi.lock` and the vendored core ("Move to bngsim VERSION"), then
+   the regenerated index ("Record bngsim VERSION as the newest release in the published
+   index"), each with a body that says what changed in the lock (by package file), which
+   vendored files differ, and what doctor and the tests said;
+6. writes the PR body (`release-run/PR.md` in the worktree), which also lists the
+   tracked files that still name the old version, for the reviewer to update where they
+   describe the pin.
+
+doctor's output for each node type, the test log and the step logs stay in the
+worktree's `release-run/` (git-ignored: they name hosts). The exit status is 1 when
+doctor was not READY on either node or the tests failed; the commits are made anyway, so
+the PR shows what happened.
+
+The reviewer checks: that the lock changes only bngsim (any other package that moved is
+named in the commit), what the vendored verdict code changed (a change makes every
+correctness result stale, as a new build does anyway), doctor READY on both node types,
+and the tests.
+
+The pixi that writes the lock must be at least `requires-pixi` in `pixi.toml`; CI uses the
+latest pixi, which reads an older pixi's lock (not the other way round).
+
+Once the bump is merged, `git worktree remove <home>/bump-bngsim-VERSION`: it holds an
+environment of its own.
+
+## 3. Run: `launch VERSION`
+
+Once the bump is merged:
+
+```
+tools/release_run.py launch 0.19.0
+```
+
+refuses unless `origin/main` pins VERSION (`--commit` names another commit). Then:
+
+1. **Freeze the code.** It makes the run worktree `<home>/run-bngsim-VERSION`, a detached
+   checkout of that exact commit, with its own environment (`pixi install --locked` on a
+   compute node) and the local configs copied in. Every array task, the chain job and the
+   collect job `cd` there and run its environment, so a merge to main during the run
+   cannot change what a later task runs. The results go in its `results/`; `status`,
+   `publish` and `bench` itself find them there.
+2. `bench fetch-bionetgen` and `bench fetch-models` for every suite, then `bench doctor`,
+   which must say READY (its output: `release-run/doctor-<partition>.txt`).
+3. **Correctness, on any node.** `bench submit --kind correctness` with
+   `slurm.correctness.yaml`, for every suite. `--kind correctness` packs no timing job
+   (a plain `bench submit` puts a correctness job and the timing jobs that need it in one
+   array task, which would put correctness on the timing nodes too). A job one of whose
+   units is too long for that config goes, whole, to a second array on
+   `slurm.correctness-long.yaml`; so does a job split into parts, so no part runs twice.
+4. **The chain job**, after every correctness array ends (`--dependency=afterany`): it
+   runs `bench rescore`, then `bench submit --kind timing` with `slurm.yaml`, which packs
+   only the timing jobs whose correctness result is current and lets them run (PASS,
+   REFERENCE_FAILED, or a DIFF attributed to the reference): never a correctness job,
+   and never one whose correctness result is missing (its task ran out of time or
+   crashed); those stay waiting. A timing job behind a DIFF, EXCEPTION, TIMEOUT, BAD_TEST
+   or UNSUPPORTED stays blocked. Units too long for `slurm.yaml` go to
+   `slurm.timing-long.yaml`. Then it submits the collect job, after the timing arrays,
+   even when a step before it failed, so the run always ends in a report.
+5. **The collect job**: `bench rescore`, `bench gather` (into the worktree's `reports/`),
+   and the run report, `release-run/REPORT.md` and `report.json`, mailed to whoever
+   launched the run (`--mail-user` names another address, `--no-mail` turns mail off).
+   Slurm also mails if the chain job fails, and when the collect job ends.
+
+Every Slurm job id, each submission's directory, task count and estimated node-hours,
+and every unit that could not fit go in the run manifest, `RUN.json` in the run
+worktree. Submission directories are under its `slurm/<role>/`, each with its
+`plan.json`, task files and logs.
+
+`launch VERSION --resume` submits what is left of the run as a new round (correctness
+jobs without a current result, then a new chain): for jobs a task's deadline cut, a
+crashed task, or a timing job that now may run because a disagreement was attributed.
+
+`launch --dry-run` writes every submission and the chain script and submits nothing;
+with `--test-only`, `sbatch --test-only` checks each script (the chain's dependency
+against the allocation the dry run runs in). `estimate` prints what each phase would
+cost from the jobs' estimates (tasks, node-hours, the longest unit, what cannot fit);
+`estimate --assume-pass DIR` also writes synthetic PASS records for every correctness
+job (marked `synthetic`, never a measurement) so `chain --dry-run --results DIR` shows
+the timing arrays a run would submit.
+
+## 4. Watch: `status VERSION`
+
+One table of the run's Slurm jobs (`sacct`, with `squeue`'s reason for one pending), then
+one of the suites: how many jobs are fresh, missing, stale, waiting, blocked or withheld,
+and whether the suite is complete (`bench plan`'s states, timing judged on `slurm.yaml`'s
+node type; `--plan none` skips it).
+
+## 5. Review the report
+
+`release-run/REPORT.md`, per suite, then what needs a person:
+
+- **Suites**: whether each is complete (every correctness job current; every timing job
+  current, or withheld because its correctness result blocks it), and BNGsim's tally as
+  the published summaries count it: correct, wrong, declines, not judged.
+- **Disagreements that stand**: every DIFF not refuted by other references and not
+  attributed in `published/attributions.yaml`, with the reference, its error over its
+  peak, which check failed, and the record. Each needs BNGsim-independent evidence
+  (docs/DESIGN.md section 4.1), then either an attribution (a PR to
+  `published/attributions.yaml`) or a lanl/bngsim issue.
+- BNGsim's errors and timeouts, and what it declines (UNSUPPORTED), with its message.
+- **New reference failures**: a reference that crashed, timed out, returned no output or
+  was refuted, on a model where `published/reference-failures.json` lists no such failure.
+- Jobs that timed out (their own budget), array tasks that did not complete (`sacct`:
+  TIMEOUT, FAILED, NODE_FAIL, OUT_OF_MEMORY, CANCELLED), the lines of the array logs that
+  say a job left no result (cut at the deadline, a worker that crashed), units that could
+  not fit, and every job still without a current result.
+
+A reference engine that fails is a result to record, not something to patch in its
+adapter.
+
+## 6. Publish: `publish VERSION`
+
+```
+tools/release_run.py publish 0.19.0
+```
+
+makes `<home>/publish-bngsim-VERSION`, a new branch of that name at the run's commit,
+and runs, from the run worktree (whose results and code made the snapshots), `bench
+publish SUITE --out <publish worktree>/published` for every suite, then `bench publish
+--index`. `bench publish` refuses a suite that is not complete and current, so a suite
+still incomplete is listed in the commit and the PR body, never published. It commits
+the snapshots and prints the push and PR lines. If main has moved past the run's commit
+and the PR conflicts in `published/`, rebase it and run `bench publish --index` again.
+
+Keep the run worktree: its `results/` holds every raw record and stored trajectory (a
+snapshot commits a scrubbed copy of the records, and the trajectories only under its size
+limit), and its environment is the one they were measured in. The publish worktree can
+go once its PR is merged.
+
+## Where the ARM leg would go
+
+The cross-platform check of docs/DESIGN.md section 9.1 is not part of a release run yet.
+It would be a third array beside the x86 timing arrays: submitted by the chain job, after
+correctness (a timing job needs its correctness result), from a second run worktree at
+the same commit with its own linux-aarch64 environment (libRoadRunner built from source
+and found through `$BENCH_ROADRUNNER_PATH`; AMICI built from the fork tag `pixi.toml`
+pins, never installed from PyPI; see the AMICI section of docs/BUILD_NOTES.md), with its own
+`slurm.timing-arm.yaml` naming the ARM node type, and its own results directory, since
+a timing job's record is named by its id and would replace the x86 one. Its correctness
+results would be copied in from the x86 run, which holds on any machine, so only timing
+runs on ARM. The collect job would then report both platforms' absolute times side by side.

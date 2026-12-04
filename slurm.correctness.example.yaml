@@ -1,0 +1,42 @@
+# Settings for the correctness arrays of a release run (tools/release_run.py,
+# docs/release_run.md). Copy this file beside slurm.yaml and fill it in:
+#
+#     cp slurm.correctness.example.yaml slurm.correctness.yaml
+#
+# It is a `bench submit --config` file like slurm.example.yaml (every key is
+# documented there), used with `bench submit --kind correctness`. Git-ignored,
+# like slurm.yaml: it names local infrastructure, so never commit it.
+#
+# A correctness verdict holds on any machine, so these arrays need not run on the
+# timing node type: point them at whatever nodes are free. No constraint and no
+# node_type are needed (node_type only judges timing results).
+
+time_limit: "10:00:00"
+# One correctness worker per physical core of the nodes this partition gives.
+cpus_per_task: 36
+timing_workers: 1
+partition: null
+account: null
+qos: null
+constraint: null
+exclusive: true
+max_concurrent: null
+max_array_size: 1001
+margin_seconds: 300
+startup_seconds: 300
+job_name: bngsim-corr
+bench: pixi run --frozen bench
+setup: []
+extra_sbatch: []
+
+# Units estimated to take longer than one allocation of this config go to a second
+# array, when slurm.correctness-long.yaml is present: a copy of this file with a
+# QOS that allows a longer wall time, and that time_limit, e.g.
+#
+#     qos: <a QOS with a 2-day limit>
+#     time_limit: "2-00:00:00"
+#
+# slurm.timing-long.yaml does the same for timing units: a copy of slurm.yaml (same
+# partition, constraint and node_type) with the longer QOS and time_limit. Without
+# a long config, those units are listed in the run manifest as not fitting, and
+# not submitted.

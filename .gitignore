@@ -1,6 +1,6 @@
-# environment and downloads
+# environment and downloads (.cache may be a symlink: a worktree shares the checkout's)
 .pixi/
-.cache/
+.cache
 
 # results and gathered reports are published as bundles, never committed
 results/
@@ -22,7 +22,15 @@ dist/
 
 # Slurm: local settings (they name local infrastructure) and submission directories
 slurm.yaml
+slurm.*.yaml
+!slurm.example.yaml
+!slurm.correctness.example.yaml
 slurm/
+
+# A release run's manifest and the driver's scripts, logs and report
+# (tools/release_run.py, in the run worktree)
+/RUN.json
+/release-run/
 
 # Local, institution-specific scripts and notes (names of accounts, partitions,
 # hosts, etc.). Never committed; the generic, shareable equivalents live in tools/.
