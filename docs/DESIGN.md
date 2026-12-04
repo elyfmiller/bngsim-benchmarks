@@ -942,8 +942,12 @@ reason, or that stored no trajectories, is left to re-run.
   subprocess per solve (run_network) has its load inside every rep, and is labelled
   so rather than split.
 - **A timing is reported only beside a current correctness result that lets it run**
-  (PASS or REFERENCE_FAILED, §5.2). Otherwise its row is WITHHELD, with the reason
-  and no numbers, even where an earlier run left a timing record. A suite still
+  (PASS or REFERENCE_FAILED, §5.2), or beside a DIFF every disagreement of which a
+  reviewed attribution puts on the reference (published/attributions.yaml), where
+  BNGsim is counted correct: shown where a current timing was run. Otherwise its row is
+  WITHHELD, with the reason and no numbers, even where an earlier run left a timing
+  record. (The runner does not yet run the timing of an attributed DIFF; until it does,
+  such a row reads `no timing was run`.) A suite still
   publishes when a member's correctness blocks its timing (DIFF, EXCEPTION,
   BAD_TEST, TIMEOUT). That member's timing is not demanded and its record is not
   shipped. It gets one `timing.csv` row reading `withheld`, with the reason

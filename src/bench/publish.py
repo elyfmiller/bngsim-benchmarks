@@ -344,6 +344,19 @@ def _write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.write_text(csv_text(columns, rows), encoding="utf-8", newline="")
 
 
+def attributed_diff(suite: str, problem: Any, rec: dict[str, Any] | None,
+                    setting: str | None, notes: attribution.Notes) -> bool:
+    """Whether ``rec``, a correctness result, is a DIFF every disagreement of which
+    the reviewed ``notes`` attribute to the reference: BNGsim is counted correct there
+    (``summary.bngsim_result``), so its timing is not withheld."""
+    if not rec or rec.get("outcome") != "DIFF":
+        return False
+    from .summary import bngsim_result
+
+    rows = correctness_rows(suite, problem, rec, setting, notes)
+    return bngsim_result(rows, [specs.SUITES[suite][0]]) == ("correct", "attributed")
+
+
 @dataclass(frozen=True)
 class _Member:
     """A member as its snapshot's manifest records it: what the row functions read of
@@ -465,13 +478,27 @@ def publish(
 
     # A timing whose member's current correctness result blocks it is withheld: not
     # demanded, not read, not shipped. (One whose correctness result is missing or
-    # stale is not withheld: the correctness job makes the snapshot incomplete.)
+    # stale is not withheld: the correctness job makes the snapshot incomplete.) The
+    # exception is a DIFF every disagreement of which is attributed to the reference
+    # (published/attributions.yaml): BNGsim is counted correct there, so its timing is
+    # shown where a current one exists, and withheld, saying so, where none does.
     by_id = {j.id: j for j in jobs}
+    notes = attribution.load(out_dir)
     withheld: dict[str, str] = {}
+    beside_attributed: set[str] = set()
     for job in suite_jobs:
         unmet = (unmet_requirement(job, results_dir, fingerprints, by_id)
                  if job.kind == TIMING else None)
-        if unmet is not None and unmet[0] == "blocked":
+        if unmet is None or unmet[0] != "blocked":
+            continue
+        req = by_id[job.requires]
+        if attributed_diff(suite, by_problem[job.problem], read_result(results_dir, req),
+                           req.setting, notes):
+            if read_result(results_dir, job) is not None:
+                beside_attributed.add(job.id)
+                continue
+            withheld[job.id] = f"{unmet[1]}, attributed to the reference; no timing was run"
+        else:
             withheld[job.id] = unmet[1]
 
     raw: dict[str, dict[str, Any]] = {}
@@ -485,8 +512,9 @@ def publish(
         else:
             raw[job.id] = rec
     # A timing is current on the node type it was measured on: judge it there.
+    # (A timing beside an attributed DIFF is not demanded, so it does not decide it.)
     node_types = sorted({r.get("environment", {}).get("node_type") for j, r in raw.items()
-                         if r.get("kind") == TIMING} - {None})
+                         if r.get("kind") == TIMING and j not in beside_attributed} - {None})
     if len(node_types) > 1:
         raise PublishError("timing results come from more than one node type: "
                            + "; ".join(node_types))
@@ -496,6 +524,11 @@ def publish(
     for job in suite_jobs:
         rec = raw.get(job.id)
         if rec is not None and rec.get("key") != freshness_key(job, fps[job.kind]):
+            if job.id in beside_attributed:  # not demanded: withheld, saying why
+                raw.pop(job.id)
+                withheld[job.id] = ("correctness DIFF, attributed to the reference; its "
+                                    "timing is not current")
+                continue
             missing.append(f"{job.id}: result is stale")
     if missing:
         raise PublishError(f"suite {suite!r} is not complete and current:\n  "
@@ -543,7 +576,6 @@ def publish(
     for jid, rec in scrubbed.items():
         found += leaks(rec, tokens, jid)
 
-    notes = attribution.load(out_dir)
     corr_rows: list[dict] = []
     time_rows: list[dict] = []
     job_entries = []

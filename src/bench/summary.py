@@ -674,7 +674,9 @@ def _timing(snap: Snapshot) -> list[str]:
              "the median warm solve over the timed rounds, with its bootstrap 95% "
              "confidence interval. An engine that did not run in the correctness job is "
              "not timed (its reason is under Correctness); a timing whose correctness "
-             "outcome does not let it run is withheld.", ""]
+             "outcome does not let it run is withheld, except beside a DIFF attributed to "
+             "the reference, where BNGsim is counted correct and its timing is shown "
+             "where one was run.", ""]
     roles: dict[str, list[str]] = {}
     for r in sorted(snap.timing, key=lambda r: rank.get(r.get("engine") or "", len(rank))):
         if r.get("status") == "timed" and r.get("role") \
@@ -699,10 +701,18 @@ def _timing(snap: Snapshot) -> list[str]:
     return lines
 
 
+def _attributed(snap: Snapshot) -> set[tuple[int, str]]:
+    """The jobs where BNGsim is counted correct by an attribution of every disagreement."""
+    caps = snap.manifest.get("capabilities") or []
+    return {key for key, g in _groups(snap.correctness)
+            if bngsim_result(g, caps) == (CORRECT, "attributed")}
+
+
 def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                   rank: dict[str, int], level: str = "###") -> list[str]:
     """One table of timings that computed the same thing, and its speedups."""
     multi = len({s for (_, s), _ in _groups(snap.timing)}) > 1
+    attributed = _attributed(snap)
     shared = any(_shared_input(r) for _, g in groups for r in g)
     header = ["#", "model", *(["setting"] if multi else []), "rounds",
               *(["shared input"] if shared else []), "engine", "pre-sim", "solve", "95% CI"]
@@ -742,6 +752,10 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
             elif not r.get("engine"):
                 what = (f"withheld: {r.get('error')}" if status == "withheld"
                         else f"timing failed: {status}")
+                if status == "withheld" and (pos, setting) in attributed \
+                        and "attributed" not in (r.get("error") or ""):
+                    # Withheld when published; the DIFF has been attributed since.
+                    what += ", since attributed to the reference; no timing in this snapshot"
                 rows.append([*lead, "–", "", what, ""])
                 if status != "withheld":
                     failed.append(f"- #{pos} {problem}" + (f" [{setting}]" if multi else "")

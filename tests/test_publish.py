@@ -425,6 +425,68 @@ def test_a_diff_member_needs_no_timing_result_but_a_passing_one_does(suite, tmp_
     assert row["status"] == "withheld" and row["error"] == "correctness DIFF"
 
 
+ATTRIBUTED = ("schema: 1\n"
+              "diffs:\n"
+              "  - {suite: ode-net, problem: model_01, setting: auto, engine: roadrunner,\n"
+              "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
+              "     evidence: 'https://example.org/note'}\n")
+
+
+def _attributed_diff(results, corr, tmp_path):
+    _edit(results, corr, outcome="DIFF", verdicts={"roadrunner": {
+        "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+    out = tmp_path / "published"
+    out.mkdir(exist_ok=True)
+    (out / "attributions.yaml").write_text(ATTRIBUTED)
+    return out
+
+
+def _model_01_timing(dest):
+    with open(dest / "timing.csv", encoding="utf-8") as fh:
+        return [r for r in csv.DictReader(fh) if r["problem"] == "model_01"]
+
+
+def test_a_timing_beside_an_attributed_diff_is_shown(suite, tmp_path):
+    # BNGsim is counted correct where every disagreement is the reference's, so the
+    # timing a run left is published, numbers and all.
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    out = _attributed_diff(results, corr, tmp_path)
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    rows = {r["engine"]: r for r in _model_01_timing(dest)}
+    assert rows["bngsim"]["status"] == "timed" and rows["bngsim"]["sim_median_seconds"] == "0.5"
+    assert (dest / "jobs" / f"{tim.id}.json").exists()
+    readme = (dest / "README.md").read_text()
+    assert "| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.500 | 0.400–0.600 |" in readme
+    # Without the attribution, the same DIFF withholds it.
+    (out / "attributions.yaml").unlink()
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    assert [r["status"] for r in _model_01_timing(dest)] == ["withheld"]
+
+
+def test_a_timing_beside_an_attributed_diff_that_was_not_run_says_so(suite, tmp_path):
+    problems, jobs = suite
+    results = tmp_path / "results"
+    corr, tim = _member_jobs(jobs)
+    _write_all(jobs, results, skip=tim.id)
+    out = _attributed_diff(results, corr, tmp_path)
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    (row,) = _model_01_timing(dest)
+    assert (row["status"], row["error"]) == (
+        "withheld", "correctness DIFF, attributed to the reference; no timing was run")
+    # One left that is not current is withheld too, and does not block the snapshot.
+    _write_all(jobs, results)
+    _attributed_diff(results, corr, tmp_path)
+    _edit(results, tim, key="an earlier run's key",
+          environment={**_env(), "node_type": "Another CPU | x86_64 | Linux"})
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)
+    (row,) = _model_01_timing(dest)
+    assert row["error"] == "correctness DIFF, attributed to the reference; its timing is " \
+        "not current"
+
+
 def test_every_row_names_its_jobs_setting(suite, tmp_path):
     # A member has one job per setting where a capability runs several (network-free
     # nf_exact and nf_reject), so a row is only identified with its setting.

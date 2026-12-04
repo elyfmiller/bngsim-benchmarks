@@ -32,7 +32,11 @@ The one exception is a member whose correctness outcome does not let its timing 
 demanded, and its record is not in `jobs/`, even where an earlier run left one. It
 gets one `timing.csv` row saying why, with no numbers. A timing is published only
 beside a current `PASS` or `REFERENCE_FAILED` correctness result (docs/DESIGN.md
-§5.2).
+§5.2), or beside a `DIFF` every disagreement of which `published/attributions.yaml`
+attributes to the reference (BNGsim is counted correct there): its timing is shown
+where a current one was run, and otherwise withheld with the reason `correctness DIFF,
+attributed to the reference; no timing was run` (or `...; its timing is not current`).
+A snapshot published before a DIFF was attributed says so beside the withheld row.
 Records are scrubbed of where they ran (host names, scheduler job ids, local paths;
 paths are rewritten to `.` for the repository, `~` for home and `$TMPDIR` for a job's
 scratch directory), and `bench publish` refuses if anything of that kind survives.
