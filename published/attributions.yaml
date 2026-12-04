@@ -20,10 +20,8 @@ diffs:
     version: "2.11.0"
     wrong: reference
     reason: >-
-      libRoadRunner's integrator steps over the stimulus the model's assignment rules
-      switch on from t = 197 (it is 0.13 of species_24's peak off BNGsim); with its
-      internal step capped at 0.1 s it is within 1.6e-5 of BNGsim's tight-tolerance run,
-      and COPASI, capped the same way, within 3.2e-6
+      steps over the stimulus the model switches on from t = 197 (0.13 of species_24's
+      peak off); with its internal step capped at 0.1 s it agrees with BNGsim to 1.6e-5
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
   - suite: ode-sbml
     problem: brain_energy_metabolism_winter2017
@@ -32,11 +30,22 @@ diffs:
     version: "4.48.311"
     wrong: reference
     reason: >-
-      COPASI's LSODA steps over the whole 40 s stimulus the model's assignment rules
-      switch on from t = 197, so none of its species moves (1.0 of GLU's peak off
-      BNGsim); with its internal step capped at 0.1 s it is within 3.2e-6 of BNGsim's
-      tight-tolerance run, and libRoadRunner, capped the same way, within 1.6e-5
+      steps over the whole 40 s stimulus the model switches on from t = 197, so no species
+      moves (1.0 of GLU's peak off); with its internal step capped at 0.1 s it agrees with
+      BNGsim to 3.2e-6
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
+  # Scored by verdict 2, before refutation (docs/DESIGN.md §6.4); re-scored by verdict 3,
+  # AMICI is refuted by libRoadRunner and run_network and this entry no longer applies.
+  - suite: ode-sbml
+    problem: insulin_signalling_oxidative_stress_smith2013
+    setting: auto
+    engine: amici
+    version: "1.1.0"
+    wrong: reference
+    reason: >-
+      AMICI is the outlier: libRoadRunner and run_network agree with BNGsim (to 1.1e-5 and
+      2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182
 
 # Upstream issues, each linked from the rows it explains. `about` is the engine it is
 # filed about: a reference (its rows that match), or bngsim (every row of the jobs that

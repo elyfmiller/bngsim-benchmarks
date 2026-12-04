@@ -161,17 +161,34 @@ drift from the data:
 - `published/<suite>/<label>/README.md`, written by `bench publish SUITE` from that
   snapshot's `manifest.json`, `correctness.csv` and `timing.csv` alone: a header (the
   BNGsim version and build, the engine versions, the harness version and commits, the
-  timing node, the date), a correctness table (each member's outcome and every
-  reference's verdict, then one line per check that did not pass, naming the engine and
-  why), and a timing table (absolute pre-sim and solve medians with their 95% CI, per
-  engine), one per `quantity` where a suite timed more than one, BNGsim's own first. A
-  speedup appears only as a view derived from one table (a reference's solve median
-  over BNGsim's engine of the same quantity: `bngsim`, `bngsim_gradient`,
-  `bngsim_ode`); it is not stored.
+  timing node, the date); **BNGsim's result** (below); a correctness table (BNGsim's
+  result on each job and every reference's check of it); **what the reference engines
+  got wrong**, by engine, each with its version, model, what failed, a one-line symptom
+  and its upstream issue or `not filed yet`, then any failure our harness caused and the
+  references that do not apply by design; and a timing table (absolute pre-sim and solve
+  medians with their 95% CI, per engine), one per `quantity` where a suite timed more
+  than one, BNGsim's own first. A speedup appears only as a view derived from one table
+  (a reference's solve median over BNGsim's engine of the same quantity: `bngsim`,
+  `bngsim_gradient`, `bngsim_ode`); it is not stored.
+
+  **BNGsim's result** counts the jobs (`summary.bngsim_result`, from the job's rows):
+  *correct* where BNGsim agrees with every reference that ran (`PASS`;
+  `REFERENCE_FAILED`, a reference crashed, timed out, could not run the model, or was
+  refuted) or where every disagreement left is attributed to the reference or to a
+  convention (`attributed_to`, a `DIFF` job outside `sens`); *wrong* where a
+  disagreement stands, or BNGsim failed (`EXCEPTION`) or ran out of time (`TIMEOUT`),
+  each named with what it disagrees with and linked to its record and to any upstream
+  issue about it (`bngsim_issue`); *declines* where BNGsim refuses the model or protocol
+  in its own words (`UNSUPPORTED`); *not judged* for `BAD_TEST`. A reference's failure
+  is counted apart, as the reference's, and never in BNGsim's column. The outcome codes
+  are unchanged in the CSV and named under the table.
 - `published/README.md` and `published/index.json`: every suite of `specs.SUITES`, its
-  latest snapshot (by `published` time), the tally of its correctness outcomes, and its
-  status: `CURRENT` (with a note for a newer bngsim release skipped on purpose), `OUT
-  OF DATE` with every reason, or `NOT PUBLISHED`.
+  latest snapshot (by `published` time), the tally of its correctness outcomes, BNGsim's
+  result (`bngsim_result`: `jobs`, `correct`, of them `pass`, `reference_failed` and
+  `attributed`, `wrong`, `declines`, `not_judged`), the reference engines' failures
+  (`reference_failures`: `failures`, `not_filed`), and its status: `CURRENT` (with a
+  note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
+  or `NOT PUBLISHED`. The README leads with the totals over every published suite.
   `index.json` also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`) and the releases skipped on purpose (`skipped_releases`).

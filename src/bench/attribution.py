@@ -381,9 +381,13 @@ def kind(row: dict[str, Any]) -> str | None:
     return None
 
 
+# A job's scratch directory in a scrubbed error, which says nothing to a reader.
+_SCRATCH = re.compile(r"\$TMPDIR/bench-job[-A-Za-z0-9_]*/(?:\S*/)?bin/")
+
+
 def _first(text: str) -> str:
     line = (text or "").strip().splitlines()[0].strip() if (text or "").strip() else ""
-    return line
+    return _SCRATCH.sub("", line)
 
 
 def symptom(row: dict[str, Any]) -> str:

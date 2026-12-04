@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import specs, staleness
+from . import attribution, specs, staleness
 
 INDEX_SCHEMA = 1
 README = "README.md"
@@ -52,15 +52,32 @@ DESCRIPTIONS = {
 OUTCOMES = ("PASS", "REFERENCE_FAILED", "DIFF", "UNSUPPORTED", "EXCEPTION", "TIMEOUT",
             "BAD_TEST")
 OUTCOME_MEANINGS = {
-    "PASS": "BNGsim agrees with every reference",
+    "PASS": "BNGsim agrees with every reference (counted BNGsim correct)",
     "REFERENCE_FAILED": "BNGsim ran and agrees with every reference that ran; another "
-                        "reference failed on its own (a result about that reference)",
-    "DIFF": "BNGsim disagrees with a reference that ran, whatever else failed",
-    "UNSUPPORTED": "BNGsim declines the model or protocol as unsupported, saying why",
-    "EXCEPTION": "BNGsim failed on a model a reference ran",
-    "TIMEOUT": "BNGsim ran out of time",
-    "BAD_TEST": "the model could not be prepared, or every engine failed",
+                        "reference failed on its own, or disagreed and two others refute it "
+                        "(counted BNGsim correct; the failure is the reference's)",
+    "DIFF": "BNGsim disagrees with a reference that ran and is not refuted, whatever else "
+            "failed (counted BNGsim wrong, unless every such disagreement is attributed to "
+            "the reference by published/attributions.yaml, then BNGsim correct)",
+    "UNSUPPORTED": "BNGsim declines the model or protocol as unsupported, saying why "
+                   "(counted BNGsim declines)",
+    "EXCEPTION": "BNGsim failed on a model a reference ran (counted BNGsim wrong)",
+    "TIMEOUT": "BNGsim ran out of time (counted BNGsim wrong)",
+    "BAD_TEST": "the model could not be prepared, or every engine failed (not judged)",
 }
+# What BNGsim's result on a job is, for people, from the job's correctness.csv rows
+# (``bngsim_result``). The outcome codes stay in the CSVs; the tables say these.
+CORRECT, WRONG, DECLINES, NOT_JUDGED = "correct", "wrong", "declines", "not judged"
+RESULT_WORDS = {
+    "PASS": "correct", "REFERENCE_FAILED": "correct", "attributed": "correct (attributed)",
+    "DIFF": "wrong (DIFF)", "EXCEPTION": "wrong (error)", "TIMEOUT": "wrong (timeout)",
+    "UNSUPPORTED": "declines", "BAD_TEST": "not judged",
+}
+# A capability whose DIFF can come from something no reference row shows (sens: BNGsim's
+# own configurations, its observables, its likelihood and gradient checks): an
+# attribution of its rows never makes the job correct.
+ROWLESS_DIFF = frozenset({"sens"})
+REFERENCE_FAILURES = "reference-failures.md"
 ENGINE_NAMES = {"bionetgen": "BioNetGen", "roadrunner": "libRoadRunner", "copasi": "COPASI",
                 "amici": "AMICI", "nfsim": "NFsim", "rulemonkey": "RuleMonkey",
                 "antimony": "Antimony", "petab": "PEtab"}
@@ -245,36 +262,136 @@ def _size(row: dict[str, str]) -> str:
 
 
 def _verdict(row: dict[str, str]) -> str:
+    """A reference's cell: ``ok``; a disagreement (``DIFF (species)``, ``refuted``,
+    ``DIFF, attributed`` to the reference or ``DIFF, convention``); what it got wrong
+    otherwise (``crash``, ``timeout``, ``missing output``, ``wrong answer``,
+    ``unsupported``), with ``(our harness)`` where our harness caused it; ``–`` where
+    the comparison does not apply."""
     status = row.get("status") or ""
     if status == "DIFF":
-        if f"{row.get('engine')}: refuted" in (row.get("agreement") or ""):
+        if row.get("refuted_by") or f"{row.get('engine')}: refuted" in (row.get("agreement")
+                                                                         or ""):
             return "refuted"
+        if row.get("attributed_to") == "reference":
+            return "DIFF, attributed"
+        if row.get("attributed_to") == "convention":
+            return "DIFF, convention"
         fc = row.get("failed_check")
         return f"DIFF ({fc})" if fc else "DIFF"
-    return STATUS_CELLS.get(status, status)
+    word = attribution.kind(row) if attribution.is_reference(row.get("engine")) else None
+    word = word or STATUS_CELLS.get(status, status)
+    return f"{word} (our harness)" if row.get("attributed_to") == "harness" else word
 
 
-def _failure_line(row: dict[str, str], where: str) -> str:
-    engine, status = row.get("engine") or "", row.get("status") or ""
-    if not engine:
-        err = one_line(row.get("error"))
-        return f"- {where}: the job failed before any engine ran ({status})" \
-            + (f", {err}" if err else "")
-    word = _verdict(row)
-    if status == "DIFF" and word == "refuted":
-        detail = ("it disagrees with BNGsim, and the references that agree with BNGsim "
-                  "refute it")
-    elif status == "DIFF":
-        word = "DIFF"
-        bits = ["BNGsim disagrees with it"]
-        if row.get("max_err_over_peak"):
-            bits.append(f"max error / peak {float(row['max_err_over_peak']):.2g}")
-        if row.get("failed_check") in FAILED_CHECKS:
-            bits.append(FAILED_CHECKS[row["failed_check"]])
-        detail = "; ".join(bits)
-    else:
-        detail = one_line(row.get("error"))
-    return f"- {where}, {engine}: {word}" + (f", {detail}" if detail else "")
+def _diff_detail(row: dict[str, str]) -> str:
+    """A disagreement with one reference, in a few words: ``amici (max error / peak
+    5.2e+219; failed the per-species check)``."""
+    bits = []
+    if row.get("max_err_over_peak"):
+        bits.append(f"max error / peak {float(row['max_err_over_peak']):.2g}")
+    if row.get("failed_check") in FAILED_CHECKS:
+        bits.append(FAILED_CHECKS[row["failed_check"]])
+    return f"{row.get('engine')}" + (f" ({'; '.join(bits)})" if bits else "")
+
+
+def _standing(row: dict[str, str]) -> bool:
+    """A disagreement that stands against BNGsim: not refuted, not attributed."""
+    return (row.get("status") == "DIFF" and not row.get("refuted_by")
+            and row.get("attributed_to") not in ("reference", "convention"))
+
+
+def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str]:
+    """BNGsim's result on one job, from the job's correctness.csv rows: (``correct``,
+    ``wrong``, ``declines`` or ``not judged``; how, a key of RESULT_WORDS).
+
+    Correct: it agrees with every reference that ran (PASS, REFERENCE_FAILED, which
+    includes a refuted reference), or every disagreement left is attributed to the
+    reference or to a convention (published/attributions.yaml). Wrong: a disagreement
+    that stands, an error, or running out of time. Declines: it refused the model or
+    protocol in its own words (UNSUPPORTED)."""
+    outcome = (rows[0].get("outcome") if rows else "") or ""
+    if outcome in ("PASS", "REFERENCE_FAILED"):
+        return CORRECT, outcome
+    if outcome == "DIFF":
+        diffs = [r for r in rows if r.get("status") == "DIFF" and not r.get("refuted_by")]
+        if diffs and not any(_standing(r) for r in diffs) \
+                and not set(capabilities) & ROWLESS_DIFF:
+            return CORRECT, "attributed"
+        return WRONG, "DIFF"
+    if outcome == "UNSUPPORTED":
+        return DECLINES, outcome
+    if outcome in ("EXCEPTION", "TIMEOUT"):
+        return WRONG, outcome
+    return NOT_JUDGED, outcome
+
+
+def bngsim_tally(groups, capabilities=()) -> dict[str, int]:
+    """How many jobs BNGsim got right, wrong, declined, and could not be judged on, and
+    of the right ones how many with every reference agreeing (``pass``), with a
+    reference that failed or was refuted (``reference_failed``), and with every
+    disagreement attributed (``attributed``)."""
+    out = {"jobs": 0, CORRECT: 0, "pass": 0, "reference_failed": 0, "attributed": 0,
+           WRONG: 0, DECLINES: 0, "not_judged": 0}
+    for _, g in groups:
+        word, how = bngsim_result(g, capabilities)
+        out["jobs"] += 1
+        out[word if word != NOT_JUDGED else "not_judged"] += 1
+        if word == CORRECT:
+            out[{"PASS": "pass", "REFERENCE_FAILED": "reference_failed"}.get(how, how)] += 1
+    return out
+
+
+def reference_failures(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The rows where a reference engine got something wrong (``attribution.kind``),
+    each with its ``kind`` and ``symptom``; not the ones our harness caused, nor BNGsim's
+    own engines and checks."""
+    out = []
+    for r in rows:
+        if not attribution.is_reference(r.get("engine")) or r.get("attributed_to") == "harness":
+            continue
+        k = attribution.kind(r)
+        if k:
+            out.append({**r, "kind": k, "symptom": attribution.symptom(r)})
+    return out
+
+
+def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
+    """One entry per engine, job and kind of failure: a reference run in several
+    variants of one job (run_network at each N_c) that fails each the same way is one
+    thing to report, with its variants named (``variants``)."""
+    out: dict[tuple, dict[str, Any]] = {}
+    for r in fails:
+        key = (attribution.family(r.get("engine")), r.get("engine_version"), r.get("suite"),
+               r.get("position"), r.get("problem"), r["kind"], r.get("issue") or "")
+        entry = out.setdefault(key, {**r, "variants": [], "settings": []})
+        for k, v in (("variants", r.get("engine") or ""), ("settings", r.get("setting") or "")):
+            if v not in entry[k]:
+                entry[k].append(v)
+    for r in out.values():
+        r["setting"] = ", ".join(r["settings"])
+        if len(r["variants"]) > 1:
+            r["symptom"] = f"in {', '.join(r['variants'])}: {r['symptom']}"
+    return list(out.values())
+
+
+def harness_failures(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    return [r for r in rows if r.get("attributed_to") == "harness"]
+
+
+def issue_link(url: str) -> str:
+    """``[AMICI-dev/AMICI#3620](url)`` for a GitHub issue, else the URL as a link."""
+    m = re.match(r"https://github\.com/([^/]+/[^/]+)/issues/(\d+)", url or "")
+    return f"[{m.group(1)}#{m.group(2)}]({url})" if m else f"<{url}>"
+
+
+def issues_cell(text: str | None) -> str:
+    """Every issue a row names, linked, or ``not filed yet``."""
+    urls = (text or "").split()
+    return ", ".join(issue_link(u) for u in urls) if urls else attribution.NOT_FILED
+
+
+def _engine_label(row: dict[str, str]) -> str:
+    return attribution.label(row.get("engine") or "", row.get("engine_version") or None)
 
 
 def _header(snap: Snapshot) -> list[str]:
@@ -312,47 +429,188 @@ def _header(snap: Snapshot) -> list[str]:
     return lines
 
 
+def _job_file(snap: Snapshot, problem: str, setting: str) -> str | None:
+    """The record of a member's correctness job in this snapshot, by its setting."""
+    for j in snap.manifest.get("jobs") or []:
+        parts = j.get("job_id", "").split("/")
+        if j.get("kind") == "correctness" and j.get("problem") == problem \
+                and len(parts) > 3 and parts[3] == setting and j.get("file"):
+            return j["file"]
+    return None
+
+
+def _where(pos: int, problem: str, setting: str, multi: bool) -> str:
+    return f"#{pos} {problem}" + (f" [{setting}]" if multi else "")
+
+
+def _bngsim_error(rows: list[dict[str, str]]) -> str:
+    """BNGsim's own error on a job: its row's (``bngsim``), or the job's."""
+    for r in rows:
+        if r.get("engine") in (None, "", "bngsim") and r.get("error"):
+            return one_line(r["error"])
+    return ""
+
+
+def _record_link(snap: Snapshot, problem: str, setting: str) -> str:
+    f = _job_file(snap, problem, setting)
+    return f"[record]({f})" if f else ""
+
+
+def _bngsim_issues(rows: list[dict[str, str]]) -> list[str]:
+    urls: list[str] = []
+    for r in rows:
+        for u in (r.get("bngsim_issue") or "").split():
+            if u not in urls:
+                urls.append(u)
+    return urls
+
+
+def _headline(snap: Snapshot) -> list[str]:
+    """BNGsim's own result first: how many jobs it got right, wrong and declined, each
+    one it got wrong or declined named and linked, then the count of what the reference
+    engines got wrong, which is theirs, not BNGsim's."""
+    groups = _groups(snap.correctness)
+    caps = snap.manifest.get("capabilities") or []
+    multi = len({st for (_, st), _ in groups}) > 1
+    t = bngsim_tally(groups, caps)
+    parts = []
+    if t["pass"]:
+        parts.append(f"{t['pass']} with every reference agreeing")
+    if t["reference_failed"]:
+        parts.append(f"{t['reference_failed']} where a reference failed or was refuted and "
+                     "every other one agrees")
+    if t["attributed"]:
+        parts.append(f"{t['attributed']} where the disagreement is the reference's, by a "
+                     "reviewed attribution (below)")
+    lines = ["", "## BNGsim's result", "",
+             f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
+             + (f" ({'; '.join(parts)})" if parts else "")]
+    wrong, declined, attributed = [], [], []
+    for (pos, setting), g in groups:
+        word, how = bngsim_result(g, caps)
+        where = _where(pos, g[0]["problem"], setting, multi)
+        links = [x for x in [_record_link(snap, g[0]["problem"], setting),
+                             *map(issue_link, _bngsim_issues(g))] if x]
+        tail = f" ({', '.join(links)})" if links else ""
+        if word == WRONG and how == "DIFF":
+            standing = [_diff_detail(r) for r in g if _standing(r)]
+            what = ("disagrees with " + ", ".join(standing)) if standing else \
+                "disagrees with a check no reference row shows (see the record)"
+            wrong.append(f"  - {where}: {what}{tail}")
+        elif word == WRONG:
+            err = _bngsim_error(g)
+            wrong.append(f"  - {where}: {RESULT_WORDS[how]}" + (f", {err}" if err else "")
+                         + tail)
+        elif word == DECLINES:
+            err = _bngsim_error(g)
+            declined.append(f"  - {where}: " + (err or "unsupported") + tail)
+        elif how == "attributed":
+            for r in g:
+                if r.get("status") == "DIFF" and r.get("attributed_to"):
+                    ev = f" ([evidence]({r['evidence']}))" if r.get("evidence") else ""
+                    attributed.append(f"  - {where}, {_engine_label(r)}: "
+                                      f"{r.get('attribution') or ''}{ev}")
+    lines.append(f"- **BNGsim wrong: {t[WRONG]}**" + (":" if wrong else ""))
+    lines += wrong
+    lines.append(f"- **BNGsim declines: {t[DECLINES]}**" + (" (it refuses the model or "
+                 "protocol, saying why):" if declined else ""))
+    lines += declined
+    if t["not_judged"]:
+        lines.append(f"- Not judged: {t['not_judged']} (the model could not be prepared, or "
+                     "every engine failed)")
+    fails = collapse(reference_failures(snap.correctness))
+    lines.append(f"- Reference engines: {len(fails)} failure{'s' if len(fails) != 1 else ''} "
+                 "of a reference engine on its own, listed under "
+                 "[What the reference engines got wrong](#what-the-reference-engines-got-wrong)"
+                 f"; every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).")
+    if attributed:
+        lines += ["", "Disagreements attributed to the reference (published/attributions.yaml; "
+                  "the DIFF stays in correctness.csv):", "", *[x[2:] for x in attributed]]
+    return lines
+
+
 def _correctness(snap: Snapshot) -> list[str]:
     groups = _groups(snap.correctness)
+    caps = snap.manifest.get("capabilities") or []
     multi = len({s for (_, s), _ in groups}) > 1
     engines = _engine_order({r["engine"] for r in snap.correctness if r.get("engine")},
                             snap.manifest)
     jobs = [j for j in snap.manifest.get("jobs") or [] if j.get("kind") == "correctness"]
     n_members = len(snap.manifest.get("members") or [])
-    count = f" of {len(jobs)} correctness jobs" if len(jobs) != n_members else ""
+    count = f" ({len(jobs)} correctness jobs)" if len(jobs) != n_members else ""
     lines = ["", "## Correctness", "",
-             f"{tally([g[0]['outcome'] for _, g in groups])}{count}. Each reference "
-             "column is that engine's check of BNGsim: ok, DIFF (it disagrees; for an ODE, "
-             "which half of the gate failed), refuted (it disagrees, and the references "
-             "that agree with BNGsim refute it), crash, timeout, unsupported (it cannot "
-             "run the model faithfully), – (the comparison does not apply).", ""]
+             f"BNGsim's result on each job{count}, then each reference's check of BNGsim: ok; "
+             "DIFF (it disagrees; for an ODE, which half of the gate failed); refuted (it "
+             "disagrees, and other references agree with BNGsim and disagree with it); DIFF, "
+             "attributed (the disagreement is the reference's, by a reviewed attribution); "
+             "crash, timeout, missing output (it returned no value for a compared species or "
+             "time), wrong answer (what it returned fails an engine-free check), unsupported "
+             "(it cannot run the model faithfully), each the reference's own failure; – (the "
+             "comparison does not apply). The outcome codes are in correctness.csv: "
+             f"{tally([g[0]['outcome'] for _, g in groups])}.", ""]
     header = ["#", "model", *(["setting"] if multi else []), "species / reactions",
-              "outcome", *engines]
+              "BNGsim", *engines]
     align = "rl" + ("l" if multi else "") + "rl" + "l" * len(engines)
-    rows, fails, na = [], [], {}
+    rows, na = [], {}
     last = None
     for (pos, setting), g in groups:
         by = {r.get("engine") or "": r for r in g}
         problem = g[0]["problem"]
         again, last = pos == last, pos
+        _, how = bngsim_result(g, caps)
         rows.append(["" if again else str(pos), "" if again else _member_cell(snap, problem),
                      *([setting] if multi else []), "" if again else _size(g[0]),
-                     g[0]["outcome"],
+                     RESULT_WORDS.get(how, how),
                      *(_verdict(by[e]) if e in by else "" for e in engines)])
-        where = f"#{pos} {problem}" + (f" [{setting}]" if multi else "")
         for r in g:
             if r.get("status") == "not_applicable":
                 na.setdefault((r["engine"], r.get("error") or ""), []).append(pos)
-            elif r.get("status") != "ok":
-                fails.append(_failure_line(r, where))
     lines += _table(header, align, rows)
-    if fails:
-        lines += ["", "Every check that did not pass, and why:", "", *fails]
+    lines += _reference_section(snap, multi)
+    ours = harness_failures(snap.correctness)
+    if ours:
+        lines += ["", "Not the engines' failures: our harness ran them wrongly.", ""]
+        seen: dict[tuple[str, str], list[str]] = {}
+        for r in ours:
+            seen.setdefault((r["engine"].split("@", 1)[0], r.get("attribution") or ""),
+                            []).append(_where(int(r["position"]), r["problem"],
+                                              r.get("setting") or "", multi))
+        lines += [f"- {engine}, {', '.join(dict.fromkeys(ws))}: {why}"
+                  for (engine, why), ws in seen.items()]
     if na:
         lines += ["", "Not applicable by design:", ""]
         lines += [f"- {engine}, {_positions(ps)}: {one_line(reason)}"
                   for (engine, reason), ps in na.items()]
     return lines
+
+
+def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
+    """What each reference engine got wrong on its own, by engine, as a list to file
+    upstream issues from: engine and version, model, what, one-line symptom, issue."""
+    fails = collapse(reference_failures(snap.correctness))
+    lines = ["", "## What the reference engines got wrong", ""]
+    if not fails:
+        return lines + ["Nothing: every reference that applies ran and agreed with BNGsim, "
+                        "or disagreed with it where BNGsim is counted wrong above."]
+    by_engine: dict[str, list[dict[str, str]]] = {}
+    for r in fails:
+        by_engine.setdefault(_engine_label(r), []).append(r)
+    counts = "; ".join(f"{e} {len(rs)}" + (f" ({sum(1 for r in rs if not r.get('issue'))} "
+                                            f"{attribution.NOT_FILED})"
+                                            if any(not r.get("issue") for r in rs) else "")
+                       for e, rs in by_engine.items())
+    lines += [f"{len(fails)} failure{'s' if len(fails) != 1 else ''}, each the reference's "
+              f"own, not BNGsim's: {counts}. "
+              f"Every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).", ""]
+    rows = []
+    for e, rs in by_engine.items():
+        for r in rs:
+            rows.append([e, r["position"], r["problem"], *([r.get("setting") or ""]
+                                                         if multi else []),
+                         r["kind"], r["symptom"], issues_cell(r.get("issue"))])
+    return lines + _table(["engine", "#", "model", *(["setting"] if multi else []), "what",
+                           "symptom", "upstream issue"],
+                          "lrl" + ("l" if multi else "") + "lll", rows)
 
 
 # What a timing row computed (timing.csv's ``quantity``), as a heading and what it
@@ -527,18 +785,24 @@ def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
 
 
 def snapshot_readme(snap: Snapshot) -> str:
-    """The README of one snapshot, from its manifest and CSVs only."""
-    return "\n".join(_header(snap) + _correctness(snap) + _timing(snap)) + "\n"
+    """The README of one snapshot, from its manifest and CSVs only: BNGsim's own
+    result first, then each job's, what the references got wrong, and the timings."""
+    return "\n".join(_header(snap) + _headline(snap) + _correctness(snap)
+                     + _timing(snap)) + "\n"
 
 
 # --------------------------------------------------------------------------- #
 # The index
 # --------------------------------------------------------------------------- #
 def index(published: Path, problems: list[specs.Problem], jobs: list, *,
-          release: dict[str, str] | None, root: Path) -> dict[str, Any]:
+          release: dict[str, str] | None, root: Path,
+          snaps: dict[Path, Snapshot] | None = None) -> dict[str, Any]:
     """Every suite of specs.SUITES: its latest snapshot, the tally of its correctness
-    outcomes, and its status (``bench.staleness``)."""
+    outcomes, BNGsim's result (``bngsim_tally``) and the reference engines' failures,
+    and its status (``bench.staleness``). ``snaps`` are the snapshots as their files
+    are to be written (``generated``), read from disk where not given."""
     published = Path(published)
+    snaps = snaps or {}
     found = snapshots(published)
     members = specs.suite_members(problems)
     pins = staleness.pins(root)
@@ -554,10 +818,11 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             entry.update(snapshot=None, status=staleness.NOT_PUBLISHED, reasons=[], notes=[])
             suites.append(entry)
             continue
-        snap = read_snapshot(paths[-1])
+        snap = snaps.get(paths[-1]) or read_snapshot(paths[-1])
         m = snap.manifest
         outcomes = [j.get("outcome") for j in m.get("jobs") or []
                     if j.get("kind") == "correctness"]
+        fails = collapse(reference_failures(snap.correctness))
         reasons, notes = staleness.assess(snap.path, problems, jobs, pins=pins,
                                           release=release, skipped=skipped)
         entry.update(
@@ -566,12 +831,25 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             published=m.get("published"), bngsim=m.get("bngsim"),
             correctness={"jobs": len(outcomes),
                          "outcomes": dict(sorted(Counter(outcomes).items()))},
+            bngsim_result=bngsim_tally(_groups(snap.correctness), m.get("capabilities") or []),
+            reference_failures={"failures": len(fails),
+                                "not_filed": sum(1 for f in fails if not f.get("issue"))},
             status=staleness.OUT_OF_DATE if reasons else staleness.CURRENT, reasons=reasons,
             notes=notes)
         suites.append(entry)
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
             "skipped_releases": skipped, "suites": suites,
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
+
+
+def _result_cell(t: dict[str, int]) -> str:
+    """``correct 9 of 10; wrong 1``, declines and not judged only where there are any."""
+    cell = f"correct {t[CORRECT]} of {t['jobs']}; wrong {t[WRONG]}"
+    if t.get(DECLINES):
+        cell += f"; declines {t[DECLINES]}"
+    if t.get("not_judged"):
+        cell += f"; not judged {t['not_judged']}"
+    return cell
 
 
 def index_readme(idx: dict[str, Any]) -> str:
@@ -583,37 +861,78 @@ def index_readme(idx: dict[str, Any]) -> str:
                  "no snapshot is out of date for these): "
                  + ", ".join(idx["skipped_releases"]) + ".")
     rows = []
+    total = Counter()
+    n_fail = 0
+    n_published = 0
     for e in idx["suites"]:
         if e.get("snapshot") is None:
-            rows.append([e["suite"], e["description"], str(e["members"]), "–", "–",
+            rows.append([e["suite"], e["description"], str(e["members"]), "–", "–", "–",
                          "not published"])
             continue
+        n_published += 1
         b = e.get("bngsim") or {}
         c = e["correctness"]
-        outcomes = [o for o, n in c["outcomes"].items() for _ in range(n)]
-        count = f" ({c['jobs']} jobs)" if c["jobs"] != e["members"] else ""
+        t = e["bngsim_result"]
+        total.update(t)
+        f = e["reference_failures"]["failures"]
+        n_fail += f
         older = f" (+{len(e['older'])} older)" if e.get("older") else ""
         if e["status"] == staleness.CURRENT:
             status = "CURRENT" + (f" ({'; '.join(e['notes'])})" if e.get("notes") else "")
         else:
             status = f"**{e['status']}**: " + "; ".join(e["reasons"])
-        rows.append([f"[{e['suite']}]({e['snapshot']}/{README})", e["description"],
-                     str(e["members"]),
+        readme = f"{e['snapshot']}/{README}"
+        rows.append([f"[{e['suite']}]({readme})", e["description"], str(e["members"]),
                      f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}{older}",
-                     tally(outcomes) + count, status])
+                     f"[{_result_cell(t)}]({readme}#bngsims-result)"
+                     + (f" ({c['jobs']} jobs)" if c["jobs"] != e["members"] else ""),
+                     f"[{f}]({readme}#what-the-reference-engines-got-wrong)", status])
+    headline = []
+    if n_published:
+        parts = []
+        if total["pass"]:
+            parts.append(f"{total['pass']} with every reference agreeing")
+        if total["reference_failed"]:
+            parts.append(f"{total['reference_failed']} where a reference failed or was "
+                         "refuted and every other one agrees")
+        if total["attributed"]:
+            parts.append(f"{total['attributed']} where the disagreement is the reference's, by "
+                         f"a reviewed attribution ([{attribution.FILE}]({attribution.FILE}))")
+        headline = [
+            f"Over the {n_published} published suites ({total['jobs']} correctness jobs):", "",
+            f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']}**"
+            + (f" ({'; '.join(parts)})" if parts else ""),
+            f"- **BNGsim wrong: {total[WRONG]}** (a disagreement that stands, an error or a "
+            "timeout; each suite's summary names and links each one)",
+            f"- **BNGsim declines: {total[DECLINES]}** (it refuses the model or protocol, "
+            "saying why)",
+            *([f"- Not judged: {total['not_judged']}"] if total["not_judged"] else []),
+            f"- Reference engines: {n_fail} failures of their own, by engine, with the "
+            f"upstream issue of each: [{REFERENCE_FAILURES}]({REFERENCE_FAILURES})",
+            ""]
     legend = [f"- {o}: {OUTCOME_MEANINGS[o]}" for o in OUTCOMES]
     lines = [
         "# Published results",
         "",
         "Our results, one snapshot per suite and BNGsim build, each with its own summary "
         "(follow the suite name). Generated by `bench publish --index` from the snapshots, "
-        "`problems/` and the code; do not edit. The same index, machine-readable: "
-        f"[{INDEX_JSON}]({INDEX_JSON}); the files: [{FORMAT_DOC}](../{FORMAT_DOC}).",
+        f"`problems/`, [{attribution.FILE}]({attribution.FILE}) and the code; do not edit. "
+        f"The same index, machine-readable: [{INDEX_JSON}]({INDEX_JSON}); the files: "
+        f"[{FORMAT_DOC}](../{FORMAT_DOC}).",
         "",
+        *headline,
         seen,
         "",
-        *_table(["suite", "what", "models", "latest snapshot", "correctness", "status"],
-                "llrlll", rows),
+        *_table(["suite", "what", "models", "latest snapshot", "BNGsim",
+                 "reference failures", "status"], "llrllrl", rows),
+        "",
+        "*BNGsim*: correct where it agrees with every reference that ran (a reference that "
+        "crashed, timed out or was refuted by two others is the reference's failure, and "
+        "so is a disagreement a reviewed attribution puts on the reference); wrong where a "
+        "disagreement stands, or it failed or ran out of time; declines where it refuses "
+        "the model or protocol in its own words. *reference failures*: what the reference "
+        "engines got wrong on their own, in the suite's summary and, every suite's, in "
+        f"[{REFERENCE_FAILURES}]({REFERENCE_FAILURES}).",
         "",
         "A snapshot is OUT OF DATE when a newer bngsim release is on PyPI, or when what "
         "it measured differs from what the repository would measure now: the suite's "
@@ -622,7 +941,8 @@ def index_readme(idx: dict[str, Any]) -> str:
         "why; a weekly workflow runs it and keeps one issue open while a suite is out "
         "of date.",
         "",
-        "Outcomes (one per correctness job):",
+        "Outcome codes (one per correctness job, in each snapshot's correctness.csv), and "
+        "how the summaries count them:",
         "",
         *legend,
     ]
@@ -700,6 +1020,7 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
 
     published = Path(published)
     files = {}
+    snaps: dict[Path, Snapshot] = {}
     for paths in snapshots(published).values():
         for p in paths:
             # The CSVs from the snapshot's own records, then the README from them.
@@ -711,8 +1032,9 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
             snap = Snapshot(p, snap.manifest, *(
                 list(csv.DictReader(io.StringIO(texts[name])))
                 for name in ("correctness.csv", "timing.csv")))
+            snaps[p] = snap
             files[p / README] = snapshot_readme(snap)
-    idx = index(published, problems, jobs, release=release, root=root)
+    idx = index(published, problems, jobs, release=release, root=root, snaps=snaps)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
     files[published / README] = index_readme(idx)
     return files
