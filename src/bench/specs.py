@@ -514,9 +514,11 @@ def _values(v: Any, where: str, errs: list[str], *, positive: bool = False) -> d
 _SENS_SBML_KEYS = {"rtol", "atol", "parameters", "fd_step", "fd_rtol", "fd_atol",
                    "preeq_max_time", "llh_reference", "max_steps", "sample"}
 # protocol.sens.sample: the seed, how many simulation conditions the column verdict
-# reads, and how many parameters of the sensitivity set the finite differences move
-# (bench.capabilities.sens_sbml.sampled draws them).
-_SENS_SAMPLE_KEYS = {"seed", "conditions", "fd_parameters"}
+# reads, how many parameters of the sensitivity set the finite differences move
+# (bench.capabilities.sens_sbml.sampled draws them), and which conditions the gradient
+# checks cover: every one (``all``, the default) or the sampled ones (``sample``).
+_SENS_SAMPLE_KEYS = {"seed", "conditions", "fd_parameters", "gradient"}
+_SENS_SAMPLE_GRADIENT = ("all", "sample")
 
 
 def _validate_sens_sample(s: Any, where: str, errs: list[str]) -> None:
@@ -534,6 +536,11 @@ def _validate_sens_sample(s: Any, where: str, errs: list[str]) -> None:
     for k in ("conditions", "fd_parameters"):
         if k in s and not _int_in(s[k], 1, 10**6):
             errs.append(f"{where}.{k}: a positive integer")
+    if "gradient" in s:
+        if s["gradient"] not in _SENS_SAMPLE_GRADIENT:
+            errs.append(f"{where}.gradient: one of {', '.join(_SENS_SAMPLE_GRADIENT)}")
+        elif s["gradient"] == "sample" and "conditions" not in s:
+            errs.append(f"{where}.gradient: 'sample' needs a sample of conditions")
 
 
 def _validate_sens_sbml_protocol(p: Any, where: str, errs: list[str]) -> None:

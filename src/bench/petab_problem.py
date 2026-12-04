@@ -492,28 +492,39 @@ class OutputModel:
             grad[k] += float(fn(*args))
         return value, grad
 
+    def blank(self, fill: float = np.nan) -> dict[str, np.ndarray]:
+        """Arrays for ``evaluate(..., out=)``: one entry per measurement row."""
+        n, n_p = len(self.problem.rows), len(self.params)
+        return {"y": np.full(n, fill), "sy": np.full((n, n_p), fill),
+                "sigma": np.full(n, fill), "ssigma": np.full((n, n_p), fill)}
+
     def evaluate(self, X: list[np.ndarray], S: list[np.ndarray],
-                 rows: list[int] | None = None) -> dict[str, np.ndarray]:
+                 rows: list[int] | None = None,
+                 out: dict[str, np.ndarray] | None = None) -> dict[str, np.ndarray]:
         """``rows``, when given, are the measurement rows to evaluate (an engine that
         ran some conditions only: ``X`` and ``S`` need hold only theirs); every other
-        row is NaN."""
+        row is NaN. ``out``, when given (``blank``), is filled at those rows and
+        returned, so an engine can evaluate one condition's rows at a time."""
         prob = self.problem
         n = len(prob.rows)
-        fill = 0.0 if rows is None else np.nan
-        y, sigma = np.full(n, fill), np.full(n, fill)
-        sy, ssigma = np.full((n, len(self.params)), fill), np.full((n, len(self.params)), fill)
-        cond_values = [np.array([c.parameters.get(q, prob.nominal.get(q, np.nan))
-                                 for q in self.params]) for c in prob.conditions]
+        if out is None:
+            out = self.blank(0.0 if rows is None else np.nan)
+        y, sy, sigma, ssigma = out["y"], out["sy"], out["sigma"], out["ssigma"]
+        cond_values: dict[int, np.ndarray] = {}
         for j in range(n) if rows is None else rows:
             row = prob.rows[j]
             x = X[row.condition][row.time_index]
             s = S[row.condition][row.time_index]
             env = self._env(row)
-            p = cond_values[row.condition]
+            p = cond_values.get(row.condition)
+            if p is None:
+                c = prob.conditions[row.condition]
+                p = cond_values[row.condition] = np.array(
+                    [c.parameters.get(q, prob.nominal.get(q, np.nan)) for q in self.params])
             h, g = self._compiled[row.observable]
             y[j], sy[j] = self._eval(h, x, p, env, s)
             sigma[j], ssigma[j] = self._eval(g, x, p, env, s)
-        return {"y": y, "sy": sy, "sigma": sigma, "ssigma": ssigma}
+        return out
 
     def likelihood(self, out: dict[str, np.ndarray],
                    rows: list[int] | None = None) -> dict[str, Any]:

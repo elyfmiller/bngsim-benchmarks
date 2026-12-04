@@ -4,7 +4,10 @@ members' sensitivity sets re-derived from their pinned tables."""
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import math
+import types
 from pathlib import Path
 
 import numpy as np
@@ -282,6 +285,12 @@ def test_a_petab_sens_spec_loads(petab_spec, write_spec):
      "fd_parameters: a positive integer"),
     (lambda d: d["protocol"]["sens"].update(sample={"seed": 1, "parameters": 2}),
      "unknown key 'parameters'"),
+    (lambda d: d["protocol"]["sens"].update(sample={"seed": 1, "conditions": 2,
+                                                    "gradient": "some"}),
+     "gradient: one of all, sample"),
+    (lambda d: d["protocol"]["sens"].update(sample={"seed": 1, "fd_parameters": 2,
+                                                    "gradient": "sample"}),
+     "'sample' needs a sample of conditions"),
 ])
 def test_a_bad_petab_sens_spec_is_refused(petab_spec, write_spec, change, message):
     change(petab_spec)
@@ -377,10 +386,622 @@ def toy_prep(tmp_path, petab_spec, write_spec, monkeypatch):
     return make
 
 
-def test_steady_state_measurements_are_refused_until_the_suite_takes_them(toy_prep):
-    rows = MEASUREMENT_HEADER + "\nobs_B\t\tc1\t0.3\tinf\tscale_obs\tsd\n"
-    with pytest.raises(PetabError, match=r"1 condition\(s\) measured at t = inf .*c1"):
+def test_a_condition_measured_at_t_inf_is_prepared_as_a_steady_state(toy_prep):
+    rows = (MEASUREMENT_HEADER + "\nobs_B\t\tc1\t0.3\tinf\tscale_obs\tsd\n"
+            "obs_A\t\tc2\t1.5\t2\t2.0\t0.2\n")
+    prep = toy_prep(measurements=rows)
+    assert prep["steady"] == [True, False] and not prep["all_steady"]
+    assert prep["info"]["steady_state_conditions"] == 1
+    # One output time per steady state, at t = inf, on the time axis of the verdict.
+    assert [t.tolist() for t in prep["times"]] == [[math.inf], [2.0]]
+    assert prep["cond_rows"] == [[0], [1]]
+    only = toy_prep(measurements=MEASUREMENT_HEADER + "\nobs_B\t\tc1\t0.3\tinf\tscale_obs\tsd\n")
+    assert only["all_steady"]
+
+
+def test_a_steady_state_after_a_pre_equilibration_is_refused(toy_prep):
+    rows = MEASUREMENT_HEADER + "\nobs_tot\tc1\tc2\t2.0\tinf\t\t0.5\n"
+    with pytest.raises(PetabError, match=r"1 condition\(s\) measured at t = inf after a "
+                                         r"pre-equilibration \(e.g. c1:c2\)"):
         toy_prep(measurements=rows)
+
+
+def test_a_worst_column_at_a_steady_state_is_labelled_inf(toy_prep):
+    rows = MEASUREMENT_HEADER + "\nobs_B\t\tc1\t0.3\tinf\tscale_obs\tsd\n"
+    prep = toy_prep(measurements=rows)
+    rng = np.random.default_rng(5)
+    X = [rng.uniform(0.5, 2.0, (1, 3))]
+    S = [rng.normal(size=(1, 3, 2))]
+    out = prep["output_model"].evaluate(X, S)
+    sig, y = sens_sbml.output_tensors(prep, X, S, out["y"], out["sy"])
+    a = sens_sbml.Run(sig, y, np.ones(2, bool))
+    b = sens_sbml.Run(sig * 1.5, y, np.ones(2, bool))
+    s = sens_sbml.summary(sens_sbml.judge(a, b, atol=1e-10), prep, a, b)
+    assert s["worst"]["time"] == "inf" and s["worst"]["condition"] == "c1"
+    json.dumps(s, allow_nan=False)
+
+
+def _steady_problem(petab_spec, write_spec, conditions=9169, steady=9169, n_p=4088,
+                    gradient=None, refused=None):
+    petab_spec["size"] = {"species": 1396, "reactions": 2686, "conditions": conditions,
+                          "steady_state_conditions": steady}
+    if refused is not None:
+        petab_spec["size"]["steady_state_sensitivities_refused"] = refused
+    petab_spec["protocol"]["sens"]["parameters"] = [f"p{i}" for i in range(n_p)]
+    petab_spec["protocol"]["sens"]["sample"] = {"seed": 64, "conditions": 50,
+                                                "fd_parameters": 20}
+    if gradient is not None:
+        petab_spec["protocol"]["sens"]["sample"]["gradient"] = gradient
+    return specs.load(write_spec(petab_spec))
+
+
+# A plain steady-state solve and one with the 4,088 sensitivities, on 2,686 reactions.
+_SS_SOLVE = (0.003 + 2e-5 * 2686 ** 1.5) / 5
+_SS_SENS = _SS_SOLVE + 0.8e-6 * 4088 * 2686
+
+
+def test_a_large_steady_state_problem_is_split_into_parts_of_each_engine(petab_spec,
+                                                                        write_spec):
+    problem = _steady_problem(petab_spec, write_spec)
+    # Every condition a steady state: BNGsim's default configuration only.
+    assert sens_sbml.engine_names(problem) == ["bngsim", "amici", "fd_roadrunner"]
+    counts = sens_sbml.part_counts(problem)
+    per = sens_sbml.engine_seconds(problem)
+    assert set(counts) == {"bngsim", "amici", "fd_roadrunner"}
+    for name, k in counts.items():
+        assert per[name] / k <= sens_sbml.PART_SECONDS < per[name] / (k - 1)
+    # About 9 s a condition for BNGsim at 4,088 parameters with the analytic
+    # right-hand side, as the pilot measured.
+    assert 8 * 9169 < per["bngsim"] < 11 * 9169
+    corr, timing = sens_sbml.jobs(problem)
+    assert corr.definition["parts"] == counts and "parts" not in timing.definition
+    assert len(corr.parts) == sum(counts.values())
+    assert sorted(corr.parts)[:2] == ["amici-000", "amici-001"]
+    # Every part repeats its engine's build.
+    build = sens_sbml.engine_build_seconds(problem)
+    assert sum(corr.parts.values()) == pytest.approx(
+        sum(per[n] + (k - 1) * build[n] for n, k in counts.items()))
+    assert corr.est_seconds == pytest.approx(30.0 + sum(corr.parts.values()))
+    # The same conditions as time courses: both configurations, and far more parts.
+    course = _steady_problem(petab_spec, write_spec, steady=0)
+    assert "bngsim_simultaneous" in sens_sbml.engine_names(course)
+    assert sens_sbml.part_counts(course)["bngsim"] > 100 * counts["bngsim"]
+
+
+def test_where_the_gradient_covers_the_sample_only_its_conditions_get_sensitivities(
+        petab_spec, write_spec):
+    whole = sens_sbml.engine_seconds(_steady_problem(petab_spec, write_spec))
+    problem = _steady_problem(petab_spec, write_spec, gradient="sample")
+    per, build = sens_sbml.engine_seconds(problem), sens_sbml.engine_build_seconds(problem)
+    # The sample's 50 conditions with the sensitivities, the other 9,119 without.
+    assert per["bngsim"] - build["bngsim"] == pytest.approx(50 * _SS_SENS + 9119 * _SS_SOLVE)
+    amici_sens = _SS_SOLVE + 0.2e-6 * 4088 * 2686
+    assert per["amici"] - build["amici"] == pytest.approx(50 * amici_sens + 9119 * _SS_SOLVE)
+    assert per["fd_roadrunner"] == whole["fd_roadrunner"]
+    assert per["bngsim"] < whole["bngsim"] / 10
+    # The timing job solves the sample's alone, all with the sensitivities.
+    timed = sens_sbml.engine_seconds(problem, timed=True)
+    assert timed["bngsim"] - build["bngsim"] == pytest.approx(50 * _SS_SENS)
+
+
+def test_planned_refusals_take_the_time_course_and_are_dealt_one_to_a_part(petab_spec,
+                                                                           write_spec):
+    base = _steady_problem(petab_spec, write_spec, gradient="sample")
+    problem = _steady_problem(petab_spec, write_spec, gradient="sample", refused=12)
+    course = sens_sbml.steady_state_course_seconds(problem)
+    # Some 30 min a condition with the 4,088 sensitivities: the pilot's 1,735-1,813 s.
+    assert 1700 < course < 1900
+    per, before = sens_sbml.engine_seconds(problem), sens_sbml.engine_seconds(base)
+    assert per["bngsim"] - before["bngsim"] == pytest.approx(12 * (course - _SS_SENS))
+    assert per["amici"] == before["amici"]
+    # Split by time alone, BNGsim's parts would hold three or four sampled conditions
+    # each, and two time courses would pass a part's budget. One to a part instead.
+    counts = sens_sbml.part_counts(problem)
+    assert math.ceil(per["bngsim"] / sens_sbml.PART_SECONDS) < 50 == counts["bngsim"]
+    assert sens_sbml.part_counts(base)["bngsim"] < 50
+    build = sens_sbml.engine_build_seconds(problem)["bngsim"]
+    worst = build + course + 9119 / 50 * _SS_SOLVE
+    assert worst < sens_sbml.engine_budget_seconds(problem) < worst + course
+    parts = sens_sbml.part_seconds(problem)
+    ours = [v for k, v in parts.items() if k.startswith("bngsim-")]
+    assert len(ours) == 50
+    assert ours == pytest.approx([build + (per["bngsim"] - build) / 50] * 50)
+    # The deal: one of the sample's conditions in each part.
+    verdict = list(range(0, 9169, 183))[:50]
+    prep = {"verdict": verdict, "petab": types.SimpleNamespace(conditions=[None] * 9169)}
+    chunks = sens_sbml.engine_chunks(prep, "bngsim", counts["bngsim"])
+    assert [len(set(c) & set(verdict)) for c in chunks] == [1] * 50
+
+
+def test_the_timing_plan_repeats_the_timed_conditions_in_every_round(petab_spec, write_spec):
+    problem = _steady_problem(petab_spec, write_spec, gradient="sample")
+    build = sens_sbml.engine_build_seconds(problem)
+    timed = sens_sbml.engine_seconds(problem, timed=True)
+    runs = sum(timed[n] - build[n] for n in ("bngsim", "amici"))
+    p = sens_sbml.TIMING_PROTOCOL
+    _, timing = sens_sbml.planning_seconds(problem)
+    assert timing == pytest.approx(60.0 + build["bngsim"] + build["amici"]
+                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs)
+    assert set(sens_sbml.refused_seconds(problem, timed=True).values()) == {0.0}
+
+
+def test_the_timing_plan_runs_the_planned_time_courses_once(petab_spec, write_spec):
+    problem = _steady_problem(petab_spec, write_spec, gradient="sample", refused=12)
+    build = sens_sbml.engine_build_seconds(problem)
+    timed = sens_sbml.engine_seconds(problem, timed=True)
+    once = sens_sbml.refused_seconds(problem, timed=True)
+    course = sens_sbml.steady_state_course_seconds(problem)
+    amici_sens = _SS_SOLVE + 0.2e-6 * 4088 * 2686
+    # BNGsim's 12 time courses, some 6 h, and AMICI's steady states at those conditions.
+    assert once["bngsim"] == pytest.approx(12 * course)
+    assert 5.5 * 3600 < once["bngsim"] < 6.5 * 3600
+    assert once["amici"] == pytest.approx(12 * amici_sens)
+    # The rounds repeat the other 38 sampled conditions.
+    runs = sum(timed[n] - build[n] - once[n] for n in ("bngsim", "amici"))
+    assert runs == pytest.approx(38 * (_SS_SENS + amici_sens))
+    p = sens_sbml.TIMING_PROTOCOL
+    _, timing = sens_sbml.planning_seconds(problem)
+    assert timing == pytest.approx(60.0 + build["bngsim"] + build["amici"] + once["bngsim"]
+                                   + once["amici"]
+                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs)
+    assert timing < 8 * 3600
+    # Where every timed condition is planned on the time course, the rounds repeat them all.
+    every = _steady_problem(petab_spec, write_spec, gradient="sample", refused=50)
+    timed = sens_sbml.engine_seconds(every, timed=True)
+    runs = sum(timed[n] - build[n] for n in ("bngsim", "amici"))
+    assert sens_sbml.planning_seconds(every)[1] == pytest.approx(
+        60.0 + build["bngsim"] + build["amici"]
+        + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs)
+
+
+def test_froehlich_deals_its_sampled_conditions_one_to_a_bngsim_part():
+    problem = specs.load(REPO / "problems" / "core" /
+                         "pan_cancer_drug_response_froehlich2018.yaml")
+    sample = problem.protocol_for("sens")["sample"]
+    assert sample["gradient"] == "sample"
+    assert problem.size["steady_state_sensitivities_refused"] > 0
+    assert sens_sbml.part_counts(problem)["bngsim"] >= sample["conditions"]
+
+
+def test_a_small_problem_has_no_parts_and_an_unchanged_definition(petab_spec, write_spec):
+    corr, _ = sens_sbml.jobs(specs.load(write_spec(petab_spec)))
+    assert corr.parts == {} and "parts" not in corr.definition
+
+
+def test_the_committed_sens_sbml_members_have_no_parts():
+    for m in _members():
+        corr = sens_sbml.jobs(m)[0]
+        assert corr.parts == {} and "parts" not in corr.definition, m.id
+
+
+def test_an_engines_conditions_are_dealt_round_robin(toy_prep):
+    prep = toy_prep({"seed": 7, "conditions": 2, "fd_parameters": 1})
+    assert sens_sbml.engine_chunks(prep, "bngsim", 2) == [[0, 2], [1]]
+    assert sens_sbml.engine_chunks(prep, "amici", 1) == [[0, 1, 2]]
+    # The finite differences solve the verdict's conditions only.
+    assert sens_sbml.engine_chunks(prep, "fd_roadrunner", 2) == [[0], [1]]
+
+
+def _fake_chunks(prep, name, k, seed=3, plain_outside=False):
+    """Chunks as ``_chunk_*`` store them, from one set of made-up engine outputs
+    (with ``plain_outside``, NaN sensitivities outside the verdict's conditions)."""
+    pp, om = prep["petab"], prep["output_model"]
+    rng = np.random.default_rng(seed)
+    X = [rng.uniform(0.5, 2.0, (c.times.size, 3)) for c in pp.conditions]
+    S = [rng.normal(size=(c.times.size, 3, 2)) for c in pp.conditions]
+    verdict = set(prep["verdict"])
+    if plain_outside:
+        S = [s if k in verdict else np.full_like(s, np.nan) for k, s in enumerate(S)]
+    chunks = []
+    for conds in sens_sbml.engine_chunks(prep, name, k):
+        rows = sens_sbml._rows_of(prep, conds)
+        out = om.evaluate(X, S, rows=rows)
+        s_conds = [c for c in conds if c in verdict]
+        a = {"conditions": np.array(conds), "rows": np.array(rows, int),
+             "x": np.concatenate([X[c] for c in (s_conds if name == "amici" else conds)]),
+             "s": np.concatenate([S[c] for c in s_conds]) if s_conds else np.zeros((0, 3, 2)),
+             "s_conditions": np.array(s_conds, int)}
+        if name == "amici":
+            vrows = sens_sbml._rows_of(prep, s_conds)
+            a.update(y=out["y"][vrows], sy=out["sy"][vrows], rows=np.array(vrows, int),
+                     x=np.concatenate([X[c] for c in s_conds]),
+                     llh_conditions=np.array([om.likelihood(out, rows=prep["cond_rows"][c])
+                                              ["llh"] for c in conds]),
+                     gradient=om.likelihood(out, rows=rows)["gradient"])
+            config = {"llh": om.likelihood(out, rows=rows)["llh"], "covered": [True, True],
+                      "solve_seconds": 1.0, "cold_seconds": 2.0}
+        elif name == "fd_roadrunner":
+            a.update({f: out[f][rows] for f in out}, s_coarse=a["s"], sy_coarse=out["sy"][rows])
+            config = {"covered": [False, True], "cold_seconds": 2.0}
+        else:
+            a.update({f: out[f][rows] for f in out})
+            config = {"solve_seconds": 1.0, "cold_seconds": 2.0}
+        chunks.append({"arrays": a, "config": config})
+    return chunks
+
+
+@pytest.mark.parametrize("sample", [None, {"seed": 7, "conditions": 2, "fd_parameters": 1}])
+@pytest.mark.parametrize("name", ["bngsim", "amici", "fd_roadrunner"])
+def test_an_engine_in_parts_gives_what_it_gives_whole(toy_prep, sample, name):
+    prep = toy_prep(sample)
+    whole = sens_sbml.assemble(prep, name, _fake_chunks(prep, name, 1))
+    split = sens_sbml.assemble(prep, name, _fake_chunks(prep, name, 2))
+    np.testing.assert_allclose(split["trajectory"], whole["trajectory"], rtol=1e-12)
+    for key in ("llh", "llh_sampled", "gradient", "gradient_magnitude"):
+        if key in whole["config"]:
+            np.testing.assert_allclose(split["config"][key], whole["config"][key], rtol=1e-12)
+    assert split["config"]["parts"] == 2 and "parts" not in whole["config"]
+    assert split["config"]["cold_seconds"] == 2 * whole["config"]["cold_seconds"]
+
+
+def test_bngsims_assembled_likelihood_is_the_harness_one(toy_prep):
+    prep = toy_prep()
+    om = prep["output_model"]
+    rng = np.random.default_rng(3)
+    X = [rng.uniform(0.5, 2.0, (c.times.size, 3)) for c in prep["petab"].conditions]
+    S = [rng.normal(size=(c.times.size, 3, 2)) for c in prep["petab"].conditions]
+    lik = om.likelihood(om.evaluate(X, S))
+    got = sens_sbml.assemble(prep, "bngsim", _fake_chunks(prep, "bngsim", 3))["config"]
+    assert got["llh"] == pytest.approx(lik["llh"])
+    np.testing.assert_allclose(got["gradient"], lik["gradient"])
+
+
+def test_a_steady_state_bngsim_refuses_is_its_refusal_with_the_count(toy_prep):
+    prep = toy_prep(measurements=MEASUREMENT_HEADER + "\nobs_B\t\tc1\t0.3\tinf\tscale_obs\tsd\n"
+                    "obs_A\t\tc2\t1.5\tinf\t2.0\t0.2\n")
+    chunks = _fake_chunks(prep, "bngsim", 2)
+    chunks[0]["config"]["steady_state_conditions"] = [
+        {"condition": "c1", "converged": True, "method_used": "integration", "n_steps": 10}]
+    chunks[1]["config"]["steady_state_conditions"] = [
+        {"condition": "c2", "refused": "SimulationError: no dY_ss/dp here"}]
+    out = sens_sbml.assemble(prep, "bngsim", chunks)
+    assert out["error"].startswith("UNSUPPORTED: bngsim's steady_state refused 1 of 2 "
+                                   "steady-state condition(s) (first, c2: SimulationError")
+    summary = out["config"]["steady_state"]
+    assert summary["conditions"] == 2 and summary["solved"] == 1 and summary["refused"] == 1
+    assert summary["refusals"] == [{"condition": "c2",
+                                    "reason": "SimulationError: no dY_ss/dp here"}]
+    assert summary["method_used"] == {"integration": 1}
+
+
+def test_a_split_job_reads_its_stored_parts_and_runs_the_rest(toy_prep, tmp_path, monkeypatch,
+                                                              petab_spec, write_spec):
+    from bench import results
+
+    prep = toy_prep()
+    job = sens_sbml.jobs(specs.load(write_spec(petab_spec)))[0]
+    job = dataclasses.replace(job, definition={**job.definition, "parts": {"bngsim": 2}},
+                              parts={"bngsim-000": 1.0, "bngsim-001": 1.0})
+    chunks = _fake_chunks(prep, "bngsim", 2)
+    ctx = {"workdir": str(tmp_path / "w"), "results_dir": str(tmp_path / "r"), "key": "k1"}
+    sens_sbml.store_part(job, "bngsim-000", {**chunks[0], "seconds": 5.0}, ctx)
+    ran = []
+
+    def run_chunk(prep_, name, label, conds, budget, workdir):
+        ran.append((label, conds))
+        return {**chunks[int(label.rpartition("-")[2])], "seconds": 1.0}
+    monkeypatch.setattr(sens_sbml, "_run_chunk", run_chunk)
+    out = sens_sbml.engine_output(prep, "bngsim", job, ctx, 60.0)
+    assert ran == [("bngsim-001", [1])] and out["config"]["from_parts"] == 1
+    whole = sens_sbml.assemble(prep, "bngsim", _fake_chunks(prep, "bngsim", 1))
+    np.testing.assert_allclose(out["trajectory"], whole["trajectory"])
+    # A part stored under another key (the job has changed since) is run again.
+    ran.clear()
+    sens_sbml.engine_output(prep, "bngsim", job, {**ctx, "key": "k2"}, 60.0)
+    assert [label for label, _ in ran] == ["bngsim-000", "bngsim-001"]
+    assert results.read_part(ctx["results_dir"], job, "bngsim-000", "k1") is not None
+
+
+def test_a_split_engine_error_leads_with_its_own_words(toy_prep, tmp_path, monkeypatch,
+                                                       petab_spec, write_spec):
+    """A part's refusal or TIMEOUT leads the engine's error, as it does for an engine run
+    whole, so the job's outcome reads UNSUPPORTED (not EXCEPTION) and the timing job's
+    correctness_timeouts reads the reference's TIMEOUT."""
+    from bench import results
+    from bench.capabilities._common import correctness_timeouts
+
+    prep = toy_prep()
+    problem = specs.load(write_spec(petab_spec))
+    correctness, timing = sens_sbml.jobs(problem)
+    job = dataclasses.replace(
+        correctness, definition={**correctness.definition, "parts": {"bngsim": 2, "amici": 2}},
+        parts={"bngsim-000": 1.0, "bngsim-001": 1.0, "amici-000": 1.0, "amici-001": 1.0})
+    refusal = ("RuntimeError: UNSUPPORTED: bngsim did not reach a steady state in the "
+               "pre-equilibration")
+    timeout = "TIMEOUT: no result within the 60 s per-engine budget"
+    errors = {"bngsim-001": refusal, "amici-000": timeout}
+    chunks = _fake_chunks(prep, "bngsim", 2)
+
+    def run_chunk(prep_, name, label, conds, budget, workdir):
+        if label in errors:
+            return {"error": errors[label], "seconds": 1.0}
+        return {**chunks[int(label.rpartition("-")[2])], "seconds": 1.0}
+    monkeypatch.setattr(sens_sbml, "_run_chunk", run_chunk)
+    ctx = {"workdir": str(tmp_path / "w"), "results_dir": str(tmp_path / "r"), "key": "k"}
+    bn = sens_sbml.engine_output(prep, "bngsim", job, ctx, 60.0)["error"]
+    assert bn == f"{refusal} (part bngsim-001)"
+    # run_correctness's test for BNGsim's refusal: the error's first two fields.
+    assert "UNSUPPORTED" in [f.strip() for f in bn.split(":")[:2]]
+    am = sens_sbml.engine_output(prep, "amici", job, ctx, 60.0)["error"]
+    assert am == f"{timeout} (part amici-000)"
+    path = results.result_path(ctx["results_dir"], timing.requires)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"amici_error": am}), encoding="utf-8")
+    assert correctness_timeouts(timing, ctx, sens_sbml.REFERENCES) == {"amici": am}
+
+
+def test_a_part_run_stores_its_chunk_and_no_result(toy_prep, tmp_path, monkeypatch,
+                                                   petab_spec, write_spec):
+    from bench import results
+
+    problem = specs.load(write_spec(petab_spec))
+    job = sens_sbml.jobs(problem)[0]
+    job = dataclasses.replace(job, definition={**job.definition, "parts": {"amici": 2}},
+                              parts={"amici-000": 1.0, "amici-001": 1.0})
+    prep = toy_prep()
+    monkeypatch.setattr(sens_sbml, "prepare", lambda problem, ctx: prep)
+    chunks = _fake_chunks(prep, "amici", 2)
+    seen = []
+
+    def run_chunk(prep_, name, label, conds, budget, workdir):
+        seen.append((name, label, conds))
+        return {**chunks[1], "seconds": 3.0}
+    monkeypatch.setattr(sens_sbml, "_run_chunk", run_chunk)
+    ctx = {"workdir": str(tmp_path / "w"), "results_dir": str(tmp_path / "r"), "key": "k",
+           "part": "amici-001", "engine_budget_seconds": 60}
+    assert sens_sbml.run(job.as_part("amici-001"), problem, ctx) == {"outcome": "PART_STORED"}
+    assert seen == [("amici", "amici-001", [1])]
+    rec, arrays = results.read_part(ctx["results_dir"], job, "amici-001", "k")
+    assert rec["seconds"] == 3.0 and "harness_source" in rec
+    np.testing.assert_allclose(arrays["gradient"], chunks[1]["arrays"]["gradient"])
+
+
+def test_a_steady_state_summary_counts_and_keeps_the_first_refusals():
+    notes = [{"condition": f"c{i}", "converged": True, "method_used": "integration",
+              "residual": 1e-12 * i, "n_steps": 100 + i, "sens_dfdp_source": "codegen"}
+             for i in range(4)]
+    notes += [{"condition": f"r{i}", "refused": "x" * 2000} for i in range(7)]
+    s = sens_sbml.steady_summary(notes)
+    assert (s["conditions"], s["solved"], s["refused"]) == (11, 4, 7)
+    assert [r["condition"] for r in s["refusals"]] == ["r0", "r1", "r2", "r3", "r4"]
+    assert len(s["refusals"][0]["reason"]) == 1200
+    assert s["max_residual"] == pytest.approx(3e-12)
+    assert s["n_steps"] == {"median": 101.5, "max": 103}
+    assert s["sens_dfdp_source"] == {"codegen": 4}
+
+
+GRADIENT_SAMPLE = {"seed": 7, "conditions": 2, "fd_parameters": 1, "gradient": "sample"}
+
+
+def test_a_sample_can_cover_the_gradient_too(toy_prep):
+    prep = toy_prep(GRADIENT_SAMPLE)
+    assert prep["gradient_sampled"] and prep["verdict"] == [0, 1]
+    assert prep["info"]["sample"]["gradient"] == "the sampled conditions"
+    assert sens_sbml.sensitivity_conditions(prep) == {0, 1}
+    assert sens_sbml.sensitivity_conditions(toy_prep()) is None
+    # A sample of every condition samples nothing: the gradient covers them all.
+    every = toy_prep({**GRADIENT_SAMPLE, "conditions": 3})
+    assert not every["gradient_sampled"] and every["info"]["sample"]["gradient"] == \
+        "every condition"
+
+
+def test_the_verdicts_conditions_are_dealt_first_so_each_part_gets_its_share():
+    prep = {"verdict": [3, 7], "petab": types.SimpleNamespace(conditions=list(range(8)))}
+    assert sens_sbml.engine_conditions(prep, "bngsim") == [3, 7, 0, 1, 2, 4, 5, 6]
+    assert sens_sbml.engine_chunks(prep, "amici", 2) == [[3, 0, 2, 5], [7, 1, 4, 6]]
+    assert sens_sbml.engine_chunks(prep, "fd_roadrunner", 2) == [[3], [7]]
+
+
+def test_with_a_sampled_gradient_bngsim_differentiates_only_the_sample(toy_prep):
+    prep = toy_prep(GRADIENT_SAMPLE)
+    om = prep["output_model"]
+    chunks = _fake_chunks(prep, "bngsim", 2, plain_outside=True)
+    got = sens_sbml.assemble(prep, "bngsim", chunks)["config"]
+    rng = np.random.default_rng(3)
+    X = [rng.uniform(0.5, 2.0, (c.times.size, 3)) for c in prep["petab"].conditions]
+    S = [rng.normal(size=(c.times.size, 3, 2)) for c in prep["petab"].conditions]
+    out = om.evaluate(X, S)
+    # The likelihood covers every condition, the gradient the sample's rows.
+    assert got["llh"] == pytest.approx(om.likelihood(out)["llh"])
+    rows = prep["verdict_rows"]
+    np.testing.assert_allclose(got["gradient"], om.likelihood(out, rows=rows)["gradient"])
+    assert np.all(np.isfinite(got["gradient"]))
+    assert got["llh_sampled"] == pytest.approx(om.likelihood(out, rows=rows)["llh"])
+    assert got["gradient_of"] == "the sampled conditions' measurements"
+
+
+def test_with_a_sampled_gradient_amici_solves_the_rest_without_sensitivities(toy_prep,
+                                                                           monkeypatch,
+                                                                           tmp_path):
+    prep = toy_prep(GRADIENT_SAMPLE)
+    calls = []
+    n_rows = len(prep["petab"].rows)
+
+    class FakeAmici:
+        covered = np.ones(2, bool)
+
+        def __init__(self, prep_, workdir, conditions):
+            self.conds = conditions
+
+        def run(self, batch, *, full=True, sensitivities=True):
+            calls.append((list(batch), full, sensitivities))
+            return {"harness_conditions": list(batch), "sens": sensitivities}
+
+        def likelihood(self, res):
+            return {"llh": 1.0, "gradient": np.ones(2) if res["sens"] else np.full(2, np.nan)}
+
+        def condition_llh(self, res):
+            return {k: 0.5 for k in res["harness_conditions"]}
+
+        def tensors(self, res):
+            return ([np.ones((1, 3)) for _ in res["harness_conditions"]],
+                    [np.ones((1, 3, 2)) for _ in res["harness_conditions"]])
+
+        def observables(self, res):
+            return np.ones(n_rows), np.ones((n_rows, 2))
+
+        def config(self):
+            return {}
+    monkeypatch.setattr(sens_sbml, "AmiciPetab", FakeAmici)
+    arrays = tmp_path / "arrays.npz"
+    sens_sbml._chunk_amici(prep, [0, 1, 2], tmp_path, arrays)(lambda msg: None)
+    assert calls == [([0, 1], True, True), ([2], False, False)]
+    with np.load(arrays) as a:
+        np.testing.assert_array_equal(a["gradient"], np.ones(2))
+        assert a["s_conditions"].tolist() == [0, 1]
+
+
+class _Refusal(Exception):
+    pass
+
+
+# bngsim 0.18.0's words where steady_state refuses the sensitivities and names the time
+# course as the route left (an isolated-root check), and where it names none (a branch point).
+_ROUTE_REFUSAL = ("does not return dY_ss/dp for this model at this steady state. Take the "
+                  "columns from a time course with forward sensitivities run to the steady "
+                  "state, Simulator(model, sensitivity_params=[...]).run(...), reading "
+                  "result.sensitivities at the last time point.")
+_BRANCH_REFUSAL = ("steady_state(sensitivity_params=...) does not return dY_ss/dp for this "
+                   "model at this steady state: the state sits where a rate law changes "
+                   "branch, and the derivative there depends on the side it is approached "
+                   "from.")
+
+
+def _fake_bngsim(steady_reached=True, run_refuses=False, refusal=_ROUTE_REFUSAL):
+    """A BngsimPetab on a made-up simulator whose ``steady_state`` refuses
+    sensitivities: what the harness asks of BNGsim, and in what order."""
+    calls = []
+
+    class Model:
+        def set_param(self, p, v):
+            calls.append(("set_param", p, v))
+
+        def reset(self):
+            calls.append(("reset",))
+
+    class Sim:
+        def steady_state(self, **kw):
+            calls.append(("steady_state", "sensitivity_params" in kw))
+            if "sensitivity_params" in kw:
+                raise _Refusal(refusal)
+            return types.SimpleNamespace(converged=True, residual=1e-16,
+                                         concentrations=np.array([1.0, 2.0, 3.0]))
+
+        def run(self, **kw):
+            calls.append(("run", kw["t_span"], kw["steady_state"]))
+            if run_refuses:
+                raise _Refusal("the time course failed")
+            return types.SimpleNamespace(
+                time=np.array([0.0, 1e6]), species=np.array([[0.0] * 3, [1.0, 2.0, 3.0]]),
+                sensitivities=np.arange(12.0).reshape(2, 3, 2), sensitivity_params=["k1", "k2"],
+                solver_stats={"steady_state_reached": steady_reached})
+
+    eng = sens_sbml.BngsimPetab.__new__(sens_sbml.BngsimPetab)
+    eng.__dict__.update(
+        prep={"petab": types.SimpleNamespace(model={})}, proto={"preeq_max_time": 1e6},
+        params=["k1", "k2"], model=Model(),
+        sim=Sim(), rtol=1e-8, atol=1e-10, columns=[0, 1, 2], factor=np.ones(3), stats={},
+        preeq=[], steady=[], _refusal=_Refusal, _no_sensitivities=None)
+    cond = types.SimpleNamespace(id="c1", parameters={"k1": 2.0}, species={},
+                                 steady_state=True)
+    return eng, cond, calls
+
+
+def test_a_refused_steady_state_takes_the_time_course_its_refusal_names():
+    eng, cond, calls = _fake_bngsim()
+    x, s = eng.tensor(eng._condition(cond))
+    # The refusal, then the condition set again and run until BNGsim marks it steady.
+    assert [c[0] for c in calls] == ["set_param", "reset", "steady_state", "set_param",
+                                     "reset", "run"]
+    assert calls[-1] == ("run", (0.0, 1e6), True)
+    np.testing.assert_array_equal(x, [[1.0, 2.0, 3.0]])
+    np.testing.assert_array_equal(s[0], np.arange(6.0, 12.0).reshape(3, 2))
+    note = eng.steady[0]
+    assert note["sensitivities"] == "time_course" and note["time_course_t_end"] == 1e6
+    assert note["steady_state_refused"].startswith("_Refusal: does not return dY_ss/dp")
+    assert "refused" not in note
+
+
+def test_a_refusal_that_names_no_time_course_is_bngsims_refusal():
+    # A steady state on a branch point has no derivative: no time course is tried.
+    assert sens_sbml.TIME_COURSE_ROUTE in _ROUTE_REFUSAL
+    assert sens_sbml.TIME_COURSE_ROUTE not in _BRANCH_REFUSAL
+    eng, cond, calls = _fake_bngsim(refusal=_BRANCH_REFUSAL)
+    raw = eng._condition(cond)
+    assert not any(c[0] == "run" for c in calls)
+    assert raw.refused == f"_Refusal: {_BRANCH_REFUSAL}"
+    x, s = eng.tensor(raw)
+    assert np.isnan(x).all() and np.isnan(s).all()
+    note = eng.steady[0]
+    assert note["refused"] == raw.refused and "steady_state_refused" not in note
+    summary = sens_sbml.steady_summary(eng.steady)
+    assert summary["refused"] == 1 and "steady_state_sensitivities_refused" not in summary
+
+
+@pytest.mark.parametrize("kw, ending", [
+    ({"steady_reached": False},
+     "-- and the time course with forward sensitivities was not steady at t = 1e+06"),
+    ({"run_refuses": True},
+     "-- and the time course to the steady state: _Refusal: the time course failed"),
+])
+def test_a_time_course_that_does_not_reach_the_steady_state_is_bngsims_refusal(kw, ending):
+    eng, cond, _ = _fake_bngsim(**kw)
+    raw = eng._condition(cond)
+    assert raw.refused.startswith("_Refusal: does not return dY_ss/dp")
+    assert raw.refused.endswith(ending)
+    x, s = eng.tensor(raw)
+    assert np.isnan(x).all() and np.isnan(s).all()
+    assert eng.steady[0]["refused"] == raw.refused
+
+
+def test_the_derivation_budget_is_lifted_only_while_the_simulator_is_built(monkeypatch):
+    (key, value), = sens_sbml.SENS_DERIV_BUDGET.items()
+    assert value == "inf"
+    monkeypatch.delenv(key, raising=False)
+    with sens_sbml._env(sens_sbml.SENS_DERIV_BUDGET):
+        assert sens_sbml.os.environ[key] == "inf"
+    assert key not in sens_sbml.os.environ
+    # A value the caller set is put back as it was.
+    monkeypatch.setenv(key, "30")
+    with sens_sbml._env(sens_sbml.SENS_DERIV_BUDGET):
+        assert sens_sbml.os.environ[key] == "inf"
+    assert sens_sbml.os.environ[key] == "30"
+
+
+def test_a_steady_state_outside_the_sample_is_solved_without_sensitivities():
+    eng, cond, calls = _fake_bngsim()
+    x, s = eng.tensor(eng._condition(cond, sens=False))
+    assert ("steady_state", False) in calls and not any(c[0] == "run" for c in calls)
+    np.testing.assert_array_equal(x, [[1.0, 2.0, 3.0]])
+    assert s.shape == (1, 3, 2) and np.isnan(s).all() and not s.flags.writeable
+    # One NaN block, shared by every such condition.
+    assert eng.tensor(eng._condition(cond, sens=False))[1] is s
+    assert eng.steady[0]["sensitivities"] == "none"
+
+
+def test_a_steady_state_summary_counts_refusals_and_sensitivities():
+    notes = [{"condition": "a", "sensitivities": "steady_state", "converged": True},
+             {"condition": "b", "sensitivities": "steady_state",
+              "refused": "SimulationError: no dY_ss/dp"},
+             {"condition": "c", "sensitivities": "none", "converged": True}]
+    s = sens_sbml.steady_summary(notes)
+    assert (s["solved"], s["refused"]) == (2, 1)
+    assert s["sensitivities"] == {"steady_state": 2, "none": 1}
+    assert s["refusals"] == [{"condition": "b", "reason": "SimulationError: no dY_ss/dp"}]
+
+
+def test_a_steady_state_summary_counts_where_the_sensitivities_came_from():
+    notes = [{"condition": "a", "sensitivities": "steady_state", "converged": True},
+             {"condition": "b", "sensitivities": "time_course", "time_course_t_end": 9.0,
+              "steady_state_refused": "SimulationError: no dY_ss/dp"},
+             {"condition": "c", "sensitivities": "none", "converged": True}]
+    s = sens_sbml.steady_summary(notes)
+    assert (s["solved"], s["refused"]) == (3, 0)
+    assert s["sensitivities"] == {"steady_state": 1, "time_course": 1, "none": 1}
+    assert s["steady_state_sensitivities_refused"] == 1
+    assert s["steady_state_refusals"] == [{"condition": "b",
+                                           "reason": "SimulationError: no dY_ss/dp"}]
+    assert s["max_time_course_t_end"] == 9.0
 
 
 def test_without_a_sample_the_verdict_reads_every_condition(toy_prep):
@@ -403,7 +1024,9 @@ def test_a_sample_sets_the_verdicts_conditions_and_the_moved_parameters(toy_prep
     assert prep["cells"] == [(0, 1, 0), (1, 0, 0)]
     assert prep["info"]["sample"] == {
         "seed": 4, "drawn": "the first k of each list ranked by sha256 of '<seed>:<id>'",
-        "conditions": ["c1"], "of_conditions": 3, "fd_parameters": ["k2"], "of_parameters": 2}
+        "conditions": ["c1"], "of_conditions": 3, "fd_parameters": ["k2"], "of_parameters": 2,
+        "gradient": "every condition"}
+    assert not prep["gradient_sampled"]
 
 
 def test_a_parameter_the_finite_differences_did_not_move_is_not_judged(toy_prep):
@@ -475,8 +1098,8 @@ def toy_job(toy_prep, tmp_path, petab_spec, write_spec, monkeypatch):
             np.concatenate([fd_sig, fd_sig, y[:, :, None]], axis=2), covered=moved,
             llh=part if prep["sampled_conditions"] else lik["llh"])
         edit(outputs, prep)
-        monkeypatch.setattr(sens_sbml, "run_isolated",
-                            lambda fn, budget, workdir: outputs[Path(workdir).name])
+        monkeypatch.setattr(sens_sbml, "engine_output",
+                            lambda prep, name, job, ctx, budget: outputs[name])
         data = {**petab_spec, "protocol": {"sens": dict(petab_spec["protocol"]["sens"])}}
         if sample:
             data["protocol"]["sens"]["sample"] = sample
@@ -568,6 +1191,8 @@ def test_a_published_row_says_its_verdict_was_sampled(toy_job, petab_spec, write
     assert gather._row(job, toy_job(ONE_CONDITION), True)["sample"] == {
         "conditions": 1, "of_conditions": 3, "fd_parameters": 1, "of_parameters": 2}
     assert "sample" not in gather._row(job, toy_job(None), True)
+    row = gather._row(job, toy_job({**ONE_CONDITION, "gradient": "sample"}), True)
+    assert row["sample"]["gradient"] == "sample"
 
     # A DIFF of the second configuration's likelihood is named in its row.
     second = next(n for n in sens_sbml.CONFIGURATIONS
@@ -653,3 +1278,216 @@ def test_every_sens_sbml_job_selects_by_suite_name():
     chosen = jobs_mod.select(jobs_mod.jobs_for(problems), pats)
     assert len([j for j in chosen if j.kind == "correctness"]) == specs.SUITE_SIZE
     assert all(j.engines == "bngsim-vs-amici-fd_roadrunner" for j in chosen)
+
+
+# --------------------------------------------------------------------------- #
+# Steady states with the real engines
+# --------------------------------------------------------------------------- #
+# Production of A (scaled by the condition's dose), A -> B, B -> nothing: at steady state
+# A = dose k0 / k1 and B = dose k0 / k2, whatever the start.
+STEADY_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4" level="2" version="4">
+  <model id="steady">
+    <listOfCompartments><compartment id="cell" size="1"/></listOfCompartments>
+    <listOfSpecies>
+      <species id="A" compartment="cell" initialConcentration="0"/>
+      <species id="B" compartment="cell" initialConcentration="0"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k0" value="1"/>
+      <parameter id="k1" value="1"/>
+      <parameter id="k2" value="1"/>
+      <parameter id="dose" value="1"/>
+    </listOfParameters>
+    <listOfReactions>
+      <reaction id="r0" reversible="false">
+        <listOfProducts><speciesReference species="A"/></listOfProducts>
+        <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><ci>cell</ci><ci>dose</ci><ci>k0</ci></apply>
+        </math></kineticLaw>
+      </reaction>
+      <reaction id="r1" reversible="false">
+        <listOfReactants><speciesReference species="A"/></listOfReactants>
+        <listOfProducts><speciesReference species="B"/></listOfProducts>
+        <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><ci>cell</ci><ci>k1</ci><ci>A</ci></apply>
+        </math></kineticLaw>
+      </reaction>
+      <reaction id="r2" reversible="false">
+        <listOfReactants><speciesReference species="B"/></listOfReactants>
+        <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><ci>cell</ci><ci>k2</ci><ci>B</ci></apply>
+        </math></kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>
+"""
+STEADY_TABLES = {
+    "parameters": "parameterId\tparameterScale\tlowerBound\tupperBound\tnominalValue\testimate\n"
+                  "k0\tlog10\t0.01\t100\t2\t1\nk1\tlog10\t0.01\t100\t0.5\t1\n"
+                  "k2\tlog10\t0.01\t100\t0.25\t1\nsd\tlin\t0.01\t10\t0.5\t0\n",
+    "conditions": "conditionId\tdose\nlow\t1\nhigh\t2\ncourse\t0.5\n",
+    # Two conditions at steady state, and one time course beside them.
+    "measurements": "observableId\tsimulationConditionId\tmeasurement\ttime\tnoiseParameters\n"
+                    "obs_A\tlow\t3.9\tinf\tsd\nobs_B\tlow\t8.3\tinf\tsd\n"
+                    "obs_A\thigh\t8.2\tinf\tsd\nobs_B\tcourse\t0.4\t2\tsd\n"
+                    "obs_A\tcourse\t0.7\t1\tsd\n",
+    "observables": "observableId\tobservableFormula\tnoiseFormula\n"
+                   "obs_A\tA\tnoiseParameter1_obs_A\nobs_B\tB\tnoiseParameter1_obs_B\n",
+}
+
+
+@pytest.fixture
+def steady_problem(tmp_path, spec_data, write_spec, monkeypatch):
+    d = tmp_path / "steady"
+    d.mkdir()
+    files = {"sbml": d / "model.xml"}
+    files["sbml"].write_text(STEADY_SBML, encoding="utf-8")
+    for role, text in STEADY_TABLES.items():
+        files[role] = d / f"{role}.tsv"
+        files[role].write_text(text, encoding="utf-8")
+    spec_data["layer"] = "core"
+    spec_data["source"] = dict(spec_data["source"], path="Benchmark-Models/S/model.xml",
+                               format="sbml")
+    spec_data["petab"] = {role: {"path": f"Benchmark-Models/S/{role}.tsv", "sha256": "c" * 64}
+                          for role in STEADY_TABLES}
+    spec_data["verification"] = {"kind": "author_file", "evidence": "closed form"}
+    spec_data["capabilities"] = ["sens"]
+    spec_data["protocol"] = {"sens": {"rtol": 1e-8, "atol": 1e-10,
+                                      "parameters": ["k0", "k1", "k2"]}}
+    spec_data["size"] = {"species": 2, "reactions": 3, "conditions": 3,
+                         "steady_state_conditions": 2}
+    monkeypatch.setattr(sens_sbml, "_fetch_petab", lambda *_: files)
+    return specs.load(write_spec(spec_data))
+
+
+@pytest.mark.integration
+def test_bngsims_steady_state_sensitivities_are_the_closed_form(steady_problem, tmp_path):
+    prep = sens_sbml.prepare(steady_problem, {"workdir": str(tmp_path)})
+    assert prep["steady"] == [True, True, False]
+    eng = sens_sbml.BngsimPetab(prep)
+    got = {k: (x, s) for k, x, s in eng.stream([0, 1])}
+    k0, k1, k2 = 2.0, 0.5, 0.25
+    for k, dose in ((0, 1.0), (1, 2.0)):
+        x, s = got[k]
+        np.testing.assert_allclose(x, [[dose * k0 / k1, dose * k0 / k2]], rtol=1e-6)
+        want = [[dose / k1, -dose * k0 / k1 ** 2, 0.0], [dose / k2, 0.0, -dose * k0 / k2 ** 2]]
+        np.testing.assert_allclose(s[0], want, rtol=1e-6, atol=1e-9)
+    notes = eng.config()["steady_state_conditions"]
+    assert [n["condition"] for n in notes] == ["low", "high"]
+    assert all(n["converged"] and "refused" not in n for n in notes)
+
+
+@pytest.mark.integration
+def test_a_problem_with_steady_states_passes_against_amici_and_the_finite_differences(
+        steady_problem, tmp_path):
+    corr = sens_sbml.jobs(steady_problem)[0]
+    rec = sens_sbml.run(corr, steady_problem, {"workdir": str(tmp_path),
+                                               "engine_budget_seconds": 900})
+    assert rec["outcome"] == "PASS", json.dumps(rec, default=str)[:3000]
+    m = rec["measurements"]
+    # Both configurations ran: one condition is a time course.
+    assert set(m["configurations"]) == {"bngsim_simultaneous"}
+    for name in ("bngsim", "amici"):
+        s = m["steady_state"][name]
+        assert (s["conditions"], s["solved"], s["refused"]) == (2, 2, 0), name
+    assert m["references"]["amici"]["steady_state_modes"]
+    assert m["references"]["fd_roadrunner"]["steady_state_max_scaled_rate"] < 1e-6
+    checks = m["problem_checks"]
+    assert checks["llh_vs_amici"]["passed"] and checks["gradient_vs_amici"]["passed"]
+    assert checks["llh_vs_fd_roadrunner_nominal"]["passed"]
+    json.dumps(rec, allow_nan=False, default=str)
+
+
+@pytest.mark.integration
+def test_the_time_course_route_gives_the_steady_states_sensitivities(steady_problem, tmp_path):
+    # The route the harness takes where steady_state refuses the sensitivities, taken
+    # here where it does not: the same columns, from the closed form.
+    prep = sens_sbml.prepare(steady_problem, {"workdir": str(tmp_path)})
+    eng = sens_sbml.BngsimPetab(prep)
+    cond = prep["petab"].conditions[1]
+    x, s = eng.tensor(eng._time_course_to_steady(cond, {"condition": cond.id,
+                                                         "steady_state_refused": "test"}))
+    k0, k1, k2, dose = 2.0, 0.5, 0.25, 2.0
+    np.testing.assert_allclose(x, [[dose * k0 / k1, dose * k0 / k2]], rtol=1e-5)
+    want = [[dose / k1, -dose * k0 / k1 ** 2, 0.0], [dose / k2, 0.0, -dose * k0 / k2 ** 2]]
+    np.testing.assert_allclose(s[0], want, rtol=1e-5, atol=1e-7)
+    note = eng.steady[-1]
+    assert note["sensitivities"] == "time_course" and note["steady_state_reached"]
+    # Only the last output point is checked for the steady state, so the run ends there.
+    assert note["time_course_t_end"] == prep["proto"]["preeq_max_time"]
+    # Built with the derivation budget lifted, and the record says so.
+    config = eng.config()
+    assert config["sens_deriv_budget"] == sens_sbml.SENS_DERIV_BUDGET
+    assert config["analytic_sensitivity_rhs"]
+
+
+@pytest.mark.integration
+def test_a_condition_on_the_time_course_route_is_timed_once(steady_problem, tmp_path,
+                                                             monkeypatch):
+    # BNGsim's steady_state made to refuse high's sensitivities, so its time course
+    # gives them; high is then run once by each engine and the rounds repeat low and
+    # course.
+    real_steady, real_run = sens_sbml.BngsimPetab._steady_state, sens_sbml.BngsimPetab.run
+
+    def refuse_high(self, cond, sens=True):
+        if cond.id == "high" and sens and self.params:
+            return self._time_course_to_steady(
+                cond, {"condition": cond.id, "steady_state_refused": "refused for the test"})
+        return real_steady(self, cond, sens)
+    calls = []
+
+    def run(self, conditions=None):
+        calls.append((self.method, list(conditions)))
+        return real_run(self, conditions)
+    monkeypatch.setattr(sens_sbml.BngsimPetab, "_steady_state", refuse_high)
+    monkeypatch.setattr(sens_sbml.BngsimPetab, "run", run)
+    timing = sens_sbml.jobs(steady_problem)[1]
+    timing = dataclasses.replace(timing, definition={**timing.definition, "timing": {
+        "warmup_rounds": 1, "min_rounds": 2, "max_rounds": 2, "budget_seconds": 0.0}})
+    rec = sens_sbml.run(timing, steady_problem, {"workdir": str(tmp_path)})
+    assert rec["outcome"] == "PASS", json.dumps(rec, default=str)[:3000]
+    m = rec["measurements"]
+    once = m["timed_once"]
+    assert once["conditions"] == ["high"] and once["method"] == sens_sbml.TIMED_ONCE
+    assert {"bngsim", "bngsim_simultaneous", "bngsim_ode", "amici", "roadrunner"} <= set(m["times"])
+    assert set(once["seconds"]) == set(m["times"])
+    assert all(s > 0 for s in once["seconds"].values())
+    # Each engine's time: its run of high, added to each of its rounds.
+    for name, s in m["times"].items():
+        rounds = m["repetitions"]["engines"][name]["seconds"]
+        assert len(rounds) == 2
+        assert s["median_seconds"] == pytest.approx(
+            float(np.median([r + once["seconds"][name] for r in rounds])))
+    assert m["bngsim"]["steady_state"]["sensitivities"] == {"steady_state": 1,
+                                                           "time_course": 1}
+    # The default configuration ran high only in its cold run (not through run()); the
+    # second configuration and the plain solves ran it once each.
+    assert all(ks in ([0, 2], [1]) for _, ks in calls)
+    assert sorted(str(method) for method, ks in calls if ks == [1]) == ["None", "simultaneous"]
+    assert gather._row(timing, rec, True)["timed_once"] == {
+        "conditions": 1, "seconds": once["seconds"]}
+    json.dumps(rec, allow_nan=False, default=str)
+
+
+@pytest.mark.integration
+def test_a_sampled_gradient_passes_against_amici(steady_problem, tmp_path):
+    # Seed 7 samples low and course: high, a steady state, is solved without
+    # sensitivities, and the gradient is that of low's and course's measurements.
+    sample = {"seed": 7, "conditions": 2, "fd_parameters": 3, "gradient": "sample"}
+    problem = dataclasses.replace(
+        steady_problem, protocol={**steady_problem.protocol,
+                                  "sens": {**steady_problem.protocol["sens"], "sample": sample}})
+    corr = sens_sbml.jobs(problem)[0]
+    rec = sens_sbml.run(corr, problem, {"workdir": str(tmp_path),
+                                        "engine_budget_seconds": 900})
+    assert rec["outcome"] == "PASS", json.dumps(rec, default=str)[:3000]
+    m = rec["measurements"]
+    assert m["sample"]["conditions"] == ["low", "course"]
+    assert m["sample"]["gradient"] == "the sampled conditions"
+    checks = m["problem_checks"]
+    assert checks["gradient_vs_amici"]["passed"] and checks["llh_vs_amici"]["passed"]
+    assert checks["gradient_vs_amici"]["of"] == "the sampled conditions' measurements"
+    assert m["bngsim"]["gradient_of"] == m["references"]["amici"]["gradient_of"]
+    assert m["steady_state"]["bngsim"]["sensitivities"] == {"steady_state": 1, "none": 1}

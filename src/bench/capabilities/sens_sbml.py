@@ -59,34 +59,108 @@ with an unrefuted reference.
 **A sampled verdict.** A problem too large to compare whole names a seeded
 ``sample`` in its protocol. On Froehlich_CellSystems2018, one engine's sensitivities
 of every state and observable at every condition would take some 370 GB. The sample
-has two parts:
+names:
 
 - ``conditions``: the simulation conditions whose states and observables the column
   verdict reads, for every engine;
 - ``fd_parameters``: the parameters of the sensitivity set that the finite
-  differences move, on those conditions.
+  differences move, on those conditions;
+- ``gradient``: ``sample`` where the gradient checks cover only the sampled
+  conditions (``all``, every condition, by default).
 
-Each is drawn by ``sampled``, and the record lists both. The likelihood and gradient
-checks against AMICI still cover every condition and parameter. The likelihood check
-against the finite differences covers the sampled conditions. libRoadRunner refutes
-a likelihood disagreement with AMICI only if the disagreement shows on those
-conditions and not on the others. A refutation of AMICI's columns excuses a gradient
-disagreement only for the parameters whose columns were refuted, and for none where
-conditions are sampled. There, BNGsim's second configuration is also compared with the
-default by its likelihood and gradient (docs/core_suites.md).
+The first two are drawn by ``sampled``, and the record lists both. The likelihood
+check against AMICI still covers every condition, and the gradient check every
+condition and parameter unless ``gradient`` is ``sample``. There BNGsim and AMICI
+solve only the sampled conditions with sensitivities and the others without, and the
+gradient is that of the sampled conditions' measurements. On Froehlich_CellSystems2018
+BNGsim's steady state with the sensitivities takes some 9 s a condition, and where it
+refuses them (12 of the 50 sampled) the time course to the steady state some 30 min,
+so a gradient over all 9,169 conditions would take some 1,100 h. The likelihood check
+against the finite differences covers the sampled conditions. libRoadRunner refutes a
+likelihood disagreement with AMICI only if the disagreement shows on those conditions
+and not on the others. A refutation of AMICI's columns excuses a gradient disagreement
+only for the parameters whose columns were refuted, and for none where conditions are
+sampled. There, BNGsim's second configuration is also compared with the default by its
+likelihood and gradient (docs/core_suites.md).
+
+**Steady-state measurements.** A condition measured only at t = inf is solved to its
+steady state from its initial state:
+
+- BNGsim: ``Simulator.steady_state`` with the sensitivity set, which returns
+  ``dY_ss/dp = -J^-1 df/dp`` (one factorization and a back-solve per parameter, no
+  sensitivity integration);
+- AMICI: its PEtab simulation at t = inf, its steady-state check tightened and its
+  sensitivities by its Newton solve (``AMICI_STEADY_STATE``: by default it stops
+  0.3-0.65% short of Froehlich's steady state, and integrating the sensitivities costs
+  400 times as much), both modes recorded;
+- libRoadRunner: integration to ``preeq_max_time``, its residual recorded, so the
+  finite differences difference a steady state too.
+
+Each engine records how many of those conditions it solved. Where BNGsim's
+``steady_state`` refuses the sensitivities, it says why (no root near the solve's
+state that its Newton steps leave in place, or columns that move under a tiny move of
+the state), and names the route left: a time course with forward sensitivities run to
+the steady state, read at its last point. The harness takes that route
+(``Simulator.run`` to ``preeq_max_time``, which BNGsim must mark steady there), which
+is what AMICI's integration does too, and the record counts each condition's route and
+keeps the first refusals. It takes it only where the refusal names it
+(``TIME_COURSE_ROUTE``). A refusal that names none (for example, at a steady state on
+a rate law's branch point, which has no derivative) is BNGsim's refusal of the
+condition. On Froehlich it gives the columns ``steady_state`` refuses, matching
+AMICI's integration-mode columns, in some 30 min a condition with all 4,088 columns. A
+condition that BNGsim reports not converged, or whose time course is not steady at
+``preeq_max_time``, is BNGsim's refusal, in its own words: the job is UNSUPPORTED,
+with the count.
+
+BNGsim's Simulator is built with its ∂f/∂p derivation budget lifted
+(``SENS_DERIV_BUDGET``). The budget is wall-clock: a build that passes it hands the
+columns to CVODES' difference quotient, so which right-hand side a job measured
+would depend on the machine's speed (Froehlich's derivation fits the budget on one
+machine and passes it on another), and with the difference quotient Froehlich's
+time course to the steady state does not finish in hours (lanl/bngsim#2101). With
+the budget lifted, Froehlich's build takes some 5 min, and its steady states with
+the sensitivities some 9 s a condition rather than 15. The record says whether the
+analytic right-hand side was built. No
+CVODES corrector runs at a steady state, so where every condition is one the second
+configuration is not run. A steady state after a pre-equilibration is refused.
+
+**Parts.** Every engine evaluates one condition at a time and keeps each condition's
+states, the sensitivities of the verdict's conditions only, and each measurement
+row's observable and its gradient. So its memory does not grow with the number of
+conditions times the sensitivity set. An engine whose planned time passes
+``PART_SECONDS`` has its conditions dealt round-robin into parts (``Job.parts``),
+the verdict's first, so each part gets an even share of the costly ones.
+Where the spec plans steady states at which BNGsim's steady_state refuses the
+sensitivities (``size.steady_state_sensitivities_refused``) and the time course that
+then gives them is long, each of BNGsim's parts gets at most one steady state solved
+with them, since which ones it refuses is not known before the run (``part_counts``).
+Each part runs as a process of its own under the engine budget, repeats its engine's
+build, and stores what it computed beside the job's record. The run that scores the
+job reads the parts, so its result is the same whether or not the job was split.
 
 **Timing** interleaves, per engine, one evaluation of the whole problem: every
 condition's forward-sensitivity solve (BNGsim's two correctors, AMICI's forward
 mode through its PEtab simulation), a plain solve of every condition (BNGsim and
 libRoadRunner: the unit of a finite-difference gradient) and AMICI's adjoint
-gradient of the PEtab log-likelihood (decision D7, timing only).
+gradient of the PEtab log-likelihood (decision D7, timing only). Where conditions
+are sampled, it times the sampled conditions and reports the whole problem's cost as
+derived from them. A condition whose sensitivities BNGsim sought from the time course to
+the steady state is timed once per engine, BNGsim's in its cold run, and not in every
+round (``TIMED_ONCE``, the record's ``timed_once``). On Froehlich such a condition takes
+some 30 min, so a round of the sample would take some 6 h. Each engine's time adds
+those seconds to each of its rounds, which repeat the other timed conditions. The
+reproducibility check and the intervals cover those rounds only.
 """
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import math
+import os
 import shutil
 import time
+import types
 from pathlib import Path
 from typing import Any
 
@@ -173,10 +247,17 @@ def jobs(problem: Problem) -> list[Job]:
         },
     }
     est_c, est_t = planning_seconds(problem)
+    definition = {**base, "verdict": VERDICT}
+    split = part_counts(problem)
+    if split:
+        # In the key: a stored part holds the conditions this split deals it.
+        definition["parts"] = split
+    parts = part_seconds(problem)
     correctness = Job(CAPABILITY, problem.id, engines, SETTING, CORRECTNESS,
-                      definition={**base, "verdict": VERDICT}, est_seconds=est_c,
+                      definition=definition, est_seconds=est_c,
                       timeout_seconds=max(sens.MIN_TIMEOUT_SECONDS, sens.TIMEOUT_FACTOR * est_c,
-                                          4 * engine_budget_seconds(problem)))
+                                          4 * engine_budget_seconds(problem)),
+                      parts=parts)
     timing = Job(CAPABILITY, problem.id, engines, SETTING, TIMING,
                  definition={**base, "timing": TIMING_PROTOCOL,
                              "timing_check": sens.REPRO_CHECK_VERSION},
@@ -189,34 +270,193 @@ def jobs(problem: Problem) -> list[Job]:
 # --------------------------------------------------------------------------- #
 # Planning (never part of a freshness key)
 # --------------------------------------------------------------------------- #
-def engine_seconds(problem: Problem) -> dict[str, float]:
-    """Planned seconds for each engine's cold build and first evaluation."""
+def all_steady(problem: Problem) -> bool:
+    """Whether the spec says every condition is measured at steady state (its
+    ``size.steady_state_conditions``: planning only)."""
+    size = problem.size
+    return 0 < size.get("conditions", 0) <= size.get("steady_state_conditions", 0)
+
+
+def engine_names(problem: Problem) -> list[str]:
+    """The engines a correctness job runs: BNGsim's configurations, or only its
+    default where every condition is a steady state (no corrector runs there), and
+    the references."""
+    configs = [DEFAULT_CONFIGURATION] if all_steady(problem) else list(CONFIGURATIONS)
+    return [*configs, *REFERENCES]
+
+
+def _shape(problem: Problem) -> tuple[int, int, int, int]:
+    """The reactions, sensitivity parameters, conditions and steady states planned on."""
     size = problem.size
     rxn = size.get("reactions") or 10 * size.get("species", 10)
-    proto = problem.protocol_for(CAPABILITY)
-    n_p = len(proto.get("parameters") or []) or 20
+    n_p = len(problem.protocol_for(CAPABILITY).get("parameters") or []) or 20
     conds = size.get("conditions", 1)
-    per_condition = 0.003 + 2e-5 * rxn ** 1.5
-    solve = conds * per_condition
-    sensitivity = 2.0 * (1 + n_p) * solve
-    # The finite differences move only a sample's parameters, on its conditions.
-    sample = proto.get("sample") or {}
+    return rxn, n_p, conds, min(conds, size.get("steady_state_conditions", 0))
+
+
+def _course_seconds(rxn: int) -> float:
+    """A plain time course of one condition."""
+    return 0.003 + 2e-5 * rxn ** 1.5
+
+
+def engine_build_seconds(problem: Problem) -> dict[str, float]:
+    """Planned seconds for each engine's cold build. Each part of an engine split into
+    parts repeats it: a part runs in a process of its own, with an empty compile cache
+    (bench.worker)."""
+    rxn, n_p, _, _ = _shape(problem)
+    # BNGsim derives its sensitivity right-hand side to the end (SENS_DERIV_BUDGET): on
+    # Froehlich (2,686 reactions) the build took 286 s with its 4,088 parameters, and
+    # 267 s and 384 s with 1 and 3.
+    bngsim = 5.0 + 2e-2 * rxn + 2.2e-5 * n_p * rxn
+    return {"bngsim": bngsim, "bngsim_simultaneous": bngsim, "amici": 30.0 + 0.5 * rxn,
+            "fd_roadrunner": 2.0}
+
+
+def steady_state_course_seconds(problem: Problem) -> float:
+    """Planned seconds for BNGsim's time course to the steady state with the
+    sensitivities, where its steady_state refuses them (``_time_course_to_steady``): on
+    Froehlich 1,735 s and 1,813 s with its 4,088 parameters."""
+    rxn, n_p, _, _ = _shape(problem)
+    return 0.8 * (1 + n_p) * _course_seconds(rxn) / 5
+
+
+def _conditions(problem: Problem, timed: bool = False) -> dict[str, float]:
+    """How many conditions an evaluation solves, of each kind. Every condition is
+    solved with the sensitivities, unless the gradient checks cover the sample
+    (``sample.gradient``): then only the sample's are, and the others without. The
+    timing job (``timed``) solves only the sample's where conditions are sampled, all
+    with the sensitivities. A sample is planned with the problem's share of steady
+    states."""
+    _, _, conds, steady = _shape(problem)
+    sample = problem.protocol_for(CAPABILITY).get("sample") or {}
+    n_sample = min(conds, sample.get("conditions", conds))
+    if timed:
+        n = with_sens = n_sample
+    else:
+        n = conds
+        with_sens = n_sample if sample.get("gradient") == "sample" else conds
+    share = steady / conds if conds else 0.0
+    return {"course_sens": with_sens * (1 - share), "course_plain": (n - with_sens) * (1 - share),
+            "steady_sens": with_sens * share, "steady_plain": (n - with_sens) * share}
+
+
+def _refused_share(problem: Problem) -> float:
+    """The share of the steady states solved with the sensitivities where BNGsim's
+    steady_state refuses them: ``size.steady_state_sensitivities_refused``, a pilot's
+    count among the sampled conditions (or every one, where none are sampled)."""
+    _, _, conds, _ = _shape(problem)
+    sample = problem.protocol_for(CAPABILITY).get("sample") or {}
+    n_sample = min(conds, sample.get("conditions", conds))
+    refused = problem.size.get("steady_state_sensitivities_refused", 0)
+    return min(1.0, refused / n_sample) if n_sample else 0.0
+
+
+def _steady_seconds(problem: Problem) -> dict[str, float]:
+    """One steady state's planned seconds: a solve, then a factorization and a back-solve
+    per parameter. On Froehlich (2,686 reactions), 0.5 s, and with its 4,088 parameters
+    9 s (BNGsim, with the analytic right-hand side) or 2.7 s (AMICI's Newton
+    sensitivities). Where BNGsim's steady_state refuses them, the time course to the
+    steady state gives them (``steady_state_course_seconds``)."""
+    rxn, n_p, _, _ = _shape(problem)
+    solve = _course_seconds(rxn) / 5
+    return {"plain": solve, "bngsim": solve + 0.8e-6 * n_p * rxn,
+            "bngsim_course": steady_state_course_seconds(problem),
+            "amici": solve + 0.2e-6 * n_p * rxn}
+
+
+def refused_seconds(problem: Problem, timed: bool = False) -> dict[str, float]:
+    """The part of each engine's ``engine_seconds`` spent on the steady states where
+    BNGsim's steady_state is planned to refuse the sensitivities (``_refused_share``):
+    BNGsim's time courses there, and AMICI's steady states at the same conditions."""
+    n = _conditions(problem, timed)["steady_sens"] * _refused_share(problem)
+    ss = _steady_seconds(problem)
+    return {"bngsim": n * ss["bngsim_course"], "bngsim_simultaneous": n * ss["bngsim_course"],
+            "amici": n * ss["amici"], "fd_roadrunner": 0.0}
+
+
+def engine_seconds(problem: Problem, timed: bool = False) -> dict[str, float]:
+    """Planned seconds for each engine's cold build and first evaluation, of every
+    condition or, with ``timed``, of those the timing job solves (``_conditions``)."""
+    rxn, n_p, conds, _ = _shape(problem)
+    n = _conditions(problem, timed)
+    per_condition = _course_seconds(rxn)
+    # A time course integrates the state and its sensitivity columns together.
+    course = n["course_sens"] * 2.0 * (1 + n_p) * per_condition + n["course_plain"] * per_condition
+    ss = _steady_seconds(problem)
+    refused = _refused_share(problem)
+    bngsim_ss = (1 - refused) * ss["bngsim"] + refused * ss["bngsim_course"]
+    bngsim = course + n["steady_sens"] * bngsim_ss + n["steady_plain"] * ss["plain"]
+    amici = 0.3 * course + n["steady_sens"] * ss["amici"] + n["steady_plain"] * ss["plain"]
+    # The finite differences move only a sample's parameters, on its conditions; at a
+    # steady state they integrate to preeq_max_time.
+    sample = problem.protocol_for(CAPABILITY).get("sample") or {}
     fd_p = min(n_p, sample.get("fd_parameters", n_p))
     fd_conds = min(conds, sample.get("conditions", conds))
-    fd_solve = solve if fd_conds == conds else fd_conds * per_condition
+    fd_solve = fd_conds * per_condition
+    build = engine_build_seconds(problem)
     return {
-        "bngsim": 5.0 + 2e-2 * rxn + sensitivity,
-        "bngsim_simultaneous": 5.0 + 2e-2 * rxn + sensitivity,
-        "amici": 30.0 + 0.5 * rxn + 0.3 * sensitivity,
-        "fd_roadrunner": 2.0 + (4 * fd_p + 1) * 3.0 * fd_solve,
+        "bngsim": build["bngsim"] + bngsim,
+        "bngsim_simultaneous": build["bngsim_simultaneous"] + bngsim,
+        "amici": build["amici"] + amici,
+        "fd_roadrunner": build["fd_roadrunner"] + (4 * fd_p + 1) * 3.0 * fd_solve,
     }
 
 
-def planning_seconds(problem: Problem) -> tuple[float, float]:
+# An engine planned to take longer than this is split into parts of about this long
+# each: its conditions dealt round-robin (``Job.parts``, ``engine_chunks``). A part runs
+# under the engine budget (an hour at most), so this leaves it twice its plan.
+PART_SECONDS = 1800.0
+
+
+def part_counts(problem: Problem) -> dict[str, int]:
+    """How many parts each engine split into parts has; an engine in one piece is
+    not listed, so a problem that needs no parts has an empty dict."""
     per = engine_seconds(problem)
-    correctness = 30.0 + sum(per.values())
-    builds = per["bngsim"] + per["bngsim_simultaneous"] + per["amici"]
-    timing = 60.0 + builds + (TIMING_PROTOCOL["min_rounds"] + 2) * 0.5 * builds
+    counts = {name: math.ceil(per[name] / PART_SECONDS) for name in engine_names(problem)}
+    # Where the spec plans refusals (_refused_share), which steady states BNGsim's
+    # steady_state refuses the sensitivities at is not known before the run. If the time
+    # course that then gives them takes more than half of PART_SECONDS, a part holding
+    # two could pass the engine budget, so BNGsim's steady states with the sensitivities
+    # are dealt one to a part (the deal puts the verdict's conditions first: engine_chunks).
+    if _refused_share(problem) > 0 and steady_state_course_seconds(problem) > PART_SECONDS / 2:
+        one_each = math.ceil(_conditions(problem)["steady_sens"])
+        for name in CONFIGURATIONS:
+            if name in counts:
+                counts[name] = max(counts[name], one_each)
+    return {name: k for name, k in counts.items() if k > 1}
+
+
+def part_name(engine: str, index: int) -> str:
+    return f"{engine}-{index:03d}"
+
+
+def part_seconds(problem: Problem) -> dict[str, float]:
+    """Each part's planned seconds: its engine's build, and its share of the evaluation."""
+    per, build = engine_seconds(problem), engine_build_seconds(problem)
+    return {part_name(name, i): build[name] + (per[name] - build[name]) / k
+            for name, k in part_counts(problem).items() for i in range(k)}
+
+
+def planning_seconds(problem: Problem) -> tuple[float, float]:
+    per, build = engine_seconds(problem), engine_build_seconds(problem)
+    split = part_counts(problem)
+    names = engine_names(problem)
+    correctness = 30.0 + sum(per[name] + (split.get(name, 1) - 1) * build[name]
+                             for name in names)
+    # Timing builds BNGsim and AMICI once, then solves the timed conditions with each in
+    # a cold run, the warm-up rounds, and at least min_rounds rounds that run at least
+    # budget_seconds in all; those where BNGsim's steady_state is planned to refuse the
+    # sensitivities, once each (TIMED_ONCE).
+    timed, once = engine_seconds(problem, timed=True), refused_seconds(problem, timed=True)
+    if _refused_share(problem) >= 1 and not _conditions(problem, timed=True)["course_sens"]:
+        # None left for the rounds: they repeat every timed condition.
+        once = dict.fromkeys(once, 0.0)
+    timed_names = [name for name in names if name != "fd_roadrunner"]
+    builds = sum(build[name] for name in timed_names)
+    once_all = sum(once[name] for name in timed_names)
+    runs = sum(timed[name] - build[name] - once[name] for name in timed_names)
+    timing = (60.0 + builds + once_all + (1 + TIMING_PROTOCOL["warmup_rounds"]) * runs
+              + max(TIMING_PROTOCOL["min_rounds"] * runs, TIMING_PROTOCOL["budget_seconds"]))
     return correctness, timing
 
 
@@ -252,10 +492,12 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     files = _fetch_petab(problem, ctx, workdir / "petab")
     pp = PetabProblem(files["sbml"], files["conditions"], files["measurements"],
                       files["observables"], files["parameters"])
-    steady = [c.id for c in pp.conditions if c.steady_state]
-    if steady:
-        raise PetabError(f"{len(steady)} condition(s) measured at t = inf (a steady state; "
-                         f"e.g. {steady[0]}); the suite measures time courses only")
+    after = [c.id for c in pp.conditions if c.steady_state and c.preeq]
+    if after:
+        raise PetabError(f"{len(after)} condition(s) measured at t = inf after a "
+                         f"pre-equilibration (e.g. {after[0]}); the harness solves a steady "
+                         f"state from a condition's initial state only")
+    steady = [c.steady_state for c in pp.conditions]
     params, excluded = pp.sensitivity_parameters()
     listed = proto.get("parameters")
     if listed is not None and list(listed) != params:
@@ -281,6 +523,10 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         chosen, fd_params = set(ids), list(params)
     verdict = [k for k, c in enumerate(ids) if c in chosen]
     in_verdict = set(verdict)
+    # The conditions the gradient checks cover: every one, or the sample's
+    # (protocol.sens.sample.gradient), where only those are solved with sensitivities.
+    gradient_sampled = bool(sample) and sample.get("gradient") == "sample" \
+        and len(verdict) < len(ids)
     verdict_rows = [j for j, row in enumerate(pp.rows) if row.condition in in_verdict]
     times = [pp.conditions[k].times for k in verdict]
     offsets = np.cumsum([0] + [t.size for t in times])
@@ -302,19 +548,28 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
             "seed": int(sample["seed"]),
             "drawn": "the first k of each list ranked by sha256 of '<seed>:<id>'",
             "conditions": [ids[k] for k in verdict], "of_conditions": len(ids),
-            "fd_parameters": fd_params, "of_parameters": len(params)}
+            "fd_parameters": fd_params, "of_parameters": len(params),
+            "gradient": "the sampled conditions" if gradient_sampled else "every condition"}
+    if any(steady):
+        info["steady_state_conditions"] = sum(steady)
     if variable:
         info["variable_compartments"] = variable
     if hosu and variable and any(info_m["species"][s]["compartment"] in variable for s in hosu):
         raise ValueError("an amount-only species in a compartment whose size changes: the "
                          "harness's concentration-to-amount factor would not be constant")
+    cond_rows: list[list[int]] = [[] for _ in ids]
+    for j, row in enumerate(pp.rows):
+        cond_rows[row.condition].append(j)
     return {"format": "sbml", "proto": proto, "petab": pp, "files": files,
             "params": params, "values": values, "scales": np.abs(values),
             "states": states, "amount_factor": sizes, "times": times, "offsets": offsets,
             "observables": observables, "cells": cells, "output_model": output_model,
             "verdict": verdict, "verdict_rows": verdict_rows, "fd_params": fd_params,
             "sampled_conditions": len(verdict) < len(ids),
-            "sampled_fd": len(fd_params) < len(params), "info": info}
+            "sampled_fd": len(fd_params) < len(params), "steady": steady,
+            "gradient_sampled": gradient_sampled,
+            "all_steady": bool(steady) and all(steady), "cond_rows": cond_rows,
+            "info": info}
 
 
 def _observable_cells(pp: PetabProblem, offsets: np.ndarray, observables: list[str],
@@ -351,6 +606,33 @@ def _sample_times(times: np.ndarray) -> tuple[list[float], slice]:
     return t, slice(0, len(t))
 
 
+# Set while BNGsim's Simulator is built (see the module docstring): the ∂f/∂p
+# derivation runs to the end, so every machine builds the same right-hand side.
+SENS_DERIV_BUDGET = {"BNGSIM_SENS_DERIV_BUDGET_S": "inf"}
+
+# Where BNGsim's steady_state refuses the sensitivities and a time course can give them,
+# its refusal names that route in these words (bngsim 0.18.0: the checks that the steady
+# state is an isolated root, and that the Jacobian's step does not decide the columns).
+# A refusal without them (for example, at a steady state on a rate law's branch point,
+# which has no derivative) is BNGsim's refusal of the condition.
+TIME_COURSE_ROUTE = "result.sensitivities at the last time point"
+
+
+@contextlib.contextmanager
+def _env(values: dict[str, str]):
+    """``values`` set in the environment for the block, then put back as they were."""
+    old = {k: os.environ.get(k) for k in values}
+    os.environ.update(values)
+    try:
+        yield
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 class BngsimPetab:
     """BNGsim on the PEtab problem's SBML (see the module docstring)."""
 
@@ -366,7 +648,8 @@ class BngsimPetab:
         t1 = time.perf_counter()
         kw = ({"sensitivity_params": self.params, "sensitivity_method": sensitivity_method}
               if sensitivity_method else {})
-        self.sim = bngsim.Simulator(self.model, method="ode", **kw)
+        with _env(SENS_DERIV_BUDGET):
+            self.sim = bngsim.Simulator(self.model, method="ode", **kw)
         self.codegen_seconds = time.perf_counter() - t1
         self.atol = bngsim.ExactAtol(float(self.proto["atol"]))
         self.rtol = float(self.proto["rtol"])
@@ -381,6 +664,9 @@ class BngsimPetab:
         self.species_index = pos
         self.stats: dict[str, Any] = {}
         self.preeq: list[dict[str, Any]] = []
+        self.steady: list[dict[str, Any]] = []
+        self._refusal = getattr(bngsim, "SimulationError", RuntimeError)
+        self._no_sensitivities: np.ndarray | None = None
 
     def _set_species(self, values: dict[str, float]) -> None:
         info = self.prep["petab"].model
@@ -389,7 +675,86 @@ class BngsimPetab:
             conc = v / info["compartments"][d["compartment"]]["size"] if d["hosu"] else v
             self.model.set_concentration(s, float(conc))
 
-    def _condition(self, cond) -> Any:
+    def _start(self, cond) -> None:
+        """A condition's parameters, ``reset()``, then its species."""
+        for p, v in cond.parameters.items():
+            self.model.set_param(p, v)
+        self.model.reset()
+        self._set_species(cond.species)
+
+    def _steady_state(self, cond, sens: bool = True) -> "SteadyRun":
+        """A condition measured at t = inf: ``steady_state`` from its initial state,
+        with the sensitivity set when ``sens``. Where ``steady_state`` refuses the
+        sensitivities and its refusal names the time course with forward sensitivities
+        run to the steady state as the route left (``TIME_COURSE_ROUTE``), that time
+        course (``_time_course_to_steady``). Not converged, or a refusal that names no
+        such route (for example, at a steady state on a rate law's branch point, which
+        has no derivative), is BNGsim's refusal of the condition, kept in its own words
+        (the job counts them)."""
+        self._start(cond)
+        sens = sens and bool(self.params)
+        kw: dict[str, Any] = {"sensitivity_params": self.params} if sens else {}
+        if self.proto.get("steady_state_tol") is not None:
+            kw["tol"] = float(self.proto["steady_state_tol"])
+        note: dict[str, Any] = {"condition": cond.id,
+                                "sensitivities": "steady_state" if sens else "none"}
+        try:
+            ss = self.sim.steady_state(max_time=float(self.proto["preeq_max_time"]),
+                                       rtol=self.rtol, atol=self.atol, **kw)
+        except self._refusal as exc:
+            reason = f"{type(exc).__name__}: {exc}"
+            if not sens or TIME_COURSE_ROUTE not in str(exc):
+                note["refused"] = reason
+                self.steady.append(note)
+                return SteadyRun(None, reason, sens)
+            note["steady_state_refused"] = reason
+            return self._time_course_to_steady(cond, note)
+        note.update(_steady_note(ss))
+        if not ss.converged:
+            note["refused"] = (f"not converged (residual {note.get('residual')}, "
+                               f"continued_run_distance {note.get('continued_run_distance')})")
+        self.steady.append(note)
+        return SteadyRun(ss, note.get("refused"), sens)
+
+    def _time_course_to_steady(self, cond, note: dict[str, Any]) -> "SteadyRun":
+        """The sensitivities ``steady_state`` refused, from a time course with forward
+        sensitivities run from the condition's initial state to ``preeq_max_time``,
+        where BNGsim must mark it steady. It checks at the output points, here only the
+        last: ``||f||_2 / n`` under its tolerance, and (bngsim issue #1516) every
+        sensitivity column's ``||dS/dt||_2 / n`` under the smaller of that tolerance and
+        atol, so the columns must have settled too. Read at that point: the route
+        BNGsim's refusal names, and the one AMICI's integration takes."""
+        self._start(cond)
+        note["sensitivities"] = "time_course"
+        try:
+            r = self.sim.run(t_span=(0.0, float(self.proto["preeq_max_time"])), n_points=2,
+                             steady_state=True, rtol=self.rtol, atol=self.atol)
+        except self._refusal as exc:
+            note["refused"] = (f"{note['steady_state_refused']} -- and the time course to "
+                               f"the steady state: {type(exc).__name__}: {exc}")
+            self.steady.append(note)
+            return SteadyRun(None, note["refused"], True)
+        stats = dict(getattr(r, "solver_stats", None) or {})
+        t_end = float(np.asarray(r.time)[-1])
+        reached = bool(stats.get("steady_state_reached"))
+        note.update(time_course_t_end=t_end, steady_state_reached=reached)
+        if not reached:
+            note["refused"] = (f"{note['steady_state_refused']} -- and the time course with "
+                               f"forward sensitivities was not steady at t = {t_end:g}")
+            self.steady.append(note)
+            return SteadyRun(None, note["refused"], True)
+        self.stats = stats
+        self.steady.append(note)
+        return SteadyRun(types.SimpleNamespace(
+            concentrations=np.asarray(r.species, dtype=float)[-1],
+            sensitivity=np.asarray(r.sensitivities, dtype=float)[-1],
+            sensitivity_params=list(r.sensitivity_params)), None, True)
+
+    def _condition(self, cond, sens: bool = True) -> Any:
+        """One condition's raw result. ``sens`` False skips the sensitivities of a
+        steady state (a time course integrates them with the state regardless)."""
+        if cond.steady_state:
+            return self._steady_state(cond, sens)
         sens_on = bool(self.params)
         sample, lead = _sample_times(cond.times)
         if cond.preeq:
@@ -419,32 +784,85 @@ class BngsimPetab:
             extra = {"carry_sensitivities": True} if sens_on else {}
             result = self.sim.run(sample_times=sample, rtol=self.rtol, atol=self.atol, **extra)
         else:
-            for p, v in cond.parameters.items():
-                self.model.set_param(p, v)
-            self.model.reset()
-            self._set_species(cond.species)
+            self._start(cond)
             result = self.sim.run(sample_times=sample, rtol=self.rtol, atol=self.atol)
         return result, lead
 
-    def run(self):
-        self.preeq = []
-        return [self._condition(c) for c in self.prep["petab"].conditions]
+    def run(self, conditions: list[int] | None = None):
+        """The raw results of some conditions (every one by default), in order."""
+        self.preeq, self.steady = [], []
+        conds = self.prep["petab"].conditions
+        ks = range(len(conds)) if conditions is None else conditions
+        return [self._condition(conds[k]) for k in ks]
+
+    def run_timed(self, conditions: list[int]) -> tuple[list[Any], list[float], list[bool]]:
+        """``run`` of ``conditions``, with each one's seconds and whether its
+        sensitivities were sought from the time course to the steady state
+        (``steady_state`` refused them: ``_time_course_to_steady``)."""
+        self.preeq, self.steady = [], []
+        conds = self.prep["petab"].conditions
+        out, seconds, course = [], [], []
+        for k in conditions:
+            seen = len(self.steady)
+            t0 = time.perf_counter()
+            out.append(self._condition(conds[k]))
+            seconds.append(time.perf_counter() - t0)
+            course.append(any(n.get("steady_state_refused") for n in self.steady[seen:]))
+        return out, seconds, course
+
+    def stream(self, conditions: list[int], sens: set[int] | None = None):
+        """``(k, x, s)`` for each of ``conditions`` in turn: the condition's states and
+        sensitivities as ``tensors`` gives them, one condition held at a time. With
+        ``sens``, a steady state outside it is solved without sensitivities (NaN)."""
+        self.preeq, self.steady = [], []
+        conds = self.prep["petab"].conditions
+        for k in conditions:
+            x, s = self.tensor(self._condition(conds[k], sens is None or k in sens))
+            yield k, x, s
+
+    def tensor(self, raw) -> tuple[np.ndarray, np.ndarray]:
+        """One condition's states ``(n_t, n_x)`` and sensitivities ``(n_t, n_x, n_p)``;
+        NaN for a steady state BNGsim refused."""
+        n_x, n_p = len(self.columns), len(self.params)
+        if isinstance(raw, SteadyRun):
+            if raw.refused is not None:
+                return np.full((1, n_x), np.nan), np.full((1, n_x, n_p), np.nan)
+            ss = raw.result
+            x = np.asarray(ss.concentrations, dtype=float)[self.columns][None, :] * self.factor
+            if not self.params:
+                return x, np.zeros((1, n_x, 0))
+            if not raw.sens:
+                # One read-only NaN block, shared by every condition solved without them.
+                if self._no_sensitivities is None:
+                    self._no_sensitivities = np.full((1, n_x, n_p), np.nan)
+                    self._no_sensitivities.setflags(write=False)
+                return x, self._no_sensitivities
+            names = list(ss.sensitivity_params)
+            if names != self.params:
+                raise RuntimeError(f"bngsim returned steady-state sensitivities for "
+                                   f"{names[:5]}..., not the {n_p} parameters asked for")
+            s = np.asarray(ss.sensitivity, dtype=float)[self.columns, :][None, :, :]
+            if getattr(ss, "linear_solver", None) is not None:
+                self.stats = {"linear_solver_name": ss.linear_solver}
+            return x, s * self.factor[None, :, None]
+        result, lead = raw
+        x = np.asarray(result.species, dtype=float)[lead, self.columns] * self.factor
+        if not self.params:
+            return x, np.zeros((x.shape[0], x.shape[1], 0))
+        names = list(result.sensitivity_params)
+        if names != self.params:
+            raise RuntimeError(f"bngsim returned sensitivities for {names[:5]}..., not "
+                               f"the {n_p} parameters asked for")
+        s = np.asarray(result.sensitivities, dtype=float)[lead, self.columns, :]
+        self.stats = dict(getattr(result, "solver_stats", None) or {})
+        return x, s * self.factor[None, :, None]
 
     def tensors(self, results) -> tuple[list[np.ndarray], list[np.ndarray]]:
         X, S = [], []
-        for result, lead in results:
-            x = np.asarray(result.species, dtype=float)[lead, self.columns] * self.factor
+        for raw in results:
+            x, s = self.tensor(raw)
             X.append(x)
-            if self.params:
-                names = list(result.sensitivity_params)
-                if names != self.params:
-                    raise RuntimeError(f"bngsim returned sensitivities for {names[:5]}..., not "
-                                       f"the {len(self.params)} parameters asked for")
-                s = np.asarray(result.sensitivities, dtype=float)[lead, self.columns, :]
-                S.append(s * self.factor[None, :, None])
-                self.stats = dict(getattr(result, "solver_stats", None) or {})
-            else:
-                S.append(np.zeros((x.shape[0], x.shape[1], 0)))
+            S.append(s)
         return X, S
 
     def config(self) -> dict[str, Any]:
@@ -461,14 +879,75 @@ class BngsimPetab:
         }
         if self.params:
             out.update({
+                "sens_deriv_budget": dict(SENS_DERIV_BUDGET),
                 "analytic_sensitivity_rhs": bool(self.sim.has_analytic_sens_rhs),
                 "sensitivity_rhs_decline": self.sim.sens_rhs_decline_reason,
                 "linear_solver": LINEAR_SOLVER_NAMES.get(code, f"kind_{code}")
-                if code is not None else None,
+                if code is not None else self.stats.get("linear_solver_name"),
             })
         if self.preeq:
             out["preequilibration"] = self.preeq
+        if self.steady:
+            out["steady_state_conditions"] = self.steady
         return out
+
+
+class SteadyRun:
+    """BNGsim's steady state for one condition (with its sensitivities when
+    ``sens``), or its refusal."""
+
+    def __init__(self, result, refused: str | None, sens: bool = True):
+        self.result, self.refused, self.sens = result, refused, sens
+
+
+def _steady_note(ss) -> dict[str, Any]:
+    """What the record keeps of one BNGsim steady state."""
+    out: dict[str, Any] = {"converged": bool(ss.converged)}
+    for a in ("method_used", "n_steps", "residual", "continued_run_distance",
+              "sens_jacobian_source", "sens_dfdp_source", "sens_output_source"):
+        v = getattr(ss, a, None)
+        if isinstance(v, (float, np.floating)):
+            v = float(v) if np.isfinite(v) else str(v)
+        elif isinstance(v, (np.integer,)):
+            v = int(v)
+        if v not in (None, ""):
+            out[a] = v
+    return out
+
+
+def steady_summary(notes: list[dict[str, Any]], keep: int = 5) -> dict[str, Any]:
+    """An engine's steady states over its conditions: how many it solved, how many it
+    refused (the first few in its own words), where it took the sensitivities from
+    (BNGsim: ``steady_state``, the time course its refusal names, or none asked
+    for), and how it solved them."""
+    refused = [n for n in notes if n.get("refused")]
+    out: dict[str, Any] = {"conditions": len(notes), "solved": len(notes) - len(refused),
+                           "refused": len(refused)}
+    if refused:
+        out["refusals"] = [{"condition": n["condition"], "reason": str(n["refused"])[:1200]}
+                           for n in refused[:keep]]
+    declined = [n for n in notes if n.get("steady_state_refused")]
+    if declined:
+        out["steady_state_sensitivities_refused"] = len(declined)
+        out["steady_state_refusals"] = [
+            {"condition": n["condition"], "reason": str(n["steady_state_refused"])[:1200]}
+            for n in declined[:keep]]
+    for key in ("sensitivities", "method_used", "sens_jacobian_source", "sens_dfdp_source",
+                "sens_output_source"):
+        counts: dict[str, int] = {}
+        for n in notes:
+            if key in n:
+                counts[str(n[key])] = counts.get(str(n[key]), 0) + 1
+        if counts:
+            out[key] = counts
+    for key in ("residual", "continued_run_distance", "time_course_t_end"):
+        vals = [n[key] for n in notes if isinstance(n.get(key), (int, float))]
+        if vals:
+            out[f"max_{key}"] = float(max(vals))
+    steps = [n["n_steps"] for n in notes if isinstance(n.get("n_steps"), int)]
+    if steps:
+        out["n_steps"] = {"median": float(np.median(steps)), "max": int(max(steps))}
+    return out
 
 
 def _unscale(sx: np.ndarray, values: np.ndarray, scales: list[str]) -> np.ndarray:
@@ -483,15 +962,42 @@ def _unscale(sx: np.ndarray, values: np.ndarray, scales: list[str]) -> np.ndarra
     return sx * factor
 
 
+# AMICI at a steady state (a problem with t = inf measurements). AMICI's own
+# steady-state check is a rate test with tolerances 100 times the run's
+# (steady_state_tolerance_factor 100). On Froehlich_CellSystems2018 its states at that
+# check are short of the steady state (at HT144 they are up to 0.3% from BNGsim's root;
+# at MELHO its Newton-mode states are up to 0.65% from its integration-mode ones),
+# which a column verdict at 1e-3 would read as a difference. At a factor of 1e-3 its
+# states are 3e-8 from BNGsim's root at HT144, and its Newton sensitivities give the
+# gradient of its integrated ones to 1e-9, at 2.7 s a condition, where integrating the
+# 4,088 sensitivities to the steady state takes 900-1,300 s (Slurm pilots). So the
+# harness tightens the check, and takes the sensitivities by AMICI's Newton solve,
+# integrating them only where that fails.
+AMICI_STEADY_STATE = {"tolerance_factor": 1e-3,
+                      "sensitivity_mode": "integrateIfNewtonFails"}
+
+
+def _amici_enum(ss, enum: str, member: str):
+    """An AMICI enum member, from its enum class or its flat SWIG constant."""
+    e = getattr(ss, enum, None)
+    if e is not None and hasattr(e, member):
+        return getattr(e, member)
+    import amici
+
+    return getattr(amici._installation.amici, f"{enum}_{member}")
+
+
 class AmiciPetab:
     """AMICI's PEtab importer on the problem (see the module docstring). Built once
-    (code generation and the C++ compile: ``codegen_seconds``), then each run is one
-    ``simulate_petab`` of every condition at the nominal parameters, with forward
+    (code generation and the C++ compile: ``codegen_seconds``) for some of the
+    harness's conditions (every one by default: a part builds its own), then each run
+    is ``simulate_petab`` of some of them at the nominal parameters, with forward
     sensitivities at the protocol's tolerances."""
 
     NAME = "amici"
 
-    def __init__(self, prep: dict[str, Any], workdir: Path, *, adjoint: bool = False):
+    def __init__(self, prep: dict[str, Any], workdir: Path, *, adjoint: bool = False,
+                 conditions: list[int] | None = None):
         import amici.sim.sundials as ss
         import petab.v1 as petab
         from amici.importers.petab.v1 import import_petab_problem
@@ -517,7 +1023,19 @@ class AmiciPetab:
                                           generate_sensitivity_code=True)
         self.codegen_seconds = time.perf_counter() - t0
         t1 = time.perf_counter()
-        self.conditions = self.problem.get_simulation_conditions_from_measurement_df()
+        every = self.problem.get_simulation_conditions_from_measurement_df()
+        # AMICI's conditions in the harness's order, by (pre-equilibration, simulation).
+        order = {}
+        cols = list(every.columns)
+        for i, r in every.reset_index(drop=True).iterrows():
+            pre = r["preequilibrationConditionId"] if "preequilibrationConditionId" in cols \
+                else None
+            order[(pre or None, r["simulationConditionId"])] = i
+        hc = prep["petab"].conditions
+        self.harness = list(range(len(hc))) if conditions is None else list(conditions)
+        self.local = {k: i for i, k in enumerate(self.harness)}
+        self.conditions = every.iloc[[order[(hc[k].preeq, hc[k].sim)]
+                                      for k in self.harness]].reset_index(drop=True)
         self.mapping = create_parameter_mapping(petab_problem=self.problem,
                                                 simulation_conditions=self.conditions,
                                                 scaled_parameters=True,
@@ -526,14 +1044,6 @@ class AmiciPetab:
                                     simulation_conditions=self.conditions)
         self.load_seconds = time.perf_counter() - t1
         self.adjoint = adjoint
-        # AMICI's conditions in the harness's order, by (pre-equilibration, simulation).
-        order = {}
-        cols = list(self.conditions.columns)
-        for i, r in self.conditions.reset_index(drop=True).iterrows():
-            pre = r["preequilibrationConditionId"] if "preequilibrationConditionId" in cols \
-                else None
-            order[(pre or None, r["simulationConditionId"])] = i
-        self.order = [order[(c.preeq, c.sim)] for c in prep["petab"].conditions]
         state_ids = list(self.model.get_state_ids())
         pos = {s: i for i, s in enumerate(state_ids)}
         missing = [s for s in prep["states"] if s not in pos]
@@ -547,37 +1057,74 @@ class AmiciPetab:
         self.uncovered = {p: "not a free parameter of AMICI's PEtab model"
                           for p, c in zip(prep["params"], self.covered) if not c}
         self.obs_ids = list(self.model.get_observable_ids())
+        self.steady: list[dict[str, Any]] = []
+        # Conditions measured at t = inf: AMICI_STEADY_STATE (a problem without them,
+        # pre-equilibrated ones included, keeps AMICI's defaults).
+        self.steady_state = any(prep.get("steady") or [])
+        if self.steady_state:
+            self.model.set_steady_state_sensitivity_mode(_amici_enum(
+                ss, "SteadyStateSensitivityMode", AMICI_STEADY_STATE["sensitivity_mode"]))
 
-    def _solver(self, method):
+    def _solver(self, method, full: bool = True, sensitivities: bool = True):
         ss = self._ss
         solver = self.model.create_solver()
         solver.set_relative_tolerance(float(self.proto["rtol"]))
         solver.set_absolute_tolerance(float(self.proto["atol"]))
         solver.set_max_steps(int(self.proto.get("max_steps", 100000)))
-        solver.set_sensitivity_order(ss.SensitivityOrder.first)
-        solver.set_sensitivity_method(method)
+        if self.steady_state:
+            solver.set_steady_state_tolerance_factor(AMICI_STEADY_STATE["tolerance_factor"])
+        if sensitivities:
+            solver.set_sensitivity_order(ss.SensitivityOrder.first)
+            solver.set_sensitivity_method(method)
+        else:
+            solver.set_sensitivity_order(ss.SensitivityOrder.none)
+        if not full:
+            # The likelihood and its gradient only: no state or sensitivity arrays.
+            solver.set_return_data_reporting_mode(ss.RDataReporting.likelihood)
         return solver
 
-    def run(self):
+    def run(self, conditions: list[int] | None = None, *, full: bool = True,
+            sensitivities: bool = True):
+        """``simulate_petab`` of some of this build's conditions (every one by
+        default); ``full`` False returns only their likelihood and its gradient, and
+        ``sensitivities`` False the likelihood alone. The result's
+        ``harness_conditions`` lists them, in the order of its ReturnDatas."""
+        from amici.sim._parameter_mapping import ParameterMapping
         from amici.sim.sundials.petab.v1 import simulate_petab
 
         ss = self._ss
+        ks = self.harness if conditions is None else list(conditions)
+        idx = [self.local[k] for k in ks]
         method = ss.SensitivityMethod.adjoint if self.adjoint else ss.SensitivityMethod.forward
-        res = simulate_petab(self.problem, amici_model=self.model, solver=self._solver(method),
-                             simulation_conditions=self.conditions, edatas=self.edatas,
-                             parameter_mapping=self.mapping, scaled_parameters=False)
-        bad = [(i, int(r.status)) for i, r in enumerate(res["rdatas"]) if r.status != 0]
+        whole = idx == list(range(len(self.harness)))
+        res = simulate_petab(
+            self.problem, amici_model=self.model,
+            solver=self._solver(method, full, sensitivities),
+            simulation_conditions=self.conditions if whole else self.conditions.iloc[idx],
+            edatas=self.edatas if whole else [self.edatas[i] for i in idx],
+            parameter_mapping=self.mapping if whole else ParameterMapping(
+                [self.mapping[i] for i in idx]),
+            scaled_parameters=False, failfast=False)
+        res["harness_conditions"] = ks
+        hc = self.prep["petab"].conditions
+        for k, rd in zip(ks, res["rdatas"]):
+            if hc[k].steady_state:
+                self.steady.append(_amici_steady_note(hc[k].id, rd))
+        bad = [(hc[k].id, int(r.status)) for k, r in zip(ks, res["rdatas"]) if r.status != 0]
         if bad:
-            raise RuntimeError(f"AMICI simulation failed (condition, status): {bad[:5]}")
+            raise RuntimeError(f"AMICI simulation failed for {len(bad)} of {len(ks)} "
+                               f"condition(s) (condition, status): {bad[:5]}")
         return res
 
     def tensors(self, res) -> tuple[list[np.ndarray], list[np.ndarray]]:
+        """The states and sensitivities of ``res``'s conditions, in its order."""
         X, S = [], []
         params = self.prep["params"]
         scales = [self.prep["petab"].scales.get(p, "lin") for p in params]
         values = self.prep["values"]
-        for k, c in zip(self.order, self.prep["petab"].conditions):
-            rd = res["rdatas"][k]
+        hc = self.prep["petab"].conditions
+        for k, rd in zip(res["harness_conditions"], res["rdatas"]):
+            c = hc[k]
             ts = np.asarray(rd.ts, dtype=float)
             it = np.searchsorted(ts, c.times)
             x = np.asarray(rd.x, dtype=float)[it][:, self.idx]
@@ -594,11 +1141,11 @@ class AmiciPetab:
         return X, S
 
     def _plist_columns(self, k: int, width: int) -> list[int]:
-        """The columns of condition ``k``'s ``sx``/``sy`` that hold the covered
+        """The columns of harness condition ``k``'s ``sx``/``sy`` that hold the covered
         parameters: AMICI's PEtab simulation differentiates, per condition, only the
         model parameters its ``ExpData.plist`` names (those mapped to estimated
         PEtab parameters there)."""
-        plist = [int(i) for i in self.edatas[k].plist]
+        plist = [int(i) for i in self.edatas[self.local[k]].plist]
         if len(plist) != width:
             raise RuntimeError(f"AMICI's sensitivities have {width} parameters, its plist "
                                f"{len(plist)}")
@@ -610,22 +1157,28 @@ class AmiciPetab:
             out.append(plist.index(f))
         return out
 
-    def observables(self, res) -> tuple[np.ndarray, np.ndarray]:
-        """AMICI's own observable value and sensitivities at every measurement row."""
+    def observables(self, res, rows: list[int] | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """AMICI's own observable value and sensitivities at the measurement rows of
+        ``res``'s conditions (or at ``rows``, all of them among those), NaN at the
+        others."""
         prep = self.prep
-        rows = prep["petab"].rows
-        y = np.zeros(len(rows))
-        sy = np.full((len(rows), len(prep["params"])), np.nan)
+        all_rows = prep["petab"].rows
+        at = {k: i for i, k in enumerate(res["harness_conditions"])}
+        if rows is None:
+            rows = [j for j, row in enumerate(all_rows) if row.condition in at]
+        y = np.full(len(all_rows), np.nan)
+        sy = np.full((len(all_rows), len(prep["params"])), np.nan)
         scales = [prep["petab"].scales.get(p, "lin") for p, c in
                   zip(prep["params"], self.covered) if c]
-        for j, row in enumerate(rows):
-            rd = res["rdatas"][self.order[row.condition]]
+        for j in rows:
+            row = all_rows[j]
+            rd = res["rdatas"][at[row.condition]]
             ts = np.asarray(rd.ts, dtype=float)
             it = int(np.searchsorted(ts, row.time))
             io = self.obs_ids.index(row.observable)
             y[j] = float(np.asarray(rd.y)[it, io])
             sy_all = np.asarray(rd.sy, dtype=float)
-            s = sy_all[it, self._plist_columns(self.order[row.condition], sy_all.shape[1]), io]
+            s = sy_all[it, self._plist_columns(row.condition, sy_all.shape[1]), io]
             sy[j, self.covered] = _unscale(s, prep["values"][self.covered], scales)
         return y, sy
 
@@ -634,13 +1187,31 @@ class AmiciPetab:
         grad = np.array([float(sllh.get(p, np.nan)) for p in self.prep["params"]])
         return {"llh": float(res["llh"]), "gradient": grad}
 
-    def condition_llh(self, res, conditions: list[int]) -> float:
-        """AMICI's log-likelihood of the measurements of some of the harness's
-        conditions: the sum of their ReturnDatas' own."""
-        return float(sum(float(res["rdatas"][self.order[k]].llh) for k in conditions))
+    def condition_llh(self, res) -> dict[int, float]:
+        """AMICI's log-likelihood of each of ``res``'s conditions' measurements (its
+        ReturnData's own), by harness condition."""
+        return {k: float(rd.llh) for k, rd in zip(res["harness_conditions"], res["rdatas"])}
+
+    def steady_modes(self) -> dict[str, str]:
+        """AMICI's steady-state computation and sensitivity modes, by name."""
+        ss = self._ss
+        out = {}
+        for what, enum in (("computation", "SteadyStateComputationMode"),
+                           ("sensitivity", "SteadyStateSensitivityMode")):
+            e = getattr(ss, enum, None)
+            get = getattr(self.model, f"get_steady_state_{what}_mode", None)
+            if e is None or get is None:
+                continue
+            names = {int(getattr(e, n)): n for n in dir(e)
+                     if not n.startswith("_") and isinstance(getattr(e, n), int)
+                     and n[0].islower() and n not in ("real", "imag", "numerator",
+                                                      "denominator")}
+            v = int(get())
+            out[what] = names.get(v, str(v))
+        return out
 
     def config(self) -> dict[str, Any]:
-        return {
+        out = {
             "importer": "amici.importers.petab.v1 (petab " + str(_petab_identity()) + ")",
             "version": env.amici_identity().get("version"),
             "integrator": "CVODES BDF, forward sensitivities" if not self.adjoint
@@ -650,6 +1221,32 @@ class AmiciPetab:
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
         }
+        if self.steady:
+            out["steady_state_modes"] = self.steady_modes()
+            out["steady_state_tolerance_factor"] = AMICI_STEADY_STATE["tolerance_factor"]
+            out["steady_state_conditions"] = self.steady
+        return out
+
+
+def _amici_steady_note(cid: str, rd) -> dict[str, Any]:
+    """What the record keeps of one AMICI steady state (its postequilibration): the
+    status of its Newton solve, its integration and its Newton solve after that, and
+    the steps each took."""
+    note: dict[str, Any] = {"condition": cid}
+    try:
+        status = [int(s) for s in np.asarray(rd.posteq_status).ravel()]
+        steps = [int(s) for s in np.asarray(rd.posteq_numsteps).ravel()]
+        note["posteq_status"] = status
+        note["posteq_numsteps"] = steps
+        note["method_used"] = "+".join(n for n, s in zip(("newton", "integration", "newton"),
+                                                         status) if s != 0) or "none"
+        wrms = float(rd.posteq_wrms)
+        note["residual"] = wrms if np.isfinite(wrms) else str(wrms)
+    except Exception as exc:  # noqa: BLE001 - a diagnostic, not part of the verdict
+        note["posteq"] = f"unreadable: {type(exc).__name__}: {exc}"[:200]
+    if int(rd.status) != 0:
+        note["refused"] = f"AMICI status {int(rd.status)}"
+    return note
 
 
 class RoadRunnerPetab:
@@ -658,8 +1255,9 @@ class RoadRunnerPetab:
     the last condition stays), ``reset()`` (initial assignments follow the
     parameters), the condition's species, then a run from t = 0. A
     pre-equilibration is integrated to ``preeq_max_time`` and its largest scaled
-    rate of change recorded. Species are selected by SBML semantics (an amount for
-    a species with ``hasOnlySubstanceUnits``, a concentration otherwise)."""
+    rate of change recorded, and so is a condition measured at t = inf, whose state at
+    ``preeq_max_time`` is its steady state. Species are selected by SBML semantics (an
+    amount for a species with ``hasOnlySubstanceUnits``, a concentration otherwise)."""
 
     def __init__(self, prep: dict[str, Any], *, rtol: float, atol: float):
         roadrunner = env.import_roadrunner()
@@ -677,6 +1275,20 @@ class RoadRunnerPetab:
         self.sel = [s if info["species"][s]["hosu"] else f"[{s}]" for s in prep["states"]]
         self.rr.timeCourseSelections = ["time"] + self.sel
         self.preeq_residual: list[float] = []
+        self.steady_residual: list[float] = []
+
+    def _residual(self) -> float:
+        """How far from steady an integration ended: the largest rate of change of a
+        floating species over its concentration (a diagnostic, not part of a result)."""
+        try:
+            rr = self.rr
+            rates = np.abs(np.asarray(rr.model.getFloatingSpeciesConcentrationRates(),
+                                      dtype=float))
+            state = np.abs(np.asarray(rr.model.getFloatingSpeciesConcentrations(),
+                                      dtype=float))
+            return float(np.max(rates / np.maximum(state, 1e-12))) if rates.size else 0.0
+        except Exception:  # noqa: BLE001 - not part of the result
+            return float("nan")
 
     def _set(self, params: dict[str, float], species: dict[str, float]) -> None:
         info = self.prep["petab"].model
@@ -694,20 +1306,17 @@ class RoadRunnerPetab:
             rr.reset()
             self._set({}, cond.preeq_species)
             rr.simulate(0.0, float(self.prep["proto"]["preeq_max_time"]), 2)
-            try:  # a diagnostic: how far from steady the integration ended
-                rates = np.abs(np.asarray(rr.model.getFloatingSpeciesConcentrationRates(),
-                                          dtype=float))
-                state = np.abs(np.asarray(rr.model.getFloatingSpeciesConcentrations(),
-                                          dtype=float))
-                self.preeq_residual.append(float(np.max(rates / np.maximum(state, 1e-12)))
-                                           if rates.size else 0.0)
-            except Exception:  # noqa: BLE001 - not part of the result
-                self.preeq_residual.append(float("nan"))
+            self.preeq_residual.append(self._residual())
             self._set({**cond.parameters, **over}, cond.species)
         else:
             self._set({**cond.parameters, **over}, {})
             rr.reset()
             self._set({}, cond.species)
+        if cond.steady_state:
+            out = np.asarray(rr.simulate(0.0, float(self.prep["proto"]["preeq_max_time"]), 2),
+                             dtype=float)
+            self.steady_residual.append(self._residual())
+            return out[-1:, 1:]
         sample, rows = _sample_times(cond.times)
         out = np.asarray(rr.simulate(times=sample), dtype=float)
         return out[rows, 1:]
@@ -718,6 +1327,9 @@ class RoadRunnerPetab:
                "load_seconds": self.load_seconds}
         if self.preeq_residual:
             out["preeq_max_scaled_rate"] = max(self.preeq_residual)
+        if self.steady_residual:
+            out["steady_state_max_scaled_rate"] = max(self.steady_residual)
+            out["steady_state_solves"] = len(self.steady_residual)
         return out
 
 
@@ -738,29 +1350,35 @@ class FdRoadRunner:
         moved = set(prep["fd_params"])
         self.covered = np.array([p in moved for p in prep["params"]], bool)
 
-    def run(self) -> tuple[list, list, list]:
+    def solve(self, c: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Condition ``c``'s states and the two steps' sensitivities."""
+        prep = self.prep
+        cond = prep["petab"].conditions[c]
+        x0 = self.engine.solve(cond)
+        sf = np.full((*x0.shape, len(prep["params"])), np.nan)
+        sc = np.full_like(sf, np.nan)
+        for k, (p, v) in enumerate(zip(prep["params"], prep["values"])):
+            if not self.covered[k]:
+                continue
+            d = {}
+            for step in (self.h, self.h / 2):
+                up = self.engine.solve(cond, {p: v * (1 + step)})
+                dn = self.engine.solve(cond, {p: v * (1 - step)})
+                d[step] = (up - dn) / (2 * step * v)
+            sc[:, :, k], sf[:, :, k] = d[self.h], d[self.h / 2]
+        return x0, sf, sc
+
+    def run(self, conditions: list[int] | None = None) -> tuple[list, list, list]:
         """Per condition of the problem, its states and the two steps' sensitivities;
-        None for a condition outside the verdict."""
+        None for a condition not solved (outside the verdict, or not among
+        ``conditions``)."""
         prep = self.prep
         n = len(prep["petab"].conditions)
         X: list = [None] * n
         fine: list = [None] * n
         coarse: list = [None] * n
-        for c in prep["verdict"]:
-            cond = prep["petab"].conditions[c]
-            x0 = self.engine.solve(cond)
-            sf = np.full((*x0.shape, len(prep["params"])), np.nan)
-            sc = np.full_like(sf, np.nan)
-            for k, (p, v) in enumerate(zip(prep["params"], prep["values"])):
-                if not self.covered[k]:
-                    continue
-                d = {}
-                for step in (self.h, self.h / 2):
-                    up = self.engine.solve(cond, {p: v * (1 + step)})
-                    dn = self.engine.solve(cond, {p: v * (1 - step)})
-                    d[step] = (up - dn) / (2 * step * v)
-                sc[:, :, k], sf[:, :, k] = d[self.h], d[self.h / 2]
-            X[c], fine[c], coarse[c] = x0, sf, sc
+        for c in prep["verdict"] if conditions is None else conditions:
+            X[c], fine[c], coarse[c] = self.solve(c)
         return X, fine, coarse
 
     def config(self) -> dict[str, Any]:
@@ -828,6 +1446,8 @@ def summary(c: sv.Comparison, prep: dict[str, Any], a: Run, b: Run) -> dict[str,
             int(np.argmax(np.where(c.judged, c.errors, -1.0))), c.errors.shape))])
         k = int(np.searchsorted(prep["offsets"], t_index, side="right") - 1)
         out["worst"]["condition"] = prep["petab"].conditions[prep["verdict"][k]].id
+        if not np.isfinite(out["worst"]["time"]):  # a steady state (JSON has no infinity)
+            out["worst"]["time"] = "inf"
     n_x = len(prep["states"])
     out["trajectory_max_err_over_peak"] = sens.trajectory_error(
         a.y[:, :n_x], b.y[:, :n_x], float(prep["proto"]["atol"]))
@@ -927,84 +1547,411 @@ def _progress(msg: str) -> None:
     sens.progress(CAPABILITY, msg)
 
 
-def _pack_rows(y: np.ndarray, sy: np.ndarray) -> np.ndarray:
-    return np.concatenate([np.asarray(y, float)[:, None], np.asarray(sy, float)], axis=1)
+# AMICI runs a part's conditions in batches of this many, so its ReturnDatas (one
+# condition's forward sensitivities of every state: 45 MB on Froehlich) stay few.
+AMICI_BATCH = 25
 
 
-def _cold_bngsim(prep: dict[str, Any], name: str):
+def engine_conditions(prep: dict[str, Any], name: str) -> list[int]:
+    """The conditions an engine solves, the verdict's first: only those for the
+    finite differences, every one for the others."""
+    verdict = list(prep["verdict"])
+    if name == FdRoadRunner.NAME:
+        return verdict
+    chosen = set(verdict)
+    return verdict + [k for k in range(len(prep["petab"].conditions)) if k not in chosen]
+
+
+def sensitivity_conditions(prep: dict[str, Any]) -> set[int] | None:
+    """The conditions BNGsim and AMICI solve with sensitivities: the verdict's where
+    the gradient covers the sample (``prep["gradient_sampled"]``), else every one
+    (None)."""
+    return set(prep["verdict"]) if prep.get("gradient_sampled") else None
+
+
+def engine_chunks(prep: dict[str, Any], name: str, k: int) -> list[list[int]]:
+    """An engine's conditions dealt round-robin into ``k`` parts. The verdict's come
+    first, so each part gets as even a share of the conditions solved with
+    sensitivities as of the others."""
+    conds = engine_conditions(prep, name)
+    return [conds[i::k] for i in range(k)]
+
+
+def _save_arrays(path: Path, arrays: dict[str, np.ndarray]) -> None:
+    with open(path, "wb") as f:
+        np.savez(f, **{k: np.asarray(v) for k, v in arrays.items()})
+
+
+def _rows_of(prep: dict[str, Any], conds: list[int]) -> list[int]:
+    return sorted(j for k in conds for j in prep["cond_rows"][k])
+
+
+def _chunk_bngsim(prep: dict[str, Any], name: str, conds: list[int], arrays: Path):
+    """BNGsim's configuration ``name`` on some conditions, one at a time: each one's
+    states, the verdict's ones' sensitivities, and its rows' observables."""
     def fn(stage):
         t0 = time.perf_counter()
         stage("load + codegen (sensitivity RHS)")
         eng = BngsimPetab(prep, **CONFIGURATIONS[name])
-        stage("first evaluation (every condition)")
+        stage(f"first evaluation ({len(conds)} condition(s))")
+        om = prep["output_model"]
+        verdict = set(prep["verdict"])
+        out = om.blank()
+        n = len(prep["petab"].conditions)
+        X: list = [None] * n
+        S: list = [None] * n
+        xs, ss_, s_conds = [], [], []
         t1 = time.perf_counter()
-        res = eng.run()
+        for k, x, s in eng.stream(conds, sens=sensitivity_conditions(prep)):
+            X[k], S[k] = x, s
+            om.evaluate(X, S, rows=prep["cond_rows"][k], out=out)
+            xs.append(x)
+            if k in verdict:
+                ss_.append(s)
+                s_conds.append(k)
+            X[k] = S[k] = None
         solve = time.perf_counter() - t1
-        X, S = eng.tensors(res)
-        out = prep["output_model"].evaluate(X, S)
-        lik = prep["output_model"].likelihood(out)
-        sig, y = output_tensors(prep, X, S, out["y"], out["sy"])
+        rows = _rows_of(prep, conds)
+        n_x, n_p = len(prep["states"]), len(prep["params"])
+        _save_arrays(arrays, {
+            "conditions": np.array(conds, int), "s_conditions": np.array(s_conds, int),
+            "x": np.concatenate(xs) if xs else np.zeros((0, n_x)),
+            "s": np.concatenate(ss_) if ss_ else np.zeros((0, n_x, n_p)),
+            "rows": np.array(rows, int), **{f: out[f][rows] for f in out}})
         config = {**eng.config(), "solve_seconds": solve,
-                  "cold_seconds": time.perf_counter() - t0,
-                  "llh": lik["llh"], "llh_without_log_jacobian": lik["llh_without_log_jacobian"],
-                  "gradient": lik["gradient"].tolist(),
-                  "gradient_magnitude": lik["gradient_magnitude"].tolist()}
-        if prep["sampled_conditions"]:
-            config["llh_sampled"] = prep["output_model"].likelihood(
-                out, rows=prep["verdict_rows"])["llh"]
-        return np.concatenate([sig, y[:, :, None]], axis=2), config
+                  "cold_seconds": time.perf_counter() - t0}
+        return np.zeros(0), config
     return fn
 
 
-def _cold_amici(prep: dict[str, Any], workdir: Path):
+def _chunk_amici(prep: dict[str, Any], conds: list[int], workdir: Path, arrays: Path):
+    """AMICI on some conditions, in batches: the likelihood and its gradient of each
+    batch (the likelihood alone outside the verdict where the gradient covers the
+    sample), the verdict's conditions' states and sensitivities, and AMICI's own
+    observables at their rows."""
     def fn(stage):
         t0 = time.perf_counter()
         stage("PEtab import + sensitivity code generation + C++ compile")
-        eng = AmiciPetab(prep, workdir)
-        stage("first evaluation (simulate_petab)")
+        eng = AmiciPetab(prep, workdir, conditions=conds)
+        stage(f"first evaluation (simulate_petab, {len(conds)} condition(s))")
+        verdict = set(prep["verdict"])
+        full = [k for k in conds if k in verdict]
+        lean = [k for k in conds if k not in verdict]
+        n_x, n_p = len(prep["states"]), len(prep["params"])
+        llh, grad = 0.0, np.zeros(n_p)
+        per_condition: dict[int, float] = {}
+        xs, ss_, x_conds = [], [], []
+        y_rows = np.full(len(prep["petab"].rows), np.nan)
+        sy_rows = np.full((len(prep["petab"].rows), n_p), np.nan)
         t1 = time.perf_counter()
-        res = eng.run()
+        whole = len(conds) <= AMICI_BATCH and not lean
+        batches = ([(None, True)] if whole else
+                   [(full[i:i + AMICI_BATCH], True) for i in range(0, len(full), AMICI_BATCH)]
+                   + [(lean[i:i + 8 * AMICI_BATCH], False)
+                      for i in range(0, len(lean), 8 * AMICI_BATCH)])
+        sampled_gradient = bool(prep.get("gradient_sampled"))
+        for batch, keep in batches:
+            differentiate = keep or not sampled_gradient
+            res = eng.run(batch, full=keep, sensitivities=differentiate)
+            lik = eng.likelihood(res)
+            llh += lik["llh"]
+            if differentiate:
+                grad += lik["gradient"]
+            per_condition.update(eng.condition_llh(res))
+            if keep:
+                X, S = eng.tensors(res)
+                xs.extend(X)
+                ss_.extend(S)
+                x_conds.extend(res["harness_conditions"])
+                y, sy = eng.observables(res)
+                got = np.isfinite(y)
+                y_rows[got], sy_rows[got] = y[got], sy[got]
+            del res
         solve = time.perf_counter() - t1
-        X, S = eng.tensors(res)
-        y_rows, sy_rows = eng.observables(res)
-        sig, y = output_tensors(prep, X, S, y_rows, sy_rows)
-        # The harness's observables on AMICI's states: a check of the harness's
-        # application of the observable table against AMICI's (recorded).
-        mine = prep["output_model"].evaluate(X, [np.nan_to_num(s) for s in S])
-        peak = np.maximum(np.abs(y_rows), 1e-300)
-        lik = eng.likelihood(res)
+        rows = _rows_of(prep, x_conds)
+        _save_arrays(arrays, {
+            "conditions": np.array(conds, int), "s_conditions": np.array(x_conds, int),
+            "x": np.concatenate(xs) if xs else np.zeros((0, n_x)),
+            "s": np.concatenate(ss_) if ss_ else np.zeros((0, n_x, n_p)),
+            "rows": np.array(rows, int), "y": y_rows[rows], "sy": sy_rows[rows],
+            "llh_conditions": np.array([per_condition[k] for k in conds]),
+            "gradient": grad})
         config = {**eng.config(), "covered": [bool(c) for c in eng.covered],
                   "solve_seconds": solve, "cold_seconds": time.perf_counter() - t0,
-                  "llh": lik["llh"], "gradient": lik["gradient"].tolist(),
-                  "harness_observables_vs_amici_max_rel": float(np.max(
-                      np.abs(mine["y"] - y_rows) / np.maximum(peak, np.max(peak) * 1e-12)))}
-        if prep["sampled_conditions"]:
-            config["llh_sampled"] = eng.condition_llh(res, prep["verdict"])
-        return np.concatenate([sig, y[:, :, None]], axis=2), config
+                  "llh": llh}
+        return np.zeros(0), config
     return fn
 
 
-def _cold_fd(prep: dict[str, Any]):
+def _chunk_fd(prep: dict[str, Any], conds: list[int], arrays: Path):
+    """The finite differences on some of the verdict's conditions."""
     def fn(stage):
         t0 = time.perf_counter()
         stage("libRoadRunner load")
         eng = FdRoadRunner(prep)
-        stage("perturbed solves")
-        X, fine, coarse = eng.run()
+        stage(f"perturbed solves ({len(conds)} condition(s))")
         om = prep["output_model"]
-        rows = prep["verdict_rows"] if prep["sampled_conditions"] else None
-        of, oc = om.evaluate(X, fine, rows=rows), om.evaluate(X, coarse, rows=rows)
-        sig_f, y = output_tensors(prep, X, fine, of["y"], of["sy"])
-        sig_c, _ = output_tensors(prep, X, coarse, oc["y"], oc["sy"])
-        lik = om.likelihood(of, rows=rows)
+        n = len(prep["petab"].conditions)
+        X: list = [None] * n
+        fine: list = [None] * n
+        coarse: list = [None] * n
+        of, oc = om.blank(), om.blank()
+        xs, fs, cs = [], [], []
+        for c in conds:
+            X[c], fine[c], coarse[c] = eng.solve(c)
+            om.evaluate(X, fine, rows=prep["cond_rows"][c], out=of)
+            om.evaluate(X, coarse, rows=prep["cond_rows"][c], out=oc)
+            xs.append(X[c])
+            fs.append(fine[c])
+            cs.append(coarse[c])
+            X[c] = fine[c] = coarse[c] = None
+        rows = _rows_of(prep, conds)
+        n_x, n_p = len(prep["states"]), len(prep["params"])
+        _save_arrays(arrays, {
+            "conditions": np.array(conds, int), "s_conditions": np.array(conds, int),
+            "x": np.concatenate(xs) if xs else np.zeros((0, n_x)),
+            "s": np.concatenate(fs) if fs else np.zeros((0, n_x, n_p)),
+            "s_coarse": np.concatenate(cs) if cs else np.zeros((0, n_x, n_p)),
+            "rows": np.array(rows, int), **{f: of[f][rows] for f in of},
+            "sy_coarse": oc["sy"][rows]})
         config = {**eng.config(), "covered": eng.covered.tolist(),
-                  "cold_seconds": time.perf_counter() - t0, "llh": lik["llh"]}
-        if rows is not None:
-            config["llh_of"] = "the sampled conditions' measurements"
-        if not (prep["sampled_conditions"] or prep["sampled_fd"]):
-            config["gradient"] = lik["gradient"].tolist()
-        return np.concatenate([sig_f, sig_c, y[:, :, None]], axis=2), config
+                  "cold_seconds": time.perf_counter() - t0}
+        return np.zeros(0), config
     return fn
+
+
+def _chunk_fn(prep: dict[str, Any], name: str, conds: list[int], workdir: Path,
+              arrays: Path):
+    if name in CONFIGURATIONS:
+        return _chunk_bngsim(prep, name, conds, arrays)
+    if name == AmiciPetab.NAME:
+        return _chunk_amici(prep, conds, workdir / "amici", arrays)
+    return _chunk_fd(prep, conds, arrays)
+
+
+def _split(prep: dict[str, Any], arrays: dict[str, np.ndarray], key: str, conds_key: str,
+           into: list) -> None:
+    """Put a chunk's concatenated per-condition array back per condition."""
+    times = [prep["petab"].conditions[k].times.size for k in arrays[conds_key]]
+    at = np.cumsum([0, *times])
+    for i, k in enumerate(arrays[conds_key]):
+        into[int(k)] = arrays[key][at[i]:at[i + 1]]
+
+
+def _join_notes(configs: list[dict[str, Any]], key: str = "steady_state_conditions"
+                ) -> list[dict[str, Any]]:
+    return [n for c in configs for n in c.get(key) or []]
+
+
+def _first_config(configs: list[dict[str, Any]]) -> dict[str, Any]:
+    """An engine's config from its chunks' own: the first chunk's, its per-condition
+    lists dropped, and its seconds summed over the chunks."""
+    out = {k: v for k, v in configs[0].items() if k != "steady_state_conditions"}
+    for key in ("solve_seconds", "cold_seconds", "load_seconds", "codegen_seconds"):
+        if all(key in c for c in configs):
+            out[key] = float(sum(c[key] for c in configs))
+    if len(configs) > 1:
+        out["parts"] = len(configs)
+    return out
+
+
+def assemble(prep: dict[str, Any], name: str, chunks: list[dict[str, Any]]
+             ) -> dict[str, Any]:
+    """One engine's chunks (``{"arrays", "config"}`` each) as the verdict reads the
+    engine: ``{"trajectory", "config"}`` (as one evaluation of the whole problem
+    gives them), or ``{"error"}`` where BNGsim refused a steady state."""
+    om = prep["output_model"]
+    n = len(prep["petab"].conditions)
+    X: list = [None] * n
+    S: list = [None] * n
+    configs = [c["config"] for c in chunks]
+    config = _first_config(configs)
+    notes = _join_notes(configs)
+    if notes:
+        config["steady_state"] = steady_summary(notes)
+    if name in CONFIGURATIONS:
+        refused = [x for x in notes if x.get("refused")]
+        if refused:
+            first = refused[0]
+            return {"error": f"UNSUPPORTED: bngsim's steady_state refused {len(refused)} of "
+                             f"{len(notes)} steady-state condition(s) (first, "
+                             f"{first['condition']}: {str(first['refused'])[:300]})",
+                    "config": config}
+        out = om.blank()
+        for c in chunks:
+            a = c["arrays"]
+            _split(prep, a, "x", "conditions", X)
+            _split(prep, a, "s", "s_conditions", S)
+            for f in out:
+                out[f][a["rows"]] = a[f]
+        lik = om.likelihood(out)
+        sampled = (om.likelihood(out, rows=prep["verdict_rows"])
+                   if prep["sampled_conditions"] else lik)
+        # The gradient covers every condition, or the sample's (gradient_sampled: the
+        # others were solved without sensitivities, so their rows' gradient is NaN).
+        grad = sampled if prep.get("gradient_sampled") else lik
+        sig, y = output_tensors(prep, X, S, out["y"], out["sy"])
+        config.update({"llh": lik["llh"],
+                       "llh_without_log_jacobian": lik["llh_without_log_jacobian"],
+                       "gradient": grad["gradient"].tolist(),
+                       "gradient_magnitude": grad["gradient_magnitude"].tolist()})
+        if prep["sampled_conditions"]:
+            config["llh_sampled"] = sampled["llh"]
+        if prep.get("gradient_sampled"):
+            config["gradient_of"] = "the sampled conditions' measurements"
+        return {"trajectory": np.concatenate([sig, y[:, :, None]], axis=2), "config": config}
+    if name == AmiciPetab.NAME:
+        n_p = len(prep["params"])
+        y_rows = np.full(len(prep["petab"].rows), np.nan)
+        sy_rows = np.full((len(prep["petab"].rows), n_p), np.nan)
+        grad = np.zeros(n_p)
+        llh = 0.0
+        per_condition: dict[int, float] = {}
+        for c in chunks:
+            a = c["arrays"]
+            _split(prep, a, "x", "s_conditions", X)
+            _split(prep, a, "s", "s_conditions", S)
+            y_rows[a["rows"]], sy_rows[a["rows"]] = a["y"], a["sy"]
+            grad += a["gradient"]
+            llh += float(c["config"]["llh"])
+            per_condition.update(zip(a["conditions"].tolist(), a["llh_conditions"].tolist()))
+        verdict = prep["verdict"]
+        sig, y = output_tensors(prep, X, S, y_rows, sy_rows)
+        # The harness's observables on AMICI's states: a check of the harness's
+        # application of the observable table against AMICI's (recorded).
+        rows = prep["verdict_rows"]
+        mine = om.evaluate(X, [None if s is None else np.nan_to_num(s) for s in S], rows=rows)
+        peak = np.maximum(np.abs(y_rows[rows]), 1e-300)
+        config.update({"llh": llh, "gradient": grad.tolist(),
+                       "harness_observables_vs_amici_max_rel": float(np.max(
+                           np.abs(mine["y"][rows] - y_rows[rows])
+                           / np.maximum(peak, np.max(peak) * 1e-12)))})
+        if prep["sampled_conditions"]:
+            config["llh_sampled"] = float(sum(per_condition[k] for k in verdict))
+        if prep.get("gradient_sampled"):
+            config["gradient_of"] = "the sampled conditions' measurements"
+        return {"trajectory": np.concatenate([sig, y[:, :, None]], axis=2), "config": config}
+    # The finite differences: every chunk is some of the verdict's conditions.
+    fine: list = [None] * n
+    coarse: list = [None] * n
+    of, oc = om.blank(), om.blank()
+    for c in chunks:
+        a = c["arrays"]
+        _split(prep, a, "x", "conditions", X)
+        _split(prep, a, "s", "conditions", fine)
+        _split(prep, a, "s_coarse", "conditions", coarse)
+        for f in of:
+            of[f][a["rows"]] = a[f]
+        oc["y"][a["rows"]], oc["sy"][a["rows"]] = a["y"], a["sy_coarse"]
+    rows = prep["verdict_rows"] if prep["sampled_conditions"] else None
+    sig_f, y = output_tensors(prep, X, fine, of["y"], of["sy"])
+    sig_c, _ = output_tensors(prep, X, coarse, oc["y"], oc["sy"])
+    lik = om.likelihood(of, rows=rows)
+    config["llh"] = lik["llh"]
+    if rows is not None:
+        config["llh_of"] = "the sampled conditions' measurements"
+    if not (prep["sampled_conditions"] or prep["sampled_fd"]):
+        config["gradient"] = lik["gradient"].tolist()
+    return {"trajectory": np.concatenate([sig_f, sig_c, y[:, :, None]], axis=2),
+            "config": config}
+
+
+# What a stored part keeps besides its arrays (Job.parts), and the harness source its
+# task ran (provenance: the job's record names its own).
+_PART_FIELDS = ("config", "error", "seconds", "harness_source")
+
+
+def _run_chunk(prep: dict[str, Any], name: str, label: str, conds: list[int], budget: float,
+               workdir: Path) -> dict[str, Any]:
+    """One chunk of an engine in a process of its own: ``{"arrays", "config",
+    "seconds"}``, or ``{"error", "seconds"}``."""
+    where = workdir / "isolated" / label
+    where.mkdir(parents=True, exist_ok=True)
+    arrays = where / "arrays.npz"
+    arrays.unlink(missing_ok=True)
+    _progress(f"{label}: start ({len(conds)} condition(s); budget {budget:g} s; "
+              f"{threads()} threads in the worker)")
+    out = run_isolated(_chunk_fn(prep, name, conds, workdir, arrays), budget, where)
+    _progress(f"{label}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
+    if "error" in out:
+        return {"error": out["error"], "seconds": out["seconds"]}
+    with np.load(arrays, allow_pickle=False) as z:
+        got = {k: z[k] for k in z.files}
+    arrays.unlink(missing_ok=True)
+    return {"arrays": got, "config": out["config"], "seconds": out["seconds"]}
+
+
+def _stored_chunk(job: Job | None, label: str, ctx: dict[str, Any]) -> dict[str, Any] | None:
+    """A chunk as a part of this job stored it under the job's current key."""
+    if (job is None or label not in job.parts or not ctx.get("key")
+            or not ctx.get("results_dir")):
+        return None
+    from ..results import read_part
+
+    got = read_part(ctx["results_dir"], job, label, ctx["key"])
+    if got is None:
+        return None
+    rec, arrays = got
+    out = {k: rec[k] for k in _PART_FIELDS if k in rec}
+    if "error" not in out:
+        if not arrays:
+            return None
+        out["arrays"] = arrays
+    out["from_part"] = True
+    _progress(f"{label}: the part its own task stored ({out.get('seconds', 0):.1f} s there)")
+    return out
+
+
+def store_part(job: Job, label: str, out: dict[str, Any], ctx: dict[str, Any]) -> None:
+    from ..results import write_part
+
+    record = {k: out[k] for k in _PART_FIELDS if k in out}
+    record["harness_source"] = env.harness_source()
+    write_part(ctx["results_dir"], job, label, ctx["key"], record, out.get("arrays"))
+
+
+def engine_output(prep: dict[str, Any], name: str, job: Job | None, ctx: dict[str, Any],
+                  budget: float) -> dict[str, Any]:
+    """One engine's evaluation of the problem as the verdict reads it (``assemble``):
+    its chunks, each from the part a task of its own stored (``Job.parts``) or run
+    here."""
+    k = int(((job.definition if job else {}).get("parts") or {}).get(name, 1))
+    workdir = Path(ctx["workdir"])
+    chunks, from_parts = [], 0
+    for i, conds in enumerate(engine_chunks(prep, name, k)):
+        label = part_name(name, i) if k > 1 else name
+        got = _stored_chunk(job, label, ctx) if k > 1 else None
+        if got is None:
+            got = _run_chunk(prep, name, label, conds, budget, workdir)
+        else:
+            from_parts += 1
+        if "error" in got:
+            # The part is named after the engine's own words, so that a TIMEOUT or a
+            # refusal leads the error as it does for an engine run whole: the job's
+            # outcome and the timing job's correctness_timeouts read it there.
+            return {"error": got["error"] if k == 1 else f"{got['error']} (part {label})"}
+        chunks.append(got)
+    out = assemble(prep, name, chunks)
+    if from_parts:
+        out.setdefault("config", {})["from_parts"] = from_parts
+    return out
+
+
+def run_part(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+    """One part of a split job (``Job.parts``): one engine's chunk of conditions,
+    stored beside the job's record for the run that scores it."""
+    try:
+        prep = prepare(problem, ctx)
+    except Exception as exc:  # noqa: BLE001
+        return {"outcome": "BAD_TEST", "error": f"{type(exc).__name__}: {exc}"[:600]}
+    label = ctx["part"]
+    name, _, index = label.rpartition("-")
+    k = int(job.definition["parts"][name])
+    conds = engine_chunks(prep, name, k)[int(index)]
+    budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
+    out = _run_chunk(prep, name, label, conds, budget, Path(ctx["workdir"]))
+    store_part(job, label, out, ctx)
+    return {"outcome": "PART_STORED"}
 
 
 def _run_from(prep: dict[str, Any], packed: np.ndarray, config: dict[str, Any], *,
@@ -1019,26 +1966,36 @@ def _run_from(prep: dict[str, Any], packed: np.ndarray, config: dict[str, Any], 
 
 
 def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+    if ctx.get("part"):
+        return run_part(job, problem, ctx)
     try:
         prep = prepare(problem, ctx)
     except Exception as exc:  # noqa: BLE001 - a bad test input, a labelled row
         return {"outcome": "BAD_TEST", "error": f"{type(exc).__name__}: {exc}"[:600]}
     info = prep["info"]
-    workdir = Path(ctx["workdir"])
     budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
     info["engine_budget_seconds"] = budget
+    split = job.definition.get("parts") if job is not None else None
+    if split:
+        info["parts"] = dict(split)
 
-    def isolated(name: str, fn) -> dict[str, Any]:
-        _progress(f"{name}: start (budget {budget:g} s; {threads()} threads in the worker)")
-        out = run_isolated(fn, budget, workdir / "isolated" / name)
-        _progress(f"{name}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
+    def evaluate(name: str) -> dict[str, Any]:
+        out = engine_output(prep, name, job, ctx, budget)
+        steady = (out.get("config") or {}).get("steady_state")
+        if steady is not None:
+            info.setdefault("steady_state", {})[name] = steady
         return out
 
     bn_runs: dict[str, Run] = {}
     bn_errors: dict[str, str] = {}
     configs: dict[str, Any] = {}
-    for name in CONFIGURATIONS:
-        out = isolated(name, _cold_bngsim(prep, name))
+    names = [DEFAULT_CONFIGURATION] if prep["all_steady"] else list(CONFIGURATIONS)
+    if prep["all_steady"]:
+        info["configurations_not_run"] = {
+            n: "every condition is measured at steady state, where no CVODES corrector runs"
+            for n in CONFIGURATIONS if n not in names}
+    for name in names:
+        out = evaluate(name)
         if "error" in out:
             bn_errors[name] = out["error"]
         else:
@@ -1050,10 +2007,8 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     references: dict[str, Any] = {}
     ref_runs: dict[str, Run] = {}
     ref_errors: dict[str, str] = {}
-    builders = {"amici": lambda: _cold_amici(prep, workdir / "amici"),
-                "fd_roadrunner": lambda: _cold_fd(prep)}
     for name in REFERENCES:
-        out = isolated(name, builders[name]())
+        out = evaluate(name)
         if "error" in out:
             ref_errors[name] = out["error"]
             continue
@@ -1098,6 +2053,8 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
             checks["gradient_vs_amici"] = gradient_check(
                 g_bn, np.asarray(references["amici"]["gradient"], float), prep["scales"],
                 prep["params"], np.asarray(bcfg["gradient_magnitude"], float))
+            if prep.get("gradient_sampled"):
+                checks["gradient_vs_amici"]["of"] = "the sampled conditions' measurements"
         sampled_conditions = prep["sampled_conditions"]
         if "fd_roadrunner" in references:
             # The finite differences solve the verdict's conditions only.
@@ -1176,6 +2133,15 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
 # --------------------------------------------------------------------------- #
 # The timing job
 # --------------------------------------------------------------------------- #
+# How a timing job treats the conditions whose sensitivities BNGsim sought from the time
+# course to the steady state, as its record states it (``timed_once``).
+TIMED_ONCE = ("BNGsim's steady_state refused these conditions' sensitivities, so they were "
+              "sought from the time course to the steady state. Each engine ran these "
+              "conditions once, BNGsim in its cold run, and those seconds are added to each of "
+              "its rounds, which repeat the other timed conditions. The reproducibility "
+              "check and the intervals cover those rounds only.")
+
+
 class _Timed:
     """An engine's evaluation as the interleave calls it, and what each repetition
     is checked on (its semi-scaled sensitivities, or its trajectory)."""
@@ -1208,34 +2174,74 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     info = prep["info"]
     workdir = Path(ctx["workdir"])
     scales = prep["scales"]
+    n_all = len(prep["petab"].conditions)
+    # With sampled conditions, those are timed (one evaluation of the whole problem
+    # would hold every condition's sensitivities), and the whole problem's cost is
+    # derived from them.
+    conds = list(prep["verdict"]) if prep["sampled_conditions"] else list(range(n_all))
 
     def sens_capture(eng):
         def capture(raw):
             X, S = eng.tensors(raw)
             sig = sv.scaled(np.concatenate(S), scales)
+            if prep["sampled_conditions"]:
+                # Each column's peak over the outputs: what a repetition is checked on,
+                # without holding every repetition's sensitivities.
+                return np.nan_to_num(np.max(np.abs(sig), axis=1), nan=0.0)
             return np.nan_to_num(sig.reshape(sig.shape[0], -1), nan=0.0)
         return capture
 
+    def runner(eng, ks):
+        return lambda: eng.run(ks)
+
+    def once_seconds(fn) -> float:
+        t0 = time.perf_counter()
+        fn()
+        return time.perf_counter() - t0
+
+    hc = prep["petab"].conditions
     t0 = time.perf_counter()
     first_engine = BngsimPetab(prep, **CONFIGURATIONS[DEFAULT_CONFIGURATION])
-    first = first_engine.run()
+    first, cond_seconds, course = first_engine.run_timed(conds)
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
-    anchor = sens_capture(first_engine)(first)
-    info["bngsim"] = first_engine.config()
-    timed: dict[str, _Timed] = {DEFAULT_CONFIGURATION: _Timed(first_engine.run,
+    steady_notes = list(first_engine.steady)
+    # A condition whose sensitivities BNGsim sought from the time course to the steady
+    # state (some 30 min each on Froehlich) is timed once per engine, BNGsim's in this
+    # cold run; the rounds repeat the others (TIMED_ONCE). With none left for the
+    # rounds, they repeat every condition.
+    once = [k for k, c in zip(conds, course) if c]
+    repeated = [k for k, c in zip(conds, course) if not c]
+    if not repeated:
+        once, repeated = [], list(conds)
+    once_s: dict[str, float] = {}
+    if once:
+        once_s[DEFAULT_CONFIGURATION] = sum(s for s, c in zip(cond_seconds, course) if c)
+    keep = set(repeated)
+    anchor = sens_capture(first_engine)([r for r, k in zip(first, conds) if k in keep])
+    info["bngsim"] = {k: v for k, v in first_engine.config().items()
+                      if k != "steady_state_conditions"}
+    if steady_notes:
+        info["bngsim"]["steady_state"] = steady_summary(steady_notes)
+    timed: dict[str, _Timed] = {DEFAULT_CONFIGURATION: _Timed(runner(first_engine, repeated),
                                                               sens_capture(first_engine))}
     configs: dict[str, Any] = {}
     for name, cfg in CONFIGURATIONS.items():
-        if name == DEFAULT_CONFIGURATION:
+        if name == DEFAULT_CONFIGURATION or prep["all_steady"]:
             continue
         eng = BngsimPetab(prep, **cfg)
-        eng.tensors(eng.run())
-        timed[name] = _Timed(eng.run, sens_capture(eng))
+        eng.tensors(eng.run(repeated))
         configs[name] = eng.config()
+        if once:
+            once_s[name] = once_seconds(runner(eng, once))
+        timed[name] = _Timed(runner(eng, repeated), sens_capture(eng))
     plain = BngsimPetab(prep, sensitivity_method=None)
-    plain.run()
-    timed["bngsim_ode"] = _Timed(plain.run, lambda raw, e=plain: np.concatenate(e.tensors(raw)[0]))
-    configs["bngsim_ode"] = plain.config()
+    plain.run(repeated)
+    configs["bngsim_ode"] = {k: v for k, v in plain.config().items()
+                             if k != "steady_state_conditions"}
+    if once:
+        once_s["bngsim_ode"] = once_seconds(runner(plain, once))
+    timed["bngsim_ode"] = _Timed(runner(plain, repeated),
+                                 lambda raw, e=plain: np.concatenate(e.tensors(raw)[0]))
     info["configurations"] = configs
 
     references: dict[str, Any] = {}
@@ -1244,12 +2250,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     try:
         rr = RoadRunnerPetab(prep, rtol=float(prep["proto"]["rtol"]),
                              atol=float(prep["proto"]["atol"]))
-        conds = prep["petab"].conditions
 
-        def rr_run(rr=rr, conds=conds):
-            return [rr.solve(c) for c in conds]
-        rr_run()
-        timed["roadrunner"] = _Timed(rr_run, lambda raw: np.concatenate(raw))
+        def rr_runner(ks, rr=rr):
+            cs = [hc[k] for k in ks]
+            return lambda: [rr.solve(c) for c in cs]
+        rr_runner(repeated)()
+        if once:
+            once_s["roadrunner"] = once_seconds(rr_runner(once))
+        timed["roadrunner"] = _Timed(rr_runner(repeated), lambda raw: np.concatenate(raw))
         references["roadrunner"] = rr.config()
     except Exception as exc:  # noqa: BLE001
         ref_errors["roadrunner"] = f"{type(exc).__name__}: {exc}"[:400]
@@ -1258,17 +2266,22 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     else:
         _progress("amici: build + trial run")
         try:
-            am = AmiciPetab(prep, workdir / "amici")
-            am.tensors(am.run())
-            timed["amici"] = _Timed(am.run, sens_capture(am))
-            references["amici"] = am.config()
+            am = AmiciPetab(prep, workdir / "amici", conditions=conds)
+            am.tensors(am.run(repeated))
+            if once:
+                once_s["amici"] = once_seconds(lambda: am.run(once))
+            timed["amici"] = _Timed(lambda: am.run(repeated), sens_capture(am))
+            references["amici"] = {k: v for k, v in am.config().items()
+                                   if k != "steady_state_conditions"}
             try:
                 adj = AmiciPetab.__new__(AmiciPetab)
                 adj.__dict__.update(am.__dict__)
                 adj.adjoint = True
-                g = adj.run()
+                g = adj.run(repeated)
+                if once:
+                    once_s["amici_adjoint"] = once_seconds(lambda: adj.run(once))
                 timed["amici_adjoint"] = _Timed(
-                    adj.run, lambda raw: np.array([[float(raw["llh"])]]))
+                    lambda: adj.run(repeated), lambda raw: np.array([[float(raw["llh"])]]))
                 references["amici_adjoint"] = {"shared_build": "amici",
                                                "llh": float(g["llh"])}
             except Exception as exc:  # noqa: BLE001
@@ -1289,12 +2302,27 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             outs = outputs[name]
             repro[name] = reproducibility(outs[0], outs[1:], REPRO_TOL)
     reproducible = all(r["passed"] for r in repro.values())
-    times_ = absolute_time_stats({name: reps["engines"][name]["seconds"] for name in runs})
+    seconds = {name: reps["engines"][name]["seconds"] for name in runs}
+    if once:
+        # Each engine's seconds for every timed condition: its run of those timed once,
+        # added to each of its rounds over the others.
+        seconds = {name: [s + once_s[name] for s in secs] for name, secs in seconds.items()}
+        info["timed_once"] = {"conditions": [hc[k].id for k in once],
+                              "seconds": {name: once_s[name] for name in runs},
+                              "method": TIMED_ONCE}
+    times_ = absolute_time_stats(seconds)
     n = len(prep["params"])
     baselines = {name: {"forward_seconds": (n + 1) * times_[name]["median_seconds"],
                         "central_seconds": 2 * n * times_[name]["median_seconds"],
                         "parameters": n}
                  for name in ("bngsim_ode", "roadrunner") if name in times_}
+    if prep["sampled_conditions"]:
+        factor = n_all / len(conds)
+        info["timed_conditions"] = {
+            "conditions": len(conds), "of_conditions": n_all,
+            "derived": f"the whole problem's seconds: the sampled conditions' x {factor:g}",
+            "whole_problem_seconds": {name: factor * s["median_seconds"]
+                                      for name, s in times_.items()}}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {**info, "engine_roles": {name: _role(name) for name in runs},

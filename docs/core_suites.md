@@ -787,27 +787,94 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   No member sets it; the core problem `pan_cancer_drug_response_froehlich2018` does.
   - `conditions`: the simulation conditions the column verdict reads, for every engine.
   - `fd_parameters`: the parameters the finite differences move, on those conditions.
-  - Each is the given number of ids ranked first by the sha256 of `<seed>:<id>`. With one
-    seed, a smaller sample is part of a larger one. The record lists both.
-  - The likelihood and gradient checks against AMICI still cover every condition and
-    parameter. The likelihood check against the finite differences covers the sampled
-    conditions. libRoadRunner refutes a likelihood disagreement with AMICI only if AMICI
-    also disagrees on those conditions and agrees on the others.
+  - `gradient`: the conditions the gradient checks cover, `all` (the default) or `sample`,
+    the sampled ones. With `sample`, BNGsim and AMICI solve the other conditions without
+    sensitivities, for the likelihood. Froehlich sets it: there BNGsim's steady state with
+    the 4,088 sensitivities takes some 9 s a condition, and where `steady_state` refuses them
+    (12 of the 50 sampled, in a pilot with bngsim 0.18.0) the time course to the steady state
+    takes some 30 min a condition. At that share of all 9,169 conditions, the gradient would
+    take some 1,100 h.
+  - `conditions` and `fd_parameters` are each the given number of ids ranked first by the
+    sha256 of `<seed>:<id>`. With one seed, a smaller sample is part of a larger one. The
+    record lists both.
+  - The likelihood check against AMICI still covers every condition. The gradient check
+    covers every parameter, and every condition unless `gradient` is `sample`. The likelihood
+    check against the finite differences covers the sampled conditions. libRoadRunner refutes
+    a likelihood disagreement with AMICI only if AMICI also disagrees on those conditions and
+    agrees on the others.
   - A refutation of AMICI's columns excuses a gradient disagreement only for the parameters
     whose columns were refuted, and for none where conditions are sampled. Such a DIFF, with
     `gradient_vs_amici_unrefuted_parameters` passed, means that AMICI's columns were refuted
     inside the sample and that nothing vouches outside it.
   - Where conditions are sampled, BNGsim's second configuration is compared with the default
-    by its likelihood and gradient as well, which cover every condition.
+    by its likelihood and gradient as well, over the conditions each check covers.
   - A sampled verdict's scales are the sample's own, and so are the columns the finite
     differences resolve and those counted as significant. A PASS on more
     conditions does not imply a PASS on fewer: not of the whole problem for a sample, nor of
     a larger sample for a smaller one.
-- `rtol` 1e-8 and `atol` 1e-10 on every member; a pre-equilibration may integrate to 1e6.
+- **Steady-state measurements** (t = inf). A condition measured only at steady state is
+  solved to it from the condition's initial state. A condition measured at t = inf after a
+  pre-equilibration is refused (the harness solves only from an initial state). No member
+  has such measurements; the core problem `pan_cancer_drug_response_froehlich2018` has them
+  at all 9,169 of its conditions.
+  - BNGsim: `Simulator.steady_state` with the sensitivity set, `dY_ss/dp = -J^-1 ∂f/∂p`
+    (one factorization and a back-solve per parameter, no sensitivity integration). Where
+    it refuses the sensitivities, it names the route left: a time course with forward
+    sensitivities run to the steady state. The harness takes that route (`run` to
+    `preeq_max_time`, which BNGsim must mark steady there), and the record counts each
+    condition's route and keeps the first refusals. A condition that BNGsim reports not
+    converged, whose refusal names no time course (for example, at a steady state on a
+    rate law's branch point, which has no derivative), or whose time course is not steady
+    at `preeq_max_time`, is BNGsim's refusal: the job is UNSUPPORTED, with the count.
+  - AMICI: its PEtab simulation at t = inf, its steady-state check at 1e-3 of the run's
+    tolerances rather than 100 times them, and its sensitivities from its Newton solve,
+    integrated only where that fails (`AMICI_STEADY_STATE`, recorded). With its defaults its
+    states stop short of Froehlich's steady state (at HT144 they are up to 0.3% from
+    BNGsim's root; at MELHO its Newton-mode states are up to 0.65% from its
+    integration-mode ones), and integrating the sensitivities takes some 400 times as long.
+  - libRoadRunner: integration to `preeq_max_time`, its residual recorded, so the finite
+    differences difference a steady state too.
+  - BNGsim's Simulator is built with its ∂f/∂p derivation budget lifted
+    (`SENS_DERIV_BUDGET`). The budget is wall-clock: a build that passes it hands the
+    columns to CVODES' difference quotient, so which right-hand side a job measured would
+    depend on the machine's speed, and with the difference quotient Froehlich's time course
+    to the steady state does not finish in hours (lanl/bngsim#2101). With the budget lifted
+    Froehlich's build takes some 5 min. The record says whether the analytic right-hand
+    side was built.
+  - No CVODES corrector runs at a steady state, so where every condition is one, BNGsim's
+    second configuration is not run.
+- `rtol` 1e-8 and `atol` 1e-10 on every member; a pre-equilibration, and a time course to a
+  steady state, may integrate to 1e6 (`preeq_max_time`).
+- **Parts.** Every engine evaluates one condition at a time and keeps each condition's
+  states, the sensitivities of the verdict's conditions only, and each measurement row's
+  observable and its gradient, so its memory does not grow with the number of conditions
+  times the sensitivity set. An engine planned to take longer than `PART_SECONDS` (30 min)
+  has its conditions dealt round-robin into parts (`Job.parts`), the verdict's first, so
+  each part gets an even share of the costly ones. Where the spec plans refused steady
+  states (`size.steady_state_sensitivities_refused`), each of BNGsim's parts gets at most
+  one steady state solved with the sensitivities, since which ones BNGsim refuses is not
+  known before the run. Each part runs as a process of its own under the engine budget,
+  repeats its engine's build, and stores what it computed beside the job's record. The run
+  that scores the job reads the parts, so its result is the same whether or not the job
+  was split.
 - **Timing** interleaves one evaluation of the whole problem per engine: both BNGsim
-  correctors, AMICI's forward sensitivities and its adjoint gradient of the PEtab
-  log-likelihood (D7, timing only), and the plain solves of BNGsim and libRoadRunner that a
-  finite-difference gradient pays N_p + 1 or 2 N_p times.
+  correctors (the default alone where every condition is a steady state), AMICI's forward
+  sensitivities and its adjoint gradient of the PEtab log-likelihood (D7, timing only), and
+  the plain solves of BNGsim and libRoadRunner that a finite-difference gradient pays
+  N_p + 1 or 2 N_p times.
+  - Where conditions are sampled, it times the sampled conditions and scales their time up
+    to the whole problem's by the number of conditions (the record's `timed_conditions`).
+  - A condition whose sensitivities BNGsim took from the time course to the steady state
+    is timed once per engine, BNGsim's in its cold run, and not in every round (the
+    record's `timed_once`). On Froehlich one takes some 30 min, so a round of the sample
+    would take some 6 h. Each engine's time adds those once-timed seconds to each of its
+    rounds, which repeat the other timed conditions. The reproducibility check and the
+    confidence intervals cover those rounds only.
+- **Planning** (`bench plan`, never part of a freshness key) reads two `size` keys beside
+  the others: `steady_state_conditions`, the conditions measured at t = inf, and
+  `steady_state_sensitivities_refused`, the number of sampled conditions (of all conditions,
+  where none are sampled) at which BNGsim refused the steady-state sensitivities in a pilot.
+  Each of those is planned at its time course's cost.
 
 ### What the suite spans (DESIGN §3.2, sensitivities)
 
