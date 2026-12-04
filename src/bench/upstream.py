@@ -39,6 +39,13 @@ TRIAGE = ("bug", "performance", "expected-behavior", "ours", "fixed-in-current",
 FILE_CLASSES = ("bug", "performance")
 _ISSUE_URL = re.compile(r"^https://github\.com/(?P<repo>[^/\s]+/[^/\s]+)/(?:issues|pull)/"
                         r"(?P<number>\d+)(?:#issuecomment-\d+)?$")
+# Projects that track bugs outside GitHub: the tracker's host, as a kit's ``repo``, and
+# the page that files a bug there (a person files it; nothing here can).
+TRACKERS = {
+    "tracker.copasi.org": {"name": "COPASI's Bugzilla",
+                           "new": "https://tracker.copasi.org/enter_bug.cgi?product=COPASI"},
+}
+_TRACKER_URL = re.compile(r"^https://(?P<host>[^/\s]+)/show_bug\.cgi\?id=(?P<number>\d+)$")
 
 
 class UpstreamError(ValueError):
@@ -177,9 +184,13 @@ def dump_value(value: Any, indent: int = 0) -> list[str]:
 # The registry of filed issues
 # --------------------------------------------------------------------------- #
 def repo_of(url: str) -> str | None:
-    """``owner/name`` of a GitHub issue, pull request or issue-comment URL."""
+    """``owner/name`` of a GitHub issue, pull request or issue-comment URL, or the host
+    of a bug in one of the ``TRACKERS``."""
     m = _ISSUE_URL.match(url or "")
-    return m.group("repo") if m else None
+    if m:
+        return m.group("repo")
+    m = _TRACKER_URL.match(url or "")
+    return m.group("host") if m and m.group("host") in TRACKERS else None
 
 
 def filed_entries(data: Any, where: str = FILED) -> list[dict[str, Any]]:
@@ -199,7 +210,8 @@ def filed_entries(data: Any, where: str = FILED) -> list[dict[str, Any]]:
         url = e.get("url") or ""
         repo = repo_of(url)
         if repo is None:
-            raise UpstreamError(f"{at}: `url` must be a GitHub issue or comment URL, not {url!r}")
+            raise UpstreamError(f"{at}: `url` must be a GitHub issue or comment URL, or a "
+                                f"bug in {sorted(TRACKERS)}, not {url!r}")
         if e.get("repo") and e["repo"] != repo:
             raise UpstreamError(f"{at}: `repo` {e['repo']!r} is not the URL's ({repo})")
         if url in seen:

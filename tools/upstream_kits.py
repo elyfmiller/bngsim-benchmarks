@@ -213,10 +213,11 @@ def write_status(kit: str, status: dict[str, Any], root: Path = ROOT) -> None:
     path.write_text(json.dumps(status, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def issue_parts(kit: str, root: Path = ROOT) -> tuple[str, str]:
+def issue_parts(kit: str, root: Path = ROOT, *, plain: bool = False) -> tuple[str, str]:
     """The title of the kit's ISSUE.md and the body to post: the text after the title,
     without the trailing kit notes, with each ``<!-- include FILE -->`` line replaced by
-    the file in a collapsed block (gh cannot attach files)."""
+    the file in a collapsed block (gh cannot attach files); ``plain``, for a tracker that
+    shows text as it is, the file between two lines that name it."""
     d = kit_dir(kit, root)
     path = d / "ISSUE.md"
     if not path.exists():
@@ -236,6 +237,9 @@ def issue_parts(kit: str, root: Path = ROOT) -> tuple[str, str]:
                 raise KitError(f"{path.relative_to(root)}: includes {m.group(1)}, "
                                "which the kit does not have")
             text = inc.read_text(encoding="utf-8").rstrip("\n")
+            if plain:
+                body += [f"----- {m.group(1)} -----", text, f"----- end of {m.group(1)} -----"]
+                continue
             fence = "````" if "```" in text else "```"
             body += [f"<details><summary>{m.group(1)}</summary>", "",
                      fence + LANG.get(inc.suffix, ""), text, fence, "", "</details>"]
@@ -465,7 +469,8 @@ def record(kit: str, url: str, *, date: str | None = None, title: str | None = N
     instead of filing a duplicate."""
     repo = upstream.repo_of(url)
     if repo is None:
-        raise KitError(f"{url!r} is not a GitHub issue or issue-comment URL")
+        raise KitError(f"{url!r} is not a GitHub issue or issue-comment URL, or a bug in "
+                       f"{sorted(upstream.TRACKERS)}")
     path = root / upstream.DIR / upstream.FILED
     entries = upstream.load_filed(root) if path.exists() else []
     if any(e["url"] == url for e in entries):
@@ -540,6 +545,15 @@ def file_command(kit: str, root: Path = ROOT) -> str:
         raise KitError(f"{kit}: no status.json")
     title, _ = issue_parts(kit, root)
     tool = "python3 tools/upstream_kits.py"
+    tracker = upstream.TRACKERS.get(status["repo"])
+    if tracker:
+        return "\n".join([
+            f"# {status['repo']} is {tracker['name']}, not GitHub: file it by hand (log in first).",
+            f"# 1. Open {tracker['new']}",
+            f"# 2. Summary: {title}",
+            f"# 3. Description: paste what this prints: {tool} body --plain {kit}",
+            f"# 4. Then: {tool} record {kit} https://{status['repo']}/show_bug.cgi?id=<number>",
+        ])
     return (f"{tool} body {kit} | gh issue create -R {status['repo']} "
             f"--title {shlex.quote(title)} --body-file -")
 
@@ -603,9 +617,9 @@ def _cell(text: str) -> str:
 
 def _short(url: str) -> str:
     repo = upstream.repo_of(url) or ""
-    num = re.search(r"/(?:issues|pull)/(\d+)", url)
+    num = re.search(r"/(?:issues|pull)/(\d+)|show_bug\.cgi\?id=(\d+)", url)
     tail = " (comment)" if "#issuecomment-" in url else ""
-    return f"{repo}#{num.group(1) if num else '?'}{tail}"
+    return f"{repo}#{(num.group(1) or num.group(2)) if num else '?'}{tail}"
 
 
 def plan_text(root: Path = ROOT) -> tuple[str, list[str]]:
@@ -690,6 +704,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("kit")
     p = sub.add_parser("body", help="print the issue body that command posts")
     p.add_argument("kit")
+    p.add_argument("--plain", action="store_true",
+                   help="the repro as plain text, for a tracker that is not GitHub")
     a = ap.parse_args(argv)
     if a.cmd == "plan":
         problems = write_plan()
@@ -720,7 +736,7 @@ def main(argv: list[str] | None = None) -> int:
         print(file_command(a.kit))
         return 0
     if a.cmd == "body":
-        sys.stdout.write(issue_parts(a.kit)[1])
+        sys.stdout.write(issue_parts(a.kit, plain=a.plain)[1])
         return 0
     return 2
 

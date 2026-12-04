@@ -226,3 +226,17 @@ def test_make_scaffolds_a_kit_and_plan_says_what_is_left(tmp_path):
     # amici/x's only row is linked to a filed issue already.
     assert "| amici/x: x | AMICI-dev/AMICI | bug | 1 | filed (linked in the ledger): " \
            "https://github.com/AMICI-dev/AMICI/issues/1 |" in text
+
+
+def test_a_bug_for_a_tracker_that_is_not_github_is_filed_by_hand(tmp_path):
+    _kit(tmp_path, kit="copasi/sens-ia", repo="tracker.copasi.org")
+    text = uk.file_command("copasi/sens-ia", tmp_path)
+    assert "https://tracker.copasi.org/enter_bug.cgi?product=COPASI" in text
+    assert "gh issue create" not in text and "body --plain copasi/sens-ia" in text
+    _, body = uk.issue_parts("copasi/sens-ia", tmp_path, plain=True)
+    assert "----- repro.py -----\nprint(\"basico 0.92\")" in body and "<details>" not in body
+    url = "https://tracker.copasi.org/show_bug.cgi?id=3201"
+    e = uk.record("copasi/sens-ia", url, date="2026-12-05", root=tmp_path)
+    assert e["repo"] == "tracker.copasi.org" and uk._short(url) == "tracker.copasi.org#3201"
+    (tmp_path / "published").mkdir()
+    assert [i.url for i in attribution.load(tmp_path / "published").issues] == [url]

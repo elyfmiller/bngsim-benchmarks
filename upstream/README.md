@@ -41,7 +41,7 @@ Everything below needs only `git`, `gh` and Python 3; nothing here posts anythin
 
    `record` adds it to `filed.yaml` and the kit's `status.json` and rewrites `PLAN.md`. The ledger links it from the next `bench publish --index` (run `pixi run bench publish --index --offline` and commit `published/` too, if you have the benchmark environment).
 
-A comment on an existing issue is recorded the same way, with the comment's URL (`.../issues/<n>#issuecomment-<id>`); the ledger then links the issue it is on.
+A project that does not track bugs on GitHub (COPASI's core: tracker.copasi.org) gets the steps to file it by hand instead of a gh command, and `body --plain` prints the text to paste. A comment on an existing issue is recorded the same way, with the comment's URL (`.../issues/<n>#issuecomment-<id>`); the ledger then links the issue it is on. When the duplicate search finds that someone already reported the same cause, `record --existing <kit> <url>` links that issue instead.
 
 ## Making and checking kits, on the cluster
 
