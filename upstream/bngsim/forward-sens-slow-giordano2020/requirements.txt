@@ -1,0 +1,2 @@
+bngsim==0.18.0
+numpy
