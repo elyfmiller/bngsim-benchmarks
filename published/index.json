@@ -355,7 +355,7 @@
     "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
     "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
-    "model file changed: early_fceri_signaling_faeder2003, erbb_receptor_signaling_creamer2012",
+    "model file changed: early_fceri_signaling_faeder2003, erbb_receptor_signaling_creamer2012, p53_nhej_dolan2015",
     "model_preparation changed: all 10 members",
     "protocol changed: car_cd3zeta_phosphorylation_rohrs2018, early_fceri_signaling_faeder2003, lambda_switch_arkin1998_fullcircuit_exact, tcr_signaling_bistability_lipniacki2008",
     "verdict changed: all 10 members",

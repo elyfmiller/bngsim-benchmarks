@@ -9,14 +9,17 @@
 # first 240 min, output every 10 min, the same for every engine: about 26 s per trajectory
 # through BNG2.pl (NFsim itself 11 s), 24 s for BNGsim's nf_reject and 16 s for its RuleMonkey, on
 # loaded nodes.
+# The pinned file's action carries seed=>2015, the seed its reference/ was run at, so a plain
+# BNG2.pl run of the file reproduces reference/ (BNGL-Models#90; the model block is unchanged).
+# The protocol here names no seed: every engine's trajectories draw their own seeds, as always.
 id: p53_nhej_dolan2015
 layer: core
 title: "DNA damage repair (NHEJ) and p53/p21 early senescence signaling"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  commit: dc5c8a028485c8fcd206d26a667f166a40cccd92
   path: models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl
-  sha256: 896e0421d215236f9ffae1377c9799810b39995bc0cd1a06e4c9faba878a880a
+  sha256: 601ac6f8637456f7017e8a585946f988964557269be91519f153b370b50c7c7d
   format: bngl
 publications:
   - citation: "Dolan DWP, Zupanic A, Nelson G, Hall P, Miwa S, Kirkwood TBL, Shanley DP (2015). Integrated stochastic model of DNA damage repair by non-homologous end joining and p53/p21-mediated early senescence signalling. PLoS Comput Biol 11:e1004246."
@@ -25,7 +28,8 @@ verification:
   kind: theory
   evidence: models/p53_nhej_dolan2015/verify_dolan2015.ipynb
   check: >-
-    BNG2.pl NFsim 1.14.3 on the exact file (read with readFile, its own simulate with a seed added),
+    BNG2.pl NFsim 1.14.3 on the exact file (read with readFile, its own simulate with its seed=>2015
+    set per run),
     300 non-irradiated cells over the published 2,400 min and 150 at 10x background ROS: exact
     theory (p53 mRNA mean 10 at every output and its variance; the ROS balance ROS - 0.3 p38p = 10)
     and the paper's statements for non-irradiated cells at its 30 h (no senescence; ROS about
