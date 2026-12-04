@@ -21,8 +21,9 @@ diffs:
     wrong: reference
     reason: >-
       steps over the stimulus the model switches on from t = 197 (0.13 of species_24's
-      peak off); with its internal step capped at 0.1 s it agrees with BNGsim to 1.6e-5
-    evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
+      peak off); with its internal step capped at 0.5 or 0.05 it agrees with BNGsim to
+      2.8e-5 and 2.4e-5
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
   - suite: ode-sbml
     problem: brain_energy_metabolism_winter2017
     setting: auto
@@ -145,10 +146,10 @@ screening:
       within about 2 s; 0.13 of species_24's peak off BNGsim
     evidence: >-
       SED-ML time course, 0-400 (output from 100, 1000 steps), rtol 1e-6, atol 1e-9.
-      Tightening rtol to 1e-10 does not change it; capping the internal step at 0.1 s
-      brings libRoadRunner within 1.6e-5 and COPASI within 3.2e-6 of BNGsim's
-      tight-tolerance run.
-    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
+      Tightening rtol to 1e-10 does not change it; with maximum_time_step 0.5 or 0.05
+      libRoadRunner agrees with BNGsim to 2.8e-5 and 2.4e-5 of a species' peak
+      (docs/evidence/winter2017_maxstep.py reruns it).
+    link: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
   - suite: ode-sbml
     problem: brain_energy_metabolism_winter2017
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
