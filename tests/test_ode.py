@@ -988,6 +988,79 @@ def test_a_disagreement_is_a_diff_even_when_another_reference_failed(monkeypatch
     assert ode.rescore(job, record, rec["_trajectories"])["outcome"] == "DIFF"
 
 
+def _scaled_reference(scale):
+    class Ref(_fake_reference()):
+        def run(self):
+            return _decay(scale=scale)
+
+        warm = run
+
+    return Ref
+
+
+def _run_with(monkeypatch, tmp_path, references):
+    monkeypatch.setattr(ode, "_prepare", lambda problem, ctx: _correctness_prep())
+    monkeypatch.setattr(ode, "BngsimODE", _fake_bngsim())
+    monkeypatch.setattr(ode, "REFERENCE_ENGINES", references)
+    return ode.run_correctness(job=None, problem=None, ctx={
+        "workdir": str(tmp_path), "subprocess_timeout": 60, "engine_budget_seconds": 30.0})
+
+
+def _rescored(rec):
+    job = types.SimpleNamespace(definition={"protocol": _correctness_prep()["proto"]})
+    record = {k: v for k, v in rec.items() if k != "_trajectories"}
+    return ode.rescore(job, record, rec["_trajectories"])
+
+
+def test_a_disagreement_two_other_references_refute_is_the_references_own(monkeypatch,
+                                                                         tmp_path):
+    # Smith 2013: AMICI is far off, libRoadRunner and run_network agree with BNGsim
+    # and disagree with AMICI, and COPASI crashed. AMICI failed, as COPASI did.
+    rec = _run_with(monkeypatch, tmp_path, {
+        "rn": _fake_reference(), "rr": _fake_reference(), "am": _scaled_reference(1e3),
+        "cp": _fake_reference(error="KeyError")})
+    assert rec["outcome"] == "REFERENCE_FAILED"
+    am = rec["verdicts"]["am"]
+    assert am["passed"] is False and am["refuted_by"] == ["rn", "rr"]
+    assert set(am["vs_refuters"]) == {"rn", "rr"}
+    assert all(not x["passed"] for x in am["vs_refuters"].values())
+    assert "refuted_by" not in rec["verdicts"]["rr"]
+    # The raw verdict is kept; re-scored from what it stored, the same outcome.
+    again = _rescored(rec)
+    assert again["outcome"] == "REFERENCE_FAILED"
+    assert again["verdicts"]["am"]["refuted_by"] == ["rn", "rr"]
+
+
+def test_one_reference_beside_a_disagreement_does_not_refute_it(monkeypatch, tmp_path):
+    rec = _run_with(monkeypatch, tmp_path, {
+        "good": _fake_reference(), "wrong": _scaled_reference(1.2),
+        "crash": _fake_reference(error="boom")})
+    assert rec["outcome"] == "DIFF"
+    assert "refuted_by" not in rec["verdicts"]["wrong"]
+
+
+def test_a_disagreement_another_reference_shares_is_not_refuted(monkeypatch, tmp_path):
+    # Two references agree with BNGsim, but two others agree with each other against
+    # it: no reference is refuted, and BNGsim's disagreement stands.
+    rec = _run_with(monkeypatch, tmp_path, {
+        "a": _fake_reference(), "b": _fake_reference(),
+        "c": _scaled_reference(1.2), "d": _scaled_reference(1.2)})
+    assert rec["outcome"] == "DIFF"
+    assert not any("refuted_by" in v for v in rec["verdicts"].values())
+
+
+def test_a_verdict_scored_before_refutation_is_rescored_to_reference_failed(monkeypatch,
+                                                                          tmp_path):
+    # A record of verdict 2 had no refutation: the same trajectories, re-scored, are.
+    rec = _run_with(monkeypatch, tmp_path, {
+        "rn": _fake_reference(), "rr": _fake_reference(), "am": _scaled_reference(1e3)})
+    old = {**rec, "outcome": "DIFF",
+           "verdicts": {n: {k: x for k, x in v.items() if k not in ("refuted_by", "vs_refuters")}
+                        for n, v in rec["verdicts"].items()}}
+    assert _rescored(old)["outcome"] == "REFERENCE_FAILED"
+    assert ode.VERDICT_VERSION == 3
+
+
 def test_correctness_records_a_reference_timeout_and_scores_the_rest(monkeypatch, tmp_path):
     monkeypatch.setattr(ode, "_prepare", lambda problem, ctx: _correctness_prep())
     monkeypatch.setattr(ode, "BngsimODE", _fake_bngsim())

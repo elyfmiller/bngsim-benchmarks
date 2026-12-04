@@ -46,7 +46,10 @@ reference a trial run, records any crash the same way, and drops it from the tim
 set -- BNGsim and the surviving references are still timed. A disagreement takes
 precedence: when a reference that ran disagrees with BNGsim the outcome is
 ``DIFF``, whatever else failed (the failures are still recorded), so a wrong
-answer is never timed.
+answer is never timed. The one exception is a disagreement other references refute
+(``refute``): at least two others agree with BNGsim and disagree with that
+reference, and none agrees with it. That reference failed, as a crash does
+(``REFERENCE_FAILED``, its verdict marked ``refuted_by``).
 
 **Per-engine wall budget.** In the correctness job every engine (BNGsim and each
 reference) builds and solves cold in its own forked child process, with its own
@@ -228,7 +231,13 @@ LINEAR_SOLVER_NAMES = {0: "dense", 1: "KLU", 2: "LAPACK-dense"}
 # is part of the scoring too, so it moves this as well.
 # 1: the vendored verdict AND the per-species check.
 # 2: outcome rule 2 -- a disagreement is DIFF even when another reference failed.
-VERDICT_VERSION = 2
+# 3: a disagreement two other references refute (``refute``) is the reference's own:
+#    REFERENCE_FAILED, its verdict marked ``refuted_by``, as in the sens and nf
+#    capabilities. Any other disagreement is still DIFF.
+VERDICT_VERSION = 3
+# How many other references must agree with BNGsim and disagree with a reference for
+# its disagreement to be refuted: two independent engines against one.
+REFUTE_MIN = 2
 SPECIES_TOL = 1e-2
 SPECIES_ATOL_FACTOR = 10.0
 
@@ -2223,12 +2232,51 @@ def _score(bn: np.ndarray | None, refs: dict[str, np.ndarray], configs: dict[str
         for name, traj in refs.items():
             verdicts[name] = _reference_verdict(bn, traj, atol, configs.get(name) or {}, proto,
                                                 species)
+        refute(verdicts, refs, configs, proto, species)
     registry = REFERENCE_ENGINES if registry is None else registry
-    outcome = _outcome(bn_error, ref_errors, len(registry) - len(not_applicable),
-                       all_passed(verdicts))
+    # A refuted reference failed, as a crash does: the rest decide.
+    refuted = {name: "refuted" for name, v in verdicts.items() if v.get("refuted_by")}
+    outcome = _outcome(bn_error, {**ref_errors, **refuted}, len(registry) - len(not_applicable),
+                       all_passed({n: v for n, v in verdicts.items() if n not in refuted}))
     if bn_error and bn_error.startswith("TIMEOUT") and outcome == "EXCEPTION":
         outcome = "TIMEOUT"  # BNGsim, not a reference, ran out of time
     return verdicts, outcome
+
+
+def refute(verdicts: dict[str, Any], refs: dict[str, np.ndarray], configs: dict[str, Any],
+           proto: dict[str, Any], species: list[str] | None) -> None:
+    """Mark each disagreement that other references refute, in place.
+
+    A reference that disagrees with BNGsim is refuted when at least ``REFUTE_MIN``
+    other references agree with BNGsim and disagree with it, and no reference agrees
+    with it: each of them judged against it by the same gate (the vendored verdict AND
+    the per-species check), on its own trajectory. Its verdict then records
+    ``refuted_by`` (those references) and ``vs_refuters`` (how far it is from each).
+    Every ODE reference reads the model with code of its own, independent of BNGsim's;
+    the cross-format check's reference is BNGsim itself, so it never takes part."""
+    atol = float(proto["atol"])
+    names = [n for n in verdicts if n in refs and n not in CROSS_FORMAT_ENGINES.values()]
+    agree = [n for n in names if verdicts[n].get("passed")]
+    for name in names:
+        v = verdicts[name]
+        if v.get("passed") or len([n for n in agree if n != name]) < REFUTE_MIN:
+            continue
+        against: dict[str, Any] = {}
+        for other in names:
+            if other == name:
+                continue
+            boundary = sorted({t for c in (configs.get(other), configs.get(name))
+                               for t in (c or {}).get("boundary_times") or []})
+            pair = _reference_verdict(refs[other], refs[name], atol,
+                                      {"boundary_times": boundary} if boundary else {},
+                                      proto, species)
+            against[other] = {"passed": bool(pair.get("passed")),
+                              "max_err_over_peak": pair.get("max_err_over_peak"),
+                              "worst": (pair.get("species_check") or {}).get("worst")}
+        refuters = sorted(n for n in agree if n != name and not against[n]["passed"])
+        if len(refuters) >= REFUTE_MIN and not any(a["passed"] for a in against.values()):
+            v["refuted_by"] = refuters
+            v["vs_refuters"] = {n: against[n] for n in refuters}
 
 
 def _check_summary(check: dict[str, Any]) -> dict[str, Any]:

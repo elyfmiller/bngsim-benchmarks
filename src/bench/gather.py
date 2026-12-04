@@ -43,16 +43,8 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                                   "z_max": v.get("z_max"), "alpha": v.get("alpha"),
                                   "replicates": v.get("replicates"), "test": v.get("test")}
                            for name, v in verdicts.items()}
-        basis = rec.get("verdict_basis") or {}
-        if basis.get("same_lineage_disagreement"):
-            # Network-free: a disagreement only a reference of BNGsim's own code
-            # lineage found is the reference's, refuted by the independent ones.
-            agreed = [n for n in basis.get("independent") or []
-                      if (row["verdicts"].get(n) or {}).get("passed")]
-            for name in basis.get("same_lineage") or []:
-                v = row["verdicts"].get(name)
-                if v is not None and not v.get("passed"):
-                    v["refuted_by"] = agreed
+        for name, by in refuters(rec).items():
+            row["verdicts"][name]["refuted_by"] = by
         ps = [_p_value(v) for v in verdicts.values() if _p_value(v) is not None]
         row["min_p_value"] = min(ps) if ps else None
         row["replicates"] = (m.get("ensembles") or {}).get("bngsim", {}).get("replicates")
@@ -143,12 +135,17 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                                   # Both halves of the gate, where the record has them
                                   # (one scored before the per-species check has neither).
                                   "vendored_passed": v.get("vendored_passed"),
-                                  "species_check": _species_summary(v.get("species_check"))}
+                                  "species_check": _species_summary(v.get("species_check")),
+                                  # Other references that refute its disagreement.
+                                  **({"refuted_by": v["refuted_by"]}
+                                     if v.get("refuted_by") else {})}
                            for name, v in verdicts.items()}
-        peaks = [v.get("max_err_over_peak") for v in verdicts.values()
+        # A refuted reference's error is its own, not BNGsim's: left out of the worst.
+        judged = {n: v for n, v in verdicts.items() if not v.get("refuted_by")}
+        peaks = [v.get("max_err_over_peak") for v in judged.values()
                  if v.get("max_err_over_peak") is not None]
         row["max_err_over_peak"] = max(peaks) if peaks else None
-        row["worst_species"] = worst_species(verdicts)
+        row["worst_species"] = worst_species(judged)
     else:
         # Absolute time per engine (bngsim + each reference), with its bootstrap CI
         # and whether that engine reproduced its first run. A speedup is derived in
@@ -216,6 +213,25 @@ STOCHASTIC = frozenset({"ssa", "psa", "nf"})
 STEADY = frozenset({"steady_state"})
 # Capabilities whose correctness verdict is a sensitivity column error.
 SENSITIVITY = frozenset({"sens"})
+
+
+def refuters(rec: dict[str, Any]) -> dict[str, list[str]]:
+    """Each reference whose disagreement with BNGsim other references refute, and
+    which: an ODE or sensitivity verdict's own ``refuted_by``; network-free, a
+    reference of BNGsim's own code lineage that alone disagreed (``verdict_basis``),
+    refuted by the independent references that agreed."""
+    verdicts = rec.get("verdicts") or {}
+    out = {name: list(v["refuted_by"]) for name, v in verdicts.items()
+           if not v.get("passed") and v.get("refuted_by")}
+    basis = rec.get("verdict_basis") or {}
+    if basis.get("same_lineage_disagreement"):
+        agreed = [n for n in basis.get("independent") or []
+                  if (verdicts.get(n) or {}).get("passed")]
+        for name in basis.get("same_lineage") or []:
+            v = verdicts.get(name)
+            if v is not None and not v.get("passed"):
+                out[name] = agreed
+    return out
 
 
 def _p_value(v: dict[str, Any]) -> float | None:
@@ -535,12 +551,12 @@ def reference_agreement(r: dict[str, Any]) -> str:
     if not attempted:
         return ""
     passed = sum(1 for v in verdicts.values() if v.get("passed"))
-    # A reference whose disagreement other references refute (a sensitivity
-    # verdict's ``refuted_by``) failed, as a crash did: it is not a DIFF of BNGsim.
-    refuted = sorted(name for name, v in verdicts.items()
-                     if not v.get("passed") and v.get("refuted_by"))
+    # A reference whose disagreement other references refute (``refuters``) failed,
+    # as a crash did: it is not a DIFF of BNGsim.
+    refuted = sorted(set(refuters(r)) | {name for name, v in verdicts.items()
+                                         if not v.get("passed") and v.get("refuted_by")})
     diffs = sorted(name for name, v in verdicts.items()
-                   if not v.get("passed") and not v.get("refuted_by"))
+                   if not v.get("passed") and name not in refuted)
     misses = sorted([(name, _why(r, name)) for name in crashed]
                     + [(name, "diff") for name in diffs]
                     + [(name, "refuted") for name in refuted]
@@ -584,15 +600,18 @@ def _correctness_table(rows: list[dict[str, Any]]) -> list[str]:
             _fmt(r.get("max_err_over_peak"), ".2e"), _worst_cell(r.get("worst_species")),
             *cells, "yes" if r["current"] else "no",
         ]) + " |")
-    lines += ["", "*max error / peak*: the worst disagreement over every reference, as a "
-              "fraction of the reference's own peak of that species (1.0 where one engine "
-              "holds a species at zero and the other reports round-off). *worst species*: "
-              "the species nearest to failing the per-species check, over every reference: "
+    lines += ["", "*max error / peak*: the worst disagreement over every reference not "
+              "refuted, as a fraction of the reference's own peak of that species (1.0 where "
+              "one engine holds a species at zero and the other reports round-off). *worst "
+              "species*: the species nearest to failing the per-species check, over the same "
+              "references: "
               "its worst error as a fraction of its own peak over both engines or, where "
               "the species is so small that the check's atol floor sets what it may be "
               "off by, as a percentage of that floor. A reference passes only "
               "when bngsim's vendored verdict AND the per-species check both pass; *DIFF "
-              "(species)*, *DIFF (vendored)* or *DIFF (both)* says which failed."]
+              "(species)*, *DIFF (vendored)* or *DIFF (both)* says which failed. *refuted*: "
+              "the reference disagreed with BNGsim, while at least two others agree with "
+              "BNGsim and disagree with it, and none agrees with it."]
     return lines
 
 
@@ -715,10 +734,12 @@ def failed_check(v: dict[str, Any]) -> str | None:
 
 
 def _verdict_cell(v: dict[str, Any]) -> str:
-    """``ok``, or ``DIFF`` with which half of the gate failed, where the record
-    has both halves."""
+    """``ok``, ``refuted`` (other references refute its disagreement), or ``DIFF``
+    with which half of the gate failed, where the record has both halves."""
     if v.get("passed"):
         return "ok"
+    if v.get("refuted_by"):
+        return "refuted"
     half = failed_check(v)
     return f"DIFF ({half})" if half else "DIFF"
 

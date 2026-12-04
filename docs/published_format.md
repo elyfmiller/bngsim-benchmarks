@@ -59,12 +59,13 @@ BNGsim's agreement with one reference.
 | `suite`, `position`, `problem` | the suite, the model's position in it (1-10), the problem id |
 | `setting` | the job's setting (the fourth part of its id): `auto` for most capabilities; a member has one job per setting where a capability runs several (network-free `nf_exact` and `nf_reject`; sens-net's `auto` and `fitted`) |
 | `species`, `reactions` | size of the generated network |
-| `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, and every one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed) |
+| `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |
 | `engine` | the reference engine |
 | `status` | `ok` (agrees), `DIFF` (ran, disagrees), `crash` (failed to run), `timeout` (ran past its per-engine wall budget), `n/a` (it cannot simulate this model faithfully, an `UNSUPPORTED` error; counted as attempted), `not_applicable` (the comparison does not exist for this model, so the reference was not run and is not counted: run_network on an SBML model with no faithful BNGL form) |
 | `passed` | the verdict, empty when the reference did not run; on ODE, true only when both halves of the gate pass (docs/DESIGN.md §6.4) |
 | `failed_check` | for an ODE `DIFF`, which half of the gate failed: `vendored` (bngsim's deterministic verdict, `parity_core.differ`), `species` (the per-species check) or `both`; empty when the reference agreed or did not run, or its verdict has no two halves |
+| `refuted_by` | for a reference whose disagreement other references refute (docs/DESIGN.md §5.5, §5.6, §6.4), the references that refute it, space-separated; its `status` stays `DIFF` (the raw verdict) and the job is `REFERENCE_FAILED`; empty otherwise |
 | `max_err_over_peak` | worst disagreement as a fraction of each species' peak |
 | `max_rel` | bngsim's deterministic verdict's worst relative error over its failing cells (0 when it passes) |
 | `n_cells` | trajectory cells compared |

@@ -41,7 +41,8 @@ from typing import Any
 
 from . import specs
 from .gather import (FD_SUFFIX, SENSITIVITY, WITHHELD, _errored_engines, _presim, _presim_total,
-                     _sens_presim, _why, failed_check, reference_agreement, timing_quantity)
+                     _sens_presim, _why, failed_check, reference_agreement, refuters,
+                     timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
 from .results import (_sha256, freshness_key, read_result, result_path, trajectories_path,
                       unmet_requirement)
@@ -57,8 +58,8 @@ _DROP = (
 
 CORRECTNESS_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
-    "engine", "status", "passed", "failed_check", "max_err_over_peak", "max_rel", "n_cells",
-    "cold_seconds", "error",
+    "engine", "status", "passed", "failed_check", "refuted_by", "max_err_over_peak", "max_rel",
+    "n_cells", "cold_seconds", "error",
 ]
 TIMING_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
@@ -189,6 +190,7 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
             "agreement": reference_agreement(rec)}
     rows = []
+    refuted = refuters(rec)
     for engine in sorted(set(verdicts) | _errored_engines(rec)):
         v = verdicts.get(engine)
         if v is not None:
@@ -199,6 +201,9 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      "passed": None if v is None else bool(v.get("passed")),
                      # Which half of the ODE gate a DIFF failed (vendored, species, both).
                      "failed_check": None if v is None else failed_check(v),
+                     # The references whose agreement with BNGsim refutes this one's
+                     # disagreement: the status stays DIFF, the raw verdict.
+                     "refuted_by": " ".join(refuted.get(engine) or []) or None,
                      "max_err_over_peak": (v or {}).get("max_err_over_peak"),
                      "max_rel": (v or {}).get("max_rel"),
                      "n_cells": (v or {}).get("n_cells"),

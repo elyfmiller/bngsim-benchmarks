@@ -356,7 +356,9 @@ marked REFERENCE_FAILED -- BNGsim ran and every surviving reference agreed with
 it, so there is still a comparison worth timing. A disagreement takes precedence
 over a failure in every capability: when a reference that ran disagrees with
 BNGsim the outcome is DIFF, whatever else failed (each failed reference is still
-recorded as `<name>_error`), so a wrong answer is never timed. The timing job then
+recorded as `<name>_error`), so a wrong answer is never timed. A disagreement that
+other references refute is the exception: it is that reference's failure, as a crash
+is (ODE §6.4, network-free §5.5, sensitivities §5.6). The timing job then
 times BNGsim against the references that survive. A reference the correctness job
 recorded as failed gave no answer worth timing and is not built again (its error
 reads `failed in the correctness job, so not timed`, or `TIMEOUT in the correctness
@@ -1040,11 +1042,23 @@ Its spec records the change ([core_suites.md](core_suites.md)).
 Both keep deciding on the vendored verdict alone, so the timing job decides as before.
 The correctness record carries the per-species check of each beside it.
 
+**Refutation.** A reference that disagrees with BNGsim is *refuted* when at least two
+other references agree with BNGsim and disagree with it, each judged against it by the
+same two checks on its own trajectory, and no reference agrees with it: two
+independent engines against one, as in §5.5 and §5.6. Every ODE reference reads the
+model with code of its own, independent of BNGsim's (the cross-format check's
+reference is BNGsim itself, so it takes no part). The refuted reference has failed,
+as a crash has: the outcome is REFERENCE_FAILED, and its verdict keeps `passed` false
+and records `refuted_by` (the references that refute it) and `vs_refuters` (its
+distance from each). Any other disagreement is DIFF. AMICI on Smith 2013 is refuted
+this way: libRoadRunner and run_network agree with BNGsim to 3e-5 of a species' peak.
+
 **Versioning.** The check's version is `VERDICT_VERSION`, part of the correctness
 job's definition only (§6.2). Changing the check, its constants, how the two
 checks combine, or how the verdicts become an outcome (§5.2) bumps it. Version 2
 made a disagreement DIFF even when another reference failed; it had been
-REFERENCE_FAILED, so a wrong answer could be timed (Winter 2017, Smith 2013). Every correctness result then goes stale and is re-scored
+REFERENCE_FAILED, so a wrong answer could be timed (Winter 2017, Smith 2013).
+Version 3 added refutation. Every correctness result then goes stale and is re-scored
 with `bench rescore`, from the trajectories it stored (§6.1).
 
 ## 7. Timing protocol

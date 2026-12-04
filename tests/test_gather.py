@@ -319,6 +319,31 @@ def test_correctness_shows_which_half_of_the_gate_failed_and_the_worst_species(t
     assert cols["references"] == "DIFF 1/2 (a: diff)"
 
 
+def test_an_ode_reference_two_others_refute_reads_refuted_and_leaves_the_worst(tmp_path):
+    # Smith 2013 under verdict 3: AMICI refuted by libRoadRunner and run_network. It is
+    # named refuted, not DIFF, and its error is not the row's worst.
+    job = Job(capability="ode", problem="smith", engines="bngsim-vs-a-b-c", setting="auto",
+              kind=CORRECTNESS)
+    rec = {"outcome": "REFERENCE_FAILED", "measurements": {"network": {"species": 133}},
+           "verdicts": {"a": {"passed": False, "max_err_over_peak": 5.2e219,
+                              "vendored_passed": True, "species_check": {"passed": False},
+                              "refuted_by": ["b", "c"]},
+                        "b": {"passed": True, "max_err_over_peak": 1.1e-5},
+                        "c": {"passed": True, "max_err_over_peak": 2.8e-5}},
+           "d_error": "KeyError: 'x'"}
+    path = tmp_path / "results" / f"{job.id}.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(rec))
+    out = g.gather([job], tmp_path / "results", tmp_path / "reports", {CORRECTNESS: {}, TIMING: {}})
+    [row] = out["ode-correctness"]
+    assert row["verdicts"]["a"]["refuted_by"] == ["b", "c"]
+    assert row["max_err_over_peak"] == pytest.approx(2.8e-5)
+    assert g.reference_agreement(rec) == "PARTIAL 2/4 (a: refuted, d: crash)"
+    summary = (tmp_path / "reports" / "summary.md").read_text(encoding="utf-8")
+    cols = dict(zip(_row(summary, "problem", "species", "outcome"), _row(summary, "smith", "133")))
+    assert cols["vs a"] == "refuted" and cols["outcome"] == "REFERENCE_FAILED"
+
+
 # --------------------------------------------------------------------------- #
 # Steady state: an agreement per reference, point by point, and the engine-free
 # checks of BNGsim's own state beside them
