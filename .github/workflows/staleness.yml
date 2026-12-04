@@ -53,6 +53,7 @@ jobs:
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           printf '\nChecked by [run %s](%s) at %s.\n' "$GITHUB_RUN_ID" "$run" "$GITHUB_SHA" \
             >> staleness.md
+          printf '\nTo measure a new bngsim release: [docs/release_run.md](%s/%s/blob/main/docs/release_run.md).\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" >> staleness.md
           cat staleness.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the regenerated index
