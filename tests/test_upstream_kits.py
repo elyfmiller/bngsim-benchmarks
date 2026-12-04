@@ -125,7 +125,10 @@ def test_an_existing_upstream_issue_is_linked_instead_of_a_duplicate(tmp_path):
     groups = [{"id": "copasi/missing-columns", "title": "t", "repo": "copasi/basico",
                "triage": "bug"}]
     assert uk.group_status(groups[0], [], uk.filed_by_kit(tmp_path), tmp_path) == (
-        f"already reported upstream: [copasi/basico#60 (comment)]({url})")
+        f"already reported upstream: [copasi/basico#60 (comment)]({url}); "
+        "[kit](copasi/missing-columns/), reproduced on basico 0.92 (None): to file")
+    status = json.loads((tmp_path / "upstream/copasi/missing-columns/status.json").read_text())
+    assert status["existing_issue"] == url and status["filed"] is None
 
 
 def test_verify_reads_the_version_and_the_verdict_from_the_repro(tmp_path):

@@ -523,7 +523,10 @@ def record(kit: str, url: str, *, date: str | None = None, title: str | None = N
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     if status:
-        status["filed"] = {"url": url, "date": entry["date"], "kind": entry["kind"]}
+        if existing:
+            status["existing_issue"] = url
+        else:
+            status["filed"] = {"url": url, "date": entry["date"], "kind": entry["kind"]}
         write_status(kit, status, root)
     if (root / LEDGER).exists() and groups:
         write_plan(root)
@@ -601,22 +604,29 @@ def file_warnings(kit: str, root: Path = ROOT) -> list[str]:
 # --------------------------------------------------------------------------- #
 def group_status(g: dict[str, Any], rows: list[dict[str, Any]],
                  filed: dict[str, list[dict[str, Any]]], root: Path = ROOT) -> str:
-    if g["id"] in filed:
-        own = [e for e in filed[g["id"]] if e.get("kind") != "existing"]
-        known = [e for e in filed[g["id"]] if e.get("kind") == "existing"]
-        out = []
-        if own:
-            out.append("filed: " + ", ".join(f"[{_short(e['url'])}]({e['url']}) "
-                                             f"({e.get('date')})" for e in own))
-        if known:
-            out.append("already reported upstream: " + ", ".join(
-                f"[{_short(e['url'])}]({e['url']})" for e in known))
+    own = [e for e in filed.get(g["id"], []) if e.get("kind") != "existing"]
+    known = [e for e in filed.get(g["id"], []) if e.get("kind") == "existing"]
+    out = []
+    if own:
+        out.append("filed: " + ", ".join(f"[{_short(e['url'])}]({e['url']}) "
+                                         f"({e.get('date')})" for e in own))
+    if known:
+        out.append("already reported upstream: " + ", ".join(
+            f"[{_short(e['url'])}]({e['url']})" for e in known))
+    if own or (known and not kit_dir(g["id"], root).is_dir()):
         return "; ".join(out)
+    if known:
+        # A kit beside an existing issue adds to it (a comment): say how far it got.
+        return "; ".join(out + [_kit_status(g, root)])
     if rows and not any(is_unfiled(r) for r in rows):
         return "filed (linked in the ledger): " + ", ".join(sorted({
             u for r in rows for u in r.get("issue") or [] if u.startswith("http")}))
     if g["triage"] not in upstream.FILE_CLASSES:
         return f"no issue: {g['reason']}"
+    return _kit_status(g, root)
+
+
+def _kit_status(g: dict[str, Any], root: Path = ROOT) -> str:
     status = read_status(g["id"], root) if kit_dir(g["id"], root).is_dir() else {}
     if not status:
         return "no kit yet"
@@ -626,7 +636,8 @@ def group_status(g: dict[str, Any], rows: list[dict[str, Any]],
     if last.get("reproduced") is None:
         return f"[kit]({g['id']}/), {last.get('summary')}"
     word = "reproduced" if last["reproduced"] else "did NOT reproduce"
-    return f"[kit]({g['id']}/), {word} on {last.get('version')} ({last.get('date')}): to file"
+    todo = "to post as a comment" if (status.get("post_as") or {}).get("comment_on") else "to file"
+    return f"[kit]({g['id']}/), {word} on {last.get('version')} ({last.get('date')}): {todo}"
 
 
 def _cell(text: str) -> str:
