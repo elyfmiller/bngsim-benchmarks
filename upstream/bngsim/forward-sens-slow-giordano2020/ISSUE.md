@@ -19,7 +19,8 @@ r = sim.run(sample_times=times, rtol=1e-8, atol=bngsim.ExactAtol(1e-10))
 ```
 
 ```
-bngsim 0.18.0; 13 species, 43 sensitivity parameters, 46 output times
+bngsim 0.18.0
+13 species, 43 sensitivity parameters, 46 output times
 forward sensitivities (staggered): 0.6316 s  backend=cc analytic_sens_rhs=True n_steps 253, n_rhs_evals 560
 forward sensitivities (simultaneous): 0.6355 s  backend=cc analytic_sens_rhs=True n_steps 245, n_rhs_evals 338
 one plain solve: 0.00380 s  backend=exprtk n_steps 239, n_rhs_evals 411

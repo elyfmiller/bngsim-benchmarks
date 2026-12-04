@@ -58,6 +58,8 @@ ENVS = {
                 HOME / "wt" / "scratch" / "upstream-kits" / "bng-loader" / "BioNetGen-2.9.5"))},
 }
 CT = os.environ.get("UPSTREAM_KITS_CT", str(HOME / "wt" / "bin" / "ct"))
+# Where a cluster run works (shared by the node it runs on; never a node-local /tmp).
+SCRATCH = HOME / "wt" / "scratch" / "upstream-kits" / "run"
 # The pinned engine each kind of kit's requirements start from (``make``).
 BNG_RELEASE = ("https://github.com/RuleWorld/bionetgen/releases/tag/BioNetGen-2.9.5\n"
                "# (unpack the macOS tarball and set BNGPATH to its directory)\n")
@@ -431,8 +433,8 @@ def verify(kit: str, *, local: bool = False, minutes: int = 30, root: Path = ROO
     if cmd is None:
         entry = {"version": None, "date": today(), "reproduced": None, "summary": missing}
     else:
-        work = Path(workdir or os.environ.get("UPSTREAM_KITS_WORK") or tempfile.mkdtemp(
-            prefix="kit-"))
+        work = Path(workdir or os.environ.get("UPSTREAM_KITS_WORK") or (
+            SCRATCH if not local and SCRATCH.parent.is_dir() else tempfile.mkdtemp(prefix="kit-")))
         work = work / kit.replace("/", "__")
         work.mkdir(parents=True, exist_ok=True)
         env = {**os.environ, **extra}

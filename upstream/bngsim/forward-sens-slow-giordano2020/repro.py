@@ -95,8 +95,9 @@ def timed(fn):
     return statistics.median(out)
 
 
-print(f"bngsim {bngsim.__version__}; {len(model.species_names)} species, "
-      f"{len(sens_params)} sensitivity parameters, {len(times)} output times")
+print(f"bngsim {bngsim.__version__}")
+print(f"{len(model.species_names)} species, {len(sens_params)} sensitivity parameters, "
+      f"{len(times)} output times")
 results = {}
 for method in ("staggered", "simultaneous"):
     m, vals = load()

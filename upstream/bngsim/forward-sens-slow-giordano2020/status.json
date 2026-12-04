@@ -23,6 +23,13 @@
    "platform": "Linux x86_64 (Xeon E5-2695 v4), Python 3.12",
    "reproduced": true,
    "summary": "forward sensitivities 0.632 s (staggered), 0.636 s (simultaneous); one plain solve 0.0038 s; central FD (86 solves) 0.318 s; ~95% of a run in clock_crossing_compensated (246 calls, 13 atoms)"
+  },
+  {
+   "version": "bngsim 0.18.0",
+   "date": "2026-12-04",
+   "platform": "cluster (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: forward sensitivities take 0.627 s, 2.0x the 0.318 s of central finite differences"
   }
  ],
  "filed": {
