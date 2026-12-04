@@ -1103,7 +1103,7 @@ scan member runs.
 |---|---|---|---|---|---:|---|---|
 | 1 | `blbr_heterogeneity_goldstein1980` | 50 antibodies (excess-ligand mode) | unbounded chains | default dose 1e-8 M, 0–10 s, 50 steps, -bscb | 1000 | `theory`: Goldstein–Wofsy Eqs. 13–14 (Fig. 5) | paper seed (B18) |
 | 2 | `prion_nucleated_polymerization_rubenstein2007` | 600 PrPC + 3 seed trimers → ~3.7e4 PrPSc | unbounded chains; SSA on the 40-subunit truncation (41 / 483) | 0–365 days, 73 steps | 100 | `data`: Fig. 2, by SSA (shared with ssa-net 8) | top-up: polymerization with turnover |
-| 3 | `tnf_tnfr1_sequential_binding_mcmillan2021` | 3,613 | **finite, 9 / 24** | 0–10,000 s, 100 steps | 1000 | `data`: Fig. 1b Source Data, by ODE | top-up: the strict finite anchor |
+| 3 | `tnf_tnfr1_sequential_binding_mcmillan2021` | 3,613 | **finite, 9 / 24** | 0–10,000 s, 100 steps | 1000 | `equations`: BNG2.pl vs an independent ODE; Fig. 1b Source Data printed | top-up: the strict finite anchor |
 | 4 | `tlbr_solution_macken1982` | 4,500 | unbounded, acyclic | own: 0–500 s, 250 steps, -bscb | 1000 | `theory`: Eq. 11, Eq. 21, Theorem 1 | paper seed (B16) |
 | 5 | `tlbr_yang2008` | 4,500 | unbounded | own: 0–3000 s, 300 steps | 1000 | `theory`: mean-field bond ODE | paper seed (B15) |
 | 6 | `blbr_dembo1978` | 33,000 | unbounded chains | own: 0–3000 s, 300 steps, -bscb | 500 | `theory`: Dembo–Goldstein equilibrium | paper seed (B17) |
@@ -1165,7 +1165,7 @@ scan member runs.
 |---|---|---|---|
 | 1 | #77 (168a072) | 18 doses x 64 seeds against Eqs. 13–14, 4.32 SE + 0.01 | worst 0.41 of the tolerance |
 | 2 | — (ssa-net's check) | SSA against Fig. 2's saturated levels, < 5% of full scale | 3.91% |
-| 3 | — (pilot) | ODE against Fig. 1b Source Data | as the pilot |
+| 3 | — (pilot) | BNG2.pl's dose scan against an independent SciPy ODE, 2e-6 absolute (Fig. 1b Source Data printed, RMSE 0.072 / 0.067) | 1.4e-9 |
 | 4 | #85 (0c3b431) | 3 doses x 200 seeds against Eq. 11 kinetics and Eq. 21 | max \|z\| 3.76 of 5.33; Eq. 21 within 2.0% |
 | 5 | #87 (d4cceef) | 200 seeds against the mean-field bond ODE; Fig. 3 caption's rejected fractions | bonds 293.13 ± 0.17 vs 293.21 |
 | 6 | #76 (05f6bb4) | 3 doses x 20 seeds against the exact chain theory and Perelson–DeLisi kinetics | max \|z\| 1.66 and 2.16 |
@@ -1206,7 +1206,7 @@ Members are ordered by particle count.
 | 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the Fig. 6a run to the decision, 0–2100 s, 210 steps | 300 | `data`: Fig. 6a by NFsim 2.0.1; misses it from MOI 4 ‖ | paper seed (B36) |
 | 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the paper's baseline, 300 cells by NFsim; its transient-pulse claim unverified | paper seed (B33) |
 | 5 | `early_fceri_signaling_faeder2003` | 6,828 | **finite, 354 / 3680** | 0-600 s, 60 steps (the ssa protocol) | 200 | `data`: Fig. 3 (shared with ssa-net 10) | top-up: the classic finite anchor |
-| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a non-integer seed |
+| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a fractional seed (rounded for every engine) |
 | 7 | `camkii_holoenzyme_activation_michalski2012_nfsim` | 2,509 holoenzymes | not generable (44,368 configurations) | own: 0-6 s, 60 steps | 1000 | `theory` + `data`: BNG2.pl NFsim, cell [17] | top-up: the clean NF check |
 | 8 | `tcr_signaling_chylek2014` | ~8,400 at Fx = 0.0025 (67,042 at the file's 0.02) | unbounded | two-phase, the file's own, at Fx = 0.0025 (on-rates rescaled) | 100 | `data`: Fig. S6 by NFsim | paper seed (B34) |
 | 9 | `erbb_receptor_signaling_creamer2012` | ~4,800 at f = 0.001 (~9.6e4 at the file's 0.02) | unbounded | two-phase, the file's own, at f = 0.001 | 100 | `data`: Fig. 4 by NFsim, on the fixed file ‡ | paper seed (B32) |
