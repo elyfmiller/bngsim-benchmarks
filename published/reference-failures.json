@@ -4,8 +4,8 @@
  "pins": {
   "bngsim": "0.18.0",
   "roadrunner": "2.11.0",
-  "copasi": "4.48.311",
-  "amici": "1.1.0",
+  "copasi": "4.49.312",
+  "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
   "petab": "0.10.0",
   "antimony": "3.3.0",
   "rulemonkey": {

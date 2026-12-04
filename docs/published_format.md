@@ -72,7 +72,7 @@ BNGsim's agreement with one reference.
 | `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |
 | `engine` | the reference engine |
-| `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.48.311 (BASICO 0.92)`) |
+| `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.49.312 (BASICO 0.93)`) |
 | `status` | `ok` (agrees), `DIFF` (ran, disagrees), `crash` (failed to run), `timeout` (ran past its per-engine wall budget), `n/a` (it cannot simulate this model faithfully, an `UNSUPPORTED` error; counted as attempted), `not_applicable` (the comparison does not exist for this model, so the reference was not run and is not counted: run_network on an SBML model with no faithful BNGL form) |
 | `passed` | the verdict, empty when the reference did not run; on ODE, true only when both halves of the gate pass (docs/DESIGN.md §6.4) |
 | `failed_check` | for an ODE `DIFF`, which half of the gate failed: `vendored` (bngsim's deterministic verdict, `parity_core.differ`), `species` (the per-species check) or `both`; empty when the reference agreed or did not run, or its verdict has no two halves |
@@ -252,7 +252,7 @@ A snapshot is **OUT OF DATE** (`bench.staleness`) when
 | a member's jobs differ: a job id defined now is not in the snapshot, or one in it is no longer defined (an engine added, a setting changed) | the job list (`bench list`) against `manifest.json` `jobs` |
 | a job's definition differs from the one its record was keyed on: model file (sha256), PEtab tables, protocol, verdict, harness version, setting, timing protocol, input conversion | `Job.definition` now against each record's `key_parts.job.definition` |
 | the harness the records were keyed on differs: the bench version, the vendored verdict code, the environment the harness forces | `env.harness_identity()` against each record's `key_parts.environment.harness` |
-| a reference engine's version differs from the one the environment pins | `pixi.toml` exact pins (libRoadRunner, COPASI, AMICI, PEtab, Antimony) and `bench.fetch` (BioNetGen, RuleMonkey) against the records' `reference_versions` and BioNetGen |
+| a reference engine's version differs from the one the environment pins | `pixi.toml` exact pins (libRoadRunner, COPASI, PEtab, Antimony), for AMICI, built from a tag of a fork (1.2.0 plus backported upstream fixes), the label its git source in `pixi.toml` and `pixi.lock` gives it (`1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)`, as a job's `env.amici_identity()` names it), and `bench.fetch` (BioNetGen, RuleMonkey) against the records' `reference_versions` and BioNetGen |
 
 All but the first are read from committed files, never from the installed environment,
 so every machine gets the same answer: a job reads its engines' versions from the

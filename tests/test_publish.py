@@ -526,6 +526,20 @@ def test_the_manifest_names_every_engine_the_suite_uses():
                                       "petab": ["0.10.0"]}
 
 
+def test_the_manifest_names_the_patched_amici_by_its_label_never_its_version():
+    # The patched build reports the release's version (1.2.0); a manifest, and the
+    # README line made from it, must name it as the build it is.
+    from bench.publish import engine_versions
+
+    label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    patched = {"environment": {"amici": {"version": "1.2.0", "patched": True,
+                                         "label": label}}}
+    unknown = {"environment": {"amici": {"version": "1.2.0", "patched": True,
+                                         "label": None, "error": "no commit"}}}
+    stock = {"environment": {"amici": {"version": "1.1.0"}}}
+    assert engine_versions([patched, unknown, stock])["amici"] == [label, "1.1.0"]
+
+
 def test_the_committed_manifests_name_the_engines_their_suites_use():
     from conftest import REPO
 

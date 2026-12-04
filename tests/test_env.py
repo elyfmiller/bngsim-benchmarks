@@ -9,6 +9,7 @@ pinned wheel" without error.
 
 from __future__ import annotations
 
+import json
 import sys
 
 import pytest
@@ -123,16 +124,106 @@ def test_copasi_identity_reports_absence_as_an_error(monkeypatch):
     assert "PackageNotFoundError" in ident["error"]
 
 
-def test_amici_identity_reports_the_version(monkeypatch):
+class _FakeDist:
+    """An installed distribution, as importlib.metadata.distribution returns it."""
+
+    def __init__(self, version, files=None):
+        self.version = version
+        self._files = files or {}
+
+    def read_text(self, name):
+        return self._files.get(name)
+
+
+def _amici_identity_of(monkeypatch, dist):
     import importlib.metadata as md
 
-    monkeypatch.setattr(md, "version", lambda name: "1.1.0" if name == "amici" else None)
+    def _distribution(name):
+        if name != "amici":
+            raise md.PackageNotFoundError(name)
+        return dist
+
+    monkeypatch.setattr(md, "distribution", _distribution)
     env.amici_identity.cache_clear()
     try:
-        ident = env.amici_identity()
+        return env.amici_identity()
     finally:
         env.amici_identity.cache_clear()
-    assert ident == {"version": "1.1.0"}
+
+
+# What uv/pixi write for the pinned git dependency (PEP 610).
+_PATCHED_COMMIT = "f9f0dfe35e1299145da0379797f565e71eed5e5d"
+
+
+def _git_direct_url(commit=_PATCHED_COMMIT, tag="v1.2.0-bench.2"):
+    vcs = {"vcs": "git", "requested_revision": tag}
+    if commit:
+        vcs["commit_id"] = commit
+    return json.dumps({"url": "https://github.com/wshlavacek/AMICI.git", "vcs_info": vcs,
+                       "subdirectory": "python/sdist"})
+
+
+def test_amici_from_pypi_is_named_by_its_version(monkeypatch):
+    # An install from a package index writes no direct_url.json: the version names it.
+    ident = _amici_identity_of(monkeypatch, _FakeDist("1.2.0"))
+    assert ident == {"version": "1.2.0"}
+    monkeypatch.setattr(env, "amici_identity", lambda: ident)
+    assert env.amici_version() == "1.2.0"
+
+
+def test_the_patched_amici_is_named_by_its_git_source_never_as_the_release(monkeypatch):
+    # The fork's tag keeps the release's version.txt, so the version reads 1.2.0; the
+    # install's direct_url.json says it is 1.2.0 plus backported fixes, from where.
+    ident = _amici_identity_of(monkeypatch, _FakeDist(
+        "1.2.0", {"direct_url.json": _git_direct_url()}))
+    label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    assert ident == {
+        "version": "1.2.0",
+        "source": {"url": "https://github.com/wshlavacek/AMICI.git", "vcs": "git",
+                   "tag": "v1.2.0-bench.2", "commit": _PATCHED_COMMIT,
+                   "subdirectory": "python/sdist"},
+        "patched": True,
+        "backports": ["AMICI-dev/AMICI#3566", "AMICI-dev/AMICI#3615",
+                      "AMICI-dev/AMICI#3627"],
+        "label": label,
+    }
+    monkeypatch.setattr(env, "amici_identity", lambda: ident)
+    assert env.amici_version() == label
+
+
+def test_amici_from_another_commit_is_not_called_the_backported_fixes(monkeypatch):
+    ident = _amici_identity_of(monkeypatch, _FakeDist(
+        "1.2.0", {"direct_url.json": _git_direct_url(commit="0123456789ab" * 3, tag="main")}))
+    assert ident["patched"] is True and ident["backports"] is None
+    assert ident["label"] == "1.2.0 + unreleased changes (wshlavacek/AMICI main, 01234567)"
+
+
+def test_amici_from_git_without_a_commit_cannot_be_identified(monkeypatch):
+    # Such a build must never be keyed or shown as the release it reports.
+    ident = _amici_identity_of(monkeypatch, _FakeDist(
+        "1.2.0", {"direct_url.json": _git_direct_url(commit=None)}))
+    assert ident["label"] is None and "records no commit" in ident["error"]
+    monkeypatch.setattr(env, "amici_identity", lambda: ident)
+    assert env.amici_version() is None
+
+
+def test_amici_built_from_a_local_directory_says_so(monkeypatch):
+    ident = _amici_identity_of(monkeypatch, _FakeDist("1.2.0", {"direct_url.json": json.dumps(
+        {"url": "file:///src/AMICI/python/sdist", "dir_info": {"editable": True}})}))
+    assert ident["source"] == {"url": "file:///src/AMICI/python/sdist", "editable": True}
+    assert ident["label"] == "1.2.0 (built from file:///src/AMICI/python/sdist)"
+
+
+@pytest.mark.parametrize("text", ["", "not json", "[1, 2]", json.dumps({"vcs_info": {}})])
+def test_amici_identity_ignores_an_unreadable_direct_url(monkeypatch, text):
+    ident = _amici_identity_of(monkeypatch, _FakeDist("1.2.0", {"direct_url.json": text}))
+    assert ident == {"version": "1.2.0"}
+
+
+def test_the_label_names_the_build_the_environment_pins():
+    assert env.amici_label("1.2.0", "https://github.com/wshlavacek/AMICI.git",
+                           "v1.2.0-bench.2", _PATCHED_COMMIT) == \
+        "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
 
 
 def test_amici_identity_reports_absence_as_an_error(monkeypatch):
@@ -141,7 +232,7 @@ def test_amici_identity_reports_absence_as_an_error(monkeypatch):
     def _absent(name):
         raise md.PackageNotFoundError(name)
 
-    monkeypatch.setattr(md, "version", _absent)
+    monkeypatch.setattr(md, "distribution", _absent)
     env.amici_identity.cache_clear()
     try:
         ident = env.amici_identity()

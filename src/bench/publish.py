@@ -460,10 +460,26 @@ def _used_engines(rec: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _engine_version(rec: dict[str, Any], name: str) -> Any:
+    """The version a record's environment names engine ``name`` by: its ``label``
+    where it has one (AMICI built from git, which reports the release's version:
+    ``env.amici_identity``), else its ``version``."""
+    e = (rec.get("environment") or {}).get(name)
+    if not isinstance(e, dict):
+        return None
+    return e["label"] if "label" in e else e.get("version")
+
+
 def engine_versions(records: list[dict[str, Any]]) -> dict[str, list[Any]]:
     """The manifest's ``engines``: each engine's versions across the records, for
     ENGINES always and for USED_ENGINES where a record's job used one."""
-    out = {name: _distinct(records, "environment", name, "version") for name in ENGINES}
+    out: dict[str, list[Any]] = {}
+    for name in ENGINES:
+        versions = out.setdefault(name, [])
+        for rec in records:
+            v = _engine_version(rec, name)
+            if v is not None and v not in versions:
+                versions.append(v)
     used: dict[str, list[Any]] = {}
     for rec in records:
         for name, version in _used_engines(rec).items():

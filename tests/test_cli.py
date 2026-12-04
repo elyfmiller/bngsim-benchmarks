@@ -193,6 +193,16 @@ def test_amici_check_fails_when_the_package_is_absent():
     assert cli._check_amici_loads(env) is False
 
 
+def test_amici_check_fails_when_the_build_cannot_be_identified(capsys):
+    # A git install with no commit recorded: its results could not name the AMICI they
+    # ran (the patched build reads as stock 1.2.0 by its version alone).
+    env = types.SimpleNamespace(amici_identity=lambda: {
+        "version": "1.2.0", "patched": True, "label": None,
+        "error": "installed from git, but its direct_url.json records no commit"})
+    assert cli._check_amici_loads(env) is False
+    assert "FAIL AMICI 1.2.0: installed from git" in capsys.readouterr().out
+
+
 @pytest.mark.integration
 def test_amici_check_passes_when_it_compiles_and_runs():
     # Unlike the other engines' import checks, AMICI's doctor self-test actually

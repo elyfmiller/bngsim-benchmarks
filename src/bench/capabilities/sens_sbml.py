@@ -174,7 +174,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
 from ._common import (correctness_failures, correctness_timeouts, engine_role, isolated_trial,
-                      reproducibility, run_isolated, threads)
+                      reproducibility, require_finite_amici, run_isolated, threads)
 
 CAPABILITY = sens.CAPABILITY
 # The SBML path's own version, a key only SBML jobs carry.
@@ -242,7 +242,7 @@ def jobs(problem: Problem) -> list[Job]:
         "setting": {"configurations": CONFIGURATIONS, "codegen": "auto",
                     "linear_solver": "auto"},
         "reference_versions": {
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
             "roadrunner": env.roadrunner_identity().get("version"),
             "petab": _petab_identity(),
         },
@@ -1123,7 +1123,23 @@ class AmiciPetab:
         if bad:
             raise RuntimeError(f"AMICI simulation failed for {len(bad)} of {len(ks)} "
                                f"condition(s) (condition, status): {bad[:5]}")
+        self._require_finite_likelihood(res)
         return res
+
+    def _require_finite_likelihood(self, res) -> None:
+        """Raise unless every likelihood and gradient component AMICI reported in
+        ``res`` is finite. ``llh_check`` reads a non-finite reference as "no reference
+        value" and ``gradient_check`` skips a non-finite component, so a NaN with a
+        success status (AMICI-dev/AMICI#3513) would otherwise pass unseen. The
+        states, sensitivities and observables are checked where they are read
+        (``tensors``, ``observables``)."""
+        hc = self.prep["petab"].conditions
+        for k, rd in zip(res["harness_conditions"], res["rdatas"]):
+            require_finite_amici("llh", rd.llh, where=f" of condition {hc[k].id}")
+        require_finite_amici("llh", res["llh"], where=" of the problem")
+        sllh = res.get("sllh") or {}
+        require_finite_amici("sllh", [float(v) for v in sllh.values()],
+                             where=" of the problem")
 
     def tensors(self, res) -> tuple[list[np.ndarray], list[np.ndarray]]:
         """The states and sensitivities of ``res``'s conditions, in its order."""
@@ -1135,6 +1151,11 @@ class AmiciPetab:
         for k, rd in zip(res["harness_conditions"], res["rdatas"]):
             c = hc[k]
             ts = np.asarray(rd.ts, dtype=float)
+            # Every state and sensitivity AMICI returned for the condition, at every
+            # output time, must be finite (AMICI-dev/AMICI#3513), not only the ones
+            # read below.
+            require_finite_amici("rdata.x", rd.x, times=ts, where=f" of condition {c.id}")
+            require_finite_amici("rdata.sx", rd.sx, times=ts, where=f" of condition {c.id}")
             it = np.searchsorted(ts, c.times)
             x = np.asarray(rd.x, dtype=float)[it][:, self.idx]
             sx = np.asarray(rd.sx, dtype=float)  # (nt, len(plist), nx)
@@ -1143,8 +1164,6 @@ class AmiciPetab:
             s_cov = np.transpose(sx[it][:, cols, :], (0, 2, 1))[:, self.idx, :]
             s[:, :, self.covered] = _unscale(
                 s_cov, values[self.covered], [sc for sc, cv in zip(scales, self.covered) if cv])
-            if not (np.all(np.isfinite(x)) and np.all(np.isfinite(s[:, :, self.covered]))):
-                raise RuntimeError("AMICI returned non-finite values with a success status")
             X.append(x)
             S.append(s)
         return X, S
@@ -1189,6 +1208,11 @@ class AmiciPetab:
             sy_all = np.asarray(rd.sy, dtype=float)
             s = sy_all[it, self._plist_columns(row.condition, sy_all.shape[1]), io]
             sy[j, self.covered] = _unscale(s, prep["values"][self.covered], scales)
+        # NaN marks a row no condition of ``res`` measures; at the rows read, AMICI's
+        # observable and its sensitivities must be finite (AMICI-dev/AMICI#3513).
+        require_finite_amici("rdata.y", y[rows], where=" at the measurement rows")
+        require_finite_amici("rdata.sy", sy[np.ix_(rows, np.flatnonzero(self.covered))],
+                             where=" at the measurement rows")
         return y, sy
 
     def likelihood(self, res) -> dict[str, Any]:
@@ -1222,7 +1246,7 @@ class AmiciPetab:
     def config(self) -> dict[str, Any]:
         out = {
             "importer": "amici.importers.petab.v1 (petab " + str(_petab_identity()) + ")",
-            "version": env.amici_identity().get("version"),
+            "version": env.amici_version(),
             "integrator": "CVODES BDF, forward sensitivities" if not self.adjoint
             else "CVODES BDF, adjoint sensitivities",
             "sensitivities": "on the PEtab parameter scale, put back on a linear one",

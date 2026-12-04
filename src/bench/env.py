@@ -173,22 +173,128 @@ def copasi_identity() -> dict[str, Any]:
     return ident
 
 
+# AMICI builds the environment may pin that are not releases: a tag of a fork that is
+# an AMICI release plus upstream fixes and nothing else (see pixi.toml), by the commit
+# the tag names -> the upstream pull requests it backports. Such a build keeps the
+# release's version.txt, so ``amici.__version__`` cannot tell it from the release;
+# where it was installed from can (``amici_identity``).
+AMICI_BACKPORTS: dict[str, tuple[str, ...]] = {
+    # wshlavacek/AMICI v1.2.0-bench.2: AMICI 1.2.0 plus these three.
+    "f9f0dfe35e1299145da0379797f565e71eed5e5d": (
+        "AMICI-dev/AMICI#3566", "AMICI-dev/AMICI#3615", "AMICI-dev/AMICI#3627"),
+}
+
+
+def _direct_url(dist) -> dict[str, Any] | None:
+    """An installed distribution's PEP 610 ``direct_url.json``, which the installer
+    writes for a git, URL or local-directory install and not for one from a package
+    index; ``None`` when there is none or it cannot be read."""
+    try:
+        text = dist.read_text("direct_url.json")
+    except Exception:  # noqa: BLE001 - unreadable metadata means "not recorded"
+        return None
+    try:
+        info = json.loads(text) if text else None
+    except ValueError:
+        return None
+    return info if isinstance(info, dict) and info.get("url") else None
+
+
+def _direct_url_source(info: dict[str, Any]) -> dict[str, Any]:
+    """Where a ``direct_url.json`` says the distribution came from: for a git
+    install, the repository, the tag (or other revision) asked for, the commit it
+    resolved to, and the subdirectory built -- what a reader needs to build the same
+    thing again."""
+    out: dict[str, Any] = {"url": info["url"]}
+    vcs = info.get("vcs_info")
+    if isinstance(vcs, dict):
+        out["vcs"] = vcs.get("vcs")
+        out["tag"] = vcs.get("requested_revision")
+        out["commit"] = vcs.get("commit_id")
+    elif isinstance(info.get("dir_info"), dict):
+        out["editable"] = bool(info["dir_info"].get("editable", False))
+    elif isinstance(info.get("archive_info"), dict) and info["archive_info"].get("hash"):
+        out["hash"] = info["archive_info"]["hash"]
+    if info.get("subdirectory"):
+        out["subdirectory"] = info["subdirectory"]
+    return out
+
+
+def _repo_name(url: str) -> str:
+    """``https://github.com/wshlavacek/AMICI.git`` -> ``wshlavacek/AMICI``."""
+    from urllib.parse import urlparse
+
+    path = urlparse(url).path.strip("/")
+    return path[:-4] if path.endswith(".git") else (path or url)
+
+
+def amici_label(version: str, url: str, tag: str | None, commit: str) -> str:
+    """What a result names an AMICI built from git: the release it is, what it adds,
+    and where it came from, e.g. ``1.2.0 + backported fixes (wshlavacek/AMICI
+    v1.2.0-bench.2, f9f0dfe3)``. "Backported fixes" for a commit in AMICI_BACKPORTS,
+    "unreleased changes" for any other. Shared by ``amici_identity`` (from the
+    install) and ``bench.staleness.pins`` (from pixi.toml and pixi.lock), so the two
+    agree on what the environment pins."""
+    what = "backported fixes" if commit in AMICI_BACKPORTS else "unreleased changes"
+    where = " ".join(x for x in (_repo_name(url), tag) if x)
+    return f"{version} + {what} ({where}, {commit[:8]})"
+
+
 @lru_cache(maxsize=1)
 def amici_identity() -> dict[str, Any]:
-    """Version of the installed AMICI, a reference ODE engine (CVODES).
+    """The installed AMICI, a reference ODE engine (CVODES): its version and, for a
+    build that is not a release, what it is and where it came from.
 
     Read from package metadata without paying the import (which pulls in the
     compiled SWIG core). ``{version: None, error}`` when absent -- the environment
     is pinned to install it, so that is a broken environment, reported as such.
-    The pin is 1.1.0, held below the latest 1.2.0 on purpose (see ``pixi.toml``).
+
+    The environment builds AMICI 1.2.0 plus upstream fixes from a tag of a fork
+    (see ``pixi.toml``) whose version is the release's, so the version alone would
+    read as stock 1.2.0. For an install from git, ``source`` records the repository,
+    tag, commit and subdirectory (from the distribution's ``direct_url.json``),
+    ``patched`` is True, ``backports`` names the upstream pull requests the commit
+    carries (AMICI_BACKPORTS; None for a commit the harness does not know) and
+    ``label`` is what results name and are keyed on (``amici_version``). An install
+    from git that does not record its commit cannot be identified: ``label`` is None
+    and ``error`` says why. An install from a package index records its version
+    only, which names it.
     """
     try:
-        from importlib.metadata import version
+        from importlib.metadata import distribution
 
-        ident: dict[str, Any] = {"version": version("amici")}
+        dist = distribution("amici")
+        ident: dict[str, Any] = {"version": dist.version}
     except Exception as exc:  # noqa: BLE001 - any failure means "absent/unreadable"
-        ident = {"version": None, "error": f"{type(exc).__name__}: {exc}"}
+        return {"version": None, "error": f"{type(exc).__name__}: {exc}"}
+    info = _direct_url(dist)
+    if info is None:
+        return ident
+    source = _direct_url_source(info)
+    ident["source"] = source
+    if source.get("vcs") == "git":
+        ident["patched"] = True
+        if not source.get("commit"):
+            ident["label"] = None
+            ident["error"] = ("installed from git, but its direct_url.json records no "
+                              "commit, so the build cannot be identified")
+            return ident
+        backports = AMICI_BACKPORTS.get(source["commit"])
+        ident["backports"] = list(backports) if backports else None
+        ident["label"] = amici_label(ident["version"], source["url"], source.get("tag"),
+                                     source["commit"])
+    else:
+        # A local directory or an archive: not a release, and no commit to name it by.
+        ident["label"] = f"{ident['version']} (built from {source['url']})"
     return ident
+
+
+def amici_version() -> str | None:
+    """The AMICI a result names and is keyed on (a job's ``reference_versions``, an
+    engine's ``config``): ``amici_identity``'s ``label`` for a build that is not a
+    release (None when it cannot be identified), else its version."""
+    ident = amici_identity()
+    return ident["label"] if "label" in ident else ident.get("version")
 
 
 @lru_cache(maxsize=1)

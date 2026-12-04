@@ -72,7 +72,7 @@ stay, with their references' failures recorded:
 - **COPASI** (all three) has no column for a species that no reaction changes: Zhang
   2023's `PTEN(PIP3docking)`, `mTOR(aktbd)`, `RasGDP(rafbd)` and `I`; Fröhlich 2023's
   `$`-clamped `RAFi` and `EGF`; Imoto 2026's three `$`-clamped drugs (a `KeyError`;
-  COPASI 4.48 through BASICO 0.92, not worked around).
+  COPASI 4.48 through BASICO 0.92, the versions then pinned, not worked around).
 - **AMICI** (9, 10) does not finish its SBML import and C++ compile within the per-engine
   budget of 3600 s.
 
@@ -111,14 +111,15 @@ AMICI on Zhang 2023).
   verified replacement every reference runs cleanly on (BNGsim-independent evidence on
   the exact file, the file's own ODE action as the protocol):
   - **Vilar 2002 → Lang 2024's mitotic oscillator** (the record's primary file, the
-    G2/M + M/A oscillator of S1 Appendix Eqs. 16–26). AMICI 1.1.0 cannot integrate
-    Vilar 2002 at its protocol's tolerances (status -1, too much work), as it cannot
-    Kochanczyk 2017's oscillator (the one other small verified oscillator); the Lang
-    oscillator keeps the suite's small oscillator and agrees with all four references to
-    1.0e-5. Its record's check (SciPy against BNG2.pl, 1.7e-6; the paper's oscillation
-    onset to 0.01%) printed its verdict without asserting it; the asserts are on
-    BNGL-Models branch `verify-cell_cycle_oscillator_lang2024-asserts` (not merged yet;
-    the `.bngl` is unchanged), recorded as pending in the spec.
+    G2/M + M/A oscillator of S1 Appendix Eqs. 16–26). AMICI 1.1.0 (the build then
+    pinned) cannot integrate Vilar 2002 at its protocol's tolerances (status -1, too
+    much work), as it cannot Kochanczyk 2017's oscillator (the one other small verified
+    oscillator); the Lang oscillator keeps the suite's small oscillator and agrees with
+    all four references to 1.0e-5. Its record's check (SciPy against BNG2.pl, 1.7e-6;
+    the paper's oscillation onset to 0.01%) printed its verdict without asserting it;
+    the asserts are on BNGL-Models branch
+    `verify-cell_cycle_oscillator_lang2024-asserts` (not merged yet; the `.bngl` is
+    unchanged), recorded as pending in the spec.
   - **Lang 2024 `_fitted` → the MEK isoform network at Kocieniewski and Lipniacki
     2013's parameters** (`_kocieniewski2013`, its Fig. 4 WT curves asserted). `_fitted`
     chokes AMICI (status -1) and COPASI (no column for its constant CCND). The
@@ -243,12 +244,20 @@ curation reproduced and how it covers the pinned file.
     of a capillary species' peak off (CO2, `species_24`), and COPASI is 1.0 off (GLU).
     The model sits at steady state until a stimulus that its assignment rules switch on
     in time, from t ≈ 197; both integrators step over that onset. Capping the internal
-    step at 0.1 s brings both within 2e-5 of BNGsim's tight-tolerance run. AMICI 1.1.0
-    cannot import the model (its importer reads the rate-ruled compartment
-    `venous_balloon` with `getValue()`, which a libsbml `Compartment` lacks).
+    step at 0.1 s brings both within 2e-5 of BNGsim's tight-tolerance run. AMICI 1.1.0,
+    the build that measurement ran, cannot import the model (its importer reads the
+    rate-ruled compartment `venous_balloon` with `getValue()`, which a libsbml
+    `Compartment` lacks: AMICI-dev/AMICI#3620). The AMICI the environment now builds,
+    1.2.0 plus backported upstream fixes, carries the fix (#3627): in a correctness run
+    with it (2026-12-04) AMICI imports the model and is DIFF as well, 58 species past
+    the gate, the worst (`dHb`) 0.99 of its peak at t = 253, after the stimulus onset.
   - **Koo 2013 (BIOMD0000000468):** COPASI's own time series is right, but BASICO 0.92
     drops the times: two species (`s23`, `s39`) are named `Time`, and BASICO treats every
-    column titled `Time` as the time column. The timing job of its Antimony form lost
+    column titled `Time` as the time column (copasi/basico#91, fixed in BASICO 0.93,
+    which the environment now pins). With 0.93 (and COPASI 4.49.312, 2026-12-04) the
+    times come back, and COPASI then has no column for five species no reaction
+    changes, each only a modifier (`s1`, `s15`, `s18`, `s24`, `s119`: a `KeyError`, as
+    on Hornberg 2005 below). The timing job of its Antimony form lost
     its worker when COPASI's SBML load segfaulted on a Gold 6152 node (DESIGN §5.2).
   - **Hornberg 2005 (BIOMD0000000667):** COPASI has no column for `EGF`, which no
     reaction changes (a `KeyError`).
@@ -959,10 +968,11 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   formed from the states by the harness for BNGsim and the finite differences, and by AMICI
   itself for AMICI.
 - **Problem-level checks**, part of the outcome: BNGsim's PEtab log-likelihood at nominal
-  against AMICI's (atol 1e-3 + rtol 1e-6; AMICI 1.1.0's cost functions keep the Jacobian term
-  of a log-transformed observable, as PEtab's do) and against AMICI's stored value; its
-  gradient over the sensitivity set against AMICI's forward gradient, within 1e-3 of the
-  size of the rows' contributions (at the fitted point the gradient is a cancelled sum).
+  against AMICI's (atol 1e-3 + rtol 1e-6; AMICI's cost functions, 1.2.0's as 1.1.0's,
+  keep the Jacobian term of a log-transformed observable, as PEtab's do) and against
+  AMICI's stored value; its gradient over the sensitivity set against AMICI's forward
+  gradient, within 1e-3 of the size of the rows' contributions (at the fitted point the
+  gradient is a cancelled sum).
 - **A sampled verdict** (`protocol.sens.sample`) is for a problem too large to compare whole.
   No member sets it; the core problem `pan_cancer_drug_response_froehlich2018` does.
   - `conditions`: the simulation conditions the column verdict reads, for every engine.

@@ -391,6 +391,47 @@ def isolated_trial(trial, budget: float, workdir: Path) -> tuple[str | None, dic
 
 
 # --------------------------------------------------------------------------- #
+# AMICI's output
+# --------------------------------------------------------------------------- #
+# AMICI-dev/AMICI#3513, open upstream with no fix in the AMICI the environment
+# builds: an output time within rounding of a previous output time or of an event
+# time comes back as a row of NaN while the run reports AMICI_SUCCESS (status 0).
+# A NaN with a success status is a wrong answer AMICI does not report, and the
+# comparisons cannot be trusted to catch it (the vendored verdict skips NaN cells,
+# a gradient or likelihood check skips a non-finite reference value), so every
+# AMICI adapter checks what it reads from AMICI and raises this: the job records
+# it as AMICI's failure (``amici_error``, REFERENCE_FAILED), never a pass and
+# never a DIFF of BNGsim.
+AMICI_NONFINITE = "non-finite output with status success (AMICI-dev/AMICI#3513)"
+
+
+class AmiciNonFiniteOutput(RuntimeError):
+    """AMICI reported success but returned a NaN or an infinity (see AMICI_NONFINITE)."""
+
+
+def require_finite_amici(what: str, values, *, times=None, where: str = "") -> None:
+    """Raise ``AmiciNonFiniteOutput`` unless every value AMICI returned in ``values``
+    is finite. ``what`` names the output (``rdata.x``, ``llh``, ...) and ``where``
+    the run (a point, a condition); ``times``, the output times along ``values``'
+    first axis, puts the first non-finite one in the message (how #3513 shows: an
+    output time within rounding of another). ``None`` -- AMICI's ReturnData gives an
+    empty field as None -- holds no value to check (and would read as a NaN)."""
+    if values is None:
+        return
+    a = np.asarray(values, dtype=float)
+    finite = np.isfinite(a)
+    if finite.all():
+        return
+    detail = f"{int(a.size - finite.sum())} of {a.size} values of {what}"
+    if times is not None and a.ndim >= 1:
+        t = np.asarray(times, dtype=float).ravel()
+        rows = np.flatnonzero(~finite.reshape(a.shape[0], -1).all(axis=1))
+        if rows.size and rows[0] < t.size:
+            detail += f", first at t = {float(t[rows[0]])!r}"
+    raise AmiciNonFiniteOutput(f"{AMICI_NONFINITE}: {detail}{where}")
+
+
+# --------------------------------------------------------------------------- #
 # Closeness, reproducibility and outcome
 # --------------------------------------------------------------------------- #
 def max_err_over_peak(a: np.ndarray, b: np.ndarray) -> float | None:

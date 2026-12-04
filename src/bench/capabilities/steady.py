@@ -105,6 +105,7 @@ from ._common import (
     read_dat,
     recorded_command,
     reproducibility,
+    require_finite_amici,
     run_isolated,
     threads,
 )
@@ -239,7 +240,7 @@ def jobs(problem: Problem) -> list[Job]:
         "reference_versions": {
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
         },
         "reference_settings": REFERENCE_SETTINGS,
     }
@@ -825,11 +826,12 @@ class AmiciSteady:
     of 1 (its default factor, 100, stops a hundred times looser). That is the
     computation AMICI's defaults amount to -- its Newton solver is off until
     ``newton_max_steps`` is set -- and the one that answers which state the initial
-    state reaches: AMICI 1.1.0 removes a conservation law of non-constant species
-    only experimentally, so its Newton step from the initial state faces the
+    state reaches: AMICI (1.2.0 as 1.1.0) removes a conservation law of non-constant
+    species only experimentally, so its Newton step from the initial state faces the
     singular Jacobian of the law, and can leave it. A fresh solver per solve, as in
-    ``ode``. Parameters are set by id (``amici_`` prefixed where AMICI renamed one),
-    and an initial amount that reads one follows it.
+    ``ode``. Parameters are set by id (``amici_`` prefixed where an AMICI before 1.2.0
+    renamed one), and an initial amount that reads one follows it. Every state AMICI
+    returns must be finite (AMICI-dev/AMICI#3513), or the solve is AMICI's failure.
     """
 
     NAME = "amici"
@@ -898,16 +900,15 @@ class AmiciSteady:
                 raise RuntimeError(f"AMICI steady state failed at point {i} with status "
                                    f"{rdata.status} (posteq_status "
                                    f"{[int(s) for s in rdata.posteq_status]})")
-            x = np.asarray(rdata.x, dtype=float)[-1][self.idx]
-            if not np.all(np.isfinite(x)):
-                raise RuntimeError(f"AMICI returned non-finite values with a success status "
-                                   f"at point {i}")
-            out.append(x)
+            # Every state AMICI returned, not only the compared ones, must be finite
+            # (AMICI-dev/AMICI#3513: NaN with a success status).
+            require_finite_amici("rdata.x", rdata.x, where=f" at point {i}")
+            out.append(np.asarray(rdata.x, dtype=float)[-1][self.idx])
         return np.array(out)
 
     def config(self) -> dict[str, Any]:
         return {"mode": "integrationOnly (simulation to steady state)",
-                "version": env.amici_identity().get("version"),
+                "version": env.amici_version(),
                 "output": "amount", "load_seconds": self.load_seconds,
                 "codegen_seconds": self.codegen_seconds}
 

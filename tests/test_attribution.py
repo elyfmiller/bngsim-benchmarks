@@ -110,6 +110,15 @@ def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
     assert a.engine_version(rec, "run_network@nc=10") == "2.9.3"
     assert a.engine_version(rec, "copasi") == "4.48.311 (BASICO 0.92)"
     assert a.engine_version(rec, "amici") is None
+    # The patched AMICI reports the release's version; its rows name it by its label,
+    # and it never matches an attribution of the release.
+    label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    patched = {"environment": {"amici": {"version": "1.2.0", "patched": True,
+                                         "label": label}}}
+    assert a.engine_version(patched, "amici") == label
+    assert a._version_key(label) == "1.2.0 + backported fixes" != "1.2.0"
+    assert a.engine_version({"environment": {"amici": {"version": "1.2.0", "label": None}}},
+                            "amici") is None
     assert a.label("run_network", "2.9.3") == "run_network (BioNetGen 2.9.3)"
 
 

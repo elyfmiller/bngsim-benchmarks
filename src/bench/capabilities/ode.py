@@ -157,6 +157,7 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     progress,
     read_dat,
     recorded_command,
+    require_finite_amici,
     run_isolated,
 )
 from ._common import engine_role as _engine_role
@@ -292,7 +293,7 @@ def jobs(problem: Problem) -> list[Job]:
         "reference_versions": {
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
         },
     }
     if fmt == "sbml":
@@ -620,18 +621,21 @@ class AmiciODE:
     roadrunner's model load, recorded as ``codegen_seconds`` -- into a directory
     under the job's node-local scratch (``sbml.parent``), which the worker tears
     down afterwards. Each run then uses a **fresh solver** (``create_solver`` makes
-    a new one each call), so there is no carried solver state between runs; that
-    sidesteps the reused-solver root-finding leak in AMICI 1.2.0 (issue #3512) and
-    gives the same independent-integration-from-initial-state contract roadrunner's
-    ``reset()`` does.
+    a new one each call), so no solver state is carried between runs, which gives
+    the same independent-integration-from-initial-state contract roadrunner's
+    ``reset()`` does. (The reused-solver root-finding leak of the AMICI 1.2.0
+    release, AMICI-dev/AMICI#3512, could not reach a run this way, and is fixed in
+    the build besides.)
 
     Columns are read as **amounts** (``rdata.x``, the model state) and aligned to
     BNGsim's order by SBML id via the name map, never by position; BNG-derived SBML
     has a unit compartment, so an amount equals a concentration numerically and is
-    what BNGsim's ``.species`` reports. The pinned version is 1.1.0; see
-    ``pixi.toml`` for why 1.2.0 is held back. The 1.x API is snake_case throughout,
-    with the solver enums living in ``amici.sim.sundials`` (not top-level
-    ``amici``).
+    what BNGsim's ``.species`` reports. The build is AMICI 1.2.0 plus backported
+    upstream fixes (see ``pixi.toml``), named by ``env.amici_version()`` as such, never
+    as the 1.2.0 it reports. A non-finite output with a success status
+    (AMICI-dev/AMICI#3513, still open) is raised as AMICI's failure. The 1.x API is
+    snake_case throughout, with the solver enums living in ``amici.sim.sundials``
+    (not top-level ``amici``).
     """
 
     NAME = "amici"
@@ -694,11 +698,11 @@ class AmiciODE:
         if rdata.status != 0:
             raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
         x = np.asarray(rdata.x)
-        # A success status does not by itself guarantee finite output (AMICI issue
-        # #3513 returns NaN with status 0); and a silent NaN would slip past the
-        # verdict's nan-skipping error metric, so reject it here.
-        if not np.all(np.isfinite(x)):
-            raise RuntimeError("AMICI returned non-finite values with a success status")
+        # A success status does not by itself guarantee finite output
+        # (AMICI-dev/AMICI#3513, open: NaN with status 0), and a silent NaN would
+        # slip past the verdict's NaN-skipping error metric, so every state at every
+        # output time must be finite, or this run is AMICI's failure.
+        require_finite_amici("rdata.x", x, times=rdata.ts)
         return rdata, x
 
     def run(self):
@@ -717,7 +721,7 @@ class AmiciODE:
     def config(self) -> dict[str, Any]:
         return {
             "integrator": "CVODES BDF",
-            "version": env.amici_identity().get("version"),
+            "version": env.amici_version(),
             "sensitivities": "none",
             "output": "amount",
             "load_seconds": self.load_seconds,
@@ -1611,7 +1615,7 @@ def antimony_jobs(problem: Problem) -> list[Job]:
         "reference_versions": {
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
         },
         "input": conversion,
     }
