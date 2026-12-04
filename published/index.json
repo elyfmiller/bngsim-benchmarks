@@ -198,7 +198,11 @@
    "reasons": [
     "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
     "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "harness changed: all 10 members",
     "model file changed: early_fceri_signaling_faeder2003",
+    "model_preparation changed: all 10 members",
+    "protocol changed: car_cd3zeta_phosphorylation_rohrs2018, combinatorial_egfr_signaling_blinov2006, early_fceri_signaling_faeder2003, mapk_relaxation_oscillations_kochanczyk2017 and 2 more",
+    "timing check changed: all 10 members",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
     "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
    ],
@@ -312,6 +316,8 @@
     "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
     "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
+    "model_preparation changed: all 10 members",
+    "protocol changed: egfr_oligomerization_mitra2019, prion_nucleated_polymerization_rubenstein2007",
     "verdict changed: all 10 members",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
     "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
@@ -349,7 +355,9 @@
     "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
     "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
-    "model file changed: early_fceri_signaling_faeder2003",
+    "model file changed: early_fceri_signaling_faeder2003, erbb_receptor_signaling_creamer2012",
+    "model_preparation changed: all 10 members",
+    "protocol changed: car_cd3zeta_phosphorylation_rohrs2018, early_fceri_signaling_faeder2003, lambda_switch_arkin1998_fullcircuit_exact, tcr_signaling_bistability_lipniacki2008",
     "verdict changed: all 10 members",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
     "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"

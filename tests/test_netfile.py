@@ -238,3 +238,19 @@ def test_jacobian_by_differences_matches_the_analytic_one():
     a, b, _ = x
     want = np.array([[-b, -a, 1.0], [-b, -a, 1.0], [b, a, -1.0]])
     np.testing.assert_allclose(net.jacobian(x), want, rtol=1e-5, atol=1e-6)
+
+
+def test_a_parameter_named_like_a_python_keyword_is_read_as_a_name():
+    # Rubenstein 2007 names its synthesis rate lambda.
+    net = netfile.parse("""begin parameters
+ 1 lambda 2400
+ 2 d 4
+ 3 x_0 lambda/d
+end parameters
+begin species
+ 1 A() x_0
+end species
+""")
+    assert net.initial == [600.0]
+    with pytest.raises(netfile.NetFileError):
+        netfile.evaluate("if(a,1,2)", {"a": 1.0})

@@ -13,7 +13,7 @@ layer: core
 title: "Phage-lambda lysis-lysogeny decision, per-genome operator states"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl
   sha256: 0358ed485c75f3b98777d6febe0c1e738daccb6012d49ff8f746a25cf0b93cd5
   format: bngl
@@ -33,11 +33,9 @@ verification:
     NFsim against exact SSA: max |z| 2.09 (of 3.59) on %lysogeny, 2.87 (of 4.12) on the means;
     per-genome against the primary file 2.03 (of 3.40). Against Fig. S3 the file FAILS at MOI 1
     (chi^2 49.7 by SSA, 58.3 by NFsim; the paper's own fitted model scores 19.7): MOI 2-5 fit
-    (chi^2 11.3 over 12 points), MOI 1 sits 10-17 points above the data, asserted as a finding
-  pending: >-
-    BNGL-Models branch verify-lambda_switch_cortes2017-pergenome-nfsim @ b63a623 (not merged; the
-    .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO). Admission
-    under Q1 with the MOI 1 miss is an open question for the user
+    (chi^2 11.3 over 12 points), MOI 1 sits 10-17 points above the data, asserted as a finding.
+    Admitted with the MOI 1 miss recorded (the user's decision, 2026-11-25): the engine check,
+    on the exact file and without BNGsim, passes
 capabilities: [nf]
 protocol:
   nf:

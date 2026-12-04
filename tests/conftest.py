@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 
@@ -87,3 +88,59 @@ def write_task(tmp_path):
         return path
 
     return _write
+
+
+class _FakeResult:
+    """A stand-in for bngsim.Result: species (observables alike) and the diagnostics
+    the harness reads."""
+
+    def __init__(self, species, psa_runs):
+        self.species = species
+        self.observables = species
+        self.observable_names = ["A", "B"]
+        self.ssa_diagnostics = {"propensity_backend": "cc"}
+        self.solver_stats = {"n_steps": 10}
+        self.psa_diagnostics = psa_runs[0]
+        self.psa_diagnostics_per_run = psa_runs
+
+
+def _fake_squeeze(results):
+    """As bngsim's Result.squeeze: the lone Result of a one-replicate run as it is
+    (2-D arrays), a stack of two or more (3-D)."""
+    if len(results) == 1:
+        return results[0]
+    return _FakeResult(np.stack([r.species for r in results]),
+                       [d for r in results for d in r.psa_diagnostics_per_run])
+
+
+@pytest.fixture
+def fake_bngsim(monkeypatch):
+    """A stand-in ``bngsim`` module (Model.from_net, Simulator.run_replicates) whose
+    replicates are a function of their seeds and whose ``squeeze=True`` behaves as
+    bngsim's does, so BNGsim's engine classes run without the simulator."""
+    import sys
+    import types
+
+    class Model:
+        @classmethod
+        def from_net(cls, path):
+            return cls()
+
+        def reset(self):
+            pass
+
+    class Simulator:
+        def __init__(self, model, method="ssa", poplevel=None):
+            self.method, self.poplevel = method, poplevel
+
+        def run_replicates(self, n, seed=0, squeeze=False, t_span=(0.0, 1.0), n_points=2):
+            psa = {"qexc_integral": [1.0], "mbar": [2.0], "reaction_index": [1],
+                   "activation_crossed": True, "speedup": 2.0}
+            results = [_FakeResult(np.random.default_rng(seed + i).poisson(
+                5.0, (n_points, 2)).astype(float), [dict(psa)]) for i in range(n)]
+            return _fake_squeeze(results) if squeeze else results
+
+    module = types.ModuleType("bngsim")
+    module.Model, module.Simulator = Model, Simulator
+    monkeypatch.setitem(sys.modules, "bngsim", module)
+    return module

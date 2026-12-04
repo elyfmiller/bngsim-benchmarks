@@ -66,6 +66,12 @@ simulator's load and build -- is measured once, cold; run_network loads the ``.n
 in every trajectory. A run_network variant the correctness job recorded as failed is
 not timed.
 
+**Parts.** The ``2 (K + 1)`` ensembles are independent, so they are the correctness
+job's parts (``Job.parts``, named as the variants are: ``bngsim``, ``run_network@nc=100``,
+...), as in ``ssa``: a job too long for one allocation runs each ensemble as its own
+Slurm array task, which stores it beside the job's result, and the job then scores
+the stored ensembles. Each ensemble has up to ``ENSEMBLE_BUDGET_CAP_SECONDS`` (8 h).
+
 Input formats: BNGsim's PSA reads ``.net``, BNGL and SBML (``sbml_psa``); there is no
 independent PSA engine on SBML, so this capability takes BNGL only.
 """
@@ -86,6 +92,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ssa
 from ._common import (
+    COUNT_ROUNDING,
     engine_role,
     outcome,
     prepare_network,
@@ -97,7 +104,8 @@ from ._common import (
 
 CAPABILITY = "psa"
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: run_network's edgepop questions answered as BNG2.pl does (ssa.EDGEPOP_REPLY).
+HARNESS_VERSION = "2"
 
 REFERENCE = "run_network"
 ENGINES = ("bngsim", REFERENCE)
@@ -210,6 +218,8 @@ def jobs(problem: Problem) -> list[Job]:
         "source_sha256": problem.source["sha256"],
         "protocol": proto,
         "setting": {"method": "psa", "exact": "ssa", "propensities": "auto"},
+        # What both engines' network is made from (``_common.round_counts``).
+        "model_preparation": COUNT_ROUNDING,
     }
     est_c, est_t = planning_seconds(problem)
     backstop = (len(variants(proto)) + 1) * engine_budget_seconds(problem) \
@@ -219,6 +229,7 @@ def jobs(problem: Problem) -> list[Job]:
         definition={**base, "verdict": VERDICT, "accuracy": ACCURACY},
         est_seconds=est_c,
         timeout_seconds=max(ssa.MIN_TIMEOUT_SECONDS, ssa.TIMEOUT_FACTOR * est_c, backstop),
+        parts=ensemble_seconds(problem),
     )
     timing = Job(
         CAPABILITY, problem.id, engines, "auto", TIMING,
@@ -243,27 +254,51 @@ def trajectory_seconds(problem: Problem) -> dict[str, float]:
             for name in ENGINES}
 
 
-def _all_ensembles_seconds(problem: Problem, n: int, n_exact: int | None = None) -> float:
-    k = len(protocol(problem)["poplevels"])
-    per = sum(trajectory_seconds(problem).values())
-    return per * (int(n if n_exact is None else n_exact) + int(n) * PSA_COST_FACTOR * k)
+# The most wall time one ensemble gets for its cold build and sampling in the
+# correctness job: the ssa capability's cap, so an ensemble of a few hours (a model at
+# its record's horizon) runs whole, as its own part (``Job.parts``) when need be.
+ENSEMBLE_BUDGET_CAP_SECONDS = ssa.ENSEMBLE_BUDGET_CAP_SECONDS
+
+
+def variant_seconds(problem: Problem) -> dict[str, float]:
+    """Planned seconds per trajectory of each ensemble, by variant name: the spec's
+    measured cost where it gives one (``size.psa_ms_<variant>``, milliseconds, e.g.
+    ``psa_ms_run_network@nc=1000``; planning only), else the event-count estimate, a
+    scaled ensemble at ``PSA_COST_FACTOR`` exact ones."""
+    proto = protocol(problem)
+    per = trajectory_seconds(problem)
+    out = {}
+    for name, engine, nc, _ in variants(proto):
+        ms = problem.size.get(f"psa_ms_{name}")
+        out[name] = ms / 1000.0 if ms is not None else \
+            per[engine] * (1.0 if nc is None else PSA_COST_FACTOR)
+    return out
+
+
+def ensemble_seconds(problem: Problem) -> dict[str, float]:
+    """Planned seconds of each ensemble of the correctness job, by variant name: the
+    job's parts."""
+    proto = protocol(problem)
+    per = variant_seconds(problem)
+    return {name: 10.0 + ensemble_size(proto, nc) * per[name]
+            for name, _, nc, _ in variants(proto)}
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:
     """Rough wall-clock estimates (correctness, timing) for one problem."""
     proto = protocol(problem)
-    correctness = 30.0 + _all_ensembles_seconds(problem, proto["replicates"],
-                                                ensemble_size(proto, None)) \
+    correctness = 30.0 + sum(ensemble_seconds(problem).values()) \
         + ssa.VERDICT_SECONDS * n_comparisons(proto)
     tp = ssa.TIMING_PROTOCOL
-    rnd = _all_ensembles_seconds(problem, proto["timing_replicates"])
+    rnd = int(proto["timing_replicates"]) * sum(variant_seconds(problem).values())
     measured = max(tp["min_rounds"] * rnd, min(tp["budget_seconds"] + rnd, tp["max_rounds"] * rnd))
     return correctness, 60.0 + (tp["warmup_rounds"] + 1) * rnd + measured
 
 
 def trajectory_timeout(problem: Problem, budget: float) -> float:
     """Seconds one run_network trajectory may take before it is stopped."""
-    planned = max(trajectory_seconds(problem).values()) * PSA_COST_FACTOR
+    planned = max(t for name, t in variant_seconds(problem).items()
+                  if base_engine(name) == REFERENCE)
     return min(float(budget), max(MIN_TRAJECTORY_TIMEOUT, TRAJECTORY_TIMEOUT_FACTOR * planned))
 
 
@@ -276,10 +311,11 @@ def _timeouts(problem: Problem, ctx: dict[str, Any]) -> tuple[float, float]:
 
 
 def engine_budget_seconds(problem: Problem) -> float:
-    """Wall budget for one ensemble's cold build + sampling in the correctness job."""
-    slowest = max(trajectory_seconds(problem).values()) * PSA_COST_FACTOR \
-        * int(protocol(problem)["replicates"])
-    return min(ssa.ENGINE_BUDGET_CAP_SECONDS,
+    """Wall budget for one ensemble's cold build + sampling in the correctness job:
+    ``TIMEOUT_FACTOR`` times the slowest planned ensemble, at most
+    ``ENSEMBLE_BUDGET_CAP_SECONDS``."""
+    slowest = max(ensemble_seconds(problem).values())
+    return min(ENSEMBLE_BUDGET_CAP_SECONDS,
                max(ssa.MIN_TIMEOUT_SECONDS, ssa.TIMEOUT_FACTOR * slowest))
 
 
@@ -387,7 +423,7 @@ def _progress(msg: str) -> None:
 # --------------------------------------------------------------------------- #
 def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     proto = protocol(problem)
-    prep = prepare_network(problem, ctx, proto["netgen"])
+    prep = prepare_network(problem, ctx, proto["netgen"], whole_counts=True)
     prep["proto"] = proto
     # The zeroth-order reactions, read by the harness itself: run_network's PSA is
     # known to abort on one, and the record should show the network has them.
@@ -525,11 +561,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     info["engine_budget_seconds"] = budget
     info["trajectory_timeout_seconds"] = timeout
 
-    ensembles: dict[str, np.ndarray] = {}
-    configs: dict[str, dict[str, Any]] = {}
-    bn_errors: dict[str, str] = {}
-    ref_errors: dict[str, str] = {}
-    for name, engine, nc, k in variants(proto):
+    def draw(name: str, engine: str, nc: float | None, k: int) -> dict[str, Any]:
         n = ensemble_size(proto, nc)
         _progress(f"{name}: start, {n} trajectories (budget {budget:g} s; "
                   f"{threads()} threads in the worker)")
@@ -537,12 +569,34 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
                                  workdir / name.replace("@", "_") / "rn", timeout),
                            budget, workdir / "isolated" / name.replace("@", "_"))
         _progress(f"{name}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
+        return out
+
+    part = ctx.get("part")
+    if part:
+        # One ensemble only, stored for the run that scores the job (Job.parts).
+        name, engine, nc, k = next(v for v in variants(proto) if v[0] == part)
+        ssa._store_part(job, name, draw(name, engine, nc, k), ctx)
+        return {"outcome": "PART_STORED"}
+
+    ensembles: dict[str, np.ndarray] = {}
+    configs: dict[str, dict[str, Any]] = {}
+    bn_errors: dict[str, str] = {}
+    ref_errors: dict[str, str] = {}
+    from_parts: list[str] = []
+    for name, engine, nc, k in variants(proto):
+        out = ssa._stored_part(job, name, ctx)
+        if out is not None:
+            from_parts.append(name)
+        else:
+            out = draw(name, engine, nc, k)
         if "error" in out:
             (bn_errors if engine == "bngsim" else ref_errors)[name] = out["error"]
         else:
             ensembles[name] = out["trajectory"]
             configs[name] = out["config"]
     info["engines"] = configs
+    if from_parts:
+        info["from_parts"] = from_parts
 
     # Gated: like for like at every level, and exactness where nothing scaled.
     verdicts: dict[str, Any] = {}

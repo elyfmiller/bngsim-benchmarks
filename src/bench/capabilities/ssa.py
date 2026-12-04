@@ -36,9 +36,11 @@ recorded the same way, with an error starting ``UNSUPPORTED`` and without being 
 libRoadRunner's gillespie fires the SBML rate law as the propensity, so on a
 reaction with a repeated reactant (``A + A``) it uses ``k*A*A`` where the exact
 propensity is ``k*A*(A-1)`` (and since 2.9.3 can fire without end once ``A`` is 0);
-and it starts from an initial amount as written, so a count that is not a whole
-number (one that evaluates to 24.999999999999996) is not the state the other
-engines start from.
+and it starts from an initial amount as written, so a fractional count is not the
+state the other engines start from. On a ``.net`` that never happens: every
+non-integer initial count, float noise (24.999999999999996) or the file's own
+fraction (19.703), is rounded half up for every engine before any reads the network,
+as recorded model preparation (``_common.round_counts``).
 
 **Timing.** Each engine's timed unit is one ensemble of ``timing_replicates``
 trajectories with the same seeds every round, interleaved round-robin with the
@@ -82,10 +84,12 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    COUNT_ROUNDING,
     OUTCOME_RULE,
     all_passed,
     correctness_timeouts,
     engine_role,
+    network_size,
     outcome,
     prepare_network,
     progress,
@@ -98,11 +102,14 @@ from ._common import (
 
 CAPABILITY = "ssa"
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: run_network's edgepop questions answered as BNG2.pl does (EDGEPOP_REPLY).
+HARNESS_VERSION = "2"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
-# A timing-only part of the key, as in ode.
-REPRO_CHECK_VERSION = 1
+# A timing-only part of the key, as in ode. 2: BNGsim's timed ensemble of one
+# trajectory keeps its replicate axis (``replicate_stack``); before, every .net
+# timing job with timing_replicates 1 failed with an AxisError.
+REPRO_CHECK_VERSION = 2
 # A repetition reruns the same seeds, so it must reproduce the first run exactly;
 # the tolerance only absorbs summation order in the summary it is compared on.
 REPRO_TOL = 1e-9
@@ -186,6 +193,9 @@ def jobs(problem: Problem) -> list[Job]:
 
         # Only an SBML job carries this, so a .net job's definition is unchanged.
         base["input"] = {"format": "sbml", "harness": SBML_HARNESS_VERSION}
+    else:
+        # What every engine's network is made from (``_common.round_counts``).
+        base["model_preparation"] = COUNT_ROUNDING
     est_c, est_t = planning_seconds(problem)
     comparisons = len(REFERENCE_ENGINES) + 1
     backstop = (len(REFERENCE_ENGINES) + 2) * engine_budget_seconds(problem) \
@@ -225,8 +235,6 @@ TIMEOUT_FACTOR = 4.0
 # correctness job: room for an ensemble of a few hours (a model whose every
 # trajectory takes minutes), inside one allocation when the engine runs as a part.
 ENSEMBLE_BUDGET_CAP_SECONDS = 28800.0
-# The cap the psa capability applies to its own engines (bench.capabilities.psa).
-ENGINE_BUDGET_CAP_SECONDS = 3600.0
 DEFAULT_EVENTS = 1000
 EVENT_SECONDS = 2e-6
 TRAJECTORY_SECONDS = {"bngsim": 1e-3, "run_network": 0.01, "roadrunner": 1e-3, "copasi": 1e-3}
@@ -247,10 +255,42 @@ def trajectory_seconds(problem: Problem) -> dict[str, float]:
     return out
 
 
+# A reference's ensemble planned longer than this runs as consecutive chunks, each a
+# part of its own (``chunks``): a reference's trajectory i always takes the engine's
+# first seed plus i, so the chunks make up the same ensemble. BNGsim's ensemble is one
+# ``run_replicates`` call, whose replicate seeds bngsim derives, and stays whole.
+CHUNK_SECONDS = 4 * 3600.0
+
+
+def chunks(problem: Problem | None, proto: dict[str, Any]) -> dict[str, list[tuple[str, int, int]]]:
+    """Each engine's pieces of the correctness job, in order: (part name, first
+    trajectory, trajectories). One piece named for the engine, unless the engine is
+    a reference whose planned ensemble passes ``CHUNK_SECONDS``: then ``K`` pieces of
+    about equal size, ``<engine>.<k>ofK``. With no problem to plan from, every
+    engine is one piece."""
+    n = int(proto["replicates"])
+    per = trajectory_seconds(problem) if problem is not None else {}
+    out: dict[str, list[tuple[str, int, int]]] = {}
+    for name in ("bngsim", *REFERENCE_ENGINES):
+        k = 1
+        if name != "bngsim" and name in per:
+            k = min(n, max(1, math.ceil((10.0 + n * per[name]) / CHUNK_SECONDS)))
+        if k == 1:
+            out[name] = [(name, 0, n)]
+            continue
+        size = math.ceil(n / k)
+        out[name] = [(f"{name}.{i + 1}of{k}", i * size, min(size, n - i * size))
+                     for i in range(k)]
+    return out
+
+
 def ensemble_seconds(problem: Problem) -> dict[str, float]:
-    """Planned seconds of each engine's correctness ensemble: the job's parts."""
-    n = int(protocol(problem)["replicates"])
-    return {name: 10.0 + n * t for name, t in trajectory_seconds(problem).items()}
+    """Planned seconds of each piece of the correctness job's ensembles (``chunks``):
+    the job's parts."""
+    per = trajectory_seconds(problem)
+    return {part: 10.0 + count * per[name]
+            for name, pieces in chunks(problem, protocol(problem)).items()
+            for part, _, count in pieces}
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:
@@ -285,6 +325,15 @@ def _grid(proto: dict[str, Any]) -> tuple[float, int]:
 def times(proto: dict[str, Any]) -> np.ndarray:
     t_end, n_steps = _grid(proto)
     return np.linspace(0.0, t_end, n_steps + 1)
+
+
+def replicate_stack(values) -> np.ndarray:
+    """A squeezed ``run_replicates`` result's array (``species`` or ``observables``)
+    as ``(n_replicates, n_times, n_columns)``. bngsim's ``Result.squeeze`` returns the
+    lone Result of a one-replicate run as it is, so there the array is 2-D
+    ``(n_times, n_columns)``; it is 3-D for two or more."""
+    stack = np.array(values, dtype=float)
+    return stack[None] if stack.ndim == 2 else stack
 
 
 class BngsimSSA:
@@ -326,7 +375,7 @@ class BngsimSSA:
         result = self.sim.run_replicates(int(n), seed=int(seed), squeeze=True, **self._span())
         self.backend = (getattr(result, "ssa_diagnostics", None) or {}).get("propensity_backend")
         self.last_result = result  # read outside the timed region, if at all
-        return np.array(result.species, dtype=float)
+        return replicate_stack(result.species)
 
     def ensemble_detailed(self, n: int, seed: int) -> np.ndarray:
         """The same ensemble one Result per replicate, to record each one's event
@@ -381,13 +430,36 @@ def run_network_command(net: Path, proto: dict[str, Any], out_prefix: Path, seed
     ]
 
 
+# BNG2.pl's answer to run_network's ``edgepop: <species>``. run_network's stochastic
+# methods write that line when a species no reaction consumes (the network's edge, as
+# on-the-fly generation sees it) first becomes populated, and then read their stdin
+# for BNG2.pl's reply: ``read`` and new network blocks, or ``continue``. BNG2.pl,
+# running a simulation from a finished network, replies ``continue``
+# (BNGAction.pm, simulate). A run_network given no reply reads end of file and
+# crashes (signal 11; Rohrs 2018's fully phosphorylated CD3z). So every trajectory
+# gets BNG2.pl's reply on stdin once per species, more than it can ask for.
+EDGEPOP_REPLY = "continue\n"
+
+
+def edgepop_replies(net: Path | None) -> str:
+    """What every run_network trajectory on ``net`` reads on stdin: BNG2.pl's
+    ``EDGEPOP_REPLY`` once per species and once more, since each species can reach
+    the edge only once (the ssa, psa and nf capabilities' run_network alike)."""
+    try:
+        n = network_size(net).get("species", 0) if net is not None else 0
+    except OSError:
+        n = 0  # no network to read: run_network fails on it first
+    return EDGEPOP_REPLY * (n + 1)
+
+
 class RunNetworkSSA:
     """run_network's direct method as a reference: one fresh process per trajectory.
 
     There is no warm run_network -- BNG runs every ``simulate`` as a process that
     reads the ``.net`` -- so an ensemble of ``n`` is ``n`` processes, each with its
     own seed, each read back from its ``.cdat``. Its columns are in the ``.net``
-    species order, which is BNGsim's.
+    species order, which is BNGsim's. Each process is driven as BNG2.pl drives it,
+    its ``edgepop`` questions answered on stdin (``EDGEPOP_REPLY``).
     """
 
     NAME = "run_network"
@@ -400,13 +472,20 @@ class RunNetworkSSA:
         self.net, self.out_prefix = Path(net).absolute(), Path(out_prefix).absolute()
         self.proto, self.timeout = proto, timeout
         self.out_prefix.parent.mkdir(parents=True, exist_ok=True)
+        self._replies: str | None = None
+
+    def replies(self) -> str:
+        """What every trajectory reads on stdin (``edgepop_replies``)."""
+        if self._replies is None:
+            self._replies = edgepop_replies(self.net)
+        return self._replies
 
     def trajectory(self, seed: int) -> np.ndarray:
         cmd = run_network_command(self.net, self.proto, self.out_prefix, seed, self.METHOD_ARGS)
         # Run in the job's scratch directory, so a crash's core file stays there.
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout,
-                                  check=False, cwd=self.out_prefix.parent)
+            proc = subprocess.run(cmd, input=self.replies(), capture_output=True, text=True,
+                                  timeout=self.timeout, check=False, cwd=self.out_prefix.parent)
         except subprocess.TimeoutExpired as exc:
             out = exc.stdout.decode(errors="replace") if isinstance(exc.stdout, bytes) \
                 else (exc.stdout or "")
@@ -477,9 +556,11 @@ class RoadRunnerSSA:
                     "gillespie fires the SBML rate law k*A*A as the propensity, where exact SSA "
                     "uses k*A*(A-1), and can fire without end once A reaches 0")
         # libRoadRunner's gillespie starts from the SBML amount as it is, where the other
-        # engines start from whole molecules: a count that evaluates to 24.999999999999996
-        # (Munsky 2012's m_avg_reg) stays that, every trajectory then differs from the
-        # integer state at t = 0, and the ensembles cannot be compared.
+        # engines start from whole molecules, so from a fractional count every trajectory
+        # differs from the integer state at t = 0 and the ensembles cannot be compared.
+        # A .net job never gets here: it rounds every non-integer count half up for
+        # every engine first (``_common.round_counts``); the guard stays for a network
+        # the harness was not able to round.
         frac = [(name, x) for name, x in zip(network.species, network.initial)
                 if math.isfinite(x) and x != round(x)]
         if frac:
@@ -692,7 +773,7 @@ def _prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         from .ssa_sbml import prepare
 
         return prepare(problem, ctx, proto)
-    prep = prepare_network(problem, ctx, proto["netgen"])
+    prep = prepare_network(problem, ctx, proto["netgen"], whole_counts=True)
     prep["proto"] = proto
     # The harness's own reading of the network: for the exact moments and the
     # repeated-reactant screen. A .net it cannot read costs only those two.
@@ -823,16 +904,18 @@ def _derive_isolated(prep: dict[str, Any], workdir: Path, budget: float,
 
 
 def _engine_run(name: str, prep: dict[str, Any], n: int, seed: int, workdir: Path,
-                budget: float, timeout: float) -> dict[str, Any]:
+                budget: float, timeout: float, first: int = 0) -> dict[str, Any]:
     """One engine's correctness ensemble, cold, in its own forked child: what
     ``run_isolated`` returns; for a reference that cannot simulate the model,
     ``{"error": "UNSUPPORTED ..."}`` without running it; for one that does not
     apply to it (run_network on an SBML model with no faithful network),
-    ``{"not_applicable": reason}``."""
+    ``{"not_applicable": reason}``. A reference's chunk (``chunks``) is its
+    trajectories ``first`` to ``first + n - 1``."""
     def isolated(fn) -> dict[str, Any]:
-        _progress(f"{name}: start (budget {budget:g} s; {threads()} threads in the worker)")
-        out = run_isolated(fn, budget, workdir / "isolated" / name)
-        _progress(f"{name}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
+        what = name if not first else f"{name} (trajectories {first}-{first + n - 1})"
+        _progress(f"{what}: start (budget {budget:g} s; {threads()} threads in the worker)")
+        out = run_isolated(fn, budget, workdir / "isolated" / f"{name}-{first}")
+        _progress(f"{what}: {out.get('error') or 'done'} after {out['seconds']:.1f} s")
         return out
 
     if name == "bngsim":
@@ -848,7 +931,7 @@ def _engine_run(name: str, prep: dict[str, Any], n: int, seed: int, workdir: Pat
         if not derived.get("applicable"):
             return {"not_applicable": str(derived.get("reason")), **extra}
         prep["derived"] = derived
-    out = isolated(_cold_reference(name, prep, n, seed_for(name, seed),
+    out = isolated(_cold_reference(name, prep, n, seed_for(name, seed) + int(first),
                                    workdir / name / "rn", timeout))
     return {**out, **extra}
 
@@ -890,6 +973,26 @@ def _stored_part(job: Job, name: str, ctx: dict[str, Any]) -> dict[str, Any] | N
     return out
 
 
+def _joined(outs: list[dict[str, Any]]) -> dict[str, Any]:
+    """One engine's ensemble from its pieces (``chunks``), in order: the first
+    failure or not-applicable reason as the engine's, else the trajectories
+    concatenated, with the first piece's configuration and the pieces' times."""
+    if len(outs) == 1:
+        return outs[0]
+    for out in outs:
+        if "error" in out or "not_applicable" in out:
+            return out
+    joined = dict(outs[0])
+    joined["trajectory"] = np.concatenate([o["trajectory"] for o in outs])
+    joined["seconds"] = sum(float(o.get("seconds", 0.0)) for o in outs)
+    joined["config"] = {**outs[0].get("config", {}),
+                        "chunks": [{"seconds": o.get("seconds"),
+                                    "first_seed": (o.get("config") or {}).get("first_seed"),
+                                    "trajectories": int(len(o["trajectory"]))} for o in outs]}
+    joined["from_part"] = all(o.get("from_part") for o in outs)
+    return joined
+
+
 def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     try:
         prep = _prepare(problem, ctx)
@@ -902,15 +1005,21 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     info["engine_budget_seconds"] = budget
     timeout = min(float(ctx["subprocess_timeout"]), budget)
 
+    pieces = chunks(problem, proto)
     part = ctx.get("part")
     if part:
-        # One engine only, stored for the run that scores the job (Job.parts).
-        _store_part(job, part, _engine_run(part, prep, n, seed, workdir, budget, timeout), ctx)
+        # One engine, or one chunk of one, stored for the run that scores the job
+        # (Job.parts).
+        name, first, count = next((name, first, count) for name, ps in pieces.items()
+                                  for p, first, count in ps if p == part)
+        _store_part(job, part, _engine_run(name, prep, count, seed, workdir, budget, timeout,
+                                           first), ctx)
         return {"outcome": "PART_STORED"}
     outs = {}
     for name in ("bngsim", *REFERENCE_ENGINES):
-        outs[name] = _stored_part(job, name, ctx) or _engine_run(
-            name, prep, n, seed, workdir, budget, timeout)
+        outs[name] = _joined([_stored_part(job, p, ctx) or _engine_run(
+            name, prep, count, seed, workdir, budget, timeout, first)
+            for p, first, count in pieces[name]])
     from_parts = [name for name, o in outs.items() if o.get("from_part")]
     if from_parts:
         info["from_parts"] = from_parts

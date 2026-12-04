@@ -10,7 +10,7 @@ layer: core
 title: "Negatively cooperative anti-IgE binding to cell-surface IgE-FceRI"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl
   sha256: a3daf10b388a1ab40fb10d05845c02417c0e8b8a2d983589be40e61bb4d5314a
   format: bngl
@@ -29,8 +29,6 @@ verification:
     max |q - theory| 0.0016, max |z| 2.61, pooled z +0.72
   supporting: >-
     -bscb settled: the '-rings' model has J2 = 0 (linear chains only) and BNG2.pl's default -cb blocks same-complex binding exactly as -bscb (byte-identical scans, 10 seeds), so the file needs no -bscb
-  pending: >-
-    BNGL-Models branch verify-blbr_cooperativity_posner2004-seeds-bscb @ 2cd5a16 (not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

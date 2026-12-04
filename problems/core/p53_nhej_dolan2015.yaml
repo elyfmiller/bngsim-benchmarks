@@ -3,16 +3,18 @@
 # suites-stochastic.md §2.5; the bngsim paper's B33): 74 molecule types, 2,355 rules (the
 # record's metadata says 2,339), 121 function rate laws, about 2,341 particles; its network is
 # unbounded. The file's own action is one network-free run of 2,400 min (time unit: minutes),
-# which costs an engine 400-700 s per trajectory (cost probe of the record's check, 2026-11-24),
-# so 100 would outrun the hour each engine has many times over. The protocol is its first 240
-# min, output every 10 min, the same for every engine: about 26 s per trajectory through BNG2.pl
-# (NFsim itself 11 s), 24 s for BNGsim's nf_reject and 16 s for its RuleMonkey, on loaded nodes.
+# which costs per trajectory BNGsim's nf_reject 212 s, its RuleMonkey 218 s and BNG2.pl's NFsim
+# 2.0.1 272 s (one-trajectory probe, scaling node, bngsim 0.18.0, 2026-12-04), so 100 would take
+# a job, which runs its engines one after another, past its 10-h allocation. The protocol is its
+# first 240 min, output every 10 min, the same for every engine: about 26 s per trajectory
+# through BNG2.pl (NFsim itself 11 s), 24 s for BNGsim's nf_reject and 16 s for its RuleMonkey, on
+# loaded nodes.
 id: p53_nhej_dolan2015
 layer: core
 title: "DNA damage repair (NHEJ) and p53/p21 early senescence signaling"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl
   sha256: 896e0421d215236f9ffae1377c9799810b39995bc0cd1a06e4c9faba878a880a
   format: bngl
@@ -36,9 +38,6 @@ verification:
     7,744 foci alive at 24 h; p53 rise 51.3 +- 5.8 at +90 min (z 8.9); 10x ROS 37.3% (56/150) vs 32%
     (+-18.1). Not verified: that the p53 pulse is transient (z 2.4 of 3.64; confounded by new breaks),
     printed and not asserted
-  pending: >-
-    BNGL-Models branch verify-p53_nhej_dolan2015-baseline-seeds @ 3c73f23 (not merged; the .bngl is
-    unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

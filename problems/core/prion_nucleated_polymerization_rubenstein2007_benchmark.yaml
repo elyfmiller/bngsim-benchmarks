@@ -4,8 +4,10 @@
 # low-copy aggregates up to 120 subunits: 3843 reactions. The protocol is the record's own exact-
 # SSA action (ten days, the record's choice: take-off happens within days at this PrPC level; Lin
 # et al.'s Fig. 7 runs 300 days), output every 0.1 day. Time unit: days. Generation takes about
-# 45 s (isomorphism checks on the longest chains). run_network's PSA segfaults on this network at
-# t = 0 (probe, 2026-11-24): recorded as REFERENCE_FAILED, never worked around; its exact SSA runs.
+# 45 s (isomorphism checks on the longest chains). run_network 2.9.3's PSA crashed on this network
+# at t = 0, on its zeroth-order PrPC synthesis; BioNetGen 2.9.5 fixed it (bionetgen#358). Smoke on
+# 2.9.5 (2026-12-04, this protocol, scaling node): PASS, all six verdicts (run_network exact
+# p 0.80, PSA p 0.006-0.74); BNGsim scaled in every trajectory at every N_c.
 # UNVERIFIED: the parameterization matches the bngsim-paper copy but was never checked against
 # Lin et al. (2019) itself.
 id: prion_nucleated_polymerization_rubenstein2007_benchmark
@@ -13,7 +15,7 @@ layer: core
 title: "Prion nucleated polymerization (Lin et al. 2019 parameterization)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007_benchmark.bngl
   sha256: 88acf773d57518e377932ea0ac9967166a0bab305eb149639e363caa3ba94c2e
   format: bngl
@@ -40,8 +42,20 @@ protocol:
 size:
   species: 121
   reactions: 3843
-  # Planning only: sized so the planned PSA job matches the probe (3.5 s exact bngsim,
-  # 4.3 s run_network; 1-2.5 s scaled; run_network's PSA fails at once).
+  # Planning only: each ensemble's measured cost per trajectory (the 2.9.5 smoke, 200 per
+  # ensemble, scaling node).
   psa_events: 720000
+  psa_ms_bngsim: 2730
+  psa_ms_run_network: 3600
+  psa_ms_bngsim@nc=10: 980
+  psa_ms_run_network@nc=10: 720
+  psa_ms_bngsim@nc=30: 1070
+  psa_ms_run_network@nc=30: 820
+  psa_ms_bngsim@nc=100: 1120
+  psa_ms_run_network@nc=100: 840
+  psa_ms_bngsim@nc=300: 1190
+  psa_ms_run_network@nc=300: 990
+  psa_ms_bngsim@nc=1000: 1830
+  psa_ms_run_network@nc=1000: 1470
 suites:
   psa-net: 8

@@ -11,7 +11,7 @@ layer: core
 title: "TLBR aggregation kinetics (Yang et al. 2008)"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/tlbr_yang2008/tlbr_yang2008.bngl
   sha256: 718e5aa67bfc2f7481374275e5212febb6fcdae2d4c60b75eab62d4200d78982
   format: bngl
@@ -28,8 +28,6 @@ verification:
     equilibrium bonds 293.13 +- 0.17 against 293.21 (tolerance 1.40); kinetics 99.33% within 3, max |z| 3.73; rejected fraction 1.6e-4 (beta 0.1, 'essentially 0') and 0.567 +- 0.001 (beta 50, 'approximately 0.6')
   supporting: >-
     -bscb settled: the paper's model is acyclic and BNG2.pl's default -cb blocks same-complex binding exactly as -bscb (byte-identical output at beta = 50, 3571 rejected attempts each), so the file needs no -bscb
-  pending: >-
-    BNGL-Models branch verify-tlbr_yang2008-seeds-bscb @ d4cceef (not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

@@ -2,17 +2,18 @@
 # §3.2), one of the three published models of the PSA paper (Lin, Feng & Hlavacek 2019). It
 # leaves ssa-net (suites-stochastic.md §3.1, Q4): its record declares no exact-SSA action, and
 # exact SSA is about 1e8 events per simulated 10 min. Populations 6e3-3e6. The protocol is the
-# record's own PSA alternative (EGF 20 pg/ml from the primed state, poplevel 100 there) cut from
-# its first hour to its first 10 min, output every 10 s: an exact trajectory over 10 min costs
-# 49 s (bngsim) and 43 s (run_network) on a Darwin node, a scaled one 1.5-5.5 s, so exact SSA has
-# its own, smaller ensemble (exact_replicates). The file's verification is deterministic (Fig.
-# 4B); its stochastic behaviour is checked in the job (Q1).
+# record's own PSA alternative (EGF 20 pg/ml from the primed state, poplevel 100 there) over its
+# whole first hour, output every minute: an exact trajectory costs 209 s (BNGsim) and 222 s
+# (run_network), a scaled one 7-42 s (one-trajectory probe of each ensemble on the bench node,
+# 2026-11-25), so exact SSA has its own, smaller ensemble (exact_replicates, 40: 2.5 h). The
+# file's verification is deterministic (Fig. 4B); its stochastic behaviour is checked in the job
+# (Q1).
 id: mapk_relaxation_oscillations_kochanczyk2017
 layer: core
 title: "MAPK relaxation oscillations"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/mapk_relaxation_oscillations_kochanczyk2017/mapk_relaxation_oscillations_kochanczyk2017.bngl
   sha256: 9dac883b7f245dfdc92a4df37ae54f464a33addfd9fe8a10684370f044983004
   format: bngl
@@ -29,7 +30,7 @@ capabilities: [psa]
 protocol:
   psa:
     netgen: "generate_network({overwrite=>1})"
-    t_end: 600
+    t_end: 3600
     n_steps: 60
     replicates: 200
     exact_replicates: 40
@@ -39,8 +40,19 @@ protocol:
 size:
   species: 34
   reactions: 65
-  # Planning only: sized so the planned PSA job matches the probe (49 s exact bngsim,
-  # 43 s run_network per trajectory; 1.5-5.5 s and about 2 s scaled).
-  psa_events: 2280000
+  # Planning only: one trajectory of each ensemble at the 1 h protocol (bench node, 2026-11-25), ms.
+  psa_events: 370000000
+  psa_ms_bngsim: 208700
+  psa_ms_run_network: 222400
+  psa_ms_bngsim@nc=10: 8300
+  psa_ms_run_network@nc=10: 7000
+  psa_ms_bngsim@nc=30: 11400
+  psa_ms_run_network@nc=30: 9500
+  psa_ms_bngsim@nc=100: 13400
+  psa_ms_run_network@nc=100: 11200
+  psa_ms_bngsim@nc=300: 19600
+  psa_ms_run_network@nc=300: 17500
+  psa_ms_bngsim@nc=1000: 41600
+  psa_ms_run_network@nc=1000: 38200
 suites:
   psa-net: 4

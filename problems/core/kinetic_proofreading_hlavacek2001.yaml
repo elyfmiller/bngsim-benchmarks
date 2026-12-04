@@ -5,6 +5,18 @@
 # atol = 1e-10); the file's own 30-point scan integrates to 1000 s, which has not settled below
 # koff ~ 0.05 /s. The ode protocol is the model's own ODE simulate action, at the same commit; it
 # is in no suite (it was a pilot problem, kept for the end-to-end tests).
+# Also member 4 of the ssa-net suite, in place of Samoilov 2005 `_unordered_pair` (its N + N driver
+# makes libRoadRunner UNSUPPORTED by design; it stays in psa-net). SSA: the record's own SSA action,
+# which the file keeps commented beside its ODE one (0-600 s from free ligand and receptor, output
+# every 2 s). Populations 602 ligands and 3e5 receptors; at 600 s about 62, 42, 28, 19, 12 and 25
+# dimers in modification states 0-5. The file is verified deterministically (the exact steady state
+# above); its stochastic behaviour is checked in the job (Q1). The dimers' modification and
+# dissociation steps are first order, so in the CME too the stationary means obey
+# E[D_i]/E[D_(i-1)] = kp/(kp + 2 koff) = 2/3 and E[D_5]/E[D_4] = kp/(2 koff) = 2, which every
+# engine's ensemble meets within 4e-4 (time means over 300-600 s). Smoke at this protocol
+# (2026-12-04, bngsim 0.18.0, BioNetGen 2.9.5, scaling node): PASS against all three references
+# (COPASI p 0.27, libRoadRunner p 0.012, run_network p 0.12); per trajectory BNGsim 0.011 s,
+# COPASI 0.018 s, libRoadRunner 0.049 s, run_network 0.072 s.
 id: kinetic_proofreading_hlavacek2001
 layer: core
 title: "Kinetic proofreading in receptor signaling"
@@ -25,7 +37,7 @@ verification:
   check: "exact steady state (closed form D_i/D = alpha^i (1 - alpha), detailed balance of the two binding steps, the two conservation laws; one scalar root, no integration) vs BNG2.pl parameter_scan at 20 log-spaced koff from 1e-3 to 1 /s, relative error 1e-6 asserted"
   result: "dimer fractions 4.1e-12, all nine species 2.9e-11; runs converged to 9.9e-12 between their last two outputs"
   supporting: "equations: verify_hlavacek2001.ipynb, an independent SciPy ODE vs the BioNetGen time course, max relative error 2.75e-8 (printed, not asserted)"
-capabilities: [ode, steady_state]
+capabilities: [ode, ssa, steady_state]
 protocol:
   ode:
     netgen: "generate_network({overwrite=>1})"
@@ -35,6 +47,13 @@ protocol:
     rtol: 1.0e-8
     atol: 1.0e-8
     sparse: false
+  ssa:
+    netgen: "generate_network({overwrite=>1})"
+    t_end: 600
+    n_steps: 300
+    replicates: 10000
+    timing_replicates: 100
+    seed: 1
   steady_state:
     netgen: "generate_network({overwrite=>1})"
     t_end: 20000
@@ -45,5 +64,12 @@ protocol:
 size:
   species: 9
   reactions: 14
+  # Planning only: each engine's measured cost per trajectory (the smoke), ms.
+  ssa_events: 30000
+  ssa_ms_bngsim: 11
+  ssa_ms_copasi: 18
+  ssa_ms_roadrunner: 49
+  ssa_ms_run_network: 72
 suites:
+  ssa-net: 4
   ss-net: 3

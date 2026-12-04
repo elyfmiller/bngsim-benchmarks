@@ -4,8 +4,9 @@
 # basal state with ligand binding off for 500 s, then sets the ligand on-rates (kfl, kfl_m) and
 # follows the 60-s response at 1-s output. The suite replays that protocol at a quarter of the
 # file's subvolume, Fx = 0.0025 for 0.02, about 8,400 particles for 67,042: at Fx = 0.02 one
-# trajectory costs BNG2.pl's NFsim 125-138 s (and BNGsim's RuleMonkey more), so 100 would outrun
-# the hour each engine has. Every count and rate constant derived from Fx follows it; the two
+# trajectory costs BNG2.pl's NFsim 117-138 s and BNGsim's nf_reject 180 s, so 100 would make a
+# job, which runs its engines one after another, of about 8 h. Every count and rate constant
+# derived from Fx follows it; the two
 # on-rates the action block sets are literals for Fx = 0.02, so they are scaled by 0.02/Fx
 # (6e-6 -> 4.8e-5, 6e-4 -> 4.8e-3), as the record's own reduced-volume check does at Fx = 0.005
 # (which passes the same Fig. S6 data check, max z 1.29). Neither RuleMonkey can replay it:
@@ -17,7 +18,7 @@ layer: core
 title: "Early TCR signaling: phosphorylation-site dynamics"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl
   sha256: 5dde783b3dd52c60528c9a8aafec10e94cdf821a44a9337b0d211043f59a59c9
   format: bngl
@@ -39,9 +40,6 @@ verification:
     draw (max deviation 3.01/3.32 against null maxima 5.10/4.29). The earlier standalone-vs-bngsim
     disagreement (frac_pass 0.25) was a protocol artefact of that comparison: its standalone arm
     started the response from the seed species instead of the equilibrated state
-  pending: >-
-    BNGL-Models branch verify-tcr_signaling_chylek2014-data @ 6261d32 (not merged; the .bngl is
-    unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

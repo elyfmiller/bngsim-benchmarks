@@ -10,7 +10,7 @@ layer: core
 title: "Trivalent antigen aggregating IgE-FceRI on mast cells"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl
   sha256: d6a9d36e417a7a1f299a2fad81dbf6b55702c107e25400048e398034fbbd378c
   format: bngl
@@ -25,8 +25,6 @@ verification:
     24 fresh BNG2.pl NFsim scans (seeds 1000-1023, each in its own run directory, asserted distinct) at the 12 Fig. 2a doses against the published CSV: RMS lambda < 0.02 (Monine's own acceptance criterion, SI Eq. 11) with a margin of more than 3 bootstrap SE, asserted
   result: >-
     RMS lambda 0.0153 +- 0.0005 (margin 9.4 SE); the old cache, which a shared-directory glob had left with 1 distinct scan of 5, read 0.0124
-  pending: >-
-    BNGL-Models branch verify-tlbr_steric_monine2010-replicates @ 936660b (not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:

@@ -6,6 +6,7 @@ outcome in the correctness and timing jobs."""
 from __future__ import annotations
 
 import json
+import subprocess
 import types
 from pathlib import Path
 
@@ -187,6 +188,60 @@ def test_run_network_runs_in_its_output_directory_and_says_how_it_failed(
     assert ran_in.resolve() == (tmp_path / "out").resolve()
 
 
+# B is produced and never consumed, so run_network asks BNG2.pl about it ("edgepop")
+# when it first becomes populated.
+EDGE_NET = """begin parameters
+    1 k 1
+end parameters
+begin species
+    1 A() 10
+    2 B() 0
+end species
+begin reactions
+    1 1 2 k #R1
+end reactions
+begin groups
+    1 B 2
+end groups
+"""
+
+
+def test_run_network_is_answered_as_bng2pl_answers_an_edgepop(monkeypatch, tmp_path):
+    # A stand-in that asks once, crashes unless BNG2.pl's reply comes, and counts
+    # the replies it was given.
+    script = tmp_path / "bin" / "run_network"
+    script.parent.mkdir()
+    script.write_text("#!/bin/sh\nulimit -c 0\necho 'edgepop: B()'\nread reply\n"
+                      "[ \"$reply\" = continue ] || kill -SEGV $$\n"
+                      "n=1; while read r; do n=$((n+1)); done; echo $n > replies.txt\n"
+                      "out=$2\nfor t in 0 2 4 6 8 10; do echo \"$t 10 0\"; done > $out.cdat\n")
+    script.chmod(0o755)
+    monkeypatch.setattr(ssa.env, "run_network_bin", lambda: script)
+    monkeypatch.setattr(ssa.env, "run_network_launch", lambda: [])
+    net = tmp_path / "m.net"
+    net.write_text(EDGE_NET, encoding="utf-8")
+    eng = ssa.RunNetworkSSA(net, {"t_end": 10, "n_steps": 5}, tmp_path / "out" / "rn", timeout=10)
+    assert eng.trajectory(7).shape == (6, 2)
+    # One reply per species and one more.
+    assert (tmp_path / "out" / "replies.txt").read_text().strip() == "3"
+
+
+@pytest.mark.integration
+def test_the_real_run_network_completes_once_its_edgepop_is_answered(tmp_path):
+    # Without a reply run_network reads end of file and is killed by signal 11
+    # (stock BioNetGen 2.9.3); with BNG2.pl's, it finishes.
+    net = tmp_path / "ab.net"
+    net.write_text(EDGE_NET, encoding="utf-8")
+    proto = {"t_end": 10, "n_steps": 5}
+    cmd = ssa.run_network_command(net, proto, tmp_path / "bare", 1)
+    bare = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                          cwd=tmp_path, check=False)
+    assert bare.returncode == -11 and "edgepop: B()" in bare.stdout
+    eng = ssa.RunNetworkSSA(net, proto, tmp_path / "rn" / "rn", timeout=60)
+    values = eng.trajectory(1)
+    assert values.shape == (6, 2) and values[-1].sum() == 10
+
+
 # --------------------------------------------------------------------------- #
 # The repeated-reactant screen
 # --------------------------------------------------------------------------- #
@@ -211,27 +266,76 @@ def test_roadrunner_is_not_run_on_a_repeated_reactant():
     assert ssa.RoadRunnerSSA.unsupported(None) is None
 
 
-def test_roadrunner_is_not_run_from_a_non_integer_count():
-    # Munsky 2012's m_avg_reg evaluates to 24.999999999999996: the other engines start
-    # from 25 molecules, libRoadRunner's gillespie from the amount as it is.
-    net = netfile.parse("""begin parameters
+# Munsky 2012's m_avg_reg evaluates to 24.999999999999996 (float noise); Rohrs 2018's
+# LCK is 19.703 (the file's own fraction).
+NOISY_NET = """begin parameters
  1 k 100/300
  2 g 1/300
  3 m k/g*0.25
+ 4 lck 19.703
 end parameters
 begin species
  1 A() m
  2 B() 3
+ 3 C() lck  # a fractional seed
 end species
 begin reactions
  1 1 0 g #R_clear
 end reactions
-""")
-    reason = ssa.RoadRunnerSSA.unsupported(net)
-    assert reason.startswith("UNSUPPORTED: 1 species start at a non-integer count")
+"""
+
+
+def test_roadrunner_is_not_run_from_a_non_integer_count():
+    # libRoadRunner's gillespie starts from the amount as it is, the other engines
+    # from whole molecules.
+    reason = ssa.RoadRunnerSSA.unsupported(netfile.parse(NOISY_NET))
+    assert reason.startswith("UNSUPPORTED: 2 species start at a non-integer count")
     assert "A() = 24.999999999999996" in reason
     whole = netfile.parse("begin species\n 1 A() 25\n 2 B() 0\nend species\n")
     assert ssa.RoadRunnerSSA.unsupported(whole) is None
+
+
+def test_every_non_integer_count_is_rounded_half_up_for_every_engine(tmp_path):
+    from bench.capabilities._common import round_counts
+
+    net = tmp_path / "model.net"
+    net.write_text(NOISY_NET, encoding="utf-8")
+    out, record = round_counts(net, tmp_path / "model.prepared.net")
+    assert out == tmp_path / "model.prepared.net"
+    # Float noise and the file's own fraction alike, each recorded from -> to.
+    assert record == {"rule": ssa.COUNT_ROUNDING, "rounded": [
+        {"index": 1, "species": "A()", "from": 24.999999999999996, "to": 25},
+        {"index": 3, "species": "C()", "from": 19.703, "to": 20}]}
+    prepared = netfile.read(out)
+    assert prepared.initial == [25.0, 3.0, 20.0]
+    # Only the rounded amounts are rewritten; the whole one keeps its text.
+    text = out.read_text(encoding="utf-8")
+    assert " 1 A() 25.0\n" in text and " 2 B() 3\n" in text and " 3 C() 20.0" in text
+    # Every engine reads this network (the SBML ones its export), so libRoadRunner,
+    # which would start from 19.703 as written, now runs from the same 20 molecules.
+    assert ssa.RoadRunnerSSA.unsupported(prepared) is None
+    # A network with nothing to round is read as it is.
+    clean = tmp_path / "clean.net"
+    clean.write_text("begin species\n 1 A() 25\nend species\n", encoding="utf-8")
+    assert round_counts(clean, tmp_path / "x.net") == (
+        clean, {"rule": ssa.COUNT_ROUNDING, "rounded": []})
+    assert not (tmp_path / "x.net").exists()
+
+
+@pytest.mark.parametrize("x, whole", [(19.703, 20), (2.5, 3), (3.5, 4), (0.4999, 0),
+                                      (24.999999999999996, 25), (134.87276, 135)])
+def test_a_count_is_rounded_a_half_up_as_run_network_and_bngsim_round_it(x, whole):
+    from bench.capabilities._common import non_integer_counts, round_half_up
+
+    assert round_half_up(x) == whole  # Python's round(2.5) would give 2
+    assert non_integer_counts(["X()", "Y()"], [x, 7.0]) == [
+        {"index": 1, "species": "X()", "from": x, "to": whole}]
+
+
+def test_a_net_job_names_its_model_preparation(ssa_spec, write_spec):
+    correctness, timing = ssa.jobs(specs.load(write_spec(ssa_spec)))
+    for j in (correctness, timing):
+        assert j.definition["model_preparation"] == ssa.COUNT_ROUNDING
 
 
 # --------------------------------------------------------------------------- #
@@ -543,6 +647,33 @@ def test_timing_interleaves_ensembles_and_reports_per_trajectory_times(monkeypat
     assert m["bngsim"]["propensity_backend"] == "cc"
 
 
+@pytest.mark.parametrize("n", [1, 3])
+def test_bngsims_ensemble_keeps_its_replicate_axis_for_one_trajectory(fake_bngsim, n):
+    # bngsim's squeeze returns a one-replicate run's lone Result, whose arrays are 2-D.
+    stack = ssa.BngsimSSA(Path("m.net"), dict(PROTOCOL)).ensemble(n, 7)
+    assert stack.shape == (n, PROTOCOL["n_steps"] + 1, 2)
+    assert ssa._summary(stack).shape == (PROTOCOL["n_steps"] + 1, 4)
+
+
+def test_timing_of_one_trajectory_per_ensemble_times_bngsim(fake_bngsim, monkeypatch, tmp_path):
+    # Every .net timing job with timing_replicates 1 failed in BNGsim's anchor
+    # (AxisError in _summary) before BngsimSSA.ensemble kept the replicate axis.
+    real = ssa.BngsimSSA
+    _install(monkeypatch, {"copasi": _fake_reference()}, bngsim=real)
+    prep = _prep()
+    prep["proto"]["timing_replicates"] = 1
+    monkeypatch.setattr(ssa, "_prepare", lambda problem, ctx: prep)
+    rec = ssa.run_timing(_timing_job(), None, _ctx(tmp_path))
+    assert rec["outcome"] == "PASS", rec
+    assert rec["measurements"]["reproducibility"]["bngsim"]["passed"]
+
+
+def test_a_timing_job_restales_with_the_timing_check(ssa_spec, write_spec):
+    problem = specs.load(write_spec(ssa_spec))
+    _, timing = ssa.jobs(problem)
+    assert timing.definition["timing_check"] == ssa.REPRO_CHECK_VERSION == 2
+
+
 def test_timing_flags_an_engine_whose_rerun_is_not_its_first_run(monkeypatch, tmp_path):
     class Drifting(_fake_reference()):
         calls = 0
@@ -646,3 +777,71 @@ def test_copasi_times_its_per_run_start_once_and_it_leaves_no_trace(tmp_path, mo
     got = eng.ensemble(3, 7)
     monkeypatch.setattr(ssa.CopasiSSA, "_time_start", lambda self: None)
     np.testing.assert_array_equal(_copasi(tmp_path).ensemble(3, 7), got)
+
+
+# --------------------------------------------------------------------------- #
+# A reference too long for one budget runs as chunks of its ensemble
+# --------------------------------------------------------------------------- #
+def _seeded_reference():
+    """A reference whose trajectory i comes from seed + i alone, as every real one's."""
+    class SeededRef:
+        INPUT = "sbml"
+
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def ensemble(self, n, seed):
+            return np.concatenate([_fake_stack(1, seed + i) for i in range(n)])
+
+        def config(self):
+            return {"load_seconds": 0.02}
+
+    return SeededRef
+
+
+def test_a_long_reference_ensemble_is_planned_as_chunks(ssa_spec, write_spec):
+    ssa_spec["size"] = {"species": 2, "reactions": 4, "ssa_ms_roadrunner": 280000}
+    problem = specs.load(write_spec(ssa_spec))
+    correctness, _ = ssa.jobs(problem)
+    # 200 trajectories of 280 s is past CHUNK_SECONDS four times over: four chunks.
+    assert ssa.chunks(problem, ssa.protocol(problem))["roadrunner"] == [
+        ("roadrunner.1of4", 0, 50), ("roadrunner.2of4", 50, 50),
+        ("roadrunner.3of4", 100, 50), ("roadrunner.4of4", 150, 50)]
+    assert "roadrunner" not in correctness.parts and "bngsim" in correctness.parts
+    assert correctness.parts["roadrunner.2of4"] == pytest.approx(10.0 + 50 * 280.0)
+    assert ssa.engine_budget_seconds(problem) == ssa.ENSEMBLE_BUDGET_CAP_SECONDS
+    # BNGsim's ensemble is one run_replicates call and is never chunked.
+    ssa_spec["size"]["ssa_ms_bngsim"] = 280000
+    assert ssa.chunks(specs.load(write_spec(ssa_spec)), ssa.protocol(problem))["bngsim"] == [
+        ("bngsim", 0, 200)]
+
+
+def test_chunks_make_up_the_ensemble_the_whole_run_draws(monkeypatch, tmp_path, ssa_spec,
+                                                         write_spec):
+    from bench import results
+
+    ssa_spec["size"] = {"species": 2, "reactions": 4, "ssa_ms_copasi": 150000}
+    problem = specs.load(write_spec(ssa_spec))
+    _install(monkeypatch, {"run_network": _seeded_reference(), "copasi": _seeded_reference()})
+    job = ssa.jobs(problem)[0]
+    names = list(job.parts)
+    assert [n for n in names if n.startswith("copasi")] == ["copasi.1of3", "copasi.2of3",
+                                                           "copasi.3of3"]
+    ctx = _ctx(tmp_path / "w", results_dir=str(tmp_path / "res"), key="K1")
+    for name in names:
+        assert ssa.run_correctness(job.as_part(name), problem, {**ctx, "part": name}) == {
+            "outcome": "PART_STORED"}
+    rec = ssa.run_correctness(job, problem, ctx)
+    assert rec["outcome"] == "PASS", rec
+    assert sorted(rec["measurements"]["from_parts"]) == ["bngsim", "copasi", "run_network"]
+    # The chunks, joined, are the ensemble one whole run draws from the same seeds.
+    first = ssa.seed_for("copasi", 1)
+    whole = _seeded_reference()().ensemble(200, first)
+    joined = np.concatenate([results.read_part(tmp_path / "res", job, n, "K1")[1]["trajectory"]
+                             for n in ("copasi.1of3", "copasi.2of3", "copasi.3of3")])
+    assert np.array_equal(joined, whole)
+    assert [c["trajectories"] for c in rec["measurements"]["references"]["copasi"]["chunks"]] \
+        == [67, 67, 66]
+    # And a run with nothing stored runs the chunks one after another, to the same verdicts.
+    again = ssa.run_correctness(None, problem, _ctx(tmp_path / "w2"))
+    assert again["verdicts"]["copasi"]["p_value"] == rec["verdicts"]["copasi"]["p_value"]

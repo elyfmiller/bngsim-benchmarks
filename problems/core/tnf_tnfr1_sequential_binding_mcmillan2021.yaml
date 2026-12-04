@@ -14,7 +14,7 @@ layer: core
 title: "Sequential binding of trivalent TNF to monovalent TNFR1"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl
   sha256: f7dde8619150ce100ffd73b099a0e93eb0d2c07cf3e0c40c3cdbacaedcf1ddb2
   format: bngl
@@ -22,11 +22,14 @@ publications:
   - citation: "McMillan D, Martinez-Fleites C, Porter J, Fox D 3rd, Davis R, Mori P, et al. (2021). Structural insights into the disruption of TNF-TNFR1 signalling by small molecules stabilising a distorted TNF. Nat Commun 12:582."
     doi: 10.1038/s41467-020-20828-3
 verification:
-  kind: data
+  kind: equations
   evidence: >-
-    models/tnf_tnfr1_sequential_binding_mcmillan2021/verify_mcmillan2021.ipynb: the publisher's
-    Source Data for Fig. 1b (seven doses, no digitizing) against the ODE of this file, asserted;
-    the file rebuilt from the authors' Supplementary Software 1
+    models/tnf_tnfr1_sequential_binding_mcmillan2021/verify_mcmillan2021.ipynb: BNG2.pl's dose
+    scan of this file against an independent SciPy occupancy ODE written from the paper's
+    scheme (seven doses, both conditions), max absolute error 2e-6 asserted (1.4e-9); the file
+    rebuilt from the authors' Supplementary Software 1. The publisher's Source Data for Fig. 1b
+    is compared and printed, not asserted (RMSE 0.072 and 0.067, the published parameterization
+    unfitted)
 capabilities: [nf]
 protocol:
   nf:

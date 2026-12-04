@@ -40,6 +40,16 @@ def test_the_protocol_is_the_files_own_and_the_xml_names_its_observables(prep):
     assert p["names"] == ["Obs_Tot_CaMKII", "Obs_U", "Obs_C", "Obs_P"]
 
 
+def test_every_engine_starts_from_whole_holoenzyme_counts(prep):
+    # The file seeds its holoenzymes at a fractional count (NFsim would truncate it,
+    # BNGsim round it); BNG2.pl's setConcentration makes it whole for every engine.
+    p, _ = prep
+    rounded = p["info"]["model_preparation"]["rounded"]
+    assert rounded and all(r["to"] == int(r["from"] + 0.5) for r in rounded)
+    assert all(x == int(x) for _, x in nf.seed_counts(p["xml"]))
+    assert p["seed_sets"].count("setConcentration(") == len(rounded)
+
+
 @pytest.mark.parametrize("setting", nf.SETTINGS)
 def test_bngsims_sessions_conserve_the_subunits_on_the_grid(prep, setting):
     p, _ = prep

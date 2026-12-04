@@ -7,10 +7,10 @@
 # differences tighter still.
 # Also member 10 of the psa-net suite: PSA's realistic target, a large network (356 species,
 # 3749 reactions) with large populations (1.3e4-1.2e6); its record calls exact SSA impractical.
-# PSA: the ODE protocol's first 10 s (EGF binding, receptor dimerization and the first
-# phosphorylation), output every 0.5 s: over 30 s an exact trajectory is 8e6 events (bngsim
-# 31 s, run_network 32 s on a Darwin node), and bngsim's PSA is no faster at N_c = 1000 (44 s),
-# so twelve ensembles over the full 120 s would not fit one job.
+# PSA: the ODE protocol's whole 120 s (the record's commented SSA action), output every 2 s: an
+# exact trajectory is about 3e7 events (BNGsim 97 s, run_network 104 s), BNGsim's PSA 10-110 s
+# from N_c = 10 to 1000 and run_network's 12-66 s (one-trajectory probe of each ensemble on the
+# bench node, 2026-11-25), so each ensemble of 100 is at most about 3 h, a part of its own.
 id: combinatorial_egfr_signaling_blinov2006
 layer: core
 title: "Combinatorial EGFR signaling"
@@ -49,8 +49,8 @@ protocol:
     parameters: independent
   psa:
     netgen: "generate_network({overwrite=>1})"
-    t_end: 10
-    n_steps: 20
+    t_end: 120
+    n_steps: 60
     replicates: 100
     timing_replicates: 1
     seed: 1
@@ -59,8 +59,21 @@ size:
   species: 356
   reactions: 3749
   sens_parameters: 43
-  # Planning only: sized so the planned PSA job matches the probe.
-  psa_events: 3500000
+  # Planning only: one trajectory of each ensemble at the 120 s protocol (bench node,
+  # 2026-11-25), ms.
+  psa_events: 30000000
+  psa_ms_bngsim: 96800
+  psa_ms_run_network: 104100
+  psa_ms_bngsim@nc=10: 10200
+  psa_ms_run_network@nc=10: 11700
+  psa_ms_bngsim@nc=30: 20600
+  psa_ms_run_network@nc=30: 17400
+  psa_ms_bngsim@nc=100: 38400
+  psa_ms_run_network@nc=100: 27900
+  psa_ms_bngsim@nc=300: 65900
+  psa_ms_run_network@nc=300: 42800
+  psa_ms_bngsim@nc=1000: 109800
+  psa_ms_run_network@nc=1000: 66000
 suites:
   ode-net: 7
   sens-net: 10

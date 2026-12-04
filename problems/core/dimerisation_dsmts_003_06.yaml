@@ -1,0 +1,69 @@
+# Dimerisation in the dimer alone, DSMTS model 003-06 (SBML Test Suite stochastic case 00035). A
+# core problem: member 1 of the ssa-sbml suite (docs/DESIGN.md §3.2), the suite's exact-moments
+# anchor, in place of 003-01 (case 00030; 2026-12-04), on which COPASI's direct method misses
+# the exact moments (z 8.2 at 10^4; and on 003-02, -03, -04 alike: every variant whose
+# dimerisation consumes P twice), while BNGsim and libRoadRunner pass them.
+# 003-01's process with the monomer eliminated (P = 100 - 2 P2): 0 -> P2 at
+# k1*(100 - 2*P2)*(100 - 2*P2 - 1)/2, 003-01's law k1*P*(P-1)/2 with P written out (k1 = 1e-3),
+# and P2 -> 0 at k2*P2 (k2 = 1e-2), from P2 = 0. So the propensity convention 003-01 tested is
+# kept, written as an explicit law, without a reactant consumed twice. The file, the exact mean
+# and SD tables and the settings (start 0, duration 50, 50 steps, amount of P2) are the case's
+# own at sbmlteam/sbml-test-suite 473e119d (the files lanl/bngsim vendors byte-identically in
+# harness/sbml_test_suite/dsmts/); the horizon is the settings'. Its tables are 003-05's
+# (byte-identical); 003-07 is this file again. An independent CME (SciPy expm on P2 = 0..50)
+# reproduces the tables to 5e-7.
+# Molecule counts (model preparation, every engine): every compartment has size 1 and an
+# amount is a number of molecules; BNGsim and libRoadRunner read it so, and COPASI, which
+# imports this file's amounts in #, has its quantity unit set to # (one particle per unit
+# amount; the record names the imported unit). Compared: every species a reaction, rule or
+# event changes, by SBML id.
+# run_network: applicable. The derived network has the SBML's jumps (0 -> P2 and P2 -> 0, the
+# law as a function rate), so run_network runs it, one process per trajectory.
+id: dimerisation_dsmts_003_06
+layer: core
+title: 'Dimerisation in the dimer alone (DSMTS 003-06): exact CME moments'
+source:
+  repo: sbmlteam/sbml-test-suite
+  commit: 473e119dd57226c3a7a729d598f9007f06f781c3
+  path: cases/stochastic/00035/00035-sbml-l3v2.xml
+  sha256: 9de16ea7c047be5b6ced0670e8a96e0f90606a98b0bad76afe3d93c903053903
+  format: sbml
+publications:
+- citation: Evans TW, Gillespie CS, Wilkinson DJ (2008). The SBML discrete stochastic models test suite.
+    Bioinformatics 24:285-286.
+  doi: 10.1093/bioinformatics/btm566
+verification:
+  kind: theory
+  evidence: 'sbmlteam/sbml-test-suite @ 473e119d cases/stochastic/00035/: dsmts-003-06-mean.csv and dsmts-003-06-sd.csv
+    (exact CME moments shipped with the case; vendored byte-identical in lanl/bngsim harness/sbml_test_suite/dsmts/)'
+  check: 'the job compares each engine''s ensemble with the case''s exact mean and SD at every output
+    time (moments: table)'
+capabilities:
+- ssa
+protocol:
+  ssa:
+    t_end: 50
+    n_steps: 50
+    replicates: 10000
+    timing_replicates: 100
+    seed: 1
+    moments:
+      kind: table
+      repo: sbmlteam/sbml-test-suite
+      commit: 473e119dd57226c3a7a729d598f9007f06f781c3
+      mean:
+        path: cases/stochastic/00035/dsmts-003-06-mean.csv
+        sha256: deaf39c95d11e2f2c217d1b9f2df8d324be235b860ad32175b89ce0d6f99f0be
+      sd:
+        path: cases/stochastic/00035/dsmts-003-06-sd.csv
+        sha256: f60e3499dc0c521c323a7a4c630ce6b455c02d58400f5b0aad0f306327850cc2
+size:
+  species: 1
+  reactions: 2
+  ssa_events: 65
+  ssa_ms_bngsim: 1
+  ssa_ms_roadrunner: 1
+  ssa_ms_copasi: 1
+  ssa_ms_run_network: 12
+suites:
+  ssa-sbml: 1

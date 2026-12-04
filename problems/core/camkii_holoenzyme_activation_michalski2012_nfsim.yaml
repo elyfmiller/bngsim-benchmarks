@@ -14,7 +14,7 @@ layer: core
 title: "CaMKII dodecamer holoenzyme activation, network free"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl
   sha256: 285584a6f99b90419f3bfd68b74778252427013f8aee7b9b0ef59800f5a734dc
   format: bngl

@@ -41,6 +41,7 @@ def test_registry_emits_one_correctness_and_one_timing_job(psa_spec, write_spec)
     assert proto["seed"] == ssa.DEFAULT_SEED
     assert correctness.definition["verdict"] == psa.VERDICT
     assert correctness.definition["accuracy"] == psa.ACCURACY
+    assert correctness.definition["model_preparation"] == ssa.COUNT_ROUNDING
     assert "verdict" not in timing.definition and "accuracy" not in timing.definition
     assert timing.definition["timing"] == ssa.TIMING_PROTOCOL
     # One budget per ensemble, two engines at every level, plus the verdicts.
@@ -449,6 +450,31 @@ def test_timing_interleaves_every_variant_and_reports_per_trajectory_times(
     assert m["engine_roles"]["bngsim@nc=10"].startswith("warm, in-process")
 
 
+def test_timing_of_one_trajectory_per_ensemble_times_bngsims_exact_ssa_and_psa(
+        fake_bngsim, monkeypatch, tmp_path):
+    # Samoilov, Kochanczyk, Lipniacki, Kocieniewski, Faeder and Blinov time one
+    # trajectory per ensemble; BNGsim's anchors failed there (AxisError) until its
+    # ensemble of one kept the replicate axis. run_network stays a fake here.
+    prep = _prep([10, 100])
+    prep["proto"]["timing_replicates"] = 1
+    monkeypatch.setattr(psa, "_prepare", lambda problem, ctx: prep)
+    fake = _factory()
+    real = psa._build
+
+    def build(engine, nc, prep, *, out_prefix, timeout):
+        if engine == "bngsim":
+            return real(engine, nc, prep, out_prefix=out_prefix, timeout=timeout)
+        return fake(engine, nc, prep, out_prefix=out_prefix, timeout=timeout)
+
+    monkeypatch.setattr(psa, "_build", build)
+    rec = psa.run_timing(_timing_job(), None, _ctx(tmp_path))
+    assert rec["outcome"] == "PASS", rec
+    m = rec["measurements"]
+    assert m["timing_replicates"] == 1
+    assert {"bngsim", "bngsim@nc=10", "bngsim@nc=100"} <= set(m["times"])
+    assert m["references"]["bngsim@nc=10"]["psa"]["trajectories"] == 1
+
+
 def test_timing_skips_what_failed_in_correctness_and_drops_a_failing_trial(
         monkeypatch, tmp_path):
     from bench.results import result_path
@@ -526,3 +552,65 @@ def test_exact_replicates_lowers_the_planned_correctness_cost(psa_spec, write_sp
     psa_spec["protocol"]["psa"]["exact_replicates"] = 20
     fewer = psa.planning_seconds(specs.load(write_spec(psa_spec)))[0]
     assert fewer < base
+
+
+# --------------------------------------------------------------------------- #
+# Parts: one ensemble per run, stored, then scored
+# --------------------------------------------------------------------------- #
+def test_every_ensemble_is_a_part_planned_from_its_cost(psa_spec, write_spec):
+    psa_spec["protocol"]["psa"]["exact_replicates"] = 50
+    problem = specs.load(write_spec(psa_spec))
+    correctness, timing = psa.jobs(problem)
+    proto = psa.protocol(problem)
+    assert list(correctness.parts) == [name for name, *_ in psa.variants(proto)]
+    per = psa.trajectory_seconds(problem)
+    assert correctness.parts["bngsim"] == pytest.approx(10.0 + 50 * per["bngsim"])
+    assert correctness.parts["run_network@nc=100"] == pytest.approx(
+        10.0 + 200 * per["run_network"] * psa.PSA_COST_FACTOR)
+    assert not timing.parts
+    # An ensemble has the ssa capability's hours, not one.
+    huge = specs.load(write_spec({**psa_spec, "size": {"psa_events": 10**9}}))
+    assert psa.engine_budget_seconds(huge) == psa.ENSEMBLE_BUDGET_CAP_SECONDS \
+        == ssa.ENSEMBLE_BUDGET_CAP_SECONDS
+
+
+def test_psa_parts_are_stored_and_the_job_scores_them_without_sampling_again(
+        monkeypatch, tmp_path):
+    from bench import results
+    from bench.jobs import Job
+
+    _install(monkeypatch, laws=_scaled_everywhere())
+    names = [name for name, *_ in psa.variants(_prep()["proto"])]
+    job = Job("psa", "toy", "e", "auto", "correctness", definition={"x": 1},
+              parts={name: 10.0 for name in names})
+    ctx = _ctx(tmp_path / "w", results_dir=str(tmp_path / "res"), key="K1")
+    for name in names:
+        assert psa.run_correctness(job.as_part(name), None, {**ctx, "part": name}) == {
+            "outcome": "PART_STORED"}
+    assert all(results.read_part(tmp_path / "res", job, n, "K1") for n in names)
+    whole = psa.run_correctness(None, None, _ctx(tmp_path / "w2"))
+    monkeypatch.setattr(psa, "run_isolated", lambda *a, **k: pytest.fail("sampled again"))
+    rec = psa.run_correctness(job, None, ctx)
+    assert rec["outcome"] == "PASS", rec.get("verdicts")
+    assert sorted(rec["measurements"]["from_parts"]) == sorted(names)
+    # The regimes BNGsim's stored PSA ensembles reported still decide what is gated.
+    assert set(rec["verdicts"]) == {"run_network", "run_network@nc=10", "run_network@nc=100",
+                                    "run_network@nc=300"}
+    assert whole["verdicts"].keys() == rec["verdicts"].keys()
+
+
+def test_a_spec_may_give_each_ensembles_measured_cost(psa_spec, write_spec):
+    psa_spec["protocol"]["psa"].update(exact_replicates=50, poplevels=[10, 1000])
+    psa_spec["size"].update({"psa_ms_run_network": 134000, "psa_ms_bngsim@nc=1000": 30000})
+    problem = specs.load(write_spec(psa_spec))
+    per = psa.variant_seconds(problem)
+    assert per["run_network"] == 134.0 and per["bngsim@nc=1000"] == 30.0
+    # The rest keep the event-count estimate.
+    assert per["bngsim@nc=10"] == psa.trajectory_seconds(problem)["bngsim"] * psa.PSA_COST_FACTOR
+    parts = psa.ensemble_seconds(problem)
+    assert parts["run_network"] == 10.0 + 50 * 134.0
+    assert parts["bngsim@nc=1000"] == 10.0 + 200 * 30.0
+    assert psa.engine_budget_seconds(problem) == ssa.TIMEOUT_FACTOR * parts["run_network"]
+    # A run_network trajectory is stopped after 50 times its slowest planned cost.
+    assert psa.trajectory_timeout(problem, 1e9) == psa.TRAJECTORY_TIMEOUT_FACTOR * 134.0
+    assert psa.planning_seconds(problem)[0] > sum(parts.values())

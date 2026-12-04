@@ -396,6 +396,27 @@ false-alarm rate, and every number it rests on is reproducible.
 only, like the rest of `size`; so is `size.ssa_ms_<engine>`, an engine's measured
 milliseconds per trajectory, which replaces the estimate from events where given.
 
+**Model preparation.** Every engine samples whole molecules, and the engines read a
+count that is not whole in different ways: BNGsim and run_network round it half up,
+NFsim and rm_driver truncate it (RuleWorld/nfsim#160), libRoadRunner starts from it as
+written. So every non-integer initial count is rounded half up, as BNGsim and
+run_network round it, before any engine reads the model: float noise from evaluating
+the file's expression (Munsky 2012's `m_avg_reg`, 24.999999999999996 -> 25) and a
+fraction the file itself makes (Rohrs 2018's LCK, 19.703 -> 20) alike (decided
+2026-12-04; until then only float noise was rounded). The ssa and psa jobs round it in
+the `.net`, the SBML the SBML engines read included; the network-free jobs by BNG2.pl's
+own `setConcentration` (§5.5). Each job records every species rounded, from and to
+(`model_preparation` in the measurements); the rule is in its definition. The SBML
+path reads the pinned file as it is: no `ssa-sbml` member has a fractional count.
+
+**run_network as BNG2.pl drives it.** run_network's stochastic methods write
+`edgepop: <species>` when a species no reaction consumes first becomes populated
+(the edge of the network, for on-the-fly generation) and wait on stdin for BNG2.pl's
+reply; simulating from a finished network, BNG2.pl replies `continue`. Every
+trajectory is given that reply once per species, and once more; without it
+run_network reads end of file and crashes (signal 11; Rohrs 2018's fully
+phosphorylated CD3z, or a bare `A -> B`). CVODE never asks.
+
 **SBML models** (the `ssa-sbml` suite; `bench.capabilities.ssa_sbml`) have no
 `netgen`: BNGsim, libRoadRunner and COPASI read the pinned SBML, its amounts as
 molecule counts (every compartment of size 1; COPASI's quantity unit set to `#`, and
@@ -421,7 +442,12 @@ parts (`Job.parts`): `bench submit` splits a job past half an allocation into on
 array-task unit per engine (`<job id>#<engine>` in a task file). Each part stores
 its ensemble beside the job's result, under the job's freshness key; the run that
 stores the last part then runs the job, which scores the stored ensembles rather
-than sampling them again, so the result is the same as an unsplit run's.
+than sampling them again, so the result is the same as an unsplit run's. Each engine
+has up to 8 h for its ensemble. A reference whose ensemble is planned past 4 h runs it
+as consecutive chunks of about equal size, each a part of its own (`<engine>.<k>ofK`):
+its trajectory `i` always takes its block's first seed plus `i`, so the chunks joined in
+order are the ensemble one run would draw, and an unsplit run draws them one after
+another. BNGsim's ensemble is one `run_replicates` call and is never chunked.
 
 **Seeds.** Each engine draws from a fixed block of its own, `seed + 10^7 k` (BNGsim
 k = 0, run_network 1, libRoadRunner 2, COPASI 3), so no two ensembles share a
@@ -481,8 +507,8 @@ SSA at all is recorded as `UNSUPPORTED` and not run: libRoadRunner's gillespie f
 the SBML rate law as the propensity, which for a repeated reactant (`A + A`) is
 `k A^2` where the exact propensity is `k A (A - 1)`; and it starts from an initial
 amount as written, where the other engines start from whole molecules, so it is not
-run on a network with a non-integer initial count either (Munsky 2012's
-24.999999999999996).
+run from a fractional count either (a `.net` job rounds every one first, for every
+engine: model preparation, above).
 
 bngsim's own parity suites judge ensembles by a K-sigma test on the means that
 passes when 99% of cells pass (`parity_core.differ.ensemble_verdict`). It has no
@@ -527,7 +553,9 @@ as in bngsim's `psa` suite and Lin et al. Optionally `exact_replicates` (at leas
 most `replicates`) sizes the two exact-SSA ensembles alone, for a model whose exact
 trajectory costs minutes where a scaled one costs seconds; the permutation tests take
 unequal ensembles, so only their power changes. `size.psa_events`, the exact-SSA events per
-trajectory under this protocol, is a planning estimate (else `size.ssa_events`).
+trajectory under this protocol, is a planning estimate (else `size.ssa_events`); so is
+`size.psa_ms_<variant>`, one ensemble's measured milliseconds per trajectory
+(`psa_ms_run_network@nc=1000`), which replaces the estimate from events where given.
 
 **Ensembles.** A job draws `2 (K + 1)` ensembles of `replicates` trajectories: BNGsim
 and `run_network`, each at exact SSA (N_c = infinity) and at each of the K values of
@@ -538,6 +566,10 @@ a fresh process per trajectory. Each ensemble has a seed block of its own: level
 from block `2k + e`, so the exact-SSA ensembles are the ones an SSA job on the same
 protocol draws (§5.3). They must be disjoint: BNGsim's PSA at an N_c where nothing
 scales reproduces its exact SSA trajectory for trajectory from the same seed.
+Each ensemble has up to 8 h, as an SSA engine's does, and the ensembles are the
+job's parts (named as the variants: `bngsim`, `run_network@nc=100`, ...), so a job
+at a record's full horizon runs each ensemble as its own array task and scores the
+stored ensembles (§5.3, Parts).
 
 **What is gated.** These comparisons decide PASS or DIFF. Each is the SSA permutation
 max-T test on means and variances (§5.3, `alpha` = 10^-3 each), with bngsim's
@@ -589,9 +621,10 @@ it.
 
 **Failures.** As for SSA: a BNGsim ensemble that fails is EXCEPTION (TIMEOUT); a
 `run_network` ensemble that fails is REFERENCE_FAILED with its `<variant>_error`, and
-BNGsim is judged against the rest. `run_network`'s PSA aborts at t = 0 on a
+BNGsim is judged against the rest. `run_network` 2.9.3's PSA aborted at t = 0 on a
 zeroth-order reaction (`ERROR: scaling factor of 0 th reaction < 1`, for Lin &
-Doering 2016 at every N_c); that is recorded, never worked around, and the record
+Doering 2016 at every N_c; a crash on Rubenstein 2007's); BioNetGen 2.9.5 fixed it
+(bionetgen#358). A failure like that is recorded, never worked around, and the record
 counts the network's zeroth-order reactions beside it. A `run_network` trajectory is
 stopped after 50 times its planned cost (at least 60 s), so a process that hangs
 fails its ensemble quickly.
@@ -650,6 +683,16 @@ under NFsim 2 a `complex=>0` run would still block (BNG2.pl 2.9.4 and 2.9.5 do n
 `-no-bscb` for it). BNG2.pl execs `$BNGPATH/bin/NFsim` itself,
 so on a host whose glibc is too old the job points BNG2.pl at a mirror of the fetched
 distribution whose `NFsim` launches the unchanged binary under the loader swap.
+
+**Seed counts.** NFsim and rm_driver truncate a fractional seed count, BNGsim and
+run_network round it half up, so a file that seeds a fraction (a concentration times
+a volume) would start the engines from different states. Every one is rounded half up
+first, for every engine (§5.3): after BNG2.pl writes the XML, each seed species whose
+count is not whole gets BNG2.pl's own `setConcentration` to its rounded count before
+the protocol, and BNG2.pl writes the XML again; BNGsim and rm_driver read that XML,
+BNG2.pl runs the same `setConcentration` before the protocol it drives NFsim through
+(so the XML it writes for NFsim is that XML, which the record checks), and the network
+for exact SSA is generated after it. The record lists each species rounded.
 
 **References.**
 

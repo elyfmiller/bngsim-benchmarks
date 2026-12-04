@@ -2,19 +2,17 @@
 # fit to Kozer et al. 2013). A core problem: member 10 of the nf-xml-aggregation suite
 # (docs/DESIGN.md §3.2, suites-stochastic.md §2.4), the largest by particle count: about 3.0e5
 # EGF against ~900 receptors at the default 30 nM in the f = 0.01 subvolume. The protocol is the
-# first quarter of the file's own time course: 30 nM, network-free to 150 s (the file runs 600 s,
-# Fig. 3B/3D) in 10-s steps, -bscb -utl 5. The whole 600 s costs one engine about a minute per
-# trajectory (2.1e6 events, ~3.5e3 per simulated second, steady; RuleMonkey 55 s, nf_exact 60 s on
-# a general node), so 100 trajectories would outrun the harness's one-hour budget per engine; the
-# cost does not fall with the dose (1 nM costs as much), so the window is cut, the same for every
-# engine, rather than the model. Clustering is still evolving at 150 s (monomers 134 -> ~120).
+# file's own time course (Fig. 3B/3D): 30 nM, network-free to 600 s in 10-s steps, -bscb -utl 5.
+# It is 2.1e6 events (~3.5e3 per simulated second, steady): per trajectory BNGsim's nf_exact 63 s,
+# nf_reject 37 s, BNG2.pl's NFsim 34 s (one-trajectory probe on a scaling node, 2026-11-25;
+# rm_driver 59 s), so 100 trajectories, the fewest a job takes, are about 5.5 h a job.
 # The file's other protocol, a 6-dose parameter_scan, no engine but BNG2.pl can replay.
 id: egfr_oligomerization_mitra2019
 layer: core
 title: "EGFR higher-order oligomerization coupled to phosphorylation"
 source:
   repo: wshlavacek/BNGL-Models
-  commit: 7d6d3660b9146abc49e45d6d21f08b59ad5d34ab
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
   path: models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl
   sha256: 23ed0c39e61f9bcdb56277ccbb41c4e55cf08b770ccc713580f2e952e75e7df6
   format: bngl
@@ -33,17 +31,16 @@ verification:
     chi^2 13.90 +- 0.50 (Fig. 3B 3.40, 3D 4.72, 2B 2.53, 2D 3.24; the published fit scores 13.4); the old cache (4 distinct replicates of 6) read 14.91
   supporting: >-
     the record's own contrast, not evidence here: BNG2.pl's NFsim 1.14.3 reads 12.0% below RuleMonkey on pEGFR (281 against 317 at 1 nM)
-  pending: >-
-    BNGL-Models branch verify-egfr_oligomerization_mitra2019-replicates @ 5b8ebb1 (not merged; the .bngl is unchanged): pin the merged sha in this evidence when it lands (TODO)
 capabilities: [nf]
 protocol:
   nf:
     actions: |
-      simulate({method=>"nf",suffix=>"nfr",t_start=>0,t_end=>150,n_steps=>15,gml=>2147483647,print_functions=>1,param=>"-bscb -utl 5"})
-    replicates: 120
+      simulate({method=>"nf",suffix=>"nfr",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647,print_functions=>1,param=>"-bscb -utl 5"})
+    replicates: 100
     timing_replicates: 2
     seed: 1
 size:
-  nf_events: 1500000
+  # Planning only: from the slowest engine (nf_exact, 63 s a trajectory).
+  nf_events: 6300000
 suites:
   nf-xml-aggregation: 10

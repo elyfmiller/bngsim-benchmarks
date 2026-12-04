@@ -64,7 +64,7 @@ import numpy as np
 from .. import env, fetch, netfile
 from ..specs import Problem
 from . import ode
-from .ssa import BngsimSSA, CopasiSSA, RoadRunnerSSA, RunNetworkSSA, _grid, times
+from .ssa import BngsimSSA, CopasiSSA, RoadRunnerSSA, RunNetworkSSA, _grid, replicate_stack, times
 
 # Bump when the SBML path's computation changes (in every SBML ssa job's
 # definition, so a .net job's key is unchanged).
@@ -336,10 +336,7 @@ class BngsimSSASBML(BngsimSSA):
         result = self.sim.run_replicates(int(n), seed=int(seed), squeeze=True, **self._span())
         self.backend = (getattr(result, "ssa_diagnostics", None) or {}).get("propensity_backend")
         self.last_result = result
-        stack = np.array(result.species, dtype=float)
-        if stack.ndim == 2:  # one replicate
-            stack = stack[None]
-        return stack[:, :, self._cols(result)]
+        return replicate_stack(result.species)[:, :, self._cols(result)]
 
     def ensemble_detailed(self, n: int, seed: int) -> np.ndarray:
         self.model.reset()
