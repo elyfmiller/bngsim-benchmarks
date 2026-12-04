@@ -188,7 +188,7 @@ groups:
       engine: "roadrunner"
       problems: ["mapk_cascade_ultrasensitivity_huang1996"]
   - id: "amici/large-network-import-slow"
-    title: "SBML import and compile take over an hour on 2,700- to 5,000-species networks"
+    title: "SBML import takes over an hour on networks of 1,600 and 2,700 species"
     repo: "AMICI-dev/AMICI"
     triage: "performance"
     match:
