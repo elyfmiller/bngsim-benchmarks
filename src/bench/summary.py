@@ -5,6 +5,8 @@
     published/README.md                   every suite: its latest snapshot, its tally,
                                           and whether it is CURRENT or OUT OF DATE
     published/index.json                  the same index, machine-readable
+    published/reference-failures.md       every reference-engine failure, by engine,
+                                          each with its upstream issue (bench.ledger)
 
 A snapshot's README is a function of that snapshot's manifest.json, correctness.csv
 and timing.csv alone, and its CSVs of its manifest and job records
@@ -368,6 +370,7 @@ def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
             if v not in entry[k]:
                 entry[k].append(v)
     for r in out.values():
+        r["variants"].sort(key=_natural)
         r["setting"] = ", ".join(r["settings"])
         if len(r["variants"]) > 1:
             r["symptom"] = f"in {', '.join(r['variants'])}: {r['symptom']}"
@@ -1123,6 +1126,11 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
     idx = index(published, problems, jobs, release=release, root=root, snaps=snaps)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
     files[published / README] = index_readme(idx)
+    # Every reference-engine failure, by engine, across the suites and screening.
+    from . import ledger
+
+    files.update(ledger.files(published, snaps, attribution.load(published),
+                              staleness.pins(root)))
     return files
 
 

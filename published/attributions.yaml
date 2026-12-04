@@ -297,6 +297,7 @@ screening:
       run_network's finite differences agree with BNGsim on every column (1.1e-4).
   - suite: ss-sbml
     problem: stem_cell_lineage_nanog_gata6_switch_chickarmane2008
+    setting: newton
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000210/BIOMD0000000210_url.xml
     engine: copasi
     version: "4.48.311 (BASICO 0.92)"
@@ -311,6 +312,7 @@ screening:
       every point.
   - suite: ss-sbml
     problem: stem_cell_lineage_nanog_gata6_switch_chickarmane2008
+    setting: newton
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000210/BIOMD0000000210_url.xml
     engine: roadrunner
     version: "2.11.0"
@@ -324,6 +326,7 @@ screening:
       point.
   - suite: ss-sbml
     problem: mapk_cascade_ultrasensitivity_huang1996
+    setting: newton
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000009/BIOMD0000000009_url.xml
     engine: roadrunner
     version: "2.11.0"
@@ -336,6 +339,7 @@ screening:
       agree with BNGsim at every point.
   - suite: ss-sbml
     problem: tryptophan_metabolism_liver_stavrum2013
+    setting: newton
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000602/BIOMD0000000602_url.xml
     engine: copasi
     version: "4.48.311 (BASICO 0.92)"
@@ -347,6 +351,7 @@ screening:
       AMICI agree with BNGsim.
   - suite: ss-sbml
     problem: rar_retinoid_coactivator_binding_haffez2017
+    setting: newton
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000629/BIOMD0000000629_url.xml
     engine: amici
     version: "1.1.0"

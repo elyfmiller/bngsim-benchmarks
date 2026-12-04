@@ -8,6 +8,9 @@ is here.
 ```
 published/README.md      every suite: its latest snapshot, tally and status (generated)
 published/index.json     the same, machine-readable (generated)
+published/reference-failures.md   every reference-engine failure, by engine, each with
+                                  its upstream issue or "not filed yet" (generated)
+published/reference-failures.json the same, machine-readable (generated)
 published/skipped-releases.json   bngsim releases skipped on purpose, each with why
 published/attributions.yaml       what people have established about the results:
                                   attributed disagreements, upstream issues, failures
@@ -165,7 +168,7 @@ changes a verdict: a row keeps its `status` and a job its `outcome`.
 
 ## Summaries and staleness
 
-Four kinds of file under `published/` are generated, so that what people read cannot
+Five kinds of file under `published/` are generated, so that what people read cannot
 drift from the data:
 
 - `published/<suite>/<label>/correctness.csv` and `timing.csv`, written by `bench
@@ -218,6 +221,22 @@ drift from the data:
   `index.json` also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`) and the releases skipped on purpose (`skipped_releases`).
+
+- `published/reference-failures.md` and `.json` (`bench.ledger`): every failure of a
+  reference engine on its own in the latest snapshot of each published suite (the rows
+  of each snapshot's "What the reference engines got wrong", one per engine version,
+  model and kind of failure, a reference's variants of one job together), then the
+  `screening` findings of `attributions.yaml` for models no published snapshot holds,
+  and BNGsim's own screening failures apart. Grouped by engine and version, each with
+  the model at its pinned commit, what failed, a one-line symptom, the evidence (the
+  job's record, any note) and its upstream issue, never blank: a link, or `not filed
+  yet`. The counts per engine, with how many are not filed yet, lead. A failure our
+  harness caused is not listed. The JSON has `engines` (`label`, `failures`,
+  `not_filed`), `published`, `screening` and `bngsim_screening` (each entry: `suite`,
+  `problem`, `model`, `setting`, `engine`, `engine_version`, `label`, `kind`,
+  `symptom`, `evidence`, `issue`; a published one also `snapshot`, `position`,
+  `variants`, `error`; a screening one `how`, how it was run) and `pins` (the engine
+  versions the environment pins now).
 
 `bench publish SUITE` regenerates all of them; `bench publish --index` regenerates them
 without publishing (`--offline`: judge by the release `index.json` records instead of

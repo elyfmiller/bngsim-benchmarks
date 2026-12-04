@@ -24,7 +24,8 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     problems = specs.load_all(REPO / "problems")
     files = summary.generated(PUBLISHED, problems, jobs_mod.jobs_for(problems),
                               release=summary.recorded_release(PUBLISHED), root=REPO)
-    assert len(files) == 3 * sum(len(v) for v in summary.snapshots(PUBLISHED).values()) + 2
+    # Each snapshot's CSVs and README; the index (README, json); the ledger (md, json).
+    assert len(files) == 3 * sum(len(v) for v in summary.snapshots(PUBLISHED).values()) + 4
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
