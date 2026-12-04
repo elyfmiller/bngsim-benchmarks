@@ -69,7 +69,8 @@ libroadrunner = "==2.11.0"
 antimony = "==3.3.0"
 # PEtab, for the sens-sbml suite: each benchmark problem's conditions, nominal
 # parameters, pre-equilibration and observables, read by AMICI's PEtab (v1)
-# importer. 0.10.0 is the latest release; AMICI 1.1.0's importer runs with it.
+# importer. 0.10.0 is the latest release; the patched AMICI 1.2.0's importer runs
+# with it (as 1.1.0's did).
 petab = "==0.10.0"
 # COPASI, a third reference ODE engine, driven through BASICO (`copasi-basico`,
 # imported as `basico`), a pure-Python wrapper over the SWIG bindings. basico 0.92
