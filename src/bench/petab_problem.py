@@ -29,7 +29,9 @@ What a simulation condition is, as every engine runs it (PEtab v1 semantics):
   take effect and the state carries over, except for a species the simulation
   condition sets, which starts again at that value.
 - **Outputs.** Each condition is reported at its measurement times (sorted,
-  unique), from t = 0.
+  unique), from t = 0. A condition whose every measurement is at t = inf is
+  measured at its steady state (``Condition.steady_state``); one that mixes t = inf
+  with finite times is refused.
 
 The **sensitivity set** is the estimated parameters that are SBML global
 parameters and enter the ODE as the model's own: not a condition-table column
@@ -107,6 +109,11 @@ class Condition:
     @property
     def id(self) -> str:
         return f"{self.preeq}:{self.sim}" if self.preeq else self.sim
+
+    @property
+    def steady_state(self) -> bool:
+        """Every measurement of the condition is at t = inf (its steady state)."""
+        return bool(self.times.size) and bool(np.isposinf(self.times).all())
 
 
 @dataclass
@@ -242,9 +249,13 @@ class PetabProblem:
             out[index[key]].rows.append(int(i))
         for c in out:
             t = np.array([float(mdf.loc[i, "time"]) for i in c.rows])
-            if not np.all(np.isfinite(t)):
-                raise PetabError(f"condition {c.id}: a measurement at t = inf (a steady-state "
-                                 "measurement); the suite measures time courses only")
+            if np.isnan(t).any():
+                raise PetabError(f"condition {c.id}: a measurement time that is not a number")
+            steady = np.isposinf(t)
+            if steady.any() and not steady.all():
+                raise PetabError(f"condition {c.id}: measurements at t = inf (a steady state) "
+                                 "beside finite times; a condition is measured at one or the "
+                                 "other")
             if (t < 0).any():
                 raise PetabError(f"condition {c.id}: a measurement before t = 0")
             c.times = np.unique(t)
@@ -481,14 +492,20 @@ class OutputModel:
             grad[k] += float(fn(*args))
         return value, grad
 
-    def evaluate(self, X: list[np.ndarray], S: list[np.ndarray]) -> dict[str, np.ndarray]:
+    def evaluate(self, X: list[np.ndarray], S: list[np.ndarray],
+                 rows: list[int] | None = None) -> dict[str, np.ndarray]:
+        """``rows``, when given, are the measurement rows to evaluate (an engine that
+        ran some conditions only: ``X`` and ``S`` need hold only theirs); every other
+        row is NaN."""
         prob = self.problem
         n = len(prob.rows)
-        y, sigma = np.zeros(n), np.zeros(n)
-        sy, ssigma = np.zeros((n, len(self.params))), np.zeros((n, len(self.params)))
+        fill = 0.0 if rows is None else np.nan
+        y, sigma = np.full(n, fill), np.full(n, fill)
+        sy, ssigma = np.full((n, len(self.params)), fill), np.full((n, len(self.params)), fill)
         cond_values = [np.array([c.parameters.get(q, prob.nominal.get(q, np.nan))
                                  for q in self.params]) for c in prob.conditions]
-        for j, row in enumerate(prob.rows):
+        for j in range(n) if rows is None else rows:
+            row = prob.rows[j]
             x = X[row.condition][row.time_index]
             s = S[row.condition][row.time_index]
             env = self._env(row)
@@ -498,17 +515,20 @@ class OutputModel:
             sigma[j], ssigma[j] = self._eval(g, x, p, env, s)
         return {"y": y, "sy": sy, "sigma": sigma, "ssigma": ssigma}
 
-    def likelihood(self, out: dict[str, np.ndarray]) -> dict[str, Any]:
+    def likelihood(self, out: dict[str, np.ndarray],
+                   rows: list[int] | None = None) -> dict[str, Any]:
         """PEtab's log-likelihood of the measurements, AMICI's convention of it, and
         the gradient over the sensitivity set (the same in both conventions), and the
     sum over the rows of each gradient component's absolute contributions (the
-    size a gradient near zero at the fitted point is judged against)."""
+    size a gradient near zero at the fitted point is judged against). ``rows``,
+    when given, restricts all of it to those measurement rows."""
         prob = self.problem
         llh = 0.0
         jac = 0.0  # the data-only term of a log-transformed observable
         grad = np.zeros(len(self.params))
         magnitude = np.zeros(len(self.params))
-        for j, row in enumerate(prob.rows):
+        for j in range(len(prob.rows)) if rows is None else rows:
+            row = prob.rows[j]
             m, s, sg = row.measurement, out["y"][j], out["sigma"][j]
             ds, dsg = out["sy"][j], out["ssigma"][j]
             tr, dist = self.transform[row.observable], self.distribution[row.observable]

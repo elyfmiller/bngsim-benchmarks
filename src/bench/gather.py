@@ -98,9 +98,21 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
         row["parameters"] = params.get("n")
         row["convention"] = params.get("convention")
         row["parameters_excluded"] = params.get("excluded")
-        row["configurations"] = {name: {"passed": c.get("passed"), "max_error": c.get("max_error")}
-                                 for name, c in (m.get("configurations") or {}).items()}
+        # A configuration agrees when its columns do and, where they were also compared
+        # (a sampled verdict), its likelihood and gradient.
+        row["configurations"] = {
+            name: {"passed": c.get("passed") and all(
+                       (c.get(k) or {}).get("passed") is not False for k in ("llh", "gradient")),
+                   "max_error": c.get("max_error")}
+            for name, c in (m.get("configurations") or {}).items()}
         row["coverage"] = m.get("coverage")
+        if m.get("sample"):
+            # The columns were compared on a sample of the conditions, and the finite
+            # differences moved a sample of the parameters.
+            row["sample"] = {"conditions": len(m["sample"]["conditions"]),
+                             "of_conditions": m["sample"]["of_conditions"],
+                             "fd_parameters": len(m["sample"]["fd_parameters"]),
+                             "of_parameters": m["sample"]["of_parameters"]}
         if m.get("protocol_phases"):
             row["phases"] = len(m["protocol_phases"])
         if m.get("references_agreement"):

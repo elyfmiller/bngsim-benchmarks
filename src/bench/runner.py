@@ -69,6 +69,10 @@ class RunSummary:
 
 Launcher = Callable[[Job, float, "int | None", RunConfig], Launch]
 
+# The longest single wait on a worker. poll() takes its wait in milliseconds as a C int,
+# so a wait above 2,147,483 s raises OverflowError; a longer timeout is waited in pieces.
+MAX_WAIT_SECONDS = 2_000_000.0
+
 
 def subprocess_launcher(job: Job, timeout: float, cpu: int | None, cfg: RunConfig) -> Launch:
     """Run ``job`` in a fresh worker process; kill its whole process group on timeout."""
@@ -90,16 +94,21 @@ def subprocess_launcher(job: Job, timeout: float, cpu: int | None, cfg: RunConfi
         cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
         start_new_session=True,
     )
-    try:
-        out, _ = proc.communicate(timeout=max(timeout, 0.0))
-        return Launch(proc.returncode, False, time.perf_counter() - t0, out or "", source)
-    except subprocess.TimeoutExpired:
+    deadline = t0 + max(timeout, 0.0)
+    while True:
+        left = max(deadline - time.perf_counter(), 0.0)
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            proc.kill()
-        out, _ = proc.communicate()
-        return Launch(None, True, time.perf_counter() - t0, out or "", source)
+            out, _ = proc.communicate(timeout=min(left, MAX_WAIT_SECONDS))
+            return Launch(proc.returncode, False, time.perf_counter() - t0, out or "", source)
+        except subprocess.TimeoutExpired:
+            if time.perf_counter() < deadline:
+                continue
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            out, _ = proc.communicate()
+            return Launch(None, True, time.perf_counter() - t0, out or "", source)
 
 
 def _cpu_slots(n: int) -> list[int | None]:

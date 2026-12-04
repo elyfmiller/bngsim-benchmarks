@@ -15,6 +15,7 @@ import pytest
 
 from bench import jobs, results, specs
 from bench.jobs import CORRECTNESS, TIMING
+from bench import runner
 from bench.runner import Launch, RunConfig, run
 
 FPS = {
@@ -202,3 +203,48 @@ def test_results_land_where_the_job_id_says(tmp_path, two_problems):
     run(two_problems, cfg_for(tmp_path), fingerprints=FPS, launcher=FakeLauncher())
     expected = tmp_path / "results" / "ode" / "toy_model" / ode.engines_id() / "auto"
     assert sorted(p.name for p in Path(expected).iterdir()) == ["correctness.json", "timing.json"]
+
+
+def _stand_in_worker(tmp_path, seconds):
+    """An executable that takes the worker's arguments, sleeps and exits 0."""
+    exe = tmp_path / f"worker-{seconds}"
+    exe.write_text(f"#!/bin/sh\nsleep {seconds}\n", encoding="utf-8")
+    exe.chmod(0o755)
+    return str(exe)
+
+
+def test_a_timeout_longer_than_one_wait_still_launches(tmp_path, two_problems):
+    # 1e10 s is above the 2,147,483 s that one poll() can wait. The stand-in exits 0 at
+    # once, so the launch must report exit code 0 and no timeout.
+    cfg = cfg_for(tmp_path, python=_stand_in_worker(tmp_path, 0))
+    launch = runner.subprocess_launcher(two_problems[0], 1e10, None, cfg)
+    assert (launch.returncode, launch.timed_out) == (0, False)
+
+
+def test_a_long_timeout_is_waited_in_pieces(tmp_path, two_problems, monkeypatch):
+    # The worker outlives several waits (0.4 s against 0.05 s pieces) but not its
+    # 30 s timeout, so it must finish on its own.
+    monkeypatch.setattr(runner, "MAX_WAIT_SECONDS", 0.05)
+    cfg = cfg_for(tmp_path, python=_stand_in_worker(tmp_path, 0.4))
+    launch = runner.subprocess_launcher(two_problems[0], 30.0, None, cfg)
+    assert (launch.returncode, launch.timed_out) == (0, False)
+    assert launch.seconds >= 0.4
+
+
+def test_a_worker_is_stopped_at_its_timeout_not_at_a_piece(tmp_path, two_problems, monkeypatch):
+    # A 0.3 s timeout over 0.05 s pieces: the 20 s worker is stopped after the timeout
+    # (not after the first piece) and long before it would end on its own.
+    monkeypatch.setattr(runner, "MAX_WAIT_SECONDS", 0.05)
+    cfg = cfg_for(tmp_path, python=_stand_in_worker(tmp_path, 20))
+    launch = runner.subprocess_launcher(two_problems[0], 0.3, None, cfg)
+    assert launch.timed_out and launch.returncode is None
+    assert 0.3 <= launch.seconds < 10
+
+
+def test_an_ordinary_timeout_is_waited_at_its_own_length(tmp_path, two_problems):
+    # With the real piece size, a 0.3 s timeout stops the 20 s worker after 0.3 s, not
+    # after a whole piece.
+    cfg = cfg_for(tmp_path, python=_stand_in_worker(tmp_path, 20))
+    launch = runner.subprocess_launcher(two_problems[0], 0.3, None, cfg)
+    assert launch.timed_out and launch.returncode is None
+    assert 0.3 <= launch.seconds < 10

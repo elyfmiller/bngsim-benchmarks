@@ -56,6 +56,25 @@ and its gradient over the sensitivity set against AMICI's forward gradient. The
 outcome is DIFF when the column verdict, the likelihood or the gradient disagrees
 with an unrefuted reference.
 
+**A sampled verdict.** A problem too large to compare whole names a seeded
+``sample`` in its protocol. On Froehlich_CellSystems2018, one engine's sensitivities
+of every state and observable at every condition would take some 370 GB. The sample
+has two parts:
+
+- ``conditions``: the simulation conditions whose states and observables the column
+  verdict reads, for every engine;
+- ``fd_parameters``: the parameters of the sensitivity set that the finite
+  differences move, on those conditions.
+
+Each is drawn by ``sampled``, and the record lists both. The likelihood and gradient
+checks against AMICI still cover every condition and parameter. The likelihood check
+against the finite differences covers the sampled conditions. libRoadRunner refutes
+a likelihood disagreement with AMICI only if the disagreement shows on those
+conditions and not on the others. A refutation of AMICI's columns excuses a gradient
+disagreement only for the parameters whose columns were refuted, and for none where
+conditions are sampled. There, BNGsim's second configuration is also compared with the
+default by its likelihood and gradient (docs/core_suites.md).
+
 **Timing** interleaves, per engine, one evaluation of the whole problem: every
 condition's forward-sensitivity solve (BNGsim's two correctors, AMICI's forward
 mode through its PEtab simulation), a plain solve of every condition (BNGsim and
@@ -104,6 +123,19 @@ SETTING = sens.DEFAULT_SETTING
 
 def engines_id() -> str:
     return "bngsim-vs-" + "-".join(REFERENCES)
+
+
+def sampled(names: list[str], k: int | None, seed: int) -> list[str]:
+    """``k`` of ``names``, in their own order: those ranked first by the sha256 of
+    ``"<seed>:<name>"``. Every name of the list, when ``k`` is None or not below
+    its length. The draw does not depend on the order of ``names``. With one seed,
+    a smaller sample is part of a larger one. It needs no random-number stream, so
+    it does not change between numpy versions."""
+    if k is None or k >= len(names):
+        return list(names)
+    rank = sorted(names, key=lambda n: hashlib.sha256(f"{seed}:{n}".encode()).hexdigest())
+    chosen = set(rank[:k])
+    return [n for n in names if n in chosen]
 
 
 def protocol(problem: Problem) -> dict[str, Any]:
@@ -161,15 +193,22 @@ def engine_seconds(problem: Problem) -> dict[str, float]:
     """Planned seconds for each engine's cold build and first evaluation."""
     size = problem.size
     rxn = size.get("reactions") or 10 * size.get("species", 10)
-    n_p = len(problem.protocol_for(CAPABILITY).get("parameters") or []) or 20
+    proto = problem.protocol_for(CAPABILITY)
+    n_p = len(proto.get("parameters") or []) or 20
     conds = size.get("conditions", 1)
-    solve = conds * (0.003 + 2e-5 * rxn ** 1.5)
+    per_condition = 0.003 + 2e-5 * rxn ** 1.5
+    solve = conds * per_condition
     sensitivity = 2.0 * (1 + n_p) * solve
+    # The finite differences move only a sample's parameters, on its conditions.
+    sample = proto.get("sample") or {}
+    fd_p = min(n_p, sample.get("fd_parameters", n_p))
+    fd_conds = min(conds, sample.get("conditions", conds))
+    fd_solve = solve if fd_conds == conds else fd_conds * per_condition
     return {
         "bngsim": 5.0 + 2e-2 * rxn + sensitivity,
         "bngsim_simultaneous": 5.0 + 2e-2 * rxn + sensitivity,
         "amici": 30.0 + 0.5 * rxn + 0.3 * sensitivity,
-        "fd_roadrunner": 2.0 + (4 * n_p + 1) * 3.0 * solve,
+        "fd_roadrunner": 2.0 + (4 * fd_p + 1) * 3.0 * fd_solve,
     }
 
 
@@ -213,6 +252,10 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     files = _fetch_petab(problem, ctx, workdir / "petab")
     pp = PetabProblem(files["sbml"], files["conditions"], files["measurements"],
                       files["observables"], files["parameters"])
+    steady = [c.id for c in pp.conditions if c.steady_state]
+    if steady:
+        raise PetabError(f"{len(steady)} condition(s) measured at t = inf (a steady state; "
+                         f"e.g. {steady[0]}); the suite measures time courses only")
     params, excluded = pp.sensitivity_parameters()
     listed = proto.get("parameters")
     if listed is not None and list(listed) != params:
@@ -227,11 +270,23 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     variable = [c for c, d in info_m["compartments"].items() if not d["constant"]]
     sizes = np.array([info_m["compartments"][info_m["species"][s]["compartment"]]["size"]
                       if s in hosu else 1.0 for s in states])
-    times = [c.times for c in pp.conditions]
+    # The conditions the column verdict reads, and the parameters the finite
+    # differences move: every one, or the protocol's seeded sample of them.
+    sample = proto.get("sample")
+    ids = [c.id for c in pp.conditions]
+    if sample:
+        chosen = set(sampled(ids, sample.get("conditions"), int(sample["seed"])))
+        fd_params = sampled(params, sample.get("fd_parameters"), int(sample["seed"]))
+    else:
+        chosen, fd_params = set(ids), list(params)
+    verdict = [k for k, c in enumerate(ids) if c in chosen]
+    in_verdict = set(verdict)
+    verdict_rows = [j for j, row in enumerate(pp.rows) if row.condition in in_verdict]
+    times = [pp.conditions[k].times for k in verdict]
     offsets = np.cumsum([0] + [t.size for t in times])
     output_model = pp.output_model(states, params)
     observables = output_model.observables
-    cells = _observable_cells(pp, offsets, observables)
+    cells = _observable_cells(pp, offsets, observables, verdict)
     values = np.array([pp.nominal[p] for p in params])
     info = {
         "network": {"species": len(info_m["species"]), "state_species": len(states),
@@ -242,6 +297,12 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
                        "scales_in_petab": {p: pp.scales.get(p) for p in params}},
         "species_in_amount": hosu,
     }
+    if sample:
+        info["sample"] = {
+            "seed": int(sample["seed"]),
+            "drawn": "the first k of each list ranked by sha256 of '<seed>:<id>'",
+            "conditions": [ids[k] for k in verdict], "of_conditions": len(ids),
+            "fd_parameters": fd_params, "of_parameters": len(params)}
     if variable:
         info["variable_compartments"] = variable
     if hosu and variable and any(info_m["species"][s]["compartment"] in variable for s in hosu):
@@ -251,17 +312,24 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
             "params": params, "values": values, "scales": np.abs(values),
             "states": states, "amount_factor": sizes, "times": times, "offsets": offsets,
             "observables": observables, "cells": cells, "output_model": output_model,
-            "info": info}
+            "verdict": verdict, "verdict_rows": verdict_rows, "fd_params": fd_params,
+            "sampled_conditions": len(verdict) < len(ids),
+            "sampled_fd": len(fd_params) < len(params), "info": info}
 
 
-def _observable_cells(pp: PetabProblem, offsets: np.ndarray, observables: list[str]):
-    """Each measurement row's cell on the outputs' time axis, ``(global time index,
-    observable index)``; the first row of a cell is the one read (replicates)."""
+def _observable_cells(pp: PetabProblem, offsets: np.ndarray, observables: list[str],
+                      verdict: list[int]):
+    """Each measurement row of the verdict's conditions, with its cell on the
+    outputs' time axis, ``(row, global time index, observable index)``; the first
+    row of a cell is the one read (replicates)."""
     index = {o: k for k, o in enumerate(observables)}
+    position = {k: i for i, k in enumerate(verdict)}
     seen: dict[tuple[int, int], int] = {}
     cell_rows = []
     for j, row in enumerate(pp.rows):
-        cell = (int(offsets[row.condition] + row.time_index), index[row.observable])
+        if row.condition not in position:
+            continue
+        cell = (int(offsets[position[row.condition]] + row.time_index), index[row.observable])
         if cell not in seen:
             seen[cell] = j
             cell_rows.append((j, *cell))
@@ -566,6 +634,11 @@ class AmiciPetab:
         grad = np.array([float(sllh.get(p, np.nan)) for p in self.prep["params"]])
         return {"llh": float(res["llh"]), "gradient": grad}
 
+    def condition_llh(self, res, conditions: list[int]) -> float:
+        """AMICI's log-likelihood of the measurements of some of the harness's
+        conditions: the sum of their ReturnDatas' own."""
+        return float(sum(float(res["rdatas"][self.order[k]].llh) for k in conditions))
+
     def config(self) -> dict[str, Any]:
         return {
             "importer": "amici.importers.petab.v1 (petab " + str(_petab_identity()) + ")",
@@ -650,7 +723,9 @@ class RoadRunnerPetab:
 
 class FdRoadRunner:
     """Central finite differences of libRoadRunner's solves at steps ``h`` and
-    ``h/2`` (``bench.sensitivity``), per condition, at ``fd_rtol``/``fd_atol``."""
+    ``h/2`` (``bench.sensitivity``), per condition, at ``fd_rtol``/``fd_atol``: on
+    the verdict's conditions, moving the sample's parameters (every one, without a
+    sample). A parameter not moved is NaN and not covered."""
 
     NAME = "fd_roadrunner"
 
@@ -660,25 +735,32 @@ class FdRoadRunner:
         self.engine = RoadRunnerPetab(prep, rtol=float(proto["fd_rtol"]),
                                       atol=float(proto["fd_atol"]))
         self.h = float(proto["fd_step"])
-        self.covered = np.ones(len(prep["params"]), bool)
+        moved = set(prep["fd_params"])
+        self.covered = np.array([p in moved for p in prep["params"]], bool)
 
-    def run(self) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
+    def run(self) -> tuple[list, list, list]:
+        """Per condition of the problem, its states and the two steps' sensitivities;
+        None for a condition outside the verdict."""
         prep = self.prep
-        X, fine, coarse = [], [], []
-        for cond in prep["petab"].conditions:
+        n = len(prep["petab"].conditions)
+        X: list = [None] * n
+        fine: list = [None] * n
+        coarse: list = [None] * n
+        for c in prep["verdict"]:
+            cond = prep["petab"].conditions[c]
             x0 = self.engine.solve(cond)
-            sf = np.zeros((*x0.shape, len(prep["params"])))
-            sc = np.zeros_like(sf)
+            sf = np.full((*x0.shape, len(prep["params"])), np.nan)
+            sc = np.full_like(sf, np.nan)
             for k, (p, v) in enumerate(zip(prep["params"], prep["values"])):
+                if not self.covered[k]:
+                    continue
                 d = {}
                 for step in (self.h, self.h / 2):
                     up = self.engine.solve(cond, {p: v * (1 + step)})
                     dn = self.engine.solve(cond, {p: v * (1 - step)})
                     d[step] = (up - dn) / (2 * step * v)
                 sc[:, :, k], sf[:, :, k] = d[self.h], d[self.h / 2]
-            X.append(x0)
-            fine.append(sf)
-            coarse.append(sc)
+            X[c], fine[c], coarse[c] = x0, sf, sc
         return X, fine, coarse
 
     def config(self) -> dict[str, Any]:
@@ -693,9 +775,11 @@ class FdRoadRunner:
 def output_tensors(prep: dict[str, Any], X: list[np.ndarray], S: list[np.ndarray],
                    y_rows: np.ndarray, sy_rows: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """``(sig, y)``: the semi-scaled sensitivities ``(n_T, n_out, n_p)`` and values
-    ``(n_T, n_out)`` of the states then the observables, the conditions end to end;
-    an observable's cell holds its measurement row's value, zero where no row."""
-    Xc, Sc = np.concatenate(X), np.concatenate(S)
+    ``(n_T, n_out)`` of the states then the observables, the verdict's conditions
+    end to end; an observable's cell holds its measurement row's value, zero where
+    no row. ``X`` and ``S`` are per condition of the problem."""
+    Xc = np.concatenate([X[k] for k in prep["verdict"]])
+    Sc = np.concatenate([S[k] for k in prep["verdict"]])
     n_T, n_x = Xc.shape
     n_o, n_p = len(prep["observables"]), len(prep["params"])
     yo, so = np.zeros((n_T, n_o)), np.zeros((n_T, n_o, n_p))
@@ -743,7 +827,7 @@ def summary(c: sv.Comparison, prep: dict[str, Any], a: Run, b: Run) -> dict[str,
         t_index = int(c.worst_time[tuple(np.unravel_index(
             int(np.argmax(np.where(c.judged, c.errors, -1.0))), c.errors.shape))])
         k = int(np.searchsorted(prep["offsets"], t_index, side="right") - 1)
-        out["worst"]["condition"] = prep["petab"].conditions[k].id
+        out["worst"]["condition"] = prep["petab"].conditions[prep["verdict"][k]].id
     n_x = len(prep["states"])
     out["trajectory_max_err_over_peak"] = sens.trajectory_error(
         a.y[:, :n_x], b.y[:, :n_x], float(prep["proto"]["atol"]))
@@ -794,6 +878,19 @@ def llh_check(bn: float, ref: float | None) -> dict[str, Any]:
     allowed = VERDICT["llh_atol"] + VERDICT["llh_rtol"] * abs(ref)
     return {"passed": bool(diff <= allowed), "bngsim": bn, "reference": ref,
             "abs_difference": diff, "allowed": allowed}
+
+
+def amici_llh_refuted(checks: dict[str, Any]) -> bool:
+    """Whether libRoadRunner refutes a likelihood disagreement between BNGsim and
+    AMICI: its likelihood at nominal sides with BNGsim's. With a sample of
+    conditions, libRoadRunner solves those only, so AMICI must disagree with BNGsim
+    on them (``llh_vs_amici_sampled``) and agree on the rest
+    (``llh_vs_amici_unsampled``), which no third engine solved."""
+    rr_side = checks.get("llh_vs_fd_roadrunner_nominal", {}).get("passed") is True
+    if "llh_vs_amici_sampled" in checks:
+        rr_side = (rr_side and checks["llh_vs_amici_sampled"].get("passed") is False
+                   and checks.get("llh_vs_amici_unsampled", {}).get("passed") is True)
+    return rr_side
 
 
 def gradient_check(bn: np.ndarray, ref: np.ndarray, scales: np.ndarray,
@@ -852,6 +949,9 @@ def _cold_bngsim(prep: dict[str, Any], name: str):
                   "llh": lik["llh"], "llh_without_log_jacobian": lik["llh_without_log_jacobian"],
                   "gradient": lik["gradient"].tolist(),
                   "gradient_magnitude": lik["gradient_magnitude"].tolist()}
+        if prep["sampled_conditions"]:
+            config["llh_sampled"] = prep["output_model"].likelihood(
+                out, rows=prep["verdict_rows"])["llh"]
         return np.concatenate([sig, y[:, :, None]], axis=2), config
     return fn
 
@@ -878,6 +978,8 @@ def _cold_amici(prep: dict[str, Any], workdir: Path):
                   "llh": lik["llh"], "gradient": lik["gradient"].tolist(),
                   "harness_observables_vs_amici_max_rel": float(np.max(
                       np.abs(mine["y"] - y_rows) / np.maximum(peak, np.max(peak) * 1e-12)))}
+        if prep["sampled_conditions"]:
+            config["llh_sampled"] = eng.condition_llh(res, prep["verdict"])
         return np.concatenate([sig, y[:, :, None]], axis=2), config
     return fn
 
@@ -890,13 +992,17 @@ def _cold_fd(prep: dict[str, Any]):
         stage("perturbed solves")
         X, fine, coarse = eng.run()
         om = prep["output_model"]
-        of, oc = om.evaluate(X, fine), om.evaluate(X, coarse)
+        rows = prep["verdict_rows"] if prep["sampled_conditions"] else None
+        of, oc = om.evaluate(X, fine, rows=rows), om.evaluate(X, coarse, rows=rows)
         sig_f, y = output_tensors(prep, X, fine, of["y"], of["sy"])
         sig_c, _ = output_tensors(prep, X, coarse, oc["y"], oc["sy"])
-        lik = om.likelihood(of)
-        config = {**eng.config(), "covered": [True] * len(prep["params"]),
-                  "cold_seconds": time.perf_counter() - t0, "llh": lik["llh"],
-                  "gradient": lik["gradient"].tolist()}
+        lik = om.likelihood(of, rows=rows)
+        config = {**eng.config(), "covered": eng.covered.tolist(),
+                  "cold_seconds": time.perf_counter() - t0, "llh": lik["llh"]}
+        if rows is not None:
+            config["llh_of"] = "the sampled conditions' measurements"
+        if not (prep["sampled_conditions"] or prep["sampled_fd"]):
+            config["gradient"] = lik["gradient"].tolist()
         return np.concatenate([sig_f, sig_c, y[:, :, None]], axis=2), config
     return fn
 
@@ -971,6 +1077,18 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
             if name != DEFAULT_CONFIGURATION:
                 others[name] = summary(judge(run, bn, atol), prep, run, bn)
                 consistent &= bool(others[name]["passed"])
+        if prep["sampled_conditions"]:
+            # The other configurations' columns are compared on the sample only; their
+            # likelihood and gradient cover every condition.
+            ref = configs[DEFAULT_CONFIGURATION]
+            for name, o in others.items():
+                o["llh"] = llh_check(configs[name]["llh"], ref["llh"])
+                o["gradient"] = gradient_check(
+                    np.asarray(configs[name]["gradient"], float),
+                    np.asarray(ref["gradient"], float), prep["scales"], prep["params"],
+                    np.asarray(ref["gradient_magnitude"], float))
+                consistent &= (o["llh"]["passed"] is not False
+                               and o["gradient"]["passed"] is not False)
         info["configurations"] = others
         info["coverage"] = coverage(prep, bn, vs_bn, verdict_json)
         bcfg = configs[DEFAULT_CONFIGURATION]
@@ -980,9 +1098,23 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
             checks["gradient_vs_amici"] = gradient_check(
                 g_bn, np.asarray(references["amici"]["gradient"], float), prep["scales"],
                 prep["params"], np.asarray(bcfg["gradient_magnitude"], float))
+        sampled_conditions = prep["sampled_conditions"]
         if "fd_roadrunner" in references:
+            # The finite differences solve the verdict's conditions only.
             checks["llh_vs_fd_roadrunner_nominal"] = llh_check(
-                bcfg["llh"], references["fd_roadrunner"]["llh"])
+                bcfg["llh_sampled"] if sampled_conditions else bcfg["llh"],
+                references["fd_roadrunner"]["llh"])
+            if sampled_conditions:
+                checks["llh_vs_fd_roadrunner_nominal"]["of"] = \
+                    "the sampled conditions' measurements"
+        if "amici" in references and sampled_conditions:
+            checks["llh_vs_amici_sampled"] = {
+                **llh_check(bcfg["llh_sampled"], references["amici"]["llh_sampled"]),
+                "of": "the sampled conditions' measurements"}
+            checks["llh_vs_amici_unsampled"] = {
+                **llh_check(bcfg["llh"] - bcfg["llh_sampled"],
+                            references["amici"]["llh"] - references["amici"]["llh_sampled"]),
+                "of": "the other conditions' measurements"}
         ref_llh = prep["proto"].get("llh_reference")
         if ref_llh is not None:
             checks["llh_vs_amici_benchmark_reference"] = llh_check(bcfg["llh"],
@@ -1001,14 +1133,25 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     # solve (its likelihood at nominal) sides with BNGsim against AMICI.
     llh_am = checks.get("llh_vs_amici", {})
     if llh_am.get("passed") is False:
-        rr_side = checks.get("llh_vs_fd_roadrunner_nominal", {}).get("passed")
-        if rr_side:
+        if amici_llh_refuted(checks):
             llh_am["refuted_by"] = ["fd_roadrunner"]
         else:
             consistent = False
-    if checks.get("gradient_vs_amici", {}).get("passed") is False and \
-            "refuted_by" not in verdict_json.get("amici", {}):
-        consistent = False
+    # A refutation of AMICI's columns excuses its gradient where the columns cover what
+    # the gradient does. With sampled finite-difference parameters that is the parameters
+    # whose columns were refuted; with sampled conditions it is none of them.
+    if checks.get("gradient_vs_amici", {}).get("passed") is False:
+        excused = "refuted_by" in verdict_json.get("amici", {})
+        if excused and (prep["sampled_conditions"] or prep["sampled_fd"]):
+            refuted_parameters = vs_bn["amici"].failing.any(axis=0)
+            rest = gradient_check(
+                g_bn, np.where(refuted_parameters, np.nan,
+                               np.asarray(references["amici"]["gradient"], float)),
+                prep["scales"], prep["params"], np.asarray(bcfg["gradient_magnitude"], float))
+            checks["gradient_vs_amici_unrefuted_parameters"] = rest
+            excused = not prep["sampled_conditions"] and rest["passed"] is not False
+        if not excused:
+            consistent = False
     result = sens.sens_outcome(bn_error, ref_errors, len(REFERENCES), verdict_json, consistent,
                                unjudged)
     if result == "PASS" and llh_am.get("refuted_by"):
