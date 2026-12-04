@@ -231,7 +231,7 @@ def jobs(problem: Problem) -> list[Job]:
             # As in ode: the SBML references' versions key only this capability;
             # run_network's rides the global fingerprint.
             "reference_versions": {
-                "amici": env.amici_identity().get("version"),
+                "amici": env.amici_version(),
                 "copasi": env.copasi_identity().get("version"),
             },
         }
@@ -999,7 +999,7 @@ class AmiciSens:
     def config(self) -> dict[str, Any]:
         return {
             "integrator": "CVODES BDF, forward sensitivities",
-            "version": env.amici_identity().get("version"),
+            "version": env.amici_version(),
             "parameter_scale": "linear",
             "internal_sensitivity_method": "AMICI default (simultaneous)",
             "phases": self.mode,

@@ -242,7 +242,7 @@ def jobs(problem: Problem) -> list[Job]:
         "setting": {"configurations": CONFIGURATIONS, "codegen": "auto",
                     "linear_solver": "auto"},
         "reference_versions": {
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
             "roadrunner": env.roadrunner_identity().get("version"),
             "petab": _petab_identity(),
         },
@@ -1222,7 +1222,7 @@ class AmiciPetab:
     def config(self) -> dict[str, Any]:
         out = {
             "importer": "amici.importers.petab.v1 (petab " + str(_petab_identity()) + ")",
-            "version": env.amici_identity().get("version"),
+            "version": env.amici_version(),
             "integrator": "CVODES BDF, forward sensitivities" if not self.adjoint
             else "CVODES BDF, adjoint sensitivities",
             "sensitivities": "on the PEtab parameter scale, put back on a linear one",

@@ -691,6 +691,13 @@ def _check_amici_loads(env) -> bool:
         print(f"FAIL AMICI: {ident.get('error') or 'not installed'} "
               "(pinned in pixi.toml as `amici`)")
         return False
+    if ident.get("error"):
+        # Installed, but not identifiable (a git install that records no commit): a
+        # result could not name the AMICI it ran.
+        print(f"FAIL AMICI {ident['version']}: {ident['error']}")
+        return False
+    # The patched build reports the release's version; name it by its label.
+    ident = {**ident, "version": ident.get("label") or ident["version"]}
 
     def _no_core() -> None:  # pragma: no cover - POSIX child setup
         import resource

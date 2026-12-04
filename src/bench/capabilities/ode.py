@@ -292,7 +292,7 @@ def jobs(problem: Problem) -> list[Job]:
         "reference_versions": {
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
         },
     }
     if fmt == "sbml":
@@ -717,7 +717,7 @@ class AmiciODE:
     def config(self) -> dict[str, Any]:
         return {
             "integrator": "CVODES BDF",
-            "version": env.amici_identity().get("version"),
+            "version": env.amici_version(),
             "sensitivities": "none",
             "output": "amount",
             "load_seconds": self.load_seconds,
@@ -1611,7 +1611,7 @@ def antimony_jobs(problem: Problem) -> list[Job]:
         "reference_versions": {
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
         },
         "input": conversion,
     }

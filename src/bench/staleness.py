@@ -14,16 +14,18 @@ A snapshot is OUT OF DATE, with a reason for each of these, when
 - the harness its records were keyed on differs from this code's: the bench version,
   the vendored verdict code (parity_core), the environment the harness forces;
 - the reference engines its records were keyed on differ from the versions the
-  environment pins (pixi.toml; bench.fetch for BioNetGen and RuleMonkey).
+  environment pins (pixi.toml, and pixi.lock for one built from a git source;
+  bench.fetch for BioNetGen and RuleMonkey).
 
 A skipped release newer than the snapshot does not make it out of date; it is
 noted beside its CURRENT status instead.
 
 Everything but the PyPI releases is read from committed files -- problems/, the code,
-pixi.toml, the snapshot's records -- never from the installed environment, so the
-answer is the same on every machine. A job reads its reference engines' versions
-from the environment it runs in (``reference_versions``, the Antimony converter's
-``input.antimony``); here they are taken from what the environment pins instead.
+pixi.toml and pixi.lock, the snapshot's records -- never from the installed
+environment, so the answer is the same on every machine. A job reads its reference
+engines' versions from the environment it runs in (``reference_versions``, the
+Antimony converter's ``input.antimony``); here they are taken from what the
+environment pins instead.
 A withheld timing has no record, so only its correctness job's definition is
 compared (they share the model, protocol and harness).
 """
@@ -78,15 +80,32 @@ NAMED = 4
 # --------------------------------------------------------------------------- #
 def pins(root: Path) -> dict[str, Any]:
     """The versions the environment pins: exact ``==`` pins in pixi.toml's
-    ``[pypi-dependencies]`` (None for one that is not an exact pin), and BioNetGen and
-    RuleMonkey from bench.fetch."""
-    from . import fetch
+    ``[pypi-dependencies]``; for one built from a git source (AMICI, from a tag of a
+    fork: see pixi.toml), what a job run in the environment names it by, from the
+    source pixi.toml names and the version and commit pixi.lock records for it
+    (``env.amici_label``: ``1.2.0 + backported fixes (wshlavacek/AMICI
+    v1.2.0-bench.2, f9f0dfe3)``); None for anything else. BioNetGen and RuleMonkey
+    from bench.fetch."""
+    from . import env, fetch
 
     data = tomllib.loads((Path(root) / "pixi.toml").read_text(encoding="utf-8"))
     pypi = data.get("pypi-dependencies") or {}
     out: dict[str, Any] = {}
+    locked: dict[str, list[tuple[str, str]]] | None = None
     for name, pkg in PIXI_PACKAGES.items():
         spec = pypi.get(pkg)
+        if isinstance(spec, dict) and spec.get("git"):
+            if locked is None:
+                locked = _locked_pypi(Path(root) / "pixi.lock")
+            found = _locked_git(locked.get(pkg, []), spec)
+            if found is None:
+                out[name] = None
+            elif name == "amici":
+                out[name] = env.amici_label(found[0], str(spec["git"]), spec.get("tag"),
+                                            found[1])
+            else:
+                out[name] = found[0]
+            continue
         if isinstance(spec, dict):
             spec = spec.get("version")
         m = re.fullmatch(r"\s*==\s*([^\s,;]+)\s*", spec or "")
@@ -95,6 +114,44 @@ def pins(root: Path) -> dict[str, Any]:
     out["bionetgen"] = {"version": fetch.BIONETGEN_VERSION,
                         "sha256": sorted(fetch.BIONETGEN_SHA256.values())}
     return out
+
+
+def _locked_pypi(lock: Path) -> dict[str, list[tuple[str, str]]]:
+    """pixi.lock's PyPI packages: name -> [(source, version)], one per locked
+    source. Empty when there is no lock to read."""
+    import yaml
+
+    try:
+        text = lock.read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    data = yaml.load(text, Loader=loader) or {}
+    out: dict[str, list[tuple[str, str]]] = {}
+    for pkg in data.get("packages") or []:
+        if isinstance(pkg, dict) and pkg.get("pypi") and pkg.get("name"):
+            out.setdefault(str(pkg["name"]), []).append(
+                (str(pkg["pypi"]), str(pkg.get("version"))))
+    return out
+
+
+def _locked_git(entries: list[tuple[str, str]], spec: dict[str, Any]
+                ) -> tuple[str, str] | None:
+    """``(version, commit)`` locked for the git source ``spec`` names (its
+    repository, and its tag, branch or rev where it names one): None when the lock
+    holds no such source, or more than one."""
+    repo = str(spec["git"])
+    ref = next((f"{k}={spec[k]}" for k in ("tag", "branch", "rev") if spec.get(k)), None)
+    found = set()
+    for source, version in entries:
+        url, _, commit = source.partition("#")
+        base, _, query = url.partition("?")
+        if base != f"git+{repo}":
+            continue
+        if ref is not None and ref not in query.split("&"):
+            continue
+        found.add((version, commit))
+    return found.pop() if len(found) == 1 else None
 
 
 def release_key(version: str | None) -> tuple[int, ...] | None:

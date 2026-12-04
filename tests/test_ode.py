@@ -96,6 +96,21 @@ def test_reference_versions_are_part_of_the_ode_freshness_key(spec_data, write_s
     assert "reference_versions" in correctness.canonical()
 
 
+def test_the_patched_amici_keys_apart_from_the_release_it_reports(spec_data, write_spec,
+                                                                  monkeypatch):
+    # The fork's build reports the release's version, 1.2.0: it is keyed on its label,
+    # so a result from it can never be taken for one from stock 1.2.0, or vice versa.
+    label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    problem = specs.load(write_spec(spec_data))
+    keys = {}
+    for name, ident in (("stock", {"version": "1.2.0"}),
+                        ("patched", {"version": "1.2.0", "patched": True, "label": label})):
+        monkeypatch.setattr(ode.env, "amici_identity", lambda ident=ident: ident)
+        correctness, _ = ode.jobs(problem)
+        keys[name] = correctness.definition["reference_versions"]["amici"]
+    assert keys == {"stock": "1.2.0", "patched": label}
+
+
 def test_a_net_source_gets_no_jobs(spec_data, write_spec):
     spec_data["source"]["format"] = "net"
     assert ode.jobs(specs.load(write_spec(spec_data))) == []
@@ -552,14 +567,17 @@ def test_amici_run_rejects_nan_with_success_status(monkeypatch):
 
 
 def test_amici_config_reports_cvodes_bdf_amounts(fake_amici, monkeypatch):
-    monkeypatch.setattr(ode.env, "amici_identity", lambda: {"version": "1.1.0"})
+    # The patched build reports the release's version; the config names it by its label.
+    label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    monkeypatch.setattr(ode.env, "amici_identity",
+                        lambda: {"version": "1.2.0", "patched": True, "label": label})
     eng = ode.AmiciODE(Path("m.xml"), ["A()"], {"A()": "A"},
                        {"t_start": 0, "t_end": 1, "n_steps": 1, "rtol": 1e-8, "atol": 1e-8})
     cfg = eng.config()
     assert cfg["integrator"] == "CVODES BDF"
     assert cfg["output"] == "amount"
     assert cfg["sensitivities"] == "none"
-    assert cfg["version"] == "1.1.0"
+    assert cfg["version"] == label
     assert "load_seconds" in cfg and "codegen_seconds" in cfg
 
 

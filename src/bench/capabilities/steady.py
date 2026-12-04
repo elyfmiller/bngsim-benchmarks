@@ -239,7 +239,7 @@ def jobs(problem: Problem) -> list[Job]:
         "reference_versions": {
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
-            "amici": env.amici_identity().get("version"),
+            "amici": env.amici_version(),
         },
         "reference_settings": REFERENCE_SETTINGS,
     }
@@ -907,7 +907,7 @@ class AmiciSteady:
 
     def config(self) -> dict[str, Any]:
         return {"mode": "integrationOnly (simulation to steady state)",
-                "version": env.amici_identity().get("version"),
+                "version": env.amici_version(),
                 "output": "amount", "load_seconds": self.load_seconds,
                 "codegen_seconds": self.codegen_seconds}
 

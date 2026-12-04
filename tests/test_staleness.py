@@ -190,6 +190,36 @@ def test_every_real_jobs_engine_versions_have_a_pin():
     assert PINS["bngsim"] and PINS["bngsim"] == staleness.pins(REPO)["bngsim"]
 
 
+_GIT_PIXI_TOML = """
+[pypi-dependencies]
+amici = { git = "https://github.com/wshlavacek/AMICI.git", tag = "TAG", subdirectory = "python/sdist" }
+libroadrunner = "==2.11.0"
+"""
+_GIT_LOCK = """version: 6
+packages:
+- pypi: https://files.pythonhosted.org/packages/b0/ab/amici-1.1.0.tar.gz
+  name: amici
+  version: 1.1.0
+- pypi: git+https://github.com/wshlavacek/AMICI.git?subdirectory=python%2Fsdist&tag=v1.2.0-bench.2#f9f0dfe35e1299145da0379797f565e71eed5e5d
+  name: amici
+  version: 1.2.0
+"""
+PATCHED = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+
+
+@pytest.mark.parametrize("tag, want", [("v1.2.0-bench.2", PATCHED), ("v1.2.0-bench.3", None)])
+def test_a_git_pin_is_named_as_the_build_the_lock_records(tmp_path, tag, want):
+    # AMICI is built from a tag of a fork whose version is the release's: pixi.toml
+    # names the source, pixi.lock the version and commit, and the pin is what a job
+    # run in that environment names it (env.amici_label), never stock 1.2.0. A tag
+    # the lock does not hold (a manifest edited without re-locking) pins nothing.
+    (tmp_path / "pixi.toml").write_text(_GIT_PIXI_TOML.replace("TAG", tag))
+    (tmp_path / "pixi.lock").write_text(_GIT_LOCK)
+    got = staleness.pins(tmp_path)
+    assert got["amici"] == want
+    assert got["roadrunner"] == "2.11.0"
+
+
 def test_a_reference_engine_without_a_pin_is_refused():
     with pytest.raises(KeyError, match="no pin for reference engine 'tellurium'"):
         staleness.pinned_definition({"reference_versions": {"tellurium": "2.2"}}, PINS)
