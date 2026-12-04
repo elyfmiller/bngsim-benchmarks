@@ -48,6 +48,144 @@ diffs:
       2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182
 
+  # NFsim 1.14.3, the snapshots' standalone NFsim (BioNetGen 2.9.3). Each applies only
+  # while a row's NFsim is 1.14.3; the release run's is 2.0.1. The rm_driver entries
+  # cannot make a job correct alone: its NFsim row must be attributed too.
+  - suite: nf-xml-signaling
+    problem: p53_nhej_dolan2015
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: reference
+    reason: >-
+      NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: p53_nhej_dolan2015
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: reference
+    reason: >-
+      NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: erbb_receptor_signaling_creamer2012
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: reference
+    reason: >-
+      NFsim 1.14.3 does not enforce the rules' + and . (NFsim 2.0.1 with -no-bscb, which restores that, reproduces its faster AKT_T308 response); NFsim 2.0.1 agrees with BNGsim (p 0.47)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.096)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_exact
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.096)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.24)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: blbr_cooperativity_posner2004
+    setting: nf_reject
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.24)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.29)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_exact
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.29)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.95)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-aggregation
+    problem: egfr_oligomerization_mitra2019
+    setting: nf_reject
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.95)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_exact
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.32)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_exact
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.32)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_reject
+    engine: nfsim
+    version: "1.14.3"
+    wrong: convention
+    reason: >-
+      NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
+  - suite: nf-xml-signaling
+    problem: car_cd3zeta_phosphorylation_rohrs2018
+    setting: nf_reject
+    engine: rulemonkey
+    version: "3.13.0"
+    wrong: convention
+    reason: >-
+      rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
 
 # Upstream issues, each linked from the rows it explains. `about` is the engine it is
 # filed about: a reference (its rows that match), or bngsim (every row of the jobs that
