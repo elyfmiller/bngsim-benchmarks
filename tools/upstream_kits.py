@@ -56,6 +56,11 @@ ENVS = {
                                        str(HOME / "bngsim-benchmarks" / "pixi.toml")),
             "BNGPATH": os.environ.get("UPSTREAM_KITS_BNGPATH", str(
                 HOME / "wt" / "scratch" / "upstream-kits" / "bng-loader" / "BioNetGen-2.9.5"))},
+    # A plain virtual environment with an engine release newer than the bench pins
+    # (COPASI 4.49.312 / BASICO 0.93, until the bench environment moves to it).
+    "copasi-latest": {"python": os.environ.get("UPSTREAM_KITS_COPASI_PYTHON", str(
+        HOME / "wt" / "scratch" / "upstream-kits" / "kits-copasi" / "venv-latest" / "bin"
+        / "python")), "missing": "no COPASI 4.49.312 environment"},
 }
 CT = os.environ.get("UPSTREAM_KITS_CT", str(HOME / "wt" / "bin" / "ct"))
 # Where a cluster run works (shared by the node it runs on; never a node-local /tmp).
@@ -384,17 +389,19 @@ def _covers(group: dict[str, Any]) -> dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # verify
 # --------------------------------------------------------------------------- #
-def verify_command(kit: str, *, local: bool, minutes: int, root: Path = ROOT
+def verify_command(kit: str, *, local: bool, minutes: int, root: Path = ROOT,
+                   env_name: str | None = None
                    ) -> tuple[list[str] | None, dict[str, str], str | None]:
-    """The command that runs the kit's repro, its environment, and why it cannot run
-    (an environment not built yet), if it cannot."""
+    """The command that runs the kit's repro (in its own environment, or ``env_name``),
+    its environment, and why it cannot run (an environment not built yet), if it
+    cannot."""
     status = read_status(kit, root)
     v = status.get("verify") or {}
     run = list(v.get("run") or ["python", "-I", "repro.py"])
     d = kit_dir(kit, root)
     script = d / run[-1]
     run = run[:-1] + [str(script)]
-    env_name = v.get("env") or "bench"
+    env_name = env_name or v.get("env") or "bench"
     env = ENVS.get(env_name)
     if env is None:
         raise KitError(f"{kit}: unknown verify env {env_name!r} (one of {sorted(ENVS)})")
@@ -403,9 +410,12 @@ def verify_command(kit: str, *, local: bool, minutes: int, root: Path = ROOT
         if run[0] == "python":
             run[0] = sys.executable
         return run, extra, None
-    if not Path(env["manifest"]).exists():
+    where = env.get("python") or env["manifest"]
+    if not Path(where).exists():
         return None, extra, env.get("missing") or f"no {env_name} environment"
     prefix = [CT, "-t", str(minutes), "-p", os.environ.get("UPSTREAM_KITS_PARTITION", "scaling")]
+    if env.get("python"):
+        return prefix + [env["python"], *run[1:]], extra, None
     pixi = ["pixi", "run", "--manifest-path", env["manifest"], "--frozen"]
     sets = [f"{k}={v}" for k, v in extra.items()]  # argv, not a shell line
     if sets:
@@ -429,8 +439,9 @@ def outcome(output: str) -> tuple[str | None, bool | None, str]:
 
 
 def verify(kit: str, *, local: bool = False, minutes: int = 30, root: Path = ROOT,
-           workdir: Path | None = None) -> dict[str, Any]:
-    cmd, extra, missing = verify_command(kit, local=local, minutes=minutes, root=root)
+           workdir: Path | None = None, env_name: str | None = None) -> dict[str, Any]:
+    cmd, extra, missing = verify_command(kit, local=local, minutes=minutes, root=root,
+                                         env_name=env_name)
     status = read_status(kit, root)
     if not status:
         raise KitError(f"{kit}: no status.json; run `make` first")
@@ -694,6 +705,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("kit")
     p.add_argument("--local", action="store_true", help="run it here, in this Python")
     p.add_argument("--minutes", type=int, default=30)
+    p.add_argument("--env", choices=sorted(ENVS),
+                   help="run it in this environment instead of the kit's own")
     p = sub.add_parser("record", help="record a filed issue in upstream/filed.yaml")
     p.add_argument("kit")
     p.add_argument("url")
@@ -718,7 +731,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"kit: {d.relative_to(ROOT)}/ (fill in ISSUE.md and the repro, then `verify`)")
         return 0
     if a.cmd == "verify":
-        e = verify(a.kit, local=a.local, minutes=a.minutes)
+        e = verify(a.kit, local=a.local, minutes=a.minutes, env_name=a.env)
         print(f"{a.kit}: reproduced={e['reproduced']} on {e['version']}: {e['summary']}")
         if (ROOT / LEDGER).exists() and load_groups():
             write_plan()
