@@ -1,6 +1,7 @@
 """The upstream issues filed about what the benchmarks found, and their kits.
 
-    upstream/filed.yaml             every filed issue (or comment): its URL, repo, date,
+    upstream/filed.yaml             every filed issue (or comment, or an existing issue
+                                    linked instead of a duplicate): its URL, repo, date,
                                     title, the engine it is about, the ledger rows it
                                     covers (``covers``, matched as attributions.yaml's
                                     ``issues`` are) and their ids (``rows``)

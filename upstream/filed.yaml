@@ -3,7 +3,8 @@
 # (published/reference-failures.md) to the issues that cover it.
 #
 # Written by `python3 tools/upstream_kits.py record <kit> <url>`; see README.md.
-# Each entry: url, repo, kind (issue | comment), date, kit (the group in
+# Each entry: url, repo, kind (issue | comment | existing: filed by someone
+# else about the same cause, linked instead of a duplicate), date, kit (the group in
 # groups.yaml, and its kit dir if it has one), title; about (the engine) and
 # covers (the rows it explains, matched like attributions.yaml's issues: suites,
 # problems, settings, versions, error), and rows (their ids when recorded).

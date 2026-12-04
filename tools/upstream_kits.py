@@ -403,7 +403,7 @@ def verify_command(kit: str, *, local: bool, minutes: int, root: Path = ROOT
         return None, extra, env.get("missing") or f"no {env_name} environment"
     prefix = [CT, "-t", str(minutes), "-p", os.environ.get("UPSTREAM_KITS_PARTITION", "scaling")]
     pixi = ["pixi", "run", "--manifest-path", env["manifest"], "--frozen"]
-    sets = [f"{k}={shlex.quote(v)}" for k, v in extra.items()]
+    sets = [f"{k}={v}" for k, v in extra.items()]  # argv, not a shell line
     if sets:
         return prefix + ["env", *sets, *pixi, *run], extra, None
     return prefix + pixi + run, extra, None
@@ -458,9 +458,11 @@ def verify(kit: str, *, local: bool = False, minutes: int = 30, root: Path = ROO
 # record, file
 # --------------------------------------------------------------------------- #
 def record(kit: str, url: str, *, date: str | None = None, title: str | None = None,
-           root: Path = ROOT) -> dict[str, Any]:
+           existing: bool = False, root: Path = ROOT) -> dict[str, Any]:
     """Add the filed issue to upstream/filed.yaml (and the kit's status.json), so the
-    next ``bench publish --index`` links it from every ledger row the kit covers."""
+    next ``bench publish --index`` links it from every ledger row the kit covers.
+    ``existing``: an issue someone else already filed about the same root cause, linked
+    instead of filing a duplicate."""
     repo = upstream.repo_of(url)
     if repo is None:
         raise KitError(f"{url!r} is not a GitHub issue or issue-comment URL")
@@ -485,7 +487,7 @@ def record(kit: str, url: str, *, date: str | None = None, title: str | None = N
         covers = _covers(groups[kit])
     entry: dict[str, Any] = {
         "url": url, "repo": repo,
-        "kind": "comment" if "#issuecomment-" in url else "issue",
+        "kind": "existing" if existing else "comment" if "#issuecomment-" in url else "issue",
         "date": date or today(), "kit": kit, "title": title,
     }
     if covers:
@@ -505,7 +507,7 @@ def record(kit: str, url: str, *, date: str | None = None, title: str | None = N
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     if status:
-        status["filed"] = {"url": url, "date": entry["date"]}
+        status["filed"] = {"url": url, "date": entry["date"], "kind": entry["kind"]}
         write_status(kit, status, root)
     if (root / LEDGER).exists() and groups:
         write_plan(root)
@@ -519,7 +521,8 @@ def _filed_header() -> str:
         "# (published/reference-failures.md) to the issues that cover it.",
         "#",
         "# Written by `python3 tools/upstream_kits.py record <kit> <url>`; see README.md.",
-        "# Each entry: url, repo, kind (issue | comment), date, kit (the group in",
+        "# Each entry: url, repo, kind (issue | comment | existing: filed by someone",
+        "# else about the same cause, linked instead of a duplicate), date, kit (the group in",
         "# groups.yaml, and its kit dir if it has one), title; about (the engine) and",
         "# covers (the rows it explains, matched like attributions.yaml's issues: suites,",
         "# problems, settings, versions, error), and rows (their ids when recorded).",
@@ -567,8 +570,16 @@ def file_warnings(kit: str, root: Path = ROOT) -> list[str]:
 def group_status(g: dict[str, Any], rows: list[dict[str, Any]],
                  filed: dict[str, list[dict[str, Any]]], root: Path = ROOT) -> str:
     if g["id"] in filed:
-        return "filed: " + ", ".join(f"[{_short(e['url'])}]({e['url']}) ({e.get('date')})"
-                                     for e in filed[g["id"]])
+        own = [e for e in filed[g["id"]] if e.get("kind") != "existing"]
+        known = [e for e in filed[g["id"]] if e.get("kind") == "existing"]
+        out = []
+        if own:
+            out.append("filed: " + ", ".join(f"[{_short(e['url'])}]({e['url']}) "
+                                             f"({e.get('date')})" for e in own))
+        if known:
+            out.append("already reported upstream: " + ", ".join(
+                f"[{_short(e['url'])}]({e['url']})" for e in known))
+        return "; ".join(out)
     if rows and not any(is_unfiled(r) for r in rows):
         return "filed (linked in the ledger): " + ", ".join(sorted({
             u for r in rows for u in r.get("issue") or [] if u.startswith("http")}))
@@ -584,6 +595,10 @@ def group_status(g: dict[str, Any], rows: list[dict[str, Any]],
         return f"[kit]({g['id']}/), {last.get('summary')}"
     word = "reproduced" if last["reproduced"] else "did NOT reproduce"
     return f"[kit]({g['id']}/), {word} on {last.get('version')} ({last.get('date')}): to file"
+
+
+def _cell(text: str) -> str:
+    return " ".join(str(text).split()).replace("|", "\\|")
 
 
 def _short(url: str) -> str:
@@ -623,8 +638,8 @@ def plan_text(root: Path = ROOT) -> tuple[str, list[str]]:
     ]
     for g in groups:
         rs = by_group.get(g["id"], [])
-        lines.append(f"| {g['id']}: {g['title']} | {g['repo']} | {g['triage']} | "
-                     f"{len(rs)} | {group_status(g, rs, filed, root)} |")
+        lines.append(f"| {g['id']}: {_cell(g['title'])} | {g['repo']} | {g['triage']} | "
+                     f"{len(rs)} | {_cell(group_status(g, rs, filed, root))} |")
     lines += ["", "## Rows by group", ""]
     for g in groups:
         rs = by_group.get(g["id"], [])
@@ -669,6 +684,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("kit")
     p.add_argument("url")
     p.add_argument("--date")
+    p.add_argument("--existing", action="store_true",
+                   help="an issue someone else filed about the same cause: link it instead")
     p = sub.add_parser("file", help="print the gh command that files a kit's issue")
     p.add_argument("kit")
     p = sub.add_parser("body", help="print the issue body that command posts")
@@ -691,7 +708,7 @@ def main(argv: list[str] | None = None) -> int:
             write_plan()
         return 0
     if a.cmd == "record":
-        e = record(a.kit, a.url, date=a.date)
+        e = record(a.kit, a.url, date=a.date, existing=a.existing)
         print(f"recorded {e['url']} for {a.kit} in {upstream.DIR}/{upstream.FILED}")
         print("next: `pixi run bench publish --index --offline` if you have the bench env "
               "(else the next publish links it), then commit upstream/ (and published/) "

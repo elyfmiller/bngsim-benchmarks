@@ -100,7 +100,7 @@ def test_record_writes_the_registry_and_the_kit_and_refuses_twice(tmp_path):
     assert upstream.parse_text(text) == yaml.safe_load(text)
     assert upstream.load_filed(tmp_path) == [e]
     status = json.loads((tmp_path / "upstream/copasi/missing-columns/status.json").read_text())
-    assert status["filed"] == {"url": url, "date": "2026-12-05"}
+    assert status["filed"] == {"url": url, "date": "2026-12-05", "kind": "issue"}
     assert uk.file_warnings("copasi/missing-columns", tmp_path) == [f"already filed: {url}"]
     with pytest.raises(SystemExit, match="already recorded"):
         uk.record("copasi/missing-columns", url, root=tmp_path)
@@ -111,6 +111,21 @@ def test_record_writes_the_registry_and_the_kit_and_refuses_twice(tmp_path):
     (tmp_path / "published").mkdir()
     notes = attribution.load(tmp_path / "published")
     assert [i.url for i in notes.issues] == [url]
+
+
+def test_an_existing_upstream_issue_is_linked_instead_of_a_duplicate(tmp_path):
+    _kit(tmp_path)
+    url = "https://github.com/copasi/basico/issues/60#issuecomment-5"
+    e = uk.record("copasi/missing-columns", url, existing=True, date="2026-12-05",
+                  root=tmp_path)
+    assert e["kind"] == "existing"
+    (tmp_path / "published").mkdir()
+    assert [i.url for i in attribution.load(tmp_path / "published").issues] == [
+        "https://github.com/copasi/basico/issues/60"]
+    groups = [{"id": "copasi/missing-columns", "title": "t", "repo": "copasi/basico",
+               "triage": "bug"}]
+    assert uk.group_status(groups[0], [], uk.filed_by_kit(tmp_path), tmp_path) == (
+        f"already reported upstream: [copasi/basico#60 (comment)]({url})")
 
 
 def test_verify_reads_the_version_and_the_verdict_from_the_repro(tmp_path):
