@@ -6,7 +6,7 @@ bngsim 0.18.0 (PyPI), Python 3.12, Linux x86_64 (Xeon E5-2695 v4).
 
 ## Repro
 
-`repro.py` (attached) downloads the problem from Benchmark-Models-PEtab at commit 4d20850 (sha256 checked), sets the nominal parameter values and the condition the data use (`pred1`), and times warm runs at the 46 measurement times, rtol 1e-8, `ExactAtol(1e-10)`, with `BNGSIM_SENS_DERIV_BUDGET_S=inf`. The core of it:
+`repro.py` (below) downloads the problem from Benchmark-Models-PEtab at commit 4d20850 (sha256 checked), sets the nominal parameter values and the condition the data use (`pred1`), and times warm runs at the 46 measurement times, rtol 1e-8, `ExactAtol(1e-10)`, with `BNGSIM_SENS_DERIV_BUDGET_S=inf`. The core of it:
 
 ```python
 model = bngsim.Model.from_sbml("model_Giordano_Nature2020.xml")
@@ -25,6 +25,8 @@ forward sensitivities (simultaneous): 0.6355 s  backend=cc analytic_sens_rhs=Tru
 one plain solve: 0.00380 s  backend=exprtk n_steps 239, n_rhs_evals 411
 central finite differences, 86 plain solves: 0.3179 s
 ```
+
+<!-- include repro.py -->
 
 The integration itself is short: 253 steps. Profiling five warm runs with cProfile gives 6.1 s in total, 5.9 s of it under `clock_crossing_compensated` (`_switch_sensitivity.py:9907`), mostly in sympy's `parse_expr` (3,820 calls) through `_threshold_compensated`, `_clock_guard_cannot_cross`, `_parse_clock_expr` and `_prepare_derived_expr`. Counting its calls in one run:
 

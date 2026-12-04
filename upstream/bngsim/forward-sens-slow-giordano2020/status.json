@@ -25,5 +25,8 @@
    "summary": "forward sensitivities 0.632 s (staggered), 0.636 s (simultaneous); one plain solve 0.0038 s; central FD (86 solves) 0.318 s; ~95% of a run in clock_crossing_compensated (246 calls, 13 atoms)"
   }
  ],
- "filed": null
+ "filed": {
+  "url": "https://github.com/lanl/bngsim/issues/2158",
+  "date": "2026-12-04"
+ }
 }

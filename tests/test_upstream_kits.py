@@ -1,0 +1,170 @@
+"""The issue-kit tool (tools/upstream_kits.py): grouping the ledger, kits, record, file."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+
+import pytest
+import yaml
+from conftest import REPO
+
+from bench import attribution, upstream
+
+sys.path.insert(0, str(REPO / "tools"))
+import upstream_kits as uk  # noqa: E402
+
+UPSTREAM = REPO / "upstream"
+
+
+def _ledger_rows():
+    def row(section, engine, problem, kind, error, issue=None, suite="ode-net"):
+        e = {"suite": suite, "problem": problem, "setting": "auto", "engine": engine,
+             "engine_version": "4.48.311 (BASICO 0.92)", "kind": kind,
+             "symptom": error, "error": error if section == "published" else None,
+             "issue": issue or ["not filed yet"]}
+        return {**e, "section": section, "id": uk.row_id(section, e),
+                "text": uk.row_text(section, e)}
+    return [row("published", "copasi", "a", "missing output", "KeyError: \"['I'] not in index\""),
+            row("published", "copasi", "b", "missing output", "KeyError: \"['X'] not in index\""),
+            row("screening", "copasi", "c", "missing output", "has no column for S13 not in index"),
+            row("published", "copasi", "d", "timeout", "TIMEOUT: no result", suite="sens-net"),
+            row("published", "amici", "e", "crash", "status -1",
+                issue=["https://github.com/AMICI-dev/AMICI/issues/1"])]
+
+
+def test_rows_are_grouped_by_root_cause_and_nothing_is_lost():
+    rows = _ledger_rows()
+    groups = [{"id": "copasi/missing-columns", "match": {"engine": "copasi",
+                                                         "kinds": ["missing output"]}},
+              {"id": "copasi/sens-slow", "match": {"engine": "copasi", "suites": ["sens-net"],
+                                                   "error": "TIMEOUT"}},
+              {"id": "copasi/also-d", "match": {"problems": ["d"]}}]
+    by_group, loose, twice = uk.assign(rows, groups)
+    assert [r["problem"] for r in by_group["copasi/missing-columns"]] == ["a", "b", "c"]
+    assert [r["problem"] for r in by_group["copasi/sens-slow"]] == ["d"]
+    assert [r["problem"] for r in loose] == ["e"]
+    assert twice == {rows[3]["id"]: ["copasi/sens-slow", "copasi/also-d"]}
+    assert rows[0]["id"] == "published:ode-net:a:auto:copasi:missing output"
+    assert uk.is_unfiled(rows[0]) and not uk.is_unfiled(rows[4])
+    assert uk.is_unfiled({"issue": ["check: BASICO or our column selection"]})
+    # A filed issue's covers match as the ledger's do, by version without the wrapper.
+    assert uk.matches({"versions": ["4.48.311"], "error": "not in index"}, rows[2],
+                      about="copasi")
+    assert not uk.matches({"error": "not in index"}, rows[2], about="amici")
+
+
+def _kit(root, kit="copasi/missing-columns", repo="copasi/basico", covers=None):
+    d = root / "upstream" / kit
+    d.mkdir(parents=True)
+    (d / "ISSUE.md").write_text(
+        "# run_time_course drops a fixed species: `I` has no column\n\n"
+        "Two sentences.\n\n## Repro\n\n<!-- include repro.py -->\n\nDone.\n\n"
+        "<!-- kit notes (not part of the issue)\nSearched for duplicates: none.\n-->\n")
+    (d / "repro.py").write_text('print("basico 0.92")\nprint("REPRODUCED: no column I")\n')
+    status = {"schema": 1, "kit": kit, "engine": kit.split("/")[0], "repo": repo,
+              "triage": "bug", "rows": ["published:ode-net:a:auto:copasi:missing output"],
+              "covers": covers or {"about": "copasi", "error": "not in index"},
+              "verify": {"env": "bench", "run": ["python", "-I", "repro.py"]},
+              "confirmed": [{"version": "basico 0.92", "reproduced": True}], "filed": None}
+    (d / "status.json").write_text(json.dumps(status))
+    return d
+
+
+def test_the_body_pastes_the_repro_and_leaves_out_the_title_and_the_notes(tmp_path):
+    _kit(tmp_path)
+    title, body = uk.issue_parts("copasi/missing-columns", tmp_path)
+    assert title == "run_time_course drops a fixed species: `I` has no column"
+    assert body.startswith("Two sentences.\n")
+    assert "<details><summary>repro.py</summary>\n\n```python\nprint(\"basico 0.92\")" in body
+    assert "kit notes" not in body and "Searched for duplicates" not in body
+    assert body.endswith("Done.\n")
+    cmd = uk.file_command("copasi/missing-columns", tmp_path)
+    assert cmd == ("python3 tools/upstream_kits.py body copasi/missing-columns | gh issue "
+                   "create -R copasi/basico --title 'run_time_course drops a fixed species: "
+                   "`I` has no column' --body-file -")
+    assert uk.file_warnings("copasi/missing-columns", tmp_path) == []
+
+
+def test_record_writes_the_registry_and_the_kit_and_refuses_twice(tmp_path):
+    _kit(tmp_path)
+    url = "https://github.com/copasi/basico/issues/95"
+    e = uk.record("copasi/missing-columns", url, date="2026-12-05", root=tmp_path)
+    assert e == {"url": url, "repo": "copasi/basico", "kind": "issue", "date": "2026-12-05",
+                 "kit": "copasi/missing-columns",
+                 "title": "run_time_course drops a fixed species: `I` has no column",
+                 "about": "copasi", "covers": {"error": "not in index"},
+                 "rows": ["published:ode-net:a:auto:copasi:missing output"]}
+    text = (tmp_path / "upstream" / "filed.yaml").read_text()
+    assert upstream.parse_text(text) == yaml.safe_load(text)
+    assert upstream.load_filed(tmp_path) == [e]
+    status = json.loads((tmp_path / "upstream/copasi/missing-columns/status.json").read_text())
+    assert status["filed"] == {"url": url, "date": "2026-12-05"}
+    assert uk.file_warnings("copasi/missing-columns", tmp_path) == [f"already filed: {url}"]
+    with pytest.raises(SystemExit, match="already recorded"):
+        uk.record("copasi/missing-columns", url, root=tmp_path)
+    with pytest.raises(SystemExit, match="is for copasi/basico"):
+        uk.record("copasi/missing-columns", "https://github.com/copasi/COPASI/issues/1",
+                  root=tmp_path)
+    # The ledger now links it.
+    (tmp_path / "published").mkdir()
+    notes = attribution.load(tmp_path / "published")
+    assert [i.url for i in notes.issues] == [url]
+
+
+def test_verify_reads_the_version_and_the_verdict_from_the_repro(tmp_path):
+    _kit(tmp_path)
+    e = uk.verify("copasi/missing-columns", local=True, root=tmp_path,
+                  workdir=tmp_path / "work")
+    assert (e["version"], e["reproduced"], e["summary"]) == (
+        "basico 0.92", True, "REPRODUCED: no column I")
+    assert uk.outcome("ct: slot\namici 1.2.0\nx\nNOT REPRODUCED: fine\n") == (
+        "amici 1.2.0", False, "NOT REPRODUCED: fine")
+    assert uk.outcome("amici 1.2.0\nTraceback\n")[1] is None
+
+
+def test_the_tool_needs_nothing_but_the_standard_library():
+    """`file` and `body` run as on a laptop: no site-packages, so no PyYAML."""
+    kits = sorted(p.parent.relative_to(UPSTREAM).as_posix()
+                  for p in UPSTREAM.glob("*/*/status.json"))
+    assert kits
+    out = subprocess.run([sys.executable, "-S", str(REPO / "tools" / "upstream_kits.py"),
+                          "file", kits[0]], capture_output=True, text=True, cwd=REPO)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.startswith(f"python3 tools/upstream_kits.py body {kits[0]} | gh issue create")
+    out = subprocess.run([sys.executable, "-S", "-c",
+                          "import sys; sys.path.insert(0, 'src'); from bench import upstream; "
+                          "print(len(upstream.load_filed('.')))"],
+                         capture_output=True, text=True, cwd=REPO)
+    assert out.returncode == 0 and int(out.stdout) > 0, out.stderr
+
+
+def test_every_committed_kit_is_complete():
+    for status_path in UPSTREAM.glob("*/*/status.json"):
+        d = status_path.parent
+        kit = d.relative_to(UPSTREAM).as_posix()
+        status = json.loads(status_path.read_text(encoding="utf-8"))
+        assert status["kit"] == kit
+        assert status["triage"] in upstream.FILE_CLASSES, kit
+        assert (d / "requirements.txt").is_file(), kit
+        run = status["verify"]["run"]
+        assert (d / run[-1]).is_file(), kit
+        assert "import bench" not in (d / run[-1]).read_text(encoding="utf-8"), kit
+        title, body = uk.issue_parts(kit)
+        assert title and "attached" not in body, kit
+        if status.get("filed"):
+            assert status["filed"]["url"] in {e["url"] for e in upstream.load_filed(REPO)}
+
+
+def test_the_plan_groups_every_ledger_row():
+    if not (UPSTREAM / upstream.GROUPS).exists():
+        pytest.skip("no groups yet")
+    text, problems = uk.plan_text()
+    assert problems == []
+    assert text == (UPSTREAM / uk.PLAN).read_text(encoding="utf-8"), (
+        "upstream/PLAN.md is stale: run `python3 tools/upstream_kits.py plan`")
+    for g in uk.load_groups():
+        if g["triage"] in upstream.FILE_CLASSES and g["id"] not in uk.filed_by_kit():
+            assert (UPSTREAM / g["id"] / "status.json").exists(), g["id"]
+
