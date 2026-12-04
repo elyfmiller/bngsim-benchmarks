@@ -1238,6 +1238,10 @@ Members are ordered by particle count.
   association constants were not divided by f, so below f = 1 they ran 1/f times too slow
   (the pre-fix file fails Fig. 4 at z 25.3). Results from before the re-pin compare the
   engines on the pre-fix rules.
+- **Dolan 2015's file is pinned at BNGL-Models#90** (dc5c8a0): its action now carries
+  `seed=>2015`, the seed its reference/ was run at, so a plain BNG2.pl run reproduces
+  reference/; the model block is unchanged. The suite's protocol names no seed: every engine
+  draws its own, as for every member.
 
 ### Protocol and comparison
 
