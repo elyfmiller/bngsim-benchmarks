@@ -79,18 +79,37 @@ petab = "==0.10.0"
 copasi-basico = "==0.92"
 python-copasi = "==4.48.311"
 # AMICI, a fourth reference ODE engine (CVODES BDF), reading the same exported
-# SBML. PyPI ships an sdist only -- no wheels, ever -- so this compiles AMICI's
-# C++/SWIG core from source on install (SUNDIALS is vendored; no LLVM), and every
-# model it runs compiles a fresh C++ module via `sbml2amici`. Both use $CC/$CXX
-# (set to the conda-forge compiler, see [target.linux-64.activation.env]) so the
-# extensions are ABI-matched to this env's libstdc++. PINNED TO 1.1.0, one below
-# latest: 1.2.0 has open regressions -- a reused solver leaks CVODES root-finding
-# state so a warm re-run differs from a fresh one (breaks the reset-and-rerun
-# timing contract), and a timepoint near an event can return NaN with status==0
-# (silent wrong results). Do NOT bump to 1.2.0 until both are fixed upstream.
-# Not yet in REFERENCE_ENGINES: adding it re-ids the ODE corpus, deferred past the
-# section 9.1 cross-platform timing leg (docs/DESIGN.md section 9.1).
-amici = "==1.1.0"
+# SBML. AMICI ships no wheels, only source, so installing it compiles its C++/SWIG
+# core (SUNDIALS is vendored; no LLVM), and every model it runs compiles a fresh
+# C++ module via `sbml2amici`. Both use $CC/$CXX (set to the conda-forge compiler,
+# see [target.linux-64.activation.env]) so the extensions are ABI-matched to this
+# env's libstdc++.
+#
+# RELEASE + PATCHES: AMICI 1.2.0, the latest release, plus three upstream fixes
+# merged on AMICI's main after it and not yet released. Built from the tag
+# v1.2.0-bench.2 of a fork that is v1.2.0 with those fixes and nothing else
+# (`git diff v1.2.0 v1.2.0-bench.2` is the upstream changes only); pixi.lock pins
+# the tag's commit. Its version.txt is the release's, so `amici.__version__` reads
+# 1.2.0: the build is named by where it was installed from (the git source in the
+# installed distribution's direct_url.json), and every result records and is keyed
+# on "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, <commit>)", never
+# as stock 1.2.0 (bench.env.amici_identity). The fixes (their source and changelog
+# changes; their test-file changes did not apply to 1.2.0 and were left out):
+#   - AMICI-dev/AMICI#3566, reactivate root functions when a solver is reused.
+#     Fixes #3512: a reused solver could miss an event in its first step, so a
+#     warm re-run differed from a fresh one (the reset-and-rerun timing contract).
+#   - #3615, clear a stale stop time when the solver is re-initialized. Fixes
+#     #3569: a reused solver failed after an aborted simulation.
+#   - #3627, SBML initial assignments that read an event-assigned parameter or
+#     compartment use its initial value (#3506), and one that reads a rate-ruled
+#     compartment imports. Fixes #3620: Winter 2017 (BIOMD0000000627) failed to import.
+# Still OPEN upstream, with no fix: #3513, an output time within rounding of a
+# previous output time or of an event time comes back NaN with status
+# AMICI_SUCCESS. Every AMICI adapter rejects a non-finite output as an AMICI
+# failure, so such a run is recorded as AMICI's crash, never a pass or a DIFF.
+# Move to the first AMICI release that carries all three fixes, and drop the fork
+# (and its entry in bench.env.AMICI_BACKPORTS).
+amici = { git = "https://github.com/wshlavacek/AMICI.git", tag = "v1.2.0-bench.2", subdirectory = "python/sdist" }
 bngsim-benchmarks = { path = ".", editable = true }
 
 [activation.env]

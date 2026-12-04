@@ -826,11 +826,12 @@ class AmiciSteady:
     of 1 (its default factor, 100, stops a hundred times looser). That is the
     computation AMICI's defaults amount to -- its Newton solver is off until
     ``newton_max_steps`` is set -- and the one that answers which state the initial
-    state reaches: AMICI 1.1.0 removes a conservation law of non-constant species
-    only experimentally, so its Newton step from the initial state faces the
+    state reaches: AMICI (1.2.0 as 1.1.0) removes a conservation law of non-constant
+    species only experimentally, so its Newton step from the initial state faces the
     singular Jacobian of the law, and can leave it. A fresh solver per solve, as in
-    ``ode``. Parameters are set by id (``amici_`` prefixed where AMICI renamed one),
-    and an initial amount that reads one follows it.
+    ``ode``. Parameters are set by id (``amici_`` prefixed where an AMICI before 1.2.0
+    renamed one), and an initial amount that reads one follows it. Every state AMICI
+    returns must be finite (AMICI-dev/AMICI#3513), or the solve is AMICI's failure.
     """
 
     NAME = "amici"

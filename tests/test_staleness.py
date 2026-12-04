@@ -220,6 +220,30 @@ def test_a_git_pin_is_named_as_the_build_the_lock_records(tmp_path, tag, want):
     assert got["roadrunner"] == "2.11.0"
 
 
+def test_the_environment_pins_the_patched_amici_build():
+    # The repository's own pin: AMICI 1.2.0 plus upstream fixes, by its label.
+    assert PINS["amici"] == PATCHED
+
+
+def test_a_snapshot_of_stock_amici_reads_out_of_date_against_the_patched_pin(
+        spec_data, write_spec, tmp_path):
+    # Records keyed on AMICI 1.1.0 (or on stock 1.2.0) are stale against the pin, and
+    # the reason names the patched build.
+    dest = _publish(tmp_path, spec_data, write_spec)
+    for old in ("1.1.0", "1.2.0"):
+        pins = {**PINS, "amici": old}
+        problems = specs.load_all(tmp_path / "problems")
+        jobs = jobs_mod.jobs_for(problems)
+        for path in (dest / "jobs").rglob("*.json"):
+            rec = json.loads(path.read_text())
+            job = next(j for j in jobs if j.id == rec["job_id"])
+            rec["key_parts"]["job"]["definition"] = staleness.pinned_definition(
+                job.definition, pins)
+            path.write_text(json.dumps(rec))
+        reasons = _reasons(dest, tmp_path)
+        assert f"the environment pins amici {PATCHED} (snapshot: {old})" in reasons
+
+
 def test_a_reference_engine_without_a_pin_is_refused():
     with pytest.raises(KeyError, match="no pin for reference engine 'tellurium'"):
         staleness.pinned_definition({"reference_versions": {"tellurium": "2.2"}}, PINS)

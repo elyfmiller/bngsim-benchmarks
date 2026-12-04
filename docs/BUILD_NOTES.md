@@ -38,7 +38,7 @@ untouched; this is additive.
 | --- | --- | --- | --- |
 | **BNGsim** (system under test) | PyPI wheels for x86-64 and, since 0.17.3, aarch64 (`manylinux_2_28`; not yet tried here); **aarch64 builds from the `v0.18.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
 | **run_network** (BioNetGen) | no aarch64 prebuilt; **build from 2.9.3 source** | moderate CMake | no |
-| **AMICI** | PyPI **sdist** on every platform → `uv pip install amici` compiles it (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
+| **AMICI** | no wheels anywhere; **built from source** on every platform: the environment pins a git tag of a fork, 1.2.0 plus upstream fixes (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
 | **COPASI** (via BASICO) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`python-copasi`); `copasi-basico` is pure Python | none — no build on any platform | no |
 | **libRoadRunner** | **no aarch64 wheel and no sdist on PyPI**; **built from source (done)** | moderate CMake | yes — satisfied by a prebuilt conda-forge LLVM |
 
@@ -48,8 +48,12 @@ at the exact version libRoadRunner wants (13.0.x), and RoadRunner's
 `FindLLVM.cmake` discovers it through `llvm-config`. Installing that prebuilt
 LLVM turns what used to be a multi-hour build into an ordinary ~6-minute CMake
 build. run_network builds from source with no LLVM dependency; AMICI compiles
-from its sdist (no LLVM) on both platforms; COPASI needs no build at all — its
-aarch64 wheel installs like any other.
+from source (no LLVM) on both platforms, from the fork tag `pixi.toml` pins — on an
+out-of-tree env, install it from that git source (`uv pip install
+"git+https://github.com/wshlavacek/AMICI.git@v1.2.0-bench.2#subdirectory=python/sdist"`),
+not from PyPI, so its `direct_url.json` names the patched build (see the AMICI
+section below); COPASI needs no build at all — its aarch64 wheel installs like any
+other.
 
 ## aarch64 cluster tooling
 
@@ -342,12 +346,15 @@ the two platform legs stay comparable.
   a unit compartment, so a species' concentration equals its amount numerically
   (what BNGsim reports), while COPASI's particle *number* is that amount times
   Avogadro.
-- **AMICI** publishes a PyPI **sdist on every platform** (never a wheel), so
-  `pixi install` compiles the C++/SWIG core locally on x86-64 and aarch64 alike
-  (SUNDIALS is vendored; no LLVM). It also compiles a fresh C++ module per model
-  at runtime via `sbml2amici`, using `$CC`/`$CXX` — so the conda-toolchain ABI
-  discipline that the BNGsim core needs (build against the env's own `libstdc++`,
-  not the system GCC 8.5) applies to AMICI's compiler too, on both platforms.
+- **AMICI** publishes no wheels, only a PyPI sdist, so it is built from source on
+  every platform. The environment builds it from a git tag rather than the sdist
+  (see the version note below): pixi clones the tag and builds its `python/sdist`
+  directory, the tree AMICI's sdist is made from, compiling the C++/SWIG core
+  locally on x86-64 and aarch64 alike (SUNDIALS is vendored; no LLVM). It also
+  compiles a fresh C++ module per model at runtime via `sbml2amici`, using
+  `$CC`/`$CXX` — so the conda-toolchain ABI discipline that the BNGsim core needs
+  (build against the env's own `libstdc++`, not the system GCC 8.5) applies to
+  AMICI's compiler too, on both platforms.
   Three things make its `pixi install` reproducible, all encoded in the manifest
   rather than needing a manual step:
     - **The build toolchain is pinned as conda dependencies** (`c-compiler`,
@@ -370,18 +377,59 @@ the two platform legs stay comparable.
       compiling `hdf5.cpp`. OFF skips an unused native dependency and makes the
       build self-contained. It must hold both at install time and when each
       model's `sbml2amici` reconfigures, hence global rather than linux-64-only.
-  - **Version: pinned to `1.1.0`, one below the current `1.2.0`.** 1.2.0 has two
-    open regressions that would corrupt results silently: a reused `Solver` leaks
-    CVODES root-finding state so a warm re-run differs from a fresh one (breaks
-    the reset-and-rerun timing contract), and an output timepoint within rounding
-    of an event time returns NaN with `rdata.status == 0` (a success status on
-    wrong output). `AmiciODE` already hardens against both — a fresh
-    `create_solver()` per run, and an explicit finite-output check even on
-    `status == 0` — but the pin is the real fix; do not bump until both are
-    resolved upstream. If uv has a stale cached build of a previous attempt (it
-    keys the sdist build dir and can hold an old `CMakeCache`), clear
-    `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici before a clean
-    rebuild.
+  - **Version: AMICI 1.2.0 plus backported upstream fixes.** The latest release,
+    1.2.0, has bugs that break the suite (a solver-reuse regression, and an import
+    failure on one of its models), fixed on AMICI's main but not yet released; the
+    environment builds 1.2.0 with those fixes and nothing else, from
+    the tag `v1.2.0-bench.2` of the fork `github.com/wshlavacek/AMICI`
+    (`pixi.toml` names the tag, `pixi.lock` pins its commit, `f9f0dfe3`;
+    `git diff v1.2.0 v1.2.0-bench.2` is the upstream changes only). The fixes,
+    backported as their source and changelog changes (their test-file changes did
+    not apply to 1.2.0):
+      - AMICI-dev/AMICI#3566, reactivate root functions when a solver is reused
+        (fixes #3512: a reused `Solver` kept a root function that sat at zero
+        through one simulation inactive in the next, so it missed an event in its
+        first step, and a warm re-run differed from a fresh one);
+      - #3615, clear a stale stop time when the solver is re-initialized (fixes
+        #3569: a reused `Solver` failed after an aborted simulation);
+      - #3627, SBML initial assignments that read an event-assigned parameter or
+        compartment use its initial value, and one that reads a rate-ruled
+        compartment imports (fixes #3620: Winter 2017, BIOMD0000000627, failed to
+        import with `'Compartment' object has no attribute 'getValue'`).
+
+    The tag keeps the release's `version.txt`, so `amici.__version__` reads
+    `1.2.0` (a local version label such as `1.2.0+bench.1` breaks every model
+    compile: AMICI writes the first three dot-fields of its version, `1.2.0+bench`,
+    into each model's `find_package`, which CMake rejects). The build is named by
+    where it was installed from instead: `env.amici_identity()` reads the git
+    source (URL, tag, commit, subdirectory) from the installed distribution's
+    `direct_url.json`, records `patched: true` and the upstream pull requests the
+    commit carries (`env.AMICI_BACKPORTS`), and names it `1.2.0 + backported fixes
+    (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)`. That label, never the bare
+    version, is what every result is keyed on (`reference_versions`) and what
+    staleness reasons and the published environment line show; `bench staleness`
+    derives the same label from `pixi.toml` and `pixi.lock`. A git install that
+    records no commit cannot be identified, and `bench doctor` FAILs it. **Still
+    open** upstream, with no fix: #3513, an output time within rounding of a
+    previous output time or of an event time comes back NaN with
+    `rdata.status == 0` (a success status on wrong output). Every AMICI adapter
+    (ode, steady, sens and their SBML paths) checks everything it reads from AMICI
+    and raises `AmiciNonFiniteOutput` on a NaN or infinity ("non-finite output with
+    status success (AMICI-dev/AMICI#3513)"), so such a run is recorded as AMICI's
+    failure, never a pass or a DIFF of BNGsim. The adapters also build a fresh
+    `create_solver()` per run, so #3512 could not reach them in any case. Move to
+    the first AMICI release that carries all three fixes, and drop the fork and
+    its `AMICI_BACKPORTS` entry.
+
+    1.2.0 made a SWIG version mismatch between AMICI's core and a model an error
+    (`AmiciVersionError`, AMICI #3487), not a warning. The core is built with the
+    `swig` its isolated build environment resolves from PyPI at install time; the
+    models compile with the environment's own `swig` (4.5.1, locked). They agree
+    today, and `bench doctor`'s AMICI self-test (a compile and a run) would fail if
+    a rebuild ever drew a different PyPI `swig`. If uv has a stale cached build of a
+    previous attempt (it keys the sdist build dir and can hold an old `CMakeCache`),
+    clear `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici before a
+    clean rebuild.
 
 ## Network-free references: standalone NFsim and RuleMonkey
 

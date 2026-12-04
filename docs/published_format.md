@@ -252,7 +252,7 @@ A snapshot is **OUT OF DATE** (`bench.staleness`) when
 | a member's jobs differ: a job id defined now is not in the snapshot, or one in it is no longer defined (an engine added, a setting changed) | the job list (`bench list`) against `manifest.json` `jobs` |
 | a job's definition differs from the one its record was keyed on: model file (sha256), PEtab tables, protocol, verdict, harness version, setting, timing protocol, input conversion | `Job.definition` now against each record's `key_parts.job.definition` |
 | the harness the records were keyed on differs: the bench version, the vendored verdict code, the environment the harness forces | `env.harness_identity()` against each record's `key_parts.environment.harness` |
-| a reference engine's version differs from the one the environment pins | `pixi.toml` exact pins (libRoadRunner, COPASI, AMICI, PEtab, Antimony) and `bench.fetch` (BioNetGen, RuleMonkey) against the records' `reference_versions` and BioNetGen |
+| a reference engine's version differs from the one the environment pins | `pixi.toml` exact pins (libRoadRunner, COPASI, PEtab, Antimony), for AMICI, built from a tag of a fork (1.2.0 plus backported upstream fixes), the label its git source in `pixi.toml` and `pixi.lock` gives it (`1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)`, as a job's `env.amici_identity()` names it), and `bench.fetch` (BioNetGen, RuleMonkey) against the records' `reference_versions` and BioNetGen |
 
 All but the first are read from committed files, never from the installed environment,
 so every machine gets the same answer: a job reads its engines' versions from the

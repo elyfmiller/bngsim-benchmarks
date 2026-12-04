@@ -621,18 +621,21 @@ class AmiciODE:
     roadrunner's model load, recorded as ``codegen_seconds`` -- into a directory
     under the job's node-local scratch (``sbml.parent``), which the worker tears
     down afterwards. Each run then uses a **fresh solver** (``create_solver`` makes
-    a new one each call), so there is no carried solver state between runs; that
-    sidesteps the reused-solver root-finding leak in AMICI 1.2.0 (issue #3512) and
-    gives the same independent-integration-from-initial-state contract roadrunner's
-    ``reset()`` does.
+    a new one each call), so no solver state is carried between runs, which gives
+    the same independent-integration-from-initial-state contract roadrunner's
+    ``reset()`` does. (The reused-solver root-finding leak of the AMICI 1.2.0
+    release, AMICI-dev/AMICI#3512, could not reach a run this way, and is fixed in
+    the build besides.)
 
     Columns are read as **amounts** (``rdata.x``, the model state) and aligned to
     BNGsim's order by SBML id via the name map, never by position; BNG-derived SBML
     has a unit compartment, so an amount equals a concentration numerically and is
-    what BNGsim's ``.species`` reports. The pinned version is 1.1.0; see
-    ``pixi.toml`` for why 1.2.0 is held back. The 1.x API is snake_case throughout,
-    with the solver enums living in ``amici.sim.sundials`` (not top-level
-    ``amici``).
+    what BNGsim's ``.species`` reports. The build is AMICI 1.2.0 plus backported
+    upstream fixes (see ``pixi.toml``), named by ``env.amici_version()`` as such, never
+    as the 1.2.0 it reports. A non-finite output with a success status
+    (AMICI-dev/AMICI#3513, still open) is raised as AMICI's failure. The 1.x API is
+    snake_case throughout, with the solver enums living in ``amici.sim.sundials``
+    (not top-level ``amici``).
     """
 
     NAME = "amici"
