@@ -381,7 +381,7 @@ SBML Test Suite at `sbmlteam/sbml-test-suite` 473e119d for DSMTS, `sys-bio/temp-
 
 | # | problem | source | species / reactions | events | horizon, steps | replicates | references | evidence |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `dimerisation_dsmts_003_01` | DSMTS 003-01 | 2 / 2 | none | 50, 50 | 10^4 | rr, COPASI, exact moments (table); run_network n/a | `theory` |
+| 1 | `dimerisation_dsmts_003_06` | DSMTS 003-06 | 1 / 2 | none | 50, 50 | 10^4 | run_network (derived), rr, COPASI, exact moments (table) | `theory` |
 | 2 | `abeta_dimer_aggregation_proctor2012` | BIOMD0000000462 | 6 / 8 | none | 100 y, 100 | 5000 | rr, COPASI; run_network n/a | `author_file`: Figs 5A, 5B (COPASI stochastic) |
 | 3 | `repressilator_elowitz2000` | BIOMD0000000012 | 6 / 12 | none | 1000 min, 100 | 10^4 | rr, COPASI; run_network n/a | `author_file`: Fig. 1c |
 | 4 | `mirna_positive_feedback_osteoarthritis_proctor2017` | BIOMD0000000862 | 9 / 11 | 2 (t = 3600, 7200 s) | 8 h, 100 | 10^4 | rr (time-event warning), COPASI; run_network n/a | `author_file`: Suppl. Fig. A(i) |
@@ -394,7 +394,7 @@ SBML Test Suite at `sbmlteam/sbml-test-suite` 473e119d for DSMTS, `sys-bio/temp-
 
 run_network n/a: the network `bngsim.convert.sbml_to_bngl` derives keeps the ODE but
 writes each law that is not mass action as per-species flux reactions, so its jumps
-are not the SBML's (members 1-4, 7, 8, 10); it refuses state-triggered events (9);
+are not the SBML's (members 2-4, 7, 8, 10); it refuses state-triggered events (9);
 and on 6 it would set a parameter it promotes to a species to 0.6, which run_network's
 SSA rounds to 1. Each result records the reason.
 
@@ -402,9 +402,9 @@ SSA rounds to 1. Each result records the reason.
 
 | axis | members |
 |---|---|
-| size | 2 to 136 species, 2 to 316 reactions |
+| size | 1 to 136 species, 2 to 316 reactions |
 | exact moments | 1 (the DSMTS tables) |
-| repeated reactants, written `k*X*(X-1)/2` | 1, 2, 7, 8, 10 |
+| repeated reactants, written `k*X*(X-1)/2` | 2, 7, 8, 10; 1 keeps that law with the monomer written out |
 | time-triggered events | 4, 6 (rows at an event instant left out) |
 | state-triggered events | 9 |
 | cost per trajectory | 1 ms (1) to minutes (6: about 1.35e8 events) |
@@ -422,6 +422,22 @@ SSA rounds to 1. Each result records the reason.
   not precise; the warning is in its configuration.
 - **COPASI on 087** looked wrong in a wave-1 probe (n = 10); a DIFF it causes is
   recorded, not worked around.
+- **DSMTS 003-06 in place of 003-01** (2026-12-04): on 003-01 COPASI's direct method misses
+  the exact moments (BNGsim and libRoadRunner pass them; COPASI against BNGsim z 6.4), as on
+  every DSMTS dimerisation variant whose reaction consumes P twice (003-02, -03, -04), a
+  reference that is wrong, recorded and not worked around. 003-06 is 003-01's process with
+  the monomer eliminated (0 -> P2 at k1*(100 - 2 P2)*(99 - 2 P2)/2, P2 -> 0), the same
+  propensity convention as an explicit law, with exact mean and SD tables (an independent
+  CME reproduces them to 5e-7) and a derived network with the SBML's jumps, so run_network
+  applies too. Smoke at 10^4: PASS against every reference and the tables (2026-11-25, and
+  again on bngsim 0.18.0, 2026-12-04).
+- **Kept though a reference is wrong** (no clean candidate with BNGsim-independent evidence,
+  2026-11-25 screen of the DSMTS cases and the curated BioModels with molecule counts): 862
+  (member 4), where libRoadRunner's time events lag (it fires them at its first reaction
+  after the trigger; DIFF against it while COPASI agrees), as on every time-event candidate
+  (BIOMD188, 189, 286; 287 at a weaker z); and 087 (member 9), where both references disagree
+  with BNGsim. Its one state-event alternative, BIOMD285, has COPASI wrong (every cell dies at
+  t ~ 0) and libRoadRunner agreeing; it is no clean swap, so 087 stays.
 
 ## ss-net: steady state on the `.net` generated from published BNGL
 
