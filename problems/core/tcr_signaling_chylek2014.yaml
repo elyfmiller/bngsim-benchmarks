@@ -4,8 +4,9 @@
 # basal state with ligand binding off for 500 s, then sets the ligand on-rates (kfl, kfl_m) and
 # follows the 60-s response at 1-s output. The suite replays that protocol at a quarter of the
 # file's subvolume, Fx = 0.0025 for 0.02, about 8,400 particles for 67,042: at Fx = 0.02 one
-# trajectory costs BNG2.pl's NFsim 125-138 s (and BNGsim's RuleMonkey more), so 100 would outrun
-# the hour each engine has. Every count and rate constant derived from Fx follows it; the two
+# trajectory costs BNG2.pl's NFsim 117-138 s and BNGsim's nf_reject 180 s, so 100 would make a
+# job, which runs its engines one after another, of about 8 h. Every count and rate constant
+# derived from Fx follows it; the two
 # on-rates the action block sets are literals for Fx = 0.02, so they are scaled by 0.02/Fx
 # (6e-6 -> 4.8e-5, 6e-4 -> 4.8e-3), as the record's own reduced-volume check does at Fx = 0.005
 # (which passes the same Fig. S6 data check, max z 1.29). Neither RuleMonkey can replay it:

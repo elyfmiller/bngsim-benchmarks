@@ -1239,7 +1239,7 @@ Members are ordered by particle count.
 - **Windows and subvolumes still cut for cost**, the same for every engine: a network-free job
   runs its engines one after another inside one allocation (10 h), at least 100 trajectories
   each, so these do not fit at the record's own horizon or subvolume: Dolan (240 of 2400 min;
-  400–700 s per whole run), Lipniacki (10 of 180 min), Chylek (Fx 0.02 → 0.0025, its two set on-rates
+  210–270 s per whole run in each engine, bngsim 0.18.0 and NFsim 2.0.1), Lipniacki (10 of 180 min), Chylek (Fx 0.02 → 0.0025, its two set on-rates
   scaled by 0.02/Fx, as the record's own reduced check does) and Creamer (f 0.02 → 0.001;
   BNG2.pl's NFsim 5–6 min a trajectory at the file's f). Each would fit with its engines as
   parts of their own, as the ssa and psa jobs have (an open item).

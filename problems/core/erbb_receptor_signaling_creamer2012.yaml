@@ -4,8 +4,9 @@
 # file's own action block equilibrates the basal state for 500 s with ligand binding off (lig =
 # 0), then sets lig = 1 (5 nM EGF and HRG) and follows the 180-min response at 1-min output. The
 # suite replays that protocol at a twentieth of the file's subvolume, f = 0.001 for 0.02, about
-# 4,800 particles for ~95,900: at f = 0.02 one trajectory costs BNG2.pl's NFsim 312-340 s, so
-# 100 would outrun the hour each engine has; every count and rate constant derived from f follows
+# 4,800 particles for ~95,900: at f = 0.02 one trajectory costs BNG2.pl's NFsim 312-340 s and
+# BNGsim's nf_reject 433 s, so 100 would outrun the 8 h each engine has (a job about 20 h);
+# every count and rate constant derived from f follows
 # it. Neither RuleMonkey can replay it (rm_driver UNSUPPORTED; BNGsim's RuleMonkeySession refuses
 # set_param on a live session), so the nf_exact job records that refusal.
 # The pinned file is the fixed one (BNGL-Models#80): the file the record had before it did not
