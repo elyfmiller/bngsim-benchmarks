@@ -27,9 +27,10 @@
   {
    "version": "bngsim 0.18.0",
    "date": "2026-12-04",
-   "platform": "cluster (ct)",
+   "platform": "Linux x86_64 compute node (ct)",
    "reproduced": true,
-   "summary": "REPRODUCED: forward sensitivities take 0.627 s, 2.0x the 0.318 s of central finite differences"
+   "summary": "REPRODUCED: forward sensitivities take 0.627 s, 2.0x the 0.318 s of central finite differences",
+   "env": "bench"
   }
  ],
  "filed": {

@@ -460,7 +460,9 @@ def verify(kit: str, *, local: bool = False, minutes: int = 30, root: Path = ROO
         sys.stdout.write(output)
         version, reproduced, line = outcome(proc.stdout or output)
         entry = {"version": version, "date": today(),
-                 "platform": "local" if local else "cluster (ct)",
+                 "env": "local" if local else (env_name or (status.get("verify") or {}).get("env")
+                                               or "bench"),
+                 "platform": "local" if local else "Linux x86_64 compute node (ct)",
                  "reproduced": reproduced,
                  "summary": line if proc.returncode == 0 or reproduced is not None
                  else f"exit {proc.returncode}: {line}"}

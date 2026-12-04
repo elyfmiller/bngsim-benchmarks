@@ -38,9 +38,10 @@
   {
    "version": "bngsim 0.18.0",
    "date": "2026-12-04",
-   "platform": "cluster (ct)",
+   "platform": "Linux x86_64 compute node (ct)",
    "reproduced": true,
-   "summary": "REPRODUCED: a species whose SBML id is a reserved word is reported under a renamed id (_ant_<id>)"
+   "summary": "REPRODUCED: a species whose SBML id is a reserved word is reported under a renamed id (_ant_<id>)",
+   "env": "bench"
   }
  ],
  "filed": {
