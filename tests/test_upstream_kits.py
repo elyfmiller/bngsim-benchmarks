@@ -141,13 +141,12 @@ def test_verify_reads_the_version_and_the_verdict_from_the_repro(tmp_path):
 
 def test_the_tool_needs_nothing_but_the_standard_library():
     """`file` and `body` run as on a laptop: no site-packages, so no PyYAML."""
-    kits = sorted(p.parent.relative_to(UPSTREAM).as_posix()
-                  for p in UPSTREAM.glob("*/*/status.json"))
-    assert kits
+    kit = "bngsim/reserved-id-renamed"
     out = subprocess.run([sys.executable, "-S", str(REPO / "tools" / "upstream_kits.py"),
-                          "file", kits[0]], capture_output=True, text=True, cwd=REPO)
+                          "file", kit], capture_output=True, text=True, cwd=REPO)
     assert out.returncode == 0, out.stderr
-    assert out.stdout.startswith(f"python3 tools/upstream_kits.py body {kits[0]} | gh issue create")
+    assert out.stdout.startswith(f"python3 tools/upstream_kits.py body {kit} | gh issue create")
+    assert "already filed" in out.stderr
     out = subprocess.run([sys.executable, "-S", "-c",
                           "import sys; sys.path.insert(0, 'src'); from bench import upstream; "
                           "print(len(upstream.load_filed('.')))"],
