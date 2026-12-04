@@ -36,7 +36,18 @@ AMICI_PIN = ("AMICI is pinned to 1.1.0, one release below the latest, on purpose
 ORDER = ("run_network", "nfsim", "rulemonkey", "roadrunner", "copasi", "amici")
 
 
-def _published_entries(published: Path, snaps: dict[Path, Any]) -> list[dict[str, Any]]:
+def _issues(text: str | None) -> list[str]:
+    """A row's ``issue`` as a list: its URLs, or a ``check: ...`` status whole, or
+    ``not filed yet``."""
+    if (text or "").startswith(attribution.CHECK):
+        return [str(text)]
+    return (text or "").split() or [NOT_FILED]
+
+
+def _published_entries(published: Path, snaps: dict[Path, Any], *, own: bool = False
+                       ) -> list[dict[str, Any]]:
+    """The snapshots' reference failures; ``own``: those of BNGsim's own code lineage
+    (rm_driver) instead."""
     from .summary import collapse, reference_failures
 
     out = []
@@ -49,7 +60,7 @@ def _published_entries(published: Path, snaps: dict[Path, Any]) -> list[dict[str
             parts = j.get("job_id", "").split("/")
             if j.get("kind") == "correctness" and len(parts) > 3 and j.get("file"):
                 files.setdefault((j["problem"], parts[3]), j["file"])
-        for f in collapse(reference_failures(snap.correctness)):
+        for f in collapse(reference_failures(snap.correctness, own=own)):
             src = sources.get(f["problem"]) or {}
             model = (f"https://github.com/{src['repo']}/blob/{src['commit']}/{src['path']}"
                      if src.get("repo") and src.get("commit") and src.get("path") else "")
@@ -64,7 +75,7 @@ def _published_entries(published: Path, snaps: dict[Path, Any]) -> list[dict[str
                 "label": attribution.label(f["engine"], f.get("engine_version") or None),
                 "kind": f["kind"], "symptom": f["symptom"],
                 "error": attribution._first(str(f.get("error") or "")) or None,
-                "evidence": evidence, "issue": (f.get("issue") or "").split() or [NOT_FILED],
+                "evidence": evidence, "issue": _issues(f.get("issue")),
             })
     return out
 
@@ -75,7 +86,7 @@ def _screening_entries(notes: attribution.Notes, members: set[tuple[str, str]],
     except a model still in a published snapshot: its rows are there."""
     out = []
     for s in notes.screening:
-        if (s.suite, s.problem) in members or attribution.is_reference(s.engine) == bngsim:
+        if (s.suite, s.problem) in members or attribution.is_external(s.engine) == bngsim:
             continue
         out.append({
             "source": "screening", "suite": s.suite, "problem": s.problem, "model": s.model,
@@ -115,19 +126,23 @@ def ledger(published: Path, snaps: dict[Path, Any], notes: attribution.Notes,
         c = counts.setdefault(e["label"], Counter())
         c["failures"] += 1
         c["not_filed"] += e["issue"] == [NOT_FILED]
-    engines = [{"label": label, "failures": c["failures"], "not_filed": c["not_filed"]}
-               for label, c in counts.items()]
+        c["to_check"] += e["issue"][0].startswith(attribution.CHECK)
+    engines = [{"label": label, "failures": c["failures"], "not_filed": c["not_filed"],
+                "to_check": c["to_check"]} for label, c in counts.items()]
     order = {e["label"]: i for i, e in enumerate(sorted(rows + screened, key=_rank))}
     engines.sort(key=lambda e: order[e["label"]])
     return {"schema": SCHEMA, "generated_by": "bench publish --index",
             "pins": pins or {}, "engines": engines, "published": rows, "screening": screened,
-            "bngsim_screening": sorted(_screening_entries(notes, members, bngsim=True),
-                                       key=_rank)}
+            "bngsim_own": sorted(_published_entries(published, current, own=True)
+                                 + _screening_entries(notes, members, bngsim=True),
+                                 key=_rank)}
 
 
 def _issue_cell(urls: list[str]) -> str:
     from .summary import issues_cell
 
+    if urls and urls[0].startswith(attribution.CHECK):
+        return urls[0]
     return issues_cell(" ".join(u for u in urls if u != NOT_FILED))
 
 
@@ -176,6 +191,7 @@ def markdown(led: dict[str, Any]) -> str:
         ("RuleMonkey", (pins.get("rulemonkey") or {}).get("version"))) if v)
     total = sum(e["failures"] for e in led["engines"])
     unfiled = sum(e["not_filed"] for e in led["engines"])
+    check = sum(e["to_check"] for e in led["engines"])
     lines = [
         "# Reference-engine failures",
         "",
@@ -183,17 +199,21 @@ def markdown(led: dict[str, Any]) -> str:
         "published suite and while screening candidate members, one row per engine version, "
         "model, setting and kind of failure. BNGsim is the system under test; these engines "
         "are the independent tools that check it, run as their users run them, and each row "
-        "says how to see the failure again. A failure our own harness caused is not listed. "
+        "says how to see the failure again. A failure our own harness caused is not listed, "
+        "and rm_driver's are BNGsim's own: rm_driver is RuleMonkey's own driver, and "
+        "RuleMonkey is BNGsim's nf_exact engine, not another tool. "
         "Generated by `bench publish --index` from the snapshots and "
         f"[{attribution.FILE}]({attribution.FILE}); do not edit. Machine-readable: "
         f"[{JSON}]({JSON}).",
         "",
         *([f"Versions are those the jobs ran; the environment now pins {pinned}.", ""]
           if pinned else []),
-        f"{total} failures, {unfiled} of them with no upstream issue filed yet:",
+        f"{total} failures, {unfiled} of them with no upstream issue filed yet, and {check} "
+        "to check before one is (*to check first*: whether the failure is the engine's "
+        "or our adapter's):",
         "",
-        *_table(["engine", "failures", "not filed yet"], "lrr",
-                [[e["label"], str(e["failures"]), str(e["not_filed"])]
+        *_table(["engine", "failures", "not filed yet", "to check first"], "lrrr",
+                [[e["label"], str(e["failures"]), str(e["not_filed"]), str(e["to_check"])]
                  for e in led["engines"]]),
         "",
         "*what*: crash (it stopped with an error), timeout (no result within its "
@@ -213,10 +233,13 @@ def markdown(led: dict[str, Any]) -> str:
               "not show these. Each was found on 2026-11-25 with bngsim 0.17.2, by the job "
               "the suite would run; its *evidence* says how it was run."]
     lines += _section(led["screening"], how=True) if led["screening"] else ["", "None."]
-    if led.get("bngsim_screening"):
-        lines += ["", "## BNGsim failures found while screening", "",
-                  "For completeness: screening left these members out of the suites too."]
-        lines += _section(led["bngsim_screening"], how=True)
+    if led.get("bngsim_own"):
+        lines += ["", "## BNGsim's own failures", "",
+                  "Failures of BNGsim, and of RuleMonkey, its nf_exact engine, run through "
+                  "rm_driver, found in the published snapshots or while screening. Screening "
+                  "left these members out of the suites too. They are for lanl/bngsim, not "
+                  "for the reference engines' maintainers."]
+        lines += _section(led["bngsim_own"], how=True)
     return "\n".join(lines) + "\n"
 
 

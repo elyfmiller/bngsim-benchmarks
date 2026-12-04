@@ -343,13 +343,17 @@ def bngsim_tally(groups, capabilities=()) -> dict[str, int]:
     return out
 
 
-def reference_failures(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    """The rows where a reference engine got something wrong (``attribution.kind``),
-    each with its ``kind`` and ``symptom``; not the ones our harness caused, nor BNGsim's
-    own engines and checks."""
+def reference_failures(rows: list[dict[str, str]], *, own: bool = False
+                       ) -> list[dict[str, str]]:
+    """The rows where a reference engine, another tool, got something wrong
+    (``attribution.kind``), each with its ``kind`` and ``symptom``; not the ones our
+    harness caused, nor BNGsim's own engines and checks. ``own``: instead, the rows of
+    a reference of BNGsim's own code lineage (rm_driver, RuleMonkey's driver)."""
     out = []
     for r in rows:
         if not attribution.is_reference(r.get("engine")) or r.get("attributed_to") == "harness":
+            continue
+        if attribution.is_external(r.get("engine")) == own:
             continue
         k = attribution.kind(r)
         if k:
@@ -388,7 +392,10 @@ def issue_link(url: str) -> str:
 
 
 def issues_cell(text: str | None) -> str:
-    """Every issue a row names, linked, or ``not filed yet``."""
+    """Every issue a row names, linked; what to check before one is filed (``check:
+    ...``); or ``not filed yet``."""
+    if (text or "").startswith(attribution.CHECK):
+        return text or ""
     urls = (text or "").split()
     return ", ".join(issue_link(u) for u in urls) if urls else attribution.NOT_FILED
 
@@ -483,8 +490,8 @@ def _headline(snap: Snapshot) -> list[str]:
         parts.append(f"{t['reference_failed']} where a reference failed or was refuted and "
                      "every other one agrees")
     if t["attributed"]:
-        parts.append(f"{t['attributed']} where the disagreement is the reference's, by a "
-                     "reviewed attribution (below)")
+        parts.append(f"{t['attributed']} where every disagreement is the reference's, or a "
+                     "convention's, by a reviewed attribution (below)")
     lines = ["", "## BNGsim's result", "",
              f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
              + (f" ({'; '.join(parts)})" if parts else "")]
@@ -527,7 +534,8 @@ def _headline(snap: Snapshot) -> list[str]:
                  "[What the reference engines got wrong](#what-the-reference-engines-got-wrong)"
                  f"; every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).")
     if attributed:
-        lines += ["", "Disagreements attributed to the reference (published/attributions.yaml; "
+        lines += ["", "Disagreements attributed to the reference, or to a convention the engines "
+                  "differ in (published/attributions.yaml; "
                   "the DIFF stays in correctness.csv):", "", *[x[2:] for x in attributed]]
     return lines
 
@@ -572,7 +580,8 @@ def _correctness(snap: Snapshot) -> list[str]:
     lines += _reference_section(snap, multi)
     ours = harness_failures(snap.correctness)
     if ours:
-        lines += ["", "Not the engines' failures: our harness ran them wrongly.", ""]
+        lines += ["", "Not the engines' failures but our harness's own: it ran the engine "
+                  "wrongly, or not the way the engine can run the protocol.", ""]
         seen: dict[tuple[str, str], list[str]] = {}
         for r in ours:
             seen.setdefault((r["engine"].split("@", 1)[0], r.get("attribution") or ""),
@@ -592,7 +601,7 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
     upstream issues from: engine and version, model, what, one-line symptom, issue."""
     fails = collapse(reference_failures(snap.correctness))
     lines = ["", "## What the reference engines got wrong", ""]
-    if not fails:
+    if not fails and not reference_failures(snap.correctness, own=True):
         return lines + ["Nothing: every reference that applies ran and agreed with BNGsim, "
                         "or disagreed with it where BNGsim is counted wrong above."]
     by_engine: dict[str, list[dict[str, str]]] = {}
@@ -602,6 +611,7 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
                                             f"{attribution.NOT_FILED})"
                                             if any(not r.get("issue") for r in rs) else "")
                        for e, rs in by_engine.items())
+    own = collapse(reference_failures(snap.correctness, own=True))
     lines += [f"{len(fails)} failure{'s' if len(fails) != 1 else ''}, each the reference's "
               f"own, not BNGsim's: {counts}. "
               f"Every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).", ""]
@@ -611,9 +621,15 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
             rows.append([e, r["position"], r["problem"], *([r.get("setting") or ""]
                                                          if multi else []),
                          r["kind"], r["symptom"], issues_cell(r.get("issue"))])
-    return lines + _table(["engine", "#", "model", *(["setting"] if multi else []), "what",
-                           "symptom", "upstream issue"],
-                          "lrl" + ("l" if multi else "") + "lll", rows)
+    lines += _table(["engine", "#", "model", *(["setting"] if multi else []), "what",
+                     "symptom", "upstream issue"], "lrl" + ("l" if multi else "") + "lll", rows)
+    if own:
+        lines += ["", "BNGsim's own code, run through rm_driver (RuleMonkey's own driver; "
+                  "RuleMonkey is BNGsim's nf_exact engine), not another tool's:", ""]
+        lines += [f"- #{r['position']} {r['problem']}"
+                  + (f" [{r['setting']}]" if multi else "") + f", {_engine_label(r)}: "
+                  f"{r['kind']}, {r['symptom']}" for r in own]
+    return lines
 
 
 # What a timing row computed (timing.csv's ``quantity``), as a heading and what it
@@ -985,8 +1001,9 @@ def index_readme(idx: dict[str, Any]) -> str:
             parts.append(f"{total['reference_failed']} where a reference failed or was "
                          "refuted and every other one agrees")
         if total["attributed"]:
-            parts.append(f"{total['attributed']} where the disagreement is the reference's, by "
-                         f"a reviewed attribution ([{attribution.FILE}]({attribution.FILE}))")
+            parts.append(f"{total['attributed']} where every disagreement is the reference's, "
+                         "or a convention's, by a reviewed attribution "
+                         f"([{attribution.FILE}]({attribution.FILE}))")
         headline = [
             f"Over the {n_published} published suites ({total['jobs']} correctness jobs):", "",
             f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']}**"

@@ -33,7 +33,8 @@ def test_the_committed_file_is_valid_and_every_link_is_a_url():
         assert d.evidence.startswith("https://") and a.is_reference(d.engine)
     for s in notes.screening:
         assert s.kind in a.KINDS and s.model.startswith("https://")
-        assert s.issue == a.NOT_FILED or s.issue.startswith("https://")
+        assert (s.issue == a.NOT_FILED or s.issue.startswith("https://")
+                or s.issue.startswith(a.CHECK))
 
 
 def test_a_diff_is_attributed_only_at_the_version_it_was_established_on():

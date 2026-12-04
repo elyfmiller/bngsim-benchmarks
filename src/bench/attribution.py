@@ -51,13 +51,21 @@ FAMILIES = {"run_network_fd": "run_network", "fd_roadrunner": "roadrunner",
             "amici_adjoint": "amici", "roadrunner_central_fd": "roadrunner",
             "run_network_central_fd": "run_network"}
 BNGSIM_OWN = ("exact", "engine_free")
+# References of BNGsim's own code lineage: rm_driver is RuleMonkey's own driver, and
+# RuleMonkey is BNGsim's nf_exact engine. A reference in the verdict's sense (a
+# same-lineage cross-check), but not another tool: its failures are BNGsim's own.
+SAME_LINEAGE = ("rulemonkey",)
+# What an issue cell says where no issue is filed yet but the failure needs checking
+# before one can be: ``check: <what>``.
+CHECK = "check: "
 # Where a record's environment keeps each engine's version.
 VERSION_KEYS = {"run_network": "bionetgen"}
 # Each engine as people name it, with its version (and the wrapper it is driven
 # through, where there is one).
 LABELS = {"run_network": "run_network (BioNetGen {v})", "roadrunner": "libRoadRunner {v}",
           "copasi": "COPASI {v}", "amici": "AMICI {v}", "nfsim": "NFsim {v}",
-          "rulemonkey": "RuleMonkey rm_driver {v}", "bngsim": "BNGsim {v}"}
+          "rulemonkey": "rm_driver {v} (RuleMonkey's own driver; BNGsim's nf_exact code)",
+          "bngsim": "BNGsim {v}"}
 
 
 def family(engine: str | None) -> str:
@@ -69,6 +77,11 @@ def family(engine: str | None) -> str:
 
 def is_reference(engine: str | None) -> bool:
     return bool(engine) and family(engine) != "bngsim"
+
+
+def is_external(engine: str | None) -> bool:
+    """A reference engine that is another tool: not BNGsim's, nor of its code lineage."""
+    return is_reference(engine) and family(engine) not in SAME_LINEAGE
 
 
 def engine_version(rec: dict[str, Any], engine: str) -> str | None:
@@ -155,6 +168,7 @@ class Issue:
     summary: str
     about: str
     match: Match
+    status: str = ""
 
 
 @dataclass(frozen=True)
@@ -269,7 +283,14 @@ def parse(data: Any, where: str = FILE) -> Notes:
     for at, e in entries("issues"):
         about = _text(e, "about", at)
         match = _match({**e, "engine": None if about == "bngsim" else about}, at)
-        issues.append(Issue(url=_url(_text(e, "url", at), at),
+        url = _text(e, "url", at, required=False)
+        status = _text(e, "status", at, required=False)
+        if bool(url) == bool(status):
+            raise AttributionError(f"{at}: give an issue's `url`, or the `status` of one not "
+                                   "filed yet (`check: ...`), not both")
+        if status and not status.startswith(CHECK):
+            raise AttributionError(f"{at}: `status` must start with {CHECK!r}")
+        issues.append(Issue(url=_url(url, at) if url else "", status=status,
                             summary=_text(e, "summary", at), about=about, match=match))
     harness = []
     for at, e in entries("harness"):
@@ -289,7 +310,8 @@ def parse(data: Any, where: str = FILE) -> Notes:
                       setting=_text(e, "setting", at, required=False) or "auto")
         if s.kind not in KINDS:
             raise AttributionError(f"{at}: `kind` must be one of {KINDS}, not {s.kind!r}")
-        for url in filter(None, (s.link, s.issue if s.issue != NOT_FILED else "")):
+        for url in filter(None, (s.link, s.issue if s.issue != NOT_FILED
+                                 and not s.issue.startswith(CHECK) else "")):
             _url(url, at)
         screening.append(s)
     return Notes(tuple(diffs), tuple(issues), tuple(harness), tuple(screening))
@@ -346,8 +368,11 @@ def annotate(notes: Notes, row: dict[str, Any]) -> dict[str, Any]:
         out.update(attributed_to=d.wrong, attribution=d.reason, evidence=d.evidence)
     elif h is not None:
         out.update(attributed_to="harness", attribution=h.reason, evidence=h.evidence or None)
-    out["issue"] = " ".join(i.url for i in issues_for(notes, row)) or None
-    out["bngsim_issue"] = " ".join(i.url for i in bngsim_issues_for(notes, row)) or None
+    issues = issues_for(notes, row)
+    out["issue"] = (" ".join(i.url for i in issues if i.url)
+                    or next((i.status for i in issues if i.status), None))
+    out["bngsim_issue"] = " ".join(i.url for i in bngsim_issues_for(notes, row)
+                                   if i.url) or None
     return out
 
 

@@ -48,6 +48,7 @@ diffs:
       2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182
 
+
 # Upstream issues, each linked from the rows it explains. `about` is the engine it is
 # filed about: a reference (its rows that match), or bngsim (every row of the jobs that
 # match, as BNGsim's result there). A row matches when every field given matches:
@@ -60,6 +61,12 @@ issues:
       initial assignment reads a compartment that has a rate rule
     about: amici
     error: "'Compartment' object has no attribute 'getValue'"
+  - status: "check: BASICO or our column selection"
+    summary: >-
+      the time course BASICO returns has no column for a species no reaction changes;
+      whether BASICO drops it or the harness asks for it wrongly is not yet checked
+    about: copasi
+    error: "not in index"
   - url: https://github.com/copasi/basico/issues/91
     summary: >-
       run_time_course(use_sbml_id=True) still loses the time index when a species is
@@ -125,6 +132,14 @@ harness:
       BNG2.pl's reply; the harness gave run_network no standard input, so it read end of
       file and stopped. The harness now replies as BNG2.pl does (ssa and psa harness
       version 2)
+    evidence: ""
+
+  - engine: rulemonkey
+    error: "rm_driver cannot change a parameter between runs"
+    reason: >-
+      our adapter runs rm_driver once per trajectory and does not replay a protocol that
+      sets a parameter between network-free steps; rm_driver's --save-state and
+      --load-state can (a probe on 2026-11-25 replayed one that way)
     evidence: ""
 
 # Reference-engine failures found while screening candidate members that were then
@@ -194,6 +209,7 @@ screening:
       index". run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.8e-5 of a
       species' peak).
     link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
+    issue: "check: BASICO or our column selection"
   - suite: ode-sbml
     problem: foxo_post_translational_modifications_smith2010
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000706/BIOMD0000000706_url.xml
@@ -209,6 +225,7 @@ screening:
       run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.1e-5 of a
       species' peak).
     link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
+    issue: "check: BASICO or our column selection"
   - suite: ode-sbml
     problem: erk_akt_wnt_signalling_network_padala2017
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000648/BIOMD0000000648_url.xml
@@ -222,6 +239,7 @@ screening:
       As for DiCamillo 2016, over 0-15000 in 100 steps; KeyError on the 5 ids. BNGsim
       failed on this model too (below), so no reference was compared with it.
     link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
+    issue: "check: BASICO or our column selection"
   - suite: ode-sbml
     problem: polyamine_sulfur_amino_acid_metabolism_reyespalomares2012
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000674/BIOMD0000000674_url.xml
@@ -370,11 +388,12 @@ screening:
     version: "0.17.2"
     kind: crash
     symptom: >-
-      reports no column for the SBML species null: bngsim renames an id that is a
-      reserved word of its expression parser and returns it as _ant_null
+      BNGsim reports the SBML species null as _ant_null: it renames an id that is a
+      reserved word of its expression parser, and the new name is what species_names and
+      the results show, so the harness finds no column for null
     evidence: >-
-      Model.from_sbml on the file; the species' column is named _ant_null in
-      species_names and in the results.
+      Model.from_sbml on the file (bngsim 0.17.2; bngsim 0.18.0 does the same for the ids
+      null, nan, NAn and time on a two-species model).
   - suite: ode-sbml
     problem: brain_energy_metabolism_cloutier2009
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000554/BIOMD0000000554_url.xml
@@ -382,8 +401,8 @@ screening:
     version: "0.17.2"
     kind: crash
     symptom: >-
-      reports no column for the SBML species NAn: bngsim renames an id that is a reserved
-      word of its expression parser (nan, in any case) and returns it as _ant_NAn
+      BNGsim reports the SBML species NAn as _ant_NAn: it renames an id that is a reserved
+      word of its expression parser (nan, in any case), and the new name is what
+      species_names and the results show
     evidence: >-
-      Model.from_sbml on the file; the species' column is named _ant_NAn in
-      species_names and in the results.
+      Model.from_sbml on the file (bngsim 0.17.2; bngsim 0.18.0 does the same).

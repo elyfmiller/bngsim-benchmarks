@@ -509,8 +509,9 @@ def test_an_attributed_diff_reads_correct_and_names_the_reference_and_the_eviden
         "     evidence: 'https://example.org/note'}\n")
     _, _, dest = _snapshot(spec_data, write_spec, tmp_path, edit)
     text = (dest / "README.md").read_text()
-    assert ("- **BNGsim correct: 10 of 10** (9 with every reference agreeing; 1 where the "
-            "disagreement is the reference's, by a reviewed attribution (below))") in text
+    assert ("- **BNGsim correct: 10 of 10** (9 with every reference agreeing; 1 where every "
+            "disagreement is the reference's, or a convention's, by a reviewed attribution "
+            "(below))") in text
     assert ("- #2 model_02, libRoadRunner 2.11.0: steps over the stimulus "
             "([evidence](https://example.org/note))") in text
     assert "| correct (attributed) | DIFF, attributed | timeout |" in text
