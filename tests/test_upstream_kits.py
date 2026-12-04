@@ -183,3 +183,46 @@ def test_the_plan_groups_every_ledger_row():
         if g["triage"] in upstream.FILE_CLASSES and g["id"] not in uk.filed_by_kit():
             assert (UPSTREAM / g["id"] / "status.json").exists(), g["id"]
 
+
+
+def test_make_scaffolds_a_kit_and_plan_says_what_is_left(tmp_path):
+    rows = [{k: v for k, v in r.items() if k not in ("section", "id", "text")}
+            for r in _ledger_rows()]
+    led = {"schema": 1, "published": [r for r in rows if r["problem"] != "c"],
+           "screening": [r for r in rows if r["problem"] == "c"], "bngsim_own": []}
+    (tmp_path / "published").mkdir()
+    (tmp_path / "published" / "reference-failures.json").write_text(json.dumps(led))
+    (tmp_path / "upstream").mkdir()
+    groups = {"schema": 1, "groups": [
+        {"id": "copasi/missing-columns", "title": "a fixed species has no column",
+         "repo": "copasi/basico", "triage": "bug",
+         "match": {"engine": "copasi", "kinds": ["missing output"]}},
+        {"id": "copasi/sens-slow", "title": "slow", "repo": "copasi/COPASI",
+         "triage": "expected-behavior", "reason": "documented",
+         "match": {"engine": "copasi", "kinds": ["timeout"]}},
+        {"id": "amici/x", "title": "x", "repo": "AMICI-dev/AMICI", "triage": "bug",
+         "match": {"engine": "amici"}}]}
+    (tmp_path / "upstream" / "groups.yaml").write_text(
+        "\n".join(upstream.dump_value(groups)) + "\n")
+    d = uk.make("copasi/missing-columns", tmp_path)
+    assert sorted(p.name for p in d.iterdir()) == [
+        "ISSUE.md", "repro.py", "requirements.txt", "status.json"]
+    status = json.loads((d / "status.json").read_text())
+    assert status["rows"] == ["published:ode-net:a:auto:copasi:missing output",
+                              "published:ode-net:b:auto:copasi:missing output",
+                              "screening:ode-net:c:auto:copasi:missing output"]
+    assert status["covers"] == {"about": "copasi"}
+    assert (d / "requirements.txt").read_text() == "copasi-basico==0.92\npython-copasi==4.48.311\n"
+    assert "<!-- include repro.py -->" in (d / "ISSUE.md").read_text()
+    assert any("placeholder" in w for w in uk.file_warnings("copasi/missing-columns", tmp_path))
+    with pytest.raises(SystemExit, match="no issue, so no kit"):
+        uk.make("copasi/sens-slow", tmp_path)
+    text, problems = uk.plan_text(tmp_path)
+    assert problems == []
+    assert "| copasi/missing-columns: a fixed species has no column | copasi/basico | bug | 3 | " \
+           "[kit](copasi/missing-columns/), not verified yet |" in text
+    assert "| copasi/sens-slow: slow | copasi/COPASI | expected-behavior | 1 | no issue: " \
+           "documented |" in text
+    # amici/x's only row is linked to a filed issue already.
+    assert "| amici/x: x | AMICI-dev/AMICI | bug | 1 | filed (linked in the ledger): " \
+           "https://github.com/AMICI-dev/AMICI/issues/1 |" in text
