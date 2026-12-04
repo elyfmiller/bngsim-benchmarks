@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import specs
+from . import attribution, specs
 from .gather import (FD_SUFFIX, SENSITIVITY, WITHHELD, _errored_engines, _presim, _presim_total,
                      _sens_presim, _why, failed_check, reference_agreement, refuters,
                      timing_quantity)
@@ -58,8 +58,9 @@ _DROP = (
 
 CORRECTNESS_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
-    "engine", "status", "passed", "failed_check", "refuted_by", "max_err_over_peak", "max_rel",
-    "n_cells", "cold_seconds", "error",
+    "engine", "engine_version", "status", "passed", "failed_check", "refuted_by",
+    "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "error",
+    "attributed_to", "attribution", "evidence", "issue", "bngsim_issue",
 ]
 TIMING_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
@@ -177,11 +178,14 @@ def _not_applicable(rec: dict[str, Any], *, besides: set[str]) -> dict[str, str]
 
 
 def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
-                     setting: str | None = None) -> list[dict]:
+                     setting: str | None = None,
+                     notes: attribution.Notes | None = None) -> list[dict]:
     """One row per reference engine: its verdict, or why it has none -- including a
     reference that does not apply to the model, so no engine is left out. ``setting``
     is the job's (a member may have a job per setting: network-free ``nf_exact`` and
-    ``nf_reject``); the record's own when not given."""
+    ``nf_reject``); the record's own when not given. Each row carries the version of
+    its engine that ran and what the reviewed ``notes`` (published/attributions.yaml)
+    say about it (``attribution.annotate``); the verdict itself is the record's."""
     verdicts = rec.get("verdicts") or {}
     refs = (rec.get("measurements") or {}).get("references") or {}
     species, reactions = _size(rec, problem)
@@ -197,7 +201,9 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
             status = "ok" if v.get("passed") else "DIFF"
         else:
             status = _why(rec, engine)
-        rows.append({**base, "engine": engine, "status": status,
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "status": status,
                      "passed": None if v is None else bool(v.get("passed")),
                      # Which half of the ODE gate a DIFF failed (vendored, species, both).
                      "failed_check": None if v is None else failed_check(v),
@@ -210,11 +216,14 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      "cold_seconds": (refs.get(engine) or {}).get("cold_seconds"),
                      "error": rec.get(f"{engine}_error")})
     for engine, reason in _not_applicable(rec, besides={r["engine"] for r in rows}).items():
-        rows.append({**base, "engine": engine, "status": NOT_APPLICABLE, "error": reason})
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "status": NOT_APPLICABLE, "error": reason})
     if not rows:  # the job failed before any engine ran
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
                      "error": rec.get("error") or rec.get("bngsim_error")})
-    return rows
+    notes = notes or attribution.Notes()
+    return [attribution.annotate(notes, r) for r in rows]
 
 
 def _quantity(capability: str, engine: str) -> str:
@@ -347,6 +356,7 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
     reaches every committed snapshot without a rerun (``bench publish --index``)."""
     path = Path(path)
     manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+    notes = attribution.load(path.parent.parent)
     suite = manifest["suite"]
     members = {m["problem"]: _Member(m["problem"], {suite: m["position"]}, m.get("size"))
                for m in manifest.get("members") or []}
@@ -363,7 +373,7 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
             continue
         rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
         if entry["kind"] == CORRECTNESS:
-            corr_rows += correctness_rows(suite, problem, rec, setting)
+            corr_rows += correctness_rows(suite, problem, rec, setting, notes)
         else:
             time_rows += timing_rows(suite, problem, rec, setting)
     return corr_rows, time_rows
@@ -529,6 +539,7 @@ def publish(
     for jid, rec in scrubbed.items():
         found += leaks(rec, tokens, jid)
 
+    notes = attribution.load(out_dir)
     corr_rows: list[dict] = []
     time_rows: list[dict] = []
     job_entries = []
@@ -542,7 +553,7 @@ def publish(
             continue
         rec = scrubbed[job.id]
         if job.kind == CORRECTNESS:
-            corr_rows += correctness_rows(suite, p, rec, job.setting)
+            corr_rows += correctness_rows(suite, p, rec, job.setting, notes)
         else:
             time_rows += timing_rows(suite, p, rec, job.setting)
         entry = {"job_id": job.id, "problem": job.problem, "kind": job.kind,

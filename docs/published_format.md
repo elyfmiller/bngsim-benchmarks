@@ -9,6 +9,9 @@ is here.
 published/README.md      every suite: its latest snapshot, tally and status (generated)
 published/index.json     the same, machine-readable (generated)
 published/skipped-releases.json   bngsim releases skipped on purpose, each with why
+published/attributions.yaml       what people have established about the results:
+                                  attributed disagreements, upstream issues, failures
+                                  of our own harness, screening findings (reviewed)
 published/<suite>/bngsim-<version>-<build commit>/
     manifest.json        what was measured, on what, with which engines and harness
     correctness.csv      one row per (problem, setting, reference engine)
@@ -62,6 +65,7 @@ BNGsim's agreement with one reference.
 | `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |
 | `engine` | the reference engine |
+| `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.48.311 (BASICO 0.92)`) |
 | `status` | `ok` (agrees), `DIFF` (ran, disagrees), `crash` (failed to run), `timeout` (ran past its per-engine wall budget), `n/a` (it cannot simulate this model faithfully, an `UNSUPPORTED` error; counted as attempted), `not_applicable` (the comparison does not exist for this model, so the reference was not run and is not counted: run_network on an SBML model with no faithful BNGL form) |
 | `passed` | the verdict, empty when the reference did not run; on ODE, true only when both halves of the gate pass (docs/DESIGN.md §6.4) |
 | `failed_check` | for an ODE `DIFF`, which half of the gate failed: `vendored` (bngsim's deterministic verdict, `parity_core.differ`), `species` (the per-species check) or `both`; empty when the reference agreed or did not run, or its verdict has no two halves |
@@ -71,6 +75,10 @@ BNGsim's agreement with one reference.
 | `n_cells` | trajectory cells compared |
 | `cold_seconds` | the reference's cold build + first solve, in seconds |
 | `error` | why the reference has no verdict; for `not_applicable`, why it does not apply |
+| `attributed_to` | what `published/attributions.yaml` says is wrong where this row went wrong: `reference` or `convention` for a `DIFF` attributed at this `engine_version`, `harness` for a failure our harness caused; empty otherwise. The `status` and `outcome` stay as scored |
+| `attribution`, `evidence` | why, in one line, and the link to the evidence |
+| `issue` | upstream issues about this row's engine that this row matches, space-separated |
+| `bngsim_issue` | upstream issues about BNGsim's result on this job, space-separated (the same on every row of the job) |
 
 ## timing.csv
 
@@ -126,6 +134,20 @@ ten ode-sbml files total 13.3 MB (0.1 to 3.4 MB each), and ode-net's eight total
 (9.2 to 9.5 MB for each of its three largest networks), before its two largest models,
 which had no current result to measure.
 
+## Attributions
+
+`published/attributions.yaml` holds what people have established about the results,
+each entry with evidence a reader can follow (`bench.attribution`). It is reviewed by
+hand and committed, and `bench publish --index` applies it to every snapshot. It never
+changes a verdict: a row keeps its `status` and a job its `outcome`.
+
+| section | an entry | what it does |
+|---|---|---|
+| `diffs` | `suite`, `problem`, `setting`, `engine` (a reference), `version` (the reference version it was established on), `wrong` (`reference` or `convention`), `reason`, `evidence` (a URL) | fills `attributed_to`, `attribution` and `evidence` on that `DIFF` row while its `engine_version` matches; otherwise the DIFF stands. Where every disagreement of a job is attributed to its reference, the summaries count the job under "BNGsim correct", with the reason; a capability whose DIFF can come from something no row shows (`sens`: BNGsim's own configurations and problem-level checks) is never counted so |
+| `issues` | `url`, `summary`, `about` (the engine it is filed about, or `bngsim`), and what it matches: `suites`, `problems`, `settings`, `versions`, `error` (a regular expression searched in the row's error) | fills `issue` on the matching rows of that engine, or `bngsim_issue` on every row of the matching jobs |
+| `harness` | `engine`, what it matches (as `issues`), `reason`, `evidence` | marks a reference's failure our harness caused (`attributed_to` `harness`): it is not the engine's, so it is kept off the reference-failure ledger |
+| `screening` | `suite`, `problem`, `model` (a URL at a pinned commit), `engine`, `version`, `kind`, `symptom`, `evidence`, `link`, `issue` | a failure found while screening a candidate member that was then left out, listed on the ledger (published/reference-failures.md) |
+
 ## Summaries and staleness
 
 Four kinds of file under `published/` are generated, so that what people read cannot
@@ -133,8 +155,9 @@ drift from the data:
 
 - `published/<suite>/<label>/correctness.csv` and `timing.csv`, written by `bench
   publish SUITE` and rewritten by `bench publish --index` from that snapshot's
-  `manifest.json` and job records alone, so a change to their rows reaches every
-  committed snapshot without a rerun.
+  `manifest.json` and job records and `published/attributions.yaml` alone, so a change
+  to their rows, or a reviewed attribution, reaches every committed snapshot without a
+  rerun.
 - `published/<suite>/<label>/README.md`, written by `bench publish SUITE` from that
   snapshot's `manifest.json`, `correctness.csv` and `timing.csv` alone: a header (the
   BNGsim version and build, the engine versions, the harness version and commits, the
