@@ -49,11 +49,14 @@ at the exact version libRoadRunner wants (13.0.x), and RoadRunner's
 LLVM turns what used to be a multi-hour build into an ordinary ~6-minute CMake
 build. run_network builds from source with no LLVM dependency; AMICI compiles
 from source (no LLVM) on both platforms, from the fork tag `pixi.toml` pins — on an
-out-of-tree env, install it from that git source (`uv pip install
-"git+https://github.com/wshlavacek/AMICI.git@v1.2.0-bench.2#subdirectory=python/sdist"`),
-not from PyPI, so its `direct_url.json` names the patched build (see the AMICI
-section below); COPASI needs no build at all — its aarch64 wheel installs like any
-other.
+out-of-tree env, install it from that git source, not from PyPI, so its
+`direct_url.json` names the patched build, and without build isolation, after
+`swig==4.5.1`, `setuptools`, `numpy`, `cmake-build-extension==0.6.0` and (Linux)
+`scipy-openblas64==0.3.30.0.1`, so its core's SWIG is the env's (`uv pip install
+--no-build-isolation
+"git+https://github.com/wshlavacek/AMICI.git@v1.2.0-bench.2#subdirectory=python/sdist"`;
+see the AMICI section below); COPASI needs no build at all — its aarch64 wheel
+installs like any other.
 
 ## aarch64 cluster tooling
 
@@ -355,12 +358,26 @@ the two platform legs stay comparable.
   `$CC`/`$CXX` — so the conda-toolchain ABI discipline that the BNGsim core needs
   (build against the env's own `libstdc++`, not the system GCC 8.5) applies to
   AMICI's compiler too, on both platforms.
-  Three things make its `pixi install` reproducible, all encoded in the manifest
+  Four things make its `pixi install` reproducible, all encoded in the manifest
   rather than needing a manual step:
     - **The build toolchain is pinned as conda dependencies** (`c-compiler`,
       `cxx-compiler`, `swig`, `cmake`, `ninja`). Pixi activates the conda
       environment before building an sdist, so these — and the `libstdc++` they
       target — are what the compile sees, not the node's system packages.
+    - **AMICI's core is built without build isolation, against one pinned SWIG**
+      (`[pypi-options] no-build-isolation = ["amici"]`; `swig = "==4.5.1"` both as a
+      conda and as a PyPI dependency). 1.2.0 refuses to compile a model whose SWIG
+      differs from the one its core was built with (`AmiciVersionError`, AMICI #3487).
+      Isolated, the core's build drew whatever `swig` PyPI served at install time,
+      while every model compiles with the env's own; built in the env, both are the
+      pinned 4.5.1 (the core's CMake finds the env's `swig4.0`, each model takes its
+      `swig`: both the PyPI `swig`'s, which replace the conda ones), so a rebuild can
+      never split them. A build that is not isolated sees only what the env holds, so
+      AMICI's build requirements are in it: setuptools, numpy, cmake-build-extension
+      and swig (AMICI needs them at run time too), and its Linux BLAS,
+      `scipy-openblas64==0.3.30.0.1`, the exact version its build-system requirements
+      pin, as a linux-64 PyPI dependency (its library is copied into AMICI's own
+      install; on macOS AMICI uses Accelerate).
     - **`CC`/`CXX` are pointed at the conda-forge GCC** via
       `[target.linux-64.activation.env]` (the fully-qualified
       `x86_64-conda-linux-gnu-gcc`/`g++`). The env ships no compiler
@@ -421,15 +438,15 @@ the two platform legs stay comparable.
     the first AMICI release that carries all three fixes, and drop the fork and
     its `AMICI_BACKPORTS` entry.
 
-    1.2.0 made a SWIG version mismatch between AMICI's core and a model an error
-    (`AmiciVersionError`, AMICI #3487), not a warning. The core is built with the
-    `swig` its isolated build environment resolves from PyPI at install time; the
-    models compile with the environment's own `swig` (4.5.1, locked). They agree
-    today, and `bench doctor`'s AMICI self-test (a compile and a run) would fail if
-    a rebuild ever drew a different PyPI `swig`. If uv has a stale cached build of a
-    previous attempt (it keys the sdist build dir and can hold an old `CMakeCache`),
-    clear `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici before a
-    clean rebuild.
+    The core and every model are built with the env's one pinned `swig` (see the
+    build-isolation note above), and `bench doctor`'s AMICI self-test (a compile and
+    a run) checks that they still agree. pixi does not rebuild an installed AMICI
+    when only its build options change, and uv reuses a cached wheel of the same
+    commit: to rebuild, uninstall it from the env (`uv pip uninstall --python
+    .pixi/envs/default/bin/python amici`) and install with an empty cache
+    (`PIXI_CACHE_DIR=<empty dir> pixi install --locked`), or clear
+    `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici (it keys the sdist
+    build dir and can hold an old `CMakeCache`).
 
 ## Network-free references: standalone NFsim and RuleMonkey
 

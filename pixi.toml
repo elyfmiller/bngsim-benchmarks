@@ -40,7 +40,11 @@ pytest = "*"
 # libstdc++ matches the env's, so the compiled extensions are ABI-correct.
 c-compiler = "*"
 cxx-compiler = "*"
-swig = ">=4.1"
+# SWIG, pinned exactly, and to the same version as the PyPI `swig` below (which
+# AMICI depends on, and whose `bin/swig` and `bin/swig4.0` are the ones on PATH):
+# AMICI 1.2.0 refuses to compile a model whose SWIG differs from the one its core
+# was built with (`AmiciVersionError`, AMICI #3487), so they must be one version.
+swig = "==4.5.1"
 cmake = "*"
 ninja = "*"
 
@@ -110,7 +114,31 @@ python-copasi = "==4.48.311"
 # Move to the first AMICI release that carries all three fixes, and drop the fork
 # (and its entry in bench.env.AMICI_BACKPORTS).
 amici = { git = "https://github.com/wshlavacek/AMICI.git", tag = "v1.2.0-bench.2", subdirectory = "python/sdist" }
+# The SWIG every AMICI build in this environment uses: AMICI requires `swig` from
+# PyPI, whose `bin/swig` and `bin/swig4.0` replace the conda ones, so this is the
+# SWIG its core's build finds (CMake takes `swig4.0`; the build is not isolated:
+# [pypi-options] below) and each model's (`sbml2amici` takes the env's `swig`). One
+# pinned version, the conda `swig`'s above, so a model's SWIG always matches its
+# core's.
+swig = "==4.5.1"
 bngsim-benchmarks = { path = ".", editable = true }
+
+# AMICI's core is built in this environment, not in an isolated build environment:
+# isolated, its build drew whatever `swig` PyPI served at install time, which need not
+# be the env's pinned one that each model compiles with (and 1.2.0 makes that
+# mismatch an error for every model). Built here, it sees the env's toolchain and
+# Python packages, so its build requirements must be in the env: setuptools, numpy,
+# cmake-build-extension and swig are (AMICI needs them at run time too), and its
+# BLAS package, scipy-openblas64, is pinned below for linux-64.
+[pypi-options]
+no-build-isolation = ["amici"]
+
+# AMICI's BLAS on Linux: its build links scipy-openblas64 (and copies the library
+# into its own install), at the exact version its build-system requirements pin
+# (`scipy-openblas64==0.3.30.0.1; platform_system != 'Darwin'`). Needed here because
+# AMICI's build is not isolated; on macOS it uses Accelerate.
+[target.linux-64.pypi-dependencies]
+scipy-openblas64 = "==0.3.30.0.1"
 
 [activation.env]
 # The BioNetGen distribution `pixi run fetch-bionetgen` installs. Jobs use this
