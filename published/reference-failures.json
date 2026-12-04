@@ -48,7 +48,7 @@
   {
    "label": "AMICI 1.1.0",
    "failures": 15,
-   "not_filed": 14,
+   "not_filed": 13,
    "to_check": 0
   }
  ],
@@ -857,7 +857,7 @@
     "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182"
    ],
    "issue": [
-    "not filed yet"
+    "https://github.com/AMICI-dev/AMICI/issues/3508"
    ]
   },
   {

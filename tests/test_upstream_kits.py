@@ -214,7 +214,7 @@ def test_make_scaffolds_a_kit_and_plan_says_what_is_left(tmp_path):
                               "published:ode-net:b:auto:copasi:missing output",
                               "screening:ode-net:c:auto:copasi:missing output"]
     assert status["covers"] == {"about": "copasi"}
-    assert (d / "requirements.txt").read_text() == "copasi-basico==0.92\npython-copasi==4.48.311\n"
+    assert (d / "requirements.txt").read_text() == "copasi-basico==0.93\npython-copasi==4.49.312\n"
     assert "<!-- include repro.py -->" in (d / "ISSUE.md").read_text()
     assert any("placeholder" in w for w in uk.file_warnings("copasi/missing-columns", tmp_path))
     with pytest.raises(SystemExit, match="no issue, so no kit"):

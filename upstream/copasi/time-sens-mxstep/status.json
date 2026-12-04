@@ -25,7 +25,7 @@
   }
  ],
  "verify": {
-  "env": "copasi-latest",
+  "env": "bench",
   "run": [
    "python",
    "-I",
@@ -54,6 +54,14 @@
    "reproduced": true,
    "summary": "REPRODUCED: the sensitivities to IGF1_cold_conc stop at LSODA's step limit",
    "env": "copasi-latest"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO)",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the sensitivities to IGF1_cold_conc stop at LSODA's step limit"
   }
  ],
  "evidence": {

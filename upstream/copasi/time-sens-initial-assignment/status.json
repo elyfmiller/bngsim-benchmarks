@@ -50,7 +50,7 @@
   }
  ],
  "verify": {
-  "env": "copasi-latest",
+  "env": "bench",
   "run": [
    "python",
    "-I",
@@ -79,6 +79,14 @@
    "reproduced": true,
    "summary": "REPRODUCED: the sensitivities task leaves out a parameter's effect through a parameter set by an initial assignment (dA/dk1 = 0 where the exact value is -t A)",
    "env": "copasi-latest"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO)",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the sensitivities task leaves out a parameter's effect through a parameter set by an initial assignment (dA/dk1 = 0 where the exact value is -t A)"
   }
  ],
  "evidence": {

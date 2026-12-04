@@ -31,7 +31,7 @@
   }
  ],
  "verify": {
-  "env": "copasi-latest",
+  "env": "bench",
   "run": [
    "python",
    "-I",
@@ -60,6 +60,14 @@
    "reproduced": true,
    "summary": "REPRODUCED: one parameter's sensitivities cost up to 271 plain time courses, and the ratio grows with the network's size",
    "env": "copasi-latest"
+  },
+  {
+   "version": "COPASI 4.49.312+ (Source) (python-copasi, no BASICO), Linux x86_64",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: one parameter's sensitivities cost up to 272 plain time courses, and the ratio grows with the network's size"
   }
  ],
  "evidence": {

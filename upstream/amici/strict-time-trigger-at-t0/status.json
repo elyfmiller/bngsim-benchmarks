@@ -25,7 +25,7 @@
   ]
  },
  "verify": {
-  "env": "amici-patched",
+  "env": "bench",
   "run": [
    "python",
    "-I",
@@ -54,6 +54,14 @@
    "reproduced": true,
    "summary": "REPRODUCED: the event whose trigger is `time > 0` does not fire after t0 = 0 (minimal X(2) = 0, expected 1; BIOMD0000000474 Ins stays 0 until t = 15)",
    "env": "amici-patched"
+  },
+  {
+   "version": "amici 1.2.0",
+   "date": "2026-12-04",
+   "env": "bench",
+   "platform": "Linux x86_64 compute node (ct)",
+   "reproduced": true,
+   "summary": "REPRODUCED: the event whose trigger is `time > 0` does not fire after t0 = 0 (minimal X(2) = 0, expected 1; BIOMD0000000474 Ins stays 0 until t = 15)"
   }
  ],
  "filed": null
