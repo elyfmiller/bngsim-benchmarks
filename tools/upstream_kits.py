@@ -550,7 +550,8 @@ def _filed_header() -> str:
 
 
 def file_command(kit: str, root: Path = ROOT) -> str:
-    """The command that files the kit's issue (``body`` makes the text it posts)."""
+    """The command that files the kit's issue, or posts it as a comment on the issue its
+    status.json names (``post_as.comment_on``); ``body`` makes the text it posts."""
     status = read_status(kit, root)
     if not status:
         raise KitError(f"{kit}: no status.json")
@@ -565,6 +566,12 @@ def file_command(kit: str, root: Path = ROOT) -> str:
             f"# 3. Description: paste what this prints: {tool} body --plain {kit}",
             f"# 4. Then: {tool} record {kit} https://{status['repo']}/show_bug.cgi?id=<number>",
         ])
+    on = (status.get("post_as") or {}).get("comment_on")
+    if on:
+        m = re.search(r"/(?:issues|pull)/(\d+)$", on)
+        if not m or upstream.repo_of(on) != status["repo"]:
+            raise KitError(f"{kit}: post_as.comment_on must be an issue of {status['repo']}")
+        return f"{tool} body {kit} | gh issue comment {m.group(1)} -R {status['repo']} --body-file -"
     return (f"{tool} body {kit} | gh issue create -R {status['repo']} "
             f"--title {shlex.quote(title)} --body-file -")
 

@@ -240,3 +240,15 @@ def test_a_bug_for_a_tracker_that_is_not_github_is_filed_by_hand(tmp_path):
     assert e["repo"] == "tracker.copasi.org" and uk._short(url) == "tracker.copasi.org#3201"
     (tmp_path / "published").mkdir()
     assert [i.url for i in attribution.load(tmp_path / "published").issues] == [url]
+
+
+def test_a_kit_can_be_a_comment_on_an_existing_issue(tmp_path):
+    d = _kit(tmp_path, kit="amici/trigger-at-t0", repo="AMICI-dev/AMICI")
+    status = json.loads((d / "status.json").read_text())
+    status["post_as"] = {"comment_on": "https://github.com/AMICI-dev/AMICI/issues/3508"}
+    (d / "status.json").write_text(json.dumps(status))
+    assert uk.file_command("amici/trigger-at-t0", tmp_path) == (
+        "python3 tools/upstream_kits.py body amici/trigger-at-t0 | gh issue comment 3508 "
+        "-R AMICI-dev/AMICI --body-file -")
+    url = "https://github.com/AMICI-dev/AMICI/issues/3508#issuecomment-1"
+    assert uk.record("amici/trigger-at-t0", url, root=tmp_path)["kind"] == "comment"

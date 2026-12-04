@@ -31,7 +31,7 @@ Everything below needs only `git`, `gh` and Python 3; nothing here posts anythin
    python3 tools/upstream_kits.py file <engine>/<slug>
    ```
 
-   It prints `python3 tools/upstream_kits.py body <engine>/<slug> | gh issue create -R <repo> --title '...' --body-file -`. `body` posts `ISSUE.md` without its title line and kit notes, with the repro pasted in a collapsed block (gh cannot attach files). Run `python3 tools/upstream_kits.py body <engine>/<slug>` alone to read exactly what will be posted.
+   It prints `python3 tools/upstream_kits.py body <engine>/<slug> | gh issue create -R <repo> --title '...' --body-file -`. A kit that is a comment on an existing issue (its title line starts with "Comment on #n") prints `gh issue comment <n>` instead. `body` posts `ISSUE.md` without its title line and kit notes, with the repro pasted in a collapsed block (gh cannot attach files). Run `python3 tools/upstream_kits.py body <engine>/<slug>` alone to read exactly what will be posted.
 5. Record the issue's URL, commit and push:
 
    ```sh
