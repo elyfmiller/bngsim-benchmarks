@@ -252,6 +252,8 @@ partition first (`--kind correctness`), then its timing to the timing node type
 current PASS: correctness can run anywhere, at any parallelism; timing only on the
 one node type the run's timing uses (DESIGN §7.4), one timing worker per node.
 
-## 6. Pilot
+## 6. Pilot and cost
 
-PILOT
+Each release's sweeps start from a pilot: a few models of every sweep, spread over its
+corpus's sizes, run end to end, from which `bench sweep cost` prices the full sweeps.
+The latest pilot, its outcomes and that cost are in [sweeps_pilot.md](sweeps_pilot.md).
