@@ -4,12 +4,15 @@
     reports/sweeps/summary.md                  per sweep: outcomes, attributions, times
 
 A row is the sweep's one parity finding for the model -- the outcome, the worst
-disagreement and, for a DIFF, its attribution -- beside the pair of absolute timings:
-each engine's pre-simulation cost (load, code generation, compile, measured once,
-cold) and its warm solve (median with a bootstrap 95% CI). A timing is shown only
-beside a current correctness result that lets it run (PASS or REFERENCE_FAILED), as
-in the suites (docs/DESIGN.md §6.3); otherwise the row says why it is withheld. The
-ratio column is a derived view (the other engine's solve over BNGsim's), never stored.
+disagreement, the arbitration's attribution of a DIFF, the references that refuted
+the other engine, and what ``published/attributions.yaml`` says about the row --
+beside each timed engine's absolute times: its pre-simulation cost (load, code
+generation, compile, measured once, cold), its first solve, and its warm solve
+(median with a bootstrap 95% CI), with its version, its integrator's linear solver,
+Jacobian and code-generation backend, and its solver counters where it reports them.
+A sweep times a model only where its two engines agreed (its timing job requires a
+PASS), so every timing shown is a cost of the same answer; otherwise the row says
+why it is withheld. A ratio is a derived view, never stored.
 """
 
 from __future__ import annotations
@@ -24,13 +27,49 @@ from typing import Any
 import numpy as np
 
 from . import arbitration as attr
+from . import attribution as reviewed
 from .jobs import CORRECTNESS, TIMING
 from .results import freshness_key, read_result, unmet_requirement
 
-COLUMNS = ("model", "class", "species", "reactions", "outcome", "finding", "worst",
-           "attribution", "attributed_wrong", "bngsim_presim_s", "bngsim_solve_s",
-           "bngsim_solve_ci", "other_presim_s", "other_solve_s", "other_solve_ci",
-           "ratio_other_over_bngsim", "timing", "current")
+# Each sweep's timed engines and the column prefix each one's times go under, and the
+# ratios a summary reports (numerator, denominator: prefixes), the headline first.
+TIMED = {
+    "ode": lambda sw: ((("bngsim", "bngsim"), (sw.pair, "other")),
+                       (("other", "bngsim"),)),
+    "sens": lambda sw: ((("bngsim", "bngsim"), (sw.pair, "other"), ("bngsim_ode", "bngsim_ode"),
+                         (f"{sw.pair}_ode", "other_ode")),
+                        (("other", "bngsim"), ("other_ode", "bngsim_ode"))),
+    "nf": lambda sw: ((("nf_exact", "nf_exact"), ("nf_reject", "nf_reject"), ("nfsim", "nfsim")),
+                      (("nf_reject", "nf_exact"), ("nfsim", "nf_exact"), ("nfsim", "nf_reject"))),
+}
+# Per timed engine (``<prefix>_<field>``).
+ENGINE_FIELDS = ("version", "presim_s", "presim_source", "first_solve_s", "solve_s",
+                 "solve_ci_low", "solve_ci_high", "backend", "linear_solver", "jacobian",
+                 "n_steps", "n_rhs_evals", "n_jac_evals")
+COUNTERS = ("n_steps", "n_rhs_evals", "n_jac_evals")
+
+
+def timed(sw) -> tuple[tuple[str, str], ...]:
+    return TIMED[sw.kind](sw)[0]
+
+
+def ratios(sw) -> tuple[tuple[str, str], ...]:
+    return TIMED[sw.kind](sw)[1]
+
+
+def ratio_column(num: str, den: str) -> str:
+    return f"ratio_{num}_over_{den}"
+
+
+def columns(sw) -> list[str]:
+    """A sweep's row columns, in order."""
+    out = ["model", "class", "species", "reactions", "outcome", "compared", "finding", "worst",
+           "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
+           "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted"]
+    for _, prefix in timed(sw):
+        out += [f"{prefix}_{f}" for f in ENGINE_FIELDS]
+    out += [ratio_column(n, d) for n, d in ratios(sw)]
+    return out + ["current", "correctness_wall_s", "timing_wall_s"]
 
 
 def _worst(rec: dict[str, Any]) -> str:
@@ -55,10 +94,22 @@ def _worst(rec: dict[str, Any]) -> str:
     return "; ".join(cells)
 
 
-def _finding(rec: dict[str, Any] | None) -> str:
+def _refuted_by(rec: dict[str, Any] | None) -> list[str]:
+    out: list[str] = []
+    for v in ((rec or {}).get("verdicts") or {}).values():
+        for name in v.get("refuted_by") or (v.get("sensitivity") or {}).get("refuted_by") or []:
+            if name not in out:
+                out.append(name)
+    return out
+
+
+def _finding(rec: dict[str, Any] | None, pair: str) -> str:
     if rec is None:
         return "missing"
     out = rec.get("outcome", "?")
+    by = _refuted_by(rec)
+    if by and out == "REFERENCE_FAILED":
+        return f"{out}: {pair} refuted by {', '.join(by)}"
     a = rec.get("attribution")
     if a:
         return f"{out}: {attr.label(a)}"
@@ -68,16 +119,78 @@ def _finding(rec: dict[str, Any] | None) -> str:
     return out
 
 
-def _times(trec: dict[str, Any] | None, name: str) -> tuple[Any, Any, Any]:
-    m = (trec or {}).get("measurements") or {}
-    t = (m.get("times") or {}).get(name) or {}
-    pre = ((m.get("presim") or {}).get(name) or {}).get("total_seconds")
-    ci = (f"[{t['ci_low']:.4g}, {t['ci_high']:.4g}]"
-          if t.get("ci_low") is not None else "")
-    return pre, t.get("median_seconds"), ci
+def _config(m: dict[str, Any], engine: str) -> dict[str, Any]:
+    """An engine's config in a sweep record: BNGsim's (and its plain solve's) at the
+    top of the measurements, a reference's under ``references``, a network-free
+    engine's under ``engines``."""
+    for cfg in (m.get(engine), (m.get("references") or {}).get(engine),
+                (m.get("engines") or {}).get(engine)):
+        if isinstance(cfg, dict):
+            return cfg
+    return {}
 
 
-def row(sweep, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
+def engine_cells(trec: dict[str, Any] | None, engine: str, prefix: str, per_trajectory: bool
+                 ) -> dict[str, Any]:
+    """One timed engine's cells (``ENGINE_FIELDS``) from a timing record (None: empty)."""
+    from .publish import solver_columns
+
+    out: dict[str, Any] = {f"{prefix}_{f}": None for f in ENGINE_FIELDS}
+    if trec is None:
+        return out
+    m = trec.get("measurements") or {}
+    key = "times_per_trajectory" if per_trajectory else "times"
+    t = (m.get(key) or {}).get(engine)
+    if not t:
+        return out
+    pre = (m.get("presim") or {}).get(engine) or {}
+    cfg = _config(m, engine)
+    solver = solver_columns(cfg, engine)
+    stats = cfg.get("solver_stats") if isinstance(cfg.get("solver_stats"), dict) else {}
+    first = ((m.get("first_solve") or {}).get(engine) or {}).get("seconds")
+    if per_trajectory and first is not None:
+        first = first / max(1, int(m.get("timing_replicates") or 1))
+    version_of = "bngsim" if engine.startswith(("bngsim", "nf_")) else engine
+    out.update({
+        f"{prefix}_version": reviewed.engine_version(trec, version_of),
+        f"{prefix}_presim_s": pre.get("total_seconds"),
+        f"{prefix}_presim_source": pre.get("codegen_seconds_source"),
+        f"{prefix}_first_solve_s": first,
+        f"{prefix}_solve_s": t.get("median_seconds"),
+        f"{prefix}_solve_ci_low": t.get("ci_low"),
+        f"{prefix}_solve_ci_high": t.get("ci_high"),
+        f"{prefix}_backend": solver["backend"],
+        f"{prefix}_linear_solver": solver["linear_solver"],
+        f"{prefix}_jacobian": solver["jacobian"],
+        **{f"{prefix}_{c}": stats.get(c) for c in COUNTERS},
+    })
+    return out
+
+
+def reviewed_cells(sw, problem, crec: dict[str, Any] | None, notes) -> dict[str, Any]:
+    """What ``published/attributions.yaml`` says about the row: a reviewed attribution
+    of its DIFF to the other engine (or a convention), our harness's part in its
+    failure, and the upstream issues about it (``attribution.annotate``, with the
+    sweep's name as the suite)."""
+    empty = {"reviewed_attribution": None, "reviewed_reason": None, "evidence": None,
+             "issue": None, "bngsim_issue": None}
+    if crec is None or notes is None:
+        return empty
+    pair = sw.pair
+    status = ("DIFF" if crec.get("outcome") == "DIFF" else
+              "refuted" if _refuted_by(crec) else
+              "failed" if crec.get(f"{pair}_error") else "ok")
+    row = {"suite": sw.name, "problem": problem.id, "setting": "auto", "engine": pair,
+           "engine_version": reviewed.engine_version(crec, pair), "status": status,
+           "error": crec.get(f"{pair}_error") or crec.get("bngsim_error"),
+           "refuted_by": " ".join(_refuted_by(crec)) or None}
+    a = reviewed.annotate(notes, row)
+    return {"reviewed_attribution": a.get("attributed_to"),
+            "reviewed_reason": a.get("attribution"), "evidence": a.get("evidence"),
+            "issue": a.get("issue"), "bngsim_issue": a.get("bngsim_issue")}
+
+
+def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> dict[str, Any]:
     crec = read_result(results_dir, job_c)
     trec = read_result(results_dir, job_t) if job_t is not None else None
     unmet = (unmet_requirement(job_t, results_dir, fps, by_id) if job_t is not None else None)
@@ -86,8 +199,6 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]
     timing = ("withheld: " + unmet[1]) if unmet else (
         "missing" if trec is None else trec.get("outcome"))
     shown = trec if (unmet is None and trec is not None) else None
-    bp, bs, bci = _times(shown, sweep.timing_names[0])
-    op, os_, oci = _times(shown, sweep.timing_names[1])
     a = (crec or {}).get("attribution") or {}
     if sweep.kind == "sens":
         compared = ("trajectories" if ((crec or {}).get("sensitivity") or {}).get("applicable")
@@ -97,20 +208,30 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]
     current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
     if shown is not None:
         current = current and shown.get("key") == freshness_key(job_t, fps[TIMING])
-    return {
+    out = {
         "model": problem.id, "class": problem.verification.get("class"),
         "species": net.get("species"), "reactions": net.get("reactions"),
         "outcome": (crec or {}).get("outcome", "missing"), "compared": compared,
-        "finding": _finding(crec),
+        "finding": _finding(crec, sweep.pair),
         "worst": _worst(crec or {}), "attribution": a.get("status", ""),
         "attributed_wrong": a.get("wrong") or "",
-        "bngsim_presim_s": bp, "bngsim_solve_s": bs, "bngsim_solve_ci": bci,
-        "other_presim_s": op, "other_solve_s": os_, "other_solve_ci": oci,
-        "ratio_other_over_bngsim": (os_ / bs) if bs and os_ else None,
-        "timing": timing, "current": current,
-        "correctness_wall_s": (crec or {}).get("wall_seconds"),
-        "timing_wall_s": (trec or {}).get("wall_seconds"),
+        "refuted_by": " ".join(_refuted_by(crec)) or "",
+        **reviewed_cells(sweep, problem, crec, notes),
+        "timing": timing,
     }
+    per_traj = sweep.kind == "nf"
+    for engine, prefix in timed(sweep):
+        out.update(engine_cells(shown, engine, prefix, per_traj))
+    # A timing counts where both engines agreed and every timed repetition reproduced
+    # the first run: the same answer, at two costs.
+    out["counted"] = bool(shown is not None and out["outcome"] == "PASS"
+                          and shown.get("outcome") == "PASS")
+    for num, den in ratios(sweep):
+        a_, b_ = out.get(f"{num}_solve_s"), out.get(f"{den}_solve_s")
+        out[ratio_column(num, den)] = (a_ / b_) if (out["counted"] and a_ and b_) else None
+    out.update({"current": current, "correctness_wall_s": (crec or {}).get("wall_seconds"),
+                "timing_wall_s": (trec or {}).get("wall_seconds")})
+    return out
 
 
 def _geomean_ci(ratios: list[float]) -> tuple[float, float, float] | None:
@@ -122,6 +243,42 @@ def _geomean_ci(ratios: list[float]) -> tuple[float, float, float] | None:
     return math.exp(mu), math.exp(mu - half), math.exp(mu + half)
 
 
+def _notes(args):
+    """The reviewed attributions beside the sweeps root (``published/attributions.yaml``),
+    or None where there are none to read."""
+    try:
+        return reviewed.beside(args.root)
+    except Exception:  # noqa: BLE001 - a report without them still says what ran
+        return None
+
+
+def rows_for(name: str, load, args, fps) -> tuple[list[dict[str, Any]], list[Any], list[Any]]:
+    """A sweep's rows, and its correctness and timing records (for provenance)."""
+    from . import sweeps
+
+    sw = sweeps.SWEEPS[name]
+    args.names = [name]
+    probs, js = load(args)
+    by_id = {j.id: j for j in js}
+    pmap = {p.id: p for p in probs}
+    timing_of = {j.requires: j for j in js if j.kind == TIMING}
+    notes = _notes(args)
+    rows, crecs, trecs = [], [], []
+    for j in js:
+        if j.kind != CORRECTNESS:
+            continue
+        t = timing_of.get(j.id)
+        r = row(sw, j, t, args.results, fps, by_id, pmap[j.problem], notes)
+        rows.append(r)
+        crec = read_result(args.results, j)
+        if crec is not None:
+            crecs.append(crec)
+        trec = read_result(args.results, t) if t is not None else None
+        if trec is not None and r["counted"]:
+            trecs.append(trec)
+    return rows, crecs, trecs
+
+
 def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]:
     from . import sweeps
 
@@ -131,24 +288,15 @@ def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]
     lines = ["# Sweeps", "",
              "Pairwise parity and timing over whole corpora (docs/sweeps.md). Kept out of the "
              "core suites' tables. Times are absolute seconds on the node each row records; "
-             "a ratio is a derived view.", ""]
+             "a ratio is a derived view, over the models where both engines agreed.", ""]
     for name in names:
         sw = sweeps.SWEEPS[name]
-        args.names = [name]
-        probs, js = load(args)
-        by_id = {j.id: j for j in js}
-        pmap = {p.id: p for p in probs}
-        rows = []
-        for j in js:
-            if j.kind != CORRECTNESS:
-                continue
-            t = next((x for x in js if x.requires == j.id), None)
-            rows.append(row(sw, j, t, args.results, fps, by_id, pmap[j.problem]))
+        rows, _, _ = rows_for(name, load, args, fps)
         reports[name] = rows
         (out_dir / f"{name}.json").write_text(json.dumps(rows, indent=1, default=str) + "\n",
                                               encoding="utf-8")
         with open(out_dir / f"{name}.csv", "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=list(rows[0]) if rows else list(COLUMNS))
+            w = csv.DictWriter(fh, fieldnames=columns(sw), extrasaction="ignore")
             w.writeheader()
             w.writerows(rows)
         lines += render(sw, rows)
@@ -156,37 +304,53 @@ def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]
     return reports
 
 
+def _fmt(x, spec=".4g"):
+    return "" if x is None else format(x, spec)
+
+
 def render(sw, rows: list[dict[str, Any]]) -> list[str]:
     ran = [r for r in rows if r["outcome"] != "missing"]
     tally = Counter(r["outcome"] for r in ran)
     att = Counter(f"{r['attribution']}{(': ' + r['attributed_wrong']) if r['attributed_wrong'] else ''}"
                   for r in ran if r["outcome"] == "DIFF")
+    refuted = [r for r in ran if r.get("refuted_by")]
+    rev = Counter(r["reviewed_attribution"] for r in ran if r.get("reviewed_attribution"))
     # A ratio compares like with like: an AMICI sweep's headline is its sensitivity
     # solves, so a model compared on its trajectories alone is left out of it.
-    timed = [r for r in ran if r["ratio_other_over_bngsim"]
-             and not (sw.kind == "sens" and r.get("compared") == "trajectories")]
-    g = _geomean_ci([r["ratio_other_over_bngsim"] for r in timed])
-    a, b = sw.timing_names
+    counted = [r for r in ran if r.get("counted")
+               and not (sw.kind == "sens" and r.get("compared") == "trajectories")]
+    pre = timed(sw)
     out = [f"## {sw.name}: {sw.title}", "",
            f"{len(ran)} of {len(rows)} models have a correctness result: "
            + (", ".join(f"{k} {v}" for k, v in sorted(tally.items())) or "none") + "."]
     if att:
-        out.append("DIFF attributions: " + ", ".join(f"{k} {v}" for k, v in sorted(att.items()))
-                   + ".")
-    if g:
-        out.append(f"Timed: {len(timed)}; geometric mean of {b}/{a} solve time "
-                   f"{g[0]:.3g} (95% CI {g[1]:.3g}-{g[2]:.3g}).")
-    out += ["", f"| model | species | outcome | {a} pre-sim s | {a} solve s | {b} pre-sim s | "
-            f"{b} solve s | {b}/{a} | timing |",
-            "|---|---:|---|---:|---:|---:|---:|---:|---|"]
-
-    def f(x, spec=".4g"):
-        return "" if x is None else format(x, spec)
+        out.append("DIFF attributions by the sweep's checks: "
+                   + ", ".join(f"{k} {v}" for k, v in sorted(att.items())) + ".")
+    if refuted:
+        out.append(f"{sw.pair} refuted by other engines (REFERENCE_FAILED): {len(refuted)}.")
+    if rev:
+        out.append("Reviewed attributions (published/attributions.yaml): "
+                   + ", ".join(f"{k} {v}" for k, v in sorted(rev.items())) + ".")
+    out.append(f"Timed where both agreed: {len(counted)} models.")
+    for num, den in ratios(sw):
+        g = _geomean_ci([r[ratio_column(num, den)] for r in counted])
+        if g:
+            out.append(f"- {num}/{den} warm solve, geometric mean {g[0]:.3g} "
+                       f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(counted)} models)")
+        gp = _geomean_ci([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in counted
+                          if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")])
+        if gp:
+            out.append(f"- {num}/{den} pre-simulation, geometric mean {gp[0]:.3g} "
+                       f"(95% CI {gp[1]:.3g}-{gp[2]:.3g})")
+    unit = "s per trajectory" if sw.kind == "nf" else "s"
+    head = " | ".join(f"{p} pre-sim s | {p} solve {unit}" for _, p in pre[:3])
+    out += ["", f"| model | species | finding | {head} | timing |",
+            "|---|---:|---|" + "---:|---:|" * min(3, len(pre)) + "---|"]
     for r in rows:
-        out.append(f"| {r['model']} | {r['species'] or ''} | {r['finding']} | "
-                   f"{f(r['bngsim_presim_s'])} | {f(r['bngsim_solve_s'])} | "
-                   f"{f(r['other_presim_s'])} | {f(r['other_solve_s'])} | "
-                   f"{f(r['ratio_other_over_bngsim'], '.3g')} | {r['timing']} |")
+        cells = " | ".join(f"{_fmt(r.get(p + '_presim_s'))} | {_fmt(r.get(p + '_solve_s'))}"
+                           for _, p in pre[:3])
+        out.append(f"| {r['model']} | {r['species'] or ''} | {r['finding']} | {cells} | "
+                   f"{r['timing']} |")
     return out + [""]
 
 
@@ -263,40 +427,29 @@ class PublishError(RuntimeError):
     pass
 
 
-PUBLISHED_COLUMNS = ("model", "class", "species", "reactions", "outcome", "compared", "finding",
-                     "attribution", "attributed_wrong", "bngsim_presim_s", "bngsim_solve_s",
-                     "bngsim_solve_ci", "other_presim_s", "other_solve_s", "other_solve_ci",
-                     "timing")
+# What a published row leaves out: the run's bookkeeping, not a measurement.
+UNPUBLISHED = ("current", "correctness_wall_s", "timing_wall_s")
 
 
 def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
-    """Write ``published/sweeps/<sweep>/<bngsim version>-<build>/``: the rows (one per
-    model), the summary and the provenance -- the corpus pin, the build, the engines'
-    versions, the timing node type. Every row's correctness result must be current (a
-    pilot passes ``allow_partial`` and the section says how many are), and every
-    timing shown must come from one node type and one BNGsim build."""
+    """Write ``published/sweeps/<sweep>/bngsim-<version>-<build>/``: the rows (one per
+    model), the summary and the provenance -- the corpus pin, the build and its
+    features, every engine's versions, the timing node type -- from the records
+    themselves. Every row's correctness result must be current (a pilot passes
+    ``allow_partial`` and the section says how many are), and every timing shown must
+    come from one node type and one BNGsim build."""
     import datetime as dt
 
     from . import env, sweeps
+    from .publish import build_features, engine_versions
 
     sw = sweeps.SWEEPS[name]
-    args.names = [name]
-    probs, js = load(args)
-    by_id = {j.id: j for j in js}
-    pmap = {p.id: p for p in probs}
-    rows, builds, nodes = [], set(), set()
-    for j in js:
-        if j.kind != CORRECTNESS:
-            continue
-        t = next((x for x in js if x.requires == j.id), None)
-        r = row(sw, j, t, args.results, fps, by_id, pmap[j.problem])
-        crec = read_result(args.results, j)
-        if crec is not None:
-            builds.add(((crec.get("environment") or {}).get("bngsim") or {}).get("build_commit"))
-        trec = read_result(args.results, t) if t is not None else None
-        if trec is not None and r["bngsim_solve_s"] is not None:
-            nodes.add((trec.get("environment") or {}).get("node_type"))
-        rows.append(r)
+    rows, crecs, trecs = rows_for(name, load, args, fps)
+    builds = {((r.get("environment") or {}).get("bngsim") or {}).get("build_commit")
+              for r in crecs + trecs}
+    versions = {((r.get("environment") or {}).get("bngsim") or {}).get("version")
+                for r in crecs + trecs}
+    nodes = {(r.get("environment") or {}).get("node_type") for r in trecs}
     stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
     missing = [r["model"] for r in rows if r["outcome"] == "missing"]
     doc = sweeps.load_corpus(args.root, sw.corpus)
@@ -307,28 +460,37 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                            f"{len(stale)} not current (e.g. {(missing + stale)[:3]}); run them, "
                            "or pass --allow-partial for a pilot")
     builds.discard(None)
+    versions.discard(None)
+    nodes.discard(None)
     if len(builds) > 1 or len(nodes) > 1:
         raise PublishError(f"{name}: results from {len(builds)} builds and {len(nodes)} node "
                            "types; a published section is one build on one node type")
-    b = env.bngsim_identity()
-    out = Path(args.out) / name / f"bngsim-{b.get('version')}-{str(b.get('build_commit'))[:12]}"
+    if builds:
+        build, version = next(iter(builds)), next(iter(versions), None)
+    else:
+        b = env.bngsim_identity()
+        build, version = b.get("build_commit"), b.get("version")
+    out = Path(args.out) / name / f"bngsim-{version}-{str(build)[:12]}"
     out.mkdir(parents=True, exist_ok=True)
     shown = [r for r in rows if r["outcome"] != "missing"]
+    cols = [c for c in columns(sw) if c not in UNPUBLISHED]
     with open(out / "rows.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(PUBLISHED_COLUMNS), extrasaction="ignore")
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         w.writerows(shown)
+    records = crecs + trecs
     prov = {"sweep": name, "title": sw.title, "pair": sw.pair, "arbiters": list(sw.arbiters),
+            "cross_checks": list(sw.cross_checks),
             "corpus": {"name": sw.corpus, "built_from": doc.get("built_from"),
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
-            "rows": len(shown), "partial": bool(missing or stale or sampled),
-            "bngsim": {k: b.get(k) for k in ("version", "build_commit")},
-            "references": {"roadrunner": env.roadrunner_identity().get("version"),
-                           "amici": env.amici_identity().get("version"),
-                           "copasi": env.copasi_identity().get("version")},
+            "rows": len(shown), "timed": sum(bool(r["counted"]) for r in shown),
+            "partial": bool(missing or stale or sampled),
+            "bngsim": {"version": version, "build_commit": build, **build_features(records)},
+            "engines": engine_versions(records),
             "node_type": next(iter(nodes)) if nodes else None,
             "harness": {k: env.harness_source().get(k) for k in ("commit", "dirty")},
             "created": dt.datetime.now(dt.UTC).isoformat(timespec="seconds")}
-    (out / "provenance.json").write_text(json.dumps(prov, indent=1) + "\n", encoding="utf-8")
+    (out / "provenance.json").write_text(json.dumps(prov, indent=1, default=str) + "\n",
+                                         encoding="utf-8")
     (out / "summary.md").write_text("\n".join(render(sw, shown)) + "\n", encoding="utf-8")
     return out

@@ -28,10 +28,23 @@ cannot cap its step, run_network and COPASI, is not asked to). Every comparison 
 the same ODE gate at the protocol's atol. The record carries each check, the
 combined attribution and every arbiter's trajectory beside the two sides'.
 
-**Timing.** BNGsim and the other engine interleaved round-robin (``bench.timing``),
-each built once cold -- its pre-simulation cost, split into load, code generation
-and compile as each engine reports it -- then timed warm, every kept repetition
-checked against the first run, exactly as the ``ode`` capability times a suite.
+**Refutation**, as in the ``ode`` capability (``ode.refute``): where at least two
+arbiters agree with BNGsim and disagree with the other engine, and none agrees with
+it, the disagreement is the other engine's own. Its verdict records ``refuted_by``
+and the outcome is REFERENCE_FAILED, as a crash would be; any other disagreement
+stays DIFF, with its attribution beside it. A DIFF a reviewed entry of
+``published/attributions.yaml`` puts on the other engine (``suite`` = the sweep's
+name) is shown so in the reports, its outcome unchanged.
+
+**Timing** runs only where the correctness job found the two engines in agreement
+(PASS): a sweep's timing compares two engines' costs for the same answer. BNGsim and
+the other engine are interleaved round-robin (``bench.timing``), each built once
+cold -- its pre-simulation cost, split into load, code generation and compile as
+each engine reports it -- with its first solve timed apart, then timed warm, every
+kept repetition checked against the first run, exactly as the ``ode`` capability
+times a suite: the other engine gets its trial run in a forked child first
+(``isolated_trial``), and each engine's solver counters and integrator settings are
+recorded beside its times (``ode``'s engine configs).
 """
 
 from __future__ import annotations
@@ -49,13 +62,19 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode
-from ._common import correctness_timeouts, engine_role, outcome, prepare_network, progress, \
-    reproducibility, run_isolated, threads
+from ._common import correctness_failures, engine_role, first_solves, isolated_trial, \
+    outcome, prepare_network, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: refutation of the other engine by two arbiters (``ode.refute``); the timing
+#    isolates the other engine's trial, records each engine's first solve, and runs
+#    only after a PASS.
+HARNESS_VERSION = "2"
 TIMING_PROTOCOL = dict(ode.TIMING_PROTOCOL)
 TIGHT = {"rtol_factor": 1e-3, "rtol_min": 1e-12, "atol_factor": 1e-3}
+# A sweep times a model only where its two engines agreed: a time is a cost of the
+# same answer from both.
+TIMED_AFTER = ("PASS",)
 MAX_STEP = {"per_output_interval": 0.1}
 REPRO_TOL = ode.REPRO_TOL
 
@@ -114,6 +133,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         est_seconds=est_t,
         timeout_seconds=max(1800.0, 4.0 * est_t),
         requires=correctness.id,
+        requires_outcomes=TIMED_AFTER,
     )
     return [correctness, timing]
 
@@ -165,9 +185,14 @@ def tight_protocol(proto: dict[str, Any]) -> dict[str, Any]:
 
 
 def max_step_protocol(proto: dict[str, Any]) -> dict[str, Any]:
+    """The protocol with the step capped at a tenth of the output interval, or at
+    the SED-ML's own cap where that is smaller."""
     start = float(proto.get("output_start", proto["t_start"]))
     interval = (float(proto["t_end"]) - start) / int(proto["n_steps"])
-    return {**proto, "max_step": interval * MAX_STEP["per_output_interval"]}
+    cap = interval * MAX_STEP["per_output_interval"]
+    if proto.get("max_step") is not None:
+        cap = min(cap, float(proto["max_step"]))
+    return {**proto, "max_step": cap}
 
 
 # --------------------------------------------------------------------------- #
@@ -245,8 +270,39 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
         rec["attribution"], extra = arbitrate(prep, bn, ref, sweep, isolated, workdir, timeout,
                                               judge)
         stored.update(extra)
+        if refute_pair(verdicts, pair, bn, ref, extra, info, rec["attribution"], prep):
+            rec["outcome"] = "REFERENCE_FAILED"
     rec["_trajectories"] = _stored(prep, stored)
     return rec
+
+
+def refute_pair(verdicts: dict[str, Any], pair: str, bn: np.ndarray, ref: np.ndarray,
+                arrays: dict[str, np.ndarray], info: dict[str, Any],
+                attribution: dict[str, Any], prep: dict[str, Any]) -> bool:
+    """Whether the arbiters refute the other engine's disagreement (``ode.refute``:
+    at least two agree with BNGsim and disagree with it, none agrees with it). Marks
+    its verdict ``refuted_by`` (and ``vs_refuters``) in place."""
+    proto = prep["proto"]
+    species = ode._compared_species(prep)
+    refs = {pair: ref}
+    configs = {pair: (info.get("references") or {}).get(pair) or {}}
+    for key, traj in arrays.items():
+        if key.startswith("arbiter_"):
+            refs[key[len("arbiter_"):]] = traj
+    if len(refs) < 1 + ode.REFUTE_MIN:
+        return False
+    vv = {name: (verdicts[pair] if name == pair else
+                 ode._verdict(bn, t, float(proto["atol"]), species=species,
+                              times=ode.output_times(proto)))
+          for name, t in refs.items()}
+    ode.refute(vv, refs, configs, proto, species)
+    by = vv[pair].get("refuted_by")
+    if not by:
+        return False
+    verdicts[pair]["refuted_by"] = by
+    verdicts[pair]["vs_refuters"] = vv[pair].get("vs_refuters")
+    attribution["refuted_by"] = by
+    return True
 
 
 def _stored(prep: dict[str, Any], arrays: dict[str, np.ndarray | None]) -> dict[str, np.ndarray]:
@@ -319,11 +375,25 @@ def arbitrate(prep: dict[str, Any], bn: np.ndarray, ref: np.ndarray, sweep, isol
 # --------------------------------------------------------------------------- #
 # Timing
 # --------------------------------------------------------------------------- #
-def _presim(name: str, config: dict[str, Any]) -> dict[str, Any]:
-    keys = ("load_seconds", "codegen_seconds", "jacobian_seconds")
-    out = {k: config.get(k) for k in keys if isinstance(config.get(k), (int, float))}
+PRESIM_KEYS = ("load_seconds", "codegen_seconds", "jacobian_seconds")
+# Where a pre-sim's code generation seconds came from, where the engine says: an
+# AMICI build reused from the store of compiled models reports the seconds measured
+# when it was built (``codegen_seconds_source`` "cache"), not this job's.
+PRESIM_SOURCE_KEYS = ("codegen_cache_hit", "codegen_seconds_source", "codegen_build")
+
+
+def presim(config: dict[str, Any]) -> dict[str, Any]:
+    """An engine's one-time cost before its first solve, from its config: load, code
+    generation (with its source, where the engine reports one) and Jacobian."""
+    out: dict[str, Any] = {k: config.get(k) for k in PRESIM_KEYS
+                           if isinstance(config.get(k), (int, float))}
     out["total_seconds"] = sum(out.values()) if out else None
+    out.update({k: config[k] for k in PRESIM_SOURCE_KEYS if config.get(k) is not None})
     return out
+
+
+def _presim(name: str, config: dict[str, Any]) -> dict[str, Any]:
+    return presim(config)
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
@@ -336,30 +406,48 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     timeout = float(ctx["subprocess_timeout"])
     pair = sweep.pair
 
+    # BNGsim cold: its build, then its first solve timed apart (``first_solve``); the
+    # first trajectory anchors the warm runs' reproducibility.
+    first_seconds: dict[str, float] = {}
     t0 = time.perf_counter()
     bngsim = ode._build_bngsim(prep)
+    t1 = time.perf_counter()
     first = bngsim.run()
+    first_seconds["bngsim"] = time.perf_counter() - t1
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim.config(first)
     anchor = ode._checked_trajectory(bngsim, first, prep)
     engines: dict[str, Any] = {"bngsim": bngsim}
     rec: dict[str, Any] = {}
-    # An engine that ran out of its budget in the correctness job would only do so
-    # again here, in-process and unbounded: record it and time BNGsim alone.
-    timed_out = correctness_timeouts(job, ctx, [pair])
-    if pair in timed_out:
-        rec[f"{pair}_error"] = f"TIMEOUT in the correctness job, so not timed ({timed_out[pair]})"
+    # The other engine is not built here where the correctness job recorded it as
+    # failed (a timeout, a crash, refuted); otherwise its trial runs first in a
+    # forked child, as in the ode capability, so a crash or a hang costs only it.
+    failed = correctness_failures(job, ctx, [pair])
+    if pair in failed:
+        rec[f"{pair}_error"] = f"failed in the correctness job, so not timed ({failed[pair][:300]})"
     else:
-        try:
-            t1 = time.perf_counter()
-            other = ode._build_reference(pair, prep, sparse=False, out_prefix=workdir / pair,
-                                         timeout=timeout)
-            built = time.perf_counter() - t1
-            ode._checked_trajectory(other, other.warm(), prep)
-            engines[pair] = other
-            info["references"] = {pair: {**other.config(), "build_seconds": built}}
-        except Exception as exc:  # noqa: BLE001
-            rec[f"{pair}_error"] = f"{type(exc).__name__}: {exc}"[:400]
+        def trial():
+            eng = ode._build_reference(pair, prep, sparse=False,
+                                       out_prefix=workdir / "trial" / pair, timeout=timeout)
+            ode._checked_trajectory(eng, eng.warm(), prep)
+
+        err, _ = isolated_trial(trial, _budget(ctx), workdir / "isolated" / pair)
+        if err is not None:
+            rec[f"{pair}_error"] = err[:400]
+        else:
+            try:
+                t1 = time.perf_counter()
+                other = ode._build_reference(pair, prep, sparse=False,
+                                             out_prefix=workdir / pair, timeout=timeout)
+                built = time.perf_counter() - t1
+                t1 = time.perf_counter()
+                values = other.warm()
+                first_seconds[pair] = time.perf_counter() - t1
+                ode._checked_trajectory(other, values, prep)
+                engines[pair] = other
+                info["references"] = {pair: {**other.config(), "build_seconds": built}}
+            except Exception as exc:  # noqa: BLE001
+                rec[f"{pair}_error"] = f"{type(exc).__name__}: {exc}"[:400]
 
     _tag(f"interleaved timing of {', '.join(engines)}")
     reps = round_robin_interleaved({n: e.warm for n, e in engines.items()},
@@ -374,9 +462,11 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     presim = {"bngsim": _presim("bngsim", info["bngsim"])}
     if pair in engines:
         presim[pair] = _presim(pair, info["references"][pair])
+    roles = {n: engine_role(n) for n in engines}
     rec.update({
         "outcome": "PASS" if all(r["passed"] for r in repro.values()) else "NOT_REPRODUCIBLE",
-        "measurements": {**info, "engine_roles": {n: engine_role(n) for n in engines},
+        "measurements": {**info, "engine_roles": roles,
+                         "first_solve": first_solves(first_seconds, reps, roles),
                          "repetitions": reps, "reproducibility": repro, "times": times,
                          "presim": presim},
     })

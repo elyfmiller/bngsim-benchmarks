@@ -13,16 +13,18 @@ capability's engines and verdict:
   model as it is), AMICI imports the same file; outputs are the state species in SBML
   units (an amount for a species with ``hasOnlySubstanceUnits``, else a concentration).
 
-**The sensitivity set** is the model's rate parameters -- on a ``.net``, every
-parameter written as a number that reaches a reaction rate (``rate_constants``); in
-SBML, every constant global parameter no rule, initial assignment or event sets, with
-a non-zero value, that a kinetic law or a rate rule reads, directly or through
-assignment rules and function definitions, and every reaction-local parameter with a
-non-zero value -- at most ``SENS_MAX_PARAMETERS`` of them
-and no more than ``SENS_CELL_BUDGET`` species x parameters: beyond that, an evenly
-spaced subset in the model's own order, recorded with what was left out. A model with no
-rate parameter at all is compared on its trajectories alone (``pair_ode``, BNGsim
-against AMICI), its record saying why its sensitivities were not. The time
+**The sensitivity set** is every parameter of the model there is to differentiate
+-- the full forward sensitivities, with no subset: on a ``.net``, every parameter
+written as a number that reaches a reaction rate or an initial amount
+(``independent``, as the sens-net suite differentiates); in SBML, every constant
+global parameter no rule, initial assignment or event sets, with a non-zero value,
+that a kinetic law or a rate rule reads, directly or through assignment rules and
+function definitions, and every reaction-local parameter with a non-zero value. Every
+parameter left out is recorded with why (``SENS_MAX_PARAMETERS`` and
+``SENS_CELL_BUDGET`` can cap the set to an evenly spaced subset; the sweeps set
+neither). A model with no parameter to differentiate is compared on its trajectories
+alone (``pair_ode``, BNGsim against AMICI), its record saying why its sensitivities
+were not. The time
 course is the model's from t = 0 (an SBML output start later than the integration
 start is not used: every output time from the start is compared; a ``t_start`` other
 than 0 shifts the time course to start at 0, which the job records, and refuses a
@@ -37,14 +39,23 @@ by a third ODE engine (run_network on the ``.net``; libRoadRunner on the SBML), 
 sensitivities by central finite differences from an engine sharing no code with
 BNGsim (run_network on the ``.net``; libRoadRunner on the SBML), each finite-
 difference column judged only where its own two-step error estimate resolves it;
-and both by both sides re-run at tight tolerances.
+and both by both sides re-run at tight tolerances. A sensitivity disagreement the
+finite differences refute -- on every column AMICI fails, they agree with BNGsim and
+disagree with AMICI, two independent engines against one, the rule of the sens
+suites (``sensitivity.refuted``) -- is AMICI's own: its verdict records
+``refuted_by`` and, where the trajectories agree, the outcome is REFERENCE_FAILED. A
+trajectory disagreement has one third engine here, short of the two the ODE rule
+needs to refute one, so it stays DIFF with its attribution.
 
-**Timing.** Interleaved round-robin: BNGsim's and AMICI's forward-sensitivity solves
+**Timing** runs only where the correctness job found the two in agreement (PASS).
+Interleaved round-robin: BNGsim's and AMICI's forward-sensitivity solves
 (the sweep's pair of timings), and beside them each one's plain solve of the same
 time course (BNGsim's own plain build; AMICI's compiled model with sensitivities
 off). Each engine's pre-simulation cost -- BNGsim's load and sensitivity code
 generation, AMICI's code generation and C++ compile and load -- is measured once,
-cold.
+cold, and each one's first solve after it apart (``first_solve``). AMICI's compile
+comes from the store of compiled models where the environment has one: its config
+then says so (``codegen_seconds_source``), and the pre-sim keeps it apart.
 """
 
 from __future__ import annotations
@@ -66,17 +77,27 @@ from ..petab_problem import read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import correctness_timeouts, engine_role, outcome, prepare_network, progress, \
-    reproducibility, run_isolated, threads
+from ._common import correctness_timeouts, engine_role, first_solves, outcome, \
+    prepare_network, progress, reproducibility, run_isolated, threads
 
-HARNESS_VERSION = "1"
+# 2: AMICI's sensitivity disagreement refuted by the finite differences
+#    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
+#    after a PASS.
+HARNESS_VERSION = "2"
+# A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
+TIMED_AFTER = ("PASS",)
 TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)
 VERDICT = sens.VERDICT
 FD_DEFAULTS = dict(sens.FD_DEFAULTS)
 TIGHT = {"rtol_factor": 1e-3, "rtol_min": 1e-12, "atol_factor": 1e-3}
 # Per input format, so a change to one path's rule restales only its results.
-# sbml 2: reaction-local parameters are rate parameters too.
-PARAMETER_RULE_VERSION = {"bngl": 1, "sbml": 2}
+# sbml 2: reaction-local parameters are rate parameters too. bngl 2: every
+# independent parameter (rate and initial amount), not only the rate constants.
+PARAMETER_RULE_VERSION = {"bngl": 2, "sbml": 2}
+# The .net's parameter convention (sens.select_parameters).
+NET_PARAMETERS = "independent"
+# The SED-ML algorithm parameters an SBML protocol may carry (ode.SEDML_KISAO).
+SEDML_KEYS = tuple(ode.SEDML_KISAO)
 # How BNGsim names a reaction-local SBML parameter; AMICI and libsbml's local
 # parameter converter name it <reaction>_<parameter>.
 LOCAL_PREFIX = "_lp_"
@@ -128,6 +149,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         sweep.name, problem.id, sweep.engines, "auto", TIMING,
         definition={**base, "timing": TIMING_PROTOCOL, "timing_check": sens.REPRO_CHECK_VERSION},
         est_seconds=est_t, timeout_seconds=max(1800.0, 4.0 * est_t), requires=correctness.id,
+        requires_outcomes=TIMED_AFTER,
     )
     return [correctness, timing]
 
@@ -151,8 +173,14 @@ def _budget(ctx: dict[str, Any]) -> float:
 # --------------------------------------------------------------------------- #
 def cap(params: list[str], n_species: int, rule: dict[str, Any]) -> tuple[list[str], list[str]]:
     """At most ``rule['max']`` parameters and ``rule['cell_budget']`` species x
-    parameters: an evenly spaced subset in the given order. (kept, left out)"""
-    n_max = max(1, min(int(rule["max"]), int(rule["cell_budget"]) // max(1, n_species)))
+    parameters: an evenly spaced subset in the given order (each limit None: none).
+    (kept, left out)"""
+    limits = [len(params)]
+    if rule.get("max") is not None:
+        limits.append(int(rule["max"]))
+    if rule.get("cell_budget") is not None:
+        limits.append(int(rule["cell_budget"]) // max(1, n_species))
+    n_max = max(1, min(limits))
     if len(params) <= n_max:
         return list(params), []
     idx = sorted({int(round(i * (len(params) - 1) / (n_max - 1))) for i in range(n_max)}) \
@@ -301,7 +329,7 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         shim = Problem(id=problem.id, layer=problem.layer, title=problem.title,
                        source=problem.source, publications=(), verification={},
                        capabilities=("sens",),
-                       protocol={"sens": {"netgen": proto["netgen"], "parameters": "rate_constants",
+                       protocol={"sens": {"netgen": proto["netgen"], "parameters": NET_PARAMETERS,
                                           "rtol": proto["rtol"], "atol": proto["atol"],
                                           "t_end": float(proto["t_end"]) - float(proto["t_start"]),
                                           "n_steps": int(proto["n_steps"]),
@@ -345,6 +373,11 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     info: dict[str, Any] = {"network": {"species": len(model_info["species"]),
                                         "state_species": len(states),
                                         "events": model_info["events"]}}
+    # The SED-ML's algorithm parameters (docs/sweeps.md §2): the sensitivity path's
+    # engines take none of them yet, so a record says which it ran without.
+    sedml = {k: proto[k] for k in SEDML_KEYS if proto.get(k) is not None}
+    if sedml:
+        info["sedml_not_applied"] = sedml
     sproto = _sens_proto(proto, info)
     if info.get("time_shift"):
         import libsbml
@@ -641,9 +674,17 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
         rec["verdicts"] = verdicts
     stored = {"bngsim": b.get("trajectory"), "amici": a.get("trajectory")}
     if result == "DIFF":
-        rec["attribution"], extra = arbitrate(prep, bn, am, verdicts["amici"], sweep, isolated,
+        v = verdicts["amici"]
+        rec["attribution"], extra = arbitrate(prep, bn, am, v, sweep, isolated,
                                               workdir, timeout, j)
         stored.update(extra)
+        by = v["sensitivity"].get("refuted_by")
+        if by and v["trajectory"]["passed"]:
+            # The trajectories agree and the finite differences refute AMICI's
+            # sensitivities: AMICI's own failure, as in the sens suites.
+            v["refuted_by"] = by
+            rec["attribution"]["refuted_by"] = by
+            rec["outcome"] = "REFERENCE_FAILED"
     rec["_trajectories"] = {"time": prep["grid"],
                             "species": np.asarray(prep["species"], dtype=str),
                             "params": np.asarray(prep["params"], dtype=str),
@@ -682,6 +723,8 @@ def arbitrate(prep, bn, am, verdict, sweep, isolated, workdir: Path, timeout: fl
             c = attr.third_engine(name, j.agree_s(fd, bn), j.agree_s(fd, am), "amici")
             c["check"] += " (sensitivities)"
             checks.append(c)
+            if refutes(bn, am, fd, j.atol):
+                verdict["sensitivity"]["refuted_by"] = [name]
     pt = tight(prep)
     b = isolated("tight bngsim", cold_bngsim(pt))
     a = isolated("tight amici", cold_amici(pt, workdir / "tight_amici"))
@@ -713,6 +756,18 @@ def arbitrate(prep, bn, am, verdict, sweep, isolated, workdir: Path, timeout: fl
     return attr.combine(checks), arrays
 
 
+def refutes(bn, am, fd, atol: float) -> bool:
+    """Whether the finite differences refute AMICI's sensitivity disagreement with
+    BNGsim: on every column AMICI fails, they agree with BNGsim and disagree with
+    AMICI (``sensitivity.refuted``, the sens suites' rule)."""
+    c = judge(bn, am, atol)
+    if c.passed or not c.judged.any():
+        return False
+    c_fd = judge(bn, fd, atol)
+    between = judge(fd, am, atol)
+    return bool(sv.refuted(c.failing, [(c_fd.judged & ~c_fd.failing, between.failing)]))
+
+
 # --------------------------------------------------------------------------- #
 # Timing
 # --------------------------------------------------------------------------- #
@@ -735,10 +790,9 @@ class _AmiciPlain:
 
 
 def _presim(config: dict[str, Any]) -> dict[str, Any]:
-    keys = ("load_seconds", "codegen_seconds", "jacobian_seconds")
-    out = {k: config.get(k) for k in keys if isinstance(config.get(k), (int, float))}
-    out["total_seconds"] = sum(out.values()) if out else None
-    return out
+    from .pair_ode import presim
+
+    return presim(config)
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
@@ -756,14 +810,19 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     def capture(eng):
         return lambda raw: sens.pack(*_tensors(prep, eng, raw))
 
+    first_seconds: dict[str, float] = {}
     t0 = time.perf_counter()
     bngsim = _bngsim(prep)
+    t1 = time.perf_counter()
     first = bngsim.run()
+    first_seconds["bngsim"] = time.perf_counter() - t1
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim.config()
     anchor = capture(bngsim)(first)
     plain = _bngsim(prep, None)
+    t1 = time.perf_counter()
     plain.run()
+    first_seconds["bngsim_ode"] = time.perf_counter() - t1
     info["bngsim_ode"] = plain.config()
     runs = {"bngsim": bngsim.run, "bngsim_ode": plain.run}
     caps = {"bngsim": capture(bngsim), "bngsim_ode": lambda raw: np.zeros(1)}
@@ -777,9 +836,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
         t1 = time.perf_counter()
         am = _amici(prep, workdir / "amici")
         built = time.perf_counter() - t1
-        am.tensors(am.run())  # trial run
+        t1 = time.perf_counter()
+        trial = am.run()  # the trial run, AMICI's first solve after its build
+        first_seconds["amici"] = time.perf_counter() - t1
+        am.tensors(trial)
         amp = _AmiciPlain(am)
+        t1 = time.perf_counter()
         amp.run()
+        first_seconds["amici_ode"] = time.perf_counter() - t1
         runs.update({"amici": am.run, "amici_ode": amp.run})
         caps.update({"amici": lambda raw: sens.pack(*am.tensors(raw)),
                      "amici_ode": lambda raw: np.zeros(1)})
@@ -801,9 +865,11 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     if "amici" in runs:
         presim["amici"] = _presim(info["references"]["amici"])
         presim["amici_ode"] = {**presim["amici"], "note": "the same compiled model"}
+    roles = {n: engine_role(n) for n in runs}
     rec.update({
         "outcome": "PASS" if all(r["passed"] for r in repro.values()) else "NOT_REPRODUCIBLE",
-        "measurements": {**info, "engine_roles": {n: engine_role(n) for n in runs},
+        "measurements": {**info, "engine_roles": roles,
+                         "first_solve": first_solves(first_seconds, reps, roles),
                          "repetitions": reps, "reproducibility": repro, "times": times,
                          "presim": presim},
     })

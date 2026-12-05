@@ -39,19 +39,20 @@ SWEEP_HARNESS_VERSION = "1"
 CORPORA_DIR = "corpora"
 LAYER = "breadth"
 
-# The deterministic sweeps' tolerances: the ones lanl/bngsim's rr_parity and the
-# BNGsim paper's BioModels and BNGL sweeps force on both engines, so a pass is an
-# agreement of two converged solutions rather than of two tolerance errors.
+# The deterministic sweeps' tolerances: the ones lanl/bngsim's rr_parity forces on
+# both engines, tight enough that a pass is an agreement of two converged solutions
+# rather than of two tolerance errors.
 ODE_TOLERANCES = {"rtol": 1e-9, "atol": 1e-12}
 # The forward-sensitivity sweeps: the same tolerances, so the trajectories they
 # compare are the ODE sweeps' and a sensitivity disagreement is not a looser
 # integration's.
 SENS_TOLERANCES = dict(ODE_TOLERANCES)
-# The sensitivity set: every rate parameter, up to this many (an evenly spaced
-# subset in the model's own order beyond it), and no more than SENS_CELL_BUDGET
-# species x parameters (lanl/bngsim's amici_sens parameter budget).
-SENS_MAX_PARAMETERS = 50
-SENS_CELL_BUDGET = 20000
+# The sensitivity set: every parameter there is to differentiate (pair_sens), the
+# full forward sensitivities. A limit here (at most this many parameters, at most
+# this many species x parameters) would take an evenly spaced subset in the model's
+# own order; the sweeps set none.
+SENS_MAX_PARAMETERS = None
+SENS_CELL_BUDGET = None
 # The network-free sweep: trajectories per engine for the verdict, by lanl/bngsim's
 # cost tier of the model (its glacial models take minutes a trajectory), and per
 # timed repetition.
@@ -59,7 +60,8 @@ NF_REPLICATES = {"original": 100, "fast": 100, "slow": 50, "glacial": 20}
 NF_TIMING_REPLICATES = 5
 NF_SEED = 1
 # The most wall time one engine gets for its cold build and solve in a sweep's
-# correctness job (the BNGsim paper's sweeps cap each engine at 20 minutes).
+# correctness job: 20 minutes, so a corpus of a thousand models finishes in hours
+# however many engines stall, and an engine over it is a recorded TIMEOUT.
 ENGINE_BUDGET_SECONDS = 1200.0
 
 
@@ -72,6 +74,9 @@ class Sweep:
     pair: str  # the other engine
     # Engines run only to arbitrate a DIFF, in the order tried.
     arbiters: tuple[str, ...] = ()
+    # Engines run beside the arbiters on a DIFF whose answer is recorded but casts no
+    # vote: rm_driver, RuleMonkey's own driver, is the code BNGsim's nf_exact embeds.
+    cross_checks: tuple[str, ...] = ()
     # Optional per-sweep notes for the report.
     notes: tuple[str, ...] = field(default_factory=tuple)
 
@@ -98,8 +103,9 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "from BNG .net", "bngl-ode", "sens", "amici",
           arbiters=("run_network", "run_network_fd")),
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "
-          "nf_reject), standalone NFsim and RuleMonkey beside them", "bngl-nf", "nf",
-          "nf_reject", arbiters=("nfsim", "rulemonkey", "run_network")),
+          "nf_reject), standalone NFsim the tiebreaker and timed beside them", "bngl-nf",
+          "nf", "nf_reject", arbiters=("nfsim", "run_network"),
+          cross_checks=("rulemonkey",)),
 )}
 
 
@@ -143,7 +149,7 @@ def _protocol(sweep: Sweep, entry: dict[str, Any]) -> dict[str, Any]:
         p.update(ODE_TOLERANCES)
     elif sweep.kind == "sens":
         p.update(SENS_TOLERANCES)
-        p["parameters"] = {"rule": "rate_parameters", "max": SENS_MAX_PARAMETERS,
+        p["parameters"] = {"rule": "every_parameter", "max": SENS_MAX_PARAMETERS,
                            "cell_budget": SENS_CELL_BUDGET}
     elif sweep.kind == "nf":
         p.update({"replicates": NF_REPLICATES.get(entry.get("tier", ""), 50),

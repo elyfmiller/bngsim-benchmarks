@@ -74,8 +74,11 @@ def add_parser(sub, root: Path) -> None:
     q.add_argument("--margin", type=float, default=300.0)
     q.add_argument("--next", type=int, help="launch at most this many jobs")
     q.add_argument("--force", action="store_true", help="re-run jobs with a current result")
-    q.add_argument("--correctness-only", action="store_true",
-                   help="leave the timing jobs (timing belongs on the timing node)")
+    q.add_argument("--kind", choices=jobs_mod.KINDS,
+                   help="run only this kind of job (correctness anywhere; timing only on the "
+                        "timing node type)")
+    q.add_argument("--correctness-only", action="store_const", dest="kind",
+                   const=jobs_mod.CORRECTNESS, help="the same as --kind correctness")
     q.set_defaults(fn=cmd_run)
 
     q = ss.add_parser("submit", help="submit the selected jobs as a Slurm job array")
@@ -84,9 +87,14 @@ def add_parser(sub, root: Path) -> None:
     q.add_argument("--out", type=Path, default=root / "slurm")
     q.add_argument("--dry-run", action="store_true")
     q.add_argument("--skip-long", action="store_true")
-    q.add_argument("--correctness-only", action="store_true")
-    q.add_argument("--timing-only", action="store_true",
-                   help="only timing jobs (their correctness jobs must be current)")
+    q.add_argument("--kind", choices=jobs_mod.KINDS,
+                   help="submit only this kind of job: correctness (no timing job), or "
+                        "timing (only those whose correctness result is current and lets "
+                        "them run; never a correctness job)")
+    q.add_argument("--correctness-only", action="store_const", dest="kind",
+                   const=jobs_mod.CORRECTNESS, help="the same as --kind correctness")
+    q.add_argument("--timing-only", action="store_const", dest="kind",
+                   const=jobs_mod.TIMING, help="the same as --kind timing")
     q.set_defaults(fn=cmd_submit)
 
     q = ss.add_parser("gather", help="one report per sweep, into reports/sweeps/")
@@ -208,8 +216,18 @@ def cmd_run(args) -> int:
     from .runner import RunConfig, run
 
     _, js = load(args)
-    if args.correctness_only:
+    if args.kind == jobs_mod.CORRECTNESS:
         js = [j for j in js if j.kind == jobs_mod.CORRECTNESS]
+    elif args.kind == jobs_mod.TIMING:
+        # A timing job is judged by its correctness result, which must be current:
+        # a correctness job without one is not run here (``slurm.to_run``'s rule).
+        from .results import fingerprints_now
+        from .slurm import to_run
+
+        from . import attribution
+        keep = {j.id for j in to_run(js, args.results, fingerprints_now(),
+                                     attribution.beside(args.root), kind=jobs_mod.TIMING)}
+        js = [j for j in js if j.id in keep or j.kind == jobs_mod.CORRECTNESS]
     until = _deadline(args)
     cfg = RunConfig(problems_dir=args.root.resolve(), results_dir=args.results.resolve(),
                     cache_dir=args.cache.resolve(), workers=args.workers,
@@ -222,6 +240,10 @@ def cmd_run(args) -> int:
     counts = Counter(s.outcomes.values())
     print("\nran {} jobs: {}".format(len(s.outcomes), ", ".join(
         f"{k} {v}" for k, v in sorted(counts.items())) or "none"))
+    if s.deferred:
+        print(f"deferred {len(s.deferred)} jobs that would not finish before the deadline")
+    if s.cut:
+        print(f"stopped {len(s.cut)} jobs at the deadline; they run again next time")
     for jid, why in s.failed.items():
         print(f"  failed {jid}: {why}")
     skipped = Counter(s.skipped.values())
@@ -240,15 +262,11 @@ def cmd_submit(args) -> int:
         print(exc, file=sys.stderr)
         return 2
     probs, js = load(args)
-    if args.correctness_only:
-        js = [j for j in js if j.kind == jobs_mod.CORRECTNESS]
-    if args.timing_only:
-        js = [j for j in js if j.kind == jobs_mod.TIMING]
     try:
         sub = slurm.submit(js, probs, cfg, root=Path.cwd(), problems_dir=args.root,
                            results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
                            fingerprints=fingerprints_now(), dry_run=args.dry_run,
-                           skip_long=args.skip_long, run_command="sweep run")
+                           skip_long=args.skip_long, kind=args.kind, run_command="sweep run")
     except slurm.SubmitError as exc:
         print(f"bench sweep submit: {exc}", file=sys.stderr)
         return 2
