@@ -2,7 +2,7 @@
  "schema": 1,
  "generated_by": "bench publish --index",
  "pins": {
-  "bngsim": "0.18.0",
+  "bngsim": "0.19.0",
   "roadrunner": "2.11.0",
   "copasi": "4.49.312",
   "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",

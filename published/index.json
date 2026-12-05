@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "bngsim_release": {
-  "version": "0.18.0",
+  "version": "0.19.0",
   "releases": [
    "0.11.32",
    "0.11.33",
@@ -19,9 +19,10 @@
    "0.17.1",
    "0.17.2",
    "0.17.3",
-   "0.18.0"
+   "0.18.0",
+   "0.19.0"
   ],
-  "checked": "2026-12-01"
+  "checked": "2026-12-05"
  },
  "skipped_releases": {
   "0.17.3": "skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -65,15 +66,15 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "members changed: out noise_resistant_circadian_oscillator_vilar2002 (#1), cell_cycle_oscillator_lang2024 (#3), beta_catenin_destruction_complex_barua2013 (#7); in cell_cycle_mitotic_oscillator_lang2024 (#1), mek_isoform_erk_feedback_miller2026_kocieniewski2013 (#4), early_fceri_signaling_faeder2003 (#6)",
     "positions changed: combinatorial_egfr_signaling_blinov2006 #6 -> #7, scaffolded_mapk_cascade_kocieniewski2012 #4 -> #3",
     "verdict changed: all 7 members",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
     "the environment pins copasi 4.49.312 (snapshot: 4.48.311)",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -118,15 +119,15 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "members changed: out brain_energy_metabolism_winter2017 (#1), shear_stress_nitric_oxide_koo2013 (#6), mapk_signalling_control_hornberg2005 (#8), insulin_signalling_oxidative_stress_smith2013 (#9), segment_polarity_network_vondassow2000 (#10); in tau_network_ultrasensitivity_yuraszeck2010 (#1), pi3k_akt_mapk_melanoma_pappalardo2016 (#2), amyloid_beta_proteostasis_abcc1_krohn2011 (#3), p53_cell_fate_irradiation_hat2016 (#4), cell_cycle_dna_damage_iwamoto2011 (#5)",
     "positions changed: alpha_synuclein_neuronal_homeostasis_ouzounoglou2014 #7 -> #10, alpha_synuclein_parkinsons_bst_sass2009 #3 -> #7, glucose_phosphotransferase_system_nishio2008 #4 -> #8, hepatocyte_calcium_propagation_verma2016 #5 -> #9, map3k8_vemurafenib_resistance_giani2019 #2 -> #6",
     "verdict changed: all 5 members",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
     "the environment pins copasi 4.49.312 (snapshot: 4.48.311)",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -196,14 +197,14 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "members changed: out smallest_bistable_reaction_wilhelm2009 (#2), tunable_reversible_receptor_switch_palani2011 (#5), aspartate_metabolism_curien2009 (#9); in negative_feedback_homeostasis_tyson2003 (#2), mutual_inhibition_toggle_switch_tyson2003 (#4), mapk_double_phosphorylation_two_kinases_markevich2004 (#6)",
     "positions changed: embryonic_stem_cell_switch_chickarmane2006 #6 -> #7, histone_h4_acetylation_motifs_blasi2016 #8 -> #9, mapk_double_phosphorylation_ordered_markevich2004 #4 -> #5, mapk_double_phosphorylation_random_markevich2004 #7 -> #8",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
     "the environment pins copasi 4.49.312 (snapshot: 4.48.311)",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -260,15 +261,15 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
     "model file changed: early_fceri_signaling_faeder2003",
     "model_preparation changed: all 10 members",
     "protocol changed: car_cd3zeta_phosphorylation_rohrs2018, combinatorial_egfr_signaling_blinov2006, early_fceri_signaling_faeder2003, mapk_relaxation_oscillations_kochanczyk2017 and 2 more",
     "timing check changed: all 10 members",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -313,12 +314,12 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
     "the environment pins copasi 4.49.312 (snapshot: 4.48.311)",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -374,11 +375,11 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -422,14 +423,14 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
     "model_preparation changed: all 10 members",
     "protocol changed: egfr_oligomerization_mitra2019, prion_nucleated_polymerization_rubenstein2007",
     "verdict changed: all 10 members",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -475,15 +476,15 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "bngsim 0.18.0 is on PyPI (snapshot: 0.17.2)",
-    "the environment pins bngsim 0.18.0 (snapshot: 0.17.2)",
+    "bngsim 0.19.0 is on PyPI (snapshot: 0.17.2)",
+    "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "harness changed: all 10 members",
     "model file changed: early_fceri_signaling_faeder2003, erbb_receptor_signaling_creamer2012, p53_nhej_dolan2015",
     "model_preparation changed: all 10 members",
     "protocol changed: car_cd3zeta_phosphorylation_rohrs2018, early_fceri_signaling_faeder2003, lambda_switch_arkin1998_fullcircuit_exact, tcr_signaling_bistability_lipniacki2008",
     "verdict changed: all 10 members",
     "BioNetGen is now 2.9.5 (snapshot: 2.9.3)",
-    "vendored verdict code is now v0.18.0 (3295c4d31f2e) (snapshot: v0.17.2 (932ea5e13396))"
+    "vendored verdict code is now v0.19.0 (a8bc81b4e217) (snapshot: v0.17.2 (932ea5e13396))"
    ],
    "notes": [
     "bngsim 0.17.3 skipped: skipped by decision 2026-11-25; the next measured release is 0.17.4"
