@@ -940,9 +940,12 @@ reason, or that stored no trajectories, is left to re-run.
   (network-free, its BNG-XML), the input every engine reads, is timed beside BNGsim's
   pre-sim as the shared input step and is in no engine's. A small solve can hide a
   large build -- AMICI's SBML-to-C++ compile, libRoadRunner's SBML read -- and the
-  re-simulation claim of §1 (claim 2) needs both; see §7.3. An engine run as a fresh
-  subprocess per solve (run_network) has its load inside every rep, and is labelled
-  so rather than split.
+  re-simulation claim of §1 (claim 2) needs both; see §7.3. AMICI's compiled models are
+  stored and reused across jobs (docs/BUILD_NOTES.md, `bench.amici_cache`): a job that
+  imports a stored build reports the compile's seconds as measured when it was made,
+  labelled so (`codegen_seconds_source: cache`), beside the import it measured. An
+  engine run as a fresh subprocess per solve (run_network) has its load inside every
+  rep, and is labelled so rather than split.
 - **A timing is reported only beside a current correctness result that lets it run**
   (PASS or REFERENCE_FAILED, §5.2), or beside a DIFF every disagreement of which a
   reviewed attribution puts on the reference (published/attributions.yaml), where

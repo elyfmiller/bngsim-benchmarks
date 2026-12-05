@@ -448,6 +448,45 @@ the two platform legs stay comparable.
     `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici (it keys the sdist
     build dir and can hold an old `CMakeCache`).
 
+### Compiled AMICI models are stored and reused (`bench.amici_cache`)
+
+AMICI's per-model compile (`sbml2amici`) costs seconds on a small model and about a
+day on the largest `.net` exports (ode-net's Fröhlich 2023, 1612 species and 17516
+reactions: 22.5 h, nearly all of it AMICI's code generation), far past a job's
+per-engine budget. What it builds depends only on its inputs, so every job that
+compiles an AMICI model stores the build, and every later job with the same inputs
+imports it instead:
+
+- **Where**: `<cache>/amici-builds/<key>/` beside the downloads (`bench run --cache`,
+  `.cache` by default, which every worktree links to), or the directory
+  `$BENCH_AMICI_BUILDS` names (`off` turns the store off). Each entry holds
+  `amici_model/` (the importer's output directory, without CMake's build tree),
+  `model.xml` (the SBML it was built from) and `BUILD.json` (the key's parts, the
+  compile's seconds as measured when it was made, the CPU it was made on, the date).
+- **The key** is the sha256 of: each input file's bytes (the SBML; for a sens-sbml
+  PEtab problem every PEtab table), the AMICI build (`env.amici_version()`, which
+  names the fork commit), every keyword the adapter gives the importer (the module
+  name, `generate_sensitivity_code`, `compute_conservation_laws`, the observation
+  model, the fixed parameters), the compiler (`$CXX --version`'s first line, not its
+  path, so another environment of the same lock shares builds), `AMICI_CXXFLAGS` /
+  `AMICI_LDFLAGS`, and the Python ABI (`EXT_SUFFIX`). A new AMICI, compiler or Python
+  starts a new set of builds; old entries are never read again and can be deleted.
+- **Stored atomically**: a job compiles in its node-local scratch as before (so its
+  compile seconds are the compile's), copies the build to `.tmp-<key>-*` in the store
+  and renames it to `<key>`; a reader sees no entry or a complete one. `<key>.lock`
+  (`flock`, which the NFS client hands to the server's lock manager) is held from the
+  check to the store, so a second job wanting the same build waits for the first and
+  then imports it. A builder killed mid-copy leaves a `.tmp-` directory that the next
+  builder of that key removes.
+- **What a result says**: AMICI's `config` records `codegen_cache_hit`. On a hit,
+  `codegen_seconds` is the cold compile's seconds from `BUILD.json`, with
+  `codegen_seconds_source: "cache"` and `codegen_build` (the key, the CPU it was built
+  on, the date), and `load_seconds` the import measured in this job; so pre-sim
+  still reports what the compile costs. On a miss it is measured
+  (`codegen_seconds_source: "measured"`) and `codegen_build.stored` says whether the
+  build went into the store. A correctness job's per-engine budget then covers what
+  AMICI ran: the import and the solves on a hit.
+
 ## Network-free references: standalone NFsim and RuleMonkey
 
 The network-free capability (`docs/DESIGN.md` section 5.5) runs two standalone

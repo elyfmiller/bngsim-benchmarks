@@ -86,6 +86,12 @@ def main(argv: list[str] | None = None) -> int:
                           write_trajectories)
 
     _load_harness()
+    # Compiled AMICI models are kept beside the downloads and reused by every later
+    # job (bench.amici_cache): unlike BNGsim's, AMICI's compile is the reference's
+    # cost, recorded once when it is made, and a day long on the largest models.
+    from . import amici_cache
+
+    amici_cache.configure(args.cache)
 
     problems = specs.load_all(args.problems)
     all_jobs = {j.id: j for j in jobs.jobs_for(problems)}

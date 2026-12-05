@@ -92,7 +92,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import env, netfile
+from .. import amici_cache, env, netfile
 from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
@@ -122,8 +122,9 @@ SETTING = "newton"
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: a timing records each engine's first
 # solve of its points apart from its pre-sim and warm median (``first_solve``), and the
-# interleave's warm-up times; what is timed is unchanged.
-REPRO_CHECK_VERSION = 2
+# interleave's warm-up times; what is timed is unchanged. 3: AMICI's pre-sim may come
+# from a stored build (bench.amici_cache), as in ode.
+REPRO_CHECK_VERSION = 3
 # A repetition solves the same points from the same state, so it must return the
 # same states; as a fraction of each species' largest value over the points.
 REPRO_TOL = 1e-6
@@ -829,11 +830,32 @@ class RoadRunnerSteady:
                 "output": "amount", "load_seconds": self.load_seconds}
 
 
+# sbml2amici's keywords for a steady state (and its module name): the forward problem.
+AMICI_STEADY_OPTIONS: dict[str, Any] = {"generate_sensitivity_code": False}
+AMICI_STEADY_MODULE = "bench_steady"
+
+
+def amici_steady_build(sbml: Path):
+    """The AMICI model for a steady state of ``sbml``: from the store of compiled
+    models when it holds this build (``bench.amici_cache``), else compiled into
+    ``amici_steady`` beside the SBML (the job's node-local scratch), and stored."""
+    def compile(name: str, outdir: Path) -> None:
+        import amici
+
+        amici.SbmlImporter(str(sbml)).sbml2amici(name, str(outdir), verbose=False,
+                                                 **AMICI_STEADY_OPTIONS)
+
+    return amici_cache.build(inputs={"sbml": sbml}, sbml=sbml, options=AMICI_STEADY_OPTIONS,
+                             module=AMICI_STEADY_MODULE, outdir=sbml.parent / "amici_steady",
+                             compile=compile, label=sbml.name)
+
+
 class AmiciSteady:
     """AMICI's steady state by simulation, on the SBML exported from the ``.net``.
 
     The model is compiled once (``codegen_seconds``), into the job's node-local
-    scratch. The steady state is asked for as an output at ``t = inf`` with the
+    scratch, or imported from the store of compiled models (``bench.amici_cache``).
+    The steady state is asked for as an output at ``t = inf`` with the
     ``integrationOnly`` computation mode: AMICI integrates until its weighted
     steady-state test passes, held here to the protocol's tolerances with a factor
     of 1 (its default factor, 100, stops a hundred times looser). That is the
@@ -857,13 +879,11 @@ class AmiciSteady:
 
         want = _align(species_names, name_to_id)
         self.proto, self.points = proto, pts
-        outdir = sbml.parent / "amici_steady"
-        t0 = time.perf_counter()
-        amici.SbmlImporter(str(sbml)).sbml2amici(
-            "bench_steady", str(outdir), generate_sensitivity_code=False, verbose=False)
-        self.codegen_seconds = time.perf_counter() - t0
+        self.build = amici_steady_build(sbml)
+        self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = amici.import_model_module("bench_steady", str(outdir)).get_model()
+        self.model = amici.import_model_module(
+            self.build.module, str(self.build.module_dir)).get_model()
         self.model.set_timepoints([np.inf])
         self.model.set_steady_state_computation_mode(
             asun.SteadyStateComputationMode_integrationOnly)
@@ -923,7 +943,9 @@ class AmiciSteady:
         return {"mode": "integrationOnly (simulation to steady state)",
                 "version": env.amici_version(),
                 "output": "amount", "load_seconds": self.load_seconds,
-                "codegen_seconds": self.codegen_seconds}
+                # The compile (measured here, or when the stored build was made) and
+                # whether it came from the store: ``bench.amici_cache``.
+                **self.build.fields()}
 
 
 class CopasiSteady:
