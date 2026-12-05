@@ -523,6 +523,14 @@ SSA rounds to 1. Each result records the reason.
   (BIOMD188, 189, 286; 287 at a weaker z); and 087 (member 9), where both references disagree
   with BNGsim. Its one state-event alternative, BIOMD285, has COPASI wrong (every cell dies at
   t ~ 0) and libRoadRunner agreeing; it is no clean swap, so 087 stays.
+- **The release run's DIFFs on 4 and 9 are the references'** (bngsim 0.19.0, 2026-12-05;
+  [evidence](evidence/ssa_sbml_events.md)). An independent exact SSA agrees with BNGsim on
+  both (p 0.14 and 0.10). On 4, libRoadRunner fires the 3600 s event at its next reaction.
+  On 9, libRoadRunner fires an event that is already true at t = 0 whenever the run before it
+  ended with that trigger false (its trigger state survives `resetAll()`). Also on 9, COPASI
+  fires an event when a count steps off a whole-number threshold on the false side (with the
+  thresholds moved by one half, it agrees). Each is attributed in
+  [published/attributions.yaml](../published/attributions.yaml) and has an upstream kit.
 
 ## ss-net: steady state on the `.net` generated from published BNGL
 
