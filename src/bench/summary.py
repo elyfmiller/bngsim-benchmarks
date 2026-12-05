@@ -74,6 +74,7 @@ RESULT_WORDS = {
     "PASS": "correct", "REFERENCE_FAILED": "correct", "attributed": "correct (attributed)",
     "DIFF": "wrong (DIFF)", "EXCEPTION": "wrong (error)", "TIMEOUT": "wrong (timeout)",
     "UNSUPPORTED": "declines", "BAD_TEST": "not judged",
+    "harness": "not judged (our harness)",
 }
 # A capability whose DIFF can come from something no reference row shows (sens: BNGsim's
 # own configurations, its observables, its likelihood and gradient checks): an
@@ -278,6 +279,8 @@ def _verdict(row: dict[str, str]) -> str:
             return "DIFF, attributed"
         if row.get("attributed_to") == "convention":
             return "DIFF, convention"
+        if row.get("attributed_to") == "harness":
+            return "DIFF (our harness)"
         fc = row.get("failed_check")
         return f"DIFF ({fc})" if fc else "DIFF"
     word = attribution.kind(row) if attribution.is_reference(row.get("engine")) else None
@@ -297,9 +300,10 @@ def _diff_detail(row: dict[str, str]) -> str:
 
 
 def _standing(row: dict[str, str]) -> bool:
-    """A disagreement that stands against BNGsim: not refuted, not attributed."""
+    """A disagreement that stands against BNGsim: not refuted, not attributed (to the
+    reference, a convention, or our own harness)."""
     return (row.get("status") == "DIFF" and not row.get("refuted_by")
-            and row.get("attributed_to") not in ("reference", "convention"))
+            and row.get("attributed_to") not in ("reference", "convention", "harness"))
 
 
 def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str]:
@@ -310,7 +314,9 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
     includes a refuted reference), or every disagreement left is attributed to the
     reference or to a convention (published/attributions.yaml). Wrong: a disagreement
     that stands, an error, or running out of time. Declines: it refused the model or
-    protocol in its own words (UNSUPPORTED)."""
+    protocol in its own words (UNSUPPORTED). Not judged (``harness``): every
+    disagreement is attributed, one of them to our own harness (it ran the reference
+    wrongly), and no reference agreed with BNGsim."""
     outcome = (rows[0].get("outcome") if rows else "") or ""
     if outcome in ("PASS", "REFERENCE_FAILED"):
         return CORRECT, outcome
@@ -318,6 +324,12 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
         diffs = [r for r in rows if r.get("status") == "DIFF" and not r.get("refuted_by")]
         if diffs and not any(_standing(r) for r in diffs) \
                 and not set(capabilities) & ROWLESS_DIFF:
+            # A disagreement our harness caused (it ran the reference wrongly) is
+            # neither BNGsim's nor the reference's: unless another reference agreed
+            # with BNGsim, the job does not judge it.
+            if any(r.get("attributed_to") == "harness" for r in diffs) \
+                    and not any(r.get("status") == "ok" for r in rows):
+                return NOT_JUDGED, "harness"
             return CORRECT, "attributed"
         return WRONG, "DIFF"
     if outcome == "UNSUPPORTED":
@@ -333,11 +345,13 @@ def bngsim_tally(groups, capabilities=()) -> dict[str, int]:
     reference that failed or was refuted (``reference_failed``), and with every
     disagreement attributed (``attributed``)."""
     out = {"jobs": 0, CORRECT: 0, "pass": 0, "reference_failed": 0, "attributed": 0,
-           WRONG: 0, DECLINES: 0, "not_judged": 0}
+           WRONG: 0, DECLINES: 0, "not_judged": 0, "harness": 0}
     for _, g in groups:
         word, how = bngsim_result(g, capabilities)
         out["jobs"] += 1
         out[word if word != NOT_JUDGED else "not_judged"] += 1
+        if how == "harness":
+            out["harness"] += 1
         if word == CORRECT:
             out[{"PASS": "pass", "REFERENCE_FAILED": "reference_failed"}.get(how, how)] += 1
     return out
@@ -514,7 +528,7 @@ def _headline(snap: Snapshot) -> list[str]:
     lines = ["", "## BNGsim's result", "",
              f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
              + (f" ({'; '.join(parts)})" if parts else "")]
-    wrong, declined, attributed = [], [], []
+    wrong, declined, attributed, ours = [], [], [], []
     for (pos, setting), g in groups:
         word, how = bngsim_result(g, caps)
         where = _where(pos, g[0]["problem"], setting, multi)
@@ -533,6 +547,12 @@ def _headline(snap: Snapshot) -> list[str]:
         elif word == DECLINES:
             err = _bngsim_error(g)
             declined.append(f"  - {where}: " + (err or "unsupported") + tail)
+        elif how == "harness":
+            for r in g:
+                if r.get("status") == "DIFF" and r.get("attributed_to") == "harness":
+                    ev = f" ([evidence]({r['evidence']}))" if r.get("evidence") else ""
+                    ours.append(f"  - {where}, {_engine_label(r)}: "
+                                f"{r.get('attribution') or ''}{ev}")
         elif how == "attributed":
             for r in g:
                 if r.get("status") == "DIFF" and r.get("attributed_to"):
@@ -545,8 +565,17 @@ def _headline(snap: Snapshot) -> list[str]:
                  "protocol, saying why):" if declined else ""))
     lines += declined
     if t["not_judged"]:
-        lines.append(f"- Not judged: {t['not_judged']} (the model could not be prepared, or "
-                     "every engine failed)")
+        others, ours_n = t["not_judged"] - t.get("harness", 0), t.get("harness", 0)
+        why = []
+        if others:
+            why.append(("" if not ours_n else f"{others} where ")
+                       + "the model could not be prepared, or every engine failed")
+        if ours_n:
+            why.append(f"{ours_n} where our harness ran a reference wrongly, so its "
+                       "disagreement is neither BNGsim's nor the reference's")
+        lines.append(f"- Not judged: {t['not_judged']} ({'; '.join(why)})"
+                     + (":" if ours else ""))
+        lines += ours
     fails = collapse(reference_failures(snap.correctness))
     lines.append(f"- Reference engines: {len(fails)} failure{'s' if len(fails) != 1 else ''} "
                  "of a reference engine on its own, listed under "
@@ -746,11 +775,19 @@ def _attributed(snap: Snapshot) -> set[tuple[int, str]]:
             if bngsim_result(g, caps) == (CORRECT, "attributed")}
 
 
+def _ours(snap: Snapshot) -> set[tuple[int, str]]:
+    """The jobs not judged because a disagreement in them was our harness's."""
+    caps = snap.manifest.get("capabilities") or []
+    return {key for key, g in _groups(snap.correctness)
+            if bngsim_result(g, caps) == (NOT_JUDGED, "harness")}
+
+
 def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                   rank: dict[str, int], level: str = "###") -> list[str]:
     """One table of timings that computed the same thing, and its speedups."""
     multi = len({s for (_, s), _ in _groups(snap.timing)}) > 1
     attributed = _attributed(snap)
+    ours = _ours(snap)
     shared = any(_shared_input(r) for _, g in groups for r in g)
     header = ["#", "model", *(["setting"] if multi else []), "rounds",
               *(["shared input"] if shared else []), "engine", "pre-sim", "solve", "95% CI"]
@@ -794,6 +831,8 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                         and "attributed" not in (r.get("error") or ""):
                     # Withheld when published; the DIFF has been attributed since.
                     what += ", since attributed to the reference; no timing in this snapshot"
+                elif status == "withheld" and (pos, setting) in ours:
+                    what += ", since found to be our harness's; no timing in this snapshot"
                 rows.append([*lead, "–", "", what, ""])
                 if status != "withheld":
                     failed.append(f"- #{pos} {problem}" + (f" [{setting}]" if multi else "")

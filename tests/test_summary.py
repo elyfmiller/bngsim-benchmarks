@@ -460,6 +460,14 @@ def _r(outcome, engine="roadrunner", status="ok", **kw):
     ([_r("DIFF", status="DIFF", attributed_to="reference"),
       _r("DIFF", "copasi", "DIFF", attributed_to="convention"), _r("DIFF", "amici", "crash")],
      ["ode"], ("correct", "attributed")),
+    # A disagreement our own harness caused judges neither engine: with no reference
+    # agreeing, the job does not judge BNGsim; with one agreeing, BNGsim is correct.
+    ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici", "crash")],
+     ["ode"], ("not judged", "harness")),
+    ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici")],
+     ["ode"], ("correct", "attributed")),
+    ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "copasi", "DIFF")],
+     ["ode"], ("wrong", "DIFF")),
     # One attributed and one standing: wrong.
     ([_r("DIFF", status="DIFF", attributed_to="reference"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
@@ -524,6 +532,32 @@ def test_an_attributed_diff_reads_correct_and_names_the_reference_and_the_eviden
             "stimulus | not filed yet |") in text
     # The raw verdict is still the CSV's.
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 DIFF." in text
+
+
+def test_a_diff_our_harness_caused_is_not_judged_and_named_ours(
+        spec_data, write_spec, tmp_path):
+    def edit(jobs, results):
+        corr, _ = _member_jobs(jobs, "model_02")
+        _edit(results, corr, outcome="DIFF", verdicts={"roadrunner": {
+            "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
+
+    (tmp_path / "published").mkdir()
+    (tmp_path / "published" / "attributions.yaml").write_text(
+        "schema: 1\n"
+        "harness:\n"
+        "  - {engine: roadrunner, problems: [model_02],\n"
+        "     reason: the harness did not pass the SED-ML's step cap,\n"
+        "     evidence: 'https://example.org/cap'}\n")
+    _, _, dest = _snapshot(spec_data, write_spec, tmp_path, edit)
+    text = (dest / "README.md").read_text()
+    assert "- **BNGsim correct: 9 of 10**" in text
+    assert ("- Not judged: 1 (1 where our harness ran a reference wrongly, so its "
+            "disagreement is neither BNGsim's nor the reference's):") in text
+    assert ("  - #2 model_02, libRoadRunner 2.11.0: the harness did not pass the SED-ML's "
+            "step cap ([evidence](https://example.org/cap))") in text
+    assert "| not judged (our harness) | DIFF (our harness) |" in text
+    # Ours, so not one of the reference engines' failures.
+    assert "| libRoadRunner 2.11.0 | 2 | model_02 |" not in text
 
 
 def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
