@@ -195,6 +195,29 @@ def test_real_copasi_ssa_fills_a_catalyst_at_its_particle_number(catalysed):
     assert eng.config()["fixed_species_filled"] == {"K": 2.0}
 
 
+def test_real_copasi_takes_the_sedmls_step_settings(catalysed):
+    pytest.importorskip("basico")
+    eng = ode.CopasiSBML(catalysed, ["A", "B", "K"],
+                         dict(PROTO, output_start=0, max_step=0.25, max_steps=1234))
+    eng.trajectory(eng.run())
+    method = eng.dm.getTask("Time-Course").getMethod()
+    assert method.getParameter("Max Internal Step Size").getDblValue() == 0.25
+    assert method.getParameter("Max Internal Steps").getIntValue() == 1234
+    rec = eng.config()["sedml_settings"]
+    assert rec["max_step"]["applied"] == "LSODA Max Internal Step Size"
+    assert rec["max_steps"]["applied"].startswith("LSODA Max Internal Steps")
+
+
+def test_copasi_never_runs_uncapped_when_it_did_not_take_the_cap(catalysed, monkeypatch):
+    pytest.importorskip("basico")
+    eng = ode.CopasiSBML(catalysed, ["A", "B", "K"], dict(PROTO, output_start=0, max_step=0.25))
+    df = eng.run()
+    eng.dm.getTask("Time-Course").getMethod().getParameter(
+        "Max Internal Step Size").setDblValue(0.0)
+    with pytest.raises(RuntimeError, match="^UNSUPPORTED: COPASI's LSODA did not take"):
+        eng.trajectory(df)
+
+
 def test_the_filled_species_reach_the_record(catalysed):
     # The module's one record shape, as every COPASI adapter writes it.
     assert copasi_fixed.record({}) == {}

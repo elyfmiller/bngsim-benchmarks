@@ -39,6 +39,7 @@ protocol:
     n_steps: 1000
     rtol: 1.0e-06
     atol: 1.0e-09
+    max_steps: 10000  # the SED-ML's KISAO:0000415, internal steps per output interval
 size:
   species: 53
   reactions: 83

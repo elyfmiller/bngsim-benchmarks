@@ -193,7 +193,10 @@ CAPABILITY = "ode"
 HARNESS_VERSION = "7"
 # The SBML path's own version, a key only SBML jobs carry, so it moves without
 # restaling a .net result (and HARNESS_VERSION moves both).
-SBML_HARNESS_VERSION = "1"
+# 2: the protocol's SED-ML algorithm parameters (max_step, max_steps) are applied
+#    by every engine that can (SEDML_KISAO); run_network, which cannot cap its
+#    step, is not run on a model whose SED-ML caps it.
+SBML_HARNESS_VERSION = "2"
 # The Antimony path's own version, a key only Antimony jobs carry.
 ANTIMONY_HARNESS_VERSION = "1"
 
@@ -212,6 +215,95 @@ REPRO_CHECK_VERSION = 2
 # near it (still a 1000x margin over the bug).
 REPRO_TOL = 1e-6
 LINEAR_SOLVER_NAMES = {0: "dense", 1: "KLU", 2: "LAPACK-dense"}
+
+# SED-ML algorithm parameters an SBML protocol carries as its SED-ML sets them, by
+# protocol key (docs/core_suites.md, "SED-ML algorithm parameters"). Every engine
+# that can apply one does, and records how (``sedml_settings``):
+# - max_step (KISAO:0000467, maximum internal step size) is a must: an engine that
+#   cannot cap its step is not run on that model, with the reason, never run
+#   uncapped (run_network has no such option). Winter 2017's SED-ML sets it to 1;
+#   uncapped, libRoadRunner and COPASI step over its stimulus.
+# - max_steps (KISAO:0000415, maximum number of internal steps) is CVODE's and
+#   LSODA's count per output interval; it is applied where an engine's count means
+#   that (BNGsim, libRoadRunner, COPASI) and recorded as not applied, with the
+#   reason, where it does not (AMICI and run_network count over the whole run).
+SEDML_KISAO = {"max_step": "KISAO:0000467", "max_steps": "KISAO:0000415"}
+AMICI_NO_MAX_STEPS = ("not applied: AMICI's max_steps is a budget over the whole run, not "
+                      "the per-output-interval count the SED-ML sets")
+RUN_NETWORK_NO_MAX_STEPS = ("not applied: run_network's -M is a budget over the whole run, "
+                            "and it raises CVODE's per-interval count itself when it runs out")
+RUN_NETWORK_NO_MAX_STEP = ("UNSUPPORTED: the SED-ML caps the integrator's step "
+                           "(KISAO:0000467, max_step = {h:g}), and run_network has no option "
+                           "to cap it")
+
+
+def _bngsim_steps(proto: dict[str, Any]) -> dict[str, Any]:
+    """BNGsim's ``max_step`` / ``max_steps`` keywords, where the protocol sets them."""
+    out: dict[str, Any] = {}
+    if proto.get("max_step") is not None:
+        out["max_step"] = float(proto["max_step"])
+    if proto.get("max_steps") is not None:
+        out["max_steps"] = int(proto["max_steps"])
+    return out
+
+
+def sedml_settings(proto: dict[str, Any], applied: dict[str, str]) -> dict[str, Any]:
+    """What an engine's config records of the SED-ML algorithm parameters its
+    protocol sets: each one's KiSAO id, value and how the engine applied it (or
+    ``not applied: <why>``). Empty when the protocol sets none."""
+    out = {key: {"kisao": kisao, "value": proto[key], "applied": applied[key]}
+           for key, kisao in SEDML_KISAO.items() if proto.get(key) is not None}
+    return {"sedml_settings": out} if out else {}
+
+
+def _rr_steps(integrator, proto: dict[str, Any]) -> None:
+    """libRoadRunner's CVODE settings for the protocol's SED-ML parameters."""
+    if proto.get("max_step") is not None:
+        integrator.setValue("maximum_time_step", float(proto["max_step"]))
+    if proto.get("max_steps") is not None:
+        integrator.setValue("maximum_num_steps", int(proto["max_steps"]))
+
+
+RR_SEDML = {"max_step": "CVODE maximum_time_step",
+            "max_steps": "CVODE maximum_num_steps (per output interval)"}
+BNGSIM_SEDML = {"max_step": "Simulator.run(max_step=)",
+                "max_steps": "Simulator.run(max_steps=) (per output interval)"}
+COPASI_SEDML = {"max_step": "LSODA Max Internal Step Size",
+                "max_steps": "LSODA Max Internal Steps (per output interval)"}
+AMICI_SEDML = {"max_step": "CVODES set_max_step_size", "max_steps": AMICI_NO_MAX_STEPS}
+RUN_NETWORK_SEDML = {"max_step": "n/a (not run)", "max_steps": RUN_NETWORK_NO_MAX_STEPS}
+COPASI_MAX_STEP = "Max Internal Step Size"
+
+
+def _copasi_steps(dm, proto: dict[str, Any]) -> dict[str, Any]:
+    """BASICO keywords for the protocol's SED-ML parameters on COPASI's LSODA. A
+    step cap COPASI's method cannot take is raised as UNSUPPORTED (BASICO would
+    skip an unknown method parameter silently, leaving the run uncapped)."""
+    kw: dict[str, Any] = {}
+    if proto.get("max_steps") is not None:
+        kw["max_steps"] = int(proto["max_steps"])
+    if proto.get("max_step") is not None:
+        import COPASI
+
+        task = dm.getTask("Time-Course")
+        task.setMethodType(COPASI.CTaskEnum.Method_deterministic)
+        if task.getMethod().getParameter(COPASI_MAX_STEP) is None:
+            raise RuntimeError(
+                "UNSUPPORTED: the SED-ML caps the integrator's step (KISAO:0000467), and "
+                f"COPASI's LSODA has no {COPASI_MAX_STEP!r} parameter")
+        kw["settings"] = {"method": {COPASI_MAX_STEP: float(proto["max_step"])}}
+    return kw
+
+
+def _copasi_check_steps(dm, proto: dict[str, Any]) -> None:
+    """After a run: COPASI's method holds the protocol's step cap (never uncapped)."""
+    if proto.get("max_step") is None:
+        return
+    p = dm.getTask("Time-Course").getMethod().getParameter(COPASI_MAX_STEP)
+    if p is None or p.getDblValue() != float(proto["max_step"]):
+        raise RuntimeError(
+            "UNSUPPORTED: COPASI's LSODA did not take the SED-ML's step cap "
+            f"(KISAO:0000467, max_step = {float(proto['max_step']):g})")
 
 # The correctness gate: a reference agrees with BNGsim only when bngsim's vendored
 # verdict (parity_core.differ, unmodified) passes AND so does a per-species check
@@ -402,6 +494,7 @@ class BngsimODE:
             n_points=int(p["n_steps"]) + 1,
             rtol=float(p["rtol"]),
             atol=self.atol,
+            **_bngsim_steps(p),
         )
 
     def warm(self):
@@ -427,6 +520,7 @@ class BngsimODE:
             "codegen_seconds": float(self.sim.last_codegen_sec),
             # CVODE's counters for this solve, as bngsim reports them.
             "solver_stats": solver_stats([result]),
+            **sedml_settings(self.proto, BNGSIM_SEDML),
         }
 
 
@@ -475,6 +569,9 @@ class RunNetworkODE:
 
     def __init__(self, net: Path, proto: dict[str, Any], out_prefix: Path, *,
                  sparse: bool, timeout: float):
+        if proto.get("max_step") is not None:
+            raise RuntimeError(RUN_NETWORK_NO_MAX_STEP.format(h=float(proto["max_step"])))
+        self.proto = proto
         self.cmd = run_network_command(net, dict(proto, sparse=sparse), out_prefix)
         self.out_prefix = out_prefix
         self.timeout = timeout
@@ -493,7 +590,8 @@ class RunNetworkODE:
 
     def config(self) -> dict[str, Any]:
         return {"solver": "sparse (-b)" if self.sparse else "dense",
-                "command": recorded_command(self.cmd)}
+                "command": recorded_command(self.cmd),
+                **sedml_settings(self.proto, RUN_NETWORK_SEDML)}
 
 
 class RoadRunnerODE:
@@ -530,6 +628,7 @@ class RoadRunnerODE:
         integrator = self.rr.getIntegrator()
         integrator.setValue("relative_tolerance", float(proto["rtol"]))
         integrator.setValue("absolute_tolerance", float(proto["atol"]))
+        _rr_steps(integrator, proto)
         self.rr.timeCourseSelections = ["time"] + self.selections
 
     def run(self):
@@ -553,6 +652,7 @@ class RoadRunnerODE:
             "load_seconds": self.load_seconds,
             # Its integrator's settings; libRoadRunner exposes no step counters.
             "integrator_settings": roadrunner_settings(self.rr),
+            **sedml_settings(self.proto, RR_SEDML),
         }
 
 
@@ -604,6 +704,7 @@ class CopasiODE:
         # the adapter correct regardless.)
         self.dm = basico.load_model(str(sbml))
         self.load_seconds = time.perf_counter() - t0
+        self.steps = _copasi_steps(self.dm, proto)
 
     def run(self):
         import basico
@@ -620,6 +721,7 @@ class CopasiODE:
             use_concentrations=True,  # amounts for a unit compartment; NOT use_numbers
             use_sbml_id=True,  # columns keyed by SBML id, for alignment by name map
             model=self.dm,
+            **self.steps,
         )
         return df
 
@@ -632,6 +734,7 @@ class CopasiODE:
         the timed region; a species COPASI holds fixed and so leaves out is filled
         with its value (decided on the first run, then reused)."""
         if self.filled is None:
+            _copasi_check_steps(self.dm, self.proto)
             missing = [sid for sid in self.selections if sid not in df.columns]
             self.filled = copasi_fixed.fixed_fill(self.sbml, self.dm, missing)
         if not self.filled:
@@ -650,6 +753,7 @@ class CopasiODE:
             # Its method's settings; COPASI exposes no step counters.
             "integrator_settings": copasi_settings(self.dm),
             **copasi_fixed.record(self.filled or {}),
+            **sedml_settings(self.proto, COPASI_SEDML),
         }
 
 
@@ -734,6 +838,8 @@ class AmiciODE:
         solver.set_absolute_tolerance(float(p["atol"]))
         solver.set_sensitivity_order(SensitivityOrder.none)
         solver.set_linear_multistep_method(LinearMultistepMethod.BDF)
+        if p.get("max_step") is not None:
+            solver.set_max_step_size(float(p["max_step"]))
         rdata = run_simulation(self.model, solver)
         # Kept for its counters (``config``), read outside any timed region.
         self._last = (rdata, solver)
@@ -773,6 +879,7 @@ class AmiciODE:
             # them (``amici_solver_stats``).
             "integrator_settings": amici_solver_settings(solver) if solver is not None else {},
             "solver_stats": amici_solver_stats([rdata]) if rdata is not None else None,
+            **sedml_settings(self.proto, AMICI_SEDML),
         }
 
 
@@ -855,9 +962,10 @@ def _bngsim_sbml_run(sim, proto: dict[str, Any], *, rtol: float, atol):
     start is a first sample time at the integration start, dropped afterwards."""
     t0, t1 = float(proto["t_start"]), float(proto["t_end"])
     grid = output_times(proto)
+    steps = _bngsim_steps(proto)
     if _close(grid[0], t0, _time_scale(proto)):
-        return sim.run(t_span=(t0, t1), n_points=grid.size, rtol=rtol, atol=atol)
-    return sim.run(sample_times=[t0, *grid.tolist()], rtol=rtol, atol=atol)
+        return sim.run(t_span=(t0, t1), n_points=grid.size, rtol=rtol, atol=atol, **steps)
+    return sim.run(sample_times=[t0, *grid.tolist()], rtol=rtol, atol=atol, **steps)
 
 
 def _leading_rows(proto: dict[str, Any]) -> int:
@@ -941,6 +1049,7 @@ class RoadRunnerSBML(RoadRunnerODE):
         integrator = self.rr.getIntegrator()
         integrator.setValue("relative_tolerance", float(proto["rtol"]))
         integrator.setValue("absolute_tolerance", float(proto["atol"]))
+        _rr_steps(integrator, proto)
         self.rr.timeCourseSelections = ["time"] + [f"[{sid}]" for sid in species_ids]
 
     def run(self):
@@ -983,6 +1092,7 @@ class CopasiSBML(CopasiODE):
         t0 = time.perf_counter()
         self.dm = basico.load_model(str(sbml))
         self.load_seconds = time.perf_counter() - t0
+        self.steps = _copasi_steps(self.dm, proto)
 
     def run(self):
         import basico
@@ -990,7 +1100,8 @@ class CopasiSBML(CopasiODE):
         p = self.proto
         t_start, t_end, n_steps = float(p["t_start"]), float(p["t_end"]), int(p["n_steps"])
         kw = dict(method="deterministic", r_tol=float(p["rtol"]), a_tol=float(p["atol"]),
-                  automatic=False, use_concentrations=True, use_sbml_id=True, model=self.dm)
+                  automatic=False, use_concentrations=True, use_sbml_id=True, model=self.dm,
+                  **self.steps)
         if _leading_rows(p):
             return basico.run_time_course(duration=t_end - t_start,
                                           values=output_times(p).tolist(), **kw)
@@ -1288,7 +1399,8 @@ class RunNetworkSBML:
     def config(self) -> dict[str, Any]:
         return {"solver": "dense", "input": "network derived from the SBML",
                 "phases": len(self.phases), "commands": self.commands,
-                "boundary_times": self.boundary}
+                "boundary_times": self.boundary,
+                **sedml_settings(self.proto, RUN_NETWORK_SEDML)}
 
 
 def _bngsim_net_phases(net: Path, phases: list[dict[str, Any]], proto: dict[str, Any],
@@ -2239,9 +2351,16 @@ def _not_applicable(prep: dict[str, Any], workdir: Path, budget: float,
     """References that do not apply to this model, each with its reason; for an
     SBML model, run_network when no faithful network can be derived. Records the
     derivation in the measurements either way, and on success leaves the derived
-    network in ``prep`` for run_network to read."""
+    network in ``prep`` for run_network to read. run_network cannot cap its step, so
+    on a model whose SED-ML caps it (``max_step``) it is not run, and no network is
+    derived for it."""
     if prep.get("format") != "sbml":
         return {}
+    if prep["proto"].get("max_step") is not None:
+        reason = RUN_NETWORK_NO_MAX_STEP.format(h=float(prep["proto"]["max_step"]))
+        prep["info"]["derived_network"] = {"skipped": reason}
+        _progress(f"run_network: not applicable ({reason})")
+        return {"run_network": reason}
     derived = _derive_isolated(prep, workdir, budget, timeout)
     prep["info"]["derived_network"] = derived.get("info", {})
     if derived.get("applicable"):
