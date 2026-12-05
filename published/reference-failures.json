@@ -35,15 +35,15 @@
   },
   {
    "label": "libRoadRunner 2.11.0",
-   "failures": 5,
-   "not_filed": 5,
+   "failures": 4,
+   "not_filed": 4,
    "to_check": 0
   },
   {
    "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "failures": 24,
-   "not_filed": 13,
-   "to_check": 10
+   "failures": 13,
+   "not_filed": 12,
+   "to_check": 0
   },
   {
    "label": "AMICI 1.1.0",
@@ -211,31 +211,6 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 1,
-   "problem": "brain_energy_metabolism_winter2017",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml",
-   "setting": "auto",
-   "engine": "roadrunner",
-   "variants": [
-    "roadrunner"
-   ],
-   "engine_version": "2.11.0",
-   "label": "libRoadRunner 2.11.0",
-   "kind": "DIFF (attributed)",
-   "symptom": "steps over the stimulus the model switches on from t = 197 (0.13 of species_24's peak off); with its internal step capped at 0.5 or 0.05 it agrees with BNGsim to 2.8e-5 and 2.4e-5",
-   "error": null,
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/brain_energy_metabolism_winter2017/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
-    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
    "snapshot": "ss-sbml/bngsim-0.17.2-932ea5e13396",
    "suite": "ss-sbml",
    "position": 2,
@@ -284,151 +259,6 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 3,
-   "problem": "cell_cycle_oscillator_lang2024",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/c2a33687e580c574ddeb299b9f119bb444a7e607/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for cell__CCND (KeyError: \"['cell__CCND'] not in index\")",
-   "error": "KeyError: \"['cell__CCND'] not in index\"",
-   "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/cell_cycle_oscillator_lang2024/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 7,
-   "problem": "beta_catenin_destruction_complex_barua2013",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for I (KeyError: \"['I'] not in index\")",
-   "error": "KeyError: \"['I'] not in index\"",
-   "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 8,
-   "problem": "endothelial_vegfr2_and_cd47_signaling_zhang2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for PTEN_PIP3docking, mTOR_aktbd, RasGDP_rafbd, I (KeyError: \"['PTEN_PIP3docking', 'mTOR_aktbd', 'RasGDP_rafbd', 'I'] not in index\")",
-   "error": "KeyError: \"['PTEN_PIP3docking', 'mTOR_aktbd', 'RasGDP_rafbd', 'I'] not in index\"",
-   "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/endothelial_vegfr2_and_cd47_signaling_zhang2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 9,
-   "problem": "mapk_adaptive_resistance_frohlich2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/c467443f95775990fa05d916af3df05e7f2d22e0/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for CP__RAFi_raf, CP__EGF_rtk (KeyError: \"['CP__RAFi_raf', 'CP__EGF_rtk'] not in index\")",
-   "error": "KeyError: \"['CP__RAFi_raf', 'CP__EGF_rtk'] not in index\"",
-   "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 10,
-   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for cell__RAFi1_raf, cell__RAFi2_raf, cell__Cobimetinib_mek (KeyError: \"['cell__RAFi1_raf', 'cell__RAFi2_raf', 'cell__Cobimetinib_mek'] not in index\")",
-   "error": "KeyError: \"['cell__RAFi1_raf', 'cell__RAFi2_raf', 'cell__Cobimetinib_mek'] not in index\"",
-   "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 1,
-   "problem": "brain_energy_metabolism_winter2017",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "DIFF (attributed)",
-   "symptom": "steps over the whole 40 s stimulus the model switches on from t = 197, so no species moves (1.0 of GLU's peak off); with its internal step capped at 0.1 s it agrees with BNGsim to 3.2e-6",
-   "error": null,
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/brain_energy_metabolism_winter2017/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
-    "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
    "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
    "suite": "ode-sbml",
    "position": 6,
@@ -449,54 +279,6 @@
    ],
    "issue": [
     "https://github.com/copasi/basico/issues/91"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 8,
-   "problem": "mapk_signalling_control_hornberg2005",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000667/BIOMD0000000667_url.xml",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for EGF (KeyError: \"['EGF'] not in index\")",
-   "error": "KeyError: \"['EGF'] not in index\"",
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/mapk_signalling_control_hornberg2005/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 9,
-   "problem": "insulin_signalling_oxidative_stress_smith2013",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000474/MODEL1212210000_eventsForFigure3A.xml",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course returned has no column for PP2A, E2F1, SGK, CDK2, AMPK, CBPP300, SIRT1, E3, USP7, SCF, Proteasome (KeyError: \"['PP2A', 'E2F1', 'SGK', 'CDK2', 'AMPK', 'CBPP300', 'SIRT1', 'E3', 'USP7', 'SCF', 'Proteasome'] not in index\")",
-   "error": "KeyError: \"['PP2A', 'E2F1', 'SGK', 'CDK2', 'AMPK', 'CBPP300', 'SIRT1', 'E3', 'USP7', 'SCF', 'Proteasome'] not in index\"",
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/insulin_signalling_oxidative_stress_smith2013/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
    ]
   },
   {
@@ -966,63 +748,6 @@
    "evidence": [],
    "issue": [
     "not filed yet"
-   ]
-  },
-  {
-   "source": "screening",
-   "suite": "ode-sbml",
-   "problem": "erk_akt_wnt_signalling_network_padala2017",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000648/BIOMD0000000648_url.xml",
-   "setting": "auto",
-   "engine": "copasi",
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course(use_sbml_id=True) returned has no column for PP2A, PTEN, RafPPtase, Rap1Gap, RasGap (species no reaction changes)",
-   "how": "As for DiCamillo 2016, over 0-15000 in 100 steps; KeyError on the 5 ids. BNGsim failed on this model too (below), so no reference was compared with it.",
-   "evidence": [
-    "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "screening",
-   "suite": "ode-sbml",
-   "problem": "foxo_post_translational_modifications_smith2010",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000706/BIOMD0000000706_url.xml",
-   "setting": "auto",
-   "engine": "copasi",
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course(use_sbml_id=True) returned has no column for 13 species no reaction changes (E2F1, SGK, CDK2, AMPK, IKKb, JNK, PP2A, CBPP300, SIRT1, E3, USP7, SCF, Proteasome)",
-   "how": "As for DiCamillo 2016, over 0-720 in 100 steps; KeyError on the 13 ids. run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.1e-5 of a species' peak).",
-   "evidence": [
-    "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
-   ]
-  },
-  {
-   "source": "screening",
-   "suite": "ode-sbml",
-   "problem": "insulin_signalling_rule_based_dicamillo2016",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000833/DiCamillo2016.xml",
-   "setting": "auto",
-   "engine": "copasi",
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course BASICO's run_time_course(use_sbml_id=True) returned has no column for S13, S28, S29 (species no reaction changes)",
-   "how": "basico.run_time_course(0, 60, 100, method=\"deterministic\", r_tol=1e-6, a_tol=1e-9, automatic=False, use_concentrations=True, use_sbml_id=True) on the file; selecting those ids from the returned frame raises KeyError: \"['S13', 'S28', 'S29'] not in index\". run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.8e-5 of a species' peak).",
-   "evidence": [
-    "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190"
-   ],
-   "issue": [
-    "check: BASICO or our column selection"
    ]
   },
   {

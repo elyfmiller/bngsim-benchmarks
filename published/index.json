@@ -58,10 +58,11 @@
     "attributed": 0,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
-    "failures": 9,
+    "failures": 4,
     "not_filed": 4
    },
    "status": "OUT OF DATE",
@@ -108,17 +109,18 @@
    },
    "bngsim_result": {
     "jobs": 10,
-    "correct": 10,
+    "correct": 9,
     "pass": 5,
     "reference_failed": 3,
-    "attributed": 2,
+    "attributed": 1,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 1,
+    "harness": 1
    },
    "reference_failures": {
-    "failures": 9,
-    "not_filed": 4
+    "failures": 5,
+    "not_filed": 2
    },
    "status": "OUT OF DATE",
    "reasons": [
@@ -127,6 +129,8 @@
     "members changed: out brain_energy_metabolism_winter2017 (#1), shear_stress_nitric_oxide_koo2013 (#6), mapk_signalling_control_hornberg2005 (#8), insulin_signalling_oxidative_stress_smith2013 (#9), segment_polarity_network_vondassow2000 (#10); in tau_network_ultrasensitivity_yuraszeck2010 (#1), pi3k_akt_mapk_melanoma_pappalardo2016 (#2), amyloid_beta_proteostasis_abcc1_krohn2011 (#3), p53_cell_fate_irradiation_hat2016 (#4), cell_cycle_dna_damage_iwamoto2011 (#5)",
     "positions changed: alpha_synuclein_neuronal_homeostasis_ouzounoglou2014 #7 -> #10, alpha_synuclein_parkinsons_bst_sass2009 #3 -> #7, glucose_phosphotransferase_system_nishio2008 #4 -> #8, hepatocyte_calcium_propagation_verma2016 #5 -> #9, map3k8_vemurafenib_resistance_giani2019 #2 -> #6",
     "harness changed: all 5 members",
+    "input conversion changed: all 5 members",
+    "protocol changed: all 5 members",
     "timing check changed: all 5 members",
     "verdict changed: all 5 members",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
@@ -195,7 +199,8 @@
     "attributed": 0,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
     "failures": 4,
@@ -261,7 +266,8 @@
     "attributed": 0,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
     "failures": 2,
@@ -315,7 +321,8 @@
     "attributed": 0,
     "wrong": 0,
     "declines": 4,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
     "failures": 9,
@@ -379,7 +386,8 @@
     "attributed": 0,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
     "failures": 0,
@@ -430,7 +438,8 @@
     "attributed": 4,
     "wrong": 1,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
     "failures": 0,
@@ -485,7 +494,8 @@
     "attributed": 5,
     "wrong": 2,
     "declines": 0,
-    "not_judged": 0
+    "not_judged": 0,
+    "harness": 0
    },
    "reference_failures": {
     "failures": 3,

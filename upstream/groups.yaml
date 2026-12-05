@@ -27,15 +27,6 @@ groups:
     match:
       engine: "copasi"
       problems: ["shear_stress_nitric_oxide_koo2013"]
-  - id: "copasi/fixed-species-not-in-time-course"
-    title: "the time course has no column for a species no reaction changes"
-    repo: "lanl/bngsim-benchmarks"
-    triage: "ours"
-    reason: "COPASI leaves constant species out of the time series by design (CTimeSeries.cpp: \"We do not expose Fixed values\"; a species no reaction changes is fixed), and BASICO's run_time_course returns what it records, while run_time_course_with_output returns those species too. Our adapter indexes the frame by every species (src/bench/capabilities/ode.py, CopasiODE.run and CopasiSBML.trajectory). Checked on Hornberg 2005, DiCamillo 2016 and Smith 2013, COPASI 4.48.311 and 4.49.312."
-    match:
-      engine: "copasi"
-      kinds: ["missing output"]
-      error: "not in index|has no column"
   - id: "copasi/time-sens-initial-assignment"
     title: "Time-Course Sensitivities leave out a parameter's effect through an initial assignment"
     repo: "tracker.copasi.org"
@@ -155,22 +146,6 @@ groups:
     match:
       engine: "nfsim"
       problems: ["erbb_receptor_signaling_creamer2012"]
-  - id: "roadrunner/winter2017-step-cap-not-applied"
-    title: "Winter 2017: libRoadRunner steps over the stimulus"
-    repo: "lanl/bngsim-benchmarks"
-    triage: "ours"
-    reason: "The model's SED-ML sets Max Internal Step Size = 1 (KISAO:0000467); the harness takes rtol from it but not the step cap. With the cap at 1, libRoadRunner agrees with BNGsim to 2.4e-5 of a species' peak (kits-rr-bng run/winter_cap1.out). Being fixed by the harness-corrections agent."
-    match:
-      engine: "roadrunner"
-      problems: ["brain_energy_metabolism_winter2017"]
-  - id: "copasi/winter2017-step-cap-not-applied"
-    title: "Winter 2017: COPASI steps over the stimulus"
-    repo: "lanl/bngsim-benchmarks"
-    triage: "ours"
-    reason: "As for libRoadRunner: the harness does not apply the SED-ML's Max Internal Step Size = 1; with it, COPASI agrees with BNGsim to 3e-5 of a species' peak. Being fixed by the harness-corrections agent."
-    match:
-      engine: "copasi"
-      problems: ["brain_energy_metabolism_winter2017"]
   - id: "roadrunner/newton-other-root"
     title: "the steady-state solver returns another root of a multistable model"
     repo: "sys-bio/roadrunner"

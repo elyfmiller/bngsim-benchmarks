@@ -45,11 +45,31 @@ def test_an_sbml_protocol_loads_without_netgen(sbml_spec, write_spec):
     ({"output_start": 10}, "output_start: must be at least t_start and less than t_end"),
     ({"output_start": -1}, "output_start: must be at least t_start and less than t_end"),
     ({"output_start": "4"}, "output_start: must be a number"),
+    ({"max_step": 0}, "max_step: must be a positive number"),
+    ({"max_step": True}, "max_step: must be a positive number"),
+    ({"max_steps": 0}, "max_steps: must be a positive integer"),
+    ({"max_steps": 1.5}, "max_steps: must be a positive integer"),
+    ({"reduced_model": "no"}, "reduced_model: must be true or false"),
 ])
 def test_a_bad_sbml_protocol_is_refused(sbml_spec, write_spec, change, message):
     sbml_spec["protocol"]["ode"].update(change)
     with pytest.raises(specs.SpecError, match=message):
         specs.load(write_spec(sbml_spec))
+
+
+def test_an_sbml_protocol_carries_its_sedmls_step_settings_into_the_job(sbml_spec, write_spec):
+    # Winter 2017's SED-ML: KISAO:0000467 max step 1, KISAO:0000415 10000 steps.
+    sbml_spec["protocol"]["ode"].update(max_step=1, max_steps=10000, reduced_model=False)
+    problem = specs.load(write_spec(sbml_spec))
+    proto = ode.jobs(problem)[0].definition["protocol"]
+    assert proto["max_step"] == 1 and proto["max_steps"] == 10000
+    assert proto["reduced_model"] is False
+
+
+def test_a_bngl_protocol_takes_no_sedml_step_settings(spec_data, write_spec):
+    spec_data["protocol"]["ode"]["max_step"] = 1
+    with pytest.raises(specs.SpecError, match="unknown key 'max_step'"):
+        specs.load(write_spec(spec_data))
 
 
 def test_a_bngl_protocol_still_needs_netgen_and_has_no_output_start(spec_data, write_spec):
@@ -163,9 +183,9 @@ class _FakeSim:
         self.codegen_backend, self.codegen_cache_hit, self.jacobian_strategy = "fake", False, "fd"
         self.last_jacobian_sec = self.last_codegen_sec = 0.0
 
-    def run(self, t_span=None, n_points=None, *, sample_times=None, rtol=None, atol=None):
+    def run(self, t_span=None, n_points=None, *, sample_times=None, rtol=None, atol=None, **kw):
         type(self).calls.append({"t_span": t_span, "n_points": n_points,
-                                 "sample_times": sample_times, "rtol": rtol, "atol": atol})
+                                 "sample_times": sample_times, "rtol": rtol, "atol": atol, **kw})
         times = (np.asarray(sample_times) if sample_times is not None
                  else np.linspace(t_span[0], t_span[1], n_points))
         # Columns in an order of the engine's own, plus one that is not a species.
@@ -215,7 +235,8 @@ class _FakeRR:
         self.timeCourseSelections = []
         self.calls = []
         self.resets = []
-        self._integrator = types.SimpleNamespace(values={}, setValue=lambda k, v: None)
+        values: dict = {}
+        self._integrator = types.SimpleNamespace(values=values, setValue=values.__setitem__)
 
     def setIntegrator(self, name):
         pass
@@ -301,9 +322,11 @@ def test_copasi_uses_the_net_paths_call_on_its_own_grid(fake_basico):
     assert fake_basico.calls[0][0] == (0.0, 10.0, 100)
 
 
-def test_copasi_leaving_out_a_compared_species_is_its_failure(fake_basico):
+def test_copasi_leaving_out_a_species_not_shown_to_be_fixed_is_its_failure(fake_basico):
+    # Filled only when COPASI and the SBML both say it is fixed (test_copasi_fixed.py);
+    # here the SBML cannot even be read, so nothing says so.
     eng = ode.CopasiSBML(Path("m.xml"), ["A", "K"], _proto())
-    with pytest.raises(KeyError):
+    with pytest.raises(RuntimeError, match=r"lacks 1 compared species that are not fixed: K"):
         eng.trajectory(eng.run())
 
 
@@ -705,3 +728,204 @@ def test_jobs_for_the_committed_ode_sbml_suite_are_all_sbml():
         assert m.verification["kind"] == "author_file"
         for job in jobs.jobs_for([m]):
             assert job.definition["input"]["format"] == "sbml"
+
+
+# --------------------------------------------------------------------------- #
+# SED-ML algorithm parameters: applied by every engine that can, recorded
+# --------------------------------------------------------------------------- #
+CAPPED = {"max_step": 1, "max_steps": 10000}
+
+
+def test_a_protocol_without_sedml_settings_runs_as_before(fake_bngsim, fake_rr):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto())
+    eng.run()
+    assert "max_step" not in _FakeSim.calls[0] and "max_steps" not in _FakeSim.calls[0]
+    assert "sedml_settings" not in eng.config(None)
+    rr = ode.RoadRunnerSBML(Path("m.xml"), ["A"], _proto())
+    assert "maximum_time_step" not in rr.rr.getIntegrator().values
+    assert "sedml_settings" not in rr.config()
+
+
+def test_bngsim_caps_its_step_and_counts_steps_per_interval(fake_bngsim):
+    for kw in ({}, {"output_start": 4, "n_steps": 3}):
+        _FakeSim.calls = []
+        eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto(**CAPPED, **kw))
+        eng.run()
+        assert _FakeSim.calls[0]["max_step"] == 1.0
+        assert _FakeSim.calls[0]["max_steps"] == 10000
+
+
+def test_roadrunner_caps_its_step_and_records_how(fake_rr):
+    eng = ode.RoadRunnerSBML(Path("m.xml"), ["A"], _proto(**CAPPED))
+    values = eng.rr.getIntegrator().values
+    assert values["maximum_time_step"] == 1.0 and values["maximum_num_steps"] == 10000
+    rec = eng.config()["sedml_settings"]
+    assert rec["max_step"] == {"kisao": "KISAO:0000467", "value": 1,
+                               "applied": "CVODE maximum_time_step"}
+    assert rec["max_steps"]["applied"].startswith("CVODE maximum_num_steps")
+
+
+def test_amici_caps_its_step_but_does_not_take_a_per_interval_step_count(
+        fake_amici_sbml, monkeypatch):
+    calls = {}
+
+    class Solver:
+        def __getattr__(self, name):
+            return lambda *a: calls.setdefault(name, a)
+
+    fake_amici_sbml.create_solver = lambda: Solver()
+    sundials = types.ModuleType("amici.sim.sundials")
+    sundials.LinearMultistepMethod = types.SimpleNamespace(BDF="BDF")
+    sundials.SensitivityOrder = types.SimpleNamespace(none=0)
+    x = np.zeros((101, 2))
+    sundials.run_simulation = lambda model, solver: types.SimpleNamespace(
+        status=0, x=x, ts=np.linspace(0, 10, 101))
+    monkeypatch.setitem(sys.modules, "amici.sim", types.ModuleType("amici.sim"))
+    monkeypatch.setitem(sys.modules, "amici.sim.sundials", sundials)
+    monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
+    eng = ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(**CAPPED))
+    eng.run()
+    assert calls["set_max_step_size"] == (1.0,)
+    assert "set_max_steps" not in calls
+    rec = eng.config()["sedml_settings"]
+    assert rec["max_step"]["applied"] == "CVODES set_max_step_size"
+    assert rec["max_steps"]["applied"].startswith("not applied: AMICI's max_steps is a budget")
+
+
+def test_run_network_cannot_cap_its_step_so_it_does_not_apply(monkeypatch, tmp_path):
+    derived = []
+    monkeypatch.setattr(ode, "_derive_isolated", lambda *a: derived.append(a))
+    prep = {**_sbml_prep(), "proto": _proto(**CAPPED)}
+    na = ode._not_applicable(prep, tmp_path, 30.0, 30.0)
+    assert na == {"run_network": "UNSUPPORTED: the SED-ML caps the integrator's step "
+                                 "(KISAO:0000467, max_step = 1), and run_network has no "
+                                 "option to cap it"}
+    assert derived == []  # no network is derived for an engine that will not run
+    assert prep["info"]["derived_network"] == {"skipped": na["run_network"]}
+    # A step count alone does not stop it: it is recorded as not applied.
+    monkeypatch.setattr(ode, "_derive_isolated", lambda *a: {
+        "applicable": True, "info": {}, "net": "x.net", "phases": [], "columns": []})
+    prep = {**_sbml_prep(), "proto": _proto(max_steps=10000)}
+    assert ode._not_applicable(prep, tmp_path, 30.0, 30.0) == {}
+
+
+def test_run_network_records_that_it_takes_no_per_interval_step_count(tmp_path):
+    net = tmp_path / "d.net"
+    net.write_text(NET)
+    eng = ode.RunNetworkSBML({"net": str(net), "phases": [], "columns": [0]},
+                             _proto(max_steps=10000), tmp_path / "rn", timeout=10)
+    rec = eng.config()["sedml_settings"]
+    assert rec["max_steps"]["applied"].startswith("not applied: run_network's -M")
+
+
+def test_a_net_run_network_refuses_a_step_cap_rather_than_run_uncapped(tmp_path):
+    with pytest.raises(RuntimeError, match="^UNSUPPORTED: .*run_network has no option"):
+        ode.RunNetworkODE(tmp_path / "m.net", _proto(max_step=0.5), tmp_path / "rn",
+                          sparse=False, timeout=10)
+
+
+# --------------------------------------------------------------------------- #
+# AMICI holds a species with only substance units as an amount
+# --------------------------------------------------------------------------- #
+_AMOUNTS_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="m">
+    <listOfCompartments>
+      <compartment id="one" size="1" constant="true" spatialDimensions="3"/>
+      <compartment id="half" size="0.5" constant="true" spatialDimensions="3"/>
+      <compartment id="v" size="2" constant="false" spatialDimensions="3"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="A" compartment="half" initialAmount="1" hasOnlySubstanceUnits="true"
+               boundaryCondition="false" constant="false"/>
+      <species id="B" compartment="half" initialConcentration="1"
+               hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="C" compartment="one" initialAmount="1" hasOnlySubstanceUnits="true"
+               boundaryCondition="false" constant="false"/>
+      <species id="D" compartment="v" initialAmount="1" hasOnlySubstanceUnits="true"
+               boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfRules>
+      <rateRule variable="v"><math xmlns="http://www.w3.org/1998/Math/MathML"><cn>1</cn></math>
+      </rateRule>
+    </listOfRules>
+  </model>
+</sbml>
+"""
+
+
+def test_amici_amounts_are_the_species_with_only_substance_units_off_a_unit_size(tmp_path):
+    pytest.importorskip("libsbml")
+    path = tmp_path / "m.xml"
+    path.write_text(_AMOUNTS_SBML)
+    assert ode.amount_sizes(path, ["A", "B", "C", "D"]) == {"A": 0.5, "D": "v"}
+
+
+def test_amici_reads_an_amount_as_its_concentration(tmp_path, monkeypatch):
+    # Winter 2017: AMICI's state is the amount, 0.0055 of the concentration every
+    # other engine reports, for each of its species (all hasOnlySubstanceUnits).
+    pytest.importorskip("libsbml")
+    sbml = tmp_path / "m.xml"
+    sbml.write_text(_AMOUNTS_SBML)
+    model = _FakeAmiciModel(["D", "v", "C", "B", "A"])
+    mod = types.ModuleType("amici")
+    mod.SbmlImporter = lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None)
+    mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
+    monkeypatch.setitem(sys.modules, "amici", mod)
+    monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
+    eng = ode.AmiciSBML(sbml, ["A", "B", "C", "D"], _proto(n_steps=1))
+    # States D, v, C, B, A at t = 0 and 10: amounts of A and D, v's size growing.
+    x = np.array([[1.0, 2.0, 3.0, 4.0, 1.0], [6.0, 12.0, 3.0, 4.0, 2.0]])
+    monkeypatch.setattr(eng, "_simulate", lambda: (types.SimpleNamespace(ts=[0.0, 10.0]), x))
+    traj = eng.trajectory(eng.run())
+    np.testing.assert_allclose(traj, [[2.0, 4.0, 3.0, 0.5], [4.0, 4.0, 3.0, 0.5]])
+    assert eng.config()["amount_over_size"] == {"A": 0.5, "D": "v"}
+
+
+# --------------------------------------------------------------------------- #
+# KISAO:0000216: integrate the model reduced by its conservation laws, or not
+# --------------------------------------------------------------------------- #
+def test_amici_imports_without_its_reduction_where_the_sedml_says_so(monkeypatch):
+    calls = []
+    model = _FakeAmiciModel(["B", "A"])
+    mod = types.ModuleType("amici")
+    mod.SbmlImporter = lambda path: types.SimpleNamespace(
+        sbml2amici=lambda *a, **k: calls.append(k))
+    mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
+    monkeypatch.setitem(sys.modules, "amici", mod)
+    monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
+    eng = ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(reduced_model=False))
+    assert calls[-1]["compute_conservation_laws"] is False
+    eng.codegen_seconds = eng.load_seconds = 0.0
+    monkeypatch.setattr(ode.AmiciODE, "config", lambda self: ode.sedml_settings(
+        self.proto, ode.AMICI_SEDML))
+    rec = eng.config()["sedml_settings"]["reduced_model"]
+    assert rec == {"kisao": "KISAO:0000216", "value": False,
+                   "applied": "sbml2amici compute_conservation_laws"}
+    # Without the key, AMICI imports as it always has (its own default).
+    ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto())
+    assert "compute_conservation_laws" not in calls[-1]
+
+
+def test_roadrunner_follows_the_sedmls_reduction_and_leaves_its_default_alone(fake_rr):
+    eng = ode.RoadRunnerSBML(Path("m.xml"), ["A"], _proto(reduced_model=False))
+    assert not hasattr(eng.rr, "conservedMoietyAnalysis")  # off already: not touched
+    assert eng.config()["sedml_settings"]["reduced_model"]["applied"] == \
+        "conservedMoietyAnalysis"
+    eng = ode.RoadRunnerSBML(Path("m.xml"), ["A"], _proto(reduced_model=True))
+    assert eng.rr.conservedMoietyAnalysis is True
+
+
+def test_bngsim_and_run_network_record_that_they_integrate_the_full_model(fake_bngsim,
+                                                                           tmp_path):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto(reduced_model=False))
+    eng.run()
+    assert "reduced_model" not in _FakeSim.calls[-1]
+    assert eng.config(None)["sedml_settings"]["reduced_model"]["applied"].startswith(
+        "full model")
+    net = tmp_path / "d.net"
+    net.write_text(NET)
+    rn = ode.RunNetworkSBML({"net": str(net), "phases": [], "columns": [0]},
+                            _proto(reduced_model=False), tmp_path / "rn", timeout=10)
+    assert rn.config()["sedml_settings"]["reduced_model"]["applied"].startswith(
+        "full network")

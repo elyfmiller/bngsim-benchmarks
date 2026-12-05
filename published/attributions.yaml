@@ -13,28 +13,6 @@ schema: 1
 # reference ran that version; otherwise the DIFF stands. The summaries then count the
 # job under "BNGsim correct", with the reason and the evidence.
 diffs:
-  - suite: ode-sbml
-    problem: brain_energy_metabolism_winter2017
-    setting: auto
-    engine: roadrunner
-    version: "2.11.0"
-    wrong: reference
-    reason: >-
-      steps over the stimulus the model switches on from t = 197 (0.13 of species_24's
-      peak off); with its internal step capped at 0.5 or 0.05 it agrees with BNGsim to
-      2.8e-5 and 2.4e-5
-    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
-  - suite: ode-sbml
-    problem: brain_energy_metabolism_winter2017
-    setting: auto
-    engine: copasi
-    version: "4.48.311"
-    wrong: reference
-    reason: >-
-      steps over the whole 40 s stimulus the model switches on from t = 197, so no species
-      moves (1.0 of GLU's peak off); with its internal step capped at 0.1 s it agrees with
-      BNGsim to 3.2e-6
-    evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
   # Scored by verdict 2, before refutation (docs/DESIGN.md §6.4); re-scored by verdict 3,
   # AMICI is refuted by libRoadRunner and run_network and this entry no longer applies.
   - suite: ode-sbml
@@ -195,18 +173,47 @@ diffs:
 # jobs that match, as BNGsim's result there). A row matches when every field given
 # matches: suites, problems, settings, versions (the engine's own version), and error
 # (a regular expression searched in the row's error).
-issues:
-  - status: "check: BASICO or our column selection"
-    summary: >-
-      the time course BASICO returns has no column for a species no reaction changes;
-      whether BASICO drops it or the harness asks for it wrongly is not yet checked
-    about: copasi
-    error: "not in index"
+issues: []
 
 # A reference's failure our own harness caused: it ran the engine in a way the engine
 # does not support. Kept off the reference-failure ledger and its counts, and named as
 # ours.
 harness:
+  # The model's own SED-ML (final/BIOMD0000000627/BIOMD0000000627.sedml at the pinned
+  # commit) sets KISAO:0000467 "Max Internal Step Size" = 1, which the harness did not
+  # pass until ode SBML harness version 2 (2026-12-04).
+  - engine: roadrunner
+    problems: [brain_energy_metabolism_winter2017]
+    reason: >-
+      the model's SED-ML caps the internal step at 1 (KISAO:0000467, Max Internal Step
+      Size), which our harness did not pass; uncapped, libRoadRunner steps over the
+      stimulus from t = 197 (0.13 of species_24's peak off). The harness now passes it,
+      and with it libRoadRunner agrees with BNGsim to 2.9e-5 of a species' peak. BNGsim
+      agreed without the cap
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
+  - engine: copasi
+    problems: [brain_energy_metabolism_winter2017]
+    reason: >-
+      the model's SED-ML caps the internal step at 1 (KISAO:0000467, Max Internal Step
+      Size), which our harness did not pass; uncapped, COPASI's LSODA steps over the
+      whole 40 s stimulus from t = 197 (1.0 of GLU's peak off). The harness now passes
+      it, and with it COPASI agrees with BNGsim to 3.1e-5 of a species' peak. BNGsim
+      agreed without the cap
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
+  # COPASI records no Fixed entity in a time series (CTimeSeries::init), and holds fixed
+  # a species no reaction, rule or event changes; the harness indexed COPASI's output by
+  # every compared species. Fixed in ode harness version 7 (bench.capabilities.copasi_fixed).
+  - engine: copasi
+    suites: [ode-net, ode-sbml, ode-antimony]
+    error: "not in index"
+    reason: >-
+      COPASI leaves out of its time series, by design, every species it holds fixed,
+      among them a species no reaction, rule or event changes (a catalyst or a modifier
+      only); our harness asked COPASI's output for every compared species and raised a
+      KeyError. Plain python-copasi 4.49.312 and BASICO 0.93 leave out the same species.
+      The harness now fills such a species at COPASI's own value once COPASI and the
+      SBML both say it is fixed, and records which it filled
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/core_suites.md#copasi-and-fixed-species
   - engine: run_network
     problems: [car_cd3zeta_phosphorylation_rohrs2018]
     error: "edgepop: "
@@ -236,36 +243,6 @@ screening:
   - suite: ode-sbml
     problem: brain_energy_metabolism_winter2017
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
-    engine: roadrunner
-    version: "2.11.0"
-    kind: DIFF (attributed)
-    symptom: >-
-      steps over the stimulus that the assignment rules switch on from t = 197 (f_CBF_dyn,
-      a logistic rise centred at t = 199): unchanged until about t = 200, then catches up
-      within about 2 s; 0.13 of species_24's peak off BNGsim
-    evidence: >-
-      SED-ML time course, 0-400 (output from 100, 1000 steps), rtol 1e-6, atol 1e-9.
-      Tightening rtol to 1e-10 does not change it; with maximum_time_step 0.5 or 0.05
-      libRoadRunner agrees with BNGsim to 2.8e-5 and 2.4e-5 of a species' peak
-      (docs/evidence/winter2017_maxstep.py reruns it).
-    link: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/winter2017_maxstep.md
-  - suite: ode-sbml
-    problem: brain_energy_metabolism_winter2017
-    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
-    engine: copasi
-    version: "4.48.311 (BASICO 0.92)"
-    kind: DIFF (attributed)
-    symptom: >-
-      LSODA steps over the whole 40 s stimulus that the assignment rules switch on from
-      t = 197, so no species moves; 1.0 of GLU's peak off BNGsim
-    evidence: >-
-      SED-ML time course, 0-400 (output from 100, 1000 steps), rtol 1e-6, atol 1e-9.
-      Tightening rtol to 1e-10 does not change it; capping the internal step at 0.1 s
-      brings COPASI within 3.2e-6 of BNGsim's tight-tolerance run.
-    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
-  - suite: ode-sbml
-    problem: brain_energy_metabolism_winter2017
-    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml
     engine: amici
     version: "1.1.0"
     kind: crash
@@ -277,53 +254,6 @@ screening:
       Compartment does not have.
     link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178
     issue: https://github.com/AMICI-dev/AMICI/issues/3620
-  - suite: ode-sbml
-    problem: insulin_signalling_rule_based_dicamillo2016
-    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000833/DiCamillo2016.xml
-    engine: copasi
-    version: "4.48.311 (BASICO 0.92)"
-    kind: missing output
-    symptom: >-
-      the time course BASICO's run_time_course(use_sbml_id=True) returned has no column
-      for S13, S28, S29 (species no reaction changes)
-    evidence: >-
-      basico.run_time_course(0, 60, 100, method="deterministic", r_tol=1e-6, a_tol=1e-9,
-      automatic=False, use_concentrations=True, use_sbml_id=True) on the file; selecting
-      those ids from the returned frame raises KeyError: "['S13', 'S28', 'S29'] not in
-      index". run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.8e-5 of a
-      species' peak).
-    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
-    issue: "check: BASICO or our column selection"
-  - suite: ode-sbml
-    problem: foxo_post_translational_modifications_smith2010
-    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000706/BIOMD0000000706_url.xml
-    engine: copasi
-    version: "4.48.311 (BASICO 0.92)"
-    kind: missing output
-    symptom: >-
-      the time course BASICO's run_time_course(use_sbml_id=True) returned has no column
-      for 13 species no reaction changes (E2F1, SGK, CDK2, AMPK, IKKb, JNK, PP2A, CBPP300,
-      SIRT1, E3, USP7, SCF, Proteasome)
-    evidence: >-
-      As for DiCamillo 2016, over 0-720 in 100 steps; KeyError on the 13 ids.
-      run_network, libRoadRunner and AMICI agree with BNGsim (at most 1.1e-5 of a
-      species' peak).
-    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
-    issue: "check: BASICO or our column selection"
-  - suite: ode-sbml
-    problem: erk_akt_wnt_signalling_network_padala2017
-    model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000648/BIOMD0000000648_url.xml
-    engine: copasi
-    version: "4.48.311 (BASICO 0.92)"
-    kind: missing output
-    symptom: >-
-      the time course BASICO's run_time_course(use_sbml_id=True) returned has no column
-      for PP2A, PTEN, RafPPtase, Rap1Gap, RasGap (species no reaction changes)
-    evidence: >-
-      As for DiCamillo 2016, over 0-15000 in 100 steps; KeyError on the 5 ids. BNGsim
-      failed on this model too (below), so no reference was compared with it.
-    link: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L187-L190
-    issue: "check: BASICO or our column selection"
   - suite: ode-sbml
     problem: polyamine_sulfur_amino_acid_metabolism_reyespalomares2012
     model: https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000674/BIOMD0000000674_url.xml

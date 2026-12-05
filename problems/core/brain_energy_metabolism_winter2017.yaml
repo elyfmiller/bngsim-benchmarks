@@ -6,10 +6,14 @@
 # the 1e-9 lanl/bngsim's rr_parity job manifest uses for it.
 # The SED-ML integrates from t=0 and outputs from t=100. 65 SBML species; bngsim counts 66, the
 # rate-ruled venous_balloon compartment among them (the suite's ranking count).
-# Not a member any more: libRoadRunner and COPASI step over its stimulus (a DIFF where BNGsim is
-# right) and AMICI 1.1.0 cannot import it, and ode-sbml takes members every reference runs cleanly
-# on (docs/core_suites.md, ode-sbml membership decisions). The spec stays, so the result stays
-# reproducible.
+# The SED-ML also caps the internal step at 1 (KISAO:0000467, max_step) and sets 10000 internal
+# steps per output interval (KISAO:0000415, max_steps), which the protocol carries. Until
+# 2026-12-04 the harness did not pass the cap, and uncapped, libRoadRunner and COPASI step over
+# the stimulus the model switches on from t = 197: that DIFF was ours, not theirs
+# (docs/evidence/winter2017_maxstep.md). run_network cannot cap its step, so it is not run here.
+# Not a member since 2026-11-25 (docs/core_suites.md, ode-sbml membership decisions), when that
+# DIFF and AMICI 1.1.0's failed import were read as the references'. The spec stays, so the
+# result stays reproducible.
 id: brain_energy_metabolism_winter2017
 layer: core
 title: "Brain energy metabolism with the pentose phosphate pathway"
@@ -36,6 +40,9 @@ protocol:
     n_steps: 1000
     rtol: 1.0e-6
     atol: 1.0e-9
+    max_steps: 10000  # the SED-ML's KISAO:0000415, internal steps per output interval
+    reduced_model: false  # the SED-ML's KISAO:0000216, integrate the reduced model
+    max_step: 1  # the SED-ML's KISAO:0000467, the largest internal step
 size:
   species: 66
   reactions: 64
