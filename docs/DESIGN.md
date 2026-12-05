@@ -137,12 +137,13 @@ model too. Each problem spec records the suites it belongs to and its position i
 1–10, does not load. [core_suites.md](core_suites.md) lists each suite's members and what
 they cover.
 
-**Seeding.** Each suite starts from the models the BNGsim paper already selected and
-vetted for that feature, kept whole:
+**Seeding.** Each suite starts from a seed: a set of published models already selected
+and vetted for that feature by a stated criterion, kept whole. [core_suites.md](core_suites.md)
+names each suite's seed and its criterion.
 
-- A set larger than 10 is split along the paper's own grouping, such as network-free
+- A set larger than 10 is split along its own grouping, such as network-free
   aggregation models versus signaling models, and each part becomes a suite.
-- A set smaller than 10 is topped up to 10, from the same sources, by the paper's own
+- A set smaller than 10 is topped up to 10, from the same sources, by the seed's own
   selection criterion. For the SBML ODE suite that is the next-largest curated
   BioModels with a figure-reproducing SED-ML horizon.
 - An added model is held to the same rule as the seed: published and verified.
@@ -278,10 +279,10 @@ Each core problem records the kind of evidence it has:
 | Kind | Meaning |
 |---|---|
 | `author_file` | the authors' own released model: curated BioModels, the PEtab benchmark collection, or the authors' repository at a pinned commit |
-| `equations` | agrees with an independent implementation of the paper's equations |
+| `equations` | agrees with an independent implementation of the source publication's equations |
 | `data` | agrees with published numbers (digitized figure or reported values) within a stated tolerance |
 | `theory` | agrees with an analytic or limiting-case result |
-| `structure` | the network's size or composition matches the paper. Accepted only with a written reason, such as "the paper reports no dynamics". |
+| `structure` | the network's size or composition matches the source publication. Accepted only with a written reason, such as "the paper reports no dynamics". |
 
 A variant file counts as verified only if its verification covers that exact file.
 
@@ -1245,7 +1246,7 @@ Two checks run before any cluster timing is used:
    - the validation of section 9.
 2. **Breadth correctness:** parallel, with no timing constraints. It reuses bngsim's
    parity comparisons.
-3. **Core suites:** seed each suite from the paper's set and top it up to 10, then
+3. **Core suites:** seed each suite (§3.2) and top it up to 10, then
    confirm that each model's evidence covers the exact file used. Each suite lands
    with its capability (step 4); the three ODE suites come first.
 4. **Capabilities, in order:**
@@ -1282,7 +1283,7 @@ Two checks run before any cluster timing is used:
   module.
 - **Where bundles live:** as release assets of this repository linked from
   lanl/bngsim, or as release assets of lanl/bngsim itself.
-- **Core suites:** the models that top each suite up to 10 beyond the paper's seed,
+- **Core suites:** the models that top each suite up to 10 beyond its seed,
   and the knob ranges of each size series.
 - **Tolerances:** per-capability correctness tolerances, and the acceptance tolerance
   for section 9.

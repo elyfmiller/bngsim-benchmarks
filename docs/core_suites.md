@@ -23,22 +23,22 @@ ODE suite (#38). Every source is pinned at `wshlavacek/BNGL-Models` main `e1ea38
 
 | # | problem | species / reactions | dynamics | stiffness ratio, peak (sustained) | evidence | how it entered |
 |---|---|---|---|---|---|---|
-| 1 | `cell_cycle_mitotic_oscillator_lang2024` | 7 / 14 | oscillator (limit cycle, 137.8 min) | 2.7e4 (3.6e2) ‡ | `equations` (+ the paper's oscillation onset) | replaces Vilar 2002 (2026-11-25) |
-| 2 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | bistable switch | 1.2e3 (1.2e3) ‡ | `data` + `equations` | top-up: bistable switch; the paper vetted it for its SSA and PSA tables |
-| 3 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | relaxation (monostable) | 3.0e3 (2.8e3) † | `data` + `theory` | paper seed |
+| 1 | `cell_cycle_mitotic_oscillator_lang2024` | 7 / 14 | oscillator (limit cycle, 137.8 min) | 2.7e4 (3.6e2) ‡ | `equations` (+ the publication's oscillation onset) | replaces Vilar 2002 (2026-11-25) |
+| 2 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | bistable switch | 1.2e3 (1.2e3) ‡ | `data` + `equations` | top-up: bistable switch; also a seed member of ssa-net and psa-net |
+| 3 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | relaxation (monostable) | 3.0e3 (2.8e3) † | `data` + `theory` | seed |
 | 4 | `mek_isoform_erk_feedback_miller2026_kocieniewski2013` | 109 / 689 | transient (EGF-induced ERK pulse) | 3.3e6 (1.0e6) ‡ | `data` + `equations` | replaces Lang 2024 `_fitted` (2026-11-25) |
-| 5 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | relaxation (monostable) | 2.1e4 (2.1e4) † | `data` + `structure` | paper seed |
+| 5 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | relaxation (monostable) | 2.1e4 (2.1e4) † | `data` + `structure` | seed |
 | 6 | `early_fceri_signaling_faeder2003` | 354 / 3680 | transient | 1.8e5 (1.75e5) ‡ | `data` + `equations` | replaces Barua 2013 (2026-11-25) |
-| 7 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | transient, then relaxation | 5.8e4 (2.7e2) † | `data` | paper seed |
+| 7 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | transient, then relaxation | 5.8e4 (2.7e2) † | `data` | seed |
 | 8 | `endothelial_vegfr2_and_cd47_signaling_zhang2023` | 870 / 5602 | transient | 7.3e9 (1.3e8) ‡ | `data` + `structure` | top-up: fills the gap between 356 and 1612 species |
-| 9 | `mapk_adaptive_resistance_frohlich2023` (`_preeq`) | 1612 / 17516 | transient (EGF-induced pERK pulse in vemurafenib-adapted cells) | 5.8e9 (1.7e9) ‡ | `author_file` + `equations` | replaces the paper's Faeder 2003 `_fyn` variant, which is not published; seeded with the authors' steady state |
+| 9 | `mapk_adaptive_resistance_frohlich2023` (`_preeq`) | 1612 / 17516 | transient (EGF-induced pERK pulse in vemurafenib-adapted cells) | 5.8e9 (1.7e9) ‡ | `author_file` + `equations` | replaces the seed's Faeder 2003 `_fyn` variant, which is not published; seeded with the authors' steady state |
 | 10 | `ksr1_raf_mek_inhibitor_response_imoto2026` | 2709 / 27457 | relaxation with overshoot | 2.6e8 (2.6e8) ‡ | `data` | top-up: thousands of species |
 
 Stiffness ratio is max |Re λ| / min over nonzero |Re λ| of the ODE Jacobian along the
 model's own trajectory. Peak is the maximum over time; sustained is the median.
 
-- † From the BNGsim paper's table of representative models: conservation-reduced
-  Jacobian, from bngsim's Jacobian characterization.
+- † From bngsim's Jacobian characterization of the seed models: conservation-reduced
+  Jacobian.
 - ‡ Computed for this suite on the record's reference `.net` (or the `.net` BNG2.pl
   generates from the pinned file): bngsim's analytical Jacobian at 16–40 points of the
   model's own horizon (rtol = atol = 1e-8), with conservation modes
@@ -53,7 +53,7 @@ model's own trajectory. Peak is the maximum over time; sustained is the median.
 | axis | members |
 |---|---|
 | size | 7 to 2709 species, roughly log-spaced (6 and 7 sit together at 354 and 356) |
-| linear-solver policy | bngsim's automatic policy takes its built-in dense solver on 1–4 and KLU on 5–10 (on Darwin x86 the Linux wheel has no LAPACK, so the BLAS-dense branch never runs; the paper's macOS runs put 6–7 on it). Each correctness result records the branch every member takes. |
+| linear-solver policy | bngsim's automatic policy takes its built-in dense solver on 1–4 and KLU on 5–10 (on Darwin x86 the Linux wheel has no LAPACK, so the BLAS-dense branch never runs). Each correctness result records the branch every member takes. |
 | relaxation to steady state | 3, 5, 10 |
 | transient pulse | 4, 6, 8, 9 |
 | oscillator | 1 |
@@ -119,9 +119,9 @@ holds for COPASI's direct method (ssa), which reads particle numbers.
 
 ### Membership decisions
 
-- **Seed:** the paper's six representative BNGL models, chosen there as "published,
-  real-world, stiff systems lying along the density–size trend". Three are kept as they
-  are.
+- **Seed:** six representative published BNGL models: real-world, stiff systems spread
+  along the trend of Jacobian density (nonzeros over N²) against network size N. Three are
+  kept as they are.
 - **Faeder 2003 `_fyn` dropped:** its own header states that the Fyn extension is not
   part of the published paper, so it cannot meet the published-and-verified rule (§4.1).
   `mapk_adaptive_resistance_frohlich2023` takes its place in the same size range.
@@ -146,7 +146,7 @@ holds for COPASI's direct method (ssa), which reads particle numbers.
     much work), as it cannot Kochanczyk 2017's oscillator (the one other small verified
     oscillator); the Lang oscillator keeps the suite's small oscillator and agrees with
     all four references to 1.0e-5. Its record's check (SciPy against BNG2.pl, 1.7e-6;
-    the paper's oscillation onset to 0.01%) printed its verdict without asserting it;
+    the publication's oscillation onset to 0.01%) printed its verdict without asserting it;
     the asserts are on BNGL-Models branch
     `verify-cell_cycle_oscillator_lang2024-asserts` (not merged yet; the `.bngl` is
     unchanged), recorded as pending in the spec.
@@ -188,13 +188,13 @@ ODE suite (#38).
 | 6 | `map3k8_vemurafenib_resistance_giani2019` | BIOMD0000000883 | 75 / 85 | none | 0–14400, 1000 | `author_file`: Fig. 2C, the with-inhibitor curve | top-up |
 | 7 | `alpha_synuclein_parkinsons_bst_sass2009` | BIOMD0000000575 | 76 / 58 | none | 0–100, 1000 | `author_file`: Fig. 15, the baseline model | top-up |
 | 8 | `glucose_phosphotransferase_system_nishio2008` | BIOMD0000000571 | 76 / 92 | 1 (t=500) | 0–1000, 1000 | `author_file`: Fig. 3A | top-up |
-| 9 | `hepatocyte_calcium_propagation_verma2016` | BIOMD0000000834 | 76 (75) / 134 | 1 (t=200) | t=400–700, 43 | `author_file`: Fig. 2 ‡ | paper seed |
-| 10 | `alpha_synuclein_neuronal_homeostasis_ouzounoglou2014` | BIOMD0000000559 | 90 / 136 | none | 0–600000, 1000 | `author_file`: Fig. 7 of Supplementary material 5 | paper seed |
+| 9 | `hepatocyte_calcium_propagation_verma2016` | BIOMD0000000834 | 76 (75) / 134 | 1 (t=200) | t=400–700, 43 | `author_file`: Fig. 2 ‡ | seed |
+| 10 | `alpha_synuclein_neuronal_homeostasis_ouzounoglou2014` | BIOMD0000000559 | 90 / 136 | none | 0–600000, 1000 | `author_file`: Fig. 7 of Supplementary material 5 | seed |
 
 Species are counted as bngsim's `Model.from_sbml` counts them, the count the suite is
 ranked by; where the SBML's own count differs it is in parentheses (Hat 2016's and Verma
 2016's include the parameter an event sets). Each `author_file` row is a curated BioModels
-entry whose curators reproduced the named figure of the paper; the spec quotes what the
+entry whose curators reproduced the named figure of the source publication; the spec quotes what the
 curation reproduced and how it covers the pinned file.
 
 - ‡ The curators of Verma 2016 describe their reproduction of Fig. 2 as similar in
@@ -289,14 +289,14 @@ curation reproduced and how it covers the pinned file.
 
 ### Membership decisions
 
-- **Criterion:** the paper's own: the largest curated BioModels that carry a
+- **Seed and criterion:** the largest curated BioModels that carry a
   figure-reproducing SED-ML horizon. That is the `figure_sedml` tier of lanl/bngsim's
   rr_parity corpus, 424 models, ranked by bngsim's species count and then by SBML
-  reactions. This ranking reproduces the paper's six exactly, including a three-way
-  tie at 76 species that Verma 2016 wins on reactions.
+  reactions. The seed is the top six of this ranking, including a three-way tie at 76
+  species that Verma 2016 wins on reactions.
 - **Pinning:** Giani 2019 is missing from lanl/bngsim's temp-biomodels manifest; its
   sha256 was checked against the file at the pinned commit.
-- **Clean members (2026-11-25).** Five of the ten choked a reference, four of them paper
+- **Clean members (2026-11-25).** Five of the ten choked a reference, four of them
   seeds, and each is replaced by the next model down the same ranking that every
   reference runs cleanly on (ranks 12, 19, 20, 22 and 23 of the tier). The suite's top end
   falls from 148 species to 90: it keeps the criterion, and loses its largest models.
@@ -495,9 +495,10 @@ SSA rounds to 1. Each result records the reason.
 
 ### Membership decisions
 
-- Members, horizons and pins are those of the stochastic-suites proposal (§2.2 and
-  Appendix B), accepted 2026-11-23, with 287 and 105 in for the proposal's S07/S08 and
-  087 for 344.
+- **Seed:** six curated BioModels whose amounts are molecule counts, chosen for exact SSA
+  (BIOMD0000000860, 864, 862, 035, 478 and 344). Members, horizons and pins are those of
+  the stochastic-suites proposal (§2.2 and Appendix B), accepted 2026-11-23: 862, 035 and
+  478 kept, 287 and 105 in for 860 and 864, and 087 for 344.
 - **Ensemble sizes** below the 10^4 default (462: 5000, 087: 4000, 478, 293: 200,
   287: 100) are a cost decision (2026-11-24); each verdict records its replicates.
   287's correctness job runs each engine as its own array task (its parts).
@@ -533,16 +534,16 @@ otherwise it is the verification's.
 
 | # | problem | species / reactions | dose (points) | mono / bistable | evidence | how it entered |
 |---|---|---|---|---|---|---|
-| 1 | `genetic_switch_gardner2000` | 2 / 4 | alpha_2, 1–500 linear (100, the file's scan) | bistable for 14.76 < alpha_2 < 80.57 (13 points) | `equations`: exact fixed points of Box 1 Eq. 1, both stable branches and the saddle | paper seed |
-| 2 | `lac_operon_dreisigmeyer2008` | 3 / 8 | l_ext, 1e-2–1e6 uM log (100, the file's scan) | monostable (relabelled) | `equations`: SciPy Eq. 1 at all 100 doses | paper seed |
-| 3 | `kinetic_proofreading_hlavacek2001` | 9 / 14 | koff, 1e-3–1 /s log (20) | monostable | `theory`: closed form D_i/D = alpha^i (1 − alpha) at every dose | paper seed |
+| 1 | `genetic_switch_gardner2000` | 2 / 4 | alpha_2, 1–500 linear (100, the file's scan) | bistable for 14.76 < alpha_2 < 80.57 (13 points) | `equations`: exact fixed points of Box 1 Eq. 1, both stable branches and the saddle | seed |
+| 2 | `lac_operon_dreisigmeyer2008` | 3 / 8 | l_ext, 1e-2–1e6 uM log (100, the file's scan) | monostable (relabelled) | `equations`: SciPy Eq. 1 at all 100 doses | seed |
+| 3 | `kinetic_proofreading_hlavacek2001` | 9 / 14 | koff, 1e-3–1 /s log (20) | monostable | `theory`: closed form D_i/D = alpha^i (1 − alpha) at every dose | seed |
 | 4 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | N_agonist, 1–1000 log (20) | bistable for 8.85 < N < 772 (13 points) | `equations` (independent 37-state ODE, both branches) + `data` (Fig. 7A) | top-up: the second switch |
-| 5 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | Stot, 1e1–1e6 log (61, the file's scan) | monostable, biphasic (prozone) | `data`: digitized Fig. 2 | paper seed |
+| 5 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | Stot, 1e1–1e6 log (61, the file's scan) | monostable, biphasic (prozone) | `data`: digitized Fig. 2 | seed |
 | 6 | `camkii_holoenzyme_activation_michalski2012_pp1` | 132 / 868 | CaM4_tot, 1e-4–1 uM log (25, the file's scan), a clamped species | monostable, non-equilibrium | `data` (Fig. 5a at three PP1 levels) + `equations` | top-up |
 | 7 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 143 / 284 | r = E/F, 0.01–100 log (41, the file's scan) | monostable (linear network) | `theory`: exact null space at every dose + `data` (Fig. 2) | top-up: an exact reference at every dose |
-| 8 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | Rtot, 0.05–0.5 uM linear (10, the file's scan), through R_dim = Rtot/2 | monostable | `data`: digitized Fig. 3 | paper seed |
-| 9 | `beta_catenin_destruction_complex_barua2013` | 409 / 2737 | APCtot, 31855–3185540 log (11, the file's scan) | monostable; 4 write-only sinks | `data`: digitized Fig. 5A | paper seed |
-| 10 | `ksr1_raf_mek_inhibitor_response_imoto2026` | 2709 / 27457 | RAFi1_0, 0–50 nM (20 of the record's 27-dose ladder), a clamped species, at the paper's type II factors | monostable | `data`: digitized Fig. 3 (725 steady states) | top-up: thousands of species |
+| 8 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | Rtot, 0.05–0.5 uM linear (10, the file's scan), through R_dim = Rtot/2 | monostable | `data`: digitized Fig. 3 | seed |
+| 9 | `beta_catenin_destruction_complex_barua2013` | 409 / 2737 | APCtot, 31855–3185540 log (11, the file's scan) | monostable; 4 write-only sinks | `data`: digitized Fig. 5A | seed |
+| 10 | `ksr1_raf_mek_inhibitor_response_imoto2026` | 2709 / 27457 | RAFi1_0, 0–50 nM (20 of the record's 27-dose ladder), a clamped species, at the publication's type II factors | monostable | `data`: digitized Fig. 3 (725 steady states) | top-up: thousands of species |
 
 ### Protocol and comparison
 
@@ -585,8 +586,9 @@ otherwise it is the verification's.
 
 ### Membership decisions
 
-- **Seed:** the paper's six steady-state models, all kept. The lac operon is labelled
-  bistable in the paper's table and in bngsim's own suite; it is monostable at the
+- **Seed:** six published BNGL models with a steady-state dose-response, from a 2-species
+  toggle switch to a 409-species network, all kept. The lac operon is labelled bistable
+  in bngsim's own steady-state suite; it is monostable at the
   published growth rate (one root at every dose), as its record says, and is kept
   with that label. Barua 2013 is kept with its sinks masked.
 - **Top-ups** (proposal D6, accepted): Lipniacki 2008 for a second genuine switch,
@@ -727,7 +729,7 @@ integration and with the engine-free checks.
   In their place: Tyson 2003's homeostasis (BIOMD0000000309, Fig. 1g) and toggle
   (BIOMD0000000310, Fig. 1f) models, and Markevich 2004's two-kinase form
   (BIOMD0000000031, supplementary Fig. 9B), each from the curation-note search of §2.4.
-  The suite now holds three models of each of the two papers, distinct BioModels entries
+  The suite now holds three models from each of the two publications, distinct BioModels entries
   each with its own curation. Screened and not taken: BIOMD0000000210, the named first
   alternate (COPASI returns the saddle; libRoadRunner an unstable root);
   BIOMD0000000009 (libRoadRunner not at a steady state); BIOMD0000000602 (COPASI finds
@@ -746,16 +748,16 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 
 | # | problem | species / reactions | copy numbers | protocol (t_end; ensemble) | stochastic behaviour | evidence | how it entered |
 |---|---|---|---|---|---|---|---|
-| 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5, protein up to ~1100 | 3600 s; 10^4 | bursty autoregulation; Hill law | `data` (Fig. 3b) | paper seed (B07) |
-| 2 | `demographic_noise_predator_prey_cycles_mckane2005` | 3 / 5 | N = 3200 individuals | 1200; 10^3 | noise-sustained quasi-cycles | `theory` (LNA spectrum) | paper seed (B08) |
-| 3 | `three_stage_stochastic_gene_expression_shahrezaei2008` | 4 / 6 | DNA 1, mRNA 0–4, protein 0–155 | 2e4 s; 10^4, exact moments | promoter switching, bursts | `theory` (CME) | paper seed (B09) |
-| 4 | `kinetic_proofreading_hlavacek2001` | 9 / 14 | 602 ligands beside 3e5 receptors; dimers 10–60 | 600 s; 10^4 | relaxation to a proofreading steady state | `theory` (exact steady state) | in place of Samoilov 2005 `_unordered_pair` (B10's replacement) |
+| 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5, protein up to ~1100 | 3600 s; 10^4 | bursty autoregulation; Hill law | `data` (Fig. 3b) | seed |
+| 2 | `demographic_noise_predator_prey_cycles_mckane2005` | 3 / 5 | N = 3200 individuals | 1200; 10^3 | noise-sustained quasi-cycles | `theory` (LNA spectrum) | seed |
+| 3 | `three_stage_stochastic_gene_expression_shahrezaei2008` | 4 / 6 | DNA 1, mRNA 0–4, protein 0–155 | 2e4 s; 10^4, exact moments | promoter switching, bursts | `theory` (CME) | seed |
+| 4 | `kinetic_proofreading_hlavacek2001` | 9 / 14 | 602 ligands beside 3e5 receptors; dimers 10–60 | 600 s; 10^4 | relaxation to a proofreading steady state | `theory` (exact steady state) | in place of Samoilov 2005 `_unordered_pair` (itself in place of the seed's primary) |
 | 5 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | genes 1, mRNA < 1 on average, proteins ~2e3 | 400 h; 10^3 | limit cycle under noise | `equations` + `data` | top-up; BNGL twin of `ssa-sbml`'s BIOMD0000000035 |
-| 6 | `two_state_gene_expression_noise_munsky2012` | 10 / 14 | promoters 1, mRNA 0–134 | 6000 s; 10^4 | bimodal, long-tailed and Poisson transcripts; `if()` laws | `theory` (FSP, Eq. 2) | paper seed (B11) |
-| 7 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | pMHC 30 … ERK 3e5 | 3 h; 100 | bistable switch | `data` (Fig. 7B, ODE) | paper seed (B13) |
-| 8 | `prion_nucleated_polymerization_rubenstein2007` | 41 / 483 | 3 seed trimers beside 600 PrPC | 365 d; 150 | nucleation or extinction | `data` (Fig. 2, SSA) | replaces the seed's `_benchmark` (B14) |
+| 6 | `two_state_gene_expression_noise_munsky2012` | 10 / 14 | promoters 1, mRNA 0–134 | 6000 s; 10^4 | bimodal, long-tailed and Poisson transcripts; `if()` laws | `theory` (FSP, Eq. 2) | seed |
+| 7 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | pMHC 30 … ERK 3e5 | 3 h; 100 | bistable switch | `data` (Fig. 7B, ODE) | seed |
+| 8 | `prion_nucleated_polymerization_rubenstein2007` | 41 / 483 | 3 seed trimers beside 600 PrPC | 365 d; 150 | nucleation or extinction | `data` (Fig. 2, SSA) | replaces the seed's `_benchmark` |
 | 9 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 143 / 284 | one substrate molecule | 1000 s; 2000 | Bernoulli occupancies; 20 identical sites | `data` + `theory` | top-up |
-| 10 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 600 s; 200 | early response, thousands of reactions | `data` (Fig. 3) | top-up, in place of B12 |
+| 10 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 600 s; 200 | early response, thousands of reactions | `data` (Fig. 3) | top-up, in place of Kochańczyk 2017 |
 
 ### Protocol and comparison
 
@@ -792,11 +794,11 @@ exact moments where `moments: linear` is declared), by the permutation max-T tes
 
 ### Membership decisions
 
-- **Seed:** the paper's BNGL exact-SSA set B07–B14, models simulated with exact SSA in the
-  source study. Five are kept as they are.
+- **Seed:** eight published BNGL models simulated with exact SSA in their source
+  studies. Five are kept as they are.
 - **Samoilov 2005, `_unordered_pair` for the primary:** the primary's driver `N + N` fires
-  at twice the convention under which `_unordered_pair` reproduces the paper's Fig. 3A
-  (one mode where the paper has two); BNGL-Models#72 asserts that check.
+  at twice the convention under which `_unordered_pair` reproduces the publication's Fig. 3A
+  (one mode where the publication has two); BNGL-Models#72 asserts that check.
 - **Kinetic proofreading (Hlavacek 2001) in place of Samoilov `_unordered_pair`**
   (2026-12-04): Samoilov's repeated reactant (`N + N`) makes libRoadRunner UNSUPPORTED by
   design, so not every reference could judge it; it stays in `psa-net`. Kinetic proofreading
@@ -826,11 +828,11 @@ Every correctness job draws BNGsim's and run_network's ensembles at exact SSA an
 | 1 | `bursty_autoregulated_gene_expression_lin2016` | 2 / 4 | mRNA 0–5 beside protein ~1100 | 3.6e4 s; 10^4 | runs (2.9.3 aborted at t = 0: a zeroth-order reaction) | top-up |
 | 2 | `noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair` | 7 / 10 | E, N ≤ 20 beside X ~1.8e3 | 10 s; 100 | runs | top-up |
 | 3 | `noise_resistant_circadian_oscillator_vilar2002` | 9 / 16 | genes 1 beside proteins ~2e3 | 400 h; 500 | runs | top-up |
-| 4 | `mapk_relaxation_oscillations_kochanczyk2017` | 34 / 65 | 6e3–3e6 | 1 h; 200, exact 40 | runs | paper seed (B12) |
-| 5 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | 10–3e5 | 3 h; 200, exact 100 | runs | paper seed (B13) |
+| 4 | `mapk_relaxation_oscillations_kochanczyk2017` | 34 / 65 | 6e3–3e6 | 1 h; 200, exact 40 | runs | seed |
+| 5 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | 10–3e5 | 3 h; 200, exact 100 | runs | seed |
 | 6 | `car_cd3zeta_phosphorylation_rohrs2018` | 65 / 192 | LCK 20 beside CD3ζ 2e4 | 1000 min; 1000 | runs, given BNG2.pl's edgepop replies | top-up |
 | 7 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | 1e5–5e5 | 500 s; 100 | runs | top-up |
-| 8 | `prion_nucleated_polymerization_rubenstein2007_benchmark` | 121 / 3843 | 3 seed trimers beside PrPC 3.8e3 | 10 d; 200 | runs (2.9.3 crashed at t = 0: a zeroth-order reaction) | paper seed (B14) |
+| 8 | `prion_nucleated_polymerization_rubenstein2007_benchmark` | 121 / 3843 | 3 seed trimers beside PrPC 3.8e3 | 10 d; 200 | runs (2.9.3 crashed at t = 0: a zeroth-order reaction) | seed |
 | 9 | `early_fceri_signaling_faeder2003` | 354 / 3680 | Lyn 28 … Lig 6000 | 600 s; 200 | runs | top-up |
 | 10 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | 1.3e4–1.2e6 | 120 s; 100 | runs | top-up |
 
@@ -870,7 +872,7 @@ Every correctness job draws BNGsim's and run_network's ensembles at exact SSA an
 
 ### Membership decisions
 
-- **Seed:** B12–B14, the three published models of Lin, Feng & Hlavacek (2019), kept whole.
+- **Seed:** the three published models of Lin, Feng & Hlavacek (2019), kept whole.
 - **Top-ups**, by Lin et al.'s own rule (populations large enough to make exact SSA slow),
   with populations spanning two to three orders and exact SSA feasible as the N_c = ∞
   reference: Lin 2016, Samoilov `_unordered_pair`, Vilar 2002, Rohrs 2018, Kocieniewski 2012,
@@ -890,16 +892,16 @@ generated networks, 4 and 5 swap (1800 against 1760).
 
 | # | problem | species / reactions | N_p (convention) | protocol | evidence | how it entered |
 |---|---|---|---|---|---|---|
-| 1 | `nfkb_reduced_onoff_jaruszewiczblonska2023` | 7 / 15 | 13 (fitted) | one phase, 0–43200 s, 144 steps; TNF on for 0–7200 s through a clock-gated rate | `author_file`: the authors' S1 Code file, 7.7e-7 of peak | paper seed (B22) |
-| 2 | `igf1r_ligand_binding_erickson2019` | 27 / 96 | 11 (independent; the fitted 7 a setting) | one phase, 0–14400 s, 48 | `author_file`: the authors' `IGF1R_fit.bngl` at Table 1, 1.2e-7 of peak | paper seed (B21), the curated record's file |
-| 3 | `atf2_phosphoswitch_kirsch2020` | 48 / 152 | 21 (independent; the fitted 4 a setting) | 20000 s at Stim = 0, then Stim = 1 over 0–2466 s, 18 | `author_file`: the authors' Supplementary Software 1, difference 0 | paper seed (B23), at its stimulated protocol |
-| 4 | `multisite_egfr_phosphorylation_salazarcavazos2020` | 75 / 618 | 24 (independent; the fitted 6 a setting) | one phase, 25 nM EGF, 0–300 s, 300 | `data`: the PEtab collection's published fit, 1/2 chi^2 within 4.2e-6 | paper seed (B27), the curated record's file |
-| 5 | `cstar_skmel133_melanoma_rukhlenko2022` | 44 / 56 | 40 (fitted, less 3 derived) | 86400 s without inhibitors, then the ERK inhibitor at dose 1 over 0–86400 s, 864 | `author_file`: the authors' `SKMEL-133-3.bngl`, 15 of 16 phases bit-identical, 1 at 2.7e-14 | paper seed (B41), at its published protocol |
-| 6 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | 22 (independent) | one phase, 0–1000 s, 200 | `data` + `structure` (`ode-net` 5) | paper seed (B03) |
-| 7 | `cstar_trka_ngf_rukhlenko2022` | 82 / 405 | 88 (independent; the fitted 8 a setting) | 50000 s, S reset to 2*S0, 50000 s, then Lig_on = 1 over 0–2700 s, 270 | `author_file`: the authors' `TrkA_S_model.bngl`, all 9 phases bit-identical | paper seed (B39), at its published protocol |
-| 8 | `cstar_trkb_bdnf_rukhlenko2022` | 114 / 645 | 91 (independent; the fitted 8 a setting) | as 7 | `author_file`: the authors' `TrkB_S_model.bngl`, all 9 phases bit-identical | paper seed (B40), at its published protocol |
-| 9 | `cell_cycle_oscillator_lang2024` (`_fitted`) | 73 / 332 | 158 (fitted: 114 rate constants and 47 initial values, less 3 at zero) | one phase, 0–136471.6 s, 300 | `author_file` + `equations` (`ode-net` 3) | paper seed (B38), `_fitted` in place of `v3_2_0` |
-| 10 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | 43 (independent) | one phase, 0–120 s, 120 | `data` (`ode-net` 6) | paper seed (B04) |
+| 1 | `nfkb_reduced_onoff_jaruszewiczblonska2023` | 7 / 15 | 13 (fitted) | one phase, 0–43200 s, 144 steps; TNF on for 0–7200 s through a clock-gated rate | `author_file`: the authors' S1 Code file, 7.7e-7 of peak | seed |
+| 2 | `igf1r_ligand_binding_erickson2019` | 27 / 96 | 11 (independent; the fitted 7 a setting) | one phase, 0–14400 s, 48 | `author_file`: the authors' `IGF1R_fit.bngl` at Table 1, 1.2e-7 of peak | seed, the curated record's file |
+| 3 | `atf2_phosphoswitch_kirsch2020` | 48 / 152 | 21 (independent; the fitted 4 a setting) | 20000 s at Stim = 0, then Stim = 1 over 0–2466 s, 18 | `author_file`: the authors' Supplementary Software 1, difference 0 | seed, at its stimulated protocol |
+| 4 | `multisite_egfr_phosphorylation_salazarcavazos2020` | 75 / 618 | 24 (independent; the fitted 6 a setting) | one phase, 25 nM EGF, 0–300 s, 300 | `data`: the PEtab collection's published fit, 1/2 chi^2 within 4.2e-6 | seed, the curated record's file |
+| 5 | `cstar_skmel133_melanoma_rukhlenko2022` | 44 / 56 | 40 (fitted, less 3 derived) | 86400 s without inhibitors, then the ERK inhibitor at dose 1 over 0–86400 s, 864 | `author_file`: the authors' `SKMEL-133-3.bngl`, 15 of 16 phases bit-identical, 1 at 2.7e-14 | seed, at its published protocol |
+| 6 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | 22 (independent) | one phase, 0–1000 s, 200 | `data` + `structure` (`ode-net` 5) | seed |
+| 7 | `cstar_trka_ngf_rukhlenko2022` | 82 / 405 | 88 (independent; the fitted 8 a setting) | 50000 s, S reset to 2*S0, 50000 s, then Lig_on = 1 over 0–2700 s, 270 | `author_file`: the authors' `TrkA_S_model.bngl`, all 9 phases bit-identical | seed, at its published protocol |
+| 8 | `cstar_trkb_bdnf_rukhlenko2022` | 114 / 645 | 91 (independent; the fitted 8 a setting) | as 7 | `author_file`: the authors' `TrkB_S_model.bngl`, all 9 phases bit-identical | seed, at its published protocol |
+| 9 | `cell_cycle_oscillator_lang2024` (`_fitted`) | 73 / 332 | 158 (fitted: 114 rate constants and 47 initial values, less 3 at zero) | one phase, 0–136471.6 s, 300 | `author_file` + `equations` (`ode-net` 3) | seed, `_fitted` in place of `v3_2_0` |
+| 10 | `combinatorial_egfr_signaling_blinov2006` | 356 / 3749 | 43 (independent) | one phase, 0–120 s, 120 | `data` (`ode-net` 6) | seed |
 
 N_p is the number of parameters differentiated, as the harness selects them from the
 generated `.net` (`sens.select_parameters`): `independent` is every parameter written as a
@@ -922,34 +924,36 @@ differentiated and the fitted set is a job setting of its own (D3c).
 
 ### Membership decisions
 
-- **Seed:** the BNGsim paper's sensitivity table, eleven rows: eight PyBNF-fitted BNGL
-  problems (B21 igf1r, B22 reduced_onoff, B23 p38atf2_binding, B27 egfr_simpull, B38
-  v3_2_0, B39 cstar_trka, B40 cstar_trkb, B41 cstar_skmel133_bmra_exact) and three large
-  networks differentiated over every independent parameter (B03 Barua 2007, B04 Blinov
-  2006, B06 Faeder 2003 `_fyn`). Proposal §2.1, decisions D3, D3b, D3c (§4.2).
-- **B06 Faeder 2003 `_fyn` dropped:** not published (its own header says so), as in
+- **Seed:** eleven published BNGL sensitivity problems: eight PyBNF-fitted problems, named
+  here by their BNGL-Models job (Erickson 2019 `igf1r`, Jaruszewicz-Błońska 2023 `reduced_onoff`, Kirsch 2020
+  `p38atf2_binding`, Salazar-Cavazos 2020 `egfr_simpull`, Lang 2024 `v3_2_0`, and Rukhlenko
+  2022's `cstar_trka`, `cstar_trkb` and `cstar_skmel133_bmra_exact`) and three large
+  networks differentiated over every independent parameter (Barua 2007, Blinov 2006,
+  Faeder 2003 `_fyn`). Proposal §2.1, decisions D3, D3b, D3c (§4.2).
+- **Faeder 2003 `_fyn` dropped:** not published (its own header says so), as in
   `ode-net`. That leaves exactly ten, so there is no top-up (§4.1).
-- **B38 `v3_2_0` replaced by `cell_cycle_oscillator_lang2024_fitted`:** `v3_2_0` is the
-  `_fused` network at the pre-fit nominal point, where the paper's row ran; `_fitted`
+- **Lang 2024 `v3_2_0` replaced by `cell_cycle_oscillator_lang2024_fitted`:** `v3_2_0` is
+  the `_fused` network at the pre-fit nominal point; `_fitted`
   (`ode-net` 3) is the same network at the authors' optimum (§4.1).
-- **B21: the curated record's file in place of the job file:** the job ships the
+- **Erickson 2019: the curated record's file in place of the job file:** the job ships the
   Kiselyov et al. 2009 pre-fit point; the record is at Erickson et al.'s Table 1 (§4.1).
-- **B22, B21, B23, B27, B39, B40 and B41 verified upstream** (D3): one BNGL-Models PR
+- **Jaruszewicz-Błońska 2023, Erickson 2019, Kirsch 2020, Salazar-Cavazos 2020, TrkA, TrkB
+  and SK-MEL-133 verified upstream** (D3): one BNGL-Models PR
   each, a pinned author file or published fit and a BNG2.pl check with an asserted
   tolerance (#63, #64, #65, #66, #60, #61, #62). Every one passed, so no fallback of §2.1
-  was needed. B23's data comparison is reported, not asserted (the Source Data's error
+  was needed. Kirsch 2020's data comparison is reported, not asserted (the Source Data's error
   bars admit no derived tolerance); its evidence is the authors' own file, which the job
   file reproduces exactly.
-- **The published protocols, not unstimulated relaxations:** the paper's rows ran B23,
-  B39, B40 and B41 from the seed state without their stimulus. Here B23 equilibrates and
-  then stimulates; B41 equilibrates for the authors' 86400 s and then adds the ERK
+- **The published protocols, not unstimulated relaxations:** Kirsch 2020, TrkA, TrkB and
+  SK-MEL-133 do not run from the seed state without their stimulus. Kirsch 2020 equilibrates
+  and then stimulates; SK-MEL-133 equilibrates for the authors' 86400 s and then adds the ERK
   inhibitor (the job's first experiment and the authors' first 86400 s arm; the job file
   routes that inhibitor through the parameter `I_ERK_conc`, so the change is a parameter
-  set, and the inhibitor species it seeds takes part in no reaction); B39 and B40 run the
+  set, and the inhibitor species it seeds takes part in no reaction); TrkA and TrkB run the
   authors' 50000 s, S := 2*S0, 50000 s, then ligand. Every equilibration is finite:
   p38-ATF2 has an absorbing state, and from the seeds the cSTAR Trk networks' steady state
   lies in another basin of S than the authors' protocol reaches (upstream check).
-- **Parameters:** B41's three force coefficients `beta_SRC`, `beta_mTOR`, `beta_PKC` are
+- **Parameters:** SK-MEL-133's three force coefficients `beta_SRC`, `beta_mTOR`, `beta_PKC` are
   fitted but written as derived parameters (`x / phen_scale`), so they cannot be
   differentiated as parameters: 40 of its 43. Lang's fitted set has three rate constants
   at zero at the optimum, which have no relative step: 158 of 161. Salazar-Cavazos counts
@@ -982,7 +986,7 @@ differentiated and the fitted set is a job setting of its own (D3c).
   catalyst) is wrong on Cheemalavagu 2024 (SK-MEL-133's; PTP1 and PTP3, where the finite
   differences agree with BNGsim) and on Rohrs 2018 (Erickson's; LCK), and COPASI is
   refuted on Rohrs 2018 as well. BNGsim agrees with the finite differences on every one.
-  So the paper's members stay, each failure recorded.
+  So the seed's members stay, each failure recorded.
 
 ## sens-sbml: forward sensitivities on SBML, from PEtab benchmark problems
 
@@ -1014,8 +1018,8 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
 
 ### Protocol and comparison
 
-- **The PEtab problem is applied, not just its SBML** (the paper's rows read none of the
-  tables). For each simulation condition of the measurement table: the SBML's values,
+- **The PEtab problem is applied, not just its SBML** (the SBML alone applies none of
+  the tables). For each simulation condition of the measurement table: the SBML's values,
   overridden by every SBML parameter's nominal value in the parameter table, overridden
   by the condition table (a number, or a parameter-table id standing for its nominal
   value); initial assignments evaluated at those values; the condition's species
@@ -1161,13 +1165,12 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
 
 ### Membership decisions
 
-- **Seed:** the paper's six PEtab rows. Kept: Armistead (P04), Boehm (P01), Sneyd (P02), Raia
-  (P05), each now at its PEtab nominal parameters and every condition (the paper ran
-  Armistead at the SBML's 1.0 placeholders, Sneyd at IP3 = 0, Raia unstimulated). Replaced:
-  Perelson 1996 (P03; N_p = 2, a nominal 210 log-likelihood units from the optimum) and
-  Crauste 2017 (P06; AMICI's own test excludes its gradient for numerical failures; the
-  paper's manifest named Bruno 2016, whose per-condition estimated initial values BNGsim's
-  sensitivity path cannot route). Boehm stays below the 10-parameter floor (D4).
+- **Seed:** six problems of the PEtab benchmark collection. Kept: Armistead, Boehm, Sneyd,
+  Raia, each at its PEtab nominal parameters and every condition. Replaced: Perelson 1996
+  (N_p = 2, a nominal 210 log-likelihood units from the optimum) and Crauste 2017 (AMICI's
+  own test excludes its gradient for numerical failures; Bruno 2016, an alternative for its
+  place, has per-condition estimated initial values BNGsim's sensitivity path cannot
+  route). Boehm stays below the 10-parameter floor (D4).
 - **Top-ups** by the criterion of proposal §2.2: at least 10 estimated parameters, N_p <= 200,
   validated by AMICI v1.1.0's CI at the pinned commit, the largest N x N_p: Giordano, Zheng,
   Bachmann, Isensee, Smith, Lucarelli.
@@ -1184,9 +1187,10 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
 ## nf-xml-aggregation: network-free on BNG-XML, multivalent aggregation
 
 Network-free simulation of the BNG-XML that BNG2.pl's `writeXML()` writes from published
-BNGL, on the multivalent-aggregation models of the bngsim paper's network-free set (its
-B15–B20, B31 and B35, kept whole) plus two top-ups: the strict finite-network anchor and
-polymerization with turnover (suites-stochastic.md §2.4). Every job runs one of BNGsim's
+BNGL, on the eight multivalent-aggregation models of a seed set of thirteen published
+network-free BNGL models (kept whole; the other five seed nf-xml-signaling) plus two
+top-ups: the strict finite-network anchor and polymerization with turnover
+(suites-stochastic.md §2.4). Every job runs one of BNGsim's
 two network-free engines (`nf_reject`, `nf_exact`, two settings) against standalone NFsim
 driven by BNG2.pl, `rm_driver` (RuleMonkey's own driver for the code BNGsim runs as `nf_exact`, so it cannot pass or
 refute BNGsim alone; DESIGN §5.5) and, on a finite or negligibly truncated network, exact
@@ -1196,16 +1200,16 @@ scan member runs.
 
 | # | problem | particles in the protocol | network | protocol (one network-free run) | replicates | evidence | how it entered |
 |---|---|---|---|---|---:|---|---|
-| 1 | `blbr_heterogeneity_goldstein1980` | 50 antibodies (excess-ligand mode) | unbounded chains | default dose 1e-8 M, 0–10 s, 50 steps, -bscb | 1000 | `theory`: Goldstein–Wofsy Eqs. 13–14 (Fig. 5) | paper seed (B18) |
+| 1 | `blbr_heterogeneity_goldstein1980` | 50 antibodies (excess-ligand mode) | unbounded chains | default dose 1e-8 M, 0–10 s, 50 steps, -bscb | 1000 | `theory`: Goldstein–Wofsy Eqs. 13–14 (Fig. 5) | seed |
 | 2 | `prion_nucleated_polymerization_rubenstein2007` | 600 PrPC + 3 seed trimers → ~3.7e4 PrPSc | unbounded chains; SSA on the 40-subunit truncation (41 / 483) | 0–365 days, 73 steps | 100 | `data`: Fig. 2, by SSA (shared with ssa-net 8) | top-up: polymerization with turnover |
 | 3 | `tnf_tnfr1_sequential_binding_mcmillan2021` | 3,613 | **finite, 9 / 24** | 0–10,000 s, 100 steps | 1000 | `equations`: BNG2.pl vs an independent ODE; Fig. 1b Source Data printed | top-up: the strict finite anchor |
-| 4 | `tlbr_solution_macken1982` | 4,500 | unbounded, acyclic | own: 0–500 s, 250 steps, -bscb | 1000 | `theory`: Eq. 11, Eq. 21, Theorem 1 | paper seed (B16) |
-| 5 | `tlbr_yang2008` | 4,500 | unbounded | own: 0–3000 s, 300 steps | 1000 | `theory`: mean-field bond ODE | paper seed (B15) |
-| 6 | `blbr_dembo1978` | 33,000 | unbounded chains | own: 0–3000 s, 300 steps, -bscb | 500 | `theory`: Dembo–Goldstein equilibrium | paper seed (B17) |
-| 7 | `blbr_rings_posner1995` | 33,000 | unbounded, with rings | own: 0–3000 s, 300 steps, -bscb -utl 5 | 250 | `theory`: Posner Eqs. 14a–i | paper seed (B19) |
-| 8 | `tlbr_steric_monine2010` | 4,515 at 7 nM (scan to ~1.3e5) | unbounded, acyclic | the record's single-dose run: 7 nM, 0–5000 s, 250 steps, -bscb | 500 | `data`: Fig. 2a | paper seed (B35) |
-| 9 | `blbr_cooperativity_posner2004` | 2,707 at 1 nM (scan to ~1.8e5) | unbounded | default 1 nM, 0–10 s, 50 steps | 1000 | `theory`: Wofsy–Goldstein Eqs. 10, 15, 17 | paper seed (B20) |
-| 10 | `egfr_oligomerization_mitra2019` | ~3.0e5 EGF + 900 receptors (30 nM) | unbounded, with rings | the file's 30 nM time course, 0–600 s, 60 steps, -bscb -utl 5 | 100 | `data`: Kozer 2013 | paper seed (B31) |
+| 4 | `tlbr_solution_macken1982` | 4,500 | unbounded, acyclic | own: 0–500 s, 250 steps, -bscb | 1000 | `theory`: Eq. 11, Eq. 21, Theorem 1 | seed |
+| 5 | `tlbr_yang2008` | 4,500 | unbounded | own: 0–3000 s, 300 steps | 1000 | `theory`: mean-field bond ODE | seed |
+| 6 | `blbr_dembo1978` | 33,000 | unbounded chains | own: 0–3000 s, 300 steps, -bscb | 500 | `theory`: Dembo–Goldstein equilibrium | seed |
+| 7 | `blbr_rings_posner1995` | 33,000 | unbounded, with rings | own: 0–3000 s, 300 steps, -bscb -utl 5 | 250 | `theory`: Posner Eqs. 14a–i | seed |
+| 8 | `tlbr_steric_monine2010` | 4,515 at 7 nM (scan to ~1.3e5) | unbounded, acyclic | the record's single-dose run: 7 nM, 0–5000 s, 250 steps, -bscb | 500 | `data`: Fig. 2a | seed |
+| 9 | `blbr_cooperativity_posner2004` | 2,707 at 1 nM (scan to ~1.8e5) | unbounded | default 1 nM, 0–10 s, 50 steps | 1000 | `theory`: Wofsy–Goldstein Eqs. 10, 15, 17 | seed |
+| 10 | `egfr_oligomerization_mitra2019` | ~3.0e5 EGF + 900 receptors (30 nM) | unbounded, with rings | the file's 30 nM time course, 0–600 s, 60 steps, -bscb -utl 5 | 100 | `data`: Kozer 2013 | seed |
 
 ### Protocol and comparison
 
@@ -1245,7 +1249,7 @@ scan member runs.
 
 ### Membership decisions
 
-- The seed is the paper's aggregation group whole (Q11, Q13); Yang 2008 is kept beside
+- The seed is the network-free set's aggregation group, whole (Q11, Q13); Yang 2008 is kept beside
   its near-duplicate Macken 1982 as the rejection-method paper behind `nf_reject`.
 - TNF 2021 was the network-free capability's pilot; it entered unchanged as the strict
   finite anchor; both of its pilot jobs passed, correctness and timing.
@@ -1287,9 +1291,9 @@ scan member runs.
 
 ## nf-xml-signaling: network-free on BNG-XML, signaling and gene circuits
 
-The rest of the bngsim paper's network-free set -- site-dynamics signaling (B32 Creamer 2012,
-B33 Dolan 2015, B34 Chylek 2014) and the phage-lambda circuits (B36 Arkin 1998 `_exact`, B37
-Cortes 2017 `_pergenome`) -- plus five top-ups: CaMKII `_nfsim`, the one asserted network-free
+The rest of nf-xml-aggregation's network-free seed set -- site-dynamics signaling (Creamer
+2012, Dolan 2015, Chylek 2014) and the phage-lambda circuits (Arkin 1998 `_exact`, Cortes
+2017 `_pergenome`) -- plus five top-ups: CaMKII `_nfsim`, the one asserted network-free
 check in the corpus that runs without BNGsim, and four finite-network anchors spanning one
 particle to about 1e6 (suites-stochastic.md §2.5). Jobs and references as in nf-xml-aggregation.
 Members are ordered by particle count.
@@ -1297,14 +1301,14 @@ Members are ordered by particle count.
 | # | problem | particles | network | protocol (network-free) | replicates | evidence | how it entered |
 |---|---|---|---|---|---:|---|---|
 | 1 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 1 | **finite, 143 / 284** | 0-1000 s, 50 steps (the ssa protocol) | 2000 | `theory`: exact CTMC (shared with ssa-net 9) | top-up: finite anchor |
-| 2 | `lambda_switch_cortes2017` (`_pergenome`) | 1,001 | **finite, 22 / 82** | MOI 3, 0–60 min, 120 steps (the record's Fig. S3 condition) | 1000 | `data`: Fig. S3 by NFsim and by SSA; fails at MOI 1 ‖ | paper seed (B37) |
-| 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the Fig. 6a run to the decision, 0–2100 s, 210 steps | 300 | `data`: Fig. 6a by NFsim 2.0.1; misses it from MOI 4 ‖ | paper seed (B36) |
-| 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the paper's baseline, 300 cells by NFsim; its transient-pulse claim unverified | paper seed (B33) |
+| 2 | `lambda_switch_cortes2017` (`_pergenome`) | 1,001 | **finite, 22 / 82** | MOI 3, 0–60 min, 120 steps (the record's Fig. S3 condition) | 1000 | `data`: Fig. S3 by NFsim and by SSA; fails at MOI 1 ‖ | seed |
+| 3 | `lambda_switch_arkin1998` (`_fullcircuit_exact`) | 1,212 | not generable | MOI 6, the Fig. 6a run to the decision, 0–2100 s, 210 steps | 300 | `data`: Fig. 6a by NFsim 2.0.1; misses it from MOI 4 ‖ | seed |
+| 4 | `p53_nhej_dolan2015` | 2,341 | unbounded | the first 240 min of the file's run, 24 steps | 100 | `theory`: the publication's baseline, 300 cells by NFsim; its transient-pulse claim unverified | seed |
 | 5 | `early_fceri_signaling_faeder2003` | 6,828 | **finite, 354 / 3680** | 0-600 s, 60 steps (the ssa protocol) | 200 | `data`: Fig. 3 (shared with ssa-net 10) | top-up: the classic finite anchor |
-| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the paper (shared with psa-net 6) | top-up: functional rate laws, a fractional seed (rounded for every engine) |
+| 6 | `car_cd3zeta_phosphorylation_rohrs2018` | ~2.0e4 | **finite, 65 / 192** | 0-1000 min, 100 steps (the psa protocol) | 800 | `data`: ODE vs the publication (shared with psa-net 6) | top-up: functional rate laws, a fractional seed (rounded for every engine) |
 | 7 | `camkii_holoenzyme_activation_michalski2012_nfsim` | 2,509 holoenzymes | not generable (44,368 configurations) | own: 0-6 s, 60 steps | 1000 | `theory` + `data`: BNG2.pl NFsim, cell [17] | top-up: the clean NF check |
-| 8 | `tcr_signaling_chylek2014` | ~8,400 at Fx = 0.0025 (67,042 at the file's 0.02) | unbounded | two-phase, the file's own, at Fx = 0.0025 (on-rates rescaled) | 100 | `data`: Fig. S6 by NFsim | paper seed (B34) |
-| 9 | `erbb_receptor_signaling_creamer2012` | ~4,800 at f = 0.001 (~9.6e4 at the file's 0.02) | unbounded | two-phase, the file's own, at f = 0.001 | 100 | `data`: Fig. 4 by NFsim, on the fixed file ‡ | paper seed (B32) |
+| 8 | `tcr_signaling_chylek2014` | ~8,400 at Fx = 0.0025 (67,042 at the file's 0.02) | unbounded | two-phase, the file's own, at Fx = 0.0025 (on-rates rescaled) | 100 | `data`: Fig. S6 by NFsim | seed |
+| 9 | `erbb_receptor_signaling_creamer2012` | ~4,800 at f = 0.001 (~9.6e4 at the file's 0.02) | unbounded | two-phase, the file's own, at f = 0.001 | 100 | `data`: Fig. 4 by NFsim, on the fixed file ‡ | seed |
 | 10 | `tcr_signaling_bistability_lipniacki2008` | 925,633 | **finite, 37 / 97** | 0-600 s, 60 steps (the ssa action's first 10 min) | 100 | `data`: Fig. 7B by ODE (shared with ode-net 2) | top-up: the high-particle finite anchor |
 
 - ‖ **Arkin 1998 `_exact` stays** (decided 2026-11-25). Under stock NFsim 1.14.3 it had no
