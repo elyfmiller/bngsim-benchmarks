@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "kit": "copasi/ssa-whole-number-trigger",
+ "engine": "copasi",
+ "repo": "tracker.copasi.org",
+ "layer": "COPASI core (the stochastic direct method's event handling); reproduced with the python-copasi API alone, no BASICO",
+ "triage": "bug",
+ "found_on": "4.49.312 (BASICO 0.93)",
+ "rows": [],
+ "covers": {
+  "about": "copasi",
+  "suites": [
+   "ssa-sbml"
+  ],
+  "problems": [
+   "telomere_uncapping_checkpoint_proctor2007"
+  ]
+ },
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "4.49.312",
+   "date": "2026-12-05",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "X > 5 decaying from 10 fires 1.000 times (exact 0, at X 5 -> 4); X > 5.5 0; X == 3 6.32 times (exact 1); X < 2 growing 1.000 (exact 0, at X 2 -> 3); BIOMD0000000087 budscar(43200) 13.08 as published, 7.72 with half-integer thresholds (7.77 exact)"
+  }
+ ],
+ "filed": null
+}

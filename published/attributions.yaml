@@ -165,6 +165,52 @@ diffs:
       rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md
 
+  # The bngsim 0.19.0 release run (2026-12-05), ssa-sbml: events under exact SSA. An
+  # independent exact SSA, written for the check (docs/evidence/exact_ssa.py), agrees with
+  # BNGsim on both models and refutes each reference below on the cells it differs on.
+  - suite: ssa-sbml
+    problem: mirna_positive_feedback_osteoarthritis_proctor2017
+    setting: auto
+    engine: roadrunner
+    version: "2.11.0"
+    wrong: reference
+    reason: >-
+      libRoadRunner's gillespie fires the time event (time > 3600) at its first reaction
+      after t = 3600, not at 3600 (on a two-reaction model it fires it at the next
+      reaction, and never if none can happen first): TF1_mRNA at t = 3744 is 132.14 where
+      an independent exact SSA (10^5 trajectories) gives 133.25 and BNGsim 133.19; against
+      that SSA BNGsim and COPASI agree (p 0.14, 0.91) and libRoadRunner does not (p 0.0005)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#member-4-proctor-2017-biomd0000000862
+  - suite: ssa-sbml
+    problem: telomere_uncapping_checkpoint_proctor2007
+    setting: auto
+    engine: roadrunner
+    version: "2.11.0"
+    wrong: reference
+    reason: >-
+      libRoadRunner's gillespie fires an event whose trigger is already true at t = 0 at its
+      first reaction, whenever the run before ended with that trigger false (resetAll does
+      not clear its trigger state): recovery at t = 432 is 1 in 0.997 of the runs after one
+      that ended with ssDNAremoval's trigger false (and SphaseRecoveryCompleted's true) and
+      in 0.068 of the runs after one that ended with it true, where an independent exact
+      SSA gives 0.065 and BNGsim 0.064; those 927 runs agree with that SSA (p 0.95), and
+      recovery is the only species that differs
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#member-9-proctor-2007-biomd0000000087
+  - suite: ssa-sbml
+    problem: telomere_uncapping_checkpoint_proctor2007
+    setting: auto
+    engine: copasi
+    version: "4.49.312"
+    wrong: reference
+    reason: >-
+      COPASI's direct method fires an event when a count steps off a whole-number threshold
+      on the false side (X > 5 as X goes 5 -> 4; X == 3 six times where X passes 3 once):
+      budscar at t = 43200 is 13.1 where an independent exact SSA gives 7.77, BNGsim 7.76
+      and libRoadRunner 7.77 (the curators' figure has 8 divisions); with every threshold
+      moved by one half, the same triggers for whole counts, COPASI agrees with that SSA
+      (p 0.59)
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#member-9-proctor-2007-biomd0000000087
+
 # Upstream issues, each linked from the rows it explains. A FILED issue (or comment) is
 # recorded in ../upstream/filed.yaml (`python3 tools/upstream_kits.py record`), which
 # `bench publish --index` reads with this file; list here only a failure that needs

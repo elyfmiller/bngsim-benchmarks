@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "kit": "roadrunner/gillespie-time-event-late",
+ "engine": "roadrunner",
+ "repo": "sys-bio/roadrunner",
+ "triage": "bug",
+ "found_on": "2.11.0",
+ "rows": [],
+ "covers": {
+  "about": "roadrunner",
+  "suites": [
+   "ssa-sbml"
+  ],
+  "problems": [
+   "mirna_positive_feedback_osteoarthritis_proctor2017"
+  ]
+ },
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "2.11.0",
+   "date": "2026-12-05",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "two-reaction model: E[X(200)] 37.8 (fires at the next reaction after t = 100; 36.8 predicted), exact 100; never fires with no reaction before it (0 vs 100); BIOMD0000000862 TF1_mRNA(3744) 132.03 +- 0.18 vs 133.25 exact"
+  }
+ ],
+ "filed": null
+}

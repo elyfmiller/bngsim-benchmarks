@@ -68,6 +68,14 @@ groups:
     match:
       engine: "copasi"
       problems: ["tryptophan_metabolism_liver_stavrum2013"]
+  - id: "copasi/ssa-whole-number-trigger"
+    title: "The stochastic direct method fires an event when a trigger's threshold is a whole number and the count steps off it on the false side"
+    repo: "tracker.copasi.org"
+    triage: "bug"
+    match:
+      engine: "copasi"
+      suites: ["ssa-sbml"]
+      problems: ["telomere_uncapping_checkpoint_proctor2007"]
   - id: "amici/initial-assignment-reads-rate-ruled-compartment"
     title: "SBML import fails when an initial assignment reads a rate-ruled compartment"
     repo: "AMICI-dev/AMICI"
@@ -162,6 +170,22 @@ groups:
     match:
       engine: "roadrunner"
       problems: ["mapk_cascade_ultrasensitivity_huang1996"]
+  - id: "roadrunner/gillespie-time-event-late"
+    title: "gillespie fires a time-triggered event at its next reaction after the trigger time, and never if no reaction can happen first"
+    repo: "sys-bio/roadrunner"
+    triage: "bug"
+    match:
+      engine: "roadrunner"
+      suites: ["ssa-sbml"]
+      problems: ["mirna_positive_feedback_osteoarthritis_proctor2017"]
+  - id: "roadrunner/gillespie-event-trigger-state"
+    title: "gillespie fires an event whose trigger is already true at t = 0, depending on how the previous run ended"
+    repo: "sys-bio/roadrunner"
+    triage: "bug"
+    match:
+      engine: "roadrunner"
+      suites: ["ssa-sbml"]
+      problems: ["telomere_uncapping_checkpoint_proctor2007"]
   - id: "amici/large-network-import-slow"
     title: "SBML import takes over an hour on networks of 1,600 and 2,700 species"
     repo: "AMICI-dev/AMICI"
