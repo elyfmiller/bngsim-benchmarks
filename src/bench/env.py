@@ -46,8 +46,13 @@ SINGLE_THREAD_ENV = {
 # BNGSIM_CODEGEN_STRICT, a compiled-code build that fails falls back to the
 # interpreter with only a warning, so a job could time or check the interpreter
 # without knowing; with it, the job fails and says why (bngsim >= 0.17.1).
+# BNGSIM_CODEGEN_JIT=cc keeps the compiled code bngsim's C compiler build: from
+# 0.19.0, a toolchain that cannot build falls back to the in-process MIR JIT
+# instead (bngsim issue #1852), which BNGSIM_CODEGEN_STRICT does not catch, so a
+# broken compiler would silently change the backend a job measures.
 HARNESS_ENV = {
     "BNGSIM_CODEGEN_STRICT": "1",
+    "BNGSIM_CODEGEN_JIT": "cc",
 }
 
 

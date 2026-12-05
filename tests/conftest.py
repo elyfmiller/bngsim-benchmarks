@@ -1,13 +1,77 @@
 from __future__ import annotations
 
 import copy
+import json
+import re
+import tomllib
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import pytest
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+class PinnedBuild(NamedTuple):
+    """The bngsim build the repository pins, as a job run in its environment records
+    it: the version pixi.toml pins, and the commit the vendored parity_core was copied
+    from (src/bench/_vendor/VENDOR.json), which a bump re-vendors at that release's
+    tag and so is the release's build commit (its first 12 characters, as bngsim's
+    build provenance gives it). Read from the repository, so a bump needs no test
+    edits."""
+
+    version: str
+    build_commit: str
+
+    @property
+    def fingerprint(self) -> dict[str, str]:
+        """bngsim's part of a job's fingerprint."""
+        return {"version": self.version, "build_commit": self.build_commit}
+
+    @property
+    def snapshot(self) -> str:
+        """The directory a suite's snapshot of this build is published in."""
+        return f"bngsim-{self.version}-{self.build_commit}"
+
+    def later(self, *, minor: int = 0, patch: int = 0) -> str:
+        """A release after the pin, counted in release numbers: ``later(patch=1)`` is
+        the next patch release (0.19.0 -> 0.19.1), ``later(minor=1)`` the next minor
+        one (0.20.0)."""
+        assert minor >= 0 and patch >= 0 and minor + patch > 0
+        major, mnr, ptc = (_release(self.version) + (0, 0))[:3]
+        if minor:
+            mnr, ptc = mnr + minor, 0
+        return f"{major}.{mnr}.{ptc + patch}"
+
+    def earlier(self) -> str:
+        """A release before the pin: its last part that is not zero, one less
+        (0.19.0 -> 0.18.0, 0.19.2 -> 0.19.1)."""
+        parts = list(_release(self.version))
+        i = max(i for i, n in enumerate(parts) if n)
+        parts[i] -= 1
+        return ".".join(map(str, parts))
+
+
+def _release(version: str) -> tuple[int, ...]:
+    assert re.fullmatch(r"\d+(\.\d+)*", version), f"{version!r} is not a final release"
+    return tuple(int(p) for p in version.split("."))
+
+
+def pinned_build(root: Path = REPO) -> PinnedBuild:
+    """The bngsim build the repository at ``root`` pins (``PinnedBuild``)."""
+    spec = tomllib.loads((root / "pixi.toml").read_text(encoding="utf-8"))[
+        "pypi-dependencies"]["bngsim"]
+    if isinstance(spec, dict):
+        spec = spec.get("version")
+    m = re.fullmatch(r"\s*==\s*(\d+(?:\.\d+)*)\s*", spec or "")
+    assert m, f"pixi.toml pins bngsim {spec!r}, not one release (==X.Y.Z)"
+    vendor = json.loads((root / "src/bench/_vendor/VENDOR.json").read_text(encoding="utf-8"))
+    return PinnedBuild(m.group(1), vendor["commit"][:12])
+
+
+BNGSIM = pinned_build()
 
 VALID = {
     "id": "toy_model",

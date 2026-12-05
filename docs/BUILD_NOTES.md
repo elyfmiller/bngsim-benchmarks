@@ -36,7 +36,7 @@ untouched; this is additive.
 
 | Engine | aarch64 availability | Build effort | Needs LLVM? |
 | --- | --- | --- | --- |
-| **BNGsim** (system under test) | PyPI wheels for x86-64 and, since 0.17.3, aarch64 (`manylinux_2_28`; not yet tried here); **aarch64 builds from the `v0.18.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
+| **BNGsim** (system under test) | PyPI wheels for x86-64 and, since 0.17.3, aarch64 (`manylinux_2_28`; not yet tried here); **aarch64 builds from the `v0.19.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
 | **run_network** (BioNetGen) | no aarch64 prebuilt; **build from 2.9.3 source** | moderate CMake | no |
 | **AMICI** | no wheels anywhere; **built from source** on every platform: the environment pins a git tag of a fork, 1.2.0 plus upstream fixes (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
 | **COPASI** (via BASICO) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`python-copasi`); `copasi-basico` is pure Python | none — no build on any platform | no |
@@ -100,7 +100,7 @@ core is built locally. Since 0.17.3 PyPI also has `manylinux_2_28` aarch64 wheel
 has been tried with this harness, so this build stays the recipe. Two non-obvious
 requirements — miss either and the build "succeeds" but the result is unusable:
 
-1. **Build from the `v0.18.0` git checkout, not the PyPI sdist.** BNGsim's CMake
+1. **Build from the `v0.19.0` git checkout, not the PyPI sdist.** BNGsim's CMake
    bakes the build commit from `git rev-parse` into the compiled core, and that
    commit gates `bench doctor` READY, gates `bench submit`, and is part of the
    result freshness key. A PyPI sdist has no `.git`, so an sdist build reports a
@@ -133,7 +133,7 @@ Build a wheel, then install **that wheel** (not a `{ path = <src> }` entry,
 which would rebuild with the wrong compiler at install time):
 
 ```bash
-git clone --branch v0.18.0 --recurse-submodules \
+git clone --branch v0.19.0 --recurse-submodules \
   https://github.com/lanl/bngsim.git <bngsim-src>
 
 # Inside the conda-forge toolchain env, so $CC/$CXX point at the conda gcc 13.
@@ -482,9 +482,10 @@ reproducibly:
 - **Source:** the v3.13.0 release tarball (the tag names commit `ad3bd755`),
   sha256 `5f5a7c599177aaf92561d3fbed339fc93fc1b3224ef07025d337f6dd2f89d160`, downloaded
   into `.cache/rulemonkey/downloads/` and unpacked into a new, empty build directory.
-  bngsim 0.17.2 and 0.18.0 embed `db7d1dff` = v3.13.0 plus five commits (a vendored
-  expression-layer update, CI wording, documentation), so the driver is the same code
-  lineage as BNGsim's `nf_exact` engine: a cost comparator and secondary reference.
+  bngsim 0.17.2, 0.18.0 and 0.19.0 embed `db7d1dff` = v3.13.0 plus five commits (a
+  vendored expression-layer update, CI wording, documentation), so the driver is the
+  same code lineage as BNGsim's `nf_exact` engine: a cost comparator and secondary
+  reference.
 - **Toolchain:** this environment's CMake (≥ 3.20 required), Ninja and conda-forge
   C++ compiler (`$CXX`, or the env's `*-conda-linux-gnu-g++`). A compiler outside the
   environment, such as the host's `/usr/bin/g++` (GCC 8.5 on Darwin), is refused —

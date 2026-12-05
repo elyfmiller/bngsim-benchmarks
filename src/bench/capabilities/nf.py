@@ -161,7 +161,7 @@ SAME_SEED_TRAJECTORIES = 5
 COMPARISON_INDEX = {"nfsim": 0, "rulemonkey": 1, "run_network": 2, "bngsim_ssa": 3,
                     "cross_setting": 4}
 RULEMONKEY_LINEAGE = ("same code lineage as bngsim's embedded nf_exact engine (RuleMonkey "
-                      "v3.13.0; bngsim 0.17.2 and 0.18.0 embed v3.13.0-5-gdb7d1df): a cost comparator "
+                      "v3.13.0; bngsim 0.17.2, 0.18.0 and 0.19.0 embed v3.13.0-5-gdb7d1df): a cost comparator "
                       "and secondary reference, not an algorithmically independent answer")
 # References of BNGsim's own network-free code lineage. They are run, compared and
 # stored like any other, and a PASS needs their agreement, but alone they can

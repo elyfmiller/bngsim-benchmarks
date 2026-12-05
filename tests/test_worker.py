@@ -8,13 +8,14 @@ import json
 import os
 
 import pytest
+from conftest import BNGSIM
 
 from bench import env, jobs, specs, worker
 from bench.capabilities import CAPABILITIES
 from bench.results import result_path
 
 FP = {
-    "bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"},
+    "bngsim": BNGSIM.fingerprint,
     "bionetgen": {"version": "2.9.3", "sha256": "c" * 64},
     "harness": env.harness_identity(),
 }
@@ -55,7 +56,7 @@ def test_strict_codegen_is_on_when_the_capability_runs(one_job, monkeypatch, cal
         # A caller that turned it off must not get a job that falls back silently.
         monkeypatch.setenv("BNGSIM_CODEGEN_STRICT", caller_value)
     assert worker.main(args) == 0
-    assert seen == {"BNGSIM_CODEGEN_STRICT": "1"}
+    assert seen == env.HARNESS_ENV
 
 
 def test_result_records_the_forced_settings(one_job, monkeypatch):
@@ -64,14 +65,13 @@ def test_result_records_the_forced_settings(one_job, monkeypatch):
     assert worker.main(args) == 0
     record = json.loads(result_path(results, job).read_text())
     assert record["outcome"] == "PASS"
-    assert record["environment"]["harness"]["forced_env"] == {"BNGSIM_CODEGEN_STRICT": "1"}
+    assert record["environment"]["harness"]["forced_env"] == env.HARNESS_ENV
 
 
 @pytest.mark.parametrize("timing", [False, True])
 def test_forced_settings_are_part_of_the_freshness_key(timing):
     # Changing a forced setting must make every old result stale.
-    assert env.fingerprint(timing=timing)["harness"]["forced_env"] == {
-        "BNGSIM_CODEGEN_STRICT": "1"}
+    assert env.fingerprint(timing=timing)["harness"]["forced_env"] == env.HARNESS_ENV
 
 
 def test_result_names_the_code_the_job_started_on(one_job, monkeypatch):
