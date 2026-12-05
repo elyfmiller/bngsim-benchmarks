@@ -1053,6 +1053,10 @@ class FakeGitHub:
     def __call__(self, argv, kw):
         cmd = argv[2]
         if cmd == "list":
+            if self.pr and self.pr["state"] == "OPEN":  # the branch's head, as pushed
+                self.pr["headRefOid"] = subprocess.run(
+                    ["git", "-C", str(self.bare), "rev-parse", self.pr["branch"]],
+                    capture_output=True, text=True, check=True).stdout.strip()
             return rr.Done(0, json.dumps([self.pr] if self.pr else []))
         if cmd == "create":
             branch = argv[argv.index("--head") + 1]
@@ -1367,3 +1371,18 @@ def test_amici_is_judged_on_every_fix_its_build_backports():
     row = rr.engine_report(pins, fetch)[0]
     assert row["fixes"] == {"#3566": True, "#3615": True, "#3627": False}
     assert not row["behind"]  # a release without #3627 would lose a fix the pin has
+
+
+def test_go_pushes_a_bump_that_moved_on_and_reads_ci_for_its_new_head(tmp_path, go_world,
+                                                                     shell, capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0  # bump, push, PR
+    wt = tmp_path / "home" / "bump-bngsim-0.19.0"
+    (wt / "NOTES").write_text("a fix the reviewer asked for\n")
+    subprocess.run(["git", "-C", str(wt), "add", "NOTES"], check=True)
+    subprocess.run(["git", "-C", str(wt), "commit", "-qm", "fix"], check=True)
+    new = subprocess.run(["git", "-C", str(wt), "rev-parse", "HEAD"], capture_output=True,
+                         text=True, check=True).stdout.strip()
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
+    assert "== push bump-bngsim-0.19.0" in capsys.readouterr().out
+    assert gh.pr["state"] == "MERGED" and gh.pr["headRefOid"] == new
