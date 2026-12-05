@@ -239,6 +239,15 @@ Cost headlines use all public models in the breadth tier. The corpora are:
 
 The admission rule for breadth is section 4.3.
 
+The breadth tier's pairwise comparisons are the **sweeps** ([sweeps.md](sweeps.md)):
+BNGsim against libRoadRunner and against AMICI (with full forward sensitivities) on
+the BioModels corpus and on the BNGL corpus's generated networks, and BNGsim's
+RuleMonkey against its NFsim, with standalone NFsim breaking a tie, each with its own
+corpus manifest, jobs, results and reports, kept out of the core suites' tables. They
+run the models each corpus pins at a GitHub commit: 992 of the 1323 BioModels (the
+other 331 are read from the BioModels REST API), the 585 BNGL models whose network
+generation finishes, and the 227 with a network-free simulation.
+
 ### 3.5 Application
 
 Parameter fitting with [PyBNF](https://github.com/lanl/PyBNF), using published
