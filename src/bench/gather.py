@@ -159,6 +159,9 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
             warmup_rounds=reps.get("warmup_rounds"),
             presim=_presim(m),
             bngsim_cold_seconds=m.get("bngsim_cold_seconds"),
+            # Each engine's first solve, apart from its pre-sim and the warm median
+            # (``_common.first_solves``); absent from a record that predates it.
+            first_solve=m.get("first_solve") or {},
             reference_solver=((m.get("references") or {}).get("run_network") or {}).get("solver"),
             bngsim_config={k: (m.get("bngsim") or {}).get(k)
                            for k in ("codegen_backend", "linear_solver", "jacobian")},

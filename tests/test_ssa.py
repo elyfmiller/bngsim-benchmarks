@@ -671,7 +671,7 @@ def test_timing_of_one_trajectory_per_ensemble_times_bngsim(fake_bngsim, monkeyp
 def test_a_timing_job_restales_with_the_timing_check(ssa_spec, write_spec):
     problem = specs.load(write_spec(ssa_spec))
     _, timing = ssa.jobs(problem)
-    assert timing.definition["timing_check"] == ssa.REPRO_CHECK_VERSION == 2
+    assert timing.definition["timing_check"] == ssa.REPRO_CHECK_VERSION == 3
 
 
 def test_timing_flags_an_engine_whose_rerun_is_not_its_first_run(monkeypatch, tmp_path):

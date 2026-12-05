@@ -94,6 +94,7 @@ from . import ssa
 from ._common import (
     COUNT_ROUNDING,
     engine_role,
+    first_solves,
     outcome,
     prepare_network,
     progress,
@@ -688,6 +689,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     seeds: dict[str, int] = {}
     configs: dict[str, dict[str, Any]] = {}
     anchors: dict[str, np.ndarray] = {}
+    first_seconds: dict[str, float] = {}
     ref_errors: dict[str, str] = {}
     for name, engine, nc, k in variants(proto):
         s = seed_for(engine, k, seed)
@@ -696,7 +698,9 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             # compile cache the worker gave this job. It anchors the warm ones.
             t0 = time.perf_counter()
             eng = _build(engine, nc, prep, out_prefix=workdir, timeout=timeout)
+            t1 = time.perf_counter()
             first = eng.ensemble(k_traj, s)
+            first_seconds[name] = time.perf_counter() - t1
             cfg = {**eng.config(), "cold_seconds": time.perf_counter() - t0}
             if nc is not None:
                 cfg["psa"] = eng.last_summary()
@@ -734,6 +738,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     per_trajectory = {name: {key: t[key] / k_traj
                              for key in ("median_seconds", "ci_low", "ci_high")}
                       for name, t in times_.items()}
+    roles = {name: engine_role(base_engine(name)) for name in engines}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
@@ -742,7 +747,10 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             # variant (BNGsim's PSA at each N_c, run_network) beside it.
             "bngsim": configs["bngsim"],
             "references": {name: cfg for name, cfg in configs.items() if name != "bngsim"},
-            "engine_roles": {name: engine_role(base_engine(name)) for name in engines},
+            "engine_roles": roles,
+            # Each BNGsim variant's first ensemble, right after its build; each
+            # run_network variant's (a fresh process per trajectory) its warm-up round.
+            "first_solve": first_solves(first_seconds, reps, roles),
             "repetitions": reps,
             "reproducibility": repro,
             "times": times_,

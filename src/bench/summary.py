@@ -404,6 +404,25 @@ def _engine_label(row: dict[str, str]) -> str:
     return attribution.label(row.get("engine") or "", row.get("engine_version") or None)
 
 
+def _build_text(b: dict[str, Any]) -> str:
+    """What the manifest says the bngsim wheel was built with, for the BNGsim line:
+    ``; built with klu (without lapack_dense, mir); code generation: <compiler
+    --version>``. Empty where the manifest records neither (a snapshot from before
+    they were recorded)."""
+    out = ""
+    f = b.get("features")
+    if isinstance(f, dict) and f:
+        on = [k for k, v in f.items() if v]
+        off = [k for k, v in f.items() if not v]
+        out += f"; built with {', '.join(on) or 'no optional features'}"
+        if off:
+            out += f" (without {', '.join(off)})"
+    c = b.get("codegen_compiler")
+    if isinstance(c, dict) and (c.get("version") or c.get("command")):
+        out += f"; code generation: {c.get('version') or c.get('command')}"
+    return out
+
+
 def _header(snap: Snapshot) -> list[str]:
     m = snap.manifest
     b = m.get("bngsim") or {}
@@ -430,7 +449,7 @@ def _header(snap: Snapshot) -> list[str]:
         "`correctness.csv` and `timing.csv`; do not edit. Column meanings: "
         f"[{FORMAT_DOC}](../../../{FORMAT_DOC}).",
         "",
-        f"- BNGsim: {b.get('version')}, build {b.get('build_commit')}",
+        f"- BNGsim: {b.get('version')}, build {b.get('build_commit')}{_build_text(b)}",
         f"- Environment: {engines}" if engines else "- Environment: (not recorded)",
         f"- Harness: {harness}",
         f"- Timing node: {node}",
@@ -1122,7 +1141,8 @@ def recorded_release(published: Path) -> dict[str, str] | None:
 def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
               release: dict[str, str] | None, root: Path) -> dict[Path, str]:
     """Every generated file under ``published`` and what it should hold."""
-    from .publish import CORRECTNESS_COLUMNS, TIMING_COLUMNS, csv_text, snapshot_tables
+    from .publish import (CORRECTNESS_COLUMNS, EXTRA_TABLES, TIMING_COLUMNS, csv_text,
+                          snapshot_extra_tables, snapshot_tables)
 
     published = Path(published)
     files = {}
@@ -1133,6 +1153,10 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
             corr, timing = snapshot_tables(p)
             texts = {"correctness.csv": csv_text(CORRECTNESS_COLUMNS, corr),
                      "timing.csv": csv_text(TIMING_COLUMNS, timing)}
+            # The extra CSVs of the snapshot's capability (solver counters, PSA's
+            # diagnostics), from the same records.
+            texts.update({name: csv_text(EXTRA_TABLES[name][0], rows)
+                          for name, rows in snapshot_extra_tables(p).items()})
             files.update({p / name: text for name, text in texts.items()})
             snap = read_snapshot(p)
             snap = Snapshot(p, snap.manifest, *(

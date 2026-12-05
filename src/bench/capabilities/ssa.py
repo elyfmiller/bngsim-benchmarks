@@ -89,6 +89,7 @@ from ._common import (
     all_passed,
     correctness_timeouts,
     engine_role,
+    first_solves,
     network_size,
     outcome,
     prepare_network,
@@ -108,8 +109,10 @@ HARNESS_VERSION = "2"
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: BNGsim's timed ensemble of one
 # trajectory keeps its replicate axis (``replicate_stack``); before, every .net
-# timing job with timing_replicates 1 failed with an AxisError.
-REPRO_CHECK_VERSION = 2
+# timing job with timing_replicates 1 failed with an AxisError. 3: a timing records
+# each engine's first ensemble apart from its pre-sim and warm median
+# (``first_solve``), and the interleave's warm-up times; what is timed is unchanged.
+REPRO_CHECK_VERSION = 3
 # A repetition reruns the same seeds, so it must reproduce the first run exactly;
 # the tolerance only absorbs summation order in the summary it is compared on.
 REPRO_TOL = 1e-9
@@ -1187,10 +1190,13 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     info["timing_replicates"] = k
 
     # BNGsim cold: load, propensity compile and a first ensemble, with the empty
-    # compile cache the worker gave this job. That ensemble anchors the warm ones.
+    # compile cache the worker gave this job. That ensemble anchors the warm ones,
+    # and its own seconds are BNGsim's first solve (``first_solve``).
     t0 = time.perf_counter()
     bngsim_engine = _build_bngsim(prep)
+    t1 = time.perf_counter()
     first = bngsim_engine.ensemble(k, seed_for("bngsim", seed))
+    first_seconds = {"bngsim": time.perf_counter() - t1}
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim_engine.config()
     anchor = _summary(first)
@@ -1246,11 +1252,15 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     times_ = absolute_time_stats({name: reps["engines"][name]["seconds"] for name in runs})
     per_trajectory = {name: {key: t[key] / k for key in ("median_seconds", "ci_low", "ci_high")}
                       for name, t in times_.items()}
+    roles = {name: engine_role(name) for name in engines}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
             **info,
-            "engine_roles": {name: engine_role(name) for name in engines},
+            "engine_roles": roles,
+            # BNGsim's first ensemble, right after its build; a reference's first
+            # ensemble of k, in the warm-up round (after its one-trajectory trial).
+            "first_solve": first_solves(first_seconds, reps, roles),
             "repetitions": reps,
             "reproducibility": repro,
             "times": times_,

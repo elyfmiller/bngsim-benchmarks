@@ -145,9 +145,13 @@ from ..timing import absolute_time_stats, round_robin_interleaved
 # other capabilities; they keep their names here, where they were first written.
 from ._common import (  # noqa: F401 - re-exported under their ode names
     all_passed,
+    amici_solver_settings,
+    amici_solver_stats,
+    copasi_settings,
     correctness_failures,
     correctness_timeouts,
     export_sbml,
+    first_solves,
     generate_network,
     isolated_trial,
     max_err_over_peak,
@@ -158,7 +162,9 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     read_dat,
     recorded_command,
     require_finite_amici,
+    roadrunner_settings,
     run_isolated,
+    solver_stats,
 )
 from ._common import engine_role as _engine_role
 from ._common import outcome as _outcome
@@ -176,7 +182,10 @@ CAPABILITY = "ode"
 # 5: the registry carries COPASI and AMICI as well; the timing job gives each
 #    reference a trial run and drops any that crash (recording a <name>_error),
 #    so one crashing reference no longer loses BNGsim and the survivors' timings.
-HARNESS_VERSION = "5"
+# 6: BNGsim's and AMICI's solver counters (``solver_stats``) and every reference's
+#    integrator settings are recorded, in both jobs; a timing records each engine's
+#    first solve (``first_solve``) and the warm-up round's times.
+HARNESS_VERSION = "6"
 # The SBML path's own version, a key only SBML jobs carry, so it moves without
 # restaling a .net result (and HARNESS_VERSION moves both).
 SBML_HARNESS_VERSION = "1"
@@ -187,8 +196,10 @@ TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budge
 
 # A timing-only part of the key (sibling of the protocol, not inside it): bump to
 # restale every timing result without disturbing correctness. 1 adds the
-# per-repetition reproducibility check (issue #8).
-REPRO_CHECK_VERSION = 1
+# per-repetition reproducibility check (issue #8). 2: a timing records each engine's
+# first solve apart from its pre-sim and warm median (``first_solve``), and the
+# interleave's warm-up times; what is timed is unchanged.
+REPRO_CHECK_VERSION = 2
 # Worst a kept repetition may disagree with the first run, as a fraction of each
 # species' peak, before the timing is not trusted. bngsim reproduces its first run
 # to ~3e-9; a reset that solves another trajectory is off by >=10% of the peak, so
@@ -409,6 +420,8 @@ class BngsimODE:
             "load_seconds": self.load_seconds,
             "jacobian_seconds": float(self.sim.last_jacobian_sec),
             "codegen_seconds": float(self.sim.last_codegen_sec),
+            # CVODE's counters for this solve, as bngsim reports them.
+            "solver_stats": solver_stats([result]),
         }
 
 
@@ -533,6 +546,8 @@ class RoadRunnerODE:
             "version": env.roadrunner_identity().get("version"),
             "output": "amount",
             "load_seconds": self.load_seconds,
+            # Its integrator's settings; libRoadRunner exposes no step counters.
+            "integrator_settings": roadrunner_settings(self.rr),
         }
 
 
@@ -610,6 +625,8 @@ class CopasiODE:
             "version": env.copasi_identity().get("version"),
             "output": "amount",
             "load_seconds": self.load_seconds,
+            # Its method's settings; COPASI exposes no step counters.
+            "integrator_settings": copasi_settings(self.dm),
         }
 
 
@@ -695,6 +712,8 @@ class AmiciODE:
         solver.set_sensitivity_order(SensitivityOrder.none)
         solver.set_linear_multistep_method(LinearMultistepMethod.BDF)
         rdata = run_simulation(self.model, solver)
+        # Kept for its counters (``config``), read outside any timed region.
+        self._last = (rdata, solver)
         if rdata.status != 0:
             raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
         x = np.asarray(rdata.x)
@@ -719,6 +738,7 @@ class AmiciODE:
         return np.asarray(values)
 
     def config(self) -> dict[str, Any]:
+        rdata, solver = getattr(self, "_last", (None, None))
         return {
             "integrator": "CVODES BDF",
             "version": env.amici_version(),
@@ -726,6 +746,10 @@ class AmiciODE:
             "output": "amount",
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
+            # The last solve's solver settings and CVODES counters, as AMICI reports
+            # them (``amici_solver_stats``).
+            "integrator_settings": amici_solver_settings(solver) if solver is not None else {},
+            "solver_stats": amici_solver_stats([rdata]) if rdata is not None else None,
         }
 
 
@@ -2352,10 +2376,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
 
     # BNGsim cold: load and first integration, with the empty compile cache the
     # worker gave this job. Its trajectory anchors the warm runs' reproducibility
-    # (a reset bug shows on the first warm run, which warm-vs-warm would miss).
+    # (a reset bug shows on the first warm run, which warm-vs-warm would miss). The
+    # first integration's own seconds are kept apart too (``first_solve``).
+    first_seconds: dict[str, float] = {}
     t0 = time.perf_counter()
     bngsim_engine = _build_bngsim(prep)
+    t1 = time.perf_counter()
     first = bngsim_engine.run()
+    first_seconds["bngsim"] = time.perf_counter() - t1
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim_engine.config(first)
     bngsim_cold = _checked_trajectory(bngsim_engine, first, prep)
@@ -2436,8 +2464,13 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                                           timeout=timeout)
                 # Trial run: COPASI/AMICI surface failures here, not in __init__ --
                 # and the trajectory too, since an SBML engine selects its columns
-                # there, outside the timed region.
-                _checked_trajectory(engine, engine.warm(), prep)
+                # there, outside the timed region. It is the engine's first solve after
+                # its build in this process, so its seconds are its first solve.
+                t1 = time.perf_counter()
+                values = engine.warm()
+                trial_seconds = time.perf_counter() - t1
+                _checked_trajectory(engine, values, prep)
+                first_seconds[name] = trial_seconds
             engines[name] = engine
             references[name] = engine.config()
         except Exception as exc:  # noqa: BLE001
@@ -2469,6 +2502,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
 
     seconds_by_engine = {name: reps["engines"][name]["seconds"] for name in runs}
     times = absolute_time_stats(seconds_by_engine)
+    roles = {name: _engine_role(name) for name in engines}
     rec: dict[str, Any] = {
         # A dropped reference does not fail the row: it is recorded, not scored
         # (parity_core.taxonomy). The outcome rests only on whether BNGsim and the
@@ -2476,7 +2510,11 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
             **info,
-            "engine_roles": {name: _engine_role(name) for name in engines},
+            "engine_roles": roles,
+            # Each engine's first solve: BNGsim's cold run and an in-process
+            # reference's trial run, right after its build; run_network's (a fresh
+            # process per solve) its warm-up round.
+            "first_solve": first_solves(first_seconds, reps, roles),
             "repetitions": reps,
             "reproducibility": repro,
             "times": times,

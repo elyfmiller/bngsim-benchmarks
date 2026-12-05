@@ -479,6 +479,235 @@ def reproducibility(anchor: np.ndarray, others: list[np.ndarray], tol: float) ->
     }
 
 
+# --------------------------------------------------------------------------- #
+# What a job records beside its measurements: first solves and solver counters
+# --------------------------------------------------------------------------- #
+# Where an engine's first solve in a timing job (``first_solves``) was measured:
+# AFTER_BUILD, its first solve after its cold build, nothing else run by it between;
+# AFTER_TRIAL, the first run of its timed unit, in the interleave's warm-up round,
+# after a smaller trial run (a stochastic reference's one-trajectory trial);
+# FRESH_SUBPROCESS, its first run of the timed unit (the warm-up round): every solve
+# is a new process, so each is a cold one, load included.
+AFTER_BUILD = "after build"
+AFTER_TRIAL = "after trial"
+FRESH_SUBPROCESS = "fresh subprocess"
+
+
+def first_solves(explicit: dict[str, float], reps: dict[str, Any], roles: dict[str, str], *,
+                 warmup_source: str = AFTER_TRIAL) -> dict[str, dict[str, Any]]:
+    """Each timed engine's first solve in this timing job, apart from its pre-sim
+    (code generation + load) and from the warm median: ``{"seconds", "source",
+    "warmup_round"}``. ``explicit`` holds the engines whose first solve the job timed
+    itself, right after the engine's cold build (BNGsim's cold run, an in-process
+    reference's trial run); every other engine's is its first warm-up round of the
+    interleave (``bench.timing``: the first run of its timed unit), its source
+    FRESH_SUBPROCESS for an engine timed as a fresh subprocess, else ``warmup_source``.
+    Recorded only: nothing here is timed differently."""
+    out: dict[str, dict[str, Any]] = {}
+    for name, entry in (reps.get("engines") or {}).items():
+        if name in explicit:
+            out[name] = {"seconds": float(explicit[name]), "source": AFTER_BUILD,
+                         "warmup_round": False}
+            continue
+        warm = (entry or {}).get("warmup_seconds") or []
+        if not warm:
+            continue
+        fresh = str(roles.get(name) or "").startswith(FRESH_SUBPROCESS)
+        out[name] = {"seconds": float(warm[0]),
+                     "source": FRESH_SUBPROCESS if fresh else warmup_source,
+                     "warmup_round": True}
+    return out
+
+
+# BNGsim's Result.solver_stats keys that are not counters: kept from the last solve
+# when several are summed (``solver_stats``).
+_NOT_COUNTERS = ("linear_solver", "steady_state_reached")
+
+
+def solver_stats(results) -> dict[str, Any] | None:
+    """BNGsim's solver statistics (``Result.solver_stats``: CVODE's ``n_steps``,
+    ``n_rhs_evals``, ``n_jac_evals``, ``n_err_test_fails``, ``n_nonlin_iters``, ...)
+    over one solve or several (the phases of a protocol, the conditions of a PEtab
+    problem), given as Results or as their ``solver_stats`` dicts: each counter
+    summed, ``solves`` the number of solves summed. None when no result carries any."""
+    stats = [dict((r if isinstance(r, dict) else getattr(r, "solver_stats", None)) or {})
+             for r in results if r is not None]
+    stats = [st for st in stats if st]
+    if not stats:
+        return None
+    out: dict[str, Any] = {}
+    for st in stats:
+        for k, v in st.items():
+            if k in _NOT_COUNTERS:
+                out[k] = v
+            elif isinstance(v, (bool, int, float, np.integer, np.floating)):
+                out[k] = out.get(k, 0) + int(v)
+    out["solves"] = len(stats)
+    return out
+
+
+def merge_solver_stats(a: dict[str, Any] | None, b: dict[str, Any] | None
+                       ) -> dict[str, Any] | None:
+    """Two counter dicts (``solver_stats``, ``amici_solver_stats``) as one: each
+    counter summed, ``solves`` too; a non-counter kept from ``b``."""
+    if not a or not b:
+        return dict(b or a) if (a or b) else None
+    out = dict(a)
+    for k, v in b.items():
+        if k in _NOT_COUNTERS or not isinstance(v, (int, float)) or isinstance(v, bool):
+            out[k] = v
+        else:
+            out[k] = out.get(k, 0) + v
+    return out
+
+
+# AMICI's forward-problem counters (ReturnData), by the names BNGsim's solver_stats
+# gives the same CVODES counters; the first name each is read by is AMICI 1.2's, the
+# second an older AMICI's.
+AMICI_COUNTERS = {"n_steps": ("numsteps",),
+                  "n_rhs_evals": ("num_rhs_evals", "numrhsevals"),
+                  "n_err_test_fails": ("num_err_test_fails", "numerrtestfails"),
+                  "n_nonlin_conv_fails": ("num_non_lin_solv_conv_fails",
+                                          "numnonlinsolvconvfails")}
+# Its backward-problem (adjoint) counters, by the same names with ``_backward``.
+AMICI_BACKWARD_COUNTERS = {"n_steps_backward": ("numsteps_b", "numstepsB"),
+                           "n_rhs_evals_backward": ("num_rhs_evals_b", "numrhsevalsB"),
+                           "n_err_test_fails_backward": ("num_err_test_fails_b",
+                                                         "numerrtestfailsB"),
+                           "n_nonlin_conv_fails_backward": ("num_non_lin_solv_conv_fails_b",
+                                                            "numnonlinsolvconvfailsB")}
+
+
+def _last_count(values) -> int | None:
+    """An AMICI counter's value at the end of its run: its arrays hold the counter
+    at each output time, cumulative, so the largest is the run's total."""
+    if values is None:
+        return None
+    a = np.asarray(values, dtype=float).ravel()
+    a = a[np.isfinite(a)]
+    return int(a.max()) if a.size else None
+
+
+def amici_solver_stats(rdatas, *, backward: bool = False) -> dict[str, Any] | None:
+    """AMICI's CVODES counters over one or more ``ReturnData`` (the phases of a
+    chained protocol, the conditions of a PEtab problem): each run's count at its
+    last output time, summed over the runs, under BNGsim's names (``AMICI_COUNTERS``;
+    AMICI has no Jacobian or nonlinear-iteration count there); with ``backward``,
+    the adjoint's too. ``solves`` the number of runs. None when no run carries any."""
+    names = dict(AMICI_COUNTERS, **(AMICI_BACKWARD_COUNTERS if backward else {}))
+    out: dict[str, Any] = {}
+    n = 0
+    for rd in rdatas:
+        seen = False
+        for key, attrs in names.items():
+            for attr in attrs:
+                v = _last_count(getattr(rd, attr, None))
+                if v is not None:
+                    out[key] = out.get(key, 0) + v
+                    seen = True
+                    break
+        n += int(seen)
+    if not n:
+        return None
+    out["solves"] = n
+    return out
+
+
+def _enum_name(module, enum: str, value) -> Any:
+    """The name of AMICI enum ``enum``'s ``value`` (``LinearSolver`` 9 -> ``KLU``), or
+    the value itself when the module does not name it."""
+    cls = getattr(module, enum, None)
+    if cls is not None:
+        try:
+            return cls(value).name
+        except (TypeError, ValueError, AttributeError):
+            names = [k for k, v in vars(cls).items()
+                     if not k.startswith("_") and isinstance(v, int) and v == int(value)]
+            if names:
+                return names[0]
+    return int(value) if isinstance(value, (int, np.integer)) else str(value)
+
+
+def amici_solver_settings(solver) -> dict[str, Any]:
+    """The settings of an AMICI solver that a reader compares with BNGsim's: its
+    linear solver, nonlinear iteration and multistep method, and its step limit.
+    Read from a solver as the adapter configures it; recorded, never set here."""
+    try:
+        from amici.sim import sundials as ss
+    except ImportError:  # an older AMICI: the enums are top-level
+        import amici as ss
+    out: dict[str, Any] = {}
+    for key, getter, enum in (
+            ("linear_solver", "get_linear_solver", "LinearSolver"),
+            ("nonlinear_solver_iteration", "get_non_linear_solver_iteration",
+             "NonlinearSolverIteration"),
+            ("linear_multistep_method", "get_linear_multistep_method",
+             "LinearMultistepMethod")):
+        fn = getattr(solver, getter, None)
+        if fn is not None:
+            try:
+                out[key] = _enum_name(ss, enum, fn())
+            except Exception:  # noqa: BLE001 - a setting AMICI does not report
+                pass
+    fn = getattr(solver, "get_max_steps", None)
+    if fn is not None:
+        try:
+            out["max_steps"] = int(fn())
+        except Exception:  # noqa: BLE001
+            pass
+    return out
+
+
+# libRoadRunner's integrator settings worth a reader's comparison (it exposes no step
+# counters): ``integrator.getValue`` of each, as the adapter left them.
+ROADRUNNER_SETTINGS = ("relative_tolerance", "absolute_tolerance", "stiff",
+                       "maximum_bdf_order", "maximum_adams_order", "maximum_num_steps",
+                       "maximum_time_step", "minimum_time_step", "initial_time_step",
+                       "multiple_steps", "variable_step_size")
+
+
+def _plain(value) -> Any:
+    """A setting as JSON holds it."""
+    if isinstance(value, (bool, np.bool_)):
+        return bool(value)
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        return float(value)
+    return value if isinstance(value, str) or value is None else str(value)
+
+
+def roadrunner_settings(rr) -> dict[str, Any]:
+    """libRoadRunner's current integrator, by name, with ``ROADRUNNER_SETTINGS``."""
+    out: dict[str, Any] = {}
+    try:
+        integrator = rr.getIntegrator()
+        out["name"] = str(integrator.getName())
+        names = set(integrator.getSettings())
+    except Exception:  # noqa: BLE001 - recorded where it can be read, never required
+        return out
+    for key in ROADRUNNER_SETTINGS:
+        if key in names:
+            try:
+                out[key] = _plain(integrator.getValue(key))
+            except Exception:  # noqa: BLE001
+                pass
+    return out
+
+
+def copasi_settings(dm, task: str = "Time-Course") -> dict[str, Any]:
+    """COPASI's method for ``task`` and its parameters (LSODA's tolerances, its
+    internal step limit, ...), as BASICO reports them after the run (it exposes no
+    step counters)."""
+    try:
+        import basico
+
+        method = (basico.get_task_settings(task, model=dm) or {}).get("method") or {}
+    except Exception:  # noqa: BLE001 - recorded where it can be read, never required
+        return {}
+    return {str(k): _plain(v) for k, v in method.items()}
+
+
 # The rule ``outcome`` applies. It is part of how stored trajectories score, so it
 # is in the correctness definition's ``verdict`` wherever it decides an outcome
 # (the ode verdict version, the ssa verdict and nf's copy of it): a change restales

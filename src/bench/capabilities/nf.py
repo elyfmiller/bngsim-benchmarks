@@ -102,6 +102,7 @@ from ._common import (
     all_passed,
     correctness_timeouts,
     engine_role,
+    first_solves,
     generate_network,
     netgen_bngl,
     network_size,
@@ -126,7 +127,10 @@ SETTINGS = ("nf_reject", "nf_exact")
 SESSION = {"nf_reject": "NfsimSession", "nf_exact": "RuleMonkeySession"}
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
-REPRO_CHECK_VERSION = 1
+# A timing-only part of the key, as in ode. 2: a timing records each engine's first
+# ensemble apart from its pre-sim and warm median (``first_solve``), and the
+# interleave's warm-up times; what is timed is unchanged.
+REPRO_CHECK_VERSION = 2
 REPRO_TOL = 1e-9
 
 # The SSA capability's ensemble verdict (bench.stochastic), and how the per-reference
@@ -1180,7 +1184,9 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     # anchors the warm ones.
     t0 = time.perf_counter()
     bngsim_engine = BngsimNF(setting, prep["xml"], prep["nf"], prep["names"])
+    t1 = time.perf_counter()
     first = bngsim_engine.ensemble(k, seed_for(setting, seed))
+    first_seconds = {"bngsim": time.perf_counter() - t1}
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim_engine.config()
     anchor = _summary(first)
@@ -1239,11 +1245,15 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             if SOLVE_KEY.get(name) in med:
                 med["solve_seconds"] = med[SOLVE_KEY[name]]
             solve_split[name] = med
+    roles = {name: _role(name) for name in engines}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
             **info,
-            "engine_roles": {name: _role(name) for name in engines},
+            "engine_roles": roles,
+            # BNGsim's first ensemble, right after its session is built; a reference's
+            # (a fresh process per trajectory) its warm-up round.
+            "first_solve": first_solves(first_seconds, reps, roles),
             "repetitions": reps,
             "reproducibility": repro,
             "times": times_,

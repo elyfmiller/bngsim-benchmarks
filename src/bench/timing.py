@@ -52,8 +52,9 @@ def round_robin_interleaved(
     business (this module knows nothing of trajectories).
 
     Returns ``{"rounds": n, "warmup_rounds": w, "order": "A B C",
-    "engines": {name: {"seconds": [...], "outputs"?: [...]}}}``. Every engine has
-    exactly ``rounds`` measurements, so the arrays line up round by round.
+    "engines": {name: {"seconds": [...], "warmup_seconds": [...], "outputs"?: [...]}}}``.
+    Every engine has exactly ``rounds`` measurements, so the arrays line up round by
+    round; ``warmup_seconds`` holds its ``w`` discarded warm-up times, recorded only.
     """
     if not runs:
         raise ValueError("need at least one engine to time")
@@ -68,10 +69,16 @@ def round_robin_interleaved(
         value = fn()
         return clock() - t0, value
 
-    # Warm-up rounds, rotating the start so a warm-up is not always one engine.
+    # Warm-up rounds, rotating the start so a warm-up is not always one engine. Their
+    # times are kept apart (``warmup_seconds``), never in the statistics: an engine's
+    # first warm-up is the first run of its timed unit here, which for an engine with
+    # no separate first solve (a fresh subprocess per solve) is its cold solve.
+    warmup: dict[str, list[float]] = {name: [] for name in names}
     for i in range(warmup_rounds):
         for j in range(n):
-            once(runs[names[(i + j) % n]])
+            name = names[(i + j) % n]
+            dt, _ = once(runs[name])
+            warmup[name].append(dt)
 
     seconds: dict[str, list[float]] = {name: [] for name in names}
     outputs: dict[str, list[Any]] = {name: [] for name in names}
@@ -92,7 +99,7 @@ def round_robin_interleaved(
 
     engines: dict[str, Any] = {}
     for name in names:
-        entry: dict[str, Any] = {"seconds": seconds[name]}
+        entry: dict[str, Any] = {"seconds": seconds[name], "warmup_seconds": warmup[name]}
         if name in captures:
             entry["outputs"] = outputs[name]
         engines[name] = entry

@@ -19,6 +19,9 @@ published/<suite>/bngsim-<version>-<build commit>/
     manifest.json        what was measured, on what, with which engines and harness
     correctness.csv      one row per (problem, setting, reference engine)
     timing.csv           one row per (problem, setting, engine)
+    solver_stats.csv     ode and sens suites: one row per (job, engine), the
+                         integrator's settings and counters
+    psa.csv              psa suites: one row per (job, PSA variant), PSA's diagnostics
     README.md            the snapshot for people, generated from the three files above
     jobs/<job id>.json   every job's full result record
     jobs/<job id>.npz    a correctness job's stored trajectories, when the suite's
@@ -51,13 +54,17 @@ scratch directory), and `bench publish` refuses if anything of that kind survive
 | `schema` | format version of this snapshot (1) |
 | `suite`, `capabilities` | the suite and the capabilities its jobs exercise |
 | `published` | when the snapshot was written (UTC) |
-| `bngsim` | version and compiled build commit of the BNGsim under test |
+| `bngsim` | version and compiled build commit of the BNGsim under test; `features`, each optional feature of the wheel (`bngsim.capabilities()["features"]`: `klu`, `lapack_dense`, `mir`, ...) and whether it has it, and `codegen_compiler`, the C compiler its code generation used (`command`, the executable's name, and `version`, the first line of its `--version`): what a result could have run with, and what its code-generation time was spent in. Each is one value where every record agrees, else the list of the distinct ones, and absent where the records do not hold it (snapshots before December 2026). Never part of a freshness key: the build commit names the build |
 | `engines` | each engine's version(s) across the records: BioNetGen, libRoadRunner, COPASI and AMICI in every manifest (as recorded in each job's environment), then NFsim (the binary BioNetGen bundles), RuleMonkey (`rm_driver`), Antimony and PEtab only where the suite's jobs use them |
 | `node_type` | the CPU model, architecture and OS of the timing node |
 | `harness` | the harness version, the vendored verdict code, and the git commits of the harness that ran the jobs |
 | `members` | the suite's models in position order: source pin (repo, commit, path, sha256), publications, verification evidence, size |
 | `jobs` | every job: id, problem, kind, outcome, and the path of its record; for a correctness job that stored trajectories, `trajectories` (the `.npz` path, `in_snapshot`, `bytes`, `sha256`); for a withheld timing, `outcome` `WITHHELD`, `withheld` (the reason, e.g. `correctness DIFF`) and no record |
 | `trajectories` | the suite's stored trajectories: `in_snapshot`, the number of `files`, their `total_bytes`, and the `limit_bytes` that decides (5,000,000) |
+| `files` | the snapshot's CSVs by name (`correctness`, `timing`, and `solver_stats` or `psa` where its capability has one) and `columns`, this document. A snapshot published before an extra CSV existed does not list it, though `bench publish --index` writes it there too |
+
+The README's BNGsim line shows `features` and `codegen_compiler` where the manifest
+has them (`built with klu (without lapack_dense, mir); code generation: <compiler>`).
 
 ## correctness.csv
 
@@ -72,7 +79,8 @@ BNGsim's agreement with one reference.
 | `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |
 | `engine` | the reference engine |
-| `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.49.312 (BASICO 0.93)`) |
+| `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.49.312 (BASICO 0.93)`; AMICI built from a fork's tag by its label, `1.2.0 + backported fixes (...)`, never as the release) |
+| `integrator` | the reference's method as its configuration names it (`cvode`, `CVODES BDF`, `deterministic (LSODA)`, `ssa (direct method)`, `nleq2`, ...), so a disagreement can be read against how the reference solved; empty where its record names none. Its counters and settings are in solver_stats.csv |
 | `status` | `ok` (agrees), `DIFF` (ran, disagrees), `crash` (failed to run), `timeout` (ran past its per-engine wall budget), `n/a` (it cannot simulate this model faithfully, an `UNSUPPORTED` error; counted as attempted), `not_applicable` (the comparison does not exist for this model, so the reference was not run and is not counted: run_network on an SBML model with no faithful BNGL form) |
 | `passed` | the verdict, empty when the reference did not run; on ODE, true only when both halves of the gate pass (docs/DESIGN.md §6.4) |
 | `failed_check` | for an ODE `DIFF`, which half of the gate failed: `vendored` (bngsim's deterministic verdict, `parity_core.differ`), `species` (the per-species check) or `both`; empty when the reference agreed or did not run, or its verdict has no two halves |
@@ -81,6 +89,9 @@ BNGsim's agreement with one reference.
 | `max_rel` | bngsim's deterministic verdict's worst relative error over its failing cells (0 when it passes) |
 | `n_cells` | trajectory cells compared |
 | `cold_seconds` | the reference's cold build + first solve, in seconds |
+| `trajectories`, `reference_trajectories` | stochastic suites (`ssa`, `psa`, `nf`): the ensemble sizes the verdict compared, BNGsim's and the reference's (`replicates`, in that order); an exact-moments verdict has BNGsim's only. They decide how small a difference the test can see. Empty where the reference did not run |
+| `points` | steady-state suites: the points of the protocol's scan the job solved and judged |
+| `parameters`, `k_fit` | sens suites: N_p, the parameters differentiated (`parameters.n`), and the size of the spec's fitted parameter set (`parameters.k_fit`, else the job definition's `protocol.fitted`), empty where the problem names none (a PEtab problem's estimated parameters are its `parameters`). They say how many derivative columns a time or verdict covers, and what a fit of the fitted set would differentiate |
 | `error` | why the reference has no verdict; for `not_applicable`, why it does not apply |
 | `attributed_to` | what `published/attributions.yaml` says is wrong where this row went wrong: `reference` or `convention` for a `DIFF` attributed at this `engine_version`, `harness` for a failure our harness caused; empty otherwise. The `status` and `outcome` stay as scored |
 | `attribution`, `evidence` | why, in one line, and the link to the evidence |
@@ -97,12 +108,23 @@ speedup is a ratio of two rows of the same `quantity`, not stored.
 |---|---|
 | `suite`, `position`, `problem`, `setting`, `species`, `reactions`, `outcome` | as above; `outcome` is `PASS` when every timed engine reproduced its first run, and `WITHHELD` (not a job outcome) on the one row of a withheld timing |
 | `engine`, `role` | the engine, and how it was timed (`warm, in-process`, or `fresh subprocess` when every solve is a new process) |
+| `engine_version` | the version of the engine that was timed, as in correctness.csv (BNGsim's own rows, `bngsim@nc=N` and `bngsim_ode` included, BNGsim's version); a computed row has its plain solve's |
 | `quantity` | what the engine computed, so a time is compared only with one that computed the same thing: in every suite but the `sens` ones, the capability's own output, named by the capability (`ode`, `steady_state`, `psa`, `ssa`, `nf`); in a `sens` suite, `sensitivities` (every output's derivative with respect to every parameter: BNGsim, AMICI and COPASI forward sensitivities, and the finite-difference rows), `llh_gradient` (the gradient of a log-likelihood, one derivative per parameter of one number: `bngsim_gradient`, `amici_adjoint`) or `plain_solve` (a solve without derivatives, the unit of a finite-difference gradient: `bngsim_ode`, `run_network`, `roadrunner`); empty on a row with no engine |
+| `parameters`, `k_fit` | sens suites, on every row: N_p and the fitted set's size, as in correctness.csv |
 | `derived_from`, `parameters` | on a row computed rather than measured, the plain solve it is computed from and N, the parameters: a central finite-difference gradient costs 2N plain solves, so its `sim_*` columns are that solve's times 2N, and its pre-sim, rounds and `reproducible` are the plain solve's. Its engine is the plain solve's with `_central_fd` (`roadrunner_central_fd`, `run_network_central_fd`, `bngsim_ode_central_fd`). It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take steps h and h/2 (4N solves) at the tighter `fd_rtol`/`fd_atol`. Empty on a measured row |
 | `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers |
 | `presim_seconds` | the one-time cost before the timed solve, measured cold: the engine's own code generation + load, for BNGsim as for a reference; empty for a fresh subprocess, whose load is inside every solve |
 | `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend |
+| `linear_solver`, `jacobian`, `integrator` | how the engine solved, as its configuration names it, so a time can be read against the method behind it: `linear_solver` BNGsim's (`dense`, `KLU`), AMICI's as its solver reports it (`KLU`), run_network's (`dense`, `sparse (-b)`); `jacobian` BNGsim's (`analytical`, ...); `integrator` the engine's method (`CVODES BDF, forward sensitivities`, `cvode`, `ssa`, `psa`, `newton`, ...). Empty where the record names none (BNGsim's ODE integrator is CVODE BDF throughout, and its record names it by its linear solver and Jacobian) |
+| `first_solve_seconds`, `first_solve_from` | the engine's first solve in the timing job, apart from its pre-sim and its warm median: the cost a user pays once per model, after the build and before anything is warm. `first_solve_from` says what it was: `after build` (timed right after the engine's cold build, nothing else run by it between: BNGsim's cold run, an in-process reference's trial run), `after trial` (the first warm-up round of the interleave, after a smaller trial run: a stochastic reference's one-trajectory trial) or `fresh subprocess` (the first warm-up round of an engine whose every solve is a new process, so every solve is a cold one). A first ensemble or a first scan of the points where the timed unit is one. Empty on a computed row, and in snapshots before December 2026, which did not record it |
 | `netgen_seconds`, `xml_seconds` | on BNGsim's row, the shared input step timed beside it, in no engine's `presim_seconds`: BNG2.pl generating the network every engine reads (the `.net`, and the SBML exported from it), or, network-free, writing the BNG-XML BNGsim and `rm_driver` read (standalone NFsim's BNG2.pl writes it inside every trajectory) |
+| `sim_median_seconds` | median warm solve over the timed rounds; where a sens-sbml job timed some conditions once (its record's `timed_once`: BNGsim took their sensitivities from a time course to the steady state), each round's seconds include theirs, and the interval and `reproducible` cover the repeated conditions only (docs/core_suites.md, sens-sbml) |
+| `sim_ci_low_seconds`, `sim_ci_high_seconds` | bootstrap 95% confidence interval of that median |
+| `rounds` | timed rounds (engines interleaved round-robin, docs/DESIGN.md section 7) |
+| `reproducible` | whether every timed repetition reproduced the engine's first run |
+| `trajectories` | stochastic suites: the trajectories in each timed repetition (`timing_replicates`), so a time per trajectory is `sim_median_seconds / trajectories` |
+| `points_timed`, `points` | steady-state suites: the points each timed repetition solves (`n_points`), and the protocol's (a timing may time a subset, `timing_points`), so a time per point is `sim_median_seconds / points_timed` |
+| `error` | why the engine was not timed; for `not_applicable`, why it does not apply; for `withheld`, the correctness outcome that withholds the timing (`correctness DIFF`) |
 
 **`presim_seconds` changed meaning in December 2026.** Before, BNGsim's was network
 generation + code generation + load (`netgen_seconds` + `codegen_seconds` +
@@ -113,14 +135,63 @@ engine's `presim_seconds` is its own code generation + load, and BNGsim's row gi
 shared input step apart, as `netgen_seconds` (a column before, then a part of the total)
 and `xml_seconds` (new). The committed snapshots' timing.csv were regenerated so;
 `netgen_seconds` + `presim_seconds` gives the old total.
-| `sim_median_seconds` | median warm solve over the timed rounds; where a sens-sbml job timed some conditions once (its record's `timed_once`: BNGsim took their sensitivities from a time course to the steady state), each round's seconds include theirs, and the interval and `reproducible` cover the repeated conditions only (docs/core_suites.md, sens-sbml) |
-| `sim_ci_low_seconds`, `sim_ci_high_seconds` | bootstrap 95% confidence interval of that median |
-| `rounds` | timed rounds (engines interleaved round-robin, docs/DESIGN.md section 7) |
-| `reproducible` | whether every timed repetition reproduced the engine's first run |
-| `error` | why the engine was not timed; for `not_applicable`, why it does not apply; for `withheld`, the correctness outcome that withholds the timing (`correctness DIFF`) |
 
 The full record of each job, under `jobs/`, carries everything the CSVs summarize, plus
 the per-repetition times, the per-engine configuration and the environment.
+
+## solver_stats.csv
+
+ode and sens suites. One row per (job, engine) with a configuration: BNGsim, each of
+its sensitivity configurations and its plain solve, each reference. A time says how
+long a solve took; the counters say how much work the integrator did for it, so a
+reader can tell an engine that takes more steps from one that pays more per step, and
+check which linear solver and Jacobian the time was measured with.
+
+| column | meaning |
+|---|---|
+| `suite`, `position`, `problem`, `setting` | as in correctness.csv |
+| `kind` | the job: `correctness` or `timing` |
+| `engine`, `engine_version` | the engine, and its version as in correctness.csv |
+| `integrator`, `linear_solver`, `jacobian`, `backend` | as in timing.csv |
+| `solves` | how many solves the counters are summed over: the protocol's phases, a PEtab problem's conditions (pre-equilibrations included), the runs of AMICI's last evaluation |
+| `n_steps`, `n_rhs_evals`, `n_jac_evals`, `n_jac_rhs_evals`, `n_jac_formations`, `n_err_test_fails`, `n_nonlin_iters`, `n_nonlin_conv_fails`, `n_sens_err_test_fails`, `n_sens_nonlin_conv_fails`, `n_roundoff_steps`, `n_dense_blas_factorizations` | the integrator's counters over the job's last solve of the engine, in BNGsim's names (`Result.solver_stats`, CVODE's counts); AMICI's (`numsteps`, `num_rhs_evals`, `num_err_test_fails`, `num_non_lin_solv_conv_fails`, read at each run's last output time, where they are cumulative) under the same names. AMICI reports no Jacobian or nonlinear-iteration counts, so those are empty on its rows |
+| `n_steps_backward`, `n_rhs_evals_backward`, `n_err_test_fails_backward`, `n_nonlin_conv_fails_backward` | an adjoint's backward-problem counters (AMICI's `*_b`) |
+| `note` | why a row has no counters: `libRoadRunner exposes no solver counters`, `COPASI exposes no solver counters` (neither API reports them), `run_network's counters are not read` (the harness reads its trajectories only), or `not recorded` (a record from before they were); on a sens row of a snapshot before December 2026, `the last measured phase only ...`: those records kept five of BNGsim's counters, of the last measured phase, and no `solves` |
+
+The integrator settings each reference was run with (AMICI's linear solver, nonlinear
+iteration, multistep method and step limit; libRoadRunner's and COPASI's tolerances
+and step limits) are in each record's `integrator_settings`, beside its configuration.
+
+## psa.csv
+
+psa suites. One row per (job, BNGsim PSA variant `bngsim@nc=N`): the diagnostics PSA
+reported over the variant's trajectories, so its accuracy and speed at each N_c can be
+read against how much of the run it actually scaled.
+
+| column | meaning |
+|---|---|
+| `suite`, `position`, `problem`, `setting`, `kind` | as in solver_stats.csv |
+| `engine`, `poplevel` | the variant and its N_c |
+| `trajectories` | the trajectories the diagnostics are over (the correctness ensemble, or the timing's) |
+| `regime` | `scaled` when some trajectory scaled (some channel fired with multiplicity above 1 while it had propensity), `exact` when none did: the ensemble was exact SSA |
+| `scaled_fraction`, `crossed_fraction` | the share of trajectories that scaled, and of those whose populations crossed the activation threshold (scaling became possible) |
+| `speedup_mean`, `speedup_median`, `speedup_min`, `speedup_max` | bngsim's `speedup` of each trajectory, the event-rate ratio of exact to scaled events, over the trajectories: not a wall-clock speedup, which timing.csv measures |
+| `mbar_max`, `mbar_max_reaction` | the largest mean firing multiplicity of a channel over the trajectories, and its reaction (index) |
+| `scaled_reactions` | the reactions that scaled in some trajectory, space-separated indices |
+| `peak_population` | the largest population any trajectory reached |
+
+A correctness job's come from each variant's `engines` entry (else `psa.accuracy`), a
+timing's from its `references`.
+
+## Older snapshots
+
+The snapshots published before December 2026 (bngsim 0.17.2) are regenerated with
+every column, filled only from what their records hold, never invented: engine
+versions, linear solvers, Jacobians and backends where their configurations name them,
+ensemble sizes, points, N_p (and `k_fit` from the job definition), PSA's diagnostics
+and BNGsim's sens counters (of the last measured phase). What they never measured is
+blank: `first_solve_*`, every ODE counter (BNGsim's and AMICI's), the sens-sbml
+counters, and the manifest's `features` and `codegen_compiler`.
 
 ## Trajectories
 
