@@ -607,6 +607,18 @@ class NoParameters(ValueError):
     """The model has no rate parameter to differentiate."""
 
 
+# BNGsim's own refusal to differentiate a model (a rate law its differentiator
+# declines, with no fallback): its result, UNSUPPORTED, as in the sens capability,
+# never an EXCEPTION.
+BNGSIM_REFUSALS = ("SensitivityUnsupportedError",)
+
+
+def bngsim_refused(error: str | None) -> bool:
+    text = str(error or "")
+    return (any(part.strip() == "UNSUPPORTED" for part in text.split(":")[:2])
+            or any(s in text for s in BNGSIM_REFUSALS))
+
+
 # A model without a sensitivity set is compared on its trajectories alone, by the
 # ODE pair (pair_ode), with these arbiters; its record says so (``sensitivity``).
 TRAJECTORY_ARBITERS = {"sbml": ("roadrunner", "copasi"), "bngl": ("run_network", "copasi")}
@@ -672,6 +684,8 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
                      {"amici": rec["amici_error"]} if "amici_error" in rec else {}, 1, passed)
     if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
         result = "TIMEOUT"
+    elif result in ("EXCEPTION", "BAD_TEST") and bngsim_refused(rec.get("bngsim_error")):
+        result = "UNSUPPORTED"
     rec.update({"outcome": result, "measurements": info})
     if verdicts:
         rec["verdicts"] = verdicts

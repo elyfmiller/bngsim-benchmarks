@@ -621,3 +621,13 @@ def test_a_sweeps_batch_script_runs_bench_sweep_run(tmp_path):
     line = next(ln for ln in script.splitlines() if "--jobs-from" in ln)
     assert line.startswith("bench sweep run --jobs-from ")
     assert f"--problems {tmp_path / 'sweeps'}" in script
+
+
+def test_bngsims_refusal_to_differentiate_is_unsupported():
+    from bench.capabilities.pair_sens import bngsim_refused
+
+    assert bngsim_refused("SensitivityUnsupportedError: Forward sensitivity is not supported "
+                          "for this model: ... uses unsupported construct: max()")
+    assert bngsim_refused("ValueError: UNSUPPORTED: the sens path starts at 0")
+    assert not bngsim_refused("RuntimeError: CVODE failed")
+    assert not bngsim_refused(None)
