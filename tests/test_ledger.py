@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import REPO
+from conftest import BNGSIM, REPO
 
 from bench import attribution, ledger, summary
 
@@ -12,7 +12,7 @@ PUBLISHED = REPO / "published"
 
 
 def _snap(tmp_path, suite, rows, members=("m1",)):
-    path = tmp_path / "published" / suite / "bngsim-0.18.0-abc"
+    path = tmp_path / "published" / suite / BNGSIM.snapshot
     manifest = {"suite": suite, "published": "2026-12-01T00:00:00Z",
                 "members": [{"problem": m, "position": i + 1,
                              "source": {"repo": "o/r", "commit": "c" * 40, "path": f"{m}.xml"}}
@@ -49,7 +49,8 @@ def test_every_failure_has_an_issue_or_says_not_filed_yet(tmp_path):
     [pub] = led["published"]
     assert (pub["label"], pub["kind"], pub["issue"]) == (
         "COPASI 4.48.311 (BASICO 0.92)", "missing output", ["not filed yet"])
-    assert pub["evidence"] == ["ode-sbml/bngsim-0.18.0-abc/jobs/ode/m1/x/auto/correctness.json"]
+    assert pub["evidence"] == [
+        f"ode-sbml/{BNGSIM.snapshot}/jobs/ode/m1/x/auto/correctness.json"]
     [scr] = led["screening"]
     assert scr["problem"] == "gone" and scr["issue"] == ["https://github.com/AMICI-dev/AMICI/issues/1"]
     assert [e["problem"] for e in led["bngsim_own"]] == ["bad"]

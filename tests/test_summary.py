@@ -6,9 +6,9 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import REPO
+from conftest import BNGSIM, REPO
 from test_publish import _edit, _member_jobs
-from test_staleness import published
+from test_staleness import AFTER, NEXT, PIN, published
 
 from bench import cli, specs, staleness, summary
 from bench import jobs as jobs_mod
@@ -61,8 +61,8 @@ def test_publish_writes_the_snapshot_readme_from_its_own_files(spec_data, write_
     _, _, dest = _snapshot(spec_data, write_spec, tmp_path)
     text = (dest / "README.md").read_text()
     assert text == summary.snapshot_readme(summary.read_snapshot(dest))
-    assert text.startswith("# ode-net: bngsim 0.18.0 (3295c4d31f2e)\n")
-    for line in ("- BNGsim: 0.18.0, build 3295c4d31f2e",
+    assert text.startswith(f"# ode-net: bngsim {PIN} ({BNGSIM.build_commit})\n")
+    for line in (f"- BNGsim: {PIN}, build {BNGSIM.build_commit}",
                  "- Environment: BioNetGen 2.9.3, libRoadRunner 2.11.0, COPASI 4.48.311, "
                  "AMICI 1.1.0",
                  "- Harness: bench 0.1.0 at commit cccccccccccc",
@@ -135,44 +135,44 @@ def test_times_keep_the_figures_their_interval_needs():
 # --------------------------------------------------------------------------- #
 def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp_path):
     problems, jobs, dest = _snapshot(spec_data, write_spec, tmp_path)
-    release = {"version": "0.18.1", "checked": "2026-11-25"}
+    release = {"version": NEXT, "checked": "2026-11-25"}
     idx = summary.index(tmp_path / "published", problems, jobs, release=release, root=REPO)
     entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
-    assert entry["snapshot"] == "ode-net/bngsim-0.18.0-3295c4d31f2e"
+    assert entry["snapshot"] == f"ode-net/{BNGSIM.snapshot}"
     assert entry["status"] == staleness.OUT_OF_DATE
-    assert "bngsim 0.18.1 is on PyPI (snapshot: 0.18.0)" in entry["reasons"]
+    assert f"bngsim {NEXT} is on PyPI (snapshot: {PIN})" in entry["reasons"]
     assert entry["correctness"] == {"jobs": 10, "outcomes": {"PASS": 10}}
     others = [e for e in idx["suites"] if e["suite"] != "ode-net"]
     assert {e["status"] for e in others} == {staleness.NOT_PUBLISHED}
     text = summary.index_readme(idx)
-    assert "Newest bngsim release on PyPI: 0.18.1 (looked up 2026-11-25)." in text
-    readme = "ode-net/bngsim-0.18.0-3295c4d31f2e/README.md"
+    assert f"Newest bngsim release on PyPI: {NEXT} (looked up 2026-11-25)." in text
+    readme = f"ode-net/{BNGSIM.snapshot}/README.md"
     assert (f"| [ode-net]({readme}) | " + summary.DESCRIPTIONS["ode-net"]
-            + f" | 10 | bngsim 0.18.0, 2026-11-23 | [correct 10 of 10; wrong 0]({readme}"
+            + f" | 10 | bngsim {PIN}, 2026-11-23 | [correct 10 of 10; wrong 0]({readme}"
             f"#bngsims-result) | [10]({readme}#what-the-reference-engines-got-wrong) | "
-            "**OUT OF DATE**: bngsim 0.18.1 is on PyPI (snapshot: 0.18.0)") in text
+            f"**OUT OF DATE**: bngsim {NEXT} is on PyPI (snapshot: {PIN})") in text
     assert ("| ss-net | " + summary.DESCRIPTIONS["ss-net"]
             + " | 0 | – | – | – | not published |") in text
     assert "- **BNGsim correct: 10 of 10** (10 with every reference agreeing)" in text
     assert entry["bngsim_result"]["correct"] == 10 and entry["bngsim_result"]["wrong"] == 0
     assert entry["reference_failures"] == {"failures": 10, "not_filed": 10}
     md = summary.staleness_markdown(idx, shown=False, link_base="https://x/published")
-    assert "[bngsim-0.18.0-3295c4d31f2e](https://x/published/ode-net/" in md
+    assert f"[{BNGSIM.snapshot}](https://x/published/ode-net/" in md
     assert "does not show this yet" in md
 
 
 def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, write_spec,
                                                                    tmp_path):
     problems, jobs, _ = _snapshot(spec_data, write_spec, tmp_path)
-    why = "skipped by decision 2026-11-25; the next measured release is 0.18.2"
-    (tmp_path / "published" / staleness.SKIPPED_FILE).write_text(json.dumps({"0.18.1": why}))
-    release = {"version": "0.18.1", "releases": ["0.18.0", "0.18.1"], "checked": "2026-11-25"}
+    why = f"skipped by decision 2026-11-25; the next measured release is {AFTER}"
+    (tmp_path / "published" / staleness.SKIPPED_FILE).write_text(json.dumps({NEXT: why}))
+    release = {"version": NEXT, "releases": [PIN, NEXT], "checked": "2026-11-25"}
     idx = summary.index(tmp_path / "published", problems, jobs, release=release, root=REPO)
     entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
     assert (entry["status"], entry["reasons"]) == (staleness.CURRENT, [])
-    assert entry["notes"] == [f"bngsim 0.18.1 skipped: {why}"]
-    assert idx["skipped_releases"] == {"0.18.1": why}
-    assert f"| CURRENT (bngsim 0.18.1 skipped: {why}) |" in summary.index_readme(idx)
+    assert entry["notes"] == [f"bngsim {NEXT} skipped: {why}"]
+    assert idx["skipped_releases"] == {NEXT: why}
+    assert f"| CURRENT (bngsim {NEXT} skipped: {why}) |" in summary.index_readme(idx)
 
 
 def test_no_committed_snapshot_is_out_of_date_for_a_skipped_release():
@@ -200,14 +200,14 @@ def test_publish_index_and_staleness_commands(spec_data, write_spec, tmp_path, m
     assert cli.main(["staleness", "--offline", *common]) == 0
     # A newer release recorded in the index makes the snapshot out of date (exit 1).
     idx = json.loads((out / "index.json").read_text())
-    idx["bngsim_release"] = {"version": "0.18.1", "checked": "2026-12-01"}
+    idx["bngsim_release"] = {"version": NEXT, "checked": "2026-12-01"}
     (out / "index.json").write_text(json.dumps(idx))
     md = tmp_path / "issue.md"
     assert cli.main(["staleness", "--offline", *common, "--markdown", str(md)]) == 1
-    assert "bngsim 0.18.1 is on PyPI" in md.read_text()
+    assert f"bngsim {NEXT} is on PyPI" in md.read_text()
     assert "does not show this yet" in md.read_text()
     assert cli.main(["publish", "--index", "--offline", *common]) == 0
-    assert "**OUT OF DATE**: bngsim 0.18.1" in (out / "README.md").read_text()
+    assert f"**OUT OF DATE**: bngsim {NEXT}" in (out / "README.md").read_text()
     assert cli.main(["staleness", "--offline", *common, "--markdown", str(md)]) == 1
     assert "does not show this yet" not in md.read_text()
 

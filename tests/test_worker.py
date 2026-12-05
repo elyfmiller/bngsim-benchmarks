@@ -8,13 +8,14 @@ import json
 import os
 
 import pytest
+from conftest import BNGSIM
 
 from bench import env, jobs, specs, worker
 from bench.capabilities import CAPABILITIES
 from bench.results import result_path
 
 FP = {
-    "bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"},
+    "bngsim": BNGSIM.fingerprint,
     "bionetgen": {"version": "2.9.3", "sha256": "c" * 64},
     "harness": env.harness_identity(),
 }

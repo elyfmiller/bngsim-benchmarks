@@ -7,7 +7,7 @@ import io
 import json
 
 import pytest
-from conftest import REPO
+from conftest import BNGSIM, REPO
 from test_publish import FPS, NOW, _member, _write_all
 
 from bench import env, fetch, specs, staleness
@@ -15,12 +15,17 @@ from bench import jobs as jobs_mod
 from bench.publish import publish
 
 PINS = staleness.pins(REPO)
+# Releases around the one pixi.toml pins, counted in release numbers (for a pin of
+# 0.19.0: 0.18.0 before it; 0.19.1, 0.19.2 and 0.20.0 after), so the scenarios move with
+# the pin.
+PIN, OLDER = BNGSIM.version, BNGSIM.earlier()
+NEXT, AFTER, MINOR = BNGSIM.later(patch=1), BNGSIM.later(patch=2), BNGSIM.later(minor=1)
 
 
 def _environment():
     """The environment part of a record's key, as a job run with the pinned engines
     and this harness records it."""
-    return {"bngsim": {"version": "0.18.0", "build_commit": "3295c4d31f2e"},
+    return {"bngsim": BNGSIM.fingerprint,
             "bionetgen": {"version": fetch.BIONETGEN_VERSION,
                           "sha256": fetch.BIONETGEN_SHA256["linux"]},
             "harness": json.loads(json.dumps(env.harness_identity()))}
@@ -64,21 +69,27 @@ def test_a_snapshot_of_what_the_repository_defines_now_is_current(spec_data, wri
                                                                   tmp_path):
     dest = _publish(tmp_path, spec_data, write_spec)
     assert _reasons(dest, tmp_path) == []
-    assert _reasons(dest, tmp_path, release={"version": "0.18.0", "checked": "x"}) == []
+    assert _reasons(dest, tmp_path, release={"version": PIN, "checked": "x"}) == []
 
 
 def test_a_newer_bngsim_release_makes_it_out_of_date(spec_data, write_spec, tmp_path):
     dest = _publish(tmp_path, spec_data, write_spec)
-    assert _reasons(dest, tmp_path, release={"version": "0.18.10", "checked": "x"}) == [
-        "bngsim 0.18.10 is on PyPI (snapshot: 0.18.0)"]
+    for newer in (NEXT, MINOR):
+        assert _reasons(dest, tmp_path, release={"version": newer, "checked": "x"}) == [
+            f"bngsim {newer} is on PyPI (snapshot: {PIN})"]
     # An older one, or one that is not a final release, does not.
-    assert _reasons(dest, tmp_path, release={"version": "0.17.2", "checked": "x"}) == []
-    # Compared as release numbers, not as text: as text, "0.9.0" sorts after "0.18.0".
-    assert _reasons(dest, tmp_path, release={"version": "0.9.0", "checked": "x"}) == []
-    assert _reasons(dest, tmp_path, release={"version": "0.18.1rc1", "checked": "x"}) == []
+    assert _reasons(dest, tmp_path, release={"version": OLDER, "checked": "x"}) == []
+    assert _reasons(dest, tmp_path, release={"version": f"{NEXT}rc1", "checked": "x"}) == []
+    # Compared as release numbers, not as text: as text, "0.9.0" sorts after "0.18.0"
+    # and "0.17.10" before "0.17.2". (Fixed versions: whether the pin has such a
+    # neighbour depends on its digits.)
+    seen = {"checked": "x"}
+    assert staleness.release_check("0.18.0", {**seen, "version": "0.9.0"}, {}) == ([], [])
+    assert staleness.release_check("0.17.2", {**seen, "version": "0.17.10"}, {}) == (
+        ["bngsim 0.17.10 is on PyPI (snapshot: 0.17.2)"], [])
 
 
-SKIP = {"0.18.1": "skipped by decision 2026-11-25; the next measured release is 0.18.2"}
+SKIP = {NEXT: f"skipped by decision 2026-11-25; the next measured release is {AFTER}"}
 
 
 def test_a_release_skipped_on_purpose_is_a_note_not_a_reason(spec_data, write_spec,
@@ -90,18 +101,18 @@ def test_a_release_skipped_on_purpose_is_a_note_not_a_reason(spec_data, write_sp
         return staleness.assess(dest, problems, jobs, pins=PINS, release=release,
                                 skipped=SKIP)
 
-    note = f"bngsim 0.18.1 skipped: {SKIP['0.18.1']}"
-    assert assess("0.18.0", "0.18.1") == ([], [note])
+    note = f"bngsim {NEXT} skipped: {SKIP[NEXT]}"
+    assert assess(PIN, NEXT) == ([], [note])
     # The next release that is not skipped makes it out of date again.
-    assert assess("0.18.0", "0.18.1", "0.18.2") == (
-        ["bngsim 0.18.2 is on PyPI (snapshot: 0.18.0)"], [note])
+    assert assess(PIN, NEXT, AFTER) == (
+        [f"bngsim {AFTER} is on PyPI (snapshot: {PIN})"], [note])
     # So does one between the snapshot and a skipped release.
-    skip = {"0.18.2": "broken"}
-    release = {"version": "0.18.2", "releases": ["0.18.0", "0.18.1", "0.18.2"], "checked": "x"}
-    assert staleness.release_check("0.18.0", release, skip) == (
-        ["bngsim 0.18.1 is on PyPI (snapshot: 0.18.0)"], ["bngsim 0.18.2 skipped: broken"])
+    skip = {AFTER: "broken"}
+    release = {"version": AFTER, "releases": [PIN, NEXT, AFTER], "checked": "x"}
+    assert staleness.release_check(PIN, release, skip) == (
+        [f"bngsim {NEXT} is on PyPI (snapshot: {PIN})"], [f"bngsim {AFTER} skipped: broken"])
     # A release seen before the list was recorded: just the newest.
-    assert staleness.release_check("0.18.0", {"version": "0.18.1", "checked": "x"}, SKIP) \
+    assert staleness.release_check(PIN, {"version": NEXT, "checked": "x"}, SKIP) \
         == ([], [note])
 
 
@@ -161,9 +172,9 @@ def test_a_changed_engine_set_is_a_job_change(spec_data, write_spec, tmp_path, m
 def test_an_engine_pin_bngsim_pin_or_harness_change_is_out_of_date(spec_data, write_spec,
                                                                    tmp_path, monkeypatch):
     dest = _publish(tmp_path, spec_data, write_spec)
-    pins = {**PINS, "roadrunner": "2.12.0", "bngsim": "0.18.2"}
+    pins = {**PINS, "roadrunner": "2.12.0", "bngsim": AFTER}
     assert _reasons(dest, tmp_path, pins=pins) == [
-        "the environment pins bngsim 0.18.2 (snapshot: 0.18.0)",
+        f"the environment pins bngsim {AFTER} (snapshot: {PIN})",
         f"the environment pins roadrunner 2.12.0 (snapshot: {PINS['roadrunner']})"]
     was = env.harness_identity()["bench"]
     monkeypatch.setattr(env, "__version__", "9.9.9")
