@@ -1,4 +1,5 @@
-"""bench.amici_cache, the store of compiled AMICI models.
+"""bench.amici_cache, the store of compiled AMICI models, and
+tools/amici_cache_import.py, which puts a build made outside a job into it.
 
 Builds here are stand-ins: a "compile" writes a package directory the way sbml2amici
 does (``<outdir>/<module>/__init__.py``). One test, marked integration, compiles a real
@@ -7,6 +8,7 @@ model with AMICI.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import threading
 import time
@@ -280,6 +282,76 @@ def test_a_report_marks_a_stored_build(tmp_path):
     total, parts = gather._presim_cells(pre["amici"])
     assert "[stored build, built on Some CPU]" in parts and total
     assert "[" not in gather._presim_cells(pre["roadrunner"])[1]
+
+
+# --------------------------------------------------------------------------- #
+# tools/amici_cache_import.py
+# --------------------------------------------------------------------------- #
+def _tool():
+    spec = importlib.util.spec_from_file_location("amici_cache_import",
+                                                  REPO / "tools" / "amici_cache_import.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture
+def long_build(tmp_path) -> Path:
+    """A build made outside a job, as the long compiles leave one."""
+    src = tmp_path / "long-build"
+    Compiler()("bench_model", src / "amici_model")
+    (src / "amici_model" / "bench_model" / "_bench_model.cpython-312-x86_64-linux-gnu.so"
+     ).write_bytes(b"\x7fELF")
+    (src / "model.xml").write_text(SBML, encoding="utf-8")
+    (src / "BUILD.json").write_text(json.dumps({
+        "sbml2amici": {"model_name": "bench_model", "generate_sensitivity_code": False},
+        "amici": "1.2.0 + test", "compile_seconds": 80872.7, "host_cpu": "Long CPU",
+        "built": "2026-12-05T13:51:08-0700"}), encoding="utf-8")
+    return src
+
+
+def _point_tool_at(tool, monkeypatch, sbml: Path, options: dict):
+    monkeypatch.setattr(tool, "wanted", lambda cap, problem, ctx: (sbml, "bench_model", options))
+    monkeypatch.setattr(tool, "build_compiler", lambda src: "g++ (test) 14.2.0")
+    monkeypatch.setattr(amici_cache, "python_abi", lambda: ".cpython-312-x86_64-linux-gnu.so")
+
+
+def test_the_import_tool_stores_a_matching_long_build(long_build, sbml, tmp_path,
+                                                      monkeypatch, capsys):
+    tool = _tool()
+    _point_tool_at(tool, monkeypatch, sbml, {"generate_sensitivity_code": False})
+    cache = tmp_path / "cache"
+    args = [str(long_build), "--problem", "kinetic_proofreading_hlavacek2001",
+            "--problems", str(REPO / "problems"), "--cache", str(cache), "--no-load"]
+    assert tool.main([*args, "--dry-run"]) == 0
+    assert "would store it" in capsys.readouterr().out and not cache.exists()
+    assert tool.main(args) == 0
+    (entry,) = [p for p in (cache / amici_cache.SUBDIR).iterdir() if p.is_dir()]
+    rec = json.loads((entry / "BUILD.json").read_text())
+    assert rec["compile_seconds"] == 80872.7 and rec["cpu_model"] == "Long CPU"
+    assert rec["built"] == "2026-12-05T13:51:08-0700" and rec["imported_from"]["host_cpu"]
+    assert not (entry / "amici_model" / "build_model_ext").exists()
+    # A job with this SBML and these options now hits it, with the long compile's seconds.
+    amici_cache.configure(cache)
+    monkeypatch.setattr(amici_cache, "python_abi", lambda: ".cpython-312-x86_64-linux-gnu.so")
+    b = _build(sbml, Compiler())
+    assert b.hit and b.compile_seconds == 80872.7 and b.module_dir == entry / "amici_model"
+
+
+def test_the_import_tool_refuses_a_build_a_job_would_not_make(long_build, tmp_path,
+                                                              monkeypatch, capsys):
+    tool = _tool()
+    other = tmp_path / "now.xml"
+    other.write_text(SBML.replace("m", "n"), encoding="utf-8")
+    _point_tool_at(tool, monkeypatch, other, {"generate_sensitivity_code": False,
+                                              "compute_conservation_laws": False})
+    rc = tool.main([str(long_build), "--problem", "kinetic_proofreading_hlavacek2001",
+                    "--problems", str(REPO / "problems"), "--cache", str(tmp_path / "cache"),
+                    "--no-load"])
+    err = capsys.readouterr().err
+    assert rc == 1 and "refused" in err
+    assert "inputs.sbml:" in err and "options.compute_conservation_laws: None != False" in err
+    assert not (tmp_path / "cache").exists()
 
 
 # --------------------------------------------------------------------------- #

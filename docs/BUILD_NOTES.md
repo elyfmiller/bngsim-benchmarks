@@ -487,6 +487,33 @@ imports it instead:
   build went into the store. A correctness job's per-engine budget then covers what
   AMICI ran: the import and the solves on a hit.
 
+A compile too long for any job is run on its own, with no budget, as the adapter
+runs it, and then imported with `tools/amici_cache_import.py`. Its directory holds
+`amici_model/` (the importer's output directory), `model.xml` (the SBML compiled) and
+`BUILD.json` (`compile_seconds`, `sbml2amici` with its `model_name` and keywords,
+`amici` the build's label, `host_cpu`, `built`):
+
+```
+pixi run python tools/amici_cache_import.py <build dir> --problem <problem id> --capability ode
+```
+
+It prepares the problem as the capability does (for a `.net` model, BNG2.pl's network
+and its SBML export) and refuses, naming the parts that differ, unless the SBML is
+byte for byte the build's and the importer's keywords, module name, AMICI build,
+compiler and Python ABI are this environment's; `--dry-run` checks without copying.
+The source directory is only read. ode-net's Fröhlich 2023 build (SBML sha256
+`4acea4a978c5...`, `generate_sensitivity_code=False`, module `bench_model`) matched
+and was imported this way. For ode-net's Imoto 2026 build, once its long compile ends:
+
+```
+pixi run python tools/amici_cache_import.py <long-compile dir>/ksr1_raf_mek_inhibitor_response_imoto2026 \
+    --problem ksr1_raf_mek_inhibitor_response_imoto2026 --capability ode --dry-run
+```
+
+then the same without `--dry-run`. (The long compile's output directory must first be
+laid out as above: its `work/amici_model/`, the `model.xml` it compiled, and a
+`BUILD.json` with the measured `compile_seconds`.)
+
 ## Network-free references: standalone NFsim and RuleMonkey
 
 The network-free capability (`docs/DESIGN.md` section 5.5) runs two standalone
