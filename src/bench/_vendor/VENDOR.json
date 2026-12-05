@@ -1,8 +1,8 @@
 {
   "upstream": "lanl/bngsim",
   "path": "parity_checks/_core",
-  "ref": "v0.18.0",
-  "commit": "3295c4d31f2e8c75d07372f33ec2e6b578850540",
+  "ref": "v0.19.0",
+  "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
   "license": "MIT (same terms and copyright as this repository; see LICENSE)",
   "note": "Copied verbatim. Do not edit: re-run tools/vendor_parity_core.py instead.",
   "files": {
