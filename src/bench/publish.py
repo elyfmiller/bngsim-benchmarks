@@ -9,6 +9,9 @@ results were measured on (``bngsim-<version>-<build commit>``):
                          and the suite's members with their provenance
     correctness.csv      one row per (problem, setting, reference engine)
     timing.csv           one row per (problem, setting, engine)
+    solver_stats.csv     ode and sens suites: one row per (job, engine), its integrator's
+                         settings and counters
+    psa.csv              psa suites: one row per (job, PSA variant), PSA's diagnostics
     README.md            the same for people, generated from the three files above
     jobs/<job id>.json   every job's full result record
     jobs/<job id>.npz    the trajectories a correctness job stored, when the suite's
@@ -40,9 +43,9 @@ from pathlib import Path
 from typing import Any
 
 from . import attribution, specs
-from .gather import (FD_SUFFIX, SENSITIVITY, WITHHELD, _errored_engines, _presim, _presim_total,
-                     _sens_presim, _why, failed_check, reference_agreement, refuters,
-                     timing_quantity)
+from .gather import (FD_SUFFIX, SENSITIVITY, STEADY, STOCHASTIC, WITHHELD, _errored_engines,
+                     _presim, _presim_total, _sens_presim, _why, failed_check,
+                     reference_agreement, refuters, timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
 from .results import (_sha256, freshness_key, read_result, result_path, trajectories_path,
                       unmet_requirement)
@@ -58,16 +61,50 @@ _DROP = (
 
 CORRECTNESS_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
-    "engine", "engine_version", "status", "passed", "failed_check", "refuted_by",
-    "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "error",
+    "engine", "engine_version", "integrator", "status", "passed", "failed_check", "refuted_by",
+    "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "trajectories",
+    "reference_trajectories", "points", "parameters", "k_fit", "error",
     "attributed_to", "attribution", "evidence", "issue", "bngsim_issue",
 ]
 TIMING_COLUMNS = [
-    "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine", "role",
-    "quantity", "derived_from", "parameters", "status", "presim_seconds", "codegen_seconds",
-    "load_seconds", "netgen_seconds", "xml_seconds", "backend", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
-    "rounds", "reproducible", "error",
+    "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine",
+    "engine_version", "role", "quantity", "derived_from", "parameters", "k_fit", "status",
+    "presim_seconds", "codegen_seconds", "load_seconds", "netgen_seconds", "xml_seconds",
+    "backend", "linear_solver", "jacobian", "integrator", "first_solve_seconds",
+    "first_solve_from", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
+    "rounds", "reproducible", "trajectories", "points_timed", "points", "error",
 ]
+# The counters of solver_stats.csv, in BNGsim's names (``_common.solver_stats``; AMICI's
+# are mapped onto them, ``_common.AMICI_COUNTERS``), then the adjoint's.
+SOLVER_COUNTERS = [
+    "n_steps", "n_rhs_evals", "n_jac_evals", "n_jac_rhs_evals", "n_jac_formations",
+    "n_err_test_fails", "n_nonlin_iters", "n_nonlin_conv_fails", "n_sens_err_test_fails",
+    "n_sens_nonlin_conv_fails", "n_roundoff_steps", "n_dense_blas_factorizations",
+    "n_steps_backward",
+    "n_rhs_evals_backward", "n_err_test_fails_backward", "n_nonlin_conv_fails_backward",
+]
+SOLVER_STATS_COLUMNS = [
+    "suite", "position", "problem", "setting", "kind", "engine", "engine_version", "integrator",
+    "linear_solver", "jacobian", "backend", "solves", *SOLVER_COUNTERS, "note",
+]
+PSA_COLUMNS = [
+    "suite", "position", "problem", "setting", "kind", "engine", "poplevel", "trajectories",
+    "regime", "scaled_fraction", "crossed_fraction", "speedup_mean", "speedup_median",
+    "speedup_min", "speedup_max", "mbar_max", "mbar_max_reaction", "scaled_reactions",
+    "peak_population",
+]
+# The per-suite CSVs beside correctness.csv and timing.csv, by the capabilities whose
+# snapshots have them: the integrators' counters where the capability integrates
+# ODEs, PSA's diagnostics per N_c where it runs PSA.
+SOLVER_STATS_CSV, PSA_CSV = "solver_stats.csv", "psa.csv"
+EXTRA_CSVS = {SOLVER_STATS_CSV: ("ode", "sens"), PSA_CSV: ("psa",)}
+# What a solver_stats.csv row with no counters says, by engine family: the references
+# whose APIs expose none, the one whose counters the harness does not read, and every
+# other engine (a record from before they were recorded).
+NO_COUNTERS = {"roadrunner": "libRoadRunner exposes no solver counters",
+               "copasi": "COPASI exposes no solver counters",
+               "run_network": "run_network's counters are not read"}
+NOT_RECORDED = "not recorded"
 
 
 # A suite's stored correctness trajectories go into its snapshot when they total at
@@ -177,6 +214,103 @@ def _not_applicable(rec: dict[str, Any], *, besides: set[str]) -> dict[str, str]
             if name not in besides}
 
 
+def _get(d: Any, *path: str) -> Any:
+    for k in path:
+        d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+
+def engine_config(rec: dict[str, Any], engine: str) -> dict[str, Any]:
+    """The configuration a record keeps for ``engine`` (``{}`` where it keeps none):
+    BNGsim's (``measurements.bngsim``, which the BNGsim gradient also runs on), a
+    sensitivity configuration's (``configurations`` in a timing,
+    ``configuration_configs`` in a correctness job, whose ``configurations`` are
+    verdicts), a reference's (``references``), or a PSA variant's (``engines``)."""
+    m = rec.get("measurements") or {}
+    if engine in ("bngsim", "bngsim_gradient"):
+        return m.get("bngsim") or {}
+    groups = ["configuration_configs", "references", "engines"]
+    if rec.get("kind") != CORRECTNESS:
+        groups.insert(0, "configurations")
+    for group in groups:
+        cfg = (m.get(group) or {}).get(engine)
+        if isinstance(cfg, dict):
+            # A correctness job's bngsim_integration (steady) keeps its config inside.
+            return cfg.get("config") if isinstance(cfg.get("config"), dict) else cfg
+    cfg = m.get(engine)
+    if isinstance(cfg, dict) and isinstance(cfg.get("config"), dict):
+        return cfg["config"]
+    return {}
+
+
+def solver_columns(cfg: dict[str, Any], engine: str) -> dict[str, Any]:
+    """An engine's integrator, linear solver, Jacobian and code-generation backend as
+    its config names them, each None where it names none: ``integrator`` its
+    ``integrator`` or ``method`` (or a steady-state reference's ``solver``),
+    or its ``task`` (COPASI's), ``linear_solver`` its ``linear_solver``, else its
+    reported solver settings' (AMICI), else run_network's ``solver`` (``dense``,
+    ``sparse (-b)``)."""
+    settings = cfg.get("integrator_settings") or {}
+    run_network = attribution.family(engine) == "run_network"
+
+    def text(key: str) -> str | None:
+        v = cfg.get(key)
+        return v if isinstance(v, str) and v else None
+
+    return {
+        # The first that names one: a COPASI steady state's ``method`` is its settings,
+        # its ``task`` the method.
+        "integrator": text("integrator") or text("method")
+        or (None if run_network else text("solver")) or text("task"),
+        "linear_solver": text("linear_solver") or settings.get("linear_solver")
+        or (text("solver") if run_network else None),
+        "jacobian": cfg.get("jacobian"),
+        "backend": cfg.get("codegen_backend") or cfg.get("propensity_backend"),
+    }
+
+
+def _k_fit(rec: dict[str, Any]) -> int | None:
+    """The size of a sensitivity problem's fitted parameter set: the record's
+    ``parameters.k_fit``, else its job definition's ``protocol.fitted``; None where
+    the problem names none."""
+    m = rec.get("measurements") or {}
+    k = _get(m, "parameters", "k_fit")
+    if isinstance(k, int):
+        return k
+    fitted = _get(rec, "key_parts", "job", "definition", "protocol", "fitted")
+    return len(fitted) if isinstance(fitted, list) and fitted else None
+
+
+def _parameters(rec: dict[str, Any]) -> dict[str, Any]:
+    """``parameters`` (N_p, the parameters differentiated) and ``k_fit`` of a
+    sensitivity record; empty for any other."""
+    n = _get(rec, "measurements", "parameters", "n")
+    if not isinstance(n, int):
+        return {}
+    return {"parameters": n, "k_fit": _k_fit(rec)}
+
+
+def _replicates(v: dict[str, Any] | None) -> tuple[Any, Any]:
+    """BNGsim's and the reference's ensemble sizes in a stochastic verdict: its
+    ``replicates`` pair (``[BNGsim, reference]``), or one count (an analytic verdict:
+    BNGsim's alone)."""
+    r = (v or {}).get("replicates")
+    if isinstance(r, list) and len(r) == 2:
+        return r[0], r[1]
+    return (r, None) if isinstance(r, int) else (None, None)
+
+
+def _points(rec: dict[str, Any]) -> int | None:
+    """The number of points a steady-state job's protocol solves: its recorded
+    ``points``, or what a timing of a subset names them out of (``timing_points.of``)."""
+    m = rec.get("measurements") or {}
+    of = _get(m, "timing_points", "of")
+    if isinstance(of, int):
+        return of
+    pts = m.get("points")
+    return len(pts) if isinstance(pts, list) else None
+
+
 def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      setting: str | None = None,
                      notes: attribution.Notes | None = None) -> list[dict]:
@@ -193,6 +327,13 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
             "setting": setting or rec.get("setting"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
             "agreement": reference_agreement(rec)}
+    m = rec.get("measurements") or {}
+    capability = specs.SUITES[suite][0]
+    if capability in SENSITIVITY:
+        base.update(_parameters(rec))
+    if capability in STEADY:
+        base["points"] = _points(rec)
+    ensembles = (m.get("ensembles") or {}) if capability in STOCHASTIC else {}
     rows = []
     refuted = refuters(rec)
     for engine in sorted(set(verdicts) | _errored_engines(rec)):
@@ -201,8 +342,16 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
             status = "ok" if v.get("passed") else "DIFF"
         else:
             status = _why(rec, engine)
+        # A stochastic verdict's ensemble sizes; only where there is a verdict (a
+        # reference that did not run compared no ensemble).
+        traj, ref_traj = _replicates(v) if capability in STOCHASTIC else (None, None)
+        if v is not None and ref_traj is None and ensembles:
+            ref_traj = _get(ensembles, engine, "replicates")
         rows.append({**base, "engine": engine,
                      "engine_version": attribution.engine_version(rec, engine),
+                     "integrator": solver_columns(engine_config(rec, engine),
+                                                  engine)["integrator"],
+                     "trajectories": traj, "reference_trajectories": ref_traj,
                      "status": status,
                      "passed": None if v is None else bool(v.get("passed")),
                      # Which half of the ODE gate a DIFF failed (vendored, species, both).
@@ -254,14 +403,15 @@ def _fd_rows(base: dict, m: dict[str, Any], timed: list[dict]) -> list[dict]:
 
         engine, at, nc = plain.partition("@")
         name = f"{engine}{FD_SUFFIX}{at}{nc}"
-        rows.append({**base, "engine": name,
+        rows.append({**base, "engine": name, "engine_version": src.get("engine_version"),
                      "role": (f"computed, not measured: central differences, 2N plain solves "
                               f"by {plain} (N, the parameters)"),
                      "quantity": _quantity(base["capability"], name), "derived_from": plain,
                      "parameters": n, "status": "timed",
                      **{k: src.get(k) for k in ("presim_seconds", "codegen_seconds",
                                                 "load_seconds", "netgen_seconds",
-                                                "xml_seconds", "backend", "rounds",
+                                                "xml_seconds", "backend", "linear_solver",
+                                                "jacobian", "integrator", "rounds",
                                                 "reproducible")},
                      "sim_median_seconds": b.get("central_seconds"),
                      "sim_ci_low_seconds": scaled(src.get("sim_ci_low_seconds")),
@@ -286,18 +436,40 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
             "setting": setting or rec.get("setting"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome")}
+    if capability in SENSITIVITY:
+        base.update(_parameters(rec))
+    # What every timed repetition holds: a stochastic timing's ensemble of
+    # ``timing_replicates`` trajectories per engine; a steady-state timing's points,
+    # of the protocol's.
+    unit: dict[str, Any] = {}
+    if capability in STOCHASTIC:
+        unit["trajectories"] = m.get("timing_replicates")
+    if capability in STEADY:
+        unit["points_timed"] = m.get("n_points")
+        unit["points"] = _points(rec) if _points(rec) is not None else m.get("n_points")
+    first = m.get("first_solve") or {}
     rows = []
     for engine, t in times.items():
         p = presim.get(engine) or {}
-        rows.append({**base, "engine": engine, "role": p.get("role"),
+        solver = solver_columns(engine_config(rec, engine), engine)
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "role": p.get("role"),
                      "quantity": _quantity(capability, engine), "status": "timed",
+                     "linear_solver": solver["linear_solver"], "jacobian": solver["jacobian"],
+                     "integrator": solver["integrator"],
+                     "first_solve_seconds": (first.get(engine) or {}).get("seconds"),
+                     "first_solve_from": (first.get(engine) or {}).get("source"),
+                     **unit,
                      # The engine's own code generation + load; the shared input
                      # step (netgen, network-free xml) beside it, in no engine's.
                      "presim_seconds": _presim_total(p),
                      "codegen_seconds": p.get("codegen_seconds"),
                      "load_seconds": p.get("load_seconds"),
                      "netgen_seconds": p.get("netgen_seconds"),
-                     "xml_seconds": p.get("xml_seconds"), "backend": p.get("backend"),
+                     "xml_seconds": p.get("xml_seconds"),
+                     # The pre-sim's, else the engine's own config's (a PSA variant's).
+                     "backend": p.get("backend") or solver["backend"],
                      "sim_median_seconds": t.get("median_seconds"),
                      "sim_ci_low_seconds": t.get("ci_low"),
                      "sim_ci_high_seconds": t.get("ci_high"), "rounds": rounds,
@@ -307,10 +479,14 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     for row in rows:
         row.pop("capability", None)
     for engine in sorted(_errored_engines(rec) - set(times)):
-        rows.append({**base, "engine": engine, "quantity": _quantity(capability, engine),
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "quantity": _quantity(capability, engine),
                      "status": _why(rec, engine), "error": rec.get(f"{engine}_error")})
     for engine, reason in _not_applicable(rec, besides={r["engine"] for r in rows}).items():
-        rows.append({**base, "engine": engine, "quantity": _quantity(capability, engine),
+        rows.append({**base, "engine": engine,
+                     "engine_version": attribution.engine_version(rec, engine),
+                     "quantity": _quantity(capability, engine),
                      "status": NOT_APPLICABLE, "error": reason})
     if not rows:
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
@@ -328,6 +504,106 @@ def withheld_timing_row(suite: str, problem: specs.Problem, correctness: dict[st
             "setting": setting or correctness.get("setting"), "species": species,
             "reactions": reactions, "outcome": WITHHELD,
             "engine": None, "status": "withheld", "error": reason}
+
+
+def _job_base(suite: str, problem: specs.Problem, rec: dict[str, Any],
+              setting: str | None, kind: str) -> dict[str, Any]:
+    return {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
+            "setting": setting or rec.get("setting"), "kind": kind}
+
+
+def _stats_engines(rec: dict[str, Any]) -> list[str]:
+    """The engines a job ran that have a config: BNGsim, each sensitivity
+    configuration, each reference (``engine_config``), in that order."""
+    m = rec.get("measurements") or {}
+    names = ["bngsim"] if isinstance(m.get("bngsim"), dict) else []
+    groups = ["configuration_configs", "references"]
+    if rec.get("kind") != CORRECTNESS:
+        groups.insert(0, "configurations")
+    for group in groups:
+        for name, cfg in sorted((m.get(group) or {}).items()):
+            if isinstance(cfg, dict) and name not in names:
+                names.append(name)
+    return names
+
+
+def solver_stats_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
+                      setting: str | None = None, kind: str | None = None) -> list[dict]:
+    """One row per engine of a job that has a config (``_stats_engines``): its
+    integrator, linear solver, Jacobian and backend, and the integrator's counters
+    over the job's last solve of it (``solves`` of them summed: a protocol's phases, a
+    PEtab problem's conditions), in BNGsim's names. An engine with no counters says
+    why in ``note``: its API exposes none, the harness does not read them
+    (``NO_COUNTERS``), or its record predates them (``NOT_RECORDED``). A record from
+    before every phase was counted holds BNGsim's five counters of its last measured
+    phase: ``solves`` is empty there, and the note says so."""
+    kind = kind or rec.get("kind")
+    base = _job_base(suite, problem, rec, setting, kind)
+    rows = []
+    for engine in _stats_engines(rec):
+        cfg = engine_config(rec, engine)
+        stats = cfg.get("solver_stats") if isinstance(cfg.get("solver_stats"), dict) else None
+        row = {**base, "engine": engine,
+               "engine_version": attribution.engine_version(rec, engine),
+               **solver_columns(cfg, engine)}
+        if stats:
+            row.update({k: stats.get(k) for k in SOLVER_COUNTERS if k in stats})
+            row["solves"] = stats.get("solves")
+            if stats.get("solves") is None:
+                row["note"] = "the last measured phase only (recorded before every phase was)"
+        else:
+            row["note"] = NO_COUNTERS.get(attribution.family(engine), NOT_RECORDED)
+        rows.append(row)
+    return rows
+
+
+def psa_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
+             setting: str | None = None, kind: str | None = None) -> list[dict]:
+    """One row per BNGsim PSA variant (``bngsim@nc=N``) of a job: the diagnostics its
+    run reported (``psa``, ``psa.psa_summary``: the regime, the share of trajectories
+    that scaled and that crossed the activation threshold, bngsim's event-rate
+    ``speedup`` over them, the largest mean firing multiplicity and its reaction),
+    from a correctness job's ``engines`` (else its ``psa.accuracy``) or a timing's
+    ``references``."""
+    kind = kind or rec.get("kind")
+    m = rec.get("measurements") or {}
+    base = _job_base(suite, problem, rec, setting, kind)
+    found: dict[str, tuple[Any, dict[str, Any]]] = {}
+    for group in ("engines", "references"):
+        for name, cfg in (m.get(group) or {}).items():
+            if isinstance(cfg, dict) and isinstance(cfg.get("psa"), dict):
+                found.setdefault(name, (cfg.get("poplevel"), cfg["psa"]))
+    for nc, acc in ((m.get("psa") or {}).get("accuracy") or {}).items():
+        d = (acc or {}).get("bngsim_psa")
+        name = f"bngsim@{nc}"
+        if isinstance(d, dict) and name not in found:
+            found[name] = ((acc or {}).get("poplevel"), d)
+    rows = []
+    for name in sorted(found, key=lambda n: (float(found[n][0] or 0), n)):
+        poplevel, d = found[name]
+        speed = d.get("speedup") or {}
+        mbar = d.get("mbar_max") or {}
+        scaled = d.get("scaled_reactions")
+        rows.append({**base, "engine": name, "poplevel": poplevel,
+                     "trajectories": d.get("trajectories"), "regime": d.get("regime"),
+                     "scaled_fraction": d.get("scaled_fraction"),
+                     "crossed_fraction": d.get("crossed_fraction"),
+                     **{f"speedup_{k}": speed.get(k) for k in ("mean", "median", "min", "max")},
+                     "mbar_max": mbar.get("value"), "mbar_max_reaction": mbar.get("reaction"),
+                     "scaled_reactions": (" ".join(map(str, scaled))
+                                          if isinstance(scaled, list) else scaled),
+                     "peak_population": d.get("peak_population")})
+    return rows
+
+
+# Each extra CSV's columns and the function giving one job's rows of it.
+EXTRA_TABLES = {SOLVER_STATS_CSV: (SOLVER_STATS_COLUMNS, solver_stats_rows),
+                PSA_CSV: (PSA_COLUMNS, psa_rows)}
+
+
+def extra_csvs(capability: str) -> list[str]:
+    """The extra CSVs a snapshot of ``capability`` has (``EXTRA_CSVS``)."""
+    return [name for name, caps in EXTRA_CSVS.items() if capability in caps]
 
 
 def csv_text(columns: list[str], rows: list[dict]) -> str:
@@ -427,6 +703,28 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
     return corr_rows, time_rows
 
 
+def snapshot_extra_tables(path: Path) -> dict[str, list[dict]]:
+    """The rows of each extra CSV a snapshot's capability has (``extra_csvs``),
+    rebuilt from its own manifest.json and job records as ``snapshot_tables`` does,
+    so a snapshot published before the CSV existed gets it too, filled from what its
+    records hold."""
+    path = Path(path)
+    manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+    suite = manifest["suite"]
+    names = extra_csvs(specs.SUITES[suite][0]) if suite in specs.SUITES else []
+    members = {m["problem"]: _Member(m["problem"], {suite: m["position"]}, m.get("size"))
+               for m in manifest.get("members") or []}
+    out: dict[str, list[dict]] = {name: [] for name in names}
+    for entry in manifest.get("jobs") or []:
+        if entry.get("withheld") or not names:
+            continue
+        rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
+        problem, setting = members[entry["problem"]], entry["job_id"].split("/")[3]
+        for name in names:
+            out[name] += EXTRA_TABLES[name][1](suite, problem, rec, setting, entry["kind"])
+    return out
+
+
 # --------------------------------------------------------------------------- #
 # Publish
 # --------------------------------------------------------------------------- #
@@ -498,6 +796,21 @@ def _distinct(records: list[dict[str, Any]], *path: str) -> list[Any]:
             d = d.get(k) if isinstance(d, dict) else None
         if d is not None and d not in out:
             out.append(d)
+    return out
+
+
+def build_features(records: list[dict[str, Any]]) -> dict[str, Any]:
+    """The manifest's record of what the bngsim wheel was built with, from the
+    records' environments (``env.bngsim_build_features``): ``features`` (each optional
+    feature and whether the wheel has it) and ``codegen_compiler`` (the C compiler its
+    code generation used), each as one value where every record agrees, else the
+    list of the distinct ones; left out where no record holds it (a record from
+    before they were recorded)."""
+    out: dict[str, Any] = {}
+    for key in ("features", "codegen_compiler"):
+        values = _distinct(records, "environment", "bngsim", key)
+        if values:
+            out[key] = values[0] if len(values) == 1 else values
     return out
 
 
@@ -625,6 +938,8 @@ def publish(
 
     corr_rows: list[dict] = []
     time_rows: list[dict] = []
+    extras = extra_csvs(capability)
+    extra_rows: dict[str, list[dict]] = {name: [] for name in extras}
     job_entries = []
     for job in sorted(suite_jobs, key=lambda j: (by_problem[j.problem].suites[suite], j.kind)):
         p = by_problem[job.problem]
@@ -639,6 +954,8 @@ def publish(
             corr_rows += correctness_rows(suite, p, rec, job.setting, notes)
         else:
             time_rows += timing_rows(suite, p, rec, job.setting)
+        for name in extras:
+            extra_rows[name] += EXTRA_TABLES[name][1](suite, p, rec, job.setting, job.kind)
         entry = {"job_id": job.id, "problem": job.problem, "kind": job.kind,
                  "outcome": rec.get("outcome"), "file": f"jobs/{job.id}.json"}
         if job.id in stored:
@@ -652,7 +969,7 @@ def publish(
         "suite": suite,
         "capabilities": sorted({j.capability for j in suite_jobs}),
         "published": (now or dt.datetime.now(dt.UTC)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "bngsim": bngsim,
+        "bngsim": {**bngsim, **build_features(records)},
         "engines": engine_versions(records),
         "node_type": node_types[0] if node_types else None,
         "harness": {
@@ -669,6 +986,7 @@ def publish(
         "trajectories": {"in_snapshot": ship, "files": len(stored), "total_bytes": total,
                          "limit_bytes": TRAJECTORIES_LIMIT_BYTES},
         "files": {"correctness": "correctness.csv", "timing": "timing.csv",
+                  **{name.removesuffix(".csv"): name for name in extras},
                   "columns": "docs/published_format.md"},
     }
     found += leaks(_sweep(manifest, _replacements(root)), tokens, "manifest")
@@ -690,6 +1008,8 @@ def publish(
             shutil.copyfile(sources[job.id], trajectories_path(dest / "jobs", job))
     _write_csv(dest / "correctness.csv", CORRECTNESS_COLUMNS, corr_rows)
     _write_csv(dest / "timing.csv", TIMING_COLUMNS, time_rows)
+    for name in extras:
+        _write_csv(dest / name, EXTRA_TABLES[name][0], extra_rows[name])
     (dest / "manifest.json").write_text(
         json.dumps(_sweep(manifest, _replacements(root)), indent=1) + "\n", encoding="utf-8")
     # The snapshot's summary for people, from the three files just written (bench.summary).
