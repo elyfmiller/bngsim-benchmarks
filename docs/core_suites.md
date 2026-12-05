@@ -241,10 +241,13 @@ curation reproduced and how it covers the pinned file.
     output interval, as the SED-ML does, and take it; AMICI's count and run_network's
     `-M` are over the whole run (and run_network raises CVODE's per-interval count
     itself when it runs out), so for them it is recorded as not applied.
-  - Not mapped: KISAO:0000571, COPASI's absolute tolerance adjustment factor (above);
-    KISAO:0000216, integrate the reduced model, false in every SED-ML, which is
-    libRoadRunner's and COPASI's default. AMICI reduces by conservation laws on import
-    by default, an exact reformulation, left as it is.
+  - `reduced_model`, KISAO:0000216 (integrate the model reduced by its conservation
+    laws): false in every SED-ML that sets algorithm parameters. AMICI, which reduces on
+    import by default, imports without the reduction (`compute_conservation_laws=False`);
+    COPASI's LSODA takes it as `Integrate Reduced Model` and libRoadRunner's
+    `conservedMoietyAnalysis` follows it (both off by default); BNGsim's and
+    run_network's time courses integrate the full model.
+  - Not mapped: KISAO:0000571, COPASI's absolute tolerance adjustment factor (above).
 
   Until 2026-12-04 the harness passed rtol only. On Winter 2017 that made a DIFF of
   libRoadRunner's and COPASI's that was ours ([the

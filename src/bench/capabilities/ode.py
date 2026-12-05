@@ -199,7 +199,9 @@ HARNESS_VERSION = "7"
 # 3: AMICI's amount of a species with only substance units, in a compartment whose
 #    size is not 1, is read as its concentration (``amount_sizes``), as every other
 #    engine reports it.
-SBML_HARNESS_VERSION = "3"
+# 4: the SED-ML's KISAO:0000216 (reduced_model) as well: AMICI imports without its
+#    conservation-law reduction, as the SED-ML says (compute_conservation_laws=False).
+SBML_HARNESS_VERSION = "4"
 # The Antimony path's own version, a key only Antimony jobs carry.
 ANTIMONY_HARNESS_VERSION = "1"
 
@@ -230,7 +232,13 @@ LINEAR_SOLVER_NAMES = {0: "dense", 1: "KLU", 2: "LAPACK-dense"}
 #   LSODA's count per output interval; it is applied where an engine's count means
 #   that (BNGsim, libRoadRunner, COPASI) and recorded as not applied, with the
 #   reason, where it does not (AMICI and run_network count over the whole run).
-SEDML_KISAO = {"max_step": "KISAO:0000467", "max_steps": "KISAO:0000415"}
+# - reduced_model (KISAO:0000216, integrate the model reduced by its conservation
+#   laws): false in every SED-ML here. AMICI, which reduces on import by default,
+#   imports without the reduction (compute_conservation_laws=False); COPASI's LSODA
+#   takes it as Integrate Reduced Model; libRoadRunner's conservedMoietyAnalysis
+#   follows it; BNGsim's and run_network's time courses integrate the full model.
+SEDML_KISAO = {"max_step": "KISAO:0000467", "max_steps": "KISAO:0000415",
+               "reduced_model": "KISAO:0000216"}
 AMICI_NO_MAX_STEPS = ("not applied: AMICI's max_steps is a budget over the whole run, not "
                       "the per-output-interval count the SED-ML sets")
 RUN_NETWORK_NO_MAX_STEPS = ("not applied: run_network's -M is a budget over the whole run, "
@@ -267,15 +275,39 @@ def _rr_steps(integrator, proto: dict[str, Any]) -> None:
         integrator.setValue("maximum_num_steps", int(proto["max_steps"]))
 
 
+def _rr_reduced(rr, proto: dict[str, Any]) -> None:
+    """libRoadRunner's conserved-moiety reduction as the SED-ML sets it (off, its
+    default, in every SED-ML here): set only where it differs, since setting it
+    regenerates the model."""
+    want = proto.get("reduced_model")
+    if want is not None and bool(getattr(rr, "conservedMoietyAnalysis", False)) != bool(want):
+        rr.conservedMoietyAnalysis = bool(want)
+
+
+def _amici_import(proto: dict[str, Any]) -> dict[str, Any]:
+    """sbml2amici's keywords for the protocol's SED-ML parameters: the
+    conservation-law reduction AMICI applies by default, off where the SED-ML says
+    not to integrate the reduced model."""
+    if proto.get("reduced_model") is None:
+        return {}
+    return {"compute_conservation_laws": bool(proto["reduced_model"])}
+
+
 RR_SEDML = {"max_step": "CVODE maximum_time_step",
-            "max_steps": "CVODE maximum_num_steps (per output interval)"}
+            "max_steps": "CVODE maximum_num_steps (per output interval)",
+            "reduced_model": "conservedMoietyAnalysis"}
 BNGSIM_SEDML = {"max_step": "Simulator.run(max_step=)",
-                "max_steps": "Simulator.run(max_steps=) (per output interval)"}
+                "max_steps": "Simulator.run(max_steps=) (per output interval)",
+                "reduced_model": "full model (BNGsim's time course takes no reduction)"}
 COPASI_SEDML = {"max_step": "LSODA Max Internal Step Size",
-                "max_steps": "LSODA Max Internal Steps (per output interval)"}
-AMICI_SEDML = {"max_step": "CVODES set_max_step_size", "max_steps": AMICI_NO_MAX_STEPS}
-RUN_NETWORK_SEDML = {"max_step": "n/a (not run)", "max_steps": RUN_NETWORK_NO_MAX_STEPS}
+                "max_steps": "LSODA Max Internal Steps (per output interval)",
+                "reduced_model": "LSODA Integrate Reduced Model"}
+AMICI_SEDML = {"max_step": "CVODES set_max_step_size", "max_steps": AMICI_NO_MAX_STEPS,
+               "reduced_model": "sbml2amici compute_conservation_laws"}
+RUN_NETWORK_SEDML = {"max_step": "n/a (not run)", "max_steps": RUN_NETWORK_NO_MAX_STEPS,
+                     "reduced_model": "full network (run_network takes no reduction)"}
 COPASI_MAX_STEP = "Max Internal Step Size"
+COPASI_REDUCED = "Integrate Reduced Model"
 
 
 def _copasi_steps(dm, proto: dict[str, Any]) -> dict[str, Any]:
@@ -285,28 +317,43 @@ def _copasi_steps(dm, proto: dict[str, Any]) -> dict[str, Any]:
     kw: dict[str, Any] = {}
     if proto.get("max_steps") is not None:
         kw["max_steps"] = int(proto["max_steps"])
+    method: dict[str, Any] = {}
     if proto.get("max_step") is not None:
+        method[COPASI_MAX_STEP] = float(proto["max_step"])
+    if proto.get("reduced_model") is not None:
+        method[COPASI_REDUCED] = bool(proto["reduced_model"])
+    if method:
         import COPASI
 
         task = dm.getTask("Time-Course")
         task.setMethodType(COPASI.CTaskEnum.Method_deterministic)
-        if task.getMethod().getParameter(COPASI_MAX_STEP) is None:
-            raise RuntimeError(
-                "UNSUPPORTED: the SED-ML caps the integrator's step (KISAO:0000467), and "
-                f"COPASI's LSODA has no {COPASI_MAX_STEP!r} parameter")
-        kw["settings"] = {"method": {COPASI_MAX_STEP: float(proto["max_step"])}}
+        for name in method:
+            if task.getMethod().getParameter(name) is None:
+                raise RuntimeError(
+                    f"UNSUPPORTED: the SED-ML sets {name!r}, which COPASI's LSODA has no "
+                    "parameter for")
+        kw["settings"] = {"method": method}
     return kw
 
 
 def _copasi_check_steps(dm, proto: dict[str, Any]) -> None:
-    """After a run: COPASI's method holds the protocol's step cap (never uncapped)."""
-    if proto.get("max_step") is None:
+    """After a run: COPASI's method holds the protocol's step cap (never uncapped)
+    and its reduction setting."""
+    if proto.get("max_step") is None and proto.get("reduced_model") is None:
         return
-    p = dm.getTask("Time-Course").getMethod().getParameter(COPASI_MAX_STEP)
-    if p is None or p.getDblValue() != float(proto["max_step"]):
-        raise RuntimeError(
-            "UNSUPPORTED: COPASI's LSODA did not take the SED-ML's step cap "
-            f"(KISAO:0000467, max_step = {float(proto['max_step']):g})")
+    method = dm.getTask("Time-Course").getMethod()
+    if proto.get("max_step") is not None:
+        p = method.getParameter(COPASI_MAX_STEP)
+        if p is None or p.getDblValue() != float(proto["max_step"]):
+            raise RuntimeError(
+                "UNSUPPORTED: COPASI's LSODA did not take the SED-ML's step cap "
+                f"(KISAO:0000467, max_step = {float(proto['max_step']):g})")
+    if proto.get("reduced_model") is not None:
+        p = method.getParameter(COPASI_REDUCED)
+        if p is None or bool(p.getBoolValue()) != bool(proto["reduced_model"]):
+            raise RuntimeError(
+                "UNSUPPORTED: COPASI's LSODA did not take the SED-ML's Integrate Reduced "
+                f"Model (KISAO:0000216, {bool(proto['reduced_model'])})")
 
 # The correctness gate: a reference agrees with BNGsim only when bngsim's vendored
 # verdict (parity_core.differ, unmodified) passes AND so does a per-species check
@@ -1047,6 +1094,7 @@ class RoadRunnerSBML(RoadRunnerODE):
         self.lead = _leading_rows(proto)
         t0 = time.perf_counter()
         self.rr = roadrunner.RoadRunner(str(sbml))
+        _rr_reduced(self.rr, proto)
         self.load_seconds = time.perf_counter() - t0
         self.rr.setIntegrator("cvode")
         integrator = self.rr.getIntegrator()
@@ -1163,7 +1211,8 @@ class AmiciSBML(AmiciODE):
         outdir = sbml.parent / "amici_model"
         t0 = time.perf_counter()
         amici.SbmlImporter(str(sbml)).sbml2amici(
-            "bench_model", str(outdir), generate_sensitivity_code=False, verbose=False)
+            "bench_model", str(outdir), generate_sensitivity_code=False, verbose=False,
+            **_amici_import(proto))
         self.codegen_seconds = time.perf_counter() - t0
         t1 = time.perf_counter()
         self.model = amici.import_model_module("bench_model", str(outdir)).get_model()

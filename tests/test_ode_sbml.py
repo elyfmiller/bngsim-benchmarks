@@ -49,6 +49,7 @@ def test_an_sbml_protocol_loads_without_netgen(sbml_spec, write_spec):
     ({"max_step": True}, "max_step: must be a positive number"),
     ({"max_steps": 0}, "max_steps: must be a positive integer"),
     ({"max_steps": 1.5}, "max_steps: must be a positive integer"),
+    ({"reduced_model": "no"}, "reduced_model: must be true or false"),
 ])
 def test_a_bad_sbml_protocol_is_refused(sbml_spec, write_spec, change, message):
     sbml_spec["protocol"]["ode"].update(change)
@@ -58,10 +59,11 @@ def test_a_bad_sbml_protocol_is_refused(sbml_spec, write_spec, change, message):
 
 def test_an_sbml_protocol_carries_its_sedmls_step_settings_into_the_job(sbml_spec, write_spec):
     # Winter 2017's SED-ML: KISAO:0000467 max step 1, KISAO:0000415 10000 steps.
-    sbml_spec["protocol"]["ode"].update(max_step=1, max_steps=10000)
+    sbml_spec["protocol"]["ode"].update(max_step=1, max_steps=10000, reduced_model=False)
     problem = specs.load(write_spec(sbml_spec))
     proto = ode.jobs(problem)[0].definition["protocol"]
     assert proto["max_step"] == 1 and proto["max_steps"] == 10000
+    assert proto["reduced_model"] is False
 
 
 def test_a_bngl_protocol_takes_no_sedml_step_settings(spec_data, write_spec):
@@ -878,3 +880,52 @@ def test_amici_reads_an_amount_as_its_concentration(tmp_path, monkeypatch):
     traj = eng.trajectory(eng.run())
     np.testing.assert_allclose(traj, [[2.0, 4.0, 3.0, 0.5], [4.0, 4.0, 3.0, 0.5]])
     assert eng.config()["amount_over_size"] == {"A": 0.5, "D": "v"}
+
+
+# --------------------------------------------------------------------------- #
+# KISAO:0000216: integrate the model reduced by its conservation laws, or not
+# --------------------------------------------------------------------------- #
+def test_amici_imports_without_its_reduction_where_the_sedml_says_so(monkeypatch):
+    calls = []
+    model = _FakeAmiciModel(["B", "A"])
+    mod = types.ModuleType("amici")
+    mod.SbmlImporter = lambda path: types.SimpleNamespace(
+        sbml2amici=lambda *a, **k: calls.append(k))
+    mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
+    monkeypatch.setitem(sys.modules, "amici", mod)
+    monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
+    eng = ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(reduced_model=False))
+    assert calls[-1]["compute_conservation_laws"] is False
+    eng.codegen_seconds = eng.load_seconds = 0.0
+    monkeypatch.setattr(ode.AmiciODE, "config", lambda self: ode.sedml_settings(
+        self.proto, ode.AMICI_SEDML))
+    rec = eng.config()["sedml_settings"]["reduced_model"]
+    assert rec == {"kisao": "KISAO:0000216", "value": False,
+                   "applied": "sbml2amici compute_conservation_laws"}
+    # Without the key, AMICI imports as it always has (its own default).
+    ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto())
+    assert "compute_conservation_laws" not in calls[-1]
+
+
+def test_roadrunner_follows_the_sedmls_reduction_and_leaves_its_default_alone(fake_rr):
+    eng = ode.RoadRunnerSBML(Path("m.xml"), ["A"], _proto(reduced_model=False))
+    assert not hasattr(eng.rr, "conservedMoietyAnalysis")  # off already: not touched
+    assert eng.config()["sedml_settings"]["reduced_model"]["applied"] == \
+        "conservedMoietyAnalysis"
+    eng = ode.RoadRunnerSBML(Path("m.xml"), ["A"], _proto(reduced_model=True))
+    assert eng.rr.conservedMoietyAnalysis is True
+
+
+def test_bngsim_and_run_network_record_that_they_integrate_the_full_model(fake_bngsim,
+                                                                           tmp_path):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto(reduced_model=False))
+    eng.run()
+    assert "reduced_model" not in _FakeSim.calls[-1]
+    assert eng.config(None)["sedml_settings"]["reduced_model"]["applied"].startswith(
+        "full model")
+    net = tmp_path / "d.net"
+    net.write_text(NET)
+    rn = ode.RunNetworkSBML({"net": str(net), "phases": [], "columns": [0]},
+                            _proto(reduced_model=False), tmp_path / "rn", timeout=10)
+    assert rn.config()["sedml_settings"]["reduced_model"]["applied"].startswith(
+        "full network")

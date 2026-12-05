@@ -110,14 +110,16 @@ def _validate_ode_protocol(p: Any, where: str, errs: list[str],
     it is read as it is, and its protocol is its SED-ML time course, whose output
     may start (``output_start``) after the integration does (``t_start``), with
     the SED-ML's algorithm parameters an engine can apply: ``max_step``
-    (KISAO:0000467, the largest internal step) and ``max_steps`` (KISAO:0000415,
-    the most internal steps per output interval)."""
+    (KISAO:0000467, the largest internal step), ``max_steps`` (KISAO:0000415,
+    the most internal steps per output interval) and ``reduced_model``
+    (KISAO:0000216, whether to integrate the model reduced by its conservation
+    laws)."""
     if not isinstance(p, dict):
         errs.append(f"{where}: must be a mapping")
         return
     if source_format == "sbml":
         allowed = {"t_start", "output_start", "t_end", "n_steps", "rtol", "atol",
-                   "max_step", "max_steps"}
+                   "max_step", "max_steps", "reduced_model"}
         required: tuple[str, ...] = ("t_end", "n_steps", "rtol", "atol")
     else:
         allowed = {"netgen", "t_start", "t_end", "n_steps", "rtol", "atol", "sparse"}
@@ -159,6 +161,8 @@ def _validate_ode_protocol(p: Any, where: str, errs: list[str],
         errs.append(f"{where}.max_step: must be a positive number")
     if "max_steps" in p and not _int_in(p["max_steps"], 1, 2**31 - 1):
         errs.append(f"{where}.max_steps: must be a positive integer")
+    if "reduced_model" in p and not isinstance(p["reduced_model"], bool):
+        errs.append(f"{where}.reduced_model: must be true or false")
     if "sparse" in p and not isinstance(p["sparse"], bool):
         errs.append(f"{where}.sparse: must be true or false")
     if "output_start" in p:

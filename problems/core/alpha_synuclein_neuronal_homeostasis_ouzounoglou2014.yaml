@@ -31,6 +31,7 @@ protocol:
     rtol: 1.0e-6
     atol: 1.0e-9
     max_steps: 10000  # the SED-ML's KISAO:0000415, internal steps per output interval
+    reduced_model: false  # the SED-ML's KISAO:0000216, integrate the reduced model
 size:
   species: 90
   reactions: 136

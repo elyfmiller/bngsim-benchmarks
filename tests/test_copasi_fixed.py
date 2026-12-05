@@ -208,6 +208,19 @@ def test_real_copasi_takes_the_sedmls_step_settings(catalysed):
     assert rec["max_steps"]["applied"].startswith("LSODA Max Internal Steps")
 
 
+@pytest.mark.parametrize("reduced", [False, True])
+def test_real_copasi_takes_the_sedmls_reduction_setting(catalysed, reduced):
+    pytest.importorskip("basico")
+    eng = ode.CopasiSBML(catalysed, ["A", "B", "K"],
+                         dict(PROTO, output_start=0, reduced_model=reduced))
+    traj = eng.trajectory(eng.run())
+    method = eng.dm.getTask("Time-Course").getMethod()
+    assert method.getParameter("Integrate Reduced Model").getBoolValue() is reduced
+    assert eng.config()["sedml_settings"]["reduced_model"] == {
+        "kisao": "KISAO:0000216", "value": reduced, "applied": "LSODA Integrate Reduced Model"}
+    np.testing.assert_allclose(traj[:, 0] + traj[:, 1], 10.0, rtol=1e-6)
+
+
 def test_copasi_never_runs_uncapped_when_it_did_not_take_the_cap(catalysed, monkeypatch):
     pytest.importorskip("basico")
     eng = ode.CopasiSBML(catalysed, ["A", "B", "K"], dict(PROTO, output_start=0, max_step=0.25))
