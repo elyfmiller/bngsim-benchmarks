@@ -2,7 +2,10 @@
 """Re-run every suite for a new bngsim release: check, bump, launch, status, publish.
 
     release_run.py check                is a bngsim release waiting? (exit 0: no; 10: a release
-                                        to bump to; 11: the pinned release is measured nowhere yet)
+                                        to bump to; 11: the pinned release is measured nowhere
+                                        yet; 12: only reference engines are behind a release)
+    release_run.py go VERSION           every step up to a submitted run, picking up where it
+                                        stopped: bump, push, PR, (CI, merge), launch
     release_run.py bump VERSION         pin it on a new branch: lock, install, doctor, commit
     release_run.py launch VERSION       once the bump is merged: freeze the code and submit the run
     release_run.py status VERSION       where the run's Slurm jobs and suites stand
@@ -20,8 +23,16 @@ A run is correctness on any node, then timing on the timing nodes, then a report
 
 Every array runs in the run worktree, a checkout of one main commit with its own
 environment, so a merge to main during the run cannot change what a later array task
-runs. Every Slurm job id goes in the run manifest, RUN.json, in that worktree. Nothing is
-pushed: bump and publish commit on a new branch and print the push and PR commands.
+runs. Every Slurm job id goes in the run manifest, RUN.json, in that worktree. bump and
+publish commit on a new branch and print the push and PR commands; only ``go`` pushes,
+opens the bump's pull request and (``--merge-on-green``) merges it.
+
+The timing arrays run on one CPU model, chosen at launch: the one with the most idle
+nodes in the partitions the timing config allows (``pool_partitions``). The run gets
+its own copy of the timing configs naming it. Every job is planned at its spec's
+estimate, or at 1.25 times the wall time an earlier run measured for it when that is
+more; a job planned longer than one allocation, or one an earlier round ran without
+leaving a result, goes to the long config.
 
 docs/release_run.md says when to run each step and what a human reviews. ``chain``,
 ``collect``, ``report`` and ``suites`` are internal: the run's own jobs (and ``status``
@@ -44,8 +55,10 @@ import os
 import re
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
+import time
 import tomllib
 import urllib.request
 from dataclasses import dataclass, field
@@ -56,7 +69,9 @@ REPO = Path(__file__).resolve().parents[1]
 SCHEMA = 1
 
 # Exit codes of `check` (a scheduler mails on any other than 0).
-NOTHING_TO_DO, RELEASE_WAITING, RUN_WAITING, ERROR = 0, 10, 11, 2
+NOTHING_TO_DO, RELEASE_WAITING, RUN_WAITING, ENGINES_BEHIND, ERROR = 0, 10, 11, 12, 2
+# Exit code of `go` when the bump's CI fails or does not finish in time.
+CI_FAILED = 3
 
 # The local Slurm settings, in the configs directory (git-ignored: they name local
 # infrastructure). Each is a `bench submit --config` file (slurm.example.yaml,
@@ -71,7 +86,34 @@ MANIFEST = "RUN.json"  # in the run worktree, beside the driver's own directory:
 STATE = "release-run"  # scripts, logs, doctor output and the report (git-ignored)
 
 PYPI_URL = "https://pypi.org/pypi/bngsim/json"
+PYPI_JSON = "https://pypi.org/pypi/{}/json"
+GITHUB_API = "https://api.github.com"
+USER_AGENT = "bngsim-benchmarks-release-run"
 PR_REPO = "lanl/bngsim-benchmarks"
+
+# The reference engines `check` compares with their newest release: (name, the PyPI
+# package pixi.toml pins, or pixi.lock locks when pixi.toml does not pin it).
+PYPI_ENGINES = (("libRoadRunner", "libroadrunner"), ("COPASI", "python-copasi"),
+                ("BASICO", "copasi-basico"), ("Antimony", "antimony"), ("PEtab", "petab"),
+                ("libSBML", "python-libsbml"))
+BIONETGEN_REPO = "RuleWorld/bionetgen"  # its releases bundle NFsim
+# AMICI is pinned to a patched release on a fork (pixi.toml): it moves to an upstream
+# release only once that release carries every fix the patched build backports
+# (bench.env.AMICI_BACKPORTS; these at least).
+AMICI_REPO = "AMICI-dev/AMICI"
+AMICI_FIXES = (3566, 3615)
+
+# The partitions a run's timing pool is chosen from when the timing config names none
+# (``pool_partitions``): the ones this repository's runs have used.
+DEFAULT_POOL_PARTITIONS = ("scaling", "general", "skylake-gold")
+POOL_CONFIGURED = "configured"  # --timing-pool: the timing config as it is
+NODE_TYPES = "node-types.json"  # in the runs home: each CPU model's node type, once probed
+PROBE_MINUTES = 5
+# A job is planned at no less than this many times the newest wall time measured for it.
+HISTORY_FACTOR = 1.25
+# go: how long to wait for the bump's CI, and how often to look.
+CI_TIMEOUT_SECONDS = 2 * 3600
+CI_POLL_SECONDS = 60
 DEFAULT_BENCH = "pixi run --frozen bench"
 DEFAULT_PYTHON = "pixi run --frozen python"
 
@@ -326,6 +368,263 @@ def configs_in(directory: Path, *, require: tuple[str, ...] = (TIMING_CONFIG, CO
     return found
 
 
+# --------------------------------------------------------------------------- #
+# The timing pool: one CPU model for every timing job of a run
+# --------------------------------------------------------------------------- #
+_USABLE = {"idle", "alloc", "mix", "comp", "plnd", "resv"}
+
+
+def sinfo_nodes(partitions: list[str]) -> list[dict[str, Any]]:
+    """Every node of ``partitions`` (once per partition), from sinfo: its state, CPU model
+    (the ``cpu_model:X`` node feature; None without one), CPUs and physical cores."""
+    done = SHELL.run(["sinfo", "-h", "-N", "-p", ",".join(partitions), "-o",
+                      "%P|%N|%t|%f|%c|%X|%Y"], env=clean_env(), check=False)
+    if done.returncode != 0:
+        raise DriverError(f"sinfo failed ({done.returncode}): {(done.err or done.out).strip()}")
+    out = []
+    for ln in done.out.splitlines():
+        parts = ln.strip().split("|")
+        if len(parts) != 7:
+            continue
+        part, node, state, feats, cpus, sockets, cores = parts
+        model = next((f.split(":", 1)[1] for f in feats.split(",")
+                      if f.startswith("cpu_model:")), None)
+        try:
+            n_cpus, n_cores = int(cpus), int(sockets) * int(cores)
+        except ValueError:
+            continue
+        out.append({"partition": part.rstrip("*"), "node": node, "state": state,
+                    "cpu_model": model, "cpus": n_cpus, "cores": n_cores})
+    return out
+
+
+def pool_candidates(nodes: list[dict[str, Any]], allow: list[str]) -> list[dict[str, Any]]:
+    """One row per CPU model and partition, best first: the most idle nodes (state idle,
+    with the CPUs a task asks for: one per physical core), then the most nodes up."""
+    groups: dict[tuple[str, str], list[dict]] = {}
+    for n in nodes:
+        if n["cpu_model"] and n["partition"] in allow:
+            groups.setdefault((n["cpu_model"], n["partition"]), []).append(n)
+    rows = []
+    for (model, part), ns in groups.items():
+        up = [n for n in ns if n["state"] in _USABLE]
+        cores = min(n["cores"] for n in (up or ns))
+        idle = [n for n in ns if n["state"] == "idle" and n["cpus"] >= cores]
+        rows.append({"cpu_model": model, "partition": part, "nodes": len(ns), "up": len(up),
+                     "idle": len(idle), "cpus_per_task": cores,
+                     "node_names": sorted(n["node"] for n in ns)})
+    rows.sort(key=lambda r: (-r["idle"], -r["up"], allow.index(r["partition"]), r["cpu_model"]))
+    return rows
+
+
+def choose_pool(rows: list[dict[str, Any]], model: str | None = None) -> dict[str, Any]:
+    """The best row (``model``'s, when given)."""
+    if model is not None:
+        rows = [r for r in rows if r["cpu_model"] == model]
+        if not rows:
+            raise DriverError(f"no node with the feature cpu_model:{model} in the pool partitions")
+    if not rows:
+        raise DriverError("sinfo shows no node with a cpu_model:X feature in the pool partitions "
+                          f"(--timing-pool {POOL_CONFIGURED} keeps the timing config as it is)")
+    return rows[0]
+
+
+def pool_partitions(cfg: dict[str, Any]) -> list[str]:
+    """The partitions the pool is chosen from: the timing config's ``pool_partitions``,
+    else DEFAULT_POOL_PARTITIONS, else the timing config's own partition."""
+    allow = cfg.get("pool_partitions") or DEFAULT_POOL_PARTITIONS
+    if not allow and cfg.get("partition"):
+        allow = str(cfg["partition"]).split(",")
+    if not allow:
+        raise DriverError(f"no partition to choose a timing pool from: set pool_partitions in "
+                          f"{TIMING_CONFIG}, or --timing-pool {POOL_CONFIGURED}")
+    return list(allow)
+
+
+def _constraint_model(constraint: Any) -> str | None:
+    m = re.fullmatch(r"cpu_model:([A-Za-z0-9_.+-]+)", str(constraint or ""))
+    return m.group(1) if m else None
+
+
+def known_node_types(home: Path, cfgs: list[dict[str, Any]]) -> dict[str, str]:
+    """Each CPU model's node type that is already known: probed before (NODE_TYPES in the
+    runs home), or named beside its constraint in a timing config."""
+    known: dict[str, str] = {}
+    for cfg in cfgs:
+        model = _constraint_model(cfg.get("constraint"))
+        if model and cfg.get("node_type"):
+            known[model] = str(cfg["node_type"])
+    try:
+        saved = json.loads((home / NODE_TYPES).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    for model, e in saved.items():
+        if isinstance(e, dict) and e.get("node_type"):
+            known[model] = e["node_type"]
+    return known
+
+
+def node_type_from(text: str) -> str | None:
+    """The node type (as bench.env.node_type writes it) from a node's ``model name``
+    line of /proc/cpuinfo, then ``uname -m`` and ``uname -s``."""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    name = next((ln.split(":", 1)[1].strip() for ln in lines
+                 if re.match(r"model name\s*:", ln)), None)
+    rest = [ln for ln in lines if not re.match(r"model name\s*:", ln)]
+    if not name or len(rest) < 2:
+        return None
+    return f"{name} | {rest[-2]} | {rest[-1]}"
+
+
+_PROBE = 'grep -m1 "^model name" /proc/cpuinfo; uname -m; uname -s'
+
+
+def local_node_type(row: dict[str, Any]) -> str | None:
+    """The node type read here, when this node is one of ``row``'s nodes."""
+    if socket.gethostname().split(".")[0] not in row.get("node_names", []):
+        return None
+    try:
+        cpuinfo = Path("/proc/cpuinfo").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    line = next((ln for ln in cpuinfo.splitlines() if re.match(r"model name\s*:", ln)), "")
+    u = os.uname()
+    return node_type_from(f"{line}\n{u.machine}\n{u.sysname}")
+
+
+def probe_node_type(model: str, partition: str, cfg: dict[str, Any], home: Path) -> str:
+    """The node type of ``model``'s nodes: read on one of them (a short srun), then kept in
+    NODE_TYPES so it is read once."""
+    opts = srun_options({**{k: cfg.get(k) for k in ("account", "qos")}, "partition": partition,
+                         "constraint": f"cpu_model:{model}"}, PROBE_MINUTES)
+    done = SHELL.run(["srun", *opts, "bash", "-c", _PROBE], env=clean_env(), check=False,
+                     timeout=3600)
+    nt = node_type_from(done.out)
+    if done.returncode != 0 or nt is None:
+        raise DriverError(f"could not read the node type of cpu_model:{model} on {partition} "
+                          f"(srun exit {done.returncode}): {(done.err or done.out).strip()[-300:]}"
+                          f"; give it in {NODE_TYPES} in {home}, or --timing-pool")
+    path = home / NODE_TYPES
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    saved[model] = {"node_type": nt, "partition": partition, "read": now()}
+    home.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(saved, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return nt
+
+
+def pool_config_text(src: Path, pool: dict[str, Any]) -> str:
+    """A timing config for the run: ``src``'s settings, with the pool's partition,
+    constraint, node type and CPUs per task (one per physical core)."""
+    data = load_yaml(src)
+    data.pop("pool_partitions", None)
+    data.update({"partition": pool["partition"], "constraint": pool["constraint"],
+                 "node_type": pool["node_type"], "cpus_per_task": pool["cpus_per_task"]})
+    import yaml
+
+    head = [f"# Written by tools/release_run.py launch at {now()}: {src.name} with this run's",
+            f"# timing pool, {pool['constraint']} on {pool['partition']} "
+            f"({pool.get('idle', '?')} idle of {pool.get('nodes', '?')} nodes when chosen).",
+            "# partition, constraint, node_type and cpus_per_task are the pool's; the rest is",
+            f"# {src.name}'s. RUN.json's timing_pool records the choice.", ""]
+    return "\n".join(head) + yaml.safe_dump(data, sort_keys=False)
+
+
+def choose_timing_pool(args: argparse.Namespace, configs: dict[str, Path],
+                       home: Path) -> dict[str, Any]:
+    """The run's timing pool (``--timing-pool``, else the CPU model with the most idle
+    nodes), as RUN.json's ``timing_pool`` records it. Chosen before the run worktree is
+    made, so a survey or probe that fails leaves no run behind."""
+    tcfg = load_yaml(configs[TIMING_CONFIG])
+    want = getattr(args, "timing_pool", None)
+    if want == POOL_CONFIGURED:
+        return {"how": "the timing config as it is (--timing-pool configured)",
+                "partition": tcfg.get("partition"), "constraint": tcfg.get("constraint"),
+                "node_type": tcfg.get("node_type"), "cpus_per_task": tcfg.get("cpus_per_task"),
+                "chosen": now()}
+    model = None
+    if want:
+        model = _constraint_model(want)
+        if model is None:
+            raise DriverError(f"--timing-pool {want!r}: give cpu_model:X, or {POOL_CONFIGURED}")
+    allow = pool_partitions(tcfg)
+    rows = pool_candidates(sinfo_nodes(allow), allow)
+    cfgs = [load_yaml(p) for n, p in configs.items() if n in (TIMING_CONFIG, TIMING_LONG_CONFIG)]
+    # The best pool Slurm would take the timing arrays on (sbatch --test-only).
+    refused = []
+    for row in ([r for r in rows if r["cpu_model"] == model] if model else rows)[:5]:
+        why = pool_refused(row, cfgs)
+        if why is None:
+            best = row
+            break
+        refused.append(f"cpu_model:{row['cpu_model']} on {row['partition']}: {why}")
+    else:
+        choose_pool(rows, model)  # says why when there is no candidate at all
+        raise DriverError("sbatch --test-only refused every timing pool it was asked about: "
+                          + "; ".join(refused))
+    model = best["cpu_model"]
+    nt = known_node_types(home, cfgs).get(model) or local_node_type(best)
+    if nt is None and getattr(args, "dry_run", False):
+        nt = f"(not read in a dry run: cpu_model:{model})"
+    elif nt is None:
+        nt = probe_node_type(model, best["partition"], tcfg, home)
+    return {"how": f"--timing-pool cpu_model:{model}" if want else
+            "the CPU model with the most idle nodes (sinfo)",
+            "refused": refused,
+            "cpu_model": model, "constraint": f"cpu_model:{model}",
+            "partition": best["partition"], "node_type": nt,
+            "cpus_per_task": best["cpus_per_task"], "idle": best["idle"],
+            "nodes": best["nodes"], "partitions": allow, "chosen": now(),
+            "candidates": [{k: r[k] for k in ("cpu_model", "partition", "idle", "up", "nodes",
+                                               "cpus_per_task")} for r in rows[:8]]}
+
+
+def pool_refused(row: dict[str, Any], cfgs: list[dict[str, Any]]) -> str | None:
+    """Why sbatch --test-only refuses a one-node job on ``row``'s pool with each timing
+    config's account, QOS and time limit; None when it takes them all."""
+    for cfg in cfgs:
+        argv = ["sbatch", "--test-only", f"--partition={row['partition']}",
+                f"--constraint=cpu_model:{row['cpu_model']}", "--nodes=1", "--ntasks=1",
+                f"--cpus-per-task={row['cpus_per_task']}", f"--time={cfg['time_limit']}",
+                *[f"--{k}={cfg[k]}" for k in ("account", "qos") if cfg.get(k)],
+                *(["--exclusive"] if cfg.get("exclusive") else []), "--wrap", "true"]
+        done = SHELL.run(argv, env=clean_env(), check=False, timeout=120)
+        if done.returncode != 0:
+            text = (done.err or done.out).strip()
+            return text.splitlines()[-1][:200] if text else f"exit {done.returncode}"
+    return None
+
+
+def apply_timing_pool(run: "Run", pool: dict[str, Any], configs: dict[str, Path]) -> None:
+    """Write the run's timing configs for ``pool`` (unless it keeps them as they are)
+    and record it in the manifest."""
+    if "cpu_model" in pool:
+        for name in (TIMING_CONFIG, TIMING_LONG_CONFIG):
+            if name in configs:
+                (run.path / name).write_text(pool_config_text(configs[name], pool),
+                                             encoding="utf-8")
+        run.event(f"timing pool: {pool['constraint']} on {pool['partition']}, {pool['idle']} "
+                  f"idle of {pool['nodes']} nodes, {pool['cpus_per_task']} CPUs per task "
+                  f"({pool['how']}); node type {pool['node_type']}")
+    else:
+        # As they are, less the driver's own key (a harness older than it refuses it).
+        for name in (TIMING_CONFIG, TIMING_LONG_CONFIG):
+            if name in configs and "pool_partitions" in load_yaml(configs[name]):
+                import yaml
+
+                data = {k: v for k, v in load_yaml(configs[name]).items()
+                        if k != "pool_partitions"}
+                (run.path / name).write_text(yaml.safe_dump(data, sort_keys=False),
+                                             encoding="utf-8")
+        run.event(f"timing pool: {pool['constraint'] or 'no constraint'} on "
+                  f"{pool['partition']}, as {TIMING_CONFIG} says")
+    run.manifest["timing_pool"] = pool
+
+
 @dataclass
 class Run:
     """One release run: its worktree, its manifest and how it calls the harness."""
@@ -396,11 +695,155 @@ def run_path(args: argparse.Namespace, version: str) -> Path:
 
 
 # --------------------------------------------------------------------------- #
+# The reference engines' releases (check)
+# --------------------------------------------------------------------------- #
+def fetch_json(url: str) -> Any:
+    """GET ``url`` as JSON (PyPI, or GitHub's API: through ``gh api`` when gh is logged
+    in, which is not rate-limited as an anonymous client is)."""
+    if url.startswith(GITHUB_API + "/") and shutil.which("gh"):
+        done = SHELL.run(["gh", "api", url[len(GITHUB_API) + 1:]], env=clean_env(), check=False,
+                         timeout=60)
+        if done.returncode == 0:
+            return json.loads(done.out)
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    if url.startswith(GITHUB_API):
+        headers["Accept"] = "application/vnd.github+json"
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _norm(name: str) -> str:
+    return re.sub(r"[-_.]+", "_", name).lower()
+
+
+def amici_backports(env_py: str) -> tuple[int, ...]:
+    """The upstream AMICI pull requests the pinned build backports, from
+    ``bench.env.AMICI_BACKPORTS`` (read from the source); AMICI_FIXES without it."""
+    try:
+        tree = ast.parse(env_py)
+    except SyntaxError:
+        return AMICI_FIXES
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else (
+            node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None)
+        if isinstance(target, ast.Name) and target.id == "AMICI_BACKPORTS" and node.value:
+            try:
+                refs = {r for v in ast.literal_eval(node.value).values() for r in v}
+            except ValueError:
+                return AMICI_FIXES
+            nums = sorted({int(m.group(1)) for r in refs
+                           if (m := re.fullmatch(rf"{re.escape(AMICI_REPO)}#(\d+)", r))})
+            return tuple(sorted(set(nums) | set(AMICI_FIXES)))
+    return AMICI_FIXES
+
+
+def engine_pins(pixi_toml: str, pixi_lock: str, fetch_py: str,
+                env_py: str = "") -> dict[str, Any]:
+    """What the checkout runs of each reference engine ``check`` follows: the exact pin
+    in pixi.toml (or, for a package it does not pin, the version pixi.lock locks), the
+    AMICI fork tag and the fixes it backports (src/bench/env.py), and BioNetGen's
+    version (src/bench/fetch.py)."""
+    deps = tomllib.loads(pixi_toml).get("pypi-dependencies") or {}
+    out: dict[str, Any] = {}
+    for name, pkg in PYPI_ENGINES:
+        spec = deps.get(pkg)
+        spec = spec.get("version") if isinstance(spec, dict) else spec
+        m = re.fullmatch(r"\s*==\s*([^\s,;]+)\s*", spec or "")
+        if m:
+            out[pkg] = {"engine": name, "version": m.group(1), "how": "pinned in pixi.toml"}
+            continue
+        found = sorted({v for v in re.findall(
+            rf"/{re.escape(_norm(pkg))}-(\d+(?:\.\d+)*)[-.]", pixi_lock, re.I)},
+            key=lambda v: release_key(v) or ())
+        out[pkg] = {"engine": name, "version": found[-1] if found else None,
+                    "how": "locked in pixi.lock, not pinned"}
+    amici = deps.get("amici")
+    if isinstance(amici, dict) and amici.get("tag"):
+        m = re.match(r"v?(\d+(?:\.\d+)*)", amici["tag"])
+        out["amici"] = {"engine": "AMICI", "version": m.group(1) if m else None,
+                        "how": f"fork tag {amici['tag']} of {amici.get('git', '?')}",
+                        "fixes": list(amici_backports(env_py))}
+    elif isinstance(amici, str):
+        m = re.fullmatch(r"\s*==\s*([^\s,;]+)\s*", amici)
+        out["amici"] = {"engine": "AMICI", "version": m.group(1) if m else None,
+                        "how": "pinned in pixi.toml"}
+    m = re.search(r'^BIONETGEN_VERSION\s*=\s*"([^"]+)"', fetch_py, re.M)
+    out["bionetgen"] = {"engine": "BioNetGen (with NFsim)", "version": m.group(1) if m else None,
+                        "how": "src/bench/fetch.py"}
+    return out
+
+
+def _includes(fetch, repo: str, pr: int, tag: str) -> bool | None:
+    """Whether release ``tag`` of ``repo`` contains pull request ``pr``'s merge (None: the
+    pull request is not merged)."""
+    info = fetch(f"{GITHUB_API}/repos/{repo}/pulls/{pr}")
+    sha = info.get("merge_commit_sha") if info.get("merged_at") else None
+    if not sha:
+        return None
+    cmp = fetch(f"{GITHUB_API}/repos/{repo}/compare/{sha}...{tag}")
+    return cmp.get("status") in ("ahead", "identical")
+
+
+def engine_report(pins: dict[str, Any], fetch=None) -> list[dict[str, Any]]:
+    """Each reference engine against its newest release: ``behind`` when a newer one
+    is out (for AMICI, only once that release carries AMICI_FIXES, which its patched
+    build backports). A lookup that fails says so in ``error`` and is not behind."""
+    fetch = fetch or fetch_json
+    rows = []
+    for pkg, pin in pins.items():
+        row = {"package": pkg, **pin, "latest": None, "behind": False, "note": "",
+               "error": None}
+        try:
+            if pkg == "bionetgen":
+                tag = fetch(f"{GITHUB_API}/repos/{BIONETGEN_REPO}/releases/latest")["tag_name"]
+                m = re.search(r"(\d+(?:\.\d+)+)", tag)
+                row["latest"] = m.group(1) if m else tag
+                row["note"] = f"GitHub release {tag} of {BIONETGEN_REPO}"
+            else:
+                found = final_releases(fetch(PYPI_JSON.format(pkg)))
+                row["latest"] = found[-1] if found else None
+            newer = (release_key(row["latest"]) is not None and release_key(pin["version"])
+                     is not None and release_key(row["latest"]) > release_key(pin["version"]))
+            if pkg == "amici" and row["latest"]:
+                tag = f"v{row['latest']}"
+                have = {pr: _includes(fetch, AMICI_REPO, pr, tag)
+                        for pr in pin.get("fixes") or AMICI_FIXES}
+                row["fixes"] = {f"#{pr}": v for pr, v in have.items()}
+                says = ", ".join(f"{AMICI_REPO}#{pr} {'yes' if v else 'no'}"
+                                 for pr, v in have.items())
+                row["behind"] = newer and all(have.values())
+                row["note"] = (f"the pin is a patched release; newest upstream {row['latest']} "
+                               f"carries {says}: " + (
+                                   "move to it" if row["behind"] else "keep the patched build"))
+            else:
+                row["behind"] = newer
+        except Exception as exc:  # noqa: BLE001 - one engine's lookup never stops check
+            row["error"] = f"{type(exc).__name__}: {exc}"[:300]
+        rows.append(row)
+    return rows
+
+
+def engine_lines(rows: list[dict[str, Any]]) -> list[str]:
+    out = []
+    for r in rows:
+        if r["error"]:
+            out.append(f"{r['engine']}: could not check ({r['error']})")
+        elif r["behind"]:
+            out.append(f"{r['engine']} {r['latest']} is out; the suite runs {r['version']} "
+                       f"({r['how']})" + (f"; {r['note']}" if r["note"] else ""))
+        elif r["package"] == "amici":
+            out.append(f"{r['engine']} {r['version']} ({r['how']}): {r['note']}")
+    return out
+
+
+# --------------------------------------------------------------------------- #
 # check
 # --------------------------------------------------------------------------- #
-def cmd_check(args: argparse.Namespace, releases=None) -> int:
+def cmd_check(args: argparse.Namespace, releases=None, fetch=None) -> int:
     """Whether a bngsim release is waiting: on PyPI, newer than main's pin and not
-    skipped on purpose (10); or pinned on main but in no published snapshot (11)."""
+    skipped on purpose (10); or pinned on main but in no published snapshot (11). Then
+    the reference engines: one behind its newest release is reported, and when nothing
+    else waits, the exit is 12."""
     repo = Path(args.repo).resolve()
     lines: list[str] = []
     try:
@@ -416,6 +859,16 @@ def cmd_check(args: argparse.Namespace, releases=None) -> int:
     except (DriverError, OSError, ValueError) as exc:
         print(f"release_run check: {exc}", file=sys.stderr)
         return ERROR
+    engines: list[dict[str, Any]] = []
+    if not getattr(args, "no_engines", False):
+        try:
+            pins = engine_pins(toml, git_show(repo, ref, "pixi.lock") or "",
+                               git_show(repo, ref, "src/bench/fetch.py") or "",
+                               git_show(repo, ref, "src/bench/env.py") or "")
+        except ValueError as exc:
+            pins = {}
+            print(f"release_run check: could not read the engine pins: {exc}", file=sys.stderr)
+        engines = engine_report(pins, fetch)
     if not found:
         print("release_run check: PyPI lists no final bngsim release", file=sys.stderr)
         return ERROR
@@ -444,6 +897,14 @@ def cmd_check(args: argparse.Namespace, releases=None) -> int:
             if behind:
                 lines.append(f"not published at {pin}: {', '.join(behind)}")
             code = NOTHING_TO_DO
+    late = [r for r in engines if r["behind"]]
+    if late:
+        lines.append(f"reference engines behind their newest release: "
+                     f"{', '.join(r['engine'] for r in late)} (bump them in pixi.toml / "
+                     "src/bench/fetch.py; docs/release_run.md)")
+        if code == NOTHING_TO_DO:
+            code = ENGINES_BEHIND
+    lines += engine_lines(engines)
     if code != NOTHING_TO_DO or not args.quiet:
         for ln in lines:
             say(ln)
@@ -488,6 +949,12 @@ def _bump_script(partition: str) -> str:
         "pixi run --frozen bench publish --index > $S/publish-index.txt 2>&1 || "
         "pixi run --frozen bench publish --index --offline >> $S/publish-index.txt 2>&1",
         "exit 0", ""])
+
+
+def timing_doctor_file(cpart: str, tpart: str) -> str:
+    """Where bump keeps doctor's output on a timing node: ``doctor-<partition>.txt``,
+    unless the correctness doctor already writes that name (one partition for both)."""
+    return f"doctor-{tpart}.txt" if tpart != cpart else f"doctor-{tpart}-timing.txt"
 
 
 def cmd_bump(args: argparse.Namespace, releases=None) -> int:
@@ -543,23 +1010,24 @@ def cmd_bump(args: argparse.Namespace, releases=None) -> int:
     SHELL.run(on_node(["bash", str(script)], wt, ccfg, INSTALL_MINUTES), cwd=wt,
               env=clean_env(), log=state / "logs" / "bump-node.txt", check=False)
     doctor = ["pixi", "run", "--frozen", "bench", "doctor"]
+    cpart = ccfg.get("partition") or "correctness"
     tpart = tcfg.get("partition") or "timing"
+    tfile = state / timing_doctor_file(cpart, tpart)
     if args.no_timing_doctor:
-        (state / f"doctor-{tpart}.txt").write_text("not run (--no-timing-doctor)\n",
-                                                   encoding="utf-8")
+        tfile.write_text("not run (--no-timing-doctor)\n", encoding="utf-8")
     else:
         tdoc = SHELL.run(on_node(doctor, wt, tcfg, DOCTOR_MINUTES), cwd=wt, env=clean_env(),
                          check=False)
-        (state / f"doctor-{tpart}.txt").write_text(tdoc.out + tdoc.err, encoding="utf-8")
+        tfile.write_text(tdoc.out + tdoc.err, encoding="utf-8")
 
     new_lock = (wt / "pixi.lock").read_text(encoding="utf-8")
     changes = lock_changes(old_lock, new_lock)
     ready = {}
-    for part in (ccfg.get("partition") or "correctness", tpart):
-        p = state / f"doctor-{part}.txt"
+    for part, p in ((cpart, state / f"doctor-{cpart}.txt"), (tpart, tfile)):
         text = p.read_text(encoding="utf-8") if p.exists() else ""
-        ready[part] = ("READY" if re.search(r"^READY$", text, re.M) else
-                       text.strip() if text.startswith("not run") else "NOT READY")
+        key = part if part not in ready else f"{part} (timing)"
+        ready[key] = ("READY" if re.search(r"^READY$", text, re.M) else
+                      text.strip() if text.startswith("not run") else "NOT READY")
     rc_file = state / "tests.rc"
     tests_rc = rc_file.read_text().strip() if rc_file.exists() else "not run"
     tests_tail = ((state / "tests.txt").read_text(encoding="utf-8").strip().splitlines()[-1:]
@@ -625,10 +1093,133 @@ def _commit(wt: Path, subject: str, body: list[str]) -> None:
 # --------------------------------------------------------------------------- #
 # Submitting the arrays
 # --------------------------------------------------------------------------- #
+def history_dirs(args: argparse.Namespace, own_results: Path, repo: Path) -> list[Path]:
+    """Where earlier wall times are read (``--history``; by default every run's results
+    in the runs home, this run's own too, and the checkout's)."""
+    if getattr(args, "history", None):
+        dirs = [Path(h).expanduser().resolve() for h in args.history]
+    else:
+        home = runs_home(args)
+        dirs = sorted(home.glob("run-bngsim-*/results")) + [own_results, repo / "results"]
+    seen: list[Path] = []
+    for d in dirs:
+        if d.resolve() not in seen:
+            seen.append(d.resolve())
+    return seen
+
+
+def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
+    """Each job's newest measured wall time in the result records under ``dirs``, of any
+    bngsim version (a record's job id names the job, not the build): ``{job id:
+    {seconds, started, record}}``. Synthetic records (``estimate --assume-pass``) and
+    records without a wall time are left out."""
+    best: dict[str, dict[str, Any]] = {}
+    for d in dirs:
+        if not d.is_dir():
+            continue
+        for kind in ("correctness", "timing"):
+            for path in d.rglob(f"{kind}.json"):
+                try:
+                    rec = json.loads(path.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    continue
+                if not isinstance(rec, dict):
+                    continue
+                jid, wall = rec.get("job_id"), rec.get("wall_seconds")
+                if (not isinstance(jid, str) or rec.get("synthetic") or isinstance(wall, bool)
+                        or not isinstance(wall, (int, float)) or wall <= 0):
+                    continue
+                when = rec.get("started") or dt.datetime.fromtimestamp(
+                    path.stat().st_mtime, dt.UTC).isoformat()
+                if jid not in best or str(when) > str(best[jid]["started"]):
+                    best[jid] = {"seconds": float(wall), "started": str(when),
+                                 "record": str(path)}
+    return best
+
+
+def planning_estimates(measured: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """What ``bench submit --estimates`` reads: each measured job at HISTORY_FACTOR times
+    its newest wall time (bench plans the larger of that and its spec's estimate)."""
+    return {jid: {"seconds": round(HISTORY_FACTOR * m["seconds"], 1),
+                  "measured_seconds": round(m["seconds"], 1), "started": m["started"],
+                  "record": m["record"]} for jid, m in sorted(measured.items())}
+
+
+def _bench_reads_estimates(root: Path) -> bool:
+    """Whether the harness at ``root`` has ``bench submit --estimates`` (a run frozen at a
+    commit from before it does not)."""
+    try:
+        return '"--estimates"' in (root / "src" / "bench" / "cli.py").read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
+    """This round's planning estimates for ``kind`` (release-run/estimates-<role>-rN.json),
+    from the run's history directories; None when there is none to give, or the run's
+    harness cannot read them."""
+    if not _bench_reads_estimates(run.path):
+        return None
+    dirs = [Path(d) for d in run.manifest.get("history") or []]
+    est = {j: e for j, e in planning_estimates(measured_seconds(dirs)).items()
+           if j.endswith("/" + kind)}
+    if not est:
+        return None
+    path = run.state / f"estimates-{role}-r{run.round}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(est, indent=1) + "\n", encoding="utf-8")
+    return path
+
+
+# sacct states of a job that has not ended.
+ACTIVE_STATES = {"PENDING", "RUNNING", "REQUEUED", "REQUEUE_HOLD", "REQUEUE_FED", "SUSPENDED",
+                 "CONFIGURING", "COMPLETING", "RESIZING", "SIGNALING", "STAGE_OUT", "STOPPED"}
+
+
+def active_submissions(run: "Run") -> list[str]:
+    """The run's Slurm jobs (any round) with a task that has not ended, by sacct."""
+    ids = [e["job_id"] for e in run.manifest.get("submissions") or [] if e.get("job_id")]
+    active = set()
+    for r in _slurm_states(ids):
+        if r["state"].split()[0] in ACTIVE_STATES:
+            active.add(r["id"].split("_", 1)[0].split(".", 1)[0])
+    return [i for i in ids if i in active]
+
+
+def ran_before(run: "Run", role: str) -> dict[str, str]:
+    """The jobs an earlier round of this run submitted for ``role`` (or its long config)
+    in an array that has ended, by job id, each with what happened (cut at the
+    deadline, as the array log says, or only listed): a job among them with no current
+    result goes to the long config. An array still pending or running is left out: its
+    jobs may yet store their results."""
+    out: dict[str, str] = {}
+    active = set(active_submissions(run))
+    for e in run.manifest.get("submissions") or []:
+        if (e.get("role") not in (role, f"{role}-long") or not e.get("job_id")
+                or e["job_id"] in active or not e.get("dir")
+                or int(e.get("round") or 1) >= run.round):
+            continue
+        d = Path(e["dir"]) if Path(e["dir"]).is_absolute() else run.path / e["dir"]
+        for t in sorted((d / "tasks").glob("*.txt")):
+            for ln in t.read_text(encoding="utf-8").splitlines():
+                if ln.strip():
+                    out.setdefault(ln.strip().split("#", 1)[0],
+                                   f"ran in round {e.get('round', 1)} ({e['role']}, job "
+                                   f"{e['job_id']}) and left no result")
+        for log in sorted((d / "logs").glob("*.out")):
+            for ln in log.read_text(encoding="utf-8", errors="replace").splitlines():
+                m = re.search(r"\] CUT (?:\(deadline\) )?(\S+)", ln)
+                if m:
+                    out[m.group(1).split("#", 1)[0]] = (
+                        f"cut at the deadline in round {e.get('round', 1)} ({e['role']}, job "
+                        f"{e['job_id']})")
+    return out
+
+
 def parse_submit(text: str) -> dict[str, Any]:
     """What `bench submit` printed: the submission directory it wrote, the Slurm job id,
     and how many timing jobs it left waiting."""
-    out: dict[str, Any] = {"directory": None, "job_id": None, "waiting": 0}
+    out: dict[str, Any] = {"directory": None, "job_id": None, "waiting": 0, "too_long": 0}
     for ln in text.splitlines():
         if m := re.match(r"^wrote (\S+)$", ln):
             out["directory"] = m.group(1)
@@ -636,6 +1227,8 @@ def parse_submit(text: str) -> dict[str, Any]:
             out["job_id"] = m.group(1)
         elif m := re.match(r"^not submitted: (\d+) timing jobs", ln):
             out["waiting"] = int(m.group(1))
+        elif m := re.match(r"^nothing to run: .*\((\d+) too long for one allocation", ln):
+            out["too_long"] = int(m.group(1))
     return out
 
 
@@ -676,10 +1269,11 @@ def test_only(script: Path, extra: list[str] | None = None) -> str:
     return ("accepted: " if done.returncode == 0 else f"REFUSED ({done.returncode}): ") + first
 
 
-def _submit(run: Run, *, kind: str, role: str, config: Path, patterns: list[str]) -> dict:
+def _submit(run: Run, *, kind: str, role: str, config: Path, patterns: list[str],
+            estimates: Path | None = None) -> dict:
     out = run.path / "slurm" / role
     argv = ["submit", "--kind", kind, "--skip-long", "--config", str(config), "--out", str(out),
-            *patterns]
+            *(["--estimates", str(estimates)] if estimates else []), *patterns]
     if run.dry:
         argv.insert(1, "--dry-run")
     done = run.run_bench(argv, log=f"submit-{role}-r{run.round}.txt")
@@ -705,42 +1299,81 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
                  patterns: list[str]) -> list[dict]:
     """Submit one kind of job: one array on ``config``, and the units too long for it in
     a second array on ``long_config`` (a job split into parts goes there whole, so no
-    part of it runs twice). Units too long for both are recorded in ``cannot_fit``."""
+    part of it runs twice). Units too long for both are recorded in ``cannot_fit``.
+
+    Every job is planned at its spec's estimate or at HISTORY_FACTOR times the newest
+    wall time measured for it (``estimates_file``), whichever is more, so a job that
+    took longer than its estimate before is planned as long. On a resumed round, a job
+    an earlier round ran that still has no current result (cut at the deadline, or its
+    task ended without it) goes to ``long_config`` too, whatever its estimate. Each
+    submission is in the manifest (saved) as soon as it is made."""
+    est = estimates_file(run, role, kind)
     plan_out = run.path / "slurm" / "plan" / role
     done = run.run_bench(["submit", "--kind", kind, "--dry-run", "--skip-long", "--config",
-                          str(config), "--out", str(plan_out), *patterns],
+                          str(config), "--out", str(plan_out),
+                          *(["--estimates", str(est)] if est else []), *patterns],
                          log=f"plan-{role}-r{run.round}.txt")
     got = parse_submit(done.out)
     entries: list[dict] = []
-    if got["directory"] is None:
-        entries.append({"role": role, "round": run.round, "kind": kind, "config": config.name,
-                        "nothing": True, "waiting": got["waiting"], "submitted": now()})
-        run.manifest.setdefault("submissions", []).extend(entries)
-        return entries
-    plan = json.loads((Path(got["directory"]) / "plan.json").read_text(encoding="utf-8"))
-    long_units = plan.get("long") or []
-    long_ids = sorted({t.split("#", 1)[0] for u in long_units for t in u})
-    planned = sorted({t.split("#", 1)[0] for task in plan["tasks"] for t in task["jobs"]})
-    normal = patterns if not long_ids else [j for j in planned if j not in set(long_ids)]
-    if normal:
-        entries.append(_submit(run, kind=kind, role=role, config=config, patterns=normal))
-    cannot = long_units
-    if long_ids and long_config is not None:
-        e = _submit(run, kind=kind, role=f"{role}-long", config=long_config, patterns=long_ids)
+
+    def add(e: dict) -> None:
         entries.append(e)
-        cannot = e.get("long") or []
-    if cannot:
-        limit = (long_config or config).name
-        run.manifest.setdefault("cannot_fit", []).append(
-            {"role": role, "round": run.round, "units": cannot,
-             "why": f"longer than one allocation of {limit}"})
-    run.manifest.setdefault("submissions", []).extend(entries)
-    for e in entries:
+        run.manifest.setdefault("submissions", []).append(e)
+        run.save()
         what = "nothing to run" if e.get("nothing") else (
             f"{e['jobs']} jobs ({e['entries']} task entries) in {e['tasks']} tasks, "
             f"est {e['est_node_hours']} node-h "
             f"({e['partition']}, qos {e['qos']}), job {e['job_id'] or 'not submitted'}")
         run.event(f"{e['role']} (round {run.round}): {what}")
+
+    def cannot_fit(units: list, limit: Path) -> None:
+        run.manifest.setdefault("cannot_fit", []).append(
+            {"role": role, "round": run.round, "units": units,
+             "why": f"longer than one allocation of {limit.name}"})
+
+    if got["directory"] is None:
+        # Nothing fits the normal config. Whatever is too long for it is all that is left.
+        if got["too_long"] and long_config is not None:
+            e = _submit(run, kind=kind, role=f"{role}-long", config=long_config,
+                        patterns=patterns, estimates=est)
+            add(e)
+            if e.get("long"):
+                cannot_fit(e["long"], long_config)
+        else:
+            if got["too_long"]:
+                cannot_fit([[f"{got['too_long']} units (bench submit --dry-run lists them)"]],
+                           config)
+            add({"role": role, "round": run.round, "kind": kind, "config": config.name,
+                 "nothing": True, "waiting": got["waiting"], "submitted": now()})
+        return entries
+    plan = json.loads((Path(got["directory"]) / "plan.json").read_text(encoding="utf-8"))
+    raised = plan.get("estimates") or {}
+    if raised:
+        run.event(f"{role} (round {run.round}): {len(raised)} jobs planned at "
+                  f"{HISTORY_FACTOR:g} x an earlier run's wall time, more than their estimate")
+    long_units = plan.get("long") or []
+    long_ids = sorted({t.split("#", 1)[0] for u in long_units for t in u})
+    planned = sorted({t.split("#", 1)[0] for task in plan["tasks"] for t in task["jobs"]})
+    again = ran_before(run, role) if run.round > 1 and long_config is not None else {}
+    forced = [j for j in planned if j in again]
+    if forced:
+        long_ids = sorted(set(long_ids) | set(forced))
+        run.manifest.setdefault("sent_long", []).extend(
+            {"role": role, "round": run.round, "job": j, "why": again[j]} for j in forced)
+        run.event(f"{role} (round {run.round}): {len(forced)} jobs an earlier round ran without "
+                  f"a result go to {long_config.name}: " + "; ".join(
+                      f"{j} ({again[j]})" for j in forced))
+    normal = patterns if not long_ids else [j for j in planned if j not in set(long_ids)]
+    if normal:
+        add(_submit(run, kind=kind, role=role, config=config, patterns=normal, estimates=est))
+    if long_ids and long_config is not None:
+        e = _submit(run, kind=kind, role=f"{role}-long", config=long_config, patterns=long_ids,
+                    estimates=est)
+        add(e)
+        if e.get("long"):
+            cannot_fit(e["long"], long_config)
+    elif long_units:
+        cannot_fit(long_units, config)
     return entries
 
 
@@ -829,9 +1462,24 @@ def cmd_launch(args: argparse.Namespace) -> int:
         head = git(run.path, "rev-parse", "HEAD")
         if head != run.manifest["commit"]:
             raise DriverError(f"{run.path} is at {head}, not the run's {run.manifest['commit']}")
+        kept = (run.manifest.get("timing_pool") or {}).get("constraint")
+        if args.timing_pool and args.timing_pool not in (kept, POOL_CONFIGURED):
+            raise DriverError(f"the run's timing pool is {kept or 'its timing config'}: every "
+                              "timing job of a run runs on one CPU model, so --resume keeps it")
+        if not run.dry:
+            active = active_submissions(run)
+            if active and not args.allow_running:
+                raise DriverError(
+                    f"jobs of this run are still pending or running ({', '.join(active)}): "
+                    "resume once they end (`status` shows them), or give --allow-running to "
+                    "submit what has no result yet alongside them (it may then run twice)")
         run.manifest["round"] = run.round + 1
         run.event(f"resume: round {run.round}")
-        _prepare_env(run, args, install=False)
+        # A launch that stopped before its environment was ready installs it now.
+        ready = run.manifest.get("prepared") or any(
+            e.get("job_id") for e in run.manifest.get("submissions") or [])
+        _prepare_env(run, args, install=not ready)
+        run.manifest["prepared"] = run.manifest.get("prepared") or now()
     else:
         if args.resume:
             raise DriverError(f"no run to resume at {run.path}")
@@ -845,6 +1493,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
                               "first (or give --commit)")
         if run.path.exists():
             raise DriverError(f"{run.path} exists but holds no {MANIFEST}; move it away")
+        pool = choose_timing_pool(args, configs, runs_home(args))
         git(repo, "worktree", "add", "--quiet", "--detach", str(run.path), commit)
         (run.path / ".cache").symlink_to((repo / ".cache").resolve())
         for name, src in configs.items():
@@ -856,11 +1505,16 @@ def cmd_launch(args: argparse.Namespace) -> int:
             "configs": sorted(configs), "bench": args.bench or DEFAULT_BENCH,
             "python": args.python or DEFAULT_PYTHON, "mail": not args.no_mail,
             "mail_user": args.mail_user,
+            "history": [str(d) for d in history_dirs(args, run.results or run.path / "results",
+                                                     repo)],
             "submissions": [], "cannot_fit": [], "events": []}
         run.state.mkdir(parents=True, exist_ok=True)
         run.save()
         run.event(f"run worktree {run.path} at {commit[:12]} (bngsim {version})")
+        apply_timing_pool(run, pool, configs)
+        run.save()
         _prepare_env(run, args)
+        run.manifest["prepared"] = now()
     run.save()
     try:
         submit_phase(run, kind="correctness", role="correctness",
@@ -1229,6 +1883,15 @@ def cmd_status(args: argparse.Namespace) -> int:
     m = run.manifest
     say(f"bngsim {m['version']} run at {m['commit'][:12]} in {run.path} "
         f"(round {run.round}{', dry run' if m.get('dry_run') else ''})")
+    pool = m.get("timing_pool")
+    if pool:
+        say(f"timing pool: {pool.get('constraint') or 'no constraint'} on "
+            f"{pool.get('partition')}, node type {pool.get('node_type')}"
+            + (f" ({pool['idle']} idle of {pool['nodes']} nodes when chosen)"
+               if pool.get("nodes") else ""))
+    for e in m.get("sent_long") or []:
+        if e.get("round") == run.round:
+            say(f"sent to the long config: {e['job']} ({e['why']})")
     ids = [e["job_id"] for e in m.get("submissions") or [] if e.get("job_id")]
     states: dict[str, dict[str, int]] = {}
     for r in _slurm_states(ids):
@@ -1337,6 +2000,294 @@ def cmd_publish(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# go: every step up to a submitted run
+# --------------------------------------------------------------------------- #
+def find_pr(branch: str) -> dict[str, Any] | None:
+    """The newest pull request on PR_REPO from ``branch`` (any state), or None."""
+    done = SHELL.run(["gh", "pr", "list", "--repo", PR_REPO, "--head", branch, "--state", "all",
+                      "--json", "number,state,url,headRefOid", "--limit", "5"], env=clean_env())
+    prs = json.loads(done.out or "[]")
+    return max(prs, key=lambda p: p["number"]) if prs else None
+
+
+def pr_checks(number: int) -> list[dict[str, Any]]:
+    """The pull request's checks (name, state, bucket, link); [] while none is reported."""
+    done = SHELL.run(["gh", "pr", "checks", str(number), "--repo", PR_REPO, "--json",
+                      "name,state,bucket,link"], env=clean_env(), check=False)
+    text = done.out.strip()
+    if text.startswith("["):
+        return json.loads(text)
+    if "no checks reported" in (done.err + done.out):
+        return []
+    raise DriverError(f"gh pr checks {number} failed ({done.returncode}): "
+                      f"{(done.err or done.out).strip()}")
+
+
+def wait_for_checks(number: int, *, timeout: float = CI_TIMEOUT_SECONDS,
+                    poll: float = CI_POLL_SECONDS, sleep=time.sleep,
+                    clock=time.monotonic) -> tuple[str, list[dict[str, Any]]]:
+    """Poll the pull request's checks until they have all ended: ("pass", checks) when
+    every one passed (or was skipped) on two looks in a row, so a check that registers
+    late is not missed; ("fail", the failed ones) as soon as one fails or is cancelled;
+    ("timeout", checks) after ``timeout`` seconds."""
+    start, passed_once = clock(), None
+    while True:
+        checks = pr_checks(number)
+        failed = [c for c in checks if c.get("bucket") in ("fail", "cancel")]
+        if failed:
+            return "fail", failed
+        names = sorted(c.get("name", "") for c in checks)
+        if checks and all(c.get("bucket") in ("pass", "skipping") for c in checks):
+            if passed_once == names:
+                return "pass", checks
+            passed_once = names
+        else:
+            passed_once = None
+        if clock() - start >= timeout:
+            return "timeout", checks
+        sleep(poll)
+
+
+def _bump_clean(wt: Path, ccfg: dict[str, Any]) -> list[str]:
+    """What the bump worktree's records say was not clean (doctor, tests)."""
+    state = wt / STATE
+    bad = []
+    part = ccfg.get("partition") or "correctness"
+    doc = state / f"doctor-{part}.txt"
+    if not (doc.exists() and re.search(r"^READY$", doc.read_text(encoding="utf-8"), re.M)):
+        bad.append(f"bench doctor on {part} ({doc})")
+    rc = state / "tests.rc"
+    if not (rc.exists() and rc.read_text().strip() == "0"):
+        bad.append(f"the unit tests ({state / 'tests.txt'})")
+    return bad
+
+
+def _is_ancestor(repo: Path, a: str, b: str) -> bool:
+    return SHELL.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", a, b],
+                     env=clean_env(), check=False).returncode == 0
+
+
+def push_bump(wt: Path, remote: str, branch: str, pr_head: str | None) -> bool:
+    """Push the bump branch when the worktree is ahead of the pull request (or there is
+    none yet). True when it pushed. A PR ahead of the worktree (a reviewer's commit) is
+    left as it is; one that has diverged from it stops go."""
+    local = git(wt, "rev-parse", "HEAD")
+    if pr_head == local:
+        return False
+    if pr_head is not None:
+        git(wt, "fetch", "--quiet", remote, branch, check=False)
+        if _is_ancestor(wt, local, pr_head):
+            say(f"the pull request has commits {wt} lacks; its head ({pr_head[:12]}) is used")
+            return False
+        if not _is_ancestor(wt, pr_head, local):
+            raise DriverError(f"{branch} in {wt} and the pull request's head ({pr_head[:12]}) "
+                              "have diverged: bring them together by hand, then go again")
+    say(f"== push {branch}")
+    git(wt, "push", "--quiet", "-u", remote, branch)
+    return True
+
+
+def wait_for_head(branch: str, sha: str, *, timeout: float = 300, poll: float = 10,
+                  sleep=time.sleep, clock=time.monotonic) -> dict[str, Any] | None:
+    """The pull request once GitHub shows ``sha`` as its head (right after a push it may
+    still show the previous one, and that commit's checks)."""
+    start = clock()
+    while True:
+        pr = find_pr(branch)
+        if pr is not None and pr.get("headRefOid") == sha:
+            return pr
+        if clock() - start >= timeout:
+            return pr
+        sleep(poll)
+
+
+def _mail_user(args: argparse.Namespace, repo: Path) -> str | None:
+    if args.mail_user:
+        return args.mail_user
+    done = SHELL.run(["git", "-C", str(repo), "config", "user.email"], env=clean_env(),
+                     check=False)
+    return done.out.strip() or None
+
+
+def _pull_main(repo: Path, remote: str) -> None:
+    """Bring the checkout's main up to the merge, when it is on main with no changes."""
+    git(repo, "fetch", "--quiet", remote)
+    branch = git(repo, "branch", "--show-current", check=False)
+    dirty = git(repo, "status", "--porcelain", "--untracked-files=no", check=False)
+    if branch == "main" and not dirty:
+        git(repo, "pull", "--quiet", "--ff-only", remote, "main")
+        say(f"pulled main in {repo}")
+    else:
+        say(f"not pulling {repo} (on {branch or 'a detached HEAD'}"
+            f"{', with local changes' if dirty else ''}); launch runs {remote}/main")
+
+
+def _go_launch(args: argparse.Namespace, version: str, repo: Path, *,
+               resume: bool = False) -> int:
+    argv = ["launch", version, "--repo", str(repo), "--remote", args.remote,
+            "--home", str(runs_home(args)), "--no-fetch", *(["--resume"] if resume else [])]
+    if args.configs:
+        argv += ["--configs", args.configs]
+    mail = _mail_user(args, repo)
+    if args.no_mail:
+        argv.append("--no-mail")
+    elif mail:
+        argv += ["--mail-user", mail]
+    if args.timing_pool:
+        argv += ["--timing-pool", args.timing_pool]
+    for h in args.history or []:
+        argv += ["--history", h]
+    if args.no_install:
+        argv.append("--no-install")
+    for opt in ("bench", "python"):
+        if getattr(args, opt):
+            argv += [f"--{opt}", getattr(args, opt)]
+    say(f"go: release_run.py {shlex.join(argv)}")
+    return main(argv)  # on a login node, launch runs itself on a compute node
+
+
+def _go_show(args: argparse.Namespace, version: str, run: Path) -> None:
+    ns = argparse.Namespace(version=version, run=str(run), home=args.home, plan="none")
+    cmd_status(ns)
+    say("")
+    say(f"{run / MANIFEST}:")
+    say((run / MANIFEST).read_text(encoding="utf-8"))
+
+
+def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
+    """check -> bump -> push -> PR -> (CI -> merge, with --merge-on-green) -> launch ->
+    status. Each step looks at what is there first, so running go again picks up where
+    it stopped: a run already launched is shown, not launched again."""
+    version = _version(args.version)
+    repo = Path(args.repo).resolve()
+    home = runs_home(args)
+    branch, wt = f"bump-bngsim-{version}", home / f"bump-bngsim-{version}"
+    run = home / f"run-bngsim-{version}"
+    if (run / MANIFEST).exists():
+        m = json.loads((run / MANIFEST).read_text(encoding="utf-8"))
+        if m.get("dry_run"):
+            raise DriverError(f"{run} holds a dry run: `git worktree remove --force {run}`, then "
+                              "go again (a dry run belongs in `launch --dry-run --run DIR`)")
+        if any(e.get("job_id") for e in m.get("submissions") or []):
+            say(f"go: the bngsim {version} run is launched ({run}); "
+                f"`launch {version} --resume` submits what is left of it")
+            _go_show(args, version, run)
+            return 0
+        if args.dry_run:
+            say(f"go --dry-run: the launch at {run} submitted nothing; next would be "
+                f"`launch {version} --resume`")
+            return 0
+        say(f"go: the launch at {run} submitted nothing (its RUN.json events say why); "
+            "trying again")
+        rc = _go_launch(args, version, repo, resume=True)
+        if rc != 0:
+            say(f"go: launch exited {rc}")
+            return rc
+        _go_show(args, version, run)
+        return 0
+    if not args.no_fetch:
+        git(repo, "fetch", "--quiet", args.remote)
+    main_ref = f"{args.remote}/main"
+    if pinned_bngsim(git_show(repo, main_ref, "pixi.toml") or "") != version:
+        pr = find_pr(branch)
+        if pr is not None and pr["state"] == "CLOSED":
+            raise DriverError(f"{pr['url']} was closed without being merged: reopen it (or, to "
+                              f"bump again, `git worktree remove {wt}` and delete the branch "
+                              f"{branch} here and on {args.remote})")
+        if args.dry_run and pr is not None and pr["state"] == "MERGED":
+            say(f"go --dry-run: {pr['url']} is merged; next would be pulling main, then "
+                f"`launch {version}`")
+            return 0
+        if pr is None or pr["state"] == "OPEN":
+            if args.dry_run:
+                say("go --dry-run: next would be " + (
+                    f"the bump of bngsim {version} ({wt})" if pr is None and not wt.exists()
+                    else f"the pull request of {branch}" if pr is None
+                    else f"waiting for {pr['url']}"))
+                return 0
+            if pr is None:
+                say("== check")
+                cmd_check(argparse.Namespace(repo=str(repo), remote=args.remote, branch="main",
+                                             no_fetch=True, quiet=False,
+                                             no_engines=args.no_engines),
+                          releases=releases, fetch=fetch)
+                ccfg = load_yaml(configs_in(Path(args.configs or repo).resolve())[
+                    CORRECTNESS_CONFIG])
+                if wt.exists():
+                    ahead = git(wt, "rev-list", "--count", f"{main_ref}..HEAD", check=False)
+                    if ahead in ("", "0"):
+                        raise DriverError(
+                            f"{wt} holds no bump commit (an interrupted bump?): "
+                            f"`git worktree remove --force {wt}` and `git branch -D {branch}`, "
+                            "then go again")
+                    say(f"== bump: {wt} exists; using its commits")
+                else:
+                    say(f"== bump {version}")
+                    cmd_bump(argparse.Namespace(
+                        version=version, repo=str(repo), configs=args.configs, remote=args.remote,
+                        no_fetch=True, home=args.home, base=None, no_vendor=args.no_vendor,
+                        no_timing_doctor=not args.timing_doctor), releases=releases)
+                bad = _bump_clean(wt, ccfg)
+                if bad and not args.allow_unclean_bump:
+                    say(f"go: stopped: the bump is not clean: {'; '.join(bad)}. Fix the cause, "
+                        f"then bump again (`git worktree remove --force {wt}`, `git branch -D "
+                        f"{branch}`, go), or go again with --allow-unclean-bump to open the PR "
+                        "as it is")
+                    return 1
+                push_bump(wt, args.remote, branch, None)
+                say("== pull request")
+                body = wt / STATE / "PR.md"
+                SHELL.run(["gh", "pr", "create", "--repo", PR_REPO, "--base", "main", "--head",
+                           branch, "--title", f"Move to bngsim {version}", "--body-file",
+                           str(body)], env=clean_env())
+                pr = find_pr(branch)
+                if pr is None:
+                    raise DriverError(f"gh pr create made no pull request for {branch}")
+            elif wt.exists() and push_bump(wt, args.remote, branch, pr["headRefOid"]):
+                pr = wait_for_head(branch, git(wt, "rev-parse", "HEAD")) or pr
+            say(f"pull request: {pr['url']}")
+            if not args.merge_on_green:
+                say(f"go: stopped at the pull request. Next: review and merge {pr['url']}, then "
+                    f"`tools/release_run.py go {version}` launches the run (or "
+                    f"`go {version} --merge-on-green` waits for its CI and merges it)")
+                return 0
+            say(f"== CI of {pr['url']} (polling every {args.ci_poll:g} s, for at most "
+                f"{args.ci_timeout / 3600:g} h)")
+            verdict, checks = wait_for_checks(pr["number"], timeout=args.ci_timeout,
+                                              poll=args.ci_poll)
+            if verdict == "fail":
+                say("go: stopped: CI failed: " + "; ".join(
+                    f"{c.get('name')} ({c.get('state')}, {c.get('link')})" for c in checks))
+                return CI_FAILED
+            if verdict == "timeout":
+                pend = [c.get("name") for c in checks if c.get("bucket") not in ("pass",
+                                                                                  "skipping")]
+                say(f"go: stopped: CI did not finish in {args.ci_timeout / 3600:g} h"
+                    + (f" (still running: {', '.join(pend)})" if pend else
+                       " (no check reported)") + ". Run go again to keep waiting.")
+                return CI_FAILED
+            say(f"CI passed: {', '.join(c.get('name', '?') for c in checks)}")
+            say(f"== merge {pr['url']}")
+            SHELL.run(["gh", "pr", "merge", str(pr["number"]), "--repo", PR_REPO, "--merge"],
+                      env=clean_env())
+        _pull_main(repo, args.remote)
+        if pinned_bngsim(git_show(repo, main_ref, "pixi.toml") or "") != version:
+            raise DriverError(f"{main_ref} does not pin bngsim {version} after the merge of "
+                              f"{branch}")
+    if args.dry_run:
+        say(f"go --dry-run: {main_ref} pins bngsim {version}; next would be "
+            f"`launch {version}` (try `launch {version} --dry-run --test-only --run DIR`)")
+        return 0
+    say(f"== launch {version}")
+    rc = _go_launch(args, version, repo)
+    if rc != 0 or not (run / MANIFEST).exists():
+        say(f"go: launch exited {rc}")
+        return rc or ERROR
+    _go_show(args, version, run)
+    return 0
+
+
+# --------------------------------------------------------------------------- #
 # estimate (imports the harness: run in the environment)
 # --------------------------------------------------------------------------- #
 def cmd_estimate(args: argparse.Namespace) -> int:
@@ -1363,6 +2314,17 @@ def cmd_estimate(args: argparse.Namespace) -> int:
     else:
         corr = [j for j in chosen.values() if j.kind == jobs_mod.CORRECTNESS]
     timing = [j for j in chosen.values() if j.kind == jobs_mod.TIMING]
+    if args.history:
+        est = {j: e["seconds"] for j, e in planning_estimates(measured_seconds(
+            [Path(h).resolve() for h in args.history])).items()}
+        spec = {j.id: j.est_seconds for j in corr + timing}
+        corr, timing = slurm.with_estimates(corr, est), slurm.with_estimates(timing, est)
+        chosen.update({j.id: j for j in corr + timing})
+        raised = [j for j in corr + timing if j.est_seconds > spec[j.id]]
+        say(f"{sum(1 for j in corr + timing if j.id in est)} jobs measured before; {len(raised)} "
+            f"planned at {HISTORY_FACTOR:g} x their newest wall time, more than their estimate")
+        for j in sorted(raised, key=lambda j: -j.est_seconds)[:10]:
+            say(f"  {j.id}: {spec[j.id] / 3600:.2f} h -> {j.est_seconds / 3600:.2f} h")
 
     def bound(unit, cfg) -> float:
         return slurm.Task().bound_with(unit, cfg)
@@ -1450,7 +2412,39 @@ def main(argv: list[str] | None = None) -> int:
     common(p, home=False)
     p.add_argument("--branch", default="main")
     p.add_argument("--quiet", action="store_true", help="print only when there is something to do")
+    p.add_argument("--no-engines", action="store_true",
+                   help="do not compare the reference engines with their newest releases")
     p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser("go", help="every step up to a submitted run, from where it stopped")
+    common(p, configs=True)
+    p.add_argument("version")
+    p.add_argument("--merge-on-green", action="store_true",
+                   help="wait for the bump PR's CI and merge it when every check passed (without "
+                        "it, go stops at the open PR; run it again once the PR is merged)")
+    p.add_argument("--ci-timeout", type=float, default=CI_TIMEOUT_SECONDS,
+                   help=f"seconds to wait for CI (default {CI_TIMEOUT_SECONDS})")
+    p.add_argument("--ci-poll", type=float, default=CI_POLL_SECONDS,
+                   help=f"seconds between looks at CI (default {CI_POLL_SECONDS})")
+    p.add_argument("--allow-unclean-bump", action="store_true",
+                   help="open the PR of a bump whose doctor or tests failed")
+    p.add_argument("--no-vendor", action="store_true", help="as bump --no-vendor")
+    p.add_argument("--no-install", action="store_true", help="as launch --no-install")
+    p.add_argument("--bench", help="as launch --bench")
+    p.add_argument("--python", help="as launch --python")
+    p.add_argument("--timing-doctor", action="store_true",
+                   help="run the bump's bench doctor on a timing node too (srun on slurm.yaml's "
+                        "partition; off by default, since launch chooses the timing pool)")
+    p.add_argument("--timing-pool", help="as launch --timing-pool")
+    p.add_argument("--history", action="append", help="as launch --history")
+    p.add_argument("--mail-user", help="where the run's mail goes (default: git config "
+                                       "user.email)")
+    p.add_argument("--no-mail", action="store_true")
+    p.add_argument("--no-engines", action="store_true",
+                   help="skip the reference engines' release check")
+    p.add_argument("--dry-run", action="store_true",
+                   help="say what the next step would be, and do nothing")
+    p.set_defaults(fn=cmd_go)
 
     p = sub.add_parser("bump", help="pin a new bngsim on a new branch")
     common(p, configs=True)
@@ -1485,6 +2479,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-mail", action="store_true", help="no Slurm mail, no mailed report")
     p.add_argument("--mail-user", help="where Slurm mail and the report go (default: the "
                                        "submitting user, as Slurm resolves it)")
+    p.add_argument("--timing-pool",
+                   help="cpu_model:X: time on that CPU model (in the pool partition with the "
+                        f"most idle nodes of it); {POOL_CONFIGURED}: on slurm.yaml's nodes as "
+                        "it says. Default: the CPU model with the most idle nodes. A resumed "
+                        "run keeps its pool")
+    p.add_argument("--history", action="append",
+                   help="a results directory whose wall times plan the jobs (repeatable; "
+                        "default: every run's in the runs home, and the checkout's)")
+    p.add_argument("--allow-running", action="store_true",
+                   help="with --resume: submit even while some of the run's jobs are still "
+                        "pending or running")
     p.add_argument("--here", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(fn=cmd_launch)
 
@@ -1521,6 +2526,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--configs", help="the local slurm configs (default: the root)")
     p.add_argument("--results", help="judge against these results (default: none)")
     p.add_argument("--assume-pass", help="write synthetic PASS correctness records here")
+    p.add_argument("--history", action="append",
+                   help="plan with the wall times measured in this results directory "
+                        "(repeatable), as launch does")
     p.set_defaults(fn=cmd_estimate)
 
     args = ap.parse_args(argv)

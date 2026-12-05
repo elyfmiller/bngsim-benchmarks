@@ -146,9 +146,11 @@ def test_parse_submit_reads_what_bench_submit_prints():
             "wrote /r/slurm/timing/20261205T000000Z\n"
             "submitted Slurm job 4242; logs in /r/slurm/timing/20261205T000000Z/logs\n")
     assert rr.parse_submit(text) == {"directory": "/r/slurm/timing/20261205T000000Z",
-                                     "job_id": "4242", "waiting": 3}
+                                     "job_id": "4242", "waiting": 3, "too_long": 0}
     assert rr.parse_submit("nothing to run: every selected job has a current result\n") == {
-        "directory": None, "job_id": None, "waiting": 0}
+        "directory": None, "job_id": None, "waiting": 0, "too_long": 0}
+    assert rr.parse_submit("nothing to run: every selected job has a current result (2 too "
+                           "long for one allocation, skipped)\n")["too_long"] == 2
 
 
 # --- check -------------------------------------------------------------------------
@@ -169,6 +171,8 @@ def make_repo(root: Path, *, pin: str = "0.18.0", index: dict | None = None,
     repo = root / "repo"
     (repo / "src" / "bench").mkdir(parents=True)
     (repo / "src" / "bench" / "specs.py").write_text(SPECS)
+    (repo / "src" / "bench" / "cli.py").write_text('p.add_argument("--estimates")\n')
+    (repo / "src" / "bench" / "fetch.py").write_text('BIONETGEN_VERSION = "2.9.5"\n')
     (repo / "pixi.toml").write_text(PIXI.replace("0.18.0", pin))
     (repo / "pixi.lock").write_text(f"    - pypi: https://x/bngsim-{pin}-cp312.whl\n")
     (repo / "published").mkdir()
@@ -183,10 +187,11 @@ def make_repo(root: Path, *, pin: str = "0.18.0", index: dict | None = None,
     return repo
 
 
-def check(repo: Path, releases, *extra) -> int:
+def check(repo: Path, releases, *extra, fetch=None) -> int:
     args = argparse.Namespace(
-        repo=str(repo), remote="origin", branch="main", no_fetch=True, quiet="--quiet" in extra)
-    return rr.cmd_check(args, releases=releases)
+        repo=str(repo), remote="origin", branch="main", no_fetch=True, quiet="--quiet" in extra,
+        no_engines=fetch is None)
+    return rr.cmd_check(args, releases=releases, fetch=fetch)
 
 
 @pytest.fixture
@@ -228,7 +233,33 @@ def test_check_says_when_the_pin_was_never_measured(tmp_path, shell, local_main,
 
 TIMING_CFG = {"time_limit": "10:00:00", "cpus_per_task": 44, "partition": "timing-nodes",
               "account": "acct", "qos": "normal", "constraint": "cpu_model:X",
-              "node_type": "X | x86_64 | Linux", "setup": ["export TMPDIR=/tmp/u"]}
+              "node_type": "X | x86_64 | Linux", "setup": ["export TMPDIR=/tmp/u"],
+              "pool_partitions": ["timing-nodes", "other-nodes"]}
+# sinfo -N -o "%P|%N|%t|%f|%c|%X|%Y" over the pool partitions: model X has one idle node,
+# Y two (o3 does not answer, o4 is drained), Z none; W is in no pool partition.
+SINFO_X = "timing-nodes|t1|idle|cpu_vendor:intel,cpu_model:X|88|2|22\n" \
+          "timing-nodes|t2|alloc|cpu_model:X|88|2|22\n"
+SINFO = SINFO_X + ("other-nodes*|o1|idle|cpu_model:Y,ib:none|48|2|12\n"
+                   "other-nodes*|o2|idle|cpu_model:Y|24|2|12\n"
+                   "other-nodes*|o3|idle*|cpu_model:Y|24|2|12\n"
+                   "other-nodes*|o4|drain|cpu_model:Y|24|2|12\n"
+                   "other-nodes*|o5|mix|cpu_model:Z|64|2|16\n"
+                   "elsewhere|e1|idle|cpu_model:W|8|1|8\n")
+
+
+def fake_sinfo(shell, text: str = SINFO_X):
+    shell.on(lambda a: a[0] == "sinfo", lambda a, kw: rr.Done(0, text))
+
+
+def fake_sacct(shell, text: str = ""):
+    """sacct: the run's tasks and their states (none: every job has ended)."""
+    shell.on(lambda a: a[0] == "sacct", lambda a, kw: rr.Done(0, text))
+
+
+def fake_probe(shell, name: str = "Fake CPU Y @ 1.00GHz"):
+    """srun of the node-type probe: a node's model name line, uname -m, uname -s."""
+    shell.on(lambda a: a[0] == "srun" and a[-1] == rr._PROBE,
+             lambda a, kw: rr.Done(0, f"model name\t: {name}\nx86_64\nLinux\n"))
 CORR_CFG = {"time_limit": "10:00:00", "cpus_per_task": 36, "partition": "any-nodes",
             "account": "acct", "qos": "normal", "setup": ["export PATH=$HOME/.pixi/bin:$PATH"]}
 
@@ -257,6 +288,7 @@ class FakeBench:
         self.submits: list[dict] = []
         shell.on(lambda a: a[0] == "fakebench", self)
         shell.on(lambda a: a[0] == "sbatch", self.sbatch)
+        fake_sinfo(shell)
 
     def __call__(self, argv, kw):
         cmd = argv[1]
@@ -286,13 +318,22 @@ class FakeBench:
         if is_long:
             tasks, long_units = [[t for u in long_units for t in u]] if long_units else [], []
         tasks = [t for t in tasks if t]
+        est = (json.loads(Path(opts["--estimates"]).read_text())
+               if "--estimates" in opts else None)
         self.submits.append({"kind": kind, "config": config, "patterns": pats,
-                             "dry": "--dry-run" in opts, "tasks": tasks, "long": long_units})
+                             "dry": "--dry-run" in opts, "tasks": tasks, "long": long_units,
+                             "estimates": est})
         if not tasks:
-            return rr.Done(0, "nothing to run: every selected job has a current result\n")
+            return rr.Done(0, "nothing to run: every selected job has a current result" + (
+                f" ({len(long_units)} too long for one allocation, skipped)" if long_units
+                else "") + "\n")
         out = Path(opts["--out"]) / f"2026120{len(self.submits)}T000000Z"
         out.mkdir(parents=True)
         (out / "submit.sbatch").write_text("#!/bin/bash\n")
+        (out / "tasks").mkdir()
+        (out / "logs").mkdir()
+        for i, t in enumerate(tasks):
+            (out / "tasks" / f"{i:04d}.txt").write_text("".join(f"{x}\n" for x in t))
         cfg = yaml.safe_load((Path(kw["cwd"]) / config).read_text())
         (out / "plan.json").write_text(json.dumps({
             "config": cfg, "tasks": [{"index": i, "est_seconds": 3600.0 * (i + 1), "jobs": t}
@@ -337,7 +378,11 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
                                                                                "ssa-net"]
     assert (run / ".cache").resolve() == (repo / ".cache").resolve()
     assert sorted(m["configs"]) == sorted(rr.CONFIGS)
-    assert (run / rr.TIMING_CONFIG).read_text() == (configs / rr.TIMING_CONFIG).read_text()
+    # The timing pool is model X (the only one in sinfo here), as the config names it.
+    run_cfg = yaml.safe_load((run / rr.TIMING_CONFIG).read_text())
+    assert run_cfg == {k: v for k, v in TIMING_CFG.items() if k != "pool_partitions"}
+    assert m["timing_pool"]["constraint"] == "cpu_model:X"
+    assert (configs / rr.TIMING_CONFIG).read_text() == yaml.safe_dump(TIMING_CFG)
     # Correctness only, never timing; the job whose part is too long goes to the long
     # array whole and is left out of the first.
     assert {s["kind"] for s in bench.submits} == {"correctness"}
@@ -359,6 +404,7 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     assert m["submissions"][0]["est_node_hours"] == 3.0  # 1 h + 2 h tasks
     assert m["cannot_fit"] == []
     # A second launch refuses; --resume submits what is left, as round 2.
+    fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
     assert rr.main(launch_args(repo, configs, tmp_path / "home")) == rr.ERROR
     assert rr.main(launch_args(repo, configs, tmp_path / "home", "--resume")) == 0
     m = json.loads((run / "RUN.json").read_text())
@@ -393,7 +439,7 @@ def test_dry_launch_submits_nothing_and_asks_sbatch_about_every_script(tmp_path,
                                "--dry-run", "--test-only")) == 0
     assert all(s["dry"] for s in bench.submits)
     assert shell.called(["sbatch", "--parsable"]) == []
-    tests = shell.called(["sbatch", "--test-only"])
+    tests = [c for c in shell.called(["sbatch", "--test-only"]) if c[-1].endswith(".sbatch")]
     assert len(tests) == 2 and tests[1][2] == "--dependency=afterany:555"
     m = json.loads((tmp_path / "home" / "run-bngsim-0.19.0" / "RUN.json").read_text())
     assert m["dry_run"] and all(s["job_id"] is None for s in m["submissions"])
@@ -680,3 +726,644 @@ def test_mail_goes_where_launch_says(tmp_path, shell):
     script = (run / rr.STATE / "chain-r1.sbatch").read_text().splitlines()
     assert "#SBATCH --mail-type=FAIL" in script
     assert "#SBATCH --mail-user=someone@example.org" in script
+
+
+# --- the timing pool ---------------------------------------------------------------
+
+
+def parsed(text: str = SINFO) -> list[dict]:
+    shell = FakeShell()
+    fake_sinfo(shell, text)
+    real, rr.SHELL = rr.SHELL, shell
+    try:
+        return rr.sinfo_nodes(["timing-nodes", "other-nodes"])
+    finally:
+        rr.SHELL = real
+
+
+def test_the_pool_is_the_cpu_model_with_the_most_idle_nodes():
+    nodes = parsed()
+    assert nodes[0] == {"partition": "timing-nodes", "node": "t1", "state": "idle",
+                        "cpu_model": "X", "cpus": 88, "cores": 44}
+    rows = rr.pool_candidates(nodes, ["timing-nodes", "other-nodes"])
+    assert [(r["cpu_model"], r["partition"], r["idle"], r["up"], r["cpus_per_task"])
+            for r in rows] == [("Y", "other-nodes", 2, 2, 24), ("X", "timing-nodes", 1, 2, 44),
+                               ("Z", "other-nodes", 0, 1, 32)]
+    assert rr.choose_pool(rows)["cpu_model"] == "Y"
+    assert rr.choose_pool(rows, "X")["partition"] == "timing-nodes"
+    with pytest.raises(rr.DriverError, match="no node with the feature cpu_model:W"):
+        rr.choose_pool(rows, "W")  # its partition is not a pool partition
+    with pytest.raises(rr.DriverError, match="--timing-pool configured"):
+        rr.choose_pool([])
+
+
+def test_node_types_come_from_the_configs_a_probe_or_this_node(tmp_path, monkeypatch):
+    assert rr.known_node_types(tmp_path, [TIMING_CFG, {"constraint": "cpu_model:V"}]) == {
+        "X": "X | x86_64 | Linux"}
+    assert rr.node_type_from("model name\t: Example(R) CPU Q-1234 v5 @ 2.10GHz\n"
+                             "x86_64\nLinux\n") == (
+        "Example(R) CPU Q-1234 v5 @ 2.10GHz | x86_64 | Linux")
+    assert rr.node_type_from("x86_64\nLinux\n") is None
+    monkeypatch.setattr(rr.socket, "gethostname", lambda: "o1.cluster")
+    from bench import env
+    assert rr.local_node_type({"node_names": ["o1"]}) == env.node_type()
+    assert rr.local_node_type({"node_names": ["o2"]}) is None
+
+
+def test_a_probed_node_type_is_kept_for_later_runs(tmp_path, shell):
+    fake_probe(shell)
+    nt = rr.probe_node_type("Y", "other-nodes", TIMING_CFG, tmp_path)
+    assert nt == "Fake CPU Y @ 1.00GHz | x86_64 | Linux"
+    probe = shell.called(["srun"])[0]
+    assert "--constraint=cpu_model:Y" in probe and "--partition=other-nodes" in probe
+    assert "--account=acct" in probe and "--qos=normal" in probe
+    assert rr.known_node_types(tmp_path, [])["Y"] == nt
+    shell.handlers.insert(0, (lambda a: a[0] == "srun", lambda a, kw: rr.Done(1, "", "no")))
+    with pytest.raises(rr.DriverError, match="could not read the node type of cpu_model:Z"):
+        rr.probe_node_type("Z", "other-nodes", TIMING_CFG, tmp_path)
+
+
+def test_launch_times_the_run_on_the_pool_with_the_most_idle_nodes(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    shell.handlers.insert(0, (lambda a: a[0] == "sinfo", lambda a, kw: rr.Done(0, SINFO)))
+    fake_probe(shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    nt = "Fake CPU Y @ 1.00GHz | x86_64 | Linux"
+    for name in (rr.TIMING_CONFIG, rr.TIMING_LONG_CONFIG):
+        text = (run / name).read_text()
+        assert text.startswith("# Written by tools/release_run.py launch")
+        cfg = slurm.validate_config(yaml.safe_load(text))  # bench submit reads it as it is
+        assert (cfg.partition, cfg.constraint, cfg.node_type, cfg.cpus_per_task) == (
+            "other-nodes", "cpu_model:Y", nt, 24)
+        assert cfg.account == "acct" and cfg.setup == ("export TMPDIR=/tmp/u",)
+    assert yaml.safe_load((run / rr.TIMING_LONG_CONFIG).read_text())["time_limit"] == "2-00:00:00"
+    assert yaml.safe_load((configs / rr.TIMING_CONFIG).read_text()) == TIMING_CFG  # untouched
+    m = json.loads((run / "RUN.json").read_text())
+    pool = m["timing_pool"]
+    assert (pool["constraint"], pool["partition"], pool["node_type"], pool["idle"]) == (
+        "cpu_model:Y", "other-nodes", nt, 2)
+    assert [c["cpu_model"] for c in pool["candidates"]] == ["Y", "X", "Z"]
+    assert any("timing pool: cpu_model:Y on other-nodes" in e["what"] for e in m["events"])
+    # The chain times on that pool (bench submit reads the run's copy of the configs);
+    # a resumed run keeps it, and refuses another.
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [s for s in bench.submits if s["kind"] == "timing"]
+    assert timing and all(s["config"] == rr.TIMING_CONFIG for s in timing)
+    fake_sacct(shell)
+    assert rr.main(launch_args(repo, configs, home, "--resume", "--timing-pool",
+                               "cpu_model:X")) == rr.ERROR
+    probes = len(shell.called(["srun"]))
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
+    assert json.loads((run / "RUN.json").read_text())["timing_pool"] == pool
+    assert len(shell.called(["srun"])) == probes and len(shell.called(["sinfo"])) == 1
+
+
+def test_timing_pool_on_the_command_line(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    shell.handlers.insert(0, (lambda a: a[0] == "sinfo", lambda a, kw: rr.Done(0, SINFO)))
+    assert rr.main(launch_args(repo, configs, tmp_path / "h1", "--timing-pool",
+                               "cpu_model:X")) == 0
+    m = json.loads((tmp_path / "h1" / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert m["timing_pool"]["partition"] == "timing-nodes" and shell.called(["srun"]) == []
+    assert rr.main(launch_args(repo, configs, tmp_path / "h2", "--timing-pool",
+                               "configured")) == 0
+    run = tmp_path / "h2" / "run-bngsim-0.19.0"
+    # As it is, less the driver's own key, which an older harness would refuse.
+    assert yaml.safe_load((run / rr.TIMING_CONFIG).read_text()) == {
+        k: v for k, v in TIMING_CFG.items() if k != "pool_partitions"}
+    assert json.loads((run / "RUN.json").read_text())["timing_pool"]["constraint"] == \
+        "cpu_model:X"
+    assert rr.main(launch_args(repo, configs, tmp_path / "h3", "--timing-pool", "X")) == rr.ERROR
+
+
+# --- planning from measured wall times ----------------------------------------------
+
+
+def write_record(res: Path, jid: str, wall: float, started: str, **extra) -> None:
+    path = res / f"{jid}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"job_id": jid, "wall_seconds": wall, "started": started,
+                                **extra}))
+
+
+def test_the_newest_measured_wall_time_of_any_version_plans_a_job(tmp_path):
+    old, new = tmp_path / "run-0.18.0" / "results", tmp_path / "run-0.19.0" / "results"
+    write_record(old, C.format(1), 100.0, "2026-11-01T00:00:00+00:00")
+    write_record(new, C.format(1), 200.0, "2026-12-01T00:00:00+00:00")
+    write_record(old, C.format(2), 50.0, "2026-11-01T00:00:00+00:00")
+    write_record(new, T.format(2), 10.0, "2026-12-01T00:00:00+00:00")
+    write_record(new, C.format(3), 7.0, "2026-12-01T00:00:00+00:00", synthetic="assumed")
+    write_record(new, C.format(4), None, "2026-12-01T00:00:00+00:00")
+    (new / "ode" / "broken").mkdir(parents=True)
+    (new / "ode" / "broken" / "correctness.json").write_text("{")
+    got = rr.measured_seconds([old, new, tmp_path / "missing"])
+    assert {j: m["seconds"] for j, m in got.items()} == {C.format(1): 200.0, C.format(2): 50.0,
+                                                         T.format(2): 10.0}
+    est = rr.planning_estimates(got)
+    assert est[C.format(1)]["seconds"] == 250.0 and est[C.format(1)]["measured_seconds"] == 200.0
+    assert est[C.format(1)]["record"].startswith(str(new))
+
+
+def test_launch_plans_with_earlier_runs_wall_times(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    home = tmp_path / "home"
+    write_record(home / "run-bngsim-0.18.0" / "results", C.format(1), 8 * 3600.0,
+                 "2026-11-01T00:00:00+00:00")
+    write_record(repo / "results", T.format(1), 60.0, "2026-11-02T00:00:00+00:00")
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    assert m["history"] == [str((home / "run-bngsim-0.18.0" / "results").resolve()),
+                            str((run / "results").resolve()), str((repo / "results").resolve())]
+    plan, normal = bench.submits
+    assert plan["estimates"] == normal["estimates"]
+    assert plan["estimates"][C.format(1)]["seconds"] == 36000.0  # 1.25 x 8 h
+    assert T.format(1) not in plan["estimates"]  # each kind gets its own
+    assert (run / rr.STATE / "estimates-correctness-r1.json").exists()
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [s for s in bench.submits if s["kind"] == "timing"]
+    assert list(timing[0]["estimates"]) == [T.format(1)]
+    assert timing[0]["estimates"][T.format(1)]["seconds"] == 75.0  # 1.25 x 60 s
+
+
+def test_a_run_frozen_before_estimates_plans_without_them(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    (repo / "src" / "bench" / "cli.py").write_text("# no estimates here\n")
+    subprocess.run(["git", "-C", str(repo), "commit", "-qam", "old harness"], check=True)
+    write_record(tmp_path / "home" / "run-bngsim-0.18.0" / "results", C.format(1), 99.0,
+                 "2026-11-01T00:00:00+00:00")
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    assert rr.main(launch_args(repo, make_configs(tmp_path), tmp_path / "home")) == 0
+    assert all(s["estimates"] is None for s in bench.submits)
+
+
+def test_resume_sends_what_an_earlier_round_left_without_a_result_to_the_long_config(
+        tmp_path, shell):
+    """The case: a correctness job estimated well inside the allocation ran past it and
+    was cut at the deadline; the resumed round runs it on the long config, by itself."""
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    cut = "steady_state/m5/bngsim-vs-run_network/newton/correctness"
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1), cut, C.format(2)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    first = run / m["submissions"][0]["dir"]
+    (first / "logs" / "7001_0.out").write_text(
+        "[1/3] PASS             " + C.format(1) + " (63.3s)\n"
+        f"[2/3] CUT (deadline) {cut} -- last: [steady_state 01:54:30] roadrunner: start\n"
+        "stopped 1 jobs at the deadline; they run again next time\n")
+    # What is left to run in round 2: the cut job, and C2 (its task ended without it).
+    bench.tasks = {"correctness": [[cut, C.format(2)]]}
+    fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|10:00:00\n")
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    r2 = [s for s in bench.submits if not s["dry"]][-1]
+    assert r2["config"] == rr.CORRECTNESS_LONG_CONFIG
+    assert sorted(r2["patterns"]) == sorted([cut, C.format(2)])
+    assert [s["role"] for s in m["submissions"] if s.get("round") == 2] == [
+        "correctness-long", "chain"]
+    why = {e["job"]: e["why"] for e in m["sent_long"]}
+    assert why[cut].startswith("cut at the deadline in round 1 (correctness, job 7001)")
+    assert why[C.format(2)].startswith("ran in round 1")
+
+
+# --- the reference engines ------------------------------------------------------------
+
+
+def fake_fetch(*, amici_has=(3566,), fail=(), latest=None):
+    latest = {"libroadrunner": "2.12.0", "python-copasi": "4.49.312", "copasi-basico": "0.93",
+              "antimony": "3.3.0", "petab": "0.10.0", "python-libsbml": "5.21.2",
+              "amici": "1.3.0", **(latest or {})}
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if any(f in url for f in fail):
+            raise OSError("network is unreachable")
+        if url.startswith("https://pypi.org/pypi/"):
+            pkg = url.split("/")[4]
+            return {"releases": {latest[pkg]: [{}], "0.0.1": [{}], "99.0.0rc1": [{}]}}
+        if url.endswith("/repos/RuleWorld/bionetgen/releases/latest"):
+            return {"tag_name": "BioNetGen-2.9.6"}
+        m = re.search(r"/repos/AMICI-dev/AMICI/pulls/(\d+)$", url)
+        if m:
+            return {"merged_at": "2026-11-23T00:00:00Z", "merge_commit_sha": f"sha{m.group(1)}"}
+        m = re.search(r"/compare/sha(\d+)\.\.\.v1\.3\.0$", url)  # any pull request
+        if m:
+            return {"status": "ahead" if int(m.group(1)) in amici_has else "diverged"}
+        raise AssertionError(url)
+    fetch.calls = calls
+    return fetch
+
+
+def test_engine_pins_read_the_checkouts_own_files():
+    pins = rr.engine_pins((REPO / "pixi.toml").read_text(), (REPO / "pixi.lock").read_text(),
+                          (REPO / "src/bench/fetch.py").read_text())
+    from bench import fetch as bench_fetch
+    assert pins["bionetgen"]["version"] == bench_fetch.BIONETGEN_VERSION
+    assert pins["amici"]["version"] == "1.2.0" and "fork tag" in pins["amici"]["how"]
+    assert pins["python-libsbml"]["how"].startswith("locked in pixi.lock")
+    assert rr.release_key(pins["python-libsbml"]["version"])
+    toml = tomllib_loads((REPO / "pixi.toml").read_text())["pypi-dependencies"]
+    for pkg in ("libroadrunner", "python-copasi", "copasi-basico", "antimony", "petab"):
+        assert toml[pkg] == f"=={pins[pkg]['version']}", pkg
+
+
+def tomllib_loads(text):
+    import tomllib
+    return tomllib.loads(text)
+
+
+PINS = {"libroadrunner": {"engine": "libRoadRunner", "version": "2.11.0", "how": "pinned"},
+        "python-copasi": {"engine": "COPASI", "version": "4.49.312", "how": "pinned"},
+        "amici": {"engine": "AMICI", "version": "1.2.0", "how": "fork tag v1.2.0-bench.2"},
+        "bionetgen": {"engine": "BioNetGen (with NFsim)", "version": "2.9.5", "how": "fetch.py"}}
+
+
+def test_engine_report_says_who_is_behind_and_keeps_amici_on_its_patches():
+    rows = {r["package"]: r for r in rr.engine_report(PINS, fake_fetch())}
+    assert rows["libroadrunner"]["behind"] and rows["libroadrunner"]["latest"] == "2.12.0"
+    assert not rows["python-copasi"]["behind"]
+    assert rows["bionetgen"]["behind"] and rows["bionetgen"]["latest"] == "2.9.6"
+    # AMICI 1.3.0 carries #3566 but not #3615: the patched 1.2.0 stays.
+    assert rows["amici"]["fixes"] == {"#3566": True, "#3615": False}
+    assert not rows["amici"]["behind"] and "keep the patched build" in rows["amici"]["note"]
+    rows = {r["package"]: r for r in rr.engine_report(PINS, fake_fetch(amici_has=(3566, 3615)))}
+    assert rows["amici"]["behind"] and "move to it" in rows["amici"]["note"]
+    rows = {r["package"]: r for r in rr.engine_report(PINS, fake_fetch(fail=("bionetgen",)))}
+    assert rows["bionetgen"]["error"].startswith("OSError") and not rows["bionetgen"]["behind"]
+    lines = rr.engine_lines(list(rows.values()))
+    assert "libRoadRunner 2.12.0 is out; the suite runs 2.11.0 (pinned)" in lines
+    assert any(ln.startswith("BioNetGen (with NFsim): could not check (OSError") for ln in lines)
+    assert any(ln.startswith("AMICI 1.2.0 (fork tag v1.2.0-bench.2): the pin is a patched")
+               for ln in lines)
+
+
+def test_check_exits_12_when_only_engines_are_behind(tmp_path, shell, local_main, capsys):
+    repo = make_repo(tmp_path, index={"suites": [
+        {"suite": "ode-net", "snapshot": "ode-net/bngsim-0.18.0-abc"}]})
+    assert check(repo, ["0.18.0"], fetch=fake_fetch()) == rr.ENGINES_BEHIND
+    out = capsys.readouterr().out
+    assert "reference engines behind their newest release: BioNetGen (with NFsim)" in out
+    assert "BioNetGen (with NFsim) 2.9.6 is out; the suite runs 2.9.5" in out
+    # A waiting bngsim release keeps exit 10, and still lists the engines.
+    assert check(repo, ["0.18.0", "0.19.0"], fetch=fake_fetch()) == rr.RELEASE_WAITING
+    assert "BioNetGen (with NFsim) 2.9.6 is out" in capsys.readouterr().out
+    # A lookup that fails is reported, and is not a reason to act.
+    assert check(repo, ["0.18.0"], fetch=fake_fetch(fail=("api.github",))) == rr.NOTHING_TO_DO
+    assert "could not check (OSError" in capsys.readouterr().out
+
+
+# --- go ------------------------------------------------------------------------------
+
+
+def with_origin(repo: Path, tmp_path: Path) -> Path:
+    """A bare repository as the scratch repository's origin, so pushes and
+    origin/main are real."""
+    bare = tmp_path / "origin.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(repo), str(bare)], check=True)
+    subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(bare)], check=True)
+    subprocess.run(["git", "-C", str(repo), "fetch", "-q", "origin"], check=True)
+    subprocess.run(["git", "-C", str(repo), "branch", "-q", "-u", "origin/main"], check=True)
+    return bare
+
+
+class FakeGitHub:
+    """gh pr list/create/checks/merge on lanl/bngsim-benchmarks: one pull request at
+    most; ``checks`` is what each look at its checks answers, in turn (the last
+    repeats); a merge pushes the branch to the bare origin's main."""
+
+    def __init__(self, shell: FakeShell, bare: Path, checks: list | None = None):
+        self.pr: dict | None = None
+        self.bare = bare
+        self.checks = checks or [[{"name": "tests", "state": "SUCCESS", "bucket": "pass",
+                                   "link": "u"}]]
+        self.looks = 0
+        shell.on(lambda a: a[:2] == ["gh", "pr"], self)
+
+    def __call__(self, argv, kw):
+        cmd = argv[2]
+        if cmd == "list":
+            return rr.Done(0, json.dumps([self.pr] if self.pr else []))
+        if cmd == "create":
+            branch = argv[argv.index("--head") + 1]
+            sha = subprocess.run(["git", "-C", str(self.bare), "rev-parse", branch],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+            self.pr = {"number": 90, "state": "OPEN", "headRefOid": sha,
+                       "url": "https://github.com/lanl/bngsim-benchmarks/pull/90",
+                       "branch": branch, "title": argv[argv.index("--title") + 1]}
+            return rr.Done(0, self.pr["url"] + "\n")
+        if cmd == "checks":
+            answer = self.checks[min(self.looks, len(self.checks) - 1)]
+            self.looks += 1
+            if answer is None:
+                return rr.Done(1, "", "no checks reported on the 'x' branch")
+            return rr.Done(0, json.dumps(answer))
+        if cmd == "merge":
+            assert argv[3] == "90" and "--merge" in argv
+            subprocess.run(["git", "-C", str(self.bare), "update-ref", "refs/heads/main",
+                            self.pr["headRefOid"]], check=True)
+            self.pr["state"] = "MERGED"
+            return rr.Done(0, "merged\n")
+        raise AssertionError(argv)
+
+
+def go_args(repo: Path, tmp_path: Path, *extra: str) -> list[str]:
+    return ["go", "0.19.0", "--repo", str(repo), "--configs", str(tmp_path / "configs"),
+            "--home", str(tmp_path / "home"), "--no-vendor", "--no-engines", "--ci-poll", "0",
+            "--no-install", "--bench", "fakebench", "--python", "fakepython",
+            *extra]
+
+
+@pytest.fixture
+def go_world(tmp_path, shell, monkeypatch):
+    repo = make_repo(tmp_path)
+    subprocess.run(["git", "-C", str(repo), "config", "user.email", "me@example.org"], check=True)
+    bare = with_origin(repo, tmp_path)
+    make_configs(tmp_path)
+    fake_bump_node(shell)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    shell.on(lambda a: a[0] in ("sacct", "squeue"), lambda a, kw: rr.Done(0, ""))
+    gh = FakeGitHub(shell, bare)
+    monkeypatch.setattr(rr, "pypi_releases", lambda url=rr.PYPI_URL: ["0.18.0", "0.19.0"])
+    monkeypatch.setenv("SLURM_JOB_ID", "555")  # launch runs here, as inside an allocation
+    return repo, bare, bench, gh
+
+
+def test_go_stops_at_the_pull_request_without_merge_on_green(tmp_path, go_world, capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert gh.pr["title"] == "Move to bngsim 0.19.0" and gh.looks == 0
+    assert "go: stopped at the pull request" in out and "go 0.19.0 --merge-on-green" in out
+    pushed = subprocess.run(["git", "-C", str(bare), "log", "--format=%s", "bump-bngsim-0.19.0"],
+                            capture_output=True, text=True, check=True).stdout
+    assert pushed.startswith("Record bngsim 0.19.0 as the newest release")
+    assert not (tmp_path / "home" / "run-bngsim-0.19.0").exists()
+    # Again, after a person merged it: go launches.
+    gh.pr["state"] = "MERGED"
+    subprocess.run(["git", "-C", str(bare), "update-ref", "refs/heads/main",
+                    gh.pr["headRefOid"]], check=True)
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    assert m["mail_user"] == "me@example.org" and m["commit"] == gh.pr["headRefOid"]
+    out = capsys.readouterr().out
+    assert "== launch 0.19.0" in out and '"timing_pool"' in out  # status, then RUN.json
+    assert len(shell_calls(bench, "correctness")) == 2  # the plan, then the array
+    # And again: the run is launched, so go only shows it.
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    assert "the bngsim 0.19.0 run is launched" in capsys.readouterr().out
+    assert len(shell_calls(bench, "correctness")) == 2
+
+
+def shell_calls(bench: FakeBench, kind: str) -> list:
+    return [s for s in bench.submits if s["kind"] == kind]
+
+
+def test_go_merge_on_green_waits_for_ci_merges_and_launches(tmp_path, go_world, capsys):
+    repo, bare, bench, gh = go_world
+    ok = {"name": "tests", "state": "SUCCESS", "bucket": "pass", "link": "u"}
+    gh.checks = [None, [{**ok, "bucket": "pending"}], [ok], [ok]]
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
+    assert gh.pr["state"] == "MERGED" and gh.looks == 4
+    out = capsys.readouterr().out
+    assert "CI passed: tests" in out and "pulled main" in out
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
+                          text=True, check=True).stdout.strip()
+    assert head == gh.pr["headRefOid"]  # the checkout's main came along
+    m = json.loads((tmp_path / "home" / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert m["version"] == "0.19.0" and m["submissions"][-1]["role"] == "chain"
+
+
+def test_go_stops_and_names_the_check_that_failed(tmp_path, go_world, shell, capsys):
+    repo, bare, bench, gh = go_world
+    gh.checks = [[{"name": "tests", "state": "FAILURE", "bucket": "fail", "link": "L"},
+                  {"name": "lint", "state": "SUCCESS", "bucket": "pass", "link": "M"}]]
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == rr.CI_FAILED
+    assert "go: stopped: CI failed: tests (FAILURE, L)" in capsys.readouterr().out
+    assert gh.pr["state"] == "OPEN" and not (tmp_path / "home" / "run-bngsim-0.19.0").exists()
+    # Fixed and green: go picks up at the open pull request (no second bump or PR).
+    gh.checks = [[{"name": "tests", "state": "SUCCESS", "bucket": "pass", "link": "L"}]]
+    gh.looks = 0
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
+    assert gh.pr["state"] == "MERGED"
+    assert len([c for c in shell.calls if c[:3] == ["gh", "pr", "create"]]) == 1
+
+
+def test_go_will_not_open_the_pr_of_a_bump_that_is_not_clean(tmp_path, shell, monkeypatch,
+                                                              capsys):
+    repo = make_repo(tmp_path)
+    with_origin(repo, tmp_path)
+    make_configs(tmp_path)
+    fake_bump_node(shell, tests_rc=1)
+    FakeGitHub(shell, tmp_path / "origin.git")
+    monkeypatch.setattr(rr, "pypi_releases", lambda url=rr.PYPI_URL: ["0.18.0", "0.19.0"])
+    assert rr.main(go_args(repo, tmp_path)) == 1
+    assert "go: stopped: the bump is not clean: the unit tests" in capsys.readouterr().out
+    assert [c for c in shell.calls if c[:3] == ["gh", "pr", "create"]] == []
+
+
+def test_waiting_for_checks_needs_two_green_looks_and_gives_up_in_time(monkeypatch, shell):
+    ok = {"name": "a", "bucket": "pass"}
+    looks = iter([[ok], [ok, {"name": "b", "bucket": "pending"}], [ok, {**ok, "name": "b"}],
+                  [ok, {**ok, "name": "b"}]])
+    monkeypatch.setattr(rr, "pr_checks", lambda n: next(looks))
+    assert rr.wait_for_checks(1, poll=0, sleep=lambda s: None)[0] == "pass"
+    clock = iter(range(0, 10_000, 600))
+    monkeypatch.setattr(rr, "pr_checks", lambda n: [{"name": "a", "bucket": "pending"}])
+    verdict, checks = rr.wait_for_checks(1, timeout=3600, sleep=lambda s: None,
+                                         clock=lambda: next(clock))
+    assert verdict == "timeout" and checks[0]["bucket"] == "pending"
+
+
+def test_a_pool_that_cannot_be_chosen_leaves_no_run_behind(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    shell.handlers.insert(0, (lambda a: a[0] == "sinfo", lambda a, kw: rr.Done(1, "", "down")))
+    assert rr.main(launch_args(repo, make_configs(tmp_path), tmp_path / "home")) == rr.ERROR
+    assert not (tmp_path / "home" / "run-bngsim-0.19.0").exists()
+
+
+def test_pool_partitions_come_from_the_config_then_the_default(monkeypatch):
+    assert rr.pool_partitions(TIMING_CFG) == ["timing-nodes", "other-nodes"]
+    assert rr.pool_partitions({"partition": "p"}) == list(rr.DEFAULT_POOL_PARTITIONS)
+    monkeypatch.setattr(rr, "DEFAULT_POOL_PARTITIONS", ())
+    assert rr.pool_partitions({"partition": "p,q"}) == ["p", "q"]
+    with pytest.raises(rr.DriverError, match="no partition to choose a timing pool from"):
+        rr.pool_partitions({})
+
+
+# --- what a first review found ---------------------------------------------------------
+
+
+def test_bump_keeps_both_doctors_when_one_partition_serves_both(tmp_path, shell):
+    """One partition for correctness and timing: the timing doctor (here not run) must
+    not replace the correctness doctor's READY, or go would stop at every bump."""
+    repo = make_repo(tmp_path)
+    fake_bump_node(shell)
+    configs = make_configs(tmp_path)
+    (configs / rr.TIMING_CONFIG).write_text(yaml.safe_dump(
+        {**TIMING_CFG, "partition": CORR_CFG["partition"]}))
+    args = argparse.Namespace(version="0.19.0", repo=str(repo), configs=str(configs),
+                              no_fetch=True, remote="origin", base="main",
+                              home=str(tmp_path / "home"), no_vendor=True, no_timing_doctor=True)
+    assert rr.cmd_bump(args, releases=["0.18.0", "0.19.0"]) == 0
+    wt = tmp_path / "home" / "bump-bngsim-0.19.0"
+    assert rr._bump_clean(wt, CORR_CFG) == []
+    state = wt / rr.STATE
+    assert (state / f"doctor-{CORR_CFG['partition']}.txt").read_text() == "READY\n"
+    assert (state / f"doctor-{CORR_CFG['partition']}-timing.txt").read_text().startswith(
+        "not run")
+    body = subprocess.run(["git", "-C", str(wt), "log", "-1", "--format=%b", "HEAD~1"],
+                          capture_output=True, text=True, check=True).stdout
+    assert (f"READY on a {CORR_CFG['partition']} node, not run (--no-timing-doctor) on a "
+            f"{CORR_CFG['partition']} (timing) node") in body
+
+
+def test_a_phase_left_with_only_long_units_goes_to_the_long_config(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]]},
+                      long={"correctness": [[C.format(9)]]})
+    assert rr.main(launch_args(repo, configs, tmp_path / "home")) == 0
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    bench.tasks = {"correctness": []}  # C1 is done; only the long one is left
+    fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
+    assert rr.main(launch_args(repo, configs, tmp_path / "home", "--resume")) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    r2 = [s for s in m["submissions"] if s.get("round") == 2]
+    assert [s["role"] for s in r2] == ["correctness-long", "chain"]
+    assert bench.submits[-1]["config"] == rr.CORRECTNESS_LONG_CONFIG
+    # Without a long config it is recorded as not fitting, not dropped.
+    repo2 = make_repo(tmp_path / "b", pin="0.19.0")
+    bench2 = FakeBench(shell, tasks={"correctness": []}, long={"correctness": [[C.format(9)]]})
+    shell.handlers.insert(0, (lambda a: a[0] == "fakebench", bench2))
+    assert rr.main(launch_args(repo2, make_configs(tmp_path / "b", long=False),
+                               tmp_path / "b" / "home")) == 0
+    m = json.loads((tmp_path / "b" / "home" / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert m["cannot_fit"] and m["cannot_fit"][0]["role"] == "correctness"
+
+
+def test_resume_waits_for_the_runs_arrays_to_end(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1), C.format(2)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    fake_sacct(shell, "7001_0|bngsim-corr|RUNNING|0:0|01:00:00\n"
+                      "7002|bngsim-0.19.0-chain|PENDING|0:0|00:00:00\n")
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == rr.ERROR
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert m["round"] == 1
+    # With --allow-running it submits alongside, and a job of the running array is not
+    # taken for one that ran and left no result.
+    assert rr.main(launch_args(repo, configs, home, "--resume", "--allow-running")) == 0
+    assert bench.submits[-1]["config"] == rr.CORRECTNESS_CONFIG
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert not m.get("sent_long")
+
+
+def test_go_finishes_a_launch_that_submitted_nothing_and_refuses_a_dry_run(tmp_path, go_world,
+                                                                            shell, capsys):
+    repo, bare, bench, gh = go_world
+    gh.pr = None
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "x"],
+                   check=True)
+    (repo / "pixi.toml").write_text(PIXI.replace("0.18.0", "0.19.0"))
+    subprocess.run(["git", "-C", str(repo), "commit", "-qam", "pin 0.19.0"], check=True)
+    subprocess.run(["git", "-C", str(repo), "push", "-q", "origin", "main"], check=True)
+    # A launch that failed after writing RUN.json (here: doctor NOT READY).
+    shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "doctor"],
+                              lambda a, kw: rr.Done(0, "NOT READY\n")))
+    assert rr.main(go_args(repo, tmp_path)) == rr.ERROR
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    assert (run / "RUN.json").exists() and not json.loads(
+        (run / "RUN.json").read_text())["submissions"]
+    shell.handlers.pop(0)
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    assert "submitted nothing (its RUN.json events say why); trying again" in \
+        capsys.readouterr().out
+    m = json.loads((run / "RUN.json").read_text())
+    assert m["round"] == 2 and any(s.get("job_id") for s in m["submissions"])
+    m["dry_run"] = True
+    (run / "RUN.json").write_text(json.dumps(m))
+    assert rr.main(go_args(repo, tmp_path)) == rr.ERROR
+    assert "holds a dry run" in capsys.readouterr().err
+
+
+def test_go_leaves_a_pull_request_that_is_ahead_of_the_bump(tmp_path, go_world, shell, capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0  # bump, push, PR
+    # A reviewer commits on the PR's branch.
+    other = tmp_path / "reviewer"
+    subprocess.run(["git", "clone", "-q", "-b", "bump-bngsim-0.19.0", str(bare), str(other)],
+                   check=True)
+    subprocess.run(["git", "-C", str(other), "commit", "-q", "--allow-empty", "-m", "review"],
+                   check=True)
+    subprocess.run(["git", "-C", str(other), "push", "-q", "origin", "HEAD"], check=True)
+    gh.pr["headRefOid"] = subprocess.run(["git", "-C", str(other), "rev-parse", "HEAD"],
+                                         capture_output=True, text=True, check=True).stdout.strip()
+    pushes = len([c for c in shell.calls if c[:1] == ["git"] and "push" in c])
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
+    assert "the pull request has commits" in capsys.readouterr().out
+    assert len([c for c in shell.calls if c[:1] == ["git"] and "push" in c]) == pushes
+    assert gh.pr["state"] == "MERGED"
+
+
+def test_go_will_not_push_an_interrupted_bump(tmp_path, go_world, capsys):
+    repo, bare, bench, gh = go_world
+    gh.pr = None
+    wt = tmp_path / "home" / "bump-bngsim-0.19.0"
+    subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", "-b", "bump-bngsim-0.19.0",
+                    str(wt), "origin/main"], check=True)
+    assert rr.main(go_args(repo, tmp_path)) == rr.ERROR
+    assert "holds no bump commit (an interrupted bump?)" in capsys.readouterr().err
+
+
+def test_a_pool_slurm_refuses_gives_way_to_the_next(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    shell.handlers.insert(0, (lambda a: a[0] == "sinfo", lambda a, kw: rr.Done(0, SINFO)))
+    shell.handlers.insert(0, (lambda a: a[:2] == ["sbatch", "--test-only"]
+                              and "--constraint=cpu_model:Y" in a and "--qos=long" in a,
+                              lambda a, kw: rr.Done(1, "", "sbatch: error: Invalid qos")))
+    assert rr.main(launch_args(repo, configs, tmp_path / "home")) == 0
+    pool = json.loads((tmp_path / "home" / "run-bngsim-0.19.0" / "RUN.json").read_text())[
+        "timing_pool"]
+    assert pool["cpu_model"] == "X" and "Invalid qos" in pool["refused"][0]
+
+
+def test_a_dry_run_does_not_probe_a_node(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    shell.handlers.insert(0, (lambda a: a[0] == "sinfo", lambda a, kw: rr.Done(0, SINFO)))
+    assert rr.main(launch_args(repo, make_configs(tmp_path), tmp_path / "home",
+                               "--dry-run")) == 0
+    pool = json.loads((tmp_path / "home" / "run-bngsim-0.19.0" / "RUN.json").read_text())[
+        "timing_pool"]
+    assert pool["node_type"] == "(not read in a dry run: cpu_model:Y)"
+    assert shell.called(["srun"]) == [] and not (tmp_path / "home" / rr.NODE_TYPES).exists()
+
+
+def test_amici_is_judged_on_every_fix_its_build_backports():
+    env_py = (REPO / "src" / "bench" / "env.py").read_text()
+    from bench import env
+    want = sorted({int(r.split("#")[1]) for v in env.AMICI_BACKPORTS.values() for r in v})
+    assert list(rr.amici_backports(env_py)) == sorted(set(want) | set(rr.AMICI_FIXES))
+    assert rr.amici_backports("x = 1\n") == rr.AMICI_FIXES
+    pins = {"amici": {**PINS["amici"], "fixes": [3566, 3615, 3627]}}
+    fetch = fake_fetch(amici_has=(3566, 3615))
+    row = rr.engine_report(pins, fetch)[0]
+    assert row["fixes"] == {"#3566": True, "#3615": True, "#3627": False}
+    assert not row["behind"]  # a release without #3627 would lose a fix the pin has
