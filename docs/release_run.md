@@ -327,6 +327,61 @@ snapshot commits a scrubbed copy of the records, and the trajectories only under
 limit), and its environment is the one they were measured in. The publish worktree can
 go once its PR is merged.
 
+## The sweeps: `tools/sweeps_run.py`
+
+The sweeps ([sweeps.md](sweeps.md)) compare BNGsim with libRoadRunner, AMICI and its own
+second network-free engine over whole corpora, and with itself under each alternative
+of its settings; they are run for each release beside the suites, on demand, by a
+driver of their own:
+
+| step | command | needs a person for |
+|---|---|---|
+| estimate | `tools/sweeps_run.py estimate` | nothing; the planned tasks and node-hours of every sweep |
+| run | `tools/sweeps_run.py launch 0.19.0` (after the release run's `launch`) | nothing; it mails its report |
+| watch | `tools/sweeps_run.py status 0.19.0` | nothing |
+| review | `sweeps-run/REPORT.md` in the run worktree | each DIFF no check attributed, each new failure |
+| publish | `bench sweep publish SWEEP` in the run worktree, then commit `published/sweeps/` | the results PR |
+
+`launch` joins the release run: it finds `<home>/run-bngsim-VERSION` (`--run` names
+another), the worktree `release_run.py launch` froze, and uses its commit, its
+environment, its Slurm configs and so its timing node type, so every timing job of the
+release, suite or sweep, runs on one CPU model. The sweeps keep their own manifest,
+`SWEEPS.json`, and their own state directory, `sweeps-run/`, beside the release run's
+`RUN.json` and `release-run/`; their results go to the worktree's `results/sweeps/`. With
+no release run there, `launch` makes `<home>/sweeps-bngsim-VERSION` itself, the way
+`release_run.py launch` makes a run worktree (a detached checkout of the commit that
+pins VERSION, `pixi install --locked`, the local configs copied in, `bench doctor`).
+
+Then, as for the suites:
+
+1. `bench sweep fetch` for every sweep's corpus;
+2. **correctness**, on any node: `bench sweep submit --kind correctness` with
+   `slurm.correctness.yaml`, every sweep in one array (the structure sweeps first, so
+   each model's structure is there for every other sweep's rows), the units too long
+   for it in a second array on `slurm.correctness-long.yaml`;
+3. **the chain job**, after the correctness arrays: `bench sweep submit --kind timing`
+   with `slurm.yaml` (and `slurm.timing-long.yaml`), which packs only the timing jobs
+   whose correctness result lets them run -- for a pairwise sweep, a current PASS; for
+   a settings sweep, any outcome where BNGsim's default ran -- then the collect job;
+4. **the collect job**: `bench sweep gather` (into `reports/sweeps/`, timing judged on
+   `slurm.yaml`'s node type), `bench sweep cost`, and `sweeps-run/REPORT.md`, mailed
+   like the release run's.
+
+Each submission is planned as the suites' are, from measured wall times: every job at
+1.25 times its newest wall time in any run's `results/sweeps/` in the runs home (and
+`--history DIR`), where that is more than its own estimate (`bench sweep submit
+--estimates`), so a unit an earlier run measured past one allocation goes to the long
+config.
+
+`--sweeps a,b` runs a subset, `--sample N` N models of each (a pilot), `--dry-run`
+writes every submission and script and submits nothing (`--test-only` asks sbatch about
+each), and `--resume` submits what is left as a new round. `status` shows the sweeps'
+Slurm jobs and `bench sweep plan`'s totals. `estimate` packs every sweep's jobs as a
+launch would (`bench sweep submit --dry-run`; the timing jobs planned as if every
+correctness job had passed, `--assume-pass`) and prints the tasks and estimated
+node-hours per sweep and kind; `bench sweep cost` gives the cost from measured wall
+times once a pilot or a run has some.
+
 ## Where the ARM leg would go
 
 The cross-platform check of docs/DESIGN.md section 9.1 is not part of a release run yet.
