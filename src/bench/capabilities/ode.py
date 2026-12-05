@@ -196,7 +196,10 @@ HARNESS_VERSION = "7"
 # 2: the protocol's SED-ML algorithm parameters (max_step, max_steps) are applied
 #    by every engine that can (SEDML_KISAO); run_network, which cannot cap its
 #    step, is not run on a model whose SED-ML caps it.
-SBML_HARNESS_VERSION = "2"
+# 3: AMICI's amount of a species with only substance units, in a compartment whose
+#    size is not 1, is read as its concentration (``amount_sizes``), as every other
+#    engine reports it.
+SBML_HARNESS_VERSION = "3"
 # The Antimony path's own version, a key only Antimony jobs carry.
 ANTIMONY_HARNESS_VERSION = "1"
 
@@ -1114,9 +1117,44 @@ class CopasiSBML(CopasiODE):
         return np.asarray(df.index, dtype=float)
 
 
+def amount_sizes(sbml: Path, species_ids: list[str]) -> dict[str, float | str]:
+    """The compared species AMICI holds as an amount: those with only substance
+    units (``hasOnlySubstanceUnits``) in a compartment whose size is not 1, each with
+    its compartment's size (a number for a size the SBML fixes, else the
+    compartment's id). AMICI's state for such a species is its amount, where every
+    other engine here reports, and the SBML path compares, its concentration: the
+    harness divides by the size. Winter 2017's 60 compared species are all such."""
+    import libsbml
+
+    model = libsbml.readSBMLFromFile(str(sbml)).getModel()
+    if model is None:
+        return {}
+    targets = {model.getRule(i).getVariable() for i in range(model.getNumRules())}
+    targets |= {model.getInitialAssignment(i).getSymbol()
+                for i in range(model.getNumInitialAssignments())}
+    targets |= {e.getEventAssignment(j).getVariable()
+                for e in (model.getEvent(i) for i in range(model.getNumEvents()))
+                for j in range(e.getNumEventAssignments())}
+    out: dict[str, float | str] = {}
+    for sid in species_ids:
+        sp = model.getSpecies(sid)
+        if sp is None or not sp.getHasOnlySubstanceUnits():
+            continue
+        comp = model.getCompartment(sp.getCompartment())
+        cid = sp.getCompartment()
+        if comp is not None and comp.getConstant() and comp.isSetSize() and cid not in targets:
+            if comp.getSize() != 1.0:
+                out[sid] = float(comp.getSize())
+        else:
+            out[sid] = cid
+    return out
+
+
 class AmiciSBML(AmiciODE):
     """AMICI reading the pinned SBML, from the protocol's start time. A compared
-    species must be an AMICI state, read by SBML id."""
+    species must be an AMICI state, read by SBML id. A species AMICI holds as an
+    amount (``amount_sizes``) is read as its concentration: its amount over its
+    compartment's size, fixed or, for a compartment AMICI integrates, at each time."""
 
     def __init__(self, sbml: Path, species_ids: list[str], proto: dict[str, Any]):
         import amici
@@ -1139,16 +1177,40 @@ class AmiciSBML(AmiciODE):
                 f"AMICI has no state for {len(unmapped)} compared SBML species "
                 f"(e.g. {unmapped[:3]})")
         self.idx = [pos[sid] for sid in species_ids]
+        self.amounts = amount_sizes(sbml, species_ids)
+        self.sizes = np.ones(len(species_ids))
+        self.size_states: list[tuple[int, int]] = []  # (compared column, AMICI state)
+        for k, sid in enumerate(species_ids):
+            size = self.amounts.get(sid)
+            if isinstance(size, float):
+                self.sizes[k] = size
+            elif size is not None:
+                if size not in pos:
+                    raise RuntimeError(
+                        f"UNSUPPORTED: the harness cannot read {sid}'s concentration from "
+                        f"AMICI's amount: its compartment {size} changes size and is no "
+                        "AMICI state")
+                self.size_states.append((k, pos[size]))
 
     def run(self):
         rdata, x = self._simulate()
-        return np.asarray(rdata.ts, dtype=float), x[:, self.idx]
+        sizes = x[:, [j for _, j in self.size_states]] if self.size_states else None
+        return np.asarray(rdata.ts, dtype=float), x[:, self.idx], sizes
 
     warm = run
 
-    @staticmethod
-    def trajectory(values) -> np.ndarray:
-        return np.asarray(values[1])
+    def trajectory(self, values) -> np.ndarray:
+        out = np.asarray(values[1])
+        if not self.amounts:
+            return out
+        out = out / self.sizes
+        for col, (k, _) in enumerate(self.size_states):
+            out[:, k] = out[:, k] / np.asarray(values[2])[:, col]
+        return out
+
+    def config(self) -> dict[str, Any]:
+        return {**super().config(),
+                **({"amount_over_size": dict(self.amounts)} if self.amounts else {})}
 
     @staticmethod
     def times(values) -> np.ndarray:

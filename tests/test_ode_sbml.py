@@ -820,3 +820,61 @@ def test_a_net_run_network_refuses_a_step_cap_rather_than_run_uncapped(tmp_path)
     with pytest.raises(RuntimeError, match="^UNSUPPORTED: .*run_network has no option"):
         ode.RunNetworkODE(tmp_path / "m.net", _proto(max_step=0.5), tmp_path / "rn",
                           sparse=False, timeout=10)
+
+
+# --------------------------------------------------------------------------- #
+# AMICI holds a species with only substance units as an amount
+# --------------------------------------------------------------------------- #
+_AMOUNTS_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="m">
+    <listOfCompartments>
+      <compartment id="one" size="1" constant="true" spatialDimensions="3"/>
+      <compartment id="half" size="0.5" constant="true" spatialDimensions="3"/>
+      <compartment id="v" size="2" constant="false" spatialDimensions="3"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="A" compartment="half" initialAmount="1" hasOnlySubstanceUnits="true"
+               boundaryCondition="false" constant="false"/>
+      <species id="B" compartment="half" initialConcentration="1"
+               hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
+      <species id="C" compartment="one" initialAmount="1" hasOnlySubstanceUnits="true"
+               boundaryCondition="false" constant="false"/>
+      <species id="D" compartment="v" initialAmount="1" hasOnlySubstanceUnits="true"
+               boundaryCondition="false" constant="false"/>
+    </listOfSpecies>
+    <listOfRules>
+      <rateRule variable="v"><math xmlns="http://www.w3.org/1998/Math/MathML"><cn>1</cn></math>
+      </rateRule>
+    </listOfRules>
+  </model>
+</sbml>
+"""
+
+
+def test_amici_amounts_are_the_species_with_only_substance_units_off_a_unit_size(tmp_path):
+    pytest.importorskip("libsbml")
+    path = tmp_path / "m.xml"
+    path.write_text(_AMOUNTS_SBML)
+    assert ode.amount_sizes(path, ["A", "B", "C", "D"]) == {"A": 0.5, "D": "v"}
+
+
+def test_amici_reads_an_amount_as_its_concentration(tmp_path, monkeypatch):
+    # Winter 2017: AMICI's state is the amount, 0.0055 of the concentration every
+    # other engine reports, for each of its species (all hasOnlySubstanceUnits).
+    pytest.importorskip("libsbml")
+    sbml = tmp_path / "m.xml"
+    sbml.write_text(_AMOUNTS_SBML)
+    model = _FakeAmiciModel(["D", "v", "C", "B", "A"])
+    mod = types.ModuleType("amici")
+    mod.SbmlImporter = lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None)
+    mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
+    monkeypatch.setitem(sys.modules, "amici", mod)
+    monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
+    eng = ode.AmiciSBML(sbml, ["A", "B", "C", "D"], _proto(n_steps=1))
+    # States D, v, C, B, A at t = 0 and 10: amounts of A and D, v's size growing.
+    x = np.array([[1.0, 2.0, 3.0, 4.0, 1.0], [6.0, 12.0, 3.0, 4.0, 2.0]])
+    monkeypatch.setattr(eng, "_simulate", lambda: (types.SimpleNamespace(ts=[0.0, 10.0]), x))
+    traj = eng.trajectory(eng.run())
+    np.testing.assert_allclose(traj, [[2.0, 4.0, 3.0, 0.5], [4.0, 4.0, 3.0, 0.5]])
+    assert eng.config()["amount_over_size"] == {"A": 0.5, "D": "v"}
