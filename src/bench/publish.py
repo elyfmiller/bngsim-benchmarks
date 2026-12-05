@@ -176,10 +176,19 @@ def forbidden_tokens(raw_records: list[dict[str, Any]], slurm_config: Path | Non
         import yaml
 
         data = yaml.safe_load(slurm_config.read_text(encoding="utf-8")) or {}
-        for k in ("account", "partition", "qos", "constraint"):
-            if data.get(k):
+        if data.get("account"):
+            tokens.add(str(data["account"]))
+        # A partition, QOS or constraint named by a plain word ("scaling", "normal",
+        # "long", "general") identifies nothing, and the same word is ordinary text in a
+        # record (PSA's "scaling" method, a citation's "normal"); only a distinctive
+        # name (with a digit, a hyphen or another sign, e.g. "skylake-gold") is local.
+        for k in ("partition", "qos", "constraint"):
+            if data.get(k) and not _PLAIN_WORD.fullmatch(str(data[k])):
                 tokens.add(str(data[k]))
     return sorted(t for t in tokens if t)
+
+
+_PLAIN_WORD = re.compile(r"[A-Za-z]+")
 
 
 def leaks(obj: Any, tokens: list[str], where: str = "") -> list[str]:
