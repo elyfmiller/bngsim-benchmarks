@@ -104,15 +104,16 @@ def test_results_record_the_build_they_measured(run_dir):
 def test_failed_codegen_build_fails_the_job_instead_of_falling_back(tmp_path):
     # A compiler that always fails, and a threshold that asks for compiled code on
     # this 9-species model. bngsim then falls back to the interpreter unless
-    # BNGSIM_CODEGEN_STRICT is in effect, and only then names it in the error. The
-    # caller's "0" shows the worker overrides it.
+    # BNGSIM_CODEGEN_STRICT is in effect, and only then names it in the error; from
+    # 0.19.0 it falls back to the MIR JIT unless BNGSIM_CODEGEN_JIT=cc. The caller's
+    # "0" and "mir" show the worker overrides both.
     if not _bionetgen_present():
         pytest.skip("BioNetGen not installed; run `pixi run fetch-bionetgen`")
     pytest.importorskip("bngsim")
     broken_cc = shutil.which("false")
     assert broken_cc, "no `false` command to stand in for a broken compiler"
     env = {**os.environ, "CC": broken_cc, "BNGSIM_CODEGEN_THRESHOLD": "1",
-           "BNGSIM_CODEGEN_STRICT": "0"}
+           "BNGSIM_CODEGEN_STRICT": "0", "BNGSIM_CODEGEN_JIT": "mir"}
     job = f"{JOB}/correctness"
     proc = subprocess.run(
         [sys.executable, "-m", "bench.worker", "--job", job,
