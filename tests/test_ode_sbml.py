@@ -301,9 +301,11 @@ def test_copasi_uses_the_net_paths_call_on_its_own_grid(fake_basico):
     assert fake_basico.calls[0][0] == (0.0, 10.0, 100)
 
 
-def test_copasi_leaving_out_a_compared_species_is_its_failure(fake_basico):
+def test_copasi_leaving_out_a_species_not_shown_to_be_fixed_is_its_failure(fake_basico):
+    # Filled only when COPASI and the SBML both say it is fixed (test_copasi_fixed.py);
+    # here the SBML cannot even be read, so nothing says so.
     eng = ode.CopasiSBML(Path("m.xml"), ["A", "K"], _proto())
-    with pytest.raises(KeyError):
+    with pytest.raises(RuntimeError, match=r"lacks 1 compared species that are not fixed: K"):
         eng.trajectory(eng.run())
 
 

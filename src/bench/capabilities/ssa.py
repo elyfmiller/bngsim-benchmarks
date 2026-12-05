@@ -83,6 +83,7 @@ from .. import env, netfile, stochastic
 from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
+from . import copasi_fixed
 from ._common import (
     COUNT_ROUNDING,
     OUTCOME_RULE,
@@ -104,7 +105,9 @@ from ._common import (
 CAPABILITY = "ssa"
 # Bump when this module's computation changes; every result it wrote goes stale.
 # 2: run_network's edgepop questions answered as BNG2.pl does (EDGEPOP_REPLY).
-HARNESS_VERSION = "2"
+# 3: a species COPASI holds fixed and leaves out of its time series is filled at its
+#    value (copasi_fixed) when COPASI and the SBML both say it is fixed, not a failure.
+HARNESS_VERSION = "3"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: BNGsim's timed ensemble of one
@@ -648,6 +651,8 @@ class CopasiSSA:
         self._copasi = COPASI
         self.ids = _align(species_names, name_to_id)
         self.proto = proto
+        self.sbml = Path(sbml)
+        self.filled: dict[str, float] = {}
         t_end, n_steps = _grid(proto)
         t0 = time.perf_counter()
         self.dm = basico.load_model(str(sbml))
@@ -699,16 +704,20 @@ class CopasiSSA:
             self._fail("direct-method run", before)
         ts = self.task.getTimeSeries()
         if self._columns is None:
+            # COPASI leaves out a species it holds fixed (one nothing in the model
+            # changes, such as a catalyst only): its column is its particle number,
+            # filled only once COPASI and the SBML both say it is fixed (copasi_fixed).
             col = {ts.getSBMLId(j, self.dm): j for j in range(ts.getNumVariables())}
             missing = [i for i in self.ids if i not in col]
-            if missing:
-                raise RuntimeError(f"COPASI's time series lacks species {missing[:3]}")
-            self._columns = [col[i] for i in self.ids]
+            self.filled = copasi_fixed.fixed_fill(self.sbml, self.dm, missing, numbers=True)
+            self._columns = [col.get(i) for i in self.ids]
         rows = ts.getRecordedSteps()
         if rows != _grid(self.proto)[1] + 1:
             raise RuntimeError(f"COPASI recorded {rows} time points, "
                                f"expected {_grid(self.proto)[1] + 1}")
-        return np.array([[ts.getData(i, j) for j in self._columns] for i in range(rows)],
+        fill = [self.filled.get(sid) for sid in self.ids]
+        return np.array([[ts.getData(i, j) if j is not None else fill[k]
+                          for k, j in enumerate(self._columns)] for i in range(rows)],
                         dtype=float)
 
     def ensemble(self, n: int, seed: int) -> np.ndarray:
@@ -721,7 +730,8 @@ class CopasiSSA:
                 "quantity_unit": f"# (imported as {self.imported_quantity_unit})",
                 "load_seconds": self.load_seconds,
                 # Inside every trajectory's time, not apart from it (the docstring).
-                "start_seconds": self.start_seconds}
+                "start_seconds": self.start_seconds,
+                **copasi_fixed.record(self.filled)}
 
 
 # The reference engines BNGsim is compared against, in a fixed order.

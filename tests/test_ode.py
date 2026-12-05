@@ -350,7 +350,7 @@ def test_copasi_run_selects_amount_columns_in_bngsim_order(fake_basico):
     # idA column first (BNGsim order), not the DataFrame's native order.
     eng = ode.CopasiODE(Path("m.xml"), ["A()", "B()"], {"A()": "idA", "B()": "idB"},
                         {"t_start": 0, "t_end": 10, "n_steps": 2, "rtol": 1e-8, "atol": 1e-8})
-    out = eng.run()
+    out = eng.trajectory(eng.run())
     assert out.shape == (3, 2)
     # Column 0 is idA (9,8,7), column 1 is idB (0,1,2) -- reordered to BNGsim order.
     assert list(out[:, 0]) == [9.0, 8.0, 7.0]

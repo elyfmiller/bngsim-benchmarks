@@ -141,6 +141,7 @@ from .. import env, fetch
 from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
+from . import copasi_fixed
 # The method-independent parts of the pipeline live in _common, shared with the
 # other capabilities; they keep their names here, where they were first written.
 from ._common import (  # noqa: F401 - re-exported under their ode names
@@ -185,7 +186,11 @@ CAPABILITY = "ode"
 # 6: BNGsim's and AMICI's solver counters (``solver_stats``) and every reference's
 #    integrator settings are recorded, in both jobs; a timing records each engine's
 #    first solve (``first_solve``) and the warm-up round's times.
-HARNESS_VERSION = "6"
+# 7: a species COPASI holds fixed and so leaves out of its output (one no reaction,
+#    rule or event changes) is filled at COPASI's value of it (copasi_fixed) when
+#    COPASI and the SBML both say it is fixed; it was a KeyError, recorded as
+#    COPASI's failure. COPASI's column selection moved out of its timed run.
+HARNESS_VERSION = "7"
 # The SBML path's own version, a key only SBML jobs carry, so it moves without
 # restaling a .net result (and HARNESS_VERSION moves both).
 SBML_HARNESS_VERSION = "1"
@@ -568,6 +573,12 @@ class CopasiODE:
     amount times Avogadro, so ``use_numbers`` would be off by ~6e23. Columns are
     keyed by SBML id (``use_sbml_id=True``) and reordered to BNGsim's column order
     by the name map, never by position.
+
+    COPASI leaves out of its output every species it holds fixed, including one no
+    reaction, rule or event changes (a catalyst or modifier only). Such a column is
+    filled with COPASI's own value of it, only once both COPASI and the SBML say
+    nothing changes it (``copasi_fixed``), and recorded (``fixed_species_filled``);
+    a missing species that is not fixed is still COPASI's failure.
     """
 
     NAME = "copasi"
@@ -584,6 +595,8 @@ class CopasiODE:
                 f"(e.g. {missing[:3]}); export/name map is wrong")
         self.selections = [name_to_id[n] for n in species_names]
         self.proto = proto
+        self.sbml = Path(sbml)
+        self.filled: dict[str, float] | None = None
         t0 = time.perf_counter()
         # Keep the data-model handle and pass it to every call: BASICO otherwise
         # operates on a single global "current model", which concurrent engines
@@ -608,16 +621,25 @@ class CopasiODE:
             use_sbml_id=True,  # columns keyed by SBML id, for alignment by name map
             model=self.dm,
         )
-        return df[self.selections].to_numpy()
+        return df
 
     # BASICO resets to initial conditions each call (use_initial_values defaults
     # True); there is no cheaper warm path to distinguish.
     warm = run
 
-    @staticmethod
-    def trajectory(values: np.ndarray) -> np.ndarray:
-        # run() already selected the species columns in BNGsim order.
-        return np.asarray(values)
+    def trajectory(self, df) -> np.ndarray:
+        """The compared species' columns of a run, in the compared order, outside
+        the timed region; a species COPASI holds fixed and so leaves out is filled
+        with its value (decided on the first run, then reused)."""
+        if self.filled is None:
+            missing = [sid for sid in self.selections if sid not in df.columns]
+            self.filled = copasi_fixed.fixed_fill(self.sbml, self.dm, missing)
+        if not self.filled:
+            return df[self.selections].to_numpy()
+        n = len(df.index)
+        return np.column_stack([
+            np.full(n, self.filled[sid]) if sid in self.filled else df[sid].to_numpy(dtype=float)
+            for sid in self.selections])
 
     def config(self) -> dict[str, Any]:
         return {
@@ -627,6 +649,7 @@ class CopasiODE:
             "load_seconds": self.load_seconds,
             # Its method's settings; COPASI exposes no step counters.
             "integrator_settings": copasi_settings(self.dm),
+            **copasi_fixed.record(self.filled or {}),
         }
 
 
@@ -946,8 +969,8 @@ class CopasiSBML(CopasiODE):
 
     An output start after the integration start is asked for as explicit output
     times (BASICO ``values``) over the whole duration; otherwise the call is the
-    ``.net`` path's. A compared species COPASI leaves out of its output is a
-    COPASI failure, as on the ``.net`` path (never filled in here).
+    ``.net`` path's. A compared species COPASI leaves out of its output is filled
+    only when it is fixed, as on the ``.net`` path (``CopasiODE.trajectory``).
     """
 
     def __init__(self, sbml: Path, species_ids: list[str], proto: dict[str, Any]):
@@ -955,6 +978,8 @@ class CopasiSBML(CopasiODE):
 
         self.selections = list(species_ids)
         self.proto = proto
+        self.sbml = Path(sbml)
+        self.filled = None
         t0 = time.perf_counter()
         self.dm = basico.load_model(str(sbml))
         self.load_seconds = time.perf_counter() - t0
@@ -972,9 +997,6 @@ class CopasiSBML(CopasiODE):
         return basico.run_time_course(t_start, t_end - t_start, n_steps, **kw)
 
     warm = run
-
-    def trajectory(self, df) -> np.ndarray:
-        return df[self.selections].to_numpy()
 
     @staticmethod
     def times(df) -> np.ndarray:
