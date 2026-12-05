@@ -11,8 +11,14 @@ the checkout is only read. Three corpora:
 - ``biomodels``: the curated BioModels of bngsim's ``rr_parity`` ODE job manifest
   that come from sys-bio/temp-biomodels (the pin the ode-sbml suite uses), each SBML
   file pinned by the sha256 bngsim's ``temp_biomodels_manifest.json`` records, each
-  protocol the job's SED-ML-derived time course. The jobs whose SBML comes from the
-  BioModels REST API instead are listed as excluded, with that reason.
+  protocol the job's SED-ML-derived time course. With ``--sedml DIR``, the SED-ML the
+  job names is read at the same pin (downloaded once into DIR) and pinned by its
+  sha256, and the algorithm parameters its time course sets that every engine can be
+  given -- the step cap (KISAO:0000467, ``max_step``), the internal steps per output
+  interval (KISAO:0000415, ``max_steps``) and whether to integrate the model reduced
+  by its conservation laws (KISAO:0000216, ``reduced_model``) -- join the protocol,
+  so a model runs as its SED-ML says. The jobs whose SBML comes from the BioModels
+  REST API instead are listed as excluded, with that reason.
 - ``bngl-ode``: the BNGL models of bngsim's ``bng_parity`` corpus that its ODE
   full-network suite generated a network for (``ode_fullnet``), each pinned as
   bngsim vendors it (``parity_checks/bng_parity/models/...``, the sha256 its
@@ -150,7 +156,93 @@ def biomodels(checkout: Path, commit: str) -> dict:
                 for ov in j["overrides"]]
         models.append(entry)
     return {"models": models, "excluded": excluded,
+            "jobs": {j["model_id"]: j["params"] for j in jobs},
             "derived_from": [f"{RR}/ode_jobs.json", f"{RR}/temp_biomodels_manifest.json"]}
+
+
+# The SED-ML algorithm parameters a protocol carries (bench.capabilities.ode.SEDML_KISAO).
+SEDML_KISAO = {"KISAO:0000467": "max_step", "KISAO:0000415": "max_steps",
+               "KISAO:0000216": "reduced_model"}
+
+
+def _sedml_bytes(repo: str, commit: str, path: str, cache: Path) -> bytes:
+    """A file of ``repo`` at ``commit``, downloaded once into ``cache``."""
+    import urllib.parse
+    import urllib.request
+
+    local = cache / commit / path
+    if not local.exists():
+        url = (f"https://raw.githubusercontent.com/{repo}/{commit}/"
+               + urllib.parse.quote(path))
+        with urllib.request.urlopen(url, timeout=60) as fh:  # noqa: S310 - a fixed host
+            data = fh.read()
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_bytes(data)
+    return local.read_bytes()
+
+
+def _kisao(value: str):
+    v = value.strip()
+    if v.lower() in ("true", "false"):
+        return v.lower() == "true"
+    f = float(v)
+    return int(f) if f.is_integer() else f
+
+
+def sedml_settings(data: bytes, proto: dict) -> tuple[dict, dict]:
+    """The algorithm parameters (``SEDML_KISAO``) of the SED-ML's uniform time course
+    that matches ``proto`` (its initial and end times; the first one where none
+    matches), and what was read: ``(settings, {"simulation", "matched"})``."""
+    import xml.etree.ElementTree as ET
+
+    root = ET.fromstring(data)
+    sims = [e for e in root.iter() if e.tag.rsplit("}", 1)[-1] == "uniformTimeCourse"]
+    if not sims:
+        return {}, {"simulation": None, "matched": False}
+
+    def close(a, b) -> bool:
+        return abs(float(a) - float(b)) <= 1e-9 * max(1.0, abs(float(b)))
+
+    match = [e for e in sims if close(e.get("initialTime", 0), proto["t_start"])
+             and close(e.get("outputEndTime", "nan"), proto["t_end"])]
+    sim = (match or sims)[0]
+    out: dict = {}
+    for p in sim.iter():
+        if p.tag.rsplit("}", 1)[-1] != "algorithmParameter":
+            continue
+        key = SEDML_KISAO.get(str(p.get("kisaoID", "")).replace("_", ":"))
+        if key and p.get("value") not in (None, ""):
+            val = _kisao(p.get("value"))
+            if key == "reduced_model":
+                val = bool(val)
+            if key == "max_step" and not (isinstance(val, (int, float)) and val > 0):
+                continue
+            if key == "max_steps" and not (isinstance(val, int) and val > 0):
+                continue
+            out[key] = float(val) if key == "max_step" else val
+    return out, {"simulation": sim.get("id"), "matched": bool(match)}
+
+
+def add_sedml(models: list[dict], jobs_by_model: dict[str, dict], cache: Path) -> int:
+    """Pin each biomodels entry's SED-ML (the file its bngsim job names, beside the
+    SBML at the same commit) and put its algorithm parameters in the protocol."""
+    import hashlib
+
+    n = 0
+    for m in models:
+        name = (jobs_by_model.get(m["model"]) or {}).get("sedml")
+        if not name:
+            continue
+        src = m["source"]
+        path = str(Path(src["path"]).parent / name)
+        data = _sedml_bytes(src["repo"], src["commit"], path, cache)
+        settings, how = sedml_settings(data, m["protocol"])
+        m["sedml"] = {"repo": src["repo"], "commit": src["commit"], "path": path,
+                      "sha256": hashlib.sha256(data).hexdigest(), **how}
+        if settings:
+            m["protocol"].update(settings)
+            n += 1
+    return n
 
 
 def _bng_records(checkout: Path, commit: str) -> dict[str, dict]:
@@ -397,6 +489,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path,
                     help="a model cache (bench sweep fetch): count each SBML's species and "
                          "reactions from its cached file, for planning and pilot sampling")
+    ap.add_argument("--sedml", type=Path,
+                    help="read each BioModels entry's SED-ML at its pin (downloaded once into "
+                         "this directory) and carry its algorithm parameters in the protocol")
+    ap.add_argument("--only", choices=("biomodels", "bngl-ode", "bngl-nf"), action="append",
+                    help="write only this corpus (repeatable; default: all three)")
     args = ap.parse_args(argv)
     commit = subprocess.run(["git", "-C", str(args.bngsim), "rev-parse", args.commit],
                             capture_output=True, text=True, check=True).stdout.strip()
@@ -406,7 +503,13 @@ def main(argv: list[str] | None = None) -> int:
              "bngl-nf": bngl_nf(args.bngsim, commit)}
     if args.cache:
         sbml_sizes(built["biomodels"]["models"], args.cache)
+    if args.sedml:
+        n = add_sedml(built["biomodels"]["models"], built["biomodels"].pop("jobs"), args.sedml)
+        print(f"biomodels: {n} protocols take algorithm parameters from their SED-ML")
+    built["biomodels"].pop("jobs", None)
     for name, body in built.items():
+        if args.only and name not in args.only:
+            continue
         ids = [m["id"] for m in body["models"]]
         dups = sorted({i for i in ids if ids.count(i) > 1})
         if dups:
