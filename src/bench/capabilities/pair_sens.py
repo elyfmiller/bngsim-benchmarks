@@ -73,7 +73,7 @@ from .. import arbitration as attr
 from .. import env, fetch, netfile
 from .. import sensitivity as sv
 from ..jobs import CORRECTNESS, TIMING, Job
-from ..petab_problem import read_sbml, state_species
+from ..petab_problem import Condition, read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
@@ -82,7 +82,8 @@ from ._common import correctness_timeouts, engine_role, first_solves, outcome, \
 
 # 2: AMICI's sensitivity disagreement refuted by the finite differences
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
-#    after a PASS.
+#    after a PASS. The SBML path's one condition is a petab_problem.Condition, as
+#    sens_sbml's engines now read one (its steady_state).
 HARNESS_VERSION = "2"
 # A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
 TIMED_AFTER = ("PASS",)
@@ -401,8 +402,9 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     factor = np.array([model_info["compartments"][model_info["species"][s]["compartment"]]
                        ["size"] if model_info["species"][s]["hosu"] else 1.0 for s in states])
     grid = np.linspace(0.0, sproto["t_end"], sproto["n_steps"] + 1)
-    cond = SimpleNamespace(id="model", sim="model", preeq=None, parameters={}, species={},
-                           preeq_parameters={}, preeq_species={}, times=grid)
+    # One condition: the model as it is (no parameter or species set), on the grid.
+    cond = Condition(sim="model", preeq=None, times=grid, parameters={},
+                     preeq_parameters=None, species={}, preeq_species={})
     petab = SimpleNamespace(model=model_info, conditions=[cond])
     info["parameters"] = {"rule": rule, "selection": "SBML rate parameters", "n": len(kept),
                           "names": kept, "excluded": excluded, "capped_out": left}
@@ -413,6 +415,7 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
             "proto": {**sproto, "preeq_max_time": 1e6}, "params": kept, "values": values,
             "scales": np.abs(values), "states": states, "species": states,
             "amount_factor": factor, "grid": grid, "times": [grid], "offsets": np.array([0]),
+            "steady": [False],
             "observables": [], "cells": [], "output_names": list(states), "info": info}
 
 
