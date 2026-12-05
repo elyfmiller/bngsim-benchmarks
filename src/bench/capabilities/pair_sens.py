@@ -18,8 +18,9 @@ capability's engines and verdict:
 written as a number that reaches a reaction rate or an initial amount
 (``independent``, as the sens-net suite differentiates); in SBML, every constant
 global parameter no rule, initial assignment or event sets, with a non-zero value,
-that a kinetic law or a rate rule reads, directly or through assignment rules and
-function definitions, and every reaction-local parameter with a non-zero value. Every
+that a kinetic law, a rate rule or a species' initial assignment reads, directly or
+through assignment rules and function definitions, and every reaction-local
+parameter with a non-zero value. Every
 parameter left out is recorded with why (``SENS_MAX_PARAMETERS`` and
 ``SENS_CELL_BUDGET`` can cap the set to an evenly spaced subset; the sweeps set
 neither). A model with no parameter to differentiate is compared on its trajectories
@@ -94,7 +95,8 @@ TIGHT = {"rtol_factor": 1e-3, "rtol_min": 1e-12, "atol_factor": 1e-3}
 # Per input format, so a change to one path's rule restales only its results.
 # sbml 2: reaction-local parameters are rate parameters too. bngl 2: every
 # independent parameter (rate and initial amount), not only the rate constants.
-PARAMETER_RULE_VERSION = {"bngl": 2, "sbml": 2}
+# sbml 3: and every parameter a species' initial assignment reads.
+PARAMETER_RULE_VERSION = {"bngl": 2, "sbml": 3}
 # The .net's parameter convention (sens.select_parameters).
 NET_PARAMETERS = "independent"
 # The SED-ML algorithm parameters an SBML protocol may carry (ode.SEDML_KISAO).
@@ -233,6 +235,12 @@ def sbml_rate_parameters(sbml: Path) -> tuple[list[str], dict[str, str]]:
     for r in m.getListOfRules():
         if r.isRate():
             todo.extend(names(r.getMath()))
+    # A species' initial assignment: the parameters it reads set the initial state, so
+    # they are differentiated too (both engines seed the sensitivities from it).
+    species_ids = {sp.getId() for sp in m.getListOfSpecies()}
+    for ia in m.getListOfInitialAssignments():
+        if ia.getSymbol() in species_ids:
+            todo.extend(names(ia.getMath()))
     while todo:
         n = todo.pop()
         if n in reached:
@@ -263,7 +271,7 @@ def sbml_rate_parameters(sbml: Path) -> tuple[list[str], dict[str, str]]:
         elif pid in set_by:
             left[pid] = "set by a rule, an initial assignment or an event"
         elif pid not in reached:
-            left[pid] = "reaches no kinetic law or rate rule"
+            left[pid] = "reaches no kinetic law, rate rule or species initial assignment"
         elif not np.isfinite(v) or v == 0.0:
             left[pid] = "zero or no value: no relative step"
         else:

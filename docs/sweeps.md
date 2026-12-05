@@ -130,9 +130,11 @@ differentiate, the full forward sensitivities with no subset: on a `.net`, every
 parameter written as a number that reaches a reaction rate or an initial amount
 (`independent`, as the sens-net suite differentiates); in SBML, every constant global
 parameter no rule, initial assignment or event sets, with a non-zero value, that a
-kinetic law or a rate rule reads, directly or through assignment rules and function
-definitions, and every reaction-local parameter with a non-zero value (158 of the 992
-BioModels have no global rate parameter, 148 of them keep their constants local). A
+kinetic law, a rate rule or a species' initial assignment reads, directly or through
+assignment rules and function definitions (both engines seed the sensitivities of an
+initial state a parameter sets), and every reaction-local parameter with a non-zero
+value (158 of the 992 BioModels have no global rate parameter, 148 of them keep their
+constants local). A
 local parameter is `_lp_<reaction>_<parameter>` to BNGsim and `<reaction>_<parameter>`
 to AMICI (libsbml's local-parameter converter, which AMICI's importer runs);
 libRoadRunner cannot set a local parameter, so its finite differences read a copy of

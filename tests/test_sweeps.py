@@ -185,10 +185,13 @@ SBML = """<?xml version="1.0" encoding="UTF-8"?>
    <parameter id="unused" value="5" constant="true"/>
    <parameter id="v" value="1" constant="false"/>
    <parameter id="kia" value="6" constant="true"/>
+   <parameter id="a0" value="9" constant="true"/>
   </listOfParameters>
   <listOfInitialAssignments>
    <initialAssignment symbol="kia"><math xmlns="http://www.w3.org/1998/Math/MathML">
     <cn>7</cn></math></initialAssignment>
+   <initialAssignment symbol="A"><math xmlns="http://www.w3.org/1998/Math/MathML">
+    <ci>a0</ci></math></initialAssignment>
   </listOfInitialAssignments>
   <listOfRules>
    <assignmentRule variable="v"><math xmlns="http://www.w3.org/1998/Math/MathML">
@@ -218,8 +221,8 @@ def test_sbml_rate_parameters(tmp_path):
     path.write_text(SBML, encoding="utf-8")
     keep, left = sbml_rate_parameters(path)
     # k1 directly, kf through a function definition, kr through an assignment rule,
-    # then the reaction-local kl as BNGsim names it.
-    assert keep == ["k1", "kf", "kr", "_lp_r_kl"]
+    # a0 through A's initial assignment, then the reaction-local kl as BNGsim names it.
+    assert keep == ["k1", "kf", "kr", "a0", "_lp_r_kl"]
     assert left["_lp_r_k0"].startswith("zero")
     assert left["unused"].startswith("reaches no")
     assert left["kz"].startswith("zero")
