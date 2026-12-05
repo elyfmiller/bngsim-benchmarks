@@ -54,6 +54,8 @@ def add_parser(sub, root: Path) -> None:
 
     q = ss.add_parser("list", help="the sweeps, their corpora and job counts")
     common(q)
+    q.add_argument("--names", dest="names_only", action="store_true",
+                   help="only the sweeps' names, one a line")
     q.set_defaults(fn=cmd_list)
 
     q = ss.add_parser("fetch", help="download and check every corpus file")
@@ -95,6 +97,12 @@ def add_parser(sub, root: Path) -> None:
                    const=jobs_mod.CORRECTNESS, help="the same as --kind correctness")
     q.add_argument("--timing-only", action="store_const", dest="kind",
                    const=jobs_mod.TIMING, help="the same as --kind timing")
+    q.add_argument("--estimates", type=Path,
+                   help="plan with these estimates (bench submit --estimates): a JSON object "
+                        "of job id to seconds, the least each job is planned at")
+    q.add_argument("--assume-pass", action="store_true",
+                   help="with --dry-run --kind timing: plan every timing job as if its "
+                        "correctness job had passed (an estimate of the full timing)")
     q.set_defaults(fn=cmd_submit)
 
     q = ss.add_parser("gather", help="one report per sweep, into reports/sweeps/")
@@ -145,6 +153,10 @@ def load(args):
 
 
 def cmd_list(args) -> int:
+    if args.names_only:
+        for name in _names(args):
+            print(name)
+        return 0
     for name in _names(args):
         sw = sweeps.SWEEPS[name]
         doc = sweeps.load_corpus(args.root, sw.corpus)
@@ -262,22 +274,48 @@ def cmd_submit(args) -> int:
         print(exc, file=sys.stderr)
         return 2
     probs, js = load(args)
+    if args.assume_pass:
+        if not (args.dry_run and args.kind == jobs_mod.TIMING):
+            print("bench sweep submit: --assume-pass plans timing only: give it with "
+                  "--dry-run --kind timing", file=sys.stderr)
+            return 2
+        import dataclasses
+
+        # Planning only: each timing job without its requirement, so it packs as missing.
+        js = [dataclasses.replace(j, requires=None, requires_outcomes=None) for j in js
+              if j.kind == jobs_mod.TIMING]
     try:
+        estimates = slurm.read_estimates(args.estimates) if args.estimates else None
         sub = slurm.submit(js, probs, cfg, root=Path.cwd(), problems_dir=args.root,
                            results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
                            fingerprints=fingerprints_now(), dry_run=args.dry_run,
-                           skip_long=args.skip_long, kind=args.kind, run_command="sweep run")
+                           skip_long=args.skip_long, kind=args.kind, estimates=estimates,
+                           run_command="sweep run")
     except slurm.SubmitError as exc:
         print(f"bench sweep submit: {exc}", file=sys.stderr)
         return 2
+    # What bench submit prints, line for line (tools/sweeps_run.py reads it).
     p = sub.packing
+    if sub.waiting:
+        print(f"not submitted: {len(sub.waiting)} timing jobs whose correctness result is "
+              "missing or not current (`bench sweep plan` lists them as waiting)")
     if not p.tasks:
-        print("nothing to run: every selected job has a current result")
+        print("nothing to run: every selected job has a current result"
+              + (f" ({len(p.long)} too long for one allocation, skipped)" if p.long else ""))
         return 0
-    print(f"{sum(len(t.jobs) for t in p.tasks)} jobs in {len(p.tasks)} array tasks; "
-          f"wrote {sub.directory}")
-    print(f"submitted Slurm job {sub.job_id}" if sub.job_id else
-          f"dry run: sbatch {sub.directory / 'submit.sbatch'}")
+    n_jobs = sum(len(t.jobs) for t in p.tasks)
+    longest = max(t.bound(cfg) for t in p.tasks)
+    n = len(p.tasks)
+    print(f"{n_jobs} jobs in {n} array task{'s' if n != 1 else ''} of {cfg.cpus_per_task} CPUs; "
+          f"longest estimate {longest / 3600:.2f} h of a {cfg.time_limit_seconds / 3600:.2f} h "
+          "time limit")
+    if p.long:
+        print(f"skipped {len(p.long)} problems too long for one allocation (listed in plan.json)")
+    print(f"wrote {sub.directory}")
+    if sub.job_id is None:
+        print(f"dry run: submit it with  sbatch {sub.directory / 'submit.sbatch'}")
+    else:
+        print(f"submitted Slurm job {sub.job_id}; logs in {sub.directory / 'logs'}")
     return 0
 
 
