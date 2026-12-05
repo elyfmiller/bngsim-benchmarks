@@ -166,7 +166,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import env, fetch
+from .. import amici_cache, env, fetch
 from .. import sensitivity as sv
 from ..jobs import CORRECTNESS, TIMING, Job
 from ..petab_problem import PetabError, PetabProblem, state_species
@@ -1048,13 +1048,26 @@ class AmiciPetab:
             measurement_file=str(f["measurements"]), parameter_file=str(f["parameters"]),
             observable_files=[str(f["observables"])])
         outdir = Path(workdir) / "amici_petab_model"
-        module = "bench_petab_" + hashlib.sha1(str(outdir.resolve()).encode()).hexdigest()[:10]
-        t0 = time.perf_counter()
-        self.model = import_petab_problem(self.problem, output_dir=str(outdir),
-                                          model_name=module, compile_=True,
-                                          generate_sensitivity_code=True)
-        self.codegen_seconds = time.perf_counter() - t0
+
+        def compile(module: str, out: Path):
+            return import_petab_problem(self.problem, output_dir=str(out), model_name=module,
+                                        compile_=True, generate_sensitivity_code=True)
+
+        # Built from every PEtab table (the SBML and what the importer adds to it), under
+        # a module name of its own per build; imported from the store of compiled models
+        # when it holds this build (bench.amici_cache), else compiled in the job's
+        # scratch and stored. On a miss the importer's own import is in the compile.
+        self.build = amici_cache.build(
+            inputs={k: f[k] for k in ("sbml", "conditions", "measurements", "parameters",
+                                      "observables")},
+            sbml=f["sbml"], options={"importer": "petab.v1", "generate_sensitivity_code": True},
+            module="bench_petab_", unique_module=True, outdir=outdir, compile=compile,
+            label=Path(f["sbml"]).name)
+        self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
+        self.model = self.build.value if not self.build.hit else import_petab_problem(
+            self.problem, output_dir=str(self.build.module_dir), model_name=self.build.module,
+            compile_=False)
         every = self.problem.get_simulation_conditions_from_measurement_df()
         # AMICI's conditions in the harness's order, by (pre-equilibration, simulation).
         order = {}
@@ -1282,7 +1295,9 @@ class AmiciPetab:
             "sensitivities": "on the PEtab parameter scale, put back on a linear one",
             "not_differentiated": self.uncovered,
             "load_seconds": self.load_seconds,
-            "codegen_seconds": self.codegen_seconds,
+            # The compile (measured here, or when the stored build was made) and
+            # whether it came from the store: ``bench.amici_cache``.
+            **self.build.fields(),
             "integrator_settings": amici_solver_settings(self._solver(
                 self._ss.SensitivityMethod.adjoint if self.adjoint
                 else self._ss.SensitivityMethod.forward)),
@@ -1822,6 +1837,16 @@ def _first_config(configs: list[dict[str, Any]]) -> dict[str, Any]:
     for key in ("solve_seconds", "cold_seconds", "load_seconds", "codegen_seconds"):
         if all(key in c for c in configs):
             out[key] = float(sum(c[key] for c in configs))
+    if all("codegen_cache_hit" in c for c in configs):
+        # Chunks of one build (AMICI's): a compile paid once, by the chunk that missed
+        # the store of compiled models, is not counted again for the chunks that then
+        # imported it; with every chunk a hit, the stored build's one compile.
+        measured = [c["codegen_seconds"] for c in configs
+                    if c.get("codegen_seconds_source") == "measured"]
+        out["codegen_seconds"] = float(sum(measured)) if measured else float(
+            configs[0]["codegen_seconds"])
+        out["codegen_cache_hit"] = all(c["codegen_cache_hit"] for c in configs)
+        out["codegen_seconds_source"] = "measured" if measured else "cache"
     if len(configs) > 1:
         out["parts"] = len(configs)
     return out

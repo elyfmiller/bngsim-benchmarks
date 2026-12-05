@@ -385,6 +385,12 @@ def _presim(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
             "load_seconds": rv.get("load_seconds"),
             "role": roles.get(name),
         }
+        if rv.get("codegen_seconds_source") == "cache":
+            # AMICI imported a stored build (bench.amici_cache): its codegen is the
+            # compile measured when that build was made, on the CPU it names.
+            out[name]["codegen_from"] = "stored build" + (
+                f", built on {(rv.get('codegen_build') or {}).get('cpu_model')}"
+                if (rv.get("codegen_build") or {}).get("cpu_model") else "")
     return out
 
 
@@ -443,6 +449,8 @@ def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
             label = key[: -len("_seconds")]
             if key == "codegen_seconds" and (d or {}).get("backend"):
                 label += f" [{d['backend']}]"
+            if key == "codegen_seconds" and (d or {}).get("codegen_from"):
+                label += f" [{d['codegen_from']}]"
             parts.append(f"{label} {_sec(v)}")
     text = " + ".join(parts)
     shared = input_seconds(d)
@@ -889,7 +897,9 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
               "codegen [backend] + load. The shared input step (BNG2.pl's network "
               "generation, *netgen*, or network-free its BNG-XML, *xml*), which every "
               "engine's input comes from, is named beside bngsim's parts and is in no "
-              "engine's pre-sim. *in sim*: "
+              "engine's pre-sim. A codegen marked *[stored build]* is AMICI's compile "
+              "as measured when that build was made (on the CPU named), reused from the "
+              "store of compiled models; its load was measured here. *in sim*: "
               "the engine runs as a fresh subprocess per solve, so its load is inside "
               "every sim rep. *sim* is the warm-solve median over the rounds, with a "
               "bootstrap 95% CI; *crash*: the reference failed to run and was dropped "

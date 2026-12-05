@@ -137,7 +137,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import env, fetch
+from .. import amici_cache, env, fetch
 from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
@@ -211,8 +211,11 @@ TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budge
 # restale every timing result without disturbing correctness. 1 adds the
 # per-repetition reproducibility check (issue #8). 2: a timing records each engine's
 # first solve apart from its pre-sim and warm median (``first_solve``), and the
-# interleave's warm-up times; what is timed is unchanged.
-REPRO_CHECK_VERSION = 2
+# interleave's warm-up times; what is timed is unchanged. 3: AMICI's pre-sim may come
+# from a stored build (bench.amici_cache): a timing records whether it did
+# (``codegen_cache_hit``) and where its compile seconds come from
+# (``codegen_seconds_source``); what is timed is unchanged.
+REPRO_CHECK_VERSION = 3
 # Worst a kept repetition may disagree with the first run, as a fraction of each
 # species' peak, before the timing is not trusted. bngsim reproduces its first run
 # to ~3e-9; a reset that solves another trajectory is off by >=10% of the peak, so
@@ -291,6 +294,32 @@ def _amici_import(proto: dict[str, Any]) -> dict[str, Any]:
     if proto.get("reduced_model") is None:
         return {}
     return {"compute_conservation_laws": bool(proto["reduced_model"])}
+
+
+# sbml2amici's keywords on the SBML exported from a ``.net`` (and the module name
+# below): the forward problem only, AMICI's own conservation-law default.
+AMICI_NET_OPTIONS: dict[str, Any] = {"generate_sensitivity_code": False}
+AMICI_MODULE = "bench_model"
+
+
+def amici_sbml_options(proto: dict[str, Any]) -> dict[str, Any]:
+    """sbml2amici's keywords on a pinned SBML (or libantimony's): the forward
+    problem, and the conservation-law reduction as the protocol's SED-ML sets it."""
+    return {"generate_sensitivity_code": False, **_amici_import(proto)}
+
+
+def amici_build(sbml: Path, options: dict[str, Any], module: str = AMICI_MODULE):
+    """The AMICI model for ``sbml``: from the store of compiled models when it
+    holds this build (``bench.amici_cache``), else compiled into ``amici_model``
+    beside the SBML (the job's node-local scratch) with these options, and stored."""
+    def compile(name: str, outdir: Path) -> None:
+        import amici
+
+        amici.SbmlImporter(str(sbml)).sbml2amici(name, str(outdir), verbose=False, **options)
+
+    return amici_cache.build(inputs={"sbml": sbml}, sbml=sbml, options=options, module=module,
+                             outdir=sbml.parent / "amici_model", compile=compile,
+                             label=sbml.name)
 
 
 RR_SEDML = {"max_step": "CVODE maximum_time_step",
@@ -814,7 +843,10 @@ class AmiciODE:
     with CVODES. The compile is done once in ``__init__`` -- a cold cost, like
     roadrunner's model load, recorded as ``codegen_seconds`` -- into a directory
     under the job's node-local scratch (``sbml.parent``), which the worker tears
-    down afterwards. Each run then uses a **fresh solver** (``create_solver`` makes
+    down afterwards, and the build is stored for later jobs; a job whose build is
+    stored already imports it, and records the compile's seconds as measured when it
+    was made (``codegen_cache_hit``, ``codegen_seconds_source``: ``bench.amici_cache``).
+    Each run then uses a **fresh solver** (``create_solver`` makes
     a new one each call), so no solver state is carried between runs, which gives
     the same independent-integration-from-initial-state contract roadrunner's
     ``reset()`` does. (The reused-solver root-finding leak of the AMICI 1.2.0
@@ -847,18 +879,17 @@ class AmiciODE:
         want_ids = [name_to_id[n] for n in species_names]
         self.proto = proto
 
-        # Compile the model once into the job's node-local scratch. sbml2amici
+        # Compile the model once into the job's node-local scratch, unless the store
+        # of compiled models (bench.amici_cache) holds this build. sbml2amici
         # shells out to $CC/$CXX (the conda compiler, per pixi.toml) to build a
         # fresh extension; generate_sensitivity_code=False keeps it to the forward
         # problem, which is all a trajectory comparison needs.
-        outdir = sbml.parent / "amici_model"
-        t0 = time.perf_counter()
-        amici.SbmlImporter(str(sbml)).sbml2amici(
-            "bench_model", str(outdir), generate_sensitivity_code=False, verbose=False)
-        self.codegen_seconds = time.perf_counter() - t0
+        self.build = amici_build(sbml, AMICI_NET_OPTIONS)
+        self.codegen_seconds = self.build.compile_seconds
 
         t1 = time.perf_counter()
-        self.model = amici.import_model_module("bench_model", str(outdir)).get_model()
+        self.model = amici.import_model_module(
+            self.build.module, str(self.build.module_dir)).get_model()
         p = proto
         self.model.set_timepoints(
             np.linspace(float(p["t_start"]), float(p["t_end"]), int(p["n_steps"]) + 1))
@@ -924,7 +955,9 @@ class AmiciODE:
             "sensitivities": "none",
             "output": "amount",
             "load_seconds": self.load_seconds,
-            "codegen_seconds": self.codegen_seconds,
+            # The compile (measured here, or when the stored build was made) and
+            # whether it came from the store: ``bench.amici_cache``.
+            **self.build.fields(),
             # The last solve's solver settings and CVODES counters, as AMICI reports
             # them (``amici_solver_stats``).
             "integrator_settings": amici_solver_settings(solver) if solver is not None else {},
@@ -1208,14 +1241,11 @@ class AmiciSBML(AmiciODE):
         import amici
 
         self.proto = proto
-        outdir = sbml.parent / "amici_model"
-        t0 = time.perf_counter()
-        amici.SbmlImporter(str(sbml)).sbml2amici(
-            "bench_model", str(outdir), generate_sensitivity_code=False, verbose=False,
-            **_amici_import(proto))
-        self.codegen_seconds = time.perf_counter() - t0
+        self.build = amici_build(sbml, amici_sbml_options(proto))
+        self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = amici.import_model_module("bench_model", str(outdir)).get_model()
+        self.model = amici.import_model_module(
+            self.build.module, str(self.build.module_dir)).get_model()
         self.model.set_t0(float(proto["t_start"]))
         self.model.set_timepoints(output_times(proto))
         self.load_seconds = time.perf_counter() - t1

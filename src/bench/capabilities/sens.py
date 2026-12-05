@@ -100,7 +100,6 @@ every condition of the problem applied (``bench.capabilities.sens_sbml``).
 
 from __future__ import annotations
 
-import hashlib
 import subprocess
 import time
 from pathlib import Path
@@ -108,7 +107,7 @@ from typing import Any
 
 import numpy as np
 
-from .. import env, netfile
+from .. import amici_cache, env, netfile
 from .. import sensitivity as sv
 from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import SENS_PARAMETER_CLASSES, Problem
@@ -143,8 +142,10 @@ HARNESS_VERSION = "2"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: each engine's first solve and the
-# warm-up times are recorded (``first_solve``); what is timed is unchanged.
-REPRO_CHECK_VERSION = 2
+# warm-up times are recorded (``first_solve``); what is timed is unchanged. 3: AMICI's
+# pre-sim may come from a stored build (bench.amici_cache), as in ode; sens-sbml's
+# timing keys on this too.
+REPRO_CHECK_VERSION = 3
 # Worst a kept repetition may disagree with the first run, per sensitivity column,
 # as a fraction of that column's peak (as ode's REPRO_TOL for trajectories).
 REPRO_TOL = 1e-6
@@ -870,18 +871,29 @@ class AmiciSens:
                 noise_distribution="normal", sigma=1.0))
         self.n_observables = len(channels)
         outdir = sbml.parent / "amici_sens_model"
-        # A module name of its own per build: two models built in one process under one
-        # name (the integration test's two protocols) crash that process at exit on macOS.
-        module = "bench_sens_model_" + hashlib.sha1(str(outdir.resolve()).encode()).hexdigest()[:10]
-        t0 = time.perf_counter()
-        amici.SbmlImporter(str(sbml)).sbml2amici(
-            module, str(outdir), generate_sensitivity_code=True, verbose=False,
-            fixed_parameters=fixed or None, observation_model=channels,
-            compute_conservation_laws=self.mode != "chained")
-        self.codegen_seconds = time.perf_counter() - t0
+        options = {"generate_sensitivity_code": True, "fixed_parameters": fixed or None,
+                   "compute_conservation_laws": self.mode != "chained"}
+        observation = [{"id": c.id, "name": c.name, "formula": str(c.formula),
+                        "noise_distribution": str(c.noise_distribution), "sigma": str(c.sigma)}
+                       for c in channels]
+
+        def compile(module: str, out: Path) -> None:
+            amici.SbmlImporter(str(sbml)).sbml2amici(
+                module, str(out), verbose=False, observation_model=channels, **options)
+
+        # A module name of its own per build (amici_cache.module_name): two models built
+        # in one process under one name (the integration test's two protocols) crash that
+        # process at exit on macOS. Compiled into the job's scratch unless the store of
+        # compiled models holds this build (bench.amici_cache).
+        self.build = amici_cache.build(
+            inputs={"sbml": sbml}, sbml=sbml,
+            options={**options, "observation_model": observation}, module="bench_sens_model_",
+            unique_module=True, outdir=outdir, compile=compile, label=sbml.name)
+        self.codegen_seconds = self.build.compile_seconds
 
         t1 = time.perf_counter()
-        self.model = amici.import_model_module(module, str(outdir)).get_model()
+        self.model = amici.import_model_module(
+            self.build.module, str(self.build.module_dir)).get_model()
         self.model.set_timepoints(times(proto))
         free = list(self.model.get_free_parameter_ids())
         ids = []
@@ -1049,7 +1061,9 @@ class AmiciSens:
             "conservation_laws": self.mode != "chained",
             "not_differentiated": self.uncovered,
             "load_seconds": self.load_seconds,
-            "codegen_seconds": self.codegen_seconds,
+            # The compile (measured here, or when the stored build was made) and
+            # whether it came from the store: ``bench.amici_cache``.
+            **self.build.fields(),
             # The forward solver's settings and its counters over the last protocol
             # run's simulations, as AMICI reports them.
             "integrator_settings": amici_solver_settings(

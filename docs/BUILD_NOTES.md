@@ -448,6 +448,72 @@ the two platform legs stay comparable.
     `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici (it keys the sdist
     build dir and can hold an old `CMakeCache`).
 
+### Compiled AMICI models are stored and reused (`bench.amici_cache`)
+
+AMICI's per-model compile (`sbml2amici`) costs seconds on a small model and about a
+day on the largest `.net` exports (ode-net's Fröhlich 2023, 1612 species and 17516
+reactions: 22.5 h, nearly all of it AMICI's code generation), far past a job's
+per-engine budget. What it builds depends only on its inputs, so every job that
+compiles an AMICI model stores the build, and every later job with the same inputs
+imports it instead:
+
+- **Where**: `<cache>/amici-builds/<key>/` beside the downloads (`bench run --cache`,
+  `.cache` by default, which every worktree links to), or the directory
+  `$BENCH_AMICI_BUILDS` names (`off` turns the store off). Each entry holds
+  `amici_model/` (the importer's output directory, without CMake's build tree),
+  `model.xml` (the SBML it was built from) and `BUILD.json` (the key's parts, the
+  compile's seconds as measured when it was made, the CPU it was made on, the date).
+- **The key** is the sha256 of: each input file's bytes (the SBML; for a sens-sbml
+  PEtab problem every PEtab table), the AMICI build (`env.amici_version()`, which
+  names the fork commit), every keyword the adapter gives the importer (the module
+  name, `generate_sensitivity_code`, `compute_conservation_laws`, the observation
+  model, the fixed parameters), the compiler (`$CXX --version`'s first line, not its
+  path, so another environment of the same lock shares builds), `AMICI_CXXFLAGS` /
+  `AMICI_LDFLAGS`, and the Python ABI (`EXT_SUFFIX`). A new AMICI, compiler or Python
+  starts a new set of builds; old entries are never read again and can be deleted.
+- **Stored atomically**: a job compiles in its node-local scratch as before (so its
+  compile seconds are the compile's), copies the build to `.tmp-<key>-*` in the store
+  and renames it to `<key>`; a reader sees no entry or a complete one. `<key>.lock`
+  (`flock`, which the NFS client hands to the server's lock manager) is held from the
+  check to the store, so a second job wanting the same build waits for the first and
+  then imports it. A builder killed mid-copy leaves a `.tmp-` directory that the next
+  builder of that key removes.
+- **What a result says**: AMICI's `config` records `codegen_cache_hit`. On a hit,
+  `codegen_seconds` is the cold compile's seconds from `BUILD.json`, with
+  `codegen_seconds_source: "cache"` and `codegen_build` (the key, the CPU it was built
+  on, the date), and `load_seconds` the import measured in this job; so pre-sim
+  still reports what the compile costs. On a miss it is measured
+  (`codegen_seconds_source: "measured"`) and `codegen_build.stored` says whether the
+  build went into the store. A correctness job's per-engine budget then covers what
+  AMICI ran: the import and the solves on a hit.
+
+A compile too long for any job is run on its own, with no budget, as the adapter
+runs it, and then imported with `tools/amici_cache_import.py`. Its directory holds
+`amici_model/` (the importer's output directory), `model.xml` (the SBML compiled) and
+`BUILD.json` (`compile_seconds`, `sbml2amici` with its `model_name` and keywords,
+`amici` the build's label, `host_cpu`, `built`):
+
+```
+pixi run python tools/amici_cache_import.py <build dir> --problem <problem id> --capability ode
+```
+
+It prepares the problem as the capability does (for a `.net` model, BNG2.pl's network
+and its SBML export) and refuses, naming the parts that differ, unless the SBML is
+byte for byte the build's and the importer's keywords, module name, AMICI build,
+compiler and Python ABI are this environment's; `--dry-run` checks without copying.
+The source directory is only read. ode-net's Fröhlich 2023 build (SBML sha256
+`4acea4a978c5...`, `generate_sensitivity_code=False`, module `bench_model`) matched
+and was imported this way. For ode-net's Imoto 2026 build, once its long compile ends:
+
+```
+pixi run python tools/amici_cache_import.py <long-compile dir>/ksr1_raf_mek_inhibitor_response_imoto2026 \
+    --problem ksr1_raf_mek_inhibitor_response_imoto2026 --capability ode --dry-run
+```
+
+then the same without `--dry-run`. (The long compile's output directory must first be
+laid out as above: its `work/amici_model/`, the `model.xml` it compiled, and a
+`BUILD.json` with the measured `compile_seconds`.)
+
 ## Network-free references: standalone NFsim and RuleMonkey
 
 The network-free capability (`docs/DESIGN.md` section 5.5) runs two standalone

@@ -551,13 +551,11 @@ class AmiciSteadySBML(steady.AmiciSteady):
         from amici.sim import sundials as asun
 
         self.proto, self.points, self.doses = proto, pts, doses
-        outdir = sbml.parent / "amici_steady"
-        t0 = time.perf_counter()
-        amici.SbmlImporter(str(sbml)).sbml2amici(
-            "bench_steady", str(outdir), generate_sensitivity_code=False, verbose=False)
-        self.codegen_seconds = time.perf_counter() - t0
+        self.build = steady.amici_steady_build(sbml)
+        self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = amici.import_model_module("bench_steady", str(outdir)).get_model()
+        self.model = amici.import_model_module(
+            self.build.module, str(self.build.module_dir)).get_model()
         self.model.set_timepoints([np.inf])
         self.model.set_steady_state_computation_mode(
             asun.SteadyStateComputationMode_integrationOnly)
