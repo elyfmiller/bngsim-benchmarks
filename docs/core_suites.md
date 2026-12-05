@@ -69,10 +69,12 @@ Barua 2007 `_shp2phos` fails its Fig. 5 check; Faeder 2003 `_fyn` is not publish
 2010 is a two-phase protocol), and size is the axis this suite exists to span. So they
 stay, with their references' failures recorded:
 
-- **COPASI** (all three) has no column for a species that no reaction changes: Zhang
-  2023's `PTEN(PIP3docking)`, `mTOR(aktbd)`, `RasGDP(rafbd)` and `I`; Fröhlich 2023's
-  `$`-clamped `RAFi` and `EGF`; Imoto 2026's three `$`-clamped drugs (a `KeyError`;
-  COPASI 4.48 through BASICO 0.92, the versions then pinned, not worked around).
+- **COPASI** (all three) was recorded as failing, a `KeyError` on a species that no
+  reaction changes: Zhang 2023's `PTEN(PIP3docking)`, `mTOR(aktbd)`, `RasGDP(rafbd)` and
+  `I`; Fröhlich 2023's `$`-clamped `RAFi` and `EGF`; Imoto 2026's three `$`-clamped drugs.
+  That failure was our harness's, not COPASI's ([COPASI and fixed
+  species](#copasi-and-fixed-species), below); since 2026-12-04 the harness fills those
+  columns, so COPASI is compared on all three.
 - **AMICI** (9, 10) does not finish its SBML import and C++ compile within the per-engine
   budget of 3600 s.
 
@@ -86,6 +88,34 @@ AMICI on Zhang 2023).
   parametrization, `labsyspharm/marm2-supplement` @ `7e97789`), although BioNetGen's rate
   law keeps kr/kf = exp(dG) whatever Ea0 is. 2.9.5 removes the check
   (RuleWorld/bionetgen#360).
+
+### COPASI and fixed species
+
+COPASI records no fixed entity in a time series (`CTimeSeries::init` skips every
+`CMath::SimulationType::Fixed` one, by design), and it holds fixed more than what an SBML
+declares fixed: a species that no reaction, rule or event changes, such as one that is only
+a catalyst or a modifier, is one COPASI marks unused (`CModelEntity::isUsed` false) and
+holds fixed. Every other engine reports such a species, at its initial value throughout,
+and the harness compares it, so reading COPASI's output by every compared id raised a
+`KeyError` (`not in index`). Until 2026-12-04 that was published as COPASI's failure, on
+ode-net's Lang 2024 `_fitted` (`cell__CCND`), Barua 2013 (`I`), Zhang 2023, Fröhlich 2023
+and Imoto 2026, ode-sbml's Hornberg 2005 (`EGF`), Smith 2013 (11 species) and Koo 2013
+(`s1`, `s15`, `s18`, `s24`, `s119`), and the screened DiCamillo 2016, Smith 2010 and
+Padala 2017. It was our harness's. Plain python-copasi 4.49.312 (`importSBML`, an LSODA
+time course, the time series' SBML ids) and BASICO 0.93 leave out exactly the same
+species on Hornberg 2005, Smith 2013 and Koo 2013: each a `REACTIONS` species that
+nothing in its SBML changes, and each (on Hornberg 2005 and Koo 2013, where it was
+checked) one COPASI marks unused, outside its variable species.
+
+The harness (ode harness version 7, ssa 3: `bench.capabilities.copasi_fixed`) now fills
+a compared species COPASI leaves out with COPASI's own value of it, and only when both
+hold: COPASI holds it fixed (declared `FIXED`, or unused), and the SBML COPASI read gives
+nothing that could change it over a run (a boundary species, or net stoichiometry 0 in
+every reaction; no rule or event sets it; its compartment's size is constant). Every
+filled species is recorded, by id with its value, in COPASI's configuration
+(`fixed_species_filled`), and the verdict then compares it as it compares every other
+column. A missing species that fails either check is still COPASI's failure. The same
+holds for COPASI's direct method (ssa), which reads particle numbers.
 
 ### Membership decisions
 
@@ -122,12 +152,16 @@ AMICI on Zhang 2023).
     unchanged), recorded as pending in the spec.
   - **Lang 2024 `_fitted` → the MEK isoform network at Kocieniewski and Lipniacki
     2013's parameters** (`_kocieniewski2013`, its Fig. 4 WT curves asserted). `_fitted`
-    chokes AMICI (status -1) and COPASI (no column for its constant CCND). The
+    chokes AMICI (status -1); COPASI's recorded failure on it (no column for its
+    constant CCND) was our harness's ([COPASI and fixed
+    species](#copasi-and-fixed-species)). The
     replacement is not an oscillator, which is why the oscillator moved to position 1.
     `_fitted` stays in sens-net.
   - **Barua 2013 → Faeder 2003** (its own active ODE action, 10 nM IgE dimer, 600 s; its
     Fig. 3 asserted, and an independent SciPy integration of the generated network).
-    COPASI has no column for Barua 2013's `I`, which its only reaction leaves unchanged.
+    COPASI's recorded failure, no column for Barua 2013's `I`, which its only reaction
+    leaves unchanged, was our harness's ([COPASI and fixed
+    species](#copasi-and-fixed-species)).
     Barua 2013 stays in ss-net.
 
   Screened and not taken: Kochanczyk 2017 (AMICI -1), Salazar-Cavazos 2020 and the
@@ -191,6 +225,30 @@ curation reproduced and how it covers the pinned file.
   peak at 180 and 460 atol (IICB_Mlc, 6% of its peak; mRNA_ptsG, 2%). That is just
   past the per-species check's floor of 10 atol, so a protocol this loose leaves the
   check little to judge.
+- **SED-ML algorithm parameters.** Each SED-ML's algorithm names KiSAO parameters. The
+  protocol carries the ones an engine can apply, as the SED-ML sets them, and every
+  engine that can apply one does, recording how in its configuration
+  (`sedml_settings`):
+  - `max_step`, KISAO:0000467 (Max Internal Step Size): BNGsim `Simulator.run(max_step=)`,
+    libRoadRunner `maximum_time_step`, COPASI's LSODA `Max Internal Step Size`, AMICI
+    `set_max_step_size`. It is a must: run_network has no option to cap its step, so on
+    a model whose SED-ML caps it run_network is not run (unsupported, with that reason),
+    never run uncapped. Of every ode-sbml member and screened candidate, only Winter
+    2017's SED-ML sets it (to 1).
+  - `max_steps`, KISAO:0000415 (internal steps per output interval): 10000 in every
+    member's SED-ML but von Dassow 2000's (100000) and Krohn 2011's (none). BNGsim,
+    libRoadRunner (`maximum_num_steps`) and COPASI (`Max Internal Steps`) count per
+    output interval, as the SED-ML does, and take it; AMICI's count and run_network's
+    `-M` are over the whole run (and run_network raises CVODE's per-interval count
+    itself when it runs out), so for them it is recorded as not applied.
+  - Not mapped: KISAO:0000571, COPASI's absolute tolerance adjustment factor (above);
+    KISAO:0000216, integrate the reduced model, false in every SED-ML, which is
+    libRoadRunner's and COPASI's default. AMICI reduces by conservation laws on import
+    by default, an exact reformulation, left as it is.
+
+  Until 2026-12-04 the harness passed rtol only. On Winter 2017 that made a DIFF of
+  libRoadRunner's and COPASI's that was ours ([the
+  evidence](evidence/winter2017_maxstep.md)).
 - What is compared is each **state species**: every species the SBML neither declares
   constant nor sets by an assignment rule. Each engine reports them as concentrations,
   by SBML id, at exactly the protocol's output times, or it has failed.
@@ -240,38 +298,51 @@ curation reproduced and how it covers the pinned file.
   reference runs cleanly on (ranks 12, 19, 20, 22 and 23 of the tier). The suite's top end
   falls from 148 species to 90: it keeps the criterion, and loses its largest models.
   Their specs stay, in no suite:
-  - **Winter 2017 (BIOMD0000000627): DIFF, and BNGsim is right.** libRoadRunner is 0.13
-    of a capillary species' peak off (CO2, `species_24`), and COPASI is 1.0 off (GLU).
-    The model sits at steady state until a stimulus that its assignment rules switch on
-    in time, from t ≈ 197; both integrators step over that onset. Capping the internal
-    step at 0.1 s brings both within 2e-5 of BNGsim's tight-tolerance run. AMICI 1.1.0,
-    the build that measurement ran, cannot import the model (its importer reads the
+  - **Winter 2017 (BIOMD0000000627): published as a DIFF of libRoadRunner's and
+    COPASI's; it was our harness's.** libRoadRunner was 0.13 of a capillary species'
+    peak off (CO2, `species_24`), and COPASI 1.0 off (GLU): the model sits at steady
+    state until a stimulus that its assignment rules switch on in time, from t ≈ 197,
+    and both integrators stepped over that onset. The model's SED-ML caps the internal
+    step at 1 (KISAO:0000467), which the harness did not pass; with the cap, both agree
+    with BNGsim ([the evidence](evidence/winter2017_maxstep.md)). AMICI 1.1.0, the
+    build that measurement ran, cannot import the model (its importer reads the
     rate-ruled compartment `venous_balloon` with `getValue()`, which a libsbml
     `Compartment` lacks: AMICI-dev/AMICI#3620). The AMICI the environment now builds,
-    1.2.0 plus backported upstream fixes, carries the fix (#3627): in a correctness run
-    with it (2026-12-04) AMICI imports the model and is DIFF as well, 58 species past
-    the gate, the worst (`dHb`) 0.99 of its peak at t = 253, after the stimulus onset.
+    1.2.0 plus backported upstream fixes, carries the fix (#3627) and imports it. A
+    first correctness run with it (2026-12-04) read AMICI as DIFF, every species off by
+    its compartment's size: AMICI's state for a species with only substance units is
+    its amount, and the harness compared it as a concentration, our error again, now
+    corrected (ode SBML harness version 3). With the SED-ML's settings and that
+    correction, libRoadRunner, COPASI and AMICI each agree with BNGsim to 3.1e-5 of a
+    species' peak or better; run_network is not run (it cannot cap its step). Whether
+    Winter 2017 returns to the suite is open.
   - **Koo 2013 (BIOMD0000000468):** COPASI's own time series is right, but BASICO 0.92
     drops the times: two species (`s23`, `s39`) are named `Time`, and BASICO treats every
     column titled `Time` as the time column (copasi/basico#91, fixed in BASICO 0.93,
     which the environment now pins). With 0.93 (and COPASI 4.49.312, 2026-12-04) the
     times come back, and COPASI then has no column for five species no reaction
     changes, each only a modifier (`s1`, `s15`, `s18`, `s24`, `s119`: a `KeyError`, as
-    on Hornberg 2005 below). The timing job of its Antimony form lost
+    on Hornberg 2005 below, and our harness's: [COPASI and fixed
+    species](#copasi-and-fixed-species)). The timing job of its Antimony form lost
     its worker when COPASI's SBML load segfaulted on a Gold 6152 node (DESIGN §5.2).
   - **Hornberg 2005 (BIOMD0000000667):** COPASI has no column for `EGF`, which no
-    reaction changes (a `KeyError`).
+    reaction changes (a `KeyError`, our harness's: [COPASI and fixed
+    species](#copasi-and-fixed-species)). With that corrected, no reference failure of
+    its own is known; whether it returns to the suite is open.
   - **Smith 2013 (BIOMD0000000474, its events variant): DIFF, and AMICI is the
     outlier.** AMICI never gives the first insulin dose (its trigger, `time > 0`, is
     false at t = 0 and true from then on, so by SBML's semantics it fires at once);
     libRoadRunner and run_network give it and agree with BNGsim. COPASI has no column
-    for 11 species no reaction changes.
+    for 11 species no reaction changes (our harness's: [COPASI and fixed
+    species](#copasi-and-fixed-species)).
   - **von Dassow 2000 (BIOMD0000001065):** AMICI returns status -10
     (`AMICI_UNRECOVERABLE_ERROR`), and run_network on the derived network stops with
     CVODE error -4; libRoadRunner and COPASI agree with BNGsim to 2e-6.
 
   Screened down the ranking and not taken: DiCamillo 2016 (rank 11) and Smith 2010
-  (14), COPASI drops a species no reaction changes; Reyes-Palomares 2012 (13), AMICI
+  (14), COPASI's output lacked a species no reaction changes, which was our harness's
+  ([COPASI and fixed species](#copasi-and-fixed-species)), so no reference is known to
+  fail on either, and whether to take them is open; Reyes-Palomares 2012 (13), AMICI
   cannot import `floor(time/24)`; Rao 2014 (16), run_network on the derived network is
   off by 3.8e-2 of a species' peak where libRoadRunner, COPASI and AMICI agree with
   BNGsim (to 1.3e-5); Padala 2017 (17) and Cloutier 2009 (18), BNGsim reports two species
@@ -309,7 +380,8 @@ Barua 2013, Hornberg 2005 and von Dassow 2000 left; the derived specs of the mem
 left were removed, their sources' stay). Two members still choke a reference:
 
 - **Fröhlich 2023 (9):** as in ode-net, AMICI does not finish its import and compile
-  within 3600 s, and COPASI has no column for the two `$`-clamped species.
+  within 3600 s. (COPASI's recorded failure, no column for the two `$`-clamped
+  species, was our harness's: [COPASI and fixed species](#copasi-and-fixed-species).)
 - **Pappalardo 2016 (2): COPASI segfaults** in `importSBML` on the SBML libantimony
   writes for the model: 10 of 12 loads crash, each in a fresh process with nothing else
   loaded, where 12 of 12 loads of the pinned SBML (ode-sbml 2) succeed. libRoadRunner and
