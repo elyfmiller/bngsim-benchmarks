@@ -278,7 +278,8 @@ def unmet_requirement(
     blocks the job (``"correctness DIFF"``). With ``attributions`` (``bench.attribution``,
     as the runner reads them), a DIFF every disagreement of which they attribute to the
     reference, or to a convention, does not block it: BNGsim is counted correct there
-    (``publish.attributed_job``).
+    (``publish.attributed_job``). A job that names its own ``requires_outcomes`` runs
+    only after one of those, attributed or not.
 
     The same test decides whether a dependent job's result may be shown or published
     at all (``gather``, ``publish``): a timing is reported only beside a current
@@ -294,8 +295,11 @@ def unmet_requirement(
         return "waiting", f"no {kind} result"
     if req_rec.get("key") != freshness_key(req, fingerprints[req.kind]):
         return "waiting", f"{kind} not current"
-    if req_rec.get("outcome") not in _REQUIREMENT_SATISFIED:
-        if attributions is not None and req_rec.get("outcome") == "DIFF":
+    satisfied = (frozenset(job.requires_outcomes) if job.requires_outcomes is not None
+                 else _REQUIREMENT_SATISFIED)
+    if req_rec.get("outcome") not in satisfied:
+        if (attributions is not None and req_rec.get("outcome") == "DIFF"
+                and job.requires_outcomes is None):
             from .publish import attributed_job
 
             if attributed_job(req, req_rec, attributions):

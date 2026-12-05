@@ -43,6 +43,10 @@ class Job:
     timeout_seconds: float = 1800.0
     # A timing job runs only after this correctness job passed on the same build.
     requires: str | None = None
+    # The outcomes of ``requires`` that let this job run, where they are not the
+    # default ones (``results.unmet_requirement``): a sweep's timing runs only where
+    # its two engines agreed (PASS). Never part of a key, like ``requires``.
+    requires_outcomes: tuple[str, ...] | None = None
     # Planning only, like est_seconds: the independent pieces of the job a runner
     # may run as processes of their own -- in separate Slurm array tasks, when the
     # whole job does not fit one allocation -- each with its estimated seconds.
