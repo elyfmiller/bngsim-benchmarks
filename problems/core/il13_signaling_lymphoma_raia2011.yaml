@@ -1,6 +1,6 @@
 # IL13-induced signaling in Hodgkin and primary mediastinal B-cell lymphoma (PEtab Raia_CancerResearch2011).
 # A core problem: member 5 of the sens-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.2).
-# kept from the paper's set (P05); the paper ran the unstimulated condition, this suite all four.
+# Kept from the suite's seed; this suite applies all four of its conditions.
 # The PEtab problem as the harness applies it (bench.petab_problem): 4 simulation condition(s), 205 measurements of 8 observables; 39 estimated parameters, of which
 # the 18 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: scaling_CD274mRNA, scaling_IL13_cell, scaling_SOCS3mRNA, scaling_pIL4Ra, scaling_pJAK2, sd_SOCS3mRNA_abs and 15 more.

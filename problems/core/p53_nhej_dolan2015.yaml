@@ -1,6 +1,6 @@
 # DNA damage repair by non-homologous end joining and p53/p21-mediated early senescence (Dolan et
 # al. 2015). A core problem: member 4 of the nf-xml-signaling suite (docs/DESIGN.md §3.2,
-# suites-stochastic.md §2.5; the bngsim paper's B33): 74 molecule types, 2,355 rules (the
+# suites-stochastic.md §2.5; a seed member): 74 molecule types, 2,355 rules (the
 # record's metadata says 2,339), 121 function rate laws, about 2,341 particles; its network is
 # unbounded. The file's own action is one network-free run of 2,400 min (time unit: minutes),
 # which costs per trajectory BNGsim's nf_reject 212 s, its RuleMonkey 218 s and BNG2.pl's NFsim

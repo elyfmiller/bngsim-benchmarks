@@ -1,8 +1,8 @@
 # Noise-induced bistable futile cycle, unordered-pair driver. A core problem: member 2 of the
-# psa-net suite (docs/DESIGN.md §3.2). It replaces the paper's
-# seed, the record's primary, whose driver N + N -> E+ + N fires at twice the convention under
-# which this variant reproduces the paper's Fig. 3A (the primary has one mode where the paper has
-# two; suites-stochastic.md §3.1, Q3). A repeated reactant (N + N), so libRoadRunner's gillespie,
+# psa-net suite (docs/DESIGN.md §3.2). It replaces the
+# seed's member, the record's primary, whose driver N + N -> E+ + N fires at twice the convention under
+# which this variant reproduces the publication's Fig. 3A (the primary has one mode where the publication
+# has two; suites-stochastic.md §3.1, Q3). A repeated reactant (N + N), so libRoadRunner's gillespie,
 # which fires k*N*N for it, is UNSUPPORTED by design (§5.3), so it left the ssa-net suite
 # (2026-12-04), where kinetic proofreading (Hlavacek 2001), verified and free of repeated
 # reactants, took its place. Low copy numbers that drive it: E 0-20, N 0-10, beside X about

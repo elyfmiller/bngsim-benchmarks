@@ -2,8 +2,7 @@
 # after Perelson and DeLisi 1980). A core problem: member 6 of the nf-xml-aggregation suite
 # (docs/DESIGN.md §3.2, suites-stochastic.md §2.4). About 33,000 particles; chains are unbounded
 # and acyclic (-bscb). The protocol is the file's own action: one network-free run from all-free
-# molecules to 3000 s in 300 steps, its seed replaced (the record's horizon; the paper's
-# experiments ran 40 s).
+# molecules to 3000 s in 300 steps, its seed replaced (the record's horizon).
 id: blbr_dembo1978
 layer: core
 title: "Bivalent hapten cross-linking cell-surface antibody into chains"

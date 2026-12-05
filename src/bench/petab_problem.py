@@ -7,7 +7,7 @@ parameter's nominal value and whether it is estimated), the **condition** table
 condition and, where there is one, after which pre-equilibration condition, with
 the values that fill the observable's and the noise model's placeholders) and the
 **observable** table (each observable's formula over the model, its noise
-formula, transformation and noise distribution). The paper's harness read none of
+formula, transformation and noise distribution). The SBML alone applies none of
 the tables; this module reads all four, with pandas, libsbml and sympy only -- no
 simulator and not the ``petab`` library, so the application of the problem that
 BNGsim and the finite differences run is the harness's own, and AMICI's PEtab

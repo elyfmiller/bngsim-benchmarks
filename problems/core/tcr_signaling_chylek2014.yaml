@@ -1,6 +1,6 @@
 # Early T-cell receptor signaling, phosphorylation-site dynamics (Chylek et al. 2014). A core
 # problem: member 8 of the nf-xml-signaling suite (docs/DESIGN.md §3.2, suites-stochastic.md §2.5;
-# the bngsim paper's B34), its two-phase member: the file's own action block equilibrates the
+# a seed member), its two-phase member: the file's own action block equilibrates the
 # basal state with ligand binding off for 500 s, then sets the ligand on-rates (kfl, kfl_m) and
 # follows the 60-s response at 1-s output. The suite replays that protocol at a quarter of the
 # file's subvolume, Fx = 0.0025 for 0.02, about 8,400 particles for 67,042: at Fx = 0.02 one

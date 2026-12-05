@@ -271,8 +271,8 @@ def jobs(problem: Problem) -> list[Job]:
 # --------------------------------------------------------------------------- #
 # A sensitivity job's cost is a few plain solves' worth per parameter for every
 # engine, plus AMICI's code generation and compile, which dominates on all but the
-# smallest networks and grows faster than the network (the BNGsim paper's AMICI
-# compiles: about 25 s at 100 reactions, 250 s at 3700, over an hour at 15000).
+# smallest networks and grows faster than the network (AMICI compiles measured
+# earlier: about 25 s at 100 reactions, 250 s at 3700, over an hour at 15000).
 # The number of parameters comes from an explicit list or the fitted set, else the
 # spec's ``size.sens_parameters`` (planning only), else DEFAULT_PARAMETER_COUNT.
 # Calibrated on the two pilot problems; provisional until larger ones have run.
