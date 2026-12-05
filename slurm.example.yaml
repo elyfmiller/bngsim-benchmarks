@@ -33,6 +33,13 @@ exclusive: true
 # ones that are already current.
 node_type: null
 
+# For tools/release_run.py only (`bench submit` ignores it): the partitions a
+# release run may choose its timing pool from. At launch the driver picks the CPU
+# model (node feature cpu_model:X) with the most idle nodes in one of them, and
+# writes the run its own copy of this file with that partition, constraint,
+# node_type and cpus_per_task (docs/release_run.md). null: the driver's default.
+pool_partitions: null
+
 # Array tasks that may run at once (sbatch --array=...%N); null for no limit.
 max_concurrent: null
 # The cluster's MaxArraySize (`scontrol show config`); larger arrays are refused.

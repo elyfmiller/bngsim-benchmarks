@@ -24,6 +24,11 @@ timing jobs whose correctness result is current and lets them run -- never a
 correctness job, and never a timing job still waiting on one (tools/release_run.py
 runs correctness on any node and timing on the timing nodes this way).
 
+``--estimates FILE`` plans with other estimates than the specs': a JSON mapping of job
+id to seconds, each the least a job is planned at (tools/release_run.py writes one from
+the wall times earlier runs measured). Estimates only decide the packing; they are
+never part of a result's key.
+
 The cluster settings come from a YAML file that is not committed, because it
 names local infrastructure. ``slurm.example.yaml`` shows every key.
 """
@@ -85,6 +90,9 @@ class SlurmConfig:
     bench: str = "pixi run --frozen bench"
     setup: tuple[str, ...] = ()
     extra_sbatch: tuple[str, ...] = ()
+    # The partitions tools/release_run.py may choose a run's timing pool from (one CPU
+    # model, by its cpu_model node feature); `bench submit` itself does not read it.
+    pool_partitions: tuple[str, ...] = ()
 
     @property
     def time_limit_seconds(self) -> int:
@@ -177,7 +185,7 @@ def validate_config(data: Any, path: Path | str = "<config>") -> SlurmConfig:
     b = data.get("bench")
     if b is not None and not (isinstance(b, str) and b.strip() and "\n" not in b):
         errs.append("bench must be a one-line command")
-    for k in ("setup", "extra_sbatch"):
+    for k in ("setup", "extra_sbatch", "pool_partitions"):
         v = data.get(k)
         if v is None:
             continue
@@ -189,9 +197,11 @@ def validate_config(data: Any, path: Path | str = "<config>") -> SlurmConfig:
                 errs.append(f"{k}: {x!r} spans more than one line")
             elif k == "extra_sbatch" and not _SBATCH_OPTION.match(x):
                 errs.append(f"extra_sbatch: {x!r} is not one --option or --option=value")
+            elif k == "pool_partitions" and not _SBATCH_VALUE.match(x):
+                errs.append(f"pool_partitions: {x!r} is not a plain partition name")
     if not errs:
         kw = {k: v for k, v in data.items() if v is not None}
-        for k in ("setup", "extra_sbatch"):
+        for k in ("setup", "extra_sbatch", "pool_partitions"):
             if k in kw:
                 kw[k] = tuple(kw[k])
         for k in ("margin_seconds", "startup_seconds"):
@@ -315,6 +325,43 @@ def waiting_timing(jobs: list[Job], results_dir: Path | str,
     return [j for j in jobs if j.kind == TIMING
             and status(j, results_dir, fingerprints, by_id,
                        attributions=attributions).state == "waiting"]
+
+
+def read_estimates(path: Path | str) -> dict[str, float]:
+    """A ``--estimates`` file: a JSON object of job id to seconds (or to an object whose
+    ``seconds`` is that), the least each job is planned at."""
+    p = Path(path)
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SubmitError(f"could not read the estimates in {p}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SubmitError(f"{p}: not an object of job id to seconds")
+    out: dict[str, float] = {}
+    for jid, v in data.items():
+        sec = v.get("seconds") if isinstance(v, dict) else v
+        if not _number(sec):
+            raise SubmitError(f"{p}: {jid}: not a number of seconds: {sec!r}")
+        out[jid] = float(sec)
+    return out
+
+
+def with_estimates(jobs: list[Job], estimates: dict[str, float] | None) -> list[Job]:
+    """``jobs``, each planned at the larger of its own estimate and ``estimates``'
+    (by job id). A job with parts keeps their shares: each part is scaled by as much
+    as the job, so the parts still add up to it."""
+    if not estimates:
+        return list(jobs)
+    out = []
+    for j in jobs:
+        sec = estimates.get(j.id)
+        if sec is None or sec <= j.est_seconds:
+            out.append(j)
+            continue
+        f = sec / j.est_seconds if j.est_seconds > 0 else 1.0
+        out.append(dataclasses.replace(
+            j, est_seconds=sec, parts={k: v * f for k, v in j.parts.items()}))
+    return out
 
 
 # A unit whose correctness job has parts is split once its bound passes this share
@@ -495,13 +542,15 @@ def submit(
     dry_run: bool = False,
     skip_long: bool = False,
     kind: str | None = None,
+    estimates: dict[str, float] | None = None,
     now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     sbatch: Callable[[Path], str] | None = None,
     check: Callable[[list[Problem], Path], None] | None = None,
 ) -> Submission:
     """Pack the jobs that need running, write a submission directory, and submit
     it (unless ``dry_run``). Nothing is written when nothing needs running.
-    ``kind`` submits one kind of job only (``to_run``)."""
+    ``kind`` submits one kind of job only (``to_run``). ``estimates`` (job id to
+    seconds) plans a job at more than its spec's estimate (``with_estimates``)."""
     if cfg.node_type:
         # Judge timing results against the compute nodes' type, not this node's.
         fingerprints = {**fingerprints,
@@ -516,6 +565,10 @@ def submit(
 
     done_parts = {j.id: {p for p in j.parts if part_fresh(results_dir, j, p, fingerprints[j.kind])}
                   for j in todo if j.parts}
+    spec_est = {j.id: j.est_seconds for j in todo}
+    todo = with_estimates(todo, estimates)
+    raised = {j.id: {"spec": round(spec_est[j.id], 1), "planned": round(j.est_seconds, 1)}
+              for j in todo if j.est_seconds != spec_est[j.id]}
     packing = pack(todo, cfg, done_parts)
     if packing.long and not skip_long:
         names = "\n".join(f"  {u[0].requires or u[0].id}" for u in packing.long)
@@ -558,6 +611,8 @@ def submit(
         "long": [[j.task_id for j in u] for u in packing.long],
         "kind": kind,
         "waiting": waiting,
+        # The jobs planned at more than their spec's estimate (--estimates), in seconds.
+        "estimates": raised,
         "slurm_job_id": None,
     }
     plan_path = sub_dir / "plan.json"
