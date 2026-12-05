@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "kit": "roadrunner/gillespie-event-trigger-state",
+ "engine": "roadrunner",
+ "repo": "sys-bio/roadrunner",
+ "triage": "bug",
+ "found_on": "2.11.0",
+ "rows": [],
+ "covers": {
+  "about": "roadrunner",
+  "suites": [
+   "ssa-sbml"
+  ],
+  "problems": [
+   "telomere_uncapping_checkpoint_proctor2007"
+  ]
+ },
+ "verify": {
+  "env": "bench",
+  "run": [
+   "python",
+   "-I",
+   "repro.py"
+  ]
+ },
+ "confirmed": [
+  {
+   "version": "2.11.0",
+   "date": "2026-12-05",
+   "platform": "Linux x86_64, Python 3.12",
+   "reproduced": true,
+   "summary": "X <= 1 (true from t = 0) fires in 1.000 of runs (exact 0), on one RoadRunner and on a new one per run; cvode does not fire it; the same seed fires or not by how the run before ended; BIOMD0000000087 recovery(432) = 1 in 0.995 of runs after one ending with the trigger false, 0.098 after one ending true (0.065 exact)"
+  }
+ ],
+ "filed": null
+}
