@@ -1,0 +1,83 @@
+suite,position,problem,setting,kind,engine,engine_version,integrator,linear_solver,jacobian,backend,solves,n_steps,n_rhs_evals,n_jac_evals,n_jac_rhs_evals,n_jac_formations,n_err_test_fails,n_nonlin_iters,n_nonlin_conv_fails,n_sens_err_test_fails,n_sens_nonlin_conv_fails,n_roundoff_steps,n_dense_blas_factorizations,n_steps_backward,n_rhs_evals_backward,n_err_test_fails_backward,n_nonlin_conv_fails_backward,note
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,correctness,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,timing,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,1,noise_resistant_circadian_oscillator_vilar2002,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,correctness,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,timing,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,2,tcr_signaling_bistability_lipniacki2008,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,3,cell_cycle_oscillator_lang2024,auto,correctness,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,3,cell_cycle_oscillator_lang2024,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,3,cell_cycle_oscillator_lang2024,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,3,cell_cycle_oscillator_lang2024,auto,timing,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,3,cell_cycle_oscillator_lang2024,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,3,cell_cycle_oscillator_lang2024,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,correctness,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,timing,bngsim,0.17.2,,dense,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,4,scaffolded_mapk_cascade_kocieniewski2012,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,5,shp2_regulation_and_function_barua2007,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,5,shp2_regulation_and_function_barua2007,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,5,shp2_regulation_and_function_barua2007,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,5,shp2_regulation_and_function_barua2007,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,5,shp2_regulation_and_function_barua2007,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,5,shp2_regulation_and_function_barua2007,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
+ode-net,5,shp2_regulation_and_function_barua2007,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,5,shp2_regulation_and_function_barua2007,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,5,shp2_regulation_and_function_barua2007,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,5,shp2_regulation_and_function_barua2007,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,correctness,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,6,combinatorial_egfr_signaling_blinov2006,auto,timing,run_network,2.9.3,,sparse (-b),,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,correctness,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,timing,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,7,beta_catenin_destruction_complex_barua2013,auto,timing,run_network,2.9.3,,sparse (-b),,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,correctness,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,run_network,2.9.3,,sparse (-b),,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,10,ksr1_raf_mek_inhibitor_response_imoto2026,auto,correctness,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,10,ksr1_raf_mek_inhibitor_response_imoto2026,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,10,ksr1_raf_mek_inhibitor_response_imoto2026,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-net,10,ksr1_raf_mek_inhibitor_response_imoto2026,auto,timing,bngsim,0.17.2,,KLU,analytical,cc,,,,,,,,,,,,,,,,,,not recorded
+ode-net,10,ksr1_raf_mek_inhibitor_response_imoto2026,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-net,10,ksr1_raf_mek_inhibitor_response_imoto2026,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
