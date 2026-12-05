@@ -114,6 +114,8 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import SENS_PARAMETER_CLASSES, Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    amici_solver_settings,
+    amici_solver_stats,
     correctness_failures,
     correctness_timeouts,
     engine_role,
@@ -126,12 +128,18 @@ from ._common import (
     reproducibility,
     require_finite_amici,
     run_isolated,
+    solver_stats,
     threads,
 )
 
 CAPABILITY = "sens"
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: every BNGsim configuration records its Jacobian and all of its solver counters
+#    (``solver_stats``, summed over the protocol's phases or the PEtab problem's
+#    conditions), AMICI its counters and solver settings, and the parameters record
+#    the fitted set's size (``k_fit``), in both jobs; a timing records each engine's
+#    first solve (``first_solve``) and the warm-up round's times.
+HARNESS_VERSION = "2"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: each engine's first solve and the
@@ -639,6 +647,8 @@ class _BngsimProtocol:
     def _protocol(self, carry: bool) -> Measured:
         rtol = float(self.proto["rtol"])
         measured, self.drift = [], []
+        # Every phase's solver counters, measured or not (``solver_stats``).
+        self.phase_stats = []
         for k, ph in enumerate(self.schedule["phases"]):
             for name, value in ph["values"].items():
                 self.model.set_param(name, value)
@@ -663,11 +673,18 @@ class _BngsimProtocol:
                         f"the species reset that starts phase {k + 1} of "
                         f"{len(self.schedule['phases'])}: {exc}") from exc
                 raise
+            self.phase_stats.append(getattr(result, "solver_stats", None))
             if n is None:
                 self.drift.append(_drift(np.asarray(result.species, dtype=float)))
             else:
                 measured.append(result)
         return Measured(measured)
+
+    def _solver_config(self) -> dict[str, Any]:
+        """The Jacobian the solve used and CVODE's counters, summed over every phase
+        of the last protocol run (``_common.solver_stats``)."""
+        return {"jacobian": getattr(self.sim, "jacobian_strategy", None),
+                "solver_stats": solver_stats(getattr(self, "phase_stats", None) or [])}
 
     def _phases_config(self) -> dict[str, Any]:
         if self.schedule["plain"]:
@@ -731,9 +748,9 @@ class BngsimSens(_BngsimProtocol):
             "sensitivity_rhs_decline": self.sim.sens_rhs_decline_reason,
             "linear_solver": LINEAR_SOLVER_NAMES.get(code, f"kind_{code}") if code is not None
             else None,
-            "solver_stats": {k: self.stats.get(k) for k in
-                             ("n_steps", "n_rhs_evals", "n_err_test_fails",
-                              "n_sens_err_test_fails", "n_sens_nonlin_conv_fails")},
+            # Every counter bngsim reports, over every phase (it was five of them, of
+            # the last measured phase).
+            **self._solver_config(),
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
             **self._phases_config(),
@@ -767,9 +784,15 @@ class BngsimPlain(_BngsimProtocol):
         return np.asarray(result.species, dtype=float)
 
     def config(self) -> dict[str, Any]:
-        return {"codegen_backend": getattr(self.sim, "codegen_backend", None),
-                "load_seconds": self.load_seconds, "codegen_seconds": self.codegen_seconds,
-                **self._phases_config()}
+        from .ode import LINEAR_SOLVER_NAMES
+
+        out = {"codegen_backend": getattr(self.sim, "codegen_backend", None),
+               "load_seconds": self.load_seconds, "codegen_seconds": self.codegen_seconds,
+               **self._solver_config(), **self._phases_config()}
+        code = (out.get("solver_stats") or {}).get("linear_solver")
+        out["linear_solver"] = (LINEAR_SOLVER_NAMES.get(code, f"kind_{code}")
+                                if code is not None else None)
+        return out
 
 
 def _align(species_names: list[str], name_to_id: dict[str, str]) -> list[str]:
@@ -829,6 +852,8 @@ class AmiciSens:
         from amici.sim import sundials as ss
 
         self._ss = ss
+        # The simulations of the last protocol run, for their counters (``config``).
+        self._runs: list = []
         want_ids = _align(species_names, name_to_id)
         self.proto, self.params = proto, list(params)
         self.schedule = schedule or _plain_schedule(proto)
@@ -950,6 +975,8 @@ class AmiciSens:
         parameters): ``(n_p,)``, NaN for a parameter AMICI does not differentiate."""
         rdata = self._ss.run_simulation(self.model,
                                         self._solver(self._ss.SensitivityMethod.adjoint), edata)
+        # Kept for its counters, forward and backward (``AmiciAdjoint.config``).
+        self._adjoint_run = rdata
         if rdata.status != 0:
             raise RuntimeError(f"AMICI adjoint simulation failed with status {rdata.status}")
         # The gradient is compared on its finite entries only (gradient_agreement), so
@@ -963,6 +990,8 @@ class AmiciSens:
     def _simulate(self, edata=None):
         rdata = self._ss.run_simulation(self.model,
                                         self._solver(self._ss.SensitivityMethod.forward), edata)
+        # Kept for its counters (``config``), read outside any timed region.
+        self._runs.append(rdata)
         if rdata.status != 0:
             raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
         # Every state and sensitivity AMICI returned, of every phase (a chained
@@ -973,6 +1002,7 @@ class AmiciSens:
         return rdata
 
     def run(self):
+        self._runs = []
         if self.mode != "chained":
             return [self._simulate(self.edata)]
         measured = []
@@ -1020,6 +1050,11 @@ class AmiciSens:
             "not_differentiated": self.uncovered,
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
+            # The forward solver's settings and its counters over the last protocol
+            # run's simulations, as AMICI reports them.
+            "integrator_settings": amici_solver_settings(
+                self._solver(self._ss.SensitivityMethod.forward)),
+            "solver_stats": amici_solver_stats(getattr(self, "_runs", None) or []),
         }
 
 
@@ -1425,6 +1460,8 @@ def _prepare(problem: Problem, ctx: dict[str, Any], setting: str = DEFAULT_SETTI
         "selection": proto["parameters"], "convention": convention(proto), "n": len(params),
         "names": params, "excluded": excluded,
         "scales": {p: float(scales[p]) for p in params if p in scales},
+        # The size of the problem's fitted set, where its spec has one (both settings).
+        "k_fit": len(proto["fitted"]) if proto.get("fitted") else None,
     }
     if not sched["plain"]:
         prep["info"]["protocol_phases"] = phases_info(sched, structure.species)
@@ -1653,6 +1690,11 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
             configs[name] = out["config"]
             bn_runs[name] = _run_from(prep, name, out["trajectory"], out["config"])
     info["bngsim"] = configs.get(DEFAULT_CONFIGURATION, {})
+    # Every other configuration's own build and solve (its solver settings and
+    # counters), beside its verdict against the default one (``configurations``).
+    others_config = {name: cfg for name, cfg in configs.items() if name != DEFAULT_CONFIGURATION}
+    if others_config:
+        info["configuration_configs"] = others_config
     bn_error = bn_errors.get(DEFAULT_CONFIGURATION)
 
     references: dict[str, Any] = {}
@@ -1793,6 +1835,19 @@ class AmiciAdjoint:
 
     def run(self) -> np.ndarray:
         return self.engine.adjoint_gradient(self.edata)[None, :]
+
+    def config(self) -> dict[str, Any]:
+        """The adjoint's own counters, forward and backward, of its last run."""
+        rd = getattr(self.engine, "_adjoint_run", None)
+        out: dict[str, Any] = {"shared_build": "amici"}
+        try:
+            out["integrator_settings"] = amici_solver_settings(
+                self.engine._solver(self.engine._ss.SensitivityMethod.adjoint))
+        except Exception:  # noqa: BLE001 - recorded where it can be read, never required
+            pass
+        out["solver_stats"] = (amici_solver_stats([rd], backward=True) if rd is not None
+                               else None)
+        return out
 
 
 def gradient_agreement(bn: np.ndarray, amici: np.ndarray, scales: np.ndarray) -> dict[str, Any]:
@@ -1945,7 +2000,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                 g_bn = timed_first("bngsim_gradient", grad_bn.run)
                 g_am = timed_first("amici_adjoint", grad_am.run)
                 engines["bngsim_gradient"], engines["amici_adjoint"] = grad_bn, grad_am
-                references["amici_adjoint"] = {"shared_build": "amici"}
+                references["amici_adjoint"] = grad_am.config()
                 adjoint = {"objective": "Gaussian negative log-likelihood of the observables",
                            "data_factor": GRADIENT_DATA_FACTOR,
                            "sigma_fraction_of_peak": GRADIENT_SIGMA_FRACTION,

@@ -173,9 +173,10 @@ from ..petab_problem import PetabError, PetabProblem, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
-from ._common import (correctness_failures, correctness_timeouts, engine_role, first_solves,
-                      isolated_trial, reproducibility, require_finite_amici, run_isolated,
-                      threads)
+from ._common import (amici_solver_settings, amici_solver_stats, correctness_failures,
+                      correctness_timeouts, engine_role, first_solves, isolated_trial,
+                      merge_solver_stats, reproducibility, require_finite_amici,
+                      roadrunner_settings, run_isolated, solver_stats, threads)
 
 CAPABILITY = sens.CAPABILITY
 # The SBML path's own version, a key only SBML jobs carry.
@@ -675,6 +676,9 @@ class BngsimPetab:
         self.stats: dict[str, Any] = {}
         self.preeq: list[dict[str, Any]] = []
         self.steady: list[dict[str, Any]] = []
+        # The solver counters of every integration of the last evaluation, over its
+        # conditions (pre-equilibrations and time courses to a steady state included).
+        self.run_stats: list = []
         self._refusal = getattr(bngsim, "SimulationError", RuntimeError)
         self._no_sensitivities: np.ndarray | None = None
 
@@ -739,6 +743,7 @@ class BngsimPetab:
         try:
             r = self.sim.run(t_span=(0.0, float(self.proto["preeq_max_time"])), n_points=2,
                              steady_state=True, rtol=self.rtol, atol=self.atol)
+            self._note_stats(r)
         except self._refusal as exc:
             note["refused"] = (f"{note['steady_state_refused']} -- and the time course to "
                                f"the steady state: {type(exc).__name__}: {exc}")
@@ -774,6 +779,7 @@ class BngsimPetab:
             self._set_species(cond.preeq_species)
             r = self.sim.run(t_span=(0.0, float(self.proto["preeq_max_time"])), n_points=2,
                              steady_state=True, rtol=self.rtol, atol=self.atol)
+            self._note_stats(r)
             stats = dict(getattr(r, "solver_stats", None) or {})
             reached = bool(stats.get("steady_state_reached"))
             self.preeq.append({"condition": cond.id, "steady_state_reached": reached,
@@ -796,11 +802,19 @@ class BngsimPetab:
         else:
             self._start(cond)
             result = self.sim.run(sample_times=sample, rtol=self.rtol, atol=self.atol)
+        self._note_stats(result)
         return result, lead
+
+    def _note_stats(self, result) -> None:
+        """Keep ``result``'s solver counters for ``config`` (an engine built without
+        ``__init__``, as a test may, starts its list here)."""
+        if not hasattr(self, "run_stats"):
+            self.run_stats = []
+        self.run_stats.append(getattr(result, "solver_stats", None))
 
     def run(self, conditions: list[int] | None = None):
         """The raw results of some conditions (every one by default), in order."""
-        self.preeq, self.steady = [], []
+        self.preeq, self.steady, self.run_stats = [], [], []
         conds = self.prep["petab"].conditions
         ks = range(len(conds)) if conditions is None else conditions
         return [self._condition(conds[k]) for k in ks]
@@ -809,7 +823,7 @@ class BngsimPetab:
         """``run`` of ``conditions``, with each one's seconds and whether its
         sensitivities were sought from the time course to the steady state
         (``steady_state`` refused them: ``_time_course_to_steady``)."""
-        self.preeq, self.steady = [], []
+        self.preeq, self.steady, self.run_stats = [], [], []
         conds = self.prep["petab"].conditions
         out, seconds, course = [], [], []
         for k in conditions:
@@ -824,7 +838,7 @@ class BngsimPetab:
         """``(k, x, s)`` for each of ``conditions`` in turn: the condition's states and
         sensitivities as ``tensors`` gives them, one condition held at a time. With
         ``sens``, a steady state outside it is solved without sensitivities (NaN)."""
-        self.preeq, self.steady = [], []
+        self.preeq, self.steady, self.run_stats = [], [], []
         conds = self.prep["petab"].conditions
         for k in conditions:
             x, s = self.tensor(self._condition(conds[k], sens is None or k in sens))
@@ -886,7 +900,15 @@ class BngsimPetab:
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
             "atol": "ExactAtol (scalar, held exactly)",
+            # The Jacobian, and CVODE's counters summed over every integration of the
+            # last evaluation (a steady state solved by Newton's method has none).
+            "jacobian": getattr(self.sim, "jacobian_strategy", None),
+            "solver_stats": solver_stats(getattr(self, "run_stats", None) or []),
         }
+        if "linear_solver" not in out and not self.params:
+            code = (out["solver_stats"] or {}).get("linear_solver")
+            out["linear_solver"] = (LINEAR_SOLVER_NAMES.get(code, f"kind_{code}")
+                                    if code is not None else None)
         if self.params:
             out.update({
                 "sens_deriv_budget": dict(SENS_DERIV_BUDGET),
@@ -1127,6 +1149,13 @@ class AmiciPetab:
         self._require_finite_likelihood(res)
         return res
 
+    def add_stats(self, res) -> None:
+        """Add the CVODES counters of ``res``'s ReturnDatas to this engine's
+        (``config``); called outside any timed region."""
+        self.solver_stats = merge_solver_stats(
+            getattr(self, "solver_stats", None),
+            amici_solver_stats(res["rdatas"], backward=self.adjoint))
+
     def _require_finite_likelihood(self, res) -> None:
         """Raise unless every likelihood and gradient component AMICI reported in
         ``res`` is finite. ``llh_check`` reads a non-finite reference as "no reference
@@ -1254,6 +1283,11 @@ class AmiciPetab:
             "not_differentiated": self.uncovered,
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
+            "integrator_settings": amici_solver_settings(self._solver(
+                self._ss.SensitivityMethod.adjoint if self.adjoint
+                else self._ss.SensitivityMethod.forward)),
+            # Summed over the evaluations ``add_stats`` was given.
+            "solver_stats": getattr(self, "solver_stats", None),
         }
         if self.steady:
             out["steady_state_modes"] = self.steady_modes()
@@ -1358,7 +1392,9 @@ class RoadRunnerPetab:
     def config(self) -> dict[str, Any]:
         out = {"integrator": "cvode", "version": env.roadrunner_identity().get("version"),
                "output": "SBML semantics (amount if hasOnlySubstanceUnits, else concentration)",
-               "load_seconds": self.load_seconds}
+               "load_seconds": self.load_seconds,
+               # Its integrator's settings; libRoadRunner exposes no step counters.
+               "integrator_settings": roadrunner_settings(self.rr)}
         if self.preeq_residual:
             out["preeq_max_scaled_rate"] = max(self.preeq_residual)
         if self.steady_residual:
@@ -1687,6 +1723,8 @@ def _chunk_amici(prep: dict[str, Any], conds: list[int], workdir: Path, arrays: 
         for batch, keep in batches:
             differentiate = keep or not sampled_gradient
             res = eng.run(batch, full=keep, sensitivities=differentiate)
+            if hasattr(eng, "add_stats"):  # recorded where the engine keeps counters
+                eng.add_stats(res)
             lik = eng.likelihood(res)
             llh += lik["llh"]
             if differentiate:
@@ -2346,6 +2384,8 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             am = AmiciPetab(prep, workdir / "amici", conditions=conds)
             res = timed_first("amici", lambda: am.run(repeated))
             am.tensors(res)
+            if hasattr(am, "add_stats"):
+                am.add_stats(res)
             if once:
                 once_s["amici"] = once_seconds(lambda: am.run(once))
             timed["amici"] = _Timed(lambda: am.run(repeated), sens_capture(am))
@@ -2369,8 +2409,11 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                         once_s["amici_adjoint"] = once_seconds(lambda: adj.run(once))
                     timed["amici_adjoint"] = _Timed(
                         lambda: adj.run(repeated), lambda raw: np.array([[float(raw["llh"])]]))
-                    references["amici_adjoint"] = {"shared_build": "amici",
-                                                   "llh": float(g["llh"])}
+                    references["amici_adjoint"] = {
+                        "shared_build": "amici", "llh": float(g["llh"]),
+                        "solver_stats": amici_solver_stats(
+                            (g.get("rdatas") if isinstance(g, dict) else None) or [],
+                            backward=True)}
                 except Exception as exc:  # noqa: BLE001
                     ref_errors["amici_adjoint"] = f"{type(exc).__name__}: {exc}"[:400]
         except Exception as exc:  # noqa: BLE001

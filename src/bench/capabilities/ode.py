@@ -145,6 +145,9 @@ from ..timing import absolute_time_stats, round_robin_interleaved
 # other capabilities; they keep their names here, where they were first written.
 from ._common import (  # noqa: F401 - re-exported under their ode names
     all_passed,
+    amici_solver_settings,
+    amici_solver_stats,
+    copasi_settings,
     correctness_failures,
     correctness_timeouts,
     export_sbml,
@@ -159,7 +162,9 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     read_dat,
     recorded_command,
     require_finite_amici,
+    roadrunner_settings,
     run_isolated,
+    solver_stats,
 )
 from ._common import engine_role as _engine_role
 from ._common import outcome as _outcome
@@ -177,7 +182,10 @@ CAPABILITY = "ode"
 # 5: the registry carries COPASI and AMICI as well; the timing job gives each
 #    reference a trial run and drops any that crash (recording a <name>_error),
 #    so one crashing reference no longer loses BNGsim and the survivors' timings.
-HARNESS_VERSION = "5"
+# 6: BNGsim's and AMICI's solver counters (``solver_stats``) and every reference's
+#    integrator settings are recorded, in both jobs; a timing records each engine's
+#    first solve (``first_solve``) and the warm-up round's times.
+HARNESS_VERSION = "6"
 # The SBML path's own version, a key only SBML jobs carry, so it moves without
 # restaling a .net result (and HARNESS_VERSION moves both).
 SBML_HARNESS_VERSION = "1"
@@ -412,6 +420,8 @@ class BngsimODE:
             "load_seconds": self.load_seconds,
             "jacobian_seconds": float(self.sim.last_jacobian_sec),
             "codegen_seconds": float(self.sim.last_codegen_sec),
+            # CVODE's counters for this solve, as bngsim reports them.
+            "solver_stats": solver_stats([result]),
         }
 
 
@@ -536,6 +546,8 @@ class RoadRunnerODE:
             "version": env.roadrunner_identity().get("version"),
             "output": "amount",
             "load_seconds": self.load_seconds,
+            # Its integrator's settings; libRoadRunner exposes no step counters.
+            "integrator_settings": roadrunner_settings(self.rr),
         }
 
 
@@ -613,6 +625,8 @@ class CopasiODE:
             "version": env.copasi_identity().get("version"),
             "output": "amount",
             "load_seconds": self.load_seconds,
+            # Its method's settings; COPASI exposes no step counters.
+            "integrator_settings": copasi_settings(self.dm),
         }
 
 
@@ -698,6 +712,8 @@ class AmiciODE:
         solver.set_sensitivity_order(SensitivityOrder.none)
         solver.set_linear_multistep_method(LinearMultistepMethod.BDF)
         rdata = run_simulation(self.model, solver)
+        # Kept for its counters (``config``), read outside any timed region.
+        self._last = (rdata, solver)
         if rdata.status != 0:
             raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
         x = np.asarray(rdata.x)
@@ -722,6 +738,7 @@ class AmiciODE:
         return np.asarray(values)
 
     def config(self) -> dict[str, Any]:
+        rdata, solver = getattr(self, "_last", (None, None))
         return {
             "integrator": "CVODES BDF",
             "version": env.amici_version(),
@@ -729,6 +746,10 @@ class AmiciODE:
             "output": "amount",
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
+            # The last solve's solver settings and CVODES counters, as AMICI reports
+            # them (``amici_solver_stats``).
+            "integrator_settings": amici_solver_settings(solver) if solver is not None else {},
+            "solver_stats": amici_solver_stats([rdata]) if rdata is not None else None,
         }
 
 

@@ -648,6 +648,8 @@ class BngsimSteady:
         diags = []
         for i, point in enumerate(self.points):
             r = self.solve(point)
+            # Kept for its solver settings (``config``), read outside any timed region.
+            self._last = r
             x = self.state(r)
             if not r.converged:
                 raise RuntimeError(
@@ -687,6 +689,13 @@ class BngsimSteady:
             out["points"] = d
             out["methods_used"] = sorted({x["method_used"] for x in d})
             out["root_stability"] = sorted({x["root_stability"] for x in d})
+            # The Jacobian and linear solver over every point (one value when all agree).
+            for key in ("jacobian", "linear_solver"):
+                out[key] = " / ".join(sorted({x[key] for x in d}))
+        elif getattr(self, "_last", None) is not None:
+            # Without the per-point diagnostics (a timing): its last point's.
+            out["jacobian"] = str(self._last.solver_jacobian_source)
+            out["linear_solver"] = str(self._last.linear_solver)
         return out
 
 

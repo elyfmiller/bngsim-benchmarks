@@ -1083,7 +1083,8 @@ def test_timing_times_amicis_adjoint_beside_bngsims_forward_gradient(monkeypatch
     assert m["adjoint"]["agreement"]["max_rel_difference"] == pytest.approx(0.0, abs=1e-12)
     assert m["adjoint"]["observables"] == 1
     assert "timing only" in m["engine_roles"]["amici_adjoint"]
-    assert m["references"]["amici_adjoint"] == {"shared_build": "amici"}
+    # The fake keeps no AMICI ReturnData, so the adjoint has no counters to record.
+    assert m["references"]["amici_adjoint"] == {"shared_build": "amici", "solver_stats": None}
 
 
 def test_a_failing_adjoint_is_recorded_and_the_rest_still_timed(monkeypatch, tmp_path):
