@@ -1,6 +1,6 @@
 # ERBB receptor signaling, the large rule-based model of Creamer et al. (2012). A core problem:
-# member 9 of the nf-xml-signaling suite (docs/DESIGN.md §3.2, suites-stochastic.md §2.5; the
-# bngsim paper's B32), the largest multisite receptor network (> 1e100 species). Two-phase: the
+# member 9 of the nf-xml-signaling suite (docs/DESIGN.md §3.2, suites-stochastic.md §2.5; a
+# seed member), the largest multisite receptor network (> 1e100 species). Two-phase: the
 # file's own action block equilibrates the basal state for 500 s with ligand binding off (lig =
 # 0), then sets lig = 1 (5 nM EGF and HRG) and follows the 180-min response at 1-min output. The
 # suite replays that protocol at a twentieth of the file's subvolume, f = 0.001 for 0.02, about

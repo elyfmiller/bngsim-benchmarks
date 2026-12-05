@@ -1,7 +1,7 @@
 # Shp2 regulation and function. A core problem: member 5 of the ode-net suite (docs/DESIGN.md §3.2).
 # The protocol is the model's own ODE simulate action, at the same commit.
 # Also member 6 of the sens-net suite: forward sensitivities over the same horizon and grid, on
-# every independent parameter (22; the paper's 24 included two that reach nothing), at the ODE
+# every independent parameter (22; two more written as numbers reach nothing), at the ODE
 # protocol's tolerances.
 # Also member 8 of the ss-net suite: the file's own parameter_scan of total receptor Rtot (0.05 to
 # 0.5 uM, 10 points, linear, at its rtol = atol = 1e-8), the koff = 1 /s, S_tot = 0.10 uM series of

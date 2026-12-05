@@ -1,7 +1,7 @@
 # Prion nucleated polymerization. A core problem: member 8 of the ssa-net suite
-# (docs/DESIGN.md §3.2). It replaces the paper's seed, the record's _benchmark variant, which has
+# (docs/DESIGN.md §3.2). It replaces the seed's member, the record's _benchmark variant, which has
 # no stochastic check (_benchmark moves to psa-net; suites-stochastic.md §3.1, Q5). 600 PrPC
-# and three seed trimers: nucleation and extinction are the paper's own stochastic claim (a
+# and three seed trimers: nucleation and extinction are the publication's own stochastic claim (a
 # trajectory either takes off or loses its three seeds), on a network truncated at 40 subunits.
 # The protocol is the record's own exact-SSA action (one year at the Table 1 parameterization,
 # a = 0.047/day), as an ensemble, output daily rather than every 6 h. Time unit: days.

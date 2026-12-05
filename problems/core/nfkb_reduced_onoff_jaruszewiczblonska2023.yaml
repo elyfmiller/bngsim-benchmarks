@@ -5,7 +5,7 @@
 # (TRfunc() = if(simtime < t_tnf_off, 1, 0)), so the protocol is a single phase from the job's
 # resting seed state (an exact steady state at TR = 0): TNF on for 0-7200 s, off to 43200 s,
 # measured on the 300 s grid of its upstream check (145 points). The smallest member, and the
-# only one whose rates switch mid-run. The 13 parameters fitted in the paper (Table 1) are
+# only one whose rates switch mid-run. The 13 parameters the authors fitted (their Table 1) are
 # differentiated (the fitted set is above 10, D3c); the switch time t_tnf_off is the protocol's,
 # not fitted, and not differentiated. Wild type only (the A20-knockout arm is c_deg = 0).
 id: nfkb_reduced_onoff_jaruszewiczblonska2023

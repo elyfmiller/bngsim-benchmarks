@@ -1,6 +1,6 @@
 # Phage-lambda lysis-lysogeny switch, per-genome reformulation (Cortes et al. 2017). A core
 # problem: member 2 of the nf-xml-signaling suite (docs/DESIGN.md §3.2, suites-stochastic.md §2.5;
-# the bngsim paper's B37). Each phage genome carries its own operator states, so the decision is
+# a seed member). Each phage genome carries its own operator states, so the decision is
 # made by a handful of DNA molecules among ~1,000 proteins. Its network is finite (22 species,
 # 82 reactions; the file's "network-free only" note notwithstanding), so exact SSA on it is a
 # reference beside the network-free engines. The file's action block only writes the XML; the

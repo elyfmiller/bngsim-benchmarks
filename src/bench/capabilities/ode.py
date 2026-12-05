@@ -57,7 +57,7 @@ wall budget (``engine_budget_seconds``, at most ``ENGINE_BUDGET_CAP_SECONDS``). 
 engine that does not finish is killed with its whole process tree (AMICI's
 compiler included) and recorded as ``<name>_error = "TIMEOUT: ..."``, naming the
 stage it was in; a reference timeout is ``REFERENCE_FAILED``, a BNGsim timeout
-``TIMEOUT`` -- the paper's per-engine attribution. So one slow reference (AMICI's
+``TIMEOUT``: each failure is its own engine's. So one slow reference (AMICI's
 C++ compile, libRoadRunner's LLVM build on a 10^4-reaction network) costs at most
 its budget and never the other engines' results. A reference that crashes the
 process outright (a segfault) is attributed the same way. The timing job does
@@ -491,7 +491,7 @@ def jobs(problem: Problem) -> list[Job]:
 MIN_TIMEOUT_SECONDS = 1800.0
 TIMEOUT_FACTOR = 4.0
 # The most wall time any one engine gets to build and solve cold in the correctness
-# job. The bngsim paper uses a 20-min per-engine wall limit; this is looser so a
+# job. It is looser than a 20-min per-engine wall limit, so a
 # reference that is merely slow (run_network on a 2.7e4-reaction network, ~20 min)
 # still yields a verdict, and tight enough that netgen + BNGsim + four references
 # fit a 10 h allocation. Like a job timeout it is planning, not part of the

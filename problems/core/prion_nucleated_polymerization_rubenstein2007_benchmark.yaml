@@ -8,8 +8,8 @@
 # at t = 0, on its zeroth-order PrPC synthesis; BioNetGen 2.9.5 fixed it (bionetgen#358). Smoke on
 # 2.9.5 (2026-12-04, this protocol, scaling node): PASS, all six verdicts (run_network exact
 # p 0.80, PSA p 0.006-0.74); BNGsim scaled in every trajectory at every N_c.
-# UNVERIFIED: the parameterization matches the bngsim-paper copy but was never checked against
-# Lin et al. (2019) itself.
+# UNVERIFIED: the parameterization matches the copy of the model this suite was seeded from, but
+# was never checked against Lin et al. (2019) itself.
 id: prion_nucleated_polymerization_rubenstein2007_benchmark
 layer: core
 title: "Prion nucleated polymerization (Lin et al. 2019 parameterization)"

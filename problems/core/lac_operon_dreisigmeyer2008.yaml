@@ -1,7 +1,7 @@
 # Lac operon lactose induction. A core problem: member 2 of the ss-net suite (docs/DESIGN.md §3.2).
 # Monostable: the lactose induction curve has one steady state at every dose (the file's header,
-# and the source paper's conclusion for lactose at growth rate 0.0231 /min), although the bngsim
-# paper's table and bngsim's own steady-state suite label it bistable. The scan is the file's own
+# and the source paper's conclusion for lactose at growth rate 0.0231 /min), although bngsim's
+# own steady-state suite labels it bistable. The scan is the file's own
 # parameter_scan of external lactose l_ext (0.01 to 1e6 uM, 100 points, log), the induction curve of
 # Fig. 8 (top) and the points the verification checks. The horizon is ours: the slowest process is
 # growth dilution (0.0231 /min, a 43 min time constant), so the file's 500 min leaves ~1e-5 of the

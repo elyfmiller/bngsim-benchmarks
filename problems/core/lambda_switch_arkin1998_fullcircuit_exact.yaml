@@ -1,6 +1,6 @@
 # Phage-lambda lysis-lysogeny decision, the full circuit, paper-exact variant (after Arkin, Ross
 # and McAdams 1998). A core problem: member 3 of the nf-xml-signaling suite (docs/DESIGN.md §3.2,
-# suites-stochastic.md §2.5; the bngsim paper's B36). A gene circuit with functional rates,
+# suites-stochastic.md §2.5; a seed member). A gene circuit with functional rates,
 # elongation counters (loc~PLUS states) and growth dilution; its network cannot be generated
 # (2,284 counter states). The file's action block only writes the XML; the protocol is the
 # record's Fig. 6a run, to 2100 s (35 min, the decision time) at the file's default MOI 6, in 10-s

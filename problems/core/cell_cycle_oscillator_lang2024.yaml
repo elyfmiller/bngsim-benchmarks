@@ -3,7 +3,7 @@
 # no column for its constant species CCND, and ode-net takes members every reference runs cleanly on
 # (docs/core_suites.md); the ODE protocol stays, so that result stays reproducible.
 # The file is the fused v3.2.0 network at the authors' fitted parameters and their PEtab wt
-# condition, written mechanically from their release; the BNGsim paper's table used the
+# condition, written mechanically from their release; the seed's `v3_2_0` is the
 # `_fused` file, which carries the pre-fit nominal values (docs/core_suites.md).
 # The protocol is the model's own ODE simulate action, at the same commit (time in seconds).
 # In sens-net: forward sensitivities over the same 0-136471.6 s horizon

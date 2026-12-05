@@ -1,6 +1,6 @@
 # A sphingolipid rheostat controls apoptosis versus apical cell extrusion (PEtab Armistead_CellDeathDis2024).
 # A core problem: member 1 of the sens-sbml suite (docs/DESIGN.md §3.2; ~/wt/proposals/suites-deterministic.md §2.2).
-# kept from the paper's set (P04); the paper ran the SBML's 1.0 placeholders, this suite the PEtab nominal values and both conditions.
+# Kept from the suite's seed, at the PEtab nominal values (not the SBML's 1.0 placeholders) and both conditions.
 # The PEtab problem as the harness applies it (bench.petab_problem): 2 simulation condition(s), 58 measurements of 4 observables; 14 estimated parameters, of which
 # the 10 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: sd_Sphinga_obs, sd_Cer_obs, sd_Sphingo_obs, sd_S1P_obs.

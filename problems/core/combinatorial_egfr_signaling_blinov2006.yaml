@@ -3,7 +3,7 @@
 # Also member 10 of the sens-net suite: forward sensitivities over the same 0-120 s horizon on a
 # 1 s grid (121 points rather than the ODE protocol's 601, which would hold about 601 x 356 x 43
 # sensitivities per engine), on every independent parameter (43: the 6 totals and the 37 rate
-# constants; the paper: 45), at the ODE protocol's tolerances, the finite
+# constants), at the ODE protocol's tolerances, the finite
 # differences tighter still.
 # Also member 10 of the psa-net suite: PSA's realistic target, a large network (356 species,
 # 3749 reactions) with large populations (1.3e4-1.2e6); its record calls exact SSA impractical.

@@ -1,6 +1,6 @@
 # Early FceRI signaling. A core problem: member 10 of the ssa-net suite and member 9 of the
-# psa-net suite (docs/DESIGN.md §3.2); in ssa-net it takes the place of the paper's Kochanczyk
-# 2017 seed (no exact-SSA model; it stays in psa-net), as the large-network member (Q6).
+# psa-net suite (docs/DESIGN.md §3.2); in ssa-net it takes the place of the seed's Kochanczyk
+# 2017 (no exact-SSA model; it stays in psa-net), as the large-network member (Q6).
 # Thousands of reactions, where the sum tree and the dependency graph matter: 354 species, 3680
 # reactions, populations Lyn 28, Rec 400, Syk 400, Lig 6000 (scaled molecule counts). The
 # protocol is the file's own condition (its commented SSA action beside the active ODE one:
