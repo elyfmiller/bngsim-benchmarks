@@ -265,3 +265,53 @@ one node type the run's timing uses (DESIGN §7.4), one timing worker per node.
 Each release's sweeps start from a pilot: a few models of every sweep, spread over its
 corpus's sizes, run end to end, from which `bench sweep cost` prices the full sweeps.
 The latest pilot, its outcomes and that cost are in [sweeps_pilot.md](sweeps_pilot.md).
+
+## 7. The settings sweeps: are BNGsim's defaults the right ones?
+
+A default is a bet on the whole range of models. The settings sweeps take every model
+of a corpus and run BNGsim under its defaults and under each alternative of one
+setting, every other setting left at its default
+(`bench.capabilities.bngsim_settings`):
+
+| Sweep | Corpus | Setting | Default | Alternatives |
+|---|---|---|---|---|
+| `settings-ode-sbml`, `settings-ode-net` | `biomodels` (992), `bngl-ode` (585) | backend of the right-hand side | interpreted below 256 species, compiled C at or above | `exprtk` (interpreted), `cc` (compiled C), `mir` (the MIR JIT) |
+| | | linear solver | automatic (dense, KLU or BLAS dense by size, density and LU fill) | `dense` (forced dense), `klu` (forced KLU) |
+| | | KLU ordering | COLAMD (SUNDIALS' default) | `klu_amd`, `klu_colamd`, both forcing KLU, where the bngsim build exposes the choice (lanl/bngsim#2176 asks for it); bngsim 0.19.0 does not, so the variants are recorded as unavailable |
+| | | Jacobian | analytical | `fd` (finite differences) |
+| `settings-sens-sbml`, `settings-sens-net` | `biomodels`, `bngl-ode`: the AMICI sweeps' problems | sensitivity corrector | staggered | `simultaneous` |
+| (`rm-nfsim`'s rows) | `bngl-nf` (227) | network-free method | `nf_reject` (what `method="nf"` runs) | `nf_exact` |
+
+The ODE and sensitivity settings sweeps use the pairwise sweeps' protocols (rtol 1e-9,
+atol 1e-12; for sensitivities every parameter). The harness keeps bngsim on its C
+compiler (`BNGSIM_CODEGEN_JIT=cc`), so the default's compiled backend is `cc`; the
+`mir` variant sets `BNGSIM_CODEGEN_JIT=mir` for its own build only. The network-free
+method needs no jobs of its own: `rm-nfsim` already times both engines per trajectory
+where their ensembles agree, so its rows are this setting's.
+
+**Correctness** runs the default and every alternative cold, each in its own fork
+under the 20-minute budget, and judges each alternative's answer against the
+default's (the ODE gate; for sensitivities, the gate on the trajectories and the
+sensitivity column verdict). Each variant's record says what it ran (backend, linear
+solver, Jacobian), so an alternative that left BNGsim's choice as it was -- a forced
+dense solver on a model the default already solves dense -- is marked
+`same_as_default`. The outcome: PASS when every alternative agrees with the default,
+DIFF when one changes the answer (that is a finding about the setting: which models it
+breaks), REFERENCE_FAILED when one failed and none disagrees, and EXCEPTION, TIMEOUT
+or UNSUPPORTED when the default itself failed or BNGsim declined the model.
+
+**Timing** runs wherever the default ran: the default and every alternative that
+agreed with it, interleaved round-robin on one pinned core (DESIGN §7), each built
+once cold -- its pre-sim -- with its first solve timed apart, then timed warm, every
+kept repetition checked against its first run. An alternative that failed or
+disagreed is not timed, and the record says why.
+
+**Reports.** Each row holds, per variant, its status, `same_as_default`, its
+disagreement with the default, its pre-sim, first solve and warm solve with its CI,
+what it ran and its step count, and its warm solve's ratio to the default's (a derived
+view). Per setting (`reports/sweeps/<sweep>.<setting>.csv`, and the published
+section's `<sweep>.<setting>.csv`): each model's default time and each alternative's
+ratio to it; and the summary says on how many models the default is the fastest, and
+the fastest or within 10% of it, each alternative's geometric-mean ratio with its 95%
+CI, where an alternative changed the answer or failed, and lists the models where the
+default is not within 10% of the fastest, with the fastest alternative and its ratio.
