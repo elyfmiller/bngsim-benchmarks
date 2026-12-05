@@ -148,6 +148,7 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     correctness_failures,
     correctness_timeouts,
     export_sbml,
+    first_solves,
     generate_network,
     isolated_trial,
     max_err_over_peak,
@@ -187,8 +188,10 @@ TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budge
 
 # A timing-only part of the key (sibling of the protocol, not inside it): bump to
 # restale every timing result without disturbing correctness. 1 adds the
-# per-repetition reproducibility check (issue #8).
-REPRO_CHECK_VERSION = 1
+# per-repetition reproducibility check (issue #8). 2: a timing records each engine's
+# first solve apart from its pre-sim and warm median (``first_solve``), and the
+# interleave's warm-up times; what is timed is unchanged.
+REPRO_CHECK_VERSION = 2
 # Worst a kept repetition may disagree with the first run, as a fraction of each
 # species' peak, before the timing is not trusted. bngsim reproduces its first run
 # to ~3e-9; a reset that solves another trajectory is off by >=10% of the peak, so
@@ -2352,10 +2355,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
 
     # BNGsim cold: load and first integration, with the empty compile cache the
     # worker gave this job. Its trajectory anchors the warm runs' reproducibility
-    # (a reset bug shows on the first warm run, which warm-vs-warm would miss).
+    # (a reset bug shows on the first warm run, which warm-vs-warm would miss). The
+    # first integration's own seconds are kept apart too (``first_solve``).
+    first_seconds: dict[str, float] = {}
     t0 = time.perf_counter()
     bngsim_engine = _build_bngsim(prep)
+    t1 = time.perf_counter()
     first = bngsim_engine.run()
+    first_seconds["bngsim"] = time.perf_counter() - t1
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim_engine.config(first)
     bngsim_cold = _checked_trajectory(bngsim_engine, first, prep)
@@ -2436,8 +2443,13 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                                           timeout=timeout)
                 # Trial run: COPASI/AMICI surface failures here, not in __init__ --
                 # and the trajectory too, since an SBML engine selects its columns
-                # there, outside the timed region.
-                _checked_trajectory(engine, engine.warm(), prep)
+                # there, outside the timed region. It is the engine's first solve after
+                # its build in this process, so its seconds are its first solve.
+                t1 = time.perf_counter()
+                values = engine.warm()
+                trial_seconds = time.perf_counter() - t1
+                _checked_trajectory(engine, values, prep)
+                first_seconds[name] = trial_seconds
             engines[name] = engine
             references[name] = engine.config()
         except Exception as exc:  # noqa: BLE001
@@ -2469,6 +2481,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
 
     seconds_by_engine = {name: reps["engines"][name]["seconds"] for name in runs}
     times = absolute_time_stats(seconds_by_engine)
+    roles = {name: _engine_role(name) for name in engines}
     rec: dict[str, Any] = {
         # A dropped reference does not fail the row: it is recorded, not scored
         # (parity_core.taxonomy). The outcome rests only on whether BNGsim and the
@@ -2476,7 +2489,11 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
             **info,
-            "engine_roles": {name: _engine_role(name) for name in engines},
+            "engine_roles": roles,
+            # Each engine's first solve: BNGsim's cold run and an in-process
+            # reference's trial run, right after its build; run_network's (a fresh
+            # process per solve) its warm-up round.
+            "first_solve": first_solves(first_seconds, reps, roles),
             "repetitions": reps,
             "reproducibility": repro,
             "times": times,

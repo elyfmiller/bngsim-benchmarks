@@ -479,6 +479,46 @@ def reproducibility(anchor: np.ndarray, others: list[np.ndarray], tol: float) ->
     }
 
 
+# --------------------------------------------------------------------------- #
+# What a job records beside its measurements: first solves and solver counters
+# --------------------------------------------------------------------------- #
+# Where an engine's first solve in a timing job (``first_solves``) was measured:
+# AFTER_BUILD, its first solve after its cold build, nothing else run by it between;
+# AFTER_TRIAL, the first run of its timed unit, in the interleave's warm-up round,
+# after a smaller trial run (a stochastic reference's one-trajectory trial);
+# FRESH_SUBPROCESS, its first run of the timed unit (the warm-up round): every solve
+# is a new process, so each is a cold one, load included.
+AFTER_BUILD = "after build"
+AFTER_TRIAL = "after trial"
+FRESH_SUBPROCESS = "fresh subprocess"
+
+
+def first_solves(explicit: dict[str, float], reps: dict[str, Any], roles: dict[str, str], *,
+                 warmup_source: str = AFTER_TRIAL) -> dict[str, dict[str, Any]]:
+    """Each timed engine's first solve in this timing job, apart from its pre-sim
+    (code generation + load) and from the warm median: ``{"seconds", "source",
+    "warmup_round"}``. ``explicit`` holds the engines whose first solve the job timed
+    itself, right after the engine's cold build (BNGsim's cold run, an in-process
+    reference's trial run); every other engine's is its first warm-up round of the
+    interleave (``bench.timing``: the first run of its timed unit), its source
+    FRESH_SUBPROCESS for an engine timed as a fresh subprocess, else ``warmup_source``.
+    Recorded only: nothing here is timed differently."""
+    out: dict[str, dict[str, Any]] = {}
+    for name, entry in (reps.get("engines") or {}).items():
+        if name in explicit:
+            out[name] = {"seconds": float(explicit[name]), "source": AFTER_BUILD,
+                         "warmup_round": False}
+            continue
+        warm = (entry or {}).get("warmup_seconds") or []
+        if not warm:
+            continue
+        fresh = str(roles.get(name) or "").startswith(FRESH_SUBPROCESS)
+        out[name] = {"seconds": float(warm[0]),
+                     "source": FRESH_SUBPROCESS if fresh else warmup_source,
+                     "warmup_round": True}
+    return out
+
+
 # The rule ``outcome`` applies. It is part of how stored trajectories score, so it
 # is in the correctness definition's ``verdict`` wherever it decides an outcome
 # (the ode verdict version, the ssa verdict and nf's copy of it): a change restales

@@ -173,8 +173,9 @@ from ..petab_problem import PetabError, PetabProblem, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
-from ._common import (correctness_failures, correctness_timeouts, engine_role, isolated_trial,
-                      reproducibility, require_finite_amici, run_isolated, threads)
+from ._common import (correctness_failures, correctness_timeouts, engine_role, first_solves,
+                      isolated_trial, reproducibility, require_finite_amici, run_isolated,
+                      threads)
 
 CAPABILITY = sens.CAPABILITY
 # The SBML path's own version, a key only SBML jobs carry.
@@ -2233,9 +2234,21 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
         return time.perf_counter() - t0
 
     hc = prep["petab"].conditions
+    # Each engine's first evaluation right after its build (``first_solve``): of the
+    # repeated conditions plus, where some are timed once, its run of those, as its
+    # rounds are counted. The runs are the ones this job always made.
+    first_seconds: dict[str, float] = {}
+
+    def timed_first(name: str, fn):
+        t = time.perf_counter()
+        out = fn()
+        first_seconds[name] = time.perf_counter() - t
+        return out
+
     t0 = time.perf_counter()
     first_engine = BngsimPetab(prep, **CONFIGURATIONS[DEFAULT_CONFIGURATION])
-    first, cond_seconds, course = first_engine.run_timed(conds)
+    first, cond_seconds, course = timed_first(DEFAULT_CONFIGURATION,
+                                              lambda: first_engine.run_timed(conds))
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     steady_notes = list(first_engine.steady)
     # A condition whose sensitivities BNGsim sought from the time course to the steady
@@ -2262,13 +2275,13 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
         if name == DEFAULT_CONFIGURATION or prep["all_steady"]:
             continue
         eng = BngsimPetab(prep, **cfg)
-        eng.tensors(eng.run(repeated))
+        eng.tensors(timed_first(name, lambda eng=eng: eng.run(repeated)))
         configs[name] = eng.config()
         if once:
             once_s[name] = once_seconds(runner(eng, once))
         timed[name] = _Timed(runner(eng, repeated), sens_capture(eng))
     plain = BngsimPetab(prep, sensitivity_method=None)
-    plain.run(repeated)
+    timed_first("bngsim_ode", lambda: plain.run(repeated))
     configs["bngsim_ode"] = {k: v for k, v in plain.config().items()
                              if k != "steady_state_conditions"}
     if once:
@@ -2307,7 +2320,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             def rr_runner(ks, rr=rr):
                 cs = [hc[k] for k in ks]
                 return lambda: [rr.solve(c) for c in cs]
-            rr_runner(repeated)()
+            timed_first("roadrunner", rr_runner(repeated))
             if once:
                 once_s["roadrunner"] = once_seconds(rr_runner(once))
             timed["roadrunner"] = _Timed(rr_runner(repeated), lambda raw: np.concatenate(raw))
@@ -2331,7 +2344,8 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     if "amici" not in ref_errors:
         try:
             am = AmiciPetab(prep, workdir / "amici", conditions=conds)
-            am.tensors(am.run(repeated))
+            res = timed_first("amici", lambda: am.run(repeated))
+            am.tensors(res)
             if once:
                 once_s["amici"] = once_seconds(lambda: am.run(once))
             timed["amici"] = _Timed(lambda: am.run(repeated), sens_capture(am))
@@ -2350,7 +2364,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                 ref_errors["amici_adjoint"] = err[:400]
             else:
                 try:
-                    g = adj.run(repeated)
+                    g = timed_first("amici_adjoint", lambda: adj.run(repeated))
                     if once:
                         once_s["amici_adjoint"] = once_seconds(lambda: adj.run(once))
                     timed["amici_adjoint"] = _Timed(
@@ -2396,9 +2410,19 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             "derived": f"the whole problem's seconds: the sampled conditions' x {factor:g}",
             "whole_problem_seconds": {name: factor * s["median_seconds"]
                                       for name, s in times_.items()}}
+    roles = {name: _role(name) for name in runs}
+    if once:
+        # As a round is counted: a first evaluation of the repeated conditions, plus the
+        # engine's run of those timed once (BNGsim's cold evaluation held them both).
+        first_seconds = {name: s + (once_s.get(name, 0.0) if name != DEFAULT_CONFIGURATION
+                                    else 0.0)
+                         for name, s in first_seconds.items()}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
-        "measurements": {**info, "engine_roles": {name: _role(name) for name in runs},
+        "measurements": {**info, "engine_roles": roles,
+                         "first_solve": first_solves(
+                             {k: v for k, v in first_seconds.items() if k in runs}, reps,
+                             roles),
                          "repetitions": reps, "reproducibility": repro, "times": times_,
                          "fd_baselines": baselines},
     }

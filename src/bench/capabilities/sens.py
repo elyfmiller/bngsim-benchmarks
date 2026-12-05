@@ -117,6 +117,7 @@ from ._common import (
     correctness_failures,
     correctness_timeouts,
     engine_role,
+    first_solves,
     isolated_trial,
     prepare_network,
     progress,
@@ -133,8 +134,9 @@ CAPABILITY = "sens"
 HARNESS_VERSION = "1"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
-# A timing-only part of the key, as in ode.
-REPRO_CHECK_VERSION = 1
+# A timing-only part of the key, as in ode. 2: each engine's first solve and the
+# warm-up times are recorded (``first_solve``); what is timed is unchanged.
+REPRO_CHECK_VERSION = 2
 # Worst a kept repetition may disagree with the first run, per sensitivity column,
 # as a fraction of that column's peak (as ode's REPRO_TOL for trajectories).
 REPRO_TOL = 1e-6
@@ -1830,10 +1832,20 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     # with the empty compile cache the worker gave this job. Its result anchors the
     # warm repetitions.
     phases = prep["schedule"]
+    # Each engine's first solve right after its build (``first_solve``), timed apart
+    # from its build; the solves themselves are the ones this job always ran.
+    first_seconds: dict[str, float] = {}
+
+    def timed_first(name: str, fn):
+        t = time.perf_counter()
+        out = fn()
+        first_seconds[name] = time.perf_counter() - t
+        return out
+
     t0 = time.perf_counter()
     bngsim_engine = BngsimSens(prep["net"], proto, prep["params"], schedule=phases,
                                **CONFIGURATIONS[DEFAULT_CONFIGURATION])
-    first = bngsim_engine.run()
+    first = timed_first(DEFAULT_CONFIGURATION, bngsim_engine.run)
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     anchor = _capture(bngsim_engine, prep["scales"])(first)
     info["bngsim"] = bngsim_engine.config()
@@ -1843,14 +1855,14 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
         if name == DEFAULT_CONFIGURATION:
             continue
         eng = BngsimSens(prep["net"], proto, prep["params"], schedule=phases, **cfg)
-        eng.tensors(eng.run())  # trial run
+        eng.tensors(timed_first(name, eng.run))  # trial run
         engines[name] = eng
         configs[name] = eng.config()
     # The unit of a finite-difference gradient: one plain solve of the protocol, by
     # BNGsim and by run_network (a fresh process per phase, as BNG2.pl and a
     # finite-difference fit run it), at the protocol's tolerances.
     plain = BngsimPlain(prep["net"], proto, schedule=phases)
-    plain.run()  # trial run
+    timed_first("bngsim_ode", plain.run)  # trial run
     engines["bngsim_ode"] = plain
     configs["bngsim_ode"] = plain.config()
     info["configurations"] = configs
@@ -1902,7 +1914,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             continue
         try:
             engine = _build_reference(name, prep, workdir / name, timeout)
-            engine.tensors(engine.run())
+            engine.tensors(timed_first(name, engine.run))
             engines[name] = engine
             references[name] = engine.config()
         except Exception as exc:  # noqa: BLE001
@@ -1930,7 +1942,8 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             try:
                 grad_bn = BngsimGradient(bngsim_engine, data, sigma)
                 grad_am = AmiciAdjoint(engines["amici"], data, sigma)
-                g_bn, g_am = grad_bn.run(), grad_am.run()
+                g_bn = timed_first("bngsim_gradient", grad_bn.run)
+                g_am = timed_first("amici_adjoint", grad_am.run)
                 engines["bngsim_gradient"], engines["amici_adjoint"] = grad_bn, grad_am
                 references["amici_adjoint"] = {"shared_build": "amici"}
                 adjoint = {"objective": "Gaussian negative log-likelihood of the observables",
@@ -1968,11 +1981,17 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                         "central_seconds": 2 * n * times_[name]["median_seconds"],
                         "parameters": n}
                  for name in PLAIN if name in times_}
+    roles = {name: _role(name) for name in engines}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
             **info,
-            "engine_roles": {name: _role(name) for name in engines},
+            "engine_roles": roles,
+            # Each engine's first solve: BNGsim's configurations and plain solve, AMICI,
+            # COPASI and the two gradients right after their builds (a gradient's is its
+            # first call on the build it shares); run_network's (a fresh process per
+            # phase) its warm-up round.
+            "first_solve": first_solves(first_seconds, reps, roles),
             "repetitions": reps,
             "reproducibility": repro,
             "times": times_,

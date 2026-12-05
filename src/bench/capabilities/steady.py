@@ -97,7 +97,9 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    AFTER_BUILD,
     engine_role,
+    first_solves,
     isolated_trial,
     outcome,
     prepare_network,
@@ -118,8 +120,10 @@ HARNESS_VERSION = "1"
 SETTING = "newton"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
-# A timing-only part of the key, as in ode.
-REPRO_CHECK_VERSION = 1
+# A timing-only part of the key, as in ode. 2: a timing records each engine's first
+# solve of its points apart from its pre-sim and warm median (``first_solve``), and the
+# interleave's warm-up times; what is timed is unchanged.
+REPRO_CHECK_VERSION = 2
 # A repetition solves the same points from the same state, so it must return the
 # same states; as a fraction of each species' largest value over the points.
 REPRO_TOL = 1e-6
@@ -1356,9 +1360,12 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
 
     # BNGsim cold: load, simulator build and a first solve of every point, with the
     # empty compile cache the worker gave this job. Its states anchor the rest.
+    first_seconds: dict[str, float] = {}
     t0 = time.perf_counter()
     bngsim_engine = _build_bngsim(prep, "newton")
+    t1 = time.perf_counter()
     anchor = bngsim_engine.solve_all()
+    first_seconds["bngsim"] = time.perf_counter() - t1
     info["bngsim_cold_seconds"] = time.perf_counter() - t0
     info["bngsim"] = bngsim_engine.config()
 
@@ -1368,7 +1375,9 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     _progress("bngsim_integration: build + trial solve")
     try:
         integ = _build_bngsim(prep, "integration")
+        t1 = time.perf_counter()
         integ.solve_all()
+        first_seconds["bngsim_integration"] = time.perf_counter() - t1
         engines["bngsim_integration"] = integ
         references["bngsim_integration"] = integ.config()
     except Exception as exc:  # noqa: BLE001
@@ -1437,11 +1446,17 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     times = absolute_time_stats({name: reps["engines"][name]["seconds"] for name in runs})
     per_point = {name: {key: t[key] / n for key in ("median_seconds", "ci_low", "ci_high")}
                  for name, t in times.items()}
+    roles = {name: engine_role(name) for name in engines}
     rec: dict[str, Any] = {
         "outcome": "PASS" if reproducible else "NOT_REPRODUCIBLE",
         "measurements": {
             **info,
-            "engine_roles": {name: engine_role(name) for name in engines},
+            "engine_roles": roles,
+            # BNGsim's first solve of the points, right after its build; a reference's
+            # is the warm-up round, its first solve after its in-process build (its
+            # trial ran in a forked child), or a fresh process's.
+            "first_solve": first_solves(first_seconds, reps, roles,
+                                        warmup_source=AFTER_BUILD),
             "repetitions": reps,
             "reproducibility": repro,
             "answers": answers,
