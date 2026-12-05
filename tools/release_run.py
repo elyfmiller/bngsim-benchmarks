@@ -1295,7 +1295,9 @@ def cmd_publish(args: argparse.Namespace) -> int:
             done.append(suite)
             say(f"published {suite}")
         else:
-            why = (r.err or r.out).strip().splitlines()
+            # pixi prints its own WARN lines first; the reason is what bench said.
+            why = [ln for ln in (r.err or r.out).strip().splitlines()
+                   if ln.strip() and not ln.lstrip().startswith("WARN ")]
             skipped.append((suite, " ".join(why[:2])[:300]))
             say(f"NOT published {suite}: {why[0] if why else r.returncode}")
     run.run_bench(["publish", "--index", "--out", str(pub / "published")], log="publish-index.txt")

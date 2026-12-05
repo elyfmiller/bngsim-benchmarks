@@ -12,6 +12,7 @@ import pytest
 from conftest import BNGSIM
 
 from bench import jobs as jobs_mod
+from bench import publish as publish_mod
 from bench import specs
 from bench.jobs import CORRECTNESS, TIMING
 from bench.publish import PublishError, leaks, publish, scrub
@@ -604,3 +605,19 @@ def test_the_timing_job_skips_a_reference_correctness_refuted_or_blamed(suite, t
         "amici": {"passed": False, "refuted_by": ["roadrunner", "run_network"]}})
     failed = correctness_failures(tim2, ctx, ("roadrunner", "run_network", "amici"))
     assert failed == {"amici": "refuted by roadrunner, run_network"}
+
+
+def test_forbidden_tokens_skip_plain_word_scheduler_names_but_keep_distinctive_ones(tmp_path):
+    # A partition or QOS named by a plain word is ordinary text in records (PSA's
+    # "scaling" method, a citation's "normal"), so it must not block publishing;
+    # the account and a distinctive partition or constraint stay forbidden.
+    cfg = tmp_path / "slurm.yaml"
+    cfg.write_text("account: y2020-bf\npartition: scaling\nqos: normal\n"
+                   "constraint: cpu_model:E5-2695_v4\n", encoding="utf-8")
+    tokens = publish_mod.forbidden_tokens([], cfg)
+    assert "y2020-bf" in tokens and "cpu_model:E5-2695_v4" in tokens
+    assert "scaling" not in tokens and "normal" not in tokens
+    assert publish_mod.leaks({"method": "scaling", "citation": "normal growth"}, tokens) == []
+    cfg.write_text("partition: skylake-gold\nqos: long\n", encoding="utf-8")
+    tokens = publish_mod.forbidden_tokens([], cfg)
+    assert "skylake-gold" in tokens and "long" not in tokens
