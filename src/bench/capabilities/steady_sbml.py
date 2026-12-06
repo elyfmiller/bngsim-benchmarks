@@ -554,12 +554,11 @@ class AmiciSteadySBML(steady.AmiciSteady):
         self.build = steady.amici_steady_build(sbml)
         self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = amici.import_model_module(
-            self.build.module, str(self.build.module_dir)).get_model()
+        self.model = self.build.loaded.get_model()
         self.model.set_timepoints([np.inf])
         self.model.set_steady_state_computation_mode(
             asun.SteadyStateComputationMode_integrationOnly)
-        self.load_seconds = time.perf_counter() - t1
+        self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         pos = {sid: i for i, sid in enumerate(self.model.get_state_ids())}
         unmapped = [i for i in species_ids if i not in pos]
         if unmapped:

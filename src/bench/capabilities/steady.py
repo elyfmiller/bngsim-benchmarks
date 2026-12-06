@@ -839,15 +839,12 @@ def amici_steady_build(sbml: Path):
     """The AMICI model for a steady state of ``sbml``: from the store of compiled
     models when it holds this build (``bench.amici_cache``), else compiled into
     ``amici_steady`` beside the SBML (the job's node-local scratch), and stored."""
-    def compile(name: str, outdir: Path) -> None:
-        import amici
-
-        amici.SbmlImporter(str(sbml)).sbml2amici(name, str(outdir), verbose=False,
-                                                 **AMICI_STEADY_OPTIONS)
+    from .ode import import_amici_module, sbml2amici
 
     return amici_cache.build(inputs={"sbml": sbml}, sbml=sbml, options=AMICI_STEADY_OPTIONS,
                              module=AMICI_STEADY_MODULE, outdir=sbml.parent / "amici_steady",
-                             compile=compile, label=sbml.name)
+                             compile=sbml2amici(sbml, AMICI_STEADY_OPTIONS),
+                             load=import_amici_module, label=sbml.name)
 
 
 class AmiciSteady:
@@ -882,12 +879,11 @@ class AmiciSteady:
         self.build = amici_steady_build(sbml)
         self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = amici.import_model_module(
-            self.build.module, str(self.build.module_dir)).get_model()
+        self.model = self.build.loaded.get_model()
         self.model.set_timepoints([np.inf])
         self.model.set_steady_state_computation_mode(
             asun.SteadyStateComputationMode_integrationOnly)
-        self.load_seconds = time.perf_counter() - t1
+        self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         pos = {sid: i for i, sid in enumerate(self.model.get_state_ids())}
         unmapped = [i for i in want if i not in pos]
         if unmapped:
@@ -1202,7 +1198,7 @@ def _cold_reference(name: str, prep: dict[str, Any], out_prefix: Path, timeout: 
         ref = _build_reference(name, prep, out_prefix=out_prefix, timeout=timeout)
         stage(f"steady state at {len(prep['points'])} point(s)")
         states = ref.solve_all(detailed=True)
-        return states, {**ref.config(), "cold_seconds": time.perf_counter() - t0}
+        return states, {**ref.config(), "cold_seconds": amici_cache.cold_seconds(t0, ref)}
     return fn
 
 

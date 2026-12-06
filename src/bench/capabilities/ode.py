@@ -312,14 +312,27 @@ def amici_build(sbml: Path, options: dict[str, Any], module: str = AMICI_MODULE)
     """The AMICI model for ``sbml``: from the store of compiled models when it
     holds this build (``bench.amici_cache``), else compiled into ``amici_model``
     beside the SBML (the job's node-local scratch) with these options, and stored."""
+    return amici_cache.build(inputs={"sbml": sbml}, sbml=sbml, options=options, module=module,
+                             outdir=sbml.parent / "amici_model",
+                             compile=sbml2amici(sbml, options), load=import_amici_module,
+                             label=sbml.name)
+
+
+def sbml2amici(sbml: Path, options: dict[str, Any]):
+    """A compile function for ``amici_cache.build``: ``sbml2amici`` with exactly the
+    keyed ``options`` (and no output)."""
     def compile(name: str, outdir: Path) -> None:
         import amici
 
         amici.SbmlImporter(str(sbml)).sbml2amici(name, str(outdir), verbose=False, **options)
+    return compile
 
-    return amici_cache.build(inputs={"sbml": sbml}, sbml=sbml, options=options, module=module,
-                             outdir=sbml.parent / "amici_model", compile=compile,
-                             label=sbml.name)
+
+def import_amici_module(name: str, directory: Path):
+    """A load function for ``amici_cache.build``: the model's module."""
+    import amici
+
+    return amici.import_model_module(name, str(directory))
 
 
 RR_SEDML = {"max_step": "CVODE maximum_time_step",
@@ -888,12 +901,11 @@ class AmiciODE:
         self.codegen_seconds = self.build.compile_seconds
 
         t1 = time.perf_counter()
-        self.model = amici.import_model_module(
-            self.build.module, str(self.build.module_dir)).get_model()
+        self.model = self.build.loaded.get_model()
         p = proto
         self.model.set_timepoints(
             np.linspace(float(p["t_start"]), float(p["t_end"]), int(p["n_steps"]) + 1))
-        self.load_seconds = time.perf_counter() - t1
+        self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
 
         # rdata.x columns follow model.get_state_ids() (the SBML ids), NOT
         # get_state_ids_solver() (the conservation-law-reduced solver state, a
@@ -1244,11 +1256,10 @@ class AmiciSBML(AmiciODE):
         self.build = amici_build(sbml, amici_sbml_options(proto))
         self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = amici.import_model_module(
-            self.build.module, str(self.build.module_dir)).get_model()
+        self.model = self.build.loaded.get_model()
         self.model.set_t0(float(proto["t_start"]))
         self.model.set_timepoints(output_times(proto))
-        self.load_seconds = time.perf_counter() - t1
+        self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         pos = {sid: i for i, sid in enumerate(self.model.get_state_ids())}
         unmapped = [sid for sid in species_ids if sid not in pos]
         if unmapped:
@@ -2191,7 +2202,7 @@ def _cold_reference(name: str, prep: dict[str, Any], out_prefix: Path, timeout: 
         stage("first solve")
         values = ref.run()
         return (_checked_trajectory(ref, values, prep),
-                {**ref.config(), "cold_seconds": time.perf_counter() - t0})
+                {**ref.config(), "cold_seconds": amici_cache.cold_seconds(t0, ref)})
     return fn
 
 

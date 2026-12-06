@@ -385,13 +385,26 @@ def _presim(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
             "load_seconds": rv.get("load_seconds"),
             "role": roles.get(name),
         }
-        if rv.get("codegen_seconds_source") == "cache":
-            # AMICI imported a stored build (bench.amici_cache): its codegen is the
-            # compile measured when that build was made, on the CPU it names.
-            out[name]["codegen_from"] = "stored build" + (
-                f", built on {(rv.get('codegen_build') or {}).get('cpu_model')}"
-                if (rv.get("codegen_build") or {}).get("cpu_model") else "")
+        out[name].update(codegen_from(rv))
     return out
+
+
+# Where an engine's codegen_seconds come from (``codegen_from``): its compile in this
+# job, or a stored build's, measured when that build was made (bench.amici_cache).
+COMPILED, STORED_BUILD = "compiled", "stored build"
+
+
+def codegen_from(config: dict[str, Any] | None) -> dict[str, Any]:
+    """``codegen_from`` (``compiled`` or ``stored build``) and, for a stored build,
+    ``codegen_built_on`` (the CPU it was built on), from an engine's config; empty for
+    an engine that does not say (every one but AMICI, and AMICI before December 2026)."""
+    source = (config or {}).get("codegen_seconds_source")
+    if source == "measured":
+        return {"codegen_from": COMPILED}
+    if source == "cache":
+        return {"codegen_from": STORED_BUILD,
+                "codegen_built_on": ((config or {}).get("codegen_build") or {}).get("cpu_model")}
+    return {}
 
 
 def _sens_presim(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -449,8 +462,9 @@ def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
             label = key[: -len("_seconds")]
             if key == "codegen_seconds" and (d or {}).get("backend"):
                 label += f" [{d['backend']}]"
-            if key == "codegen_seconds" and (d or {}).get("codegen_from"):
-                label += f" [{d['codegen_from']}]"
+            if key == "codegen_seconds" and (d or {}).get("codegen_from") == STORED_BUILD:
+                label += f" [{STORED_BUILD}" + (
+                    f", built on {d['codegen_built_on']}]" if d.get("codegen_built_on") else "]")
             parts.append(f"{label} {_sec(v)}")
     text = " + ".join(parts)
     shared = input_seconds(d)

@@ -130,6 +130,7 @@ from ._common import (
     solver_stats,
     threads,
 )
+from .ode import import_amici_module, sbml2amici
 
 CAPABILITY = "sens"
 # Bump when this module's computation changes; every result it wrote goes stale.
@@ -871,29 +872,23 @@ class AmiciSens:
                 noise_distribution="normal", sigma=1.0))
         self.n_observables = len(channels)
         outdir = sbml.parent / "amici_sens_model"
+        # sbml2amici's keywords, keyed as given (the observation model by its channels'
+        # fields: amici_cache.plain).
         options = {"generate_sensitivity_code": True, "fixed_parameters": fixed or None,
+                   "observation_model": channels,
                    "compute_conservation_laws": self.mode != "chained"}
-        observation = [{"id": c.id, "name": c.name, "formula": str(c.formula),
-                        "noise_distribution": str(c.noise_distribution), "sigma": str(c.sigma)}
-                       for c in channels]
-
-        def compile(module: str, out: Path) -> None:
-            amici.SbmlImporter(str(sbml)).sbml2amici(
-                module, str(out), verbose=False, observation_model=channels, **options)
-
         # A module name of its own per build (amici_cache.module_name): two models built
         # in one process under one name (the integration test's two protocols) crash that
         # process at exit on macOS. Compiled into the job's scratch unless the store of
         # compiled models holds this build (bench.amici_cache).
         self.build = amici_cache.build(
-            inputs={"sbml": sbml}, sbml=sbml,
-            options={**options, "observation_model": observation}, module="bench_sens_model_",
-            unique_module=True, outdir=outdir, compile=compile, label=sbml.name)
+            inputs={"sbml": sbml}, sbml=sbml, options=options, module="bench_sens_model_",
+            unique_module=True, outdir=outdir, compile=sbml2amici(sbml, options),
+            load=import_amici_module, label=sbml.name)
         self.codegen_seconds = self.build.compile_seconds
 
         t1 = time.perf_counter()
-        self.model = amici.import_model_module(
-            self.build.module, str(self.build.module_dir)).get_model()
+        self.model = self.build.loaded.get_model()
         self.model.set_timepoints(times(proto))
         free = list(self.model.get_free_parameter_ids())
         ids = []
@@ -907,7 +902,7 @@ class AmiciSens:
         self._fixed = self._fixed_order(fixed)
         if fixed:
             self.model.set_fixed_parameters(self._fixed_values(self.schedule["phases"][0]))
-        self.load_seconds = time.perf_counter() - t1
+        self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         pos = {sid: i for i, sid in enumerate(self.model.get_state_ids())}
         unmapped = [i for i in want_ids if i not in pos]
         if unmapped:
@@ -1532,7 +1527,7 @@ def _cold_reference(name: str, prep: dict[str, Any], workdir: Path, timeout: flo
         packed = raw if name == FD else pack(*ref.tensors(raw))
         return packed, {**ref.config(), "covered": [bool(c) for c in ref.covered],
                         "solve_seconds": solve_seconds,
-                        "cold_seconds": time.perf_counter() - t0}
+                        "cold_seconds": amici_cache.cold_seconds(t0, ref)}
     return fn
 
 
