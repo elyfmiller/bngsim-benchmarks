@@ -120,10 +120,13 @@ def klu_ordering_option() -> str | None:
 
 
 def _features() -> dict[str, bool]:
+    """Which optional parts the installed bngsim was built with (``mir``, ``klu``,
+    ...: ``env.bngsim_build_features``), by name; empty when they cannot be read, and
+    then no alternative is marked unavailable for want of one."""
     try:
         from .. import env
 
-        return dict(env.bngsim_identity().get("features") or {})
+        return dict(env.bngsim_build_features().get("features") or {})
     except Exception:  # noqa: BLE001
         return {}
 

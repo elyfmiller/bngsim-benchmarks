@@ -13,8 +13,13 @@ choice as it was (``same_as_default``), its disagreement with the default, and i
 absolute times -- pre-sim, first solve, warm solve with its CI -- with what it ran
 (backend, linear solver, Jacobian) and its step count. A ratio is an alternative's
 warm solve over the default's on the same model in the same interleave, a derived
-view. The network-free method's setting is read from the ``rm-nfsim`` sweep's rows:
-``nf_exact`` against the default ``nf_reject``, per trajectory.
+view. An alternative that ran the default's own configuration on a model (``exprtk``
+where the default interprets, ``dense`` where it solves dense) keeps its ratio in the
+rows, but a setting's summary leaves it out of that alternative's geometric mean and
+of the race for fastest there, and counts it apart ("ran as the default on N"): the
+ratio of a configuration to itself is noise. The network-free method's setting is
+read from the ``rm-nfsim`` sweep's rows: ``nf_exact`` against the default
+``nf_reject``, per trajectory.
 """
 
 from __future__ import annotations
@@ -175,7 +180,9 @@ def setting_rows(rows: list[dict[str, Any]], default: str, alternatives: list[st
                  *, unit: str = "") -> list[dict[str, Any]]:
     """One setting's table: per model where the default was timed, its time and each
     alternative's ratio to it (with the alternative's status where it has none), and
-    whether the default is the fastest of them or within ``WITHIN`` of the fastest."""
+    whether the default is the fastest of them or within ``WITHIN`` of the fastest. An
+    alternative that ran the default's own configuration there (``same_as_default``)
+    is shown and does not compete: it is the default, timed again."""
     out = []
     for r in rows:
         base = r.get(f"{default}_solve_s")
@@ -190,7 +197,7 @@ def setting_rows(rows: list[dict[str, Any]], default: str, alternatives: list[st
             d[f"{a}_ratio"] = ratio
             d[f"{a}_status"] = r.get(f"{a}_status")
             d[f"{a}_same_as_default"] = r.get(f"{a}_same_as_default")
-            if ratio is not None and ratio * base < best:
+            if ratio is not None and ratio * base < best and not r.get(f"{a}_same_as_default"):
                 best, best_name = ratio * base, a
         d["fastest"] = best_name
         d["default_within_10pct"] = bool(base <= WITHIN * best)
@@ -228,17 +235,21 @@ def render_setting(setting: str, default: str, alternatives: list[str],
            f"{shown[0].upper() + shown[1:]} against {', '.join(alternatives)}: no model timed "
            "yet."]
     for a in alternatives:
-        ratios = [t[f"{a}_ratio"] for t in table if t.get(f"{a}_ratio")]
+        # Only where it ran a configuration of its own: on a model where it ran the
+        # default's, its ratio is the default's time over itself.
+        ratios = [t[f"{a}_ratio"] for t in table
+                  if t.get(f"{a}_ratio") and not t.get(f"{a}_same_as_default")]
         g = _geomean_ci(ratios)
         diffs = sum(r.get(f"{a}_status") == "disagrees" for r in rows)
         failed = sum(r.get(f"{a}_status") == "failed" for r in rows)
         same = sum(bool(r.get(f"{a}_same_as_default")) for r in rows)
-        bits = [f"timed on {len(ratios)}"]
+        bits = [f"timed on {len(ratios)}" + (" where it is not the default's configuration"
+                                              if same else "")]
         if g:
             bits.append(f"time over the default's, geometric mean {g[0]:.3g} "
                         f"(95% CI {g[1]:.3g}-{g[2]:.3g})")
         if same:
-            bits.append(f"ran as the default on {same}")
+            bits.append(f"ran as the default on {same} (left out)")
         if diffs:
             bits.append(f"**changed the answer on {diffs}**")
         if failed:
@@ -247,8 +258,7 @@ def render_setting(setting: str, default: str, alternatives: list[str],
             bits.append("not available in this bngsim build")
         out.append(f"- `{a}`: " + "; ".join(bits) + ".")
     worse = sorted((t for t in table if not t["default_within_10pct"]),
-                   key=lambda t: min(t[f"{a}_ratio"] for a in alternatives
-                                     if t.get(f"{a}_ratio")))
+                   key=lambda t: t[t["fastest"] + "_ratio"])
     if worse:
         out += ["", "Where the default is not within 10% of the fastest:", "",
                 "| model | species | fastest | its time over the default's |",

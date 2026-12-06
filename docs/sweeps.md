@@ -381,7 +381,9 @@ default's (the ODE gate; for sensitivities, the gate on the trajectories and the
 sensitivity column verdict). Each variant's record says what it ran (backend, linear
 solver, Jacobian), so an alternative that left BNGsim's choice as it was -- a forced
 dense solver on a model the default already solves dense -- is marked
-`same_as_default`. The outcome: PASS when every alternative agrees with the default,
+`same_as_default`. An alternative the bngsim build lacks (`mir`, or `klu` and the
+KLU orderings, by the build's own features: `bngsim.capabilities()`) is not run and is
+recorded as unavailable. The outcome: PASS when every alternative agrees with the default,
 DIFF when one changes the answer (that is a finding about the setting: which models it
 breaks), REFERENCE_FAILED when one failed and none disagrees, and EXCEPTION, TIMEOUT
 or UNSUPPORTED when the default itself failed or BNGsim declined the model.
@@ -401,6 +403,10 @@ ratio to it; and the summary says on how many models the default is the fastest,
 the fastest or within 10% of it, each alternative's geometric-mean ratio with its 95%
 CI, where an alternative changed the answer or failed, and lists the models where the
 default is not within 10% of the fastest, with the fastest alternative and its ratio.
+On a model where an alternative ran the default's own configuration
+(`same_as_default`), its ratio is the default's time over itself, noise: the row keeps
+it, and the summary leaves it out of that alternative's geometric mean and of the race
+for fastest, and counts those models apart ("ran as the default on N").
 
 ## 8. Each model's structure
 
