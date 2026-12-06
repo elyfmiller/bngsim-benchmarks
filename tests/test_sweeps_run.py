@@ -34,6 +34,7 @@ class Fake:
         self.calls: list[list[str]] = []
         self.submits: list[dict] = []
         self.next_id = 7000
+        self.answers: dict[str, str] = {}
         monkeypatch.setattr(rr, "SHELL", self)
         monkeypatch.delenv("SLURM_JOB_ID", raising=False)
 
@@ -47,6 +48,8 @@ class Fake:
             return rr.Done(0, f"{self.next_id}\n")
         if argv[0] == "git":
             return rr.Shell().run(argv, **kw)
+        if argv[0] in ("sacctmgr", "squeue", "sacct"):  # no limits, nothing else running
+            return rr.Done(0, self.answers.get(argv[0], ""))
         assert argv[:2] == ["fakebench", "sweep"], argv
         sub = argv[2]
         if sub == "list":
@@ -231,3 +234,57 @@ def test_launch_plans_from_earlier_sweeps_wall_times(tmp_path, monkeypatch):
     data = json.loads(Path(est[0]).read_text())
     assert data["rr-sbml/m/bngsim-vs-roadrunner/auto/correctness"]["seconds"] == pytest.approx(
         rr.HISTORY_FACTOR * 100.0)
+
+
+def test_launch_refuses_a_sweep_there_is_not(tmp_path, monkeypatch, capsys):
+    run = release_worktree(tmp_path)
+    Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    assert launch(tmp_path, "--sweeps", "rr-sbml,nosuch") == sr.ERROR
+    assert "no sweep nosuch (the sweeps: structure-biomodels, rr-sbml, rm-nfsim)" in \
+        capsys.readouterr().err
+    assert not (run / sr.MANIFEST).exists()
+
+
+def test_the_sweeps_take_what_the_release_run_leaves(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    m = json.loads((run / rr.MANIFEST).read_text())
+    m.update(nodes={"normal": {"nodes": 10}}, submissions=[{"role": "timing", "job_id": "6000"}])
+    (run / rr.MANIFEST).write_text(json.dumps(m))
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    fake.answers = {"sacctmgr": "normal|node=16|\nlong|node=8|\n",
+                    "squeue": "6000_1|normal|1|RUNNING|None\n6000_2|normal|1|RUNNING|None\n"
+                              "100|normal|1|RUNNING|None\n",
+                    "sacct": "6000_1|bngsim-bench|RUNNING|0:0|01:00:00\n"}
+    assert launch(tmp_path) == 0
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    # The release run's two tasks are its share's, not other jobs: 16 - 1 - 10.
+    assert {q: e["nodes"] for q, e in sw["nodes"].items()} == {"normal": 5, "long": 8}
+    cfg = yaml.safe_load((run / sr.STATE / rr.CORRECTNESS_CONFIG).read_text())
+    assert cfg["max_concurrent"] == 5 and cfg["partition"] == "any-nodes"
+    assert "max_concurrent" not in yaml.safe_load((run / rr.CORRECTNESS_CONFIG).read_text())
+    used = [c[c.index("--config") + 1] for c in fake.called(["fakebench", "sweep", "submit"])]
+    assert all(u.startswith(str(run / sr.STATE)) for u in used)
+    chain = (run / sw["submissions"][-1]["script"]).read_text()
+    assert "#SBATCH --qos=normal" in chain
+    # Once the release run has ended, its share is not held back for it.
+    fake.answers["sacct"] = "6000_1|bngsim-bench|COMPLETED|0:0|01:00:00\n"
+    run2 = release_worktree(tmp_path, "0.20.0")
+    m["version"] = "0.20.0"
+    (run2 / rr.MANIFEST).write_text(json.dumps(m))
+    assert sr.main(["launch", "0.20.0", "--home", str(tmp_path / "home"), "--here",
+                    "--no-mail"]) == 0
+    sw = json.loads((run2 / sr.MANIFEST).read_text())
+    assert sw["nodes"]["normal"]["nodes"] == 13  # 16 - its 2 tasks - the other job
+
+
+def test_the_plan_is_read_per_sweep():
+    text = ("fresh    rr-sbml/m1/bngsim-vs-roadrunner/auto/correctness  PASS\n"
+            "blocked  rr-sbml/m1/bngsim-vs-roadrunner/auto/timing\n"
+            "stale    rm-nfsim/m1/nf/auto/correctness  PASS\n"
+            "WARN this is not a job line\n"
+            "blocked 1, fresh 1, stale 1; to run: 1 jobs, roughly 0.1 h serially\n")
+    got = sr.parse_plan(text)
+    assert got["rr-sbml"] == {"jobs": 2, "states": {"fresh": 1, "blocked": 1}, "open": 0,
+                              "complete": True}
+    assert got["rm-nfsim"]["open"] == 1 and not got["rm-nfsim"]["complete"]
+    assert sr.parse_plan("") == {}
