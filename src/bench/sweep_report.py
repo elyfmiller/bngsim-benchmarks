@@ -369,7 +369,7 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
 # Cost of the full sweeps, from what has been measured
 # --------------------------------------------------------------------------- #
 CORRECTNESS_CPUS_PER_NODE = 36  # a 36-core correctness node: one worker per physical core
-TIMING_WORKERS_PER_NODE = (1, 22)  # one per node (today); one per core of a socket (§9.2)
+TIMING_WORKERS_PER_NODE = 1  # one timing job per node, on one pinned core (DESIGN §7)
 # What a job costs outside its own record's wall time: the worker process's start and
 # imports, measured on the pilot (runner-reported minus recorded wall: 1.2 s per
 # correctness job, 0.6 s per timing job).
@@ -394,10 +394,9 @@ def cost(names: list[str], args) -> str:
     from .sweep_cli import load
 
     lines = ["| sweep | corpus | measured corr/timing | corr s median (max) | timing s median "
-             "(max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) | "
-             "timing node-h (22/node) |",
-             "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
-    total = [0.0, 0.0, 0.0, 0.0]
+             "(max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) |",
+             "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    total = [0.0, 0.0, 0.0]
     sample = getattr(args, "sample", None)
     for name in names:
         sw = sweeps.SWEEPS[name]
@@ -417,12 +416,11 @@ def cost(names: list[str], args) -> str:
         (cr, cw), (tr, tw) = walls[CORRECTNESS], walls[TIMING]
         n = len(probs)
         if not cw:
-            lines.append(f"| {name} | {n} | 0/0 | | | | | | |")
+            lines.append(f"| {name} | {n} | 0/0 | | | | | |")
             continue
         c_cpu = _rank_sum(cr, cw, n) / 3600
         t_tot = _rank_sum(tr, tw, n) / 3600 if tw else float("nan")
-        row = [c_cpu, c_cpu / CORRECTNESS_CPUS_PER_NODE, t_tot / TIMING_WORKERS_PER_NODE[0],
-               t_tot / TIMING_WORKERS_PER_NODE[1]]
+        row = [c_cpu, c_cpu / CORRECTNESS_CPUS_PER_NODE, t_tot / TIMING_WORKERS_PER_NODE]
         total = [a + (b if np.isfinite(b) else 0.0) for a, b in zip(total, row)]
         med = (lambda x: f"{np.median(x):.0f} ({max(x):.0f})" if x else "")
         lines.append(f"| {name} | {n} | {len(cw)}/{len(tw)} | {med(cw)} | {med(tw)} | "
