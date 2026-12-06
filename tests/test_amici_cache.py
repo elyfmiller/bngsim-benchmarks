@@ -2,14 +2,17 @@
 tools/amici_cache_import.py, which puts a build made outside a job into it.
 
 Builds here are stand-ins: a "compile" writes a package directory the way sbml2amici
-does (``<outdir>/<module>/__init__.py``). One test, marked integration, compiles a real
-model with AMICI.
+does (``<outdir>/<module>/__init__.py``) and a "load" reads it back. Two tests, marked
+integration, compile a real model with AMICI.
 """
 
 from __future__ import annotations
 
+import fcntl
 import importlib.util
 import json
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -17,19 +20,24 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bench import amici_cache, env, gather
+from bench import amici_cache, env, gather, publish
 from bench.capabilities import sens_sbml
 
 REPO = Path(__file__).resolve().parents[1]
 SBML = "<sbml><model id='m'/></sbml>\n"
+TOOLS = {"sympy": "1.14.0", "python-libsbml": "5.21.2", "swig": "SWIG Version 4.5.1",
+         "cmake": "cmake version 4.4.5"}
 
 
 @pytest.fixture(autouse=True)
 def _fixed_identity(monkeypatch):
-    """A fixed AMICI label and compiler, so keys do not depend on the environment."""
+    """A fixed AMICI label, compiler and tools, so keys do not depend on the
+    environment, and no build variable set."""
     monkeypatch.setattr(env, "amici_version", lambda: "1.2.0 + test")
     monkeypatch.setattr(amici_cache, "compiler_identity", lambda: "g++ (test) 14.2.0")
-    monkeypatch.delenv(amici_cache.ENV_VAR, raising=False)
+    monkeypatch.setattr(amici_cache, "tool_versions", lambda: dict(TOOLS))
+    for k in (amici_cache.ENV_VAR, amici_cache.LOCK_ENV_VAR, *amici_cache.BUILD_ENV):
+        monkeypatch.delenv(k, raising=False)
     amici_cache.configure(None)
     yield
     amici_cache.configure(None)
@@ -44,7 +52,8 @@ def sbml(tmp_path) -> Path:
 
 
 class Compiler:
-    """A stand-in for sbml2amici: writes the package, counts its calls."""
+    """A stand-in for sbml2amici: writes the package (and what CMake leaves beside it),
+    counts its calls."""
 
     def __init__(self, seconds: float = 0.0, fail: bool = False):
         self.calls = 0
@@ -55,18 +64,35 @@ class Compiler:
         time.sleep(self.seconds)
         if self.fail:
             raise RuntimeError("compile failed")
-        (outdir / module).mkdir(parents=True, exist_ok=True)
-        (outdir / module / "__init__.py").write_text("", encoding="utf-8")
+        pkg = outdir / module
+        (pkg / "lib64").mkdir(parents=True, exist_ok=True)
+        (pkg / "__init__.py").write_text("", encoding="utf-8")
+        (pkg / f"_{module}.cpython-312-x86_64-linux-gnu.so").write_bytes(b"\x7fELF")
+        (pkg / "lib64" / f"lib{module}.a").write_bytes(b"x" * 10)
+        (outdir / f"{module}.cpp").write_text("// source", encoding="utf-8")
         (outdir / "build_model_ext").mkdir(exist_ok=True)
-        (outdir / "build_model_ext" / "libmodel.a").write_bytes(b"x" * 10)
-        return f"model {module}"
 
 
-def _build(sbml: Path, compiler, **kw):
+class Loader:
+    """A stand-in for the import: reads the package back; fails where told to."""
+
+    def __init__(self, fail_in: Path | None = None):
+        self.fail_in, self.calls = fail_in, []
+
+    def __call__(self, module: str, directory: Path):
+        self.calls.append(Path(directory))
+        if self.fail_in is not None and Path(directory) == self.fail_in:
+            raise ImportError("libscipy_openblas64_.so: cannot open shared object file")
+        assert (Path(directory) / module / "__init__.py").is_file()
+        return f"module {module} from {directory}"
+
+
+def _build(sbml: Path, compiler, load=None, **kw):
     kw.setdefault("options", {"generate_sensitivity_code": False})
     return amici_cache.build(inputs={"sbml": sbml}, sbml=sbml,
                              module=kw.pop("module", "bench_model"),
-                             outdir=sbml.parent / "amici_model", compile=compiler, **kw)
+                             outdir=sbml.parent / "amici_model", compile=compiler,
+                             load=load or Loader(), **kw)
 
 
 # --------------------------------------------------------------------------- #
@@ -76,6 +102,8 @@ def test_the_key_moves_with_every_part_and_nothing_else(sbml, tmp_path):
     base = amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False})
     assert base["amici"] == "1.2.0 + test" and base["compiler"] == "g++ (test) 14.2.0"
     assert base["inputs"]["sbml"] == amici_cache.sha256_file(sbml)
+    assert base["tools"] == TOOLS
+    assert set(base["build_env"]) == set(amici_cache.BUILD_ENV)
     key = amici_cache.key_of(base)
     # The same inputs from another path give the same key.
     other = tmp_path / "elsewhere.xml"
@@ -84,30 +112,54 @@ def test_the_key_moves_with_every_part_and_nothing_else(sbml, tmp_path):
         {"sbml": other}, {"generate_sensitivity_code": False})) == key
     changed = tmp_path / "changed.xml"
     changed.write_text(SBML + " ", encoding="utf-8")
+    opts = {"generate_sensitivity_code": False}
     variants = [
-        amici_cache.key_parts({"sbml": changed}, {"generate_sensitivity_code": False}),
+        amici_cache.key_parts({"sbml": changed}, opts),
         amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": True}),
-        amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False,
-                                               "compute_conservation_laws": False}),
-        amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False},
-                              amici="1.2.0 + other"),
-        amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False},
-                              compiler="g++ (test) 15.1.0"),
-        amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False},
-                              abi=".cpython-313-x86_64-linux-gnu.so"),
+        amici_cache.key_parts({"sbml": sbml}, {**opts, "compute_conservation_laws": False}),
+        amici_cache.key_parts({"sbml": sbml}, opts, amici="1.2.0 + other"),
+        amici_cache.key_parts({"sbml": sbml}, opts, compiler="g++ (test) 15.1.0"),
+        amici_cache.key_parts({"sbml": sbml}, opts, abi=".cpython-313-x86_64-linux-gnu.so"),
+        amici_cache.key_parts({"sbml": sbml}, opts, tools={**TOOLS, "sympy": "1.15.0"}),
+        amici_cache.key_parts({"sbml": sbml}, opts, tools={**TOOLS, "swig": "SWIG Version 4.4"}),
     ]
     assert len({key, *(amici_cache.key_of(v) for v in variants)}) == 1 + len(variants)
     assert amici_cache.diff_parts(base, variants[3]) == [
         "amici: '1.2.0 + test' != '1.2.0 + other'"]
 
 
-def test_compiler_flags_are_part_of_the_key(sbml, monkeypatch):
+@pytest.mark.parametrize("name", amici_cache.BUILD_ENV)
+def test_every_build_variable_set_or_unset_is_part_of_the_key(sbml, monkeypatch, name):
     plain = amici_cache.key_of(amici_cache.key_parts({"sbml": sbml}, {}))
-    monkeypatch.setenv("AMICI_CXXFLAGS", "-O0")
-    assert amici_cache.key_of(amici_cache.key_parts({"sbml": sbml}, {})) != plain
+    monkeypatch.setenv(name, "")  # set, even empty: GITHUB_ACTIONS counts by presence
+    empty = amici_cache.key_of(amici_cache.key_parts({"sbml": sbml}, {}))
+    monkeypatch.setenv(name, "1")
+    one = amici_cache.key_of(amici_cache.key_parts({"sbml": sbml}, {}))
+    assert len({plain, empty, one}) == 3
 
 
-def test_a_build_named_by_nothing_is_not_stored(sbml, tmp_path):
+def test_the_key_covers_what_amici_reads_from_the_environment():
+    """Each variable AMICI 1.2.0's importer or model build reads that changes what it
+    makes is keyed (the list in its source: setup.template.py, cxxcodeprinter.py, the
+    SBML importer's conservation-law switch, CMake's flags)."""
+    assert {"ENABLE_AMICI_DEBUGGING", "ENABLE_GCOV_COVERAGE", "AMICI_EXTRACT_CSE",
+            "AMICI_EXPERIMENTAL_SBML_NONCONST_CLS", "GITHUB_ACTIONS", "AMICI_CXXFLAGS",
+            "AMICI_LDFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS"} <= set(amici_cache.BUILD_ENV)
+    assert set(amici_cache.TOOLS) == {"sympy", "python-libsbml", "swig", "cmake"}
+
+
+def test_an_object_option_is_keyed_by_its_fields():
+    class Channel:
+        def __init__(self, formula):
+            self.id, self.formula, self.sigma = "obs0", formula, 1.0
+
+    a = amici_cache.plain({"observation_model": [Channel("1.0*A")]})
+    assert a == {"observation_model": [{"type": "Channel", "formula": "1.0*A", "id": "obs0",
+                                        "sigma": 1.0}]}
+    assert a != amici_cache.plain({"observation_model": [Channel("2.0*A")]})
+
+
+def test_a_build_named_by_nothing_is_not_stored(sbml):
     parts = amici_cache.key_parts({"sbml": sbml}, {}, amici="", compiler="g++")
     assert "AMICI build cannot be identified" in amici_cache.unusable(parts)
     parts = amici_cache.key_parts({"sbml": sbml}, {}, amici="1.2.0", compiler="")
@@ -128,32 +180,45 @@ def test_a_unique_module_name_comes_from_the_other_parts(sbml, tmp_path):
 # --------------------------------------------------------------------------- #
 # Hit and miss
 # --------------------------------------------------------------------------- #
-def test_a_miss_compiles_and_stores_and_the_next_job_imports_it(sbml, tmp_path):
+def test_a_miss_compiles_stores_and_imports_and_the_next_job_imports_the_stored_one(sbml,
+                                                                                tmp_path):
     amici_cache.configure(tmp_path / "cache")
-    first = Compiler(seconds=0.05)
-    miss = _build(sbml, first)
+    first, load = Compiler(seconds=0.05), Loader()
+    miss = _build(sbml, first, load)
     assert first.calls == 1 and not miss.hit and miss.source == "measured"
-    assert miss.module_dir == sbml.parent / "amici_model" and miss.value == "model bench_model"
+    assert miss.module_dir == sbml.parent / "amici_model"
+    assert load.calls == [sbml.parent / "amici_model"]  # imported from the job's scratch
+    assert miss.loaded.startswith("module bench_model") and miss.load_seconds >= 0
     assert miss.compile_seconds >= 0.05
-    assert miss.fields()["codegen_build"]["stored"] is True
-    entry = tmp_path / "cache" / amici_cache.SUBDIR / miss.info["key"]
+    info = miss.fields()["codegen_build"]
+    assert info["stored"] is True and info["store_seconds"] >= 0
+    assert miss.harness_seconds >= info["store_seconds"]
+    entry = tmp_path / "cache" / amici_cache.SUBDIR / info["key"]
     rec = json.loads((entry / "BUILD.json").read_text())
     assert rec["compile_seconds"] == miss.compile_seconds and rec["module"] == "bench_model"
     assert rec["key_parts"]["options"] == {"generate_sensitivity_code": False,
                                            "module": "bench_model"}
+    assert set(rec["parallelism"]) == {"amici_parallel_compile", "usable_cpus",
+                                       "logical_cpus", "pinned_cpu"}
     assert (entry / "model.xml").read_text() == SBML
-    assert (entry / "amici_model" / "bench_model" / "__init__.py").is_file()
-    assert not (entry / "amici_model" / "build_model_ext").exists()  # not stored
+    # Only what importing needs: the package, without its static library or sources.
+    stored = sorted(str(p.relative_to(entry)) for p in entry.rglob("*"))
+    assert stored == ["BUILD.json", "amici_model", "amici_model/bench_model",
+                      "amici_model/bench_model/__init__.py",
+                      "amici_model/bench_model/_bench_model.cpython-312-x86_64-linux-gnu.so",
+                      "model.xml"]
 
-    again = Compiler()
-    hit = _build(sbml, again)
+    again, load2 = Compiler(), Loader()
+    hit = _build(sbml, again, load2)
     assert again.calls == 0 and hit.hit and hit.source == "cache"
-    assert hit.module_dir == entry / "amici_model"
+    assert hit.module_dir == entry / "amici_model" and load2.calls == [entry / "amici_model"]
     f = hit.fields()
     assert f["codegen_cache_hit"] is True and f["codegen_seconds_source"] == "cache"
     assert f["codegen_seconds"] == rec["compile_seconds"]  # the measured cold compile
     assert f["codegen_build"]["built"] == rec["built"]
     assert f["codegen_build"]["cpu_model"] == rec["cpu_model"]
+    assert f["codegen_build"]["parallelism"] == rec["parallelism"]
+    assert hit.harness_seconds == 0
 
 
 def test_without_a_store_every_job_compiles(sbml):
@@ -162,6 +227,7 @@ def test_without_a_store_every_job_compiles(sbml):
         b = _build(sbml, c)
         assert not b.hit and b.fields()["codegen_build"]["stored"] is False
         assert b.fields()["codegen_build"]["not_stored"] == "no store configured"
+        assert b.loaded
     assert c.calls == 2
 
 
@@ -208,6 +274,27 @@ def test_an_incomplete_entry_is_no_hit_and_a_stale_copy_is_cleared(sbml, tmp_pat
     assert amici_cache.read_build(store / key) is None
 
 
+def test_a_stored_build_that_no_longer_imports_is_built_again_and_replaced(sbml, tmp_path):
+    amici_cache.configure(tmp_path / "cache")
+    first = _build(sbml, Compiler())
+    entry = tmp_path / "cache" / amici_cache.SUBDIR / first.info["key"]
+    old_built = json.loads((entry / "BUILD.json").read_text())
+    time.sleep(1.1)  # a later "built" stamp
+    c, load = Compiler(), Loader(fail_in=entry / "amici_model")
+    b = _build(sbml, c, load)
+    assert c.calls == 1 and not b.hit and b.source == "measured"
+    assert load.calls == [entry / "amici_model", sbml.parent / "amici_model"]
+    info = b.fields()["codegen_build"]
+    assert "cannot open shared object" in info["broken_entry"]
+    assert info["replaced_broken_entry"] is True and info["stored"] is True
+    new = json.loads((entry / "BUILD.json").read_text())
+    assert new["built"] != old_built["built"]
+    store = tmp_path / "cache" / amici_cache.SUBDIR
+    assert sorted(p.name for p in store.iterdir()) == sorted([entry.name, f"{entry.name}.lock"])
+    # The next job imports the new build.
+    assert _build(sbml, Compiler()).hit
+
+
 def test_storing_a_key_another_job_stored_first_keeps_theirs(sbml, tmp_path):
     store = tmp_path / "store"
     built = tmp_path / "built"
@@ -237,6 +324,23 @@ def test_a_read_only_build_is_stored_writable(sbml, tmp_path):
             p.chmod(0o755)
 
 
+def test_a_store_it_cannot_write_still_builds_and_names_no_path(sbml, tmp_path):
+    store = tmp_path / "cache" / amici_cache.SUBDIR
+    store.mkdir(parents=True)
+    store.chmod(0o555)
+    try:
+        amici_cache.configure(tmp_path / "cache")
+        b = _build(sbml, Compiler())
+        assert not b.hit and b.fields()["codegen_build"]["stored"] is False
+        why = b.fields()["codegen_build"]["not_stored"]
+        assert "PermissionError" in why and str(tmp_path) not in why
+    finally:
+        store.chmod(0o755)
+
+
+# --------------------------------------------------------------------------- #
+# The lock
+# --------------------------------------------------------------------------- #
 def test_a_job_waits_for_the_one_building_its_key_then_imports_it(sbml, tmp_path):
     amici_cache.configure(tmp_path / "cache")
     builder = Compiler(seconds=0.5)
@@ -249,7 +353,186 @@ def test_a_job_waits_for_the_one_building_its_key_then_imports_it(sbml, tmp_path
     t.join()
     assert builder.calls == 1 and second.calls == 0
     assert not out["first"].hit and b.hit
-    assert b.info["waited_seconds"] > 0.1
+    assert b.info["lock_waited_seconds"] > 0.1
+    assert b.harness_seconds == pytest.approx(b.info["lock_waited_seconds"])
+
+
+def test_the_wait_for_a_lock_is_bounded_then_it_builds_without_it(sbml, tmp_path, monkeypatch):
+    amici_cache.configure(tmp_path / "cache")
+    monkeypatch.setenv(amici_cache.LOCK_ENV_VAR, "0.5")
+    parts = amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False})
+    parts["options"]["module"] = "bench_model"
+    lock = tmp_path / "cache" / amici_cache.SUBDIR / f"{amici_cache.key_of(parts)}.lock"
+    lock.parent.mkdir(parents=True)
+    with open(lock, "a+") as held:  # a holder that never lets go (a node that died)
+        fcntl.flock(held, fcntl.LOCK_EX)
+        t0 = time.perf_counter()
+        b = _build(sbml, Compiler())
+        assert time.perf_counter() - t0 < 5
+    info = b.fields()["codegen_build"]
+    assert not b.hit and info["stored"] is True
+    assert "held the lock past 0.5 s" in info["lock"]
+    assert 0.5 <= info["lock_waited_seconds"] < 2
+    assert b.harness_seconds >= info["lock_waited_seconds"]
+
+
+def test_another_process_holding_the_lock_makes_a_job_wait_then_hit(sbml, tmp_path):
+    """Two processes, as two jobs on two nodes: the first holds the lock while it
+    "builds", then stores the build; the second waits and imports it."""
+    amici_cache.configure(tmp_path / "cache")
+    parts = amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False})
+    parts["options"]["module"] = "bench_model"
+    key = amici_cache.key_of(parts)
+    store = tmp_path / "cache" / amici_cache.SUBDIR
+    built = tmp_path / "other-job"
+    Compiler()("bench_model", built)
+    script = (
+        "import fcntl, json, sys, time\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from bench import amici_cache\n"
+        "store, built, sbml = Path(sys.argv[2]), Path(sys.argv[4]), Path(sys.argv[5])\n"
+        "key = sys.argv[3]\n"
+        "parts = json.loads(sys.argv[6])\n"
+        "store.mkdir(parents=True, exist_ok=True)\n"
+        "with open(store / f'{key}.lock', 'a+') as f:\n"
+        "    fcntl.flock(f, fcntl.LOCK_EX)\n"
+        "    print('locked', flush=True)\n"
+        "    time.sleep(1.0)\n"
+        "    amici_cache.store(store, key, parts, built, sbml, module='bench_model',\n"
+        "                      compile_seconds=42.0)\n")
+    proc = subprocess.Popen([sys.executable, "-c", script, str(REPO / "src"), str(store), key,
+                             str(built), str(sbml), json.dumps(parts)],
+                            stdout=subprocess.PIPE, text=True)
+    try:
+        assert proc.stdout.readline().strip() == "locked"
+        c = Compiler()
+        b = _build(sbml, c)
+    finally:
+        proc.wait(timeout=60)
+    assert proc.returncode == 0
+    assert c.calls == 0 and b.hit and b.compile_seconds == 42.0
+    assert b.info["lock_waited_seconds"] > 0.3
+
+
+def test_cold_seconds_leave_out_what_the_store_cost(sbml, tmp_path):
+    class Engine:
+        build = amici_cache.Build(Path("."), "m", True, 1.0, "cache",
+                                  info={"harness_seconds": 5.0})
+
+    t0 = time.perf_counter() - 7.0
+    assert amici_cache.cold_seconds(t0, Engine()) == pytest.approx(2.0, abs=0.1)
+    assert amici_cache.cold_seconds(t0, object()) == pytest.approx(7.0, abs=0.1)
+
+
+# --------------------------------------------------------------------------- #
+# Every keyword an adapter gives AMICI's importer is keyed
+# --------------------------------------------------------------------------- #
+class _Captured(Exception):
+    pass
+
+
+@pytest.fixture
+def capture(monkeypatch, tmp_path):
+    """Run an adapter's constructor up to its build: record the options it keys and
+    every keyword its compile passes to AMICI's importer, then stop."""
+    amici = pytest.importorskip("amici")
+    seen: dict = {}
+
+    class Importer:
+        def __init__(self, path):
+            seen["sbml"] = path
+
+        def sbml2amici(self, name, outdir, **kwargs):
+            seen["kwargs"] = kwargs
+
+    monkeypatch.setattr(amici, "SbmlImporter", Importer)
+
+    def fake_build(**kw):
+        seen["options"] = kw["options"]
+        module = kw["module"] + ("x" * 10 if kw.get("unique_module") else "")
+        kw["compile"](module, tmp_path / "out")
+        raise _Captured
+
+    monkeypatch.setattr(amici_cache, "build", fake_build)
+    return seen
+
+
+def _keyed(seen: dict, dropped: tuple[str, ...] = ("verbose",)) -> None:
+    """Every keyword the importer was given is in the key, as given, and the key holds
+    no keyword it was not given (besides the PEtab path's importer label)."""
+    passed = {k: v for k, v in seen["kwargs"].items() if k not in dropped}
+    keyed = {k: v for k, v in seen["options"].items() if k != "importer"}
+    assert amici_cache.plain(passed) == amici_cache.plain(keyed), (
+        "a keyword the importer is given is not keyed as given")
+
+
+def test_ode_keys_every_keyword_it_gives_sbml2amici(capture, sbml):
+    from bench.capabilities import ode
+
+    with pytest.raises(_Captured):
+        ode.AmiciODE(sbml, ["A"], {"A": "A"}, {"t_start": 0, "t_end": 1, "n_steps": 1})
+    _keyed(capture)
+    for reduced in (None, False):
+        proto = {"t_start": 0, "t_end": 1, "n_steps": 1, "reduced_model": reduced}
+        with pytest.raises(_Captured):
+            ode.AmiciSBML(sbml, ["A"], proto)
+        _keyed(capture)
+    assert capture["kwargs"]["compute_conservation_laws"] is False
+
+
+def test_steady_keys_every_keyword_it_gives_sbml2amici(capture, sbml):
+    from bench.capabilities import steady, steady_sbml
+
+    with pytest.raises(_Captured):
+        steady.AmiciSteady(sbml, ["A"], {"A": "A"}, {}, [{}])
+    _keyed(capture)
+    with pytest.raises(_Captured):
+        steady_sbml.AmiciSteadySBML(sbml, ["A"], {}, [{}], {})
+    _keyed(capture)
+
+
+@pytest.mark.parametrize("phases", [1, 2])
+def test_sens_keys_every_keyword_it_gives_sbml2amici(capture, sbml, phases):
+    from bench.capabilities import sens
+
+    plan = [{"start": 0.0, "duration": 1.0, "n_steps": None if phases == 2 else 4,
+             "resets": [], "reset_values": [], "values": {"k": 1.0}}]
+    if phases == 2:
+        plan.append({"start": 0.0, "duration": 1.0, "n_steps": 4, "resets": [],
+                     "reset_values": [], "values": {"k": 2.0}})
+    schedule = {"phases": plan, "switched": ["k"]}
+    with pytest.raises(_Captured):
+        sens.AmiciSens(sbml, ["A", "B"], {"A": "A", "B": "B"}, {"t_end": 1.0}, ["p"],
+                       schedule=schedule, observables=(["obs"], np.array([[1.0, 2.0]])))
+    _keyed(capture)
+    assert {"observation_model", "fixed_parameters", "compute_conservation_laws",
+            "generate_sensitivity_code"} <= set(capture["kwargs"])
+    # The observation model is keyed by its channels' formulas: another weight, another key.
+    assert "1.0*A + 2.0*B" in json.dumps(amici_cache.plain(capture["options"]))
+
+
+def test_sens_sbml_keys_every_keyword_it_gives_the_petab_importer(capture, monkeypatch,
+                                                                   tmp_path):
+    pytest.importorskip("petab")
+    import petab.v1 as petab
+    from amici.importers.petab.v1 import _sbml_import
+
+    seen = capture
+    monkeypatch.setattr(petab.Problem, "from_files", staticmethod(lambda **kw: "problem"))
+
+    def import_model_sbml(**kwargs):
+        seen["kwargs"] = kwargs
+
+    monkeypatch.setattr(_sbml_import, "import_model_sbml", import_model_sbml)
+    files = {k: tmp_path / f"{k}.tsv" for k in ("sbml", "conditions", "measurements",
+                                                "parameters", "observables")}
+    with pytest.raises(_Captured):
+        sens_sbml.AmiciPetab({"proto": {}, "files": files}, tmp_path)
+    # The importer's own arguments (the problem, where and under what name) aside,
+    # every keyword it is given is keyed.
+    _keyed(seen, dropped=("petab_problem", "model_name", "output_dir"))
+    assert seen["options"]["importer"] == sens_sbml.AMICI_PETAB_IMPORTER
 
 
 # --------------------------------------------------------------------------- #
@@ -271,17 +554,40 @@ def test_chunks_of_one_build_count_its_compile_once():
     assert sens_sbml._first_config([plain, plain])["codegen_seconds"] == 20.0
 
 
-def test_a_report_marks_a_stored_build(tmp_path):
-    m = {"references": {"amici": {
-        "codegen_seconds": 80000.0, "load_seconds": 2.0, "codegen_seconds_source": "cache",
-        "codegen_build": {"cpu_model": "Some CPU"}}, "roadrunner": {
-        "codegen_seconds": 3.0, "load_seconds": 1.0}}}
+def _amici_config(source: str | None) -> dict:
+    cfg = {"codegen_seconds": 80000.0, "load_seconds": 2.0, "cold_seconds": 4.0}
+    if source:
+        cfg["codegen_seconds_source"] = source
+        cfg["codegen_build"] = {"cpu_model": "Some CPU"} if source == "cache" else {}
+    return cfg
+
+
+def test_a_report_marks_a_stored_build():
+    m = {"references": {"amici": _amici_config("cache"),
+                        "roadrunner": {"codegen_seconds": 3.0, "load_seconds": 1.0}}}
     pre = gather._presim(m)
-    assert pre["amici"]["codegen_from"] == "stored build, built on Some CPU"
+    assert pre["amici"]["codegen_from"] == "stored build"
+    assert pre["amici"]["codegen_built_on"] == "Some CPU"
     assert "codegen_from" not in pre["roadrunner"]
     total, parts = gather._presim_cells(pre["amici"])
     assert "[stored build, built on Some CPU]" in parts and total
     assert "[" not in gather._presim_cells(pre["roadrunner"])[1]
+    compiled = gather._presim({"references": {"amici": _amici_config("measured")}})
+    assert compiled["amici"]["codegen_from"] == "compiled"
+    assert "[" not in gather._presim_cells(compiled["amici"])[1]
+
+
+def test_the_published_csvs_say_where_a_compile_came_from():
+    assert {"codegen_from", "codegen_built_on"} <= set(publish.TIMING_COLUMNS)
+    assert "codegen_from" in publish.CORRECTNESS_COLUMNS
+    t = publish.TIMING_COLUMNS
+    assert t.index("codegen_from") == t.index("codegen_seconds") + 1
+    c = publish.CORRECTNESS_COLUMNS
+    assert c.index("codegen_from") == c.index("cold_seconds") + 1
+    assert gather.codegen_from(_amici_config("cache")) == {
+        "codegen_from": "stored build", "codegen_built_on": "Some CPU"}
+    assert gather.codegen_from(_amici_config("measured")) == {"codegen_from": "compiled"}
+    assert gather.codegen_from(_amici_config(None)) == {}  # before December 2026
 
 
 # --------------------------------------------------------------------------- #
@@ -300,8 +606,6 @@ def long_build(tmp_path) -> Path:
     """A build made outside a job, as the long compiles leave one."""
     src = tmp_path / "long-build"
     Compiler()("bench_model", src / "amici_model")
-    (src / "amici_model" / "bench_model" / "_bench_model.cpython-312-x86_64-linux-gnu.so"
-     ).write_bytes(b"\x7fELF")
     (src / "model.xml").write_text(SBML, encoding="utf-8")
     (src / "BUILD.json").write_text(json.dumps({
         "sbml2amici": {"model_name": "bench_model", "generate_sensitivity_code": False},
@@ -316,26 +620,43 @@ def _point_tool_at(tool, monkeypatch, sbml: Path, options: dict):
     monkeypatch.setattr(amici_cache, "python_abi", lambda: ".cpython-312-x86_64-linux-gnu.so")
 
 
+def _args(long_build, cache, *extra):
+    return [str(long_build), "--problem", "kinetic_proofreading_hlavacek2001",
+            "--problems", str(REPO / "problems"), "--cache", str(cache), "--no-load", *extra]
+
+
 def test_the_import_tool_stores_a_matching_long_build(long_build, sbml, tmp_path,
                                                       monkeypatch, capsys):
     tool = _tool()
     _point_tool_at(tool, monkeypatch, sbml, {"generate_sensitivity_code": False})
     cache = tmp_path / "cache"
-    args = [str(long_build), "--problem", "kinetic_proofreading_hlavacek2001",
-            "--problems", str(REPO / "problems"), "--cache", str(cache), "--no-load"]
-    assert tool.main([*args, "--dry-run"]) == 0
+    assert tool.main(_args(long_build, cache, "--dry-run")) == 0
     assert "would store it" in capsys.readouterr().out and not cache.exists()
-    assert tool.main(args) == 0
+    par = {"amici_parallel_compile": "", "pinned_cpu": None, "exclusive_node": True}
+    assert tool.main(_args(long_build, cache, "--parallelism", json.dumps(par))) == 0
     (entry,) = [p for p in (cache / amici_cache.SUBDIR).iterdir() if p.is_dir()]
     rec = json.loads((entry / "BUILD.json").read_text())
     assert rec["compile_seconds"] == 80872.7 and rec["cpu_model"] == "Long CPU"
     assert rec["built"] == "2026-12-05T13:51:08-0700" and rec["imported_from"]["host_cpu"]
+    assert rec["parallelism"] == {**par, "source": "stated at import"}
+    assert rec["assumed_from_import_environment"] == ["tools", "build_env"]
+    assert not (entry / "amici_model" / "bench_model" / "lib64").exists()
     assert not (entry / "amici_model" / "build_model_ext").exists()
     # A job with this SBML and these options now hits it, with the long compile's seconds.
     amici_cache.configure(cache)
-    monkeypatch.setattr(amici_cache, "python_abi", lambda: ".cpython-312-x86_64-linux-gnu.so")
     b = _build(sbml, Compiler())
     assert b.hit and b.compile_seconds == 80872.7 and b.module_dir == entry / "amici_model"
+    assert b.fields()["codegen_build"]["parallelism"]["exclusive_node"] is True
+
+
+def test_the_import_tool_uses_the_store_jobs_use(long_build, sbml, tmp_path, monkeypatch):
+    tool = _tool()
+    _point_tool_at(tool, monkeypatch, sbml, {"generate_sensitivity_code": False})
+    monkeypatch.setenv(amici_cache.ENV_VAR, str(tmp_path / "named"))
+    assert tool.main(_args(long_build, tmp_path / "cache")) == 0
+    assert any((tmp_path / "named").iterdir()) and not (tmp_path / "cache").exists()
+    monkeypatch.setenv(amici_cache.ENV_VAR, "off")
+    assert tool.main(_args(long_build, tmp_path / "cache")) == 1
 
 
 def test_the_import_tool_refuses_a_build_a_job_would_not_make(long_build, tmp_path,
@@ -345,9 +666,7 @@ def test_the_import_tool_refuses_a_build_a_job_would_not_make(long_build, tmp_pa
     other.write_text(SBML.replace("m", "n"), encoding="utf-8")
     _point_tool_at(tool, monkeypatch, other, {"generate_sensitivity_code": False,
                                               "compute_conservation_laws": False})
-    rc = tool.main([str(long_build), "--problem", "kinetic_proofreading_hlavacek2001",
-                    "--problems", str(REPO / "problems"), "--cache", str(tmp_path / "cache"),
-                    "--no-load"])
+    rc = tool.main(_args(long_build, tmp_path / "cache"))
     err = capsys.readouterr().err
     assert rc == 1 and "refused" in err
     assert "inputs.sbml:" in err and "options.compute_conservation_laws: None != False" in err
@@ -355,23 +674,27 @@ def test_the_import_tool_refuses_a_build_a_job_would_not_make(long_build, tmp_pa
 
 
 # --------------------------------------------------------------------------- #
-# A real AMICI build, stored and imported again
+# Real AMICI builds, stored and imported again
 # --------------------------------------------------------------------------- #
+def _selftest_sbml() -> str:
+    from bench.cli import _AMICI_SELFTEST
+
+    return _AMICI_SELFTEST.split('SBML = """', 1)[1].split('"""', 1)[0]
+
+
 @pytest.mark.integration
 def test_a_real_amici_build_is_reused(tmp_path, monkeypatch):
     pytest.importorskip("amici")
-    monkeypatch.undo()  # this environment's own AMICI and compiler
+    monkeypatch.undo()  # this environment's own AMICI, compiler and tools
     from bench.capabilities import ode
-    from bench.cli import _AMICI_SELFTEST
 
-    text = _AMICI_SELFTEST.split('SBML = """', 1)[1].split('"""', 1)[0]
     amici_cache.configure(tmp_path / "cache")
     proto = {"t_start": 0.0, "t_end": 1.0, "n_steps": 2, "rtol": 1e-8, "atol": 1e-10}
     runs = []
     for job in ("a", "b"):
         sbml = tmp_path / job / "model.xml"
         sbml.parent.mkdir()
-        sbml.write_text(text, encoding="utf-8")
+        sbml.write_text(_selftest_sbml(), encoding="utf-8")
         eng = ode.AmiciODE(sbml, ["A", "B"], {"A": "A", "B": "B"}, proto)
         runs.append((eng.config(), eng.run()))
     (first, x1), (second, x2) = runs
@@ -379,18 +702,39 @@ def test_a_real_amici_build_is_reused(tmp_path, monkeypatch):
     assert second["codegen_seconds"] == first["codegen_seconds"]
     assert second["codegen_seconds_source"] == "cache"
     np.testing.assert_array_equal(x1, x2)
+    # The entry holds the package alone, and imports in a fresh process too.
+    entry = tmp_path / "cache" / amici_cache.SUBDIR / second["codegen_build"]["key"]
+    pkg = entry / "amici_model" / "bench_model"
+    assert sorted(p.name for p in (entry / "amici_model").iterdir()) == ["bench_model"]
+    assert not (pkg / "lib64").exists() and any(pkg.glob("_bench_model*.so"))
+    code = ("import sys, amici; m = amici.import_model_module('bench_model', sys.argv[1])"
+            ".get_model(); print(m.nx_rdata)")
+    out = subprocess.run([sys.executable, "-c", code, str(entry / "amici_model")],
+                         capture_output=True, text=True, timeout=300, check=True)
+    assert out.stdout.strip().splitlines()[-1] == "2"
     amici_cache.configure(None)
 
 
-def test_a_store_it_cannot_write_still_builds_and_names_no_path(sbml, tmp_path):
-    store = tmp_path / "cache" / amici_cache.SUBDIR
-    store.mkdir(parents=True)
-    store.chmod(0o555)
-    try:
-        amici_cache.configure(tmp_path / "cache")
-        b = _build(sbml, Compiler())
-        assert not b.hit and b.fields()["codegen_build"]["stored"] is False
-        why = b.fields()["codegen_build"]["not_stored"]
-        assert "PermissionError" in why and str(tmp_path) not in why
-    finally:
-        store.chmod(0o755)
+@pytest.mark.integration
+def test_a_broken_real_build_is_rebuilt(tmp_path, monkeypatch):
+    pytest.importorskip("amici")
+    monkeypatch.undo()
+    from bench.capabilities import ode
+
+    amici_cache.configure(tmp_path / "cache")
+    proto = {"t_start": 0.0, "t_end": 1.0, "n_steps": 2, "rtol": 1e-8, "atol": 1e-10}
+    engines = []
+    for job in ("a", "b"):
+        sbml = tmp_path / job / "model.xml"
+        sbml.parent.mkdir()
+        sbml.write_text(_selftest_sbml(), encoding="utf-8")
+        if job == "b":  # the stored extension is gone (as if its build env were removed)
+            key = engines[0].config()["codegen_build"]["key"]
+            pkg = tmp_path / "cache" / amici_cache.SUBDIR / key / "amici_model" / "bench_model"
+            for so in pkg.glob("_bench_model*.so"):
+                so.write_bytes(b"not an ELF")
+        engines.append(ode.AmiciODE(sbml, ["A", "B"], {"A": "A", "B": "B"}, proto))
+    cfg = engines[1].config()
+    assert cfg["codegen_cache_hit"] is False and cfg["codegen_build"]["replaced_broken_entry"]
+    assert np.isfinite(engines[1].run()).all()
+    amici_cache.configure(None)

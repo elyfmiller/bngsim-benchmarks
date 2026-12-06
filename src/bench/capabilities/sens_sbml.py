@@ -1019,6 +1019,14 @@ def _amici_enum(ss, enum: str, member: str):
     return getattr(amici._installation.amici, f"{enum}_{member}")
 
 
+# What AMICI's PEtab importer is given to compile a problem (the keywords
+# import_petab_problem passes on to import_model_sbml, which the store keys on).
+AMICI_PETAB_IMPORTER = "amici.importers.petab.v1 import_model_sbml"
+AMICI_PETAB_OPTIONS: dict[str, Any] = {"generate_sensitivity_code": True,
+                                       "non_estimated_parameters_as_constants": True,
+                                       "hybridization": None, "jax": False}
+
+
 class AmiciPetab:
     """AMICI's PEtab importer on the problem (see the module docstring). Built once
     (code generation and the C++ compile: ``codegen_seconds``) for some of the
@@ -1049,25 +1057,34 @@ class AmiciPetab:
             observable_files=[str(f["observables"])])
         outdir = Path(workdir) / "amici_petab_model"
 
-        def compile(module: str, out: Path):
-            return import_petab_problem(self.problem, output_dir=str(out), model_name=module,
-                                        compile_=True, generate_sensitivity_code=True)
+        def compile(module: str, out: Path) -> None:
+            # What import_petab_problem(compile_=True) compiles, without its import:
+            # the import is the load, timed apart, on a miss as on a hit.
+            from amici.importers.petab.v1._sbml_import import import_model_sbml
+
+            Path(out).mkdir(parents=True, exist_ok=True)
+            import_model_sbml(petab_problem=self.problem, model_name=module,
+                              output_dir=str(out), **AMICI_PETAB_OPTIONS)
+
+        def load(module: str, directory: Path):
+            # The importer's own import of a compiled model: the module, its model, and
+            # AMICI's check of the model against the problem.
+            return import_petab_problem(self.problem, output_dir=str(directory),
+                                        model_name=module, compile_=False)
 
         # Built from every PEtab table (the SBML and what the importer adds to it), under
         # a module name of its own per build; imported from the store of compiled models
         # when it holds this build (bench.amici_cache), else compiled in the job's
-        # scratch and stored. On a miss the importer's own import is in the compile.
+        # scratch, stored and imported.
         self.build = amici_cache.build(
             inputs={k: f[k] for k in ("sbml", "conditions", "measurements", "parameters",
                                       "observables")},
-            sbml=f["sbml"], options={"importer": "petab.v1", "generate_sensitivity_code": True},
+            sbml=f["sbml"], options={"importer": AMICI_PETAB_IMPORTER, **AMICI_PETAB_OPTIONS},
             module="bench_petab_", unique_module=True, outdir=outdir, compile=compile,
-            label=Path(f["sbml"]).name)
+            load=load, label=Path(f["sbml"]).name)
         self.codegen_seconds = self.build.compile_seconds
         t1 = time.perf_counter()
-        self.model = self.build.value if not self.build.hit else import_petab_problem(
-            self.problem, output_dir=str(self.build.module_dir), model_name=self.build.module,
-            compile_=False)
+        self.model = self.build.loaded
         every = self.problem.get_simulation_conditions_from_measurement_df()
         # AMICI's conditions in the harness's order, by (pre-equilibration, simulation).
         order = {}
@@ -1087,7 +1104,7 @@ class AmiciPetab:
                                                 amici_model=self.model)
         self.edatas = create_edatas(amici_model=self.model, petab_problem=self.problem,
                                     simulation_conditions=self.conditions)
-        self.load_seconds = time.perf_counter() - t1
+        self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         self.adjoint = adjoint
         state_ids = list(self.model.get_state_ids())
         pos = {s: i for i, s in enumerate(state_ids)}
@@ -1704,7 +1721,7 @@ def _chunk_bngsim(prep: dict[str, Any], name: str, conds: list[int], arrays: Pat
             "s": np.concatenate(ss_) if ss_ else np.zeros((0, n_x, n_p)),
             "rows": np.array(rows, int), **{f: out[f][rows] for f in out}})
         config = {**eng.config(), "solve_seconds": solve,
-                  "cold_seconds": time.perf_counter() - t0}
+                  "cold_seconds": amici_cache.cold_seconds(t0, eng)}
         return np.zeros(0), config
     return fn
 
@@ -1764,7 +1781,7 @@ def _chunk_amici(prep: dict[str, Any], conds: list[int], workdir: Path, arrays: 
             "llh_conditions": np.array([per_condition[k] for k in conds]),
             "gradient": grad})
         config = {**eng.config(), "covered": [bool(c) for c in eng.covered],
-                  "solve_seconds": solve, "cold_seconds": time.perf_counter() - t0,
+                  "solve_seconds": solve, "cold_seconds": amici_cache.cold_seconds(t0, eng),
                   "llh": llh}
         return np.zeros(0), config
     return fn
@@ -1802,7 +1819,7 @@ def _chunk_fd(prep: dict[str, Any], conds: list[int], arrays: Path):
             "rows": np.array(rows, int), **{f: of[f][rows] for f in of},
             "sy_coarse": oc["sy"][rows]})
         config = {**eng.config(), "covered": eng.covered.tolist(),
-                  "cold_seconds": time.perf_counter() - t0}
+                  "cold_seconds": amici_cache.cold_seconds(t0, eng)}
         return np.zeros(0), config
     return fn
 
