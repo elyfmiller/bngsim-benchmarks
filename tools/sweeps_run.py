@@ -719,6 +719,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     version = rr._version(args.version)
     run = SweepRun(run_path(args, version)).load()
     print_jobs(run)
+    rr.show_cost(run.path / MANIFEST, rr.sweep_groups, by="sweeps", what="the sweeps")
     if args.plan == "none":
         return 0
     return print_states(run, rr.SHELL.run(plan_argv(run), cwd=run.path, env=rr.clean_env(),

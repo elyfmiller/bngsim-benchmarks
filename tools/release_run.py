@@ -73,6 +73,7 @@ import sys
 import time
 import tomllib
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -2330,6 +2331,254 @@ def cmd_suites(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# What a run cost, from Slurm accounting (status, publish)
+# --------------------------------------------------------------------------- #
+COST_HOW = ("sacct, for every Slurm job the manifest records: node-hours and CPU-hours "
+            "allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU "
+            "of the job's steps), of allocations that have ended. A suite's or sweep's "
+            "share of an array task is its jobs' share of the wall time the task's log "
+            "gives its jobs; the chain and collect jobs are the driver's.")
+COST_FIELDS = ("node_hours", "cpu_hours_allocated", "cpu_hours_used")
+DRIVER_JOBS = "(the driver's chain and collect jobs)"
+UNATTRIBUTED = "(not attributed to a job)"
+
+
+def cpu_seconds(text: str) -> float:
+    """sacct's TotalCPU (``[D-][HH:]MM:SS[.mmm]``) in seconds; 0 for anything else."""
+    m = re.fullmatch(r"(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)", (text or "").strip())
+    if not m:
+        return 0.0
+    d, h, mi, sec = m.groups()
+    return int(d or 0) * 86400 + int(h or 0) * 3600 + int(mi) * 60 + float(sec)
+
+
+def slurm_costs(ids: list[str]) -> dict[str, dict[str, Any]]:
+    """sacct's accounting of every allocation of the jobs ``ids`` (each array task is
+    one), by its id: state, nodes, CPUs, elapsed seconds, allocated CPU-seconds
+    (CPUTimeRAW) and the CPU-seconds its steps used (TotalCPU, summed; the
+    allocation's own line has none). A DriverError when sacct fails."""
+    if not ids:
+        return {}
+    try:
+        done = SHELL.run(["sacct", "-n", "-P", "--format=JobID,JobName,State,NNodes,AllocCPUS,"
+                          "ElapsedRaw,CPUTimeRAW,TotalCPU", "-j", ",".join(ids)],
+                         env=clean_env(), check=False, timeout=300)
+    except subprocess.TimeoutExpired as exc:
+        raise DriverError("sacct did not answer in 300 s: no cost read") from exc
+    if done.returncode != 0:
+        raise DriverError(f"sacct failed ({done.returncode}): "
+                          f"{(done.err or done.out).strip()[-300:]}: no cost read")
+    out: dict[str, dict[str, Any]] = {}
+    steps: dict[str, float] = {}
+    for ln in done.out.splitlines():
+        parts = ln.strip().split("|")
+        if len(parts) < 8 or "[" in parts[0]:  # a pending array's tasks hold nothing yet
+            continue
+        jid, name, state, nodes, cpus, elapsed, cputime, total = parts[:8]
+        alloc, _, step = jid.partition(".")
+        if step:
+            steps[alloc] = steps.get(alloc, 0.0) + cpu_seconds(total)
+            continue
+        try:
+            out[alloc] = {"name": name, "state": state.split()[0] if state else "",
+                          "nodes": int(nodes or 0), "cpus": int(cpus or 0),
+                          "elapsed_seconds": int(elapsed or 0),
+                          "cpu_seconds_allocated": int(cputime or 0),
+                          "cpu_seconds_used": cpu_seconds(total)}
+        except ValueError:
+            continue
+    for alloc, used in steps.items():
+        if alloc in out:
+            out[alloc]["cpu_seconds_used"] = max(out[alloc]["cpu_seconds_used"], used)
+    return out
+
+
+_WALL = re.compile(r"^\[\d+/\d+\] [A-Z_]+\s+(\S+) \((\d+(?:\.\d+)?)s\)")
+_CUT_AT_DEADLINE = re.compile(r"^\[\d+/\d+\] CUT \(deadline\) (\S+)")
+
+
+def job_walls(log: Path, elapsed: float) -> dict[str, float]:
+    """Each job's wall seconds in an array task, from its log (the runner's ``[i/n]
+    OUTCOME job (Ws)`` lines; a part's under its job). A job cut at the task's deadline
+    ran until it: ``elapsed``, the task's own."""
+    out: dict[str, float] = {}
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return out
+    for ln in lines:
+        ln = ln.strip()
+        if m := _CUT_AT_DEADLINE.match(ln):
+            jid, sec = m.group(1), float(elapsed)
+        elif m := _WALL.match(ln):
+            jid, sec = m.group(1), float(m.group(2))
+        else:
+            continue
+        jid = jid.split("#", 1)[0]
+        out[jid] = out.get(jid, 0.0) + sec
+    return out
+
+
+def suite_groups(root: Path) -> Callable[[str], list[str]]:
+    """A job id's suites (``capability/problem/...``): the suites of its capability
+    (bench.specs.SUITES, read from the source) its problem's spec names."""
+    tree = ast.parse((root / "src" / "bench" / "specs.py").read_text(encoding="utf-8"))
+    caps: dict[str, str] = {}
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else (
+            node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None)
+        if isinstance(target, ast.Name) and target.id == "SUITES" and node.value is not None:
+            caps = {k: v[0] for k, v in ast.literal_eval(node.value).items()}
+    import yaml
+
+    member: dict[str, list[str]] = {}
+    for spec in sorted((root / "problems").rglob("*.yaml")):
+        try:
+            data = yaml.safe_load(spec.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            continue
+        if isinstance(data, dict) and data.get("id") and isinstance(data.get("suites"), dict):
+            member[str(data["id"])] = list(data["suites"])
+
+    def of(job_id: str) -> list[str]:
+        parts = job_id.split("/")
+        if len(parts) < 2:
+            return []
+        return [s for s in member.get(parts[1], []) if caps.get(s) == parts[0]]
+    return of
+
+
+def sweep_groups(job_id: str) -> list[str]:
+    """A sweep job's sweep: its id's first part (``rr-sbml/<model>/...``)."""
+    return [job_id.split("/", 1)[0]] if "/" in job_id else []
+
+
+def _zero() -> dict[str, float]:
+    return {k: 0.0 for k in COST_FIELDS}
+
+
+def _add(into: dict[str, float], a: dict[str, Any], share: float = 1.0) -> None:
+    into["node_hours"] += share * a["nodes"] * a["elapsed_seconds"] / 3600
+    into["cpu_hours_allocated"] += share * a["cpu_seconds_allocated"] / 3600
+    into["cpu_hours_used"] += share * a["cpu_seconds_used"] / 3600
+
+
+def _rounded(b: dict[str, float]) -> dict[str, float]:
+    return {k: round(v, 2) for k, v in b.items()}
+
+
+def track_cost(manifest: dict[str, Any], path: Path, groups: Callable[[str], list[str]], *,
+               by: str) -> dict[str, Any]:
+    """What a track (RUN.json's suites, SWEEPS.json's sweeps) cost so far, from sacct:
+    in total, per phase (the submissions' roles, a long config's with its normal one's),
+    and per group (``by``: "suites" or "sweeps"; ``groups`` names a job's), each in
+    node-hours and CPU-hours allocated and used. Allocations that have not ended are
+    counted apart (``active``), since their cost is not final."""
+    allocs = slurm_costs(manifest_ids(manifest))
+    entries = {str(e["job_id"]): e for e in manifest.get("submissions") or []
+               if e.get("job_id")}
+    total, phases, grouped, running = _zero(), {}, {}, _zero()
+    active = []
+    for alloc, a in sorted(allocs.items()):
+        e = entries.get(alloc.split("_", 1)[0])
+        if e is None:
+            continue
+        if a["state"] in ACTIVE_STATES:
+            active.append(alloc)
+            _add(running, a)
+            continue
+        role = str(e.get("role") or "?")
+        phase = re.sub(r"^sweeps-", "", role).removesuffix("-long")
+        ph = phases.setdefault(phase, {**_zero(), "allocations": 0})
+        ph["allocations"] += 1
+        _add(ph, a)
+        _add(total, a)
+        if not e.get("dir"):
+            _add(grouped.setdefault(DRIVER_JOBS, _zero()), a)
+            continue
+        d = Path(e["dir"]) if Path(e["dir"]).is_absolute() else path / e["dir"]
+        walls = job_walls(d / "logs" / f"{alloc}.out", a["elapsed_seconds"])
+        spent = sum(walls.values())
+        if spent <= 0:
+            _add(grouped.setdefault(UNATTRIBUTED, _zero()), a)
+            continue
+        for jid, sec in walls.items():
+            names = groups(jid) or [UNATTRIBUTED]
+            for g in names:
+                _add(grouped.setdefault(g, _zero()), a, sec / spent / len(names))
+    return {"read": now(), "how": COST_HOW,
+            "total": {**_rounded(total), "allocations": sum(p["allocations"]
+                                                         for p in phases.values())},
+            "phases": {k: {**_rounded({f: v[f] for f in COST_FIELDS}),
+                           "allocations": v["allocations"]} for k, v in sorted(phases.items())},
+            by: {k: _rounded(v) for k, v in sorted(grouped.items())},
+            "active": active, "active_so_far": _rounded(running)}
+
+
+def read_any(cost: dict[str, Any]) -> bool:
+    """Whether sacct gave any allocation of the track (it forgets old jobs)."""
+    return bool(cost["total"]["allocations"] or cost.get("active"))
+
+
+def record_cost(manifest_path: Path, cost: dict[str, Any]) -> bool:
+    """Put ``cost`` in the manifest at ``manifest_path`` (RUN.json, SWEEPS.json), read
+    again just before, when none of its jobs is still active (then nothing else writes
+    it); True when it did."""
+    if cost.get("active"):
+        return False
+    data = read_json(manifest_path)
+    if data is None:
+        return False
+    data["cost"] = cost
+    tmp = manifest_path.with_suffix(".json.cost-tmp")
+    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, manifest_path)
+    return True
+
+
+def cost_lines(cost: dict[str, Any], by: str) -> list[str]:
+    """``status``'s table of a track's cost."""
+    def row(name: str, b: dict[str, Any]) -> str:
+        held, used = b["cpu_hours_allocated"], b["cpu_hours_used"]
+        pct = f"{100 * used / held:.1f}%" if held else "-"
+        return f"{name:<44}{b['node_hours']:>9.2f}{held:>12.1f}{used:>12.1f}{pct:>8}"
+    out = [f"{'':<44}{'node-h':>9}{'CPU-h held':>12}{'CPU-h used':>12}{'used':>8}"]
+    out += [row(k, v) for k, v in cost["phases"].items()]
+    out.append(row("total", cost["total"]))
+    if cost[by]:
+        out.append(f"by {by[:-1]}:")
+        out += [row(f"  {k}", v) for k, v in cost[by].items()]
+    if cost.get("active"):
+        so_far = cost.get("active_so_far") or {}
+        out.append(f"not counted: {len(cost['active'])} allocations that have not ended "
+                   f"({so_far.get('node_hours', 0):.2f} node-h held so far)")
+    return out
+
+
+def show_cost(manifest_path: Path, groups: Callable[[str], list[str]], *, by: str,
+              what: str) -> dict[str, Any] | None:
+    """Read a track's cost, print it, and record it in its manifest once its jobs have
+    ended; None when sacct cannot be read (said so)."""
+    manifest = read_json(manifest_path)
+    if not manifest or not manifest_ids(manifest):
+        return None
+    try:
+        cost = track_cost(manifest, manifest_path.parent, groups, by=by)
+    except DriverError as exc:
+        say(f"\ncost of {what}: not read ({exc})")
+        return None
+    if not read_any(cost):
+        say(f"\ncost of {what}: sacct has no record of its jobs")
+        return None
+    recorded = record_cost(manifest_path, cost)
+    say(f"\ncost of {what} (sacct; {by} by their jobs' share of each array task's wall "
+        f"time){', recorded in ' + manifest_path.name if recorded else ''}:")
+    for ln in cost_lines(cost, by):
+        say(ln)
+    return cost
+
+
+# --------------------------------------------------------------------------- #
 # status
 # --------------------------------------------------------------------------- #
 def _array_size(jid: str) -> int:
@@ -2444,6 +2693,10 @@ def cmd_status(args: argparse.Namespace) -> int:
     elif run is not None:
         say(f"\nno sweeps for bngsim {version} ({SWEEPS_MANIFEST}): `go {version}` or "
             f"`tools/sweeps_run.py launch {version}` launches them")
+    if run is not None:
+        show_cost(run.path / MANIFEST, suite_groups(run.path), by="suites", what="the suites")
+    if sweeps is not None:
+        show_cost(sweeps.path / SWEEPS_MANIFEST, sweep_groups, by="sweeps", what="the sweeps")
     if args.plan == "none":
         return 0
     steps = ([(run.path, _driver(run, "suites"))] if run is not None else []) + (
@@ -2461,14 +2714,65 @@ def cmd_status(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- #
 # publish
 # --------------------------------------------------------------------------- #
+_PUBLISHED = re.compile(r"^published (\S+) -> (.+)$", re.M)
+
+
+def published_cost(cost: dict[str, Any] | None, name: str, by: str) -> dict[str, Any] | None:
+    """What a published section's provenance says the release run cost: ``name``'s
+    share (a suite's or a sweep's) and the whole track's, by phase, as read from sacct
+    at publication (``track_cost``)."""
+    if not cost:
+        return None
+    return {"read": cost["read"], "how": cost["how"],
+            f"this_{by[:-1]}": (cost.get(by) or {}).get(name) or _rounded(_zero()),
+            f"all_{by}": {"total": cost["total"], "phases": cost["phases"]},
+            "allocations_not_ended": len(cost.get("active") or [])}
+
+
+def add_cost(out: str, file: str, cost: dict[str, Any] | None, by: str) -> None:
+    """Put the release run's cost in the provenance (``file``) of the section ``bench
+    publish`` (or ``bench sweep publish``) says it wrote."""
+    m = _PUBLISHED.search(out or "")
+    if not m or not cost:
+        return
+    path = Path(m.group(2).strip()) / file
+    data = read_json(path)
+    if data is None:
+        return
+    data["release_run_cost"] = published_cost(cost, m.group(1), by)
+    path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+
+
+def read_cost(manifest_path: Path, groups: Callable[[str], list[str]], *, by: str
+              ) -> dict[str, Any] | None:
+    """A track's cost for publish (recorded in its manifest once its jobs have
+    ended); None, said so, when sacct cannot be read."""
+    manifest = read_json(manifest_path)
+    if not manifest or not manifest_ids(manifest):
+        return None
+    try:
+        cost = track_cost(manifest, manifest_path.parent, groups, by=by)
+    except DriverError as exc:
+        say(f"the cost is not published: {exc}")
+        return None
+    if not read_any(cost):
+        say(f"the cost is not published: sacct has no record of the jobs of {manifest_path}")
+        return None
+    record_cost(manifest_path, cost)
+    return cost
+
+
 def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
     """``bench publish`` of every suite into the publication worktree, then the index,
-    and one commit; its body, or None when no suite is complete."""
+    and one commit; its body, or None when no suite is complete. Each snapshot's
+    manifest.json says what the release run cost (``release_run_cost``)."""
     done, skipped = [], []
+    cost = read_cost(run.path / MANIFEST, suite_groups(run.path), by="suites")
     for suite in run.suites:
         r = run.run_bench(["publish", suite, "--offline", "--out", str(pub / "published")],
                           check=False, log=f"publish-{suite}.txt")
         if r.returncode == 0:
+            add_cost(r.out, "manifest.json", cost, "suites")
             done.append(suite)
             say(f"published {suite}")
         else:
@@ -2544,6 +2848,7 @@ def _publish_sweeps(sweeps, sr, pub: Path, version: str, names: list[str], *,
                      log=sweeps.state / "logs" / "plan-publish.txt")
     states = sr.parse_plan(plan.out)
     published, pending = [], []
+    cost = read_cost(sweeps.path / sr.MANIFEST, sweep_groups, by="sweeps")
     for name in names:
         st = states.get(name)
         if not st:
@@ -2560,6 +2865,7 @@ def _publish_sweeps(sweeps, sr, pub: Path, version: str, names: list[str], *,
                               *(["--slurm-config", str(tcfg)] if tcfg else []), name],
                              check=False, log=f"publish-{name}.txt")
             if r.returncode == 0:
+                add_cost(r.out, "provenance.json", cost, "sweeps")
                 published.append((name, _sweep_published(r.out)))
                 say(f"published sweep {name}")
                 continue
