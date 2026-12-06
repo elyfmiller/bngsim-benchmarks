@@ -115,7 +115,10 @@ from .ode import run_network_command as _ode_run_network_command
 
 CAPABILITY = "steady_state"
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: AMICI's compiled model comes from the store of compiled models when it holds
+#    it (bench.amici_cache), as in ode 8; its record says so, and its cold_seconds
+#    is then the import and the solves. Both formats.
+HARNESS_VERSION = "2"
 # The job id's setting: BNGsim's Newton solve (integration burst, KINSOL polish).
 SETTING = "newton"
 

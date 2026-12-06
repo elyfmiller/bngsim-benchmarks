@@ -190,7 +190,12 @@ CAPABILITY = "ode"
 #    rule or event changes) is filled at COPASI's value of it (copasi_fixed) when
 #    COPASI and the SBML both say it is fixed; it was a KeyError, recorded as
 #    COPASI's failure. COPASI's column selection moved out of its timed run.
-HARNESS_VERSION = "7"
+# 8: AMICI's compiled model comes from the store of compiled models when it holds
+#    it (bench.amici_cache): its record says so (codegen_cache_hit,
+#    codegen_seconds_source, codegen_build), and its cold_seconds is then the import
+#    and the first solve; a result AMICI timed out on while compiling is run again,
+#    now with a build it can import.
+HARNESS_VERSION = "8"
 # The SBML path's own version, a key only SBML jobs carry, so it moves without
 # restaling a .net result (and HARNESS_VERSION moves both).
 # 2: the protocol's SED-ML algorithm parameters (max_step, max_steps) are applied

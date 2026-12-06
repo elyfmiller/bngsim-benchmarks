@@ -139,7 +139,12 @@ CAPABILITY = "sens"
 #    conditions), AMICI its counters and solver settings, and the parameters record
 #    the fitted set's size (``k_fit``), in both jobs; a timing records each engine's
 #    first solve (``first_solve``) and the warm-up round's times.
-HARNESS_VERSION = "2"
+# 3: AMICI's compiled model comes from the store of compiled models when it holds
+#    it (bench.amici_cache), as in ode 8, on the .net and the PEtab path (which keys
+#    on this version too); its record says so, and its cold_seconds is then the
+#    import and the solves. On the PEtab path the compile is timed without the
+#    importer's import, which is in load_seconds.
+HARNESS_VERSION = "3"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: each engine's first solve and the

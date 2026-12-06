@@ -212,6 +212,7 @@
     "the environment pins bngsim 0.19.0 (snapshot: 0.17.2)",
     "members changed: out smallest_bistable_reaction_wilhelm2009 (#2), tunable_reversible_receptor_switch_palani2011 (#5), aspartate_metabolism_curien2009 (#9); in negative_feedback_homeostasis_tyson2003 (#2), mutual_inhibition_toggle_switch_tyson2003 (#4), mapk_double_phosphorylation_two_kinases_markevich2004 (#6)",
     "positions changed: embryonic_stem_cell_switch_chickarmane2006 #6 -> #7, histone_h4_acetylation_motifs_blasi2016 #8 -> #9, mapk_double_phosphorylation_ordered_markevich2004 #4 -> #5, mapk_double_phosphorylation_random_markevich2004 #7 -> #8",
+    "harness changed: all 7 members",
     "timing check changed: all 7 members",
     "the environment pins amici 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) (snapshot: 1.1.0)",
     "the environment pins copasi 4.49.312 (snapshot: 4.48.311)",

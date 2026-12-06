@@ -44,7 +44,7 @@ from typing import Any
 
 from . import attribution, specs
 from .gather import (FD_SUFFIX, SENSITIVITY, STEADY, STOCHASTIC, WITHHELD, _errored_engines,
-                     _presim, _presim_total, _sens_presim, _why, failed_check,
+                     _presim, _presim_total, _sens_presim, _why, codegen_from, failed_check,
                      reference_agreement, refuters, timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
 from .results import (_sha256, freshness_key, read_result, result_path, trajectories_path,
@@ -62,14 +62,15 @@ _DROP = (
 CORRECTNESS_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
     "engine", "engine_version", "integrator", "status", "passed", "failed_check", "refuted_by",
-    "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "trajectories",
+    "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "codegen_from", "trajectories",
     "reference_trajectories", "points", "parameters", "k_fit", "error",
     "attributed_to", "attribution", "evidence", "issue", "bngsim_issue",
 ]
 TIMING_COLUMNS = [
     "suite", "position", "problem", "setting", "species", "reactions", "outcome", "engine",
     "engine_version", "role", "quantity", "derived_from", "parameters", "k_fit", "status",
-    "presim_seconds", "codegen_seconds", "load_seconds", "netgen_seconds", "xml_seconds",
+    "presim_seconds", "codegen_seconds", "codegen_from", "codegen_built_on", "load_seconds",
+    "netgen_seconds", "xml_seconds",
     "backend", "linear_solver", "jacobian", "integrator", "first_solve_seconds",
     "first_solve_from", "sim_median_seconds", "sim_ci_low_seconds", "sim_ci_high_seconds",
     "rounds", "reproducible", "trajectories", "points_timed", "points", "error",
@@ -372,6 +373,8 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      "max_rel": (v or {}).get("max_rel"),
                      "n_cells": (v or {}).get("n_cells"),
                      "cold_seconds": (refs.get(engine) or {}).get("cold_seconds"),
+                     # Whether that cold build compiled or imported a stored build.
+                     "codegen_from": codegen_from(refs.get(engine)).get("codegen_from"),
                      "error": rec.get(f"{engine}_error")})
     for engine, reason in _not_applicable(rec, besides={r["engine"] for r in rows}).items():
         rows.append({**base, "engine": engine,
@@ -474,6 +477,9 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      # step (netgen, network-free xml) beside it, in no engine's.
                      "presim_seconds": _presim_total(p),
                      "codegen_seconds": p.get("codegen_seconds"),
+                     # The compile in this job, or a stored build's (and its CPU).
+                     "codegen_from": p.get("codegen_from"),
+                     "codegen_built_on": p.get("codegen_built_on"),
                      "load_seconds": p.get("load_seconds"),
                      "netgen_seconds": p.get("netgen_seconds"),
                      "xml_seconds": p.get("xml_seconds"),

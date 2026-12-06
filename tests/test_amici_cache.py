@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bench import amici_cache, env, gather
+from bench import amici_cache, env, gather, publish
 from bench.capabilities import sens_sbml
 
 REPO = Path(__file__).resolve().parents[1]
@@ -575,6 +575,19 @@ def test_a_report_marks_a_stored_build():
     compiled = gather._presim({"references": {"amici": _amici_config("measured")}})
     assert compiled["amici"]["codegen_from"] == "compiled"
     assert "[" not in gather._presim_cells(compiled["amici"])[1]
+
+
+def test_the_published_csvs_say_where_a_compile_came_from():
+    assert {"codegen_from", "codegen_built_on"} <= set(publish.TIMING_COLUMNS)
+    assert "codegen_from" in publish.CORRECTNESS_COLUMNS
+    t = publish.TIMING_COLUMNS
+    assert t.index("codegen_from") == t.index("codegen_seconds") + 1
+    c = publish.CORRECTNESS_COLUMNS
+    assert c.index("codegen_from") == c.index("cold_seconds") + 1
+    assert gather.codegen_from(_amici_config("cache")) == {
+        "codegen_from": "stored build", "codegen_built_on": "Some CPU"}
+    assert gather.codegen_from(_amici_config("measured")) == {"codegen_from": "compiled"}
+    assert gather.codegen_from(_amici_config(None)) == {}  # before December 2026
 
 
 # --------------------------------------------------------------------------- #
