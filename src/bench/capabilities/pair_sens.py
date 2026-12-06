@@ -101,6 +101,10 @@ PARAMETER_RULE_VERSION = {"bngl": 2, "sbml": 3}
 NET_PARAMETERS = "independent"
 # The SED-ML algorithm parameters an SBML protocol may carry (ode.SEDML_KISAO).
 SEDML_KEYS = tuple(ode.SEDML_KISAO)
+# The harness's own limit, not BNGsim's (so BAD_TEST, never UNSUPPORTED): this path
+# starts every time course at 0, which shifts a model's clock.
+HARNESS_T0 = ("not run here: the time course does not start at 0 and {what}, and the AMICI "
+              "sweeps' sensitivity path starts every time course at 0 (the harness's limit)")
 # How BNGsim names a reaction-local SBML parameter; AMICI and libsbml's local
 # parameter converter name it <reaction>_<parameter>.
 LOCAL_PREFIX = "_lp_"
@@ -355,8 +359,8 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
             info["time_shift"] = float(proto["t_start"])
             text = Path(prep["net"]).read_text(encoding="utf-8")
             if re.search(r"\btime\s*\(\s*\)", text):
-                raise ValueError("UNSUPPORTED: t_start is not 0 and the network reads the "
-                                 "clock (time()); the sens path starts at 0")
+                raise ValueError(HARNESS_T0.format(what="the network reads the clock "
+                                                         "(time())"))
         kept, left = cap(prep["params"], len(prep["species_names"]), rule)
         if left:
             idx = [prep["params"].index(p) for p in kept]
@@ -394,8 +398,7 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         doc = libsbml.readSBMLFromFile(str(sbml))
         text = libsbml.writeSBMLToString(doc)
         if "http://www.sbml.org/sbml/symbols/time" in text:
-            raise ValueError("UNSUPPORTED: the time course does not start at 0 and the "
-                             "model reads the clock; the sens path starts at 0")
+            raise ValueError(HARNESS_T0.format(what="the model reads the clock"))
     params, excluded = sbml_rate_parameters(sbml)
     if not params:
         raise NoParameters(f"no rate parameter to differentiate (left out: "

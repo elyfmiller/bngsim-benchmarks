@@ -144,8 +144,9 @@ alone, BNGsim against AMICI through the ODE pair, and its record says why its
 sensitivities were not. Outputs are the state species (in SBML units on the SBML
 path) and, on a `.net`, its observables. The time course runs from t = 0: an SBML
 output start is not used (every output time from the start is compared), and a
-`t_start` other than 0 shifts the course to start at 0, refused as UNSUPPORTED for a
-model that reads the clock.
+`t_start` other than 0 shifts the course to start at 0, which a model that reads the
+clock cannot take: such a model is not run here (BAD_TEST, the harness's limit, not
+BNGsim's), and rr-sbml runs it on its own time course.
 
 **AMICI's compiled models.** AMICI's code generation and compile depend only on what
 it is given, and take from seconds to hours. Where the environment holds a store of

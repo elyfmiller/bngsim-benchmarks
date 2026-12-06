@@ -634,3 +634,10 @@ def test_bngsims_refusal_to_differentiate_is_unsupported():
     assert bngsim_refused("ValueError: UNSUPPORTED: the sens path starts at 0")
     assert not bngsim_refused("RuntimeError: CVODE failed")
     assert not bngsim_refused(None)
+
+
+def test_a_shifted_clock_is_the_harnesss_limit_not_bngsims():
+    from bench.capabilities.pair_sens import HARNESS_T0, bngsim_refused
+
+    msg = HARNESS_T0.format(what="the model reads the clock")
+    assert "UNSUPPORTED" not in msg and not bngsim_refused(msg)
