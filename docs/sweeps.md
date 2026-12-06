@@ -20,6 +20,8 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | `rr-net` | BNGsim vs libRoadRunner | `bngl-ode` (585) | the BNG-generated `.net` | SBML exported from the `.net` | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
 | `amici-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
+| `rr-antimony` | BNGsim vs libRoadRunner | `ssys` (117) | the Antimony text (`Model.from_antimony`) | libantimony's SBML of the same text | ODE trajectories | warm solve, first solve, pre-sim |
+| `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
 
 Why each:
@@ -36,6 +38,15 @@ Why each:
   to differentiate (§3), and the cost of a forward-sensitivity solve on each side.
   AMICI's code generation and C++ compile are its pre-simulation cost, measured cold
   and reported apart from the solve.
+- **rr-antimony, amici-antimony.** Antimony is the text form many modelers write ODE
+  models in, and BNGsim reads it itself (`Model.from_antimony`), where libRoadRunner
+  and AMICI are given the SBML libantimony writes from it (what tellurium and AMICI's
+  own `antimony2sbml` hand them). These two sweeps run the rr and AMICI pairs, with
+  the same verdicts, arbiters and timing, on every model of a public corpus written
+  directly in Antimony: lanl/ssys's 117 test models, ODE systems from the S-system
+  and power-law literature and from systems biology, most of them written as rate
+  rules rather than reactions, which neither the BioModels nor the BNGL corpora
+  exercise much. Each engine's record says which path it read.
 - **rm-nfsim.** BNGsim simulates a rule-based model without a network in two ways:
   rejection of null events (the NFsim it embeds, `nf_reject`) and exact event times
   (the RuleMonkey it embeds, `nf_exact`). They are different algorithms for the same
@@ -59,7 +70,8 @@ REFERENCE_FAILED its NFsim.
 
 Each corpus is a manifest, `sweeps/corpora/<corpus>.json`, built by
 `tools/build_sweep_corpora.py` from lanl/bngsim's own parity corpora at one pinned
-lanl/bngsim commit (read with `git show <commit>:<path>`, so the manifest describes
+lanl/bngsim commit, or, for `ssys`, by `tools/build_ssys_corpus.py` from lanl/ssys at
+one pinned commit (each read with `git show <commit>:<path>`, so the manifest describes
 that commit exactly). Every model file is pinned by repository, commit, path and the
 sha256 of its bytes, fetched and checked like a spec's (`bench sweep fetch`), and
 carries its DESIGN §4.3 provenance class. What a corpus leaves out is listed in its
@@ -69,7 +81,22 @@ carries its DESIGN §4.3 provenance class. What a corpus leaves out is listed in
 |---|---:|---|---|---|---|
 | `biomodels` | 992 | bngsim `rr_parity/ode_jobs.json` (the jobs whose SBML is in temp-biomodels) | sys-bio/temp-biomodels @ `6a09daf` (the ode-sbml suite's pin), sha256 from bngsim's `temp_biomodels_manifest.json` | the time course of the SED-ML the job names (`t_start`, `t_end`, `n_steps`, an `output_start` where the SED-ML starts its output later), with that SED-ML's algorithm parameters every engine can be given (below); the SED-ML is pinned beside the SBML by its own sha256 | 331 read from the BioModels REST API (19 curated, 312 non-curated): not in temp-biomodels at the pin |
 | `bngl-ode` | 585 | bngsim `bng_parity` (895 BNGL from RuleHub, BNGL-Models and RuleMonkey), the ODE models `ode_fullnet` generated a network for | lanl/bngsim @ `08f4fe4b`, `parity_checks/bng_parity/models/...`, sha256 of the vendored bytes (three are bngsim's `__PATCHED` copies; the upstream origin and its sha256 are recorded beside) | the model's own `generate_network` and the time course `ode_fullnet` resolved from its own actions (571; 14 its default of 100 time units in 100 steps) | 7 whose network generation did not finish in 300 s |
+| `ssys` | 117 | lanl/ssys's Antimony test collection (its `TEST_MODELS.md`): every `.ant` of `test_models1/` to `test_models4/`, all of class `test` (ssys's own validation suite, published equations with initial conditions and horizons its authors chose), MIT | lanl/ssys @ `138ca971`, sha256 of the bytes | the file's own `// @SIM T_START=.. T_END=.. N_STEPS=..` line (ssys's defaults 0 and 500 for a key it leaves out); its other keys (`EPS_INIT`, `EPS_SLACK`, settings of ssys's recasting) are kept beside the entry and applied by no engine | none (a file with no `@SIM` end time, or one libantimony cannot read, would be) |
 | `bngl-nf` | 227 | bng_parity's network-free track (the 235 jobs whose methods include `nf`) | as `bngl-ode` | the model's representative network-free `simulate` (the one of longest span, `parameter_scan` included), its `t_end`, `n_steps` and `gml` resolved against the model's parameters, run from the seed species; the model's `generate_network` where bng_parity also runs it on a network (57), for exact SSA as an arbiter | 8 with no network-free simulate whose `t_end` resolves (their actions are commented out) |
+
+**An Antimony model's variables.** Antimony makes a variable it is given no type for a
+global parameter, and in 51 of the 117 ssys files every ODE variable is one, integrated
+by a rate rule (`X' = ...` with no `species X`). None of the SBML readers here reports
+a parameter as a state, so the harness hands every engine the text with each such
+variable declared a species (`species X, Y;` before the model's `end`), in the model's
+default compartment of size 1: its rule, its initial value and every expression
+reading it are unchanged, so the ODE is the same (`pair_ode.declare_states`; a
+declaration that would change anything else is refused, BAD_TEST, the harness's
+limit). The record keeps the declared names and the sha256 of the pinned and the
+handed text. What is compared is every variable the model integrates, by SBML id
+(`ode.sbml_species`), rate-rule species included, on the sensitivity path too. A
+`t_start` other than 0 (one ssys model starts at 6) is the ODE path's output start;
+the sensitivity path shifts the course to 0 as for SBML (§3).
 
 **SED-ML algorithm parameters.** Where a model's SED-ML sets the step cap
 (KISAO:0000467, `max_step`), the internal steps per output interval (KISAO:0000415,
@@ -134,7 +161,8 @@ kinetic law, a rate rule or a species' initial assignment reads, directly or thr
 assignment rules and function definitions (both engines seed the sensitivities of an
 initial state a parameter sets), and every reaction-local parameter with a non-zero
 value (158 of the 992 BioModels have no global rate parameter, 148 of them keep their
-constants local). A
+constants local); on an Antimony model, the SBML rule on libantimony's SBML of the text
+the engines are handed. A
 local parameter is `_lp_<reaction>_<parameter>` to BNGsim and `<reaction>_<parameter>`
 to AMICI (libsbml's local-parameter converter, which AMICI's importer runs);
 libRoadRunner cannot set a local parameter, so its finite differences read a copy of
@@ -142,7 +170,8 @@ the SBML with the locals promoted the same way. Every parameter left out is reco
 with why. A model with no parameter to differentiate is compared on its trajectories
 alone, BNGsim against AMICI through the ODE pair, and its record says why its
 sensitivities were not. Outputs are the state species (in SBML units on the SBML
-path) and, on a `.net`, its observables. The time course runs from t = 0: an SBML
+path; on an Antimony model every variable it integrates, §2) and, on a `.net`, its
+observables. The time course runs from t = 0: an SBML
 output start is not used (every output time from the start is compared), and a
 `t_start` other than 0 shifts the course to start at 0, which a model that reads the
 clock cannot take: such a model is not run here (BAD_TEST, the harness's limit, not
@@ -323,10 +352,11 @@ default is not within 10% of the fastest, with the fastest alternative and its r
 
 How two engines compare on a model depends on what kind of model it is, so every row
 carries the model's structure, computed once per model by the structure sweeps
-(`structure-biomodels`, `structure-bngl-ode`, `structure-bngl-nf`;
+(`structure-biomodels`, `structure-bngl-ode`, `structure-bngl-nf`, `structure-ssys`;
 `bench.capabilities.structure`): one job per corpus model, on any node, no timing.
 Each reads the model as the other sweeps do (the SBML file; the network its own
-`generate_network` builds) and records, from BNGsim's model of it:
+`generate_network` builds; an Antimony model's text as BNGsim is handed it, §2) and
+records, from BNGsim's model of it:
 
 | Field | What it is |
 |---|---|

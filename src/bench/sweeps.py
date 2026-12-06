@@ -107,6 +107,11 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
     Sweep("amici-net", "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported "
           "from BNG .net", "bngl-ode", "sens", "amici",
           arbiters=("run_network", "run_network_fd")),
+    Sweep("rr-antimony", "BNGsim vs libRoadRunner: ODE on the Antimony models of lanl/ssys",
+          "ssys", "ode", "roadrunner", arbiters=("amici", "copasi")),
+    Sweep("amici-antimony", "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony "
+          "models of lanl/ssys", "ssys", "sens", "amici",
+          arbiters=("roadrunner", "fd_roadrunner")),
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "
           "nf_reject), standalone NFsim the tiebreaker and timed beside them", "bngl-nf",
           "nf", "nf_reject", arbiters=("nfsim", "run_network"),
@@ -124,7 +129,7 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
 )}
 # Each corpus model's structure, computed once (bench.capabilities.structure) and
 # shown in every sweep's rows on that corpus.
-for _corpus in ("biomodels", "bngl-ode", "bngl-nf"):
+for _corpus in ("biomodels", "bngl-ode", "bngl-nf", "ssys"):
     SWEEPS[f"structure-{_corpus}"] = Sweep(
         f"structure-{_corpus}", f"Each {_corpus} model's structure (size, Jacobian sparsity, "
         "conservation laws, stiffness at t0)", _corpus, "structure", "")

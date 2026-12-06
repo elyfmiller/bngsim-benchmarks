@@ -33,12 +33,20 @@ def _sbml_entry(i: int, species: int = 5) -> dict:
             "size": {"species": species, "reactions": 2 * species}}
 
 
+def _ant_entry(path: str, species: int = 2) -> dict:
+    return {"id": "ssys." + path[:-4].lower().replace("/", "."), "model": path,
+            "source": {"repo": "lanl/ssys", "commit": "b" * 40, "path": path,
+                       "sha256": "c" * 64, "format": "antimony"},
+            "class": "test", "protocol": {"t_start": 0.0, "t_end": 20.0, "n_steps": 400},
+            "size": {"species": species, "reactions": 0}}
+
+
 def test_committed_corpora_load_and_every_sweep_names_one():
     for sw in sweeps.SWEEPS.values():
         doc = sweeps.load_corpus(REPO / "sweeps", sw.corpus)
         assert doc["models"], sw.corpus
         pin = doc["built_from"]
-        assert pin["repo"] == "lanl/bngsim" and len(pin["commit"]) == 40
+        assert pin["repo"] in ("lanl/bngsim", "lanl/ssys") and len(pin["commit"]) == 40
         for m in doc["models"]:
             src = m["source"]
             assert len(src["commit"]) == 40 and len(src["sha256"]) == 64, m["id"]
@@ -467,7 +475,9 @@ def test_a_sweep_times_a_model_only_after_its_two_engines_agreed(tmp_path, name)
 
     sw = sweeps.SWEEPS[name]
     entry = _sbml_entry(1)
-    if sw.corpus != "biomodels":
+    if sw.corpus == "ssys":
+        entry = _ant_entry("test_models1/m01_exp_decay.ant")
+    elif sw.corpus != "biomodels":
         entry = {**entry, "source": {**entry["source"], "format": "bngl"},
                  "protocol": {"netgen": "generate_network()", "t_start": 0.0, "t_end": 1.0,
                               "n_steps": 10, "actions": []}}

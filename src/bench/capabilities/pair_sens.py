@@ -11,7 +11,12 @@ capability's engines and verdict:
 - an SBML model (amici-sbml): BNGsim reads the pinned SBML (``Model.from_sbml``, the
   harness of the sens-sbml suite, ``sens_sbml.BngsimPetab``, on one condition: the
   model as it is), AMICI imports the same file; outputs are the state species in SBML
-  units (an amount for a species with ``hasOnlySubstanceUnits``, else a concentration).
+  units (an amount for a species with ``hasOnlySubstanceUnits``, else a concentration);
+- an Antimony model (amici-antimony, the ``ssys`` corpus): the pinned text, its
+  rate-rule variables declared species (``pair_ode.prepare_antimony``); BNGsim reads
+  it with ``Model.from_antimony``, AMICI (and libRoadRunner, for the arbiters)
+  libantimony's SBML of the same text, as the ode-antimony suite's AMICI does; from
+  there on it is the SBML path, its sensitivity set the SBML rule on that SBML.
 
 **The sensitivity set** is every parameter of the model there is to differentiate
 -- the full forward sensitivities, with no subset: on a ``.net``, every parameter
@@ -96,7 +101,7 @@ TIGHT = {"rtol_factor": 1e-3, "rtol_min": 1e-12, "atol_factor": 1e-3}
 # sbml 2: reaction-local parameters are rate parameters too. bngl 2: every
 # independent parameter (rate and initial amount), not only the rate constants.
 # sbml 3: and every parameter a species' initial assignment reads.
-PARAMETER_RULE_VERSION = {"bngl": 2, "sbml": 3}
+PARAMETER_RULE_VERSION = {"bngl": 2, "sbml": 3, "antimony": 3}
 # The .net's parameter convention (sens.select_parameters).
 NET_PARAMETERS = "independent"
 # The SED-ML algorithm parameters an SBML protocol may carry (ode.SEDML_KISAO).
@@ -126,16 +131,17 @@ def protocol(problem: Problem) -> dict[str, Any]:
 
 def jobs(problem: Problem, sweep) -> list[Job]:
     fmt = problem.source.get("format")
-    if fmt not in ("bngl", "sbml"):
+    if fmt not in ("bngl", "sbml", "antimony"):
         return []
     from ..sweeps import SWEEP_HARNESS_VERSION
+    from .pair_ode import antimony_input
 
     proto = protocol(problem)
     base = {
         "harness": f"pair_sens/{HARNESS_VERSION}/sens/{sens.HARNESS_VERSION}",
         "sweep": {"name": sweep.name, "harness": SWEEP_HARNESS_VERSION},
         "source_sha256": problem.source["sha256"],
-        "input": fmt,
+        "input": antimony_input() if fmt == "antimony" else fmt,
         "protocol": proto,
         "pair": sweep.pair,
         "setting": {"sensitivity_method": "staggered", "codegen": "auto",
@@ -374,18 +380,31 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         prep["output_names"] = sens._output_names(prep)
         return prep
 
-    pinned = fetch.model_file(problem.source, ctx["cache_dir"])
     workdir = Path(ctx["workdir"])
-    (workdir / "sbml").mkdir(parents=True, exist_ok=True)
-    sbml = workdir / "sbml" / pinned.name
-    shutil.copyfile(pinned, sbml)
+    files: dict[str, Path] = {}
+    extra: dict[str, Any] = {}
+    if problem.source.get("format") == "antimony":
+        from .pair_ode import prepare_antimony
+
+        ap = prepare_antimony(problem, ctx, proto)
+        sbml = files["sbml"] = ap["sbml"]
+        files["ant"] = ap["ant"]
+        extra["antimony"] = ap["info"]["antimony"]
+    else:
+        pinned = fetch.model_file(problem.source, ctx["cache_dir"])
+        (workdir / "sbml").mkdir(parents=True, exist_ok=True)
+        sbml = files["sbml"] = workdir / "sbml" / pinned.name
+        shutil.copyfile(pinned, sbml)
     model_info = read_sbml(sbml)
-    states = state_species(model_info)
+    # The SBML path compares the species no rule sets (petab_problem.state_species); an
+    # Antimony model's variables are all set by rate rules, so there every variable
+    # the model integrates is compared, as on the ODE path (ode.sbml_species).
+    states = ap["species_ids"] if files.get("ant") else state_species(model_info)
     if not states:
         raise ValueError("the SBML has no state species to compare")
     info: dict[str, Any] = {"network": {"species": len(model_info["species"]),
                                         "state_species": len(states),
-                                        "events": model_info["events"]}}
+                                        "events": model_info["events"]}, **extra}
     # The SED-ML's algorithm parameters (docs/sweeps.md §2): the sensitivity path's
     # engines take none of them yet, so a record says which it ran without.
     sedml = {k: proto[k] for k in SEDML_KEYS if proto.get(k) is not None}
@@ -421,7 +440,7 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
                           "names": kept, "excluded": excluded, "capped_out": left}
     info["species_in_amount"] = [s for s in states if model_info["species"][s]["hosu"]]
     info["parameters"]["local"] = sum(p.startswith(LOCAL_PREFIX) for p in kept)
-    return {"format": "sbml", "sbml": sbml, "files": {"sbml": sbml}, "petab": petab,
+    return {"format": "sbml", "sbml": sbml, "files": files, "petab": petab,
             "engine_params": [engine_id(p) for p in kept], "sbml_promoted": promoted,
             "proto": {**sproto, "preeq_max_time": 1e6}, "params": kept, "values": values,
             "scales": np.abs(values), "states": states, "species": states,
@@ -449,8 +468,15 @@ class _AmiciSbml(sens.AmiciSens):
 
     def __init__(self, prep: dict[str, Any]):
         ids = list(prep["states"])
+        self.antimony = bool(prep["files"].get("ant"))
         super().__init__(prep["sbml"], ids, {s: s for s in ids}, prep["proto"],
                          prep["engine_params"])
+
+    def config(self) -> dict[str, Any]:
+        out = super().config()
+        if self.antimony:  # the SBML libantimony wrote from the model's text
+            out["input"] = "antimony -> SBML (libantimony)"
+        return out
 
 
 def _amici(prep: dict[str, Any], workdir: Path):
@@ -632,7 +658,8 @@ def bngsim_refused(error: str | None) -> bool:
 
 # A model without a sensitivity set is compared on its trajectories alone, by the
 # ODE pair (pair_ode), with these arbiters; its record says so (``sensitivity``).
-TRAJECTORY_ARBITERS = {"sbml": ("roadrunner", "copasi"), "bngl": ("run_network", "copasi")}
+TRAJECTORY_ARBITERS = {"sbml": ("roadrunner", "copasi"), "bngl": ("run_network", "copasi"),
+                       "antimony": ("roadrunner", "copasi")}
 
 
 def _trajectories_only(job, problem, ctx, sweep, kind: str, why: str) -> dict[str, Any]:
