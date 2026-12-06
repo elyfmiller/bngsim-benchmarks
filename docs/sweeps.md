@@ -418,7 +418,7 @@ records, from BNGsim's model of it:
 
 | Field | What it is |
 |---|---|
-| `species`, `reactions` | the state and reaction counts as BNGsim loads the model (an SBML model's rule-set species included, and a reversible SBML reaction counted twice, as BNGsim splits it). The structure sweep's rows show the reaction count as `bngsim_reactions`, beside `reactions`, the model's own count as the corpus has it (libsbml's for an SBML file), which every other sweep's rows show |
+| `species`, `reactions` | the state and reaction counts as BNGsim loads the model: BNGsim's own counts, which can differ from the model's (an SBML model's rule-set species count as species, a reversible reaction BNGsim splits counts twice, a rate rule counts as a reaction). The structure sweep's rows show them as `bngsim_species` and `bngsim_reactions`, beside `species` and `reactions`, the model's own counts as the corpus has them (libsbml's for an SBML file; none for bngl-nf, whose corpus records no size). `jacobian_density` is relative to BNGsim's species count |
 | `jacobian_nnz`, `jacobian_density` | the structural nonzeros of the ODE Jacobian df/dx, and their fraction of species², from the sparsity pattern BNGsim derives for its linear solver; with BNGsim's estimate of the LU factor's fill (`lu_fill_estimate`) |
 | `conservation_laws` | the number of independent linear conservation laws of the stoichiometry |
 | `stiffness_span` | the stiffness indicator: max \|Re λ\| × (t_end − t_start), over the eigenvalues λ of the Jacobian at the initial state, dense, for up to 2500 species. It counts the time constants of the fastest decaying mode in the protocol's horizon, about the steps an explicit method would need to stay stable, so a value far above the number of output points means the time course is stiff on that horizon |
@@ -432,5 +432,6 @@ not finite has no Jacobian: its job records the BNG-XML's `molecule_types`,
 as `structure_<field>`, read from the structure job of the model's corpus, and only
 from a record that is current (the BNGsim build and the model file the job would run
 now), with that job's outcome as `structure_outcome`; a published section takes the
-structure records its rows show into its one-build check. A release run queues the
-structure sweeps first (`tools/sweeps_run.py`).
+structure records its rows show into its one-build check, and its provenance counts
+the rows whose structure is not shown (`structure_not_shown`, also in its summary). A
+release run queues the structure sweeps first (`tools/sweeps_run.py`).

@@ -282,7 +282,14 @@ def test_a_section_refuses_structure_records_of_another_build(tmp_path):
         sweep_report.publish("rr-sbml", sweep_cli.load, args, fps)
     _structure_record(tmp_path, sjob, freshness_key(sjob, fp), build="b1")
     out = sweep_report.publish("rr-sbml", sweep_cli.load, args, fps)
-    assert json.loads((out / "provenance.json").read_text())["bngsim"]["build_commit"] == "b1"
+    prov = json.loads((out / "provenance.json").read_text())
+    assert prov["bngsim"]["build_commit"] == "b1" and prov["structure_not_shown"] == 0
+    assert "Structure not shown" not in (out / "summary.md").read_text()
+    # A structure record that is not current: the section says how many rows lack it.
+    _structure_record(tmp_path, sjob, freshness_key(sjob, {"x": 2}), build="b1")
+    out = sweep_report.publish("rr-sbml", sweep_cli.load, args, fps)
+    assert json.loads((out / "provenance.json").read_text())["structure_not_shown"] == 1
+    assert "Structure not shown on 1 of 1 rows" in (out / "summary.md").read_text()
 
 
 def test_a_structure_sweep_shows_the_models_reaction_count_beside_bngsims(tmp_path):
@@ -299,16 +306,59 @@ def test_a_structure_sweep_shows_the_models_reaction_count_beside_bngsims(tmp_pa
     path = result_path(tmp_path / "r", sjob)
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"outcome": "PASS", "key": freshness_key(sjob, fp),
-                                "measurements": {"structure": {"species": 3, "reactions": 7}}}),
+                                "measurements": {"structure": {"species": 5, "reactions": 7}}}),
                     encoding="utf-8")
     args = argparse.Namespace(names=["structure-biomodels"], root=root, results=tmp_path / "r",
                               sample=None, match=[], jobs_from=None)
     (r,) = sweep_report.structure_rows("structure-biomodels", sweep_cli.load, args)
     assert (r["reactions"], r["bngsim_reactions"]) == (4, 7)
+    # Species likewise (BNGsim counts a rule-set parameter as one).
+    assert (r["species"], r["bngsim_species"]) == (3, 5)
     sw = sweeps.SWEEPS["structure-biomodels"]
-    assert "bngsim_reactions" in sweep_report.structure_columns(sw)
-    assert any(ln.startswith("- bngsim_reactions: median 7")
-               for ln in sweep_report.render_structure(sw, [r]))
+    assert {"bngsim_species", "bngsim_reactions"} <= set(sweep_report.structure_columns(sw))
+    summary = sweep_report.render_structure(sw, [r])
+    assert any(ln.startswith("- bngsim_reactions: median 7") for ln in summary)
+    assert any(ln.startswith("- bngsim_species: median 5") for ln in summary)
+
+
+def test_a_rows_counts_fall_back_to_the_corpus_where_its_record_has_none(tmp_path):
+    # pair_sens records the network's species but not its reactions: the row keeps the
+    # corpus's count instead of leaving it blank.
+    from bench import sweep_report
+    from bench.results import freshness_key, result_path
+
+    fp = {"x": 1}
+    root = _corpus(tmp_path, "biomodels", [_entry(1)])
+    sw = sweeps.SWEEPS["amici-sbml"]
+    probs, js = sweeps.jobs(sw, root)
+    c, t = (next(j for j in js if j.kind == k) for k in ("correctness", "timing"))
+    path = result_path(tmp_path / "r", c)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"outcome": "PASS", "key": freshness_key(c, fp),
+                                "measurements": {"network": {"species": 12, "events": 1}}}),
+                    encoding="utf-8")
+    r = sweep_report.row(sw, c, t, tmp_path / "r", {"correctness": fp, "timing": fp},
+                         {c.id: c, t.id: t}, probs[0])
+    assert (r["species"], r["reactions"]) == (12, 4)
+
+
+def test_a_settings_row_shows_a_current_structure_record(tmp_path):
+    import argparse
+
+    from bench import settings_report, sweep_cli
+    from bench.results import freshness_key
+
+    fp = {"x": 1}
+    root = _corpus(tmp_path, "biomodels", [_entry(1)])
+    (sjob,) = sweeps.jobs(sweeps.SWEEPS["structure-biomodels"], root)[1]
+    _structure_record(tmp_path, sjob, freshness_key(sjob, fp), nnz=7)
+    args = argparse.Namespace(names=["settings-ode-sbml"], root=root, results=tmp_path / "r",
+                              sample=None, match=[], jobs_from=None)
+    (r,), _, _ = settings_report.rows_for("settings-ode-sbml", sweep_cli.load, args,
+                                          {"correctness": fp, "timing": fp})
+    assert r["structure_outcome"] == "PASS" and r["structure_jacobian_nnz"] == 7
+    assert (r["species"], r["reactions"]) == (3, 4)  # no record: the corpus's counts
+    assert "structure_outcome" in settings_report.columns(sweeps.SWEEPS["settings-ode-sbml"])
 
 
 def test_a_structure_sweep_publishes_its_section(tmp_path):

@@ -301,7 +301,9 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
     trec = read_result(results_dir, job_t) if job_t is not None else None
     unmet = (unmet_requirement(job_t, results_dir, fps, by_id) if job_t is not None else None)
     m = (crec or {}).get("measurements") or {}
-    net = m.get("network") or problem.size or {}
+    # The record's network where it has a count (pair_sens records no reactions),
+    # else the corpus's.
+    net = {**(problem.size or {}), **(m.get("network") or {})}
     timing = ("withheld: " + unmet[1]) if unmet else (
         "missing" if trec is None else trec.get("outcome"))
     shown = trec if (unmet is None and trec is not None) else None
@@ -640,12 +642,20 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                settings_report.report(sw, shown, out) if settings else render(sw, shown))
     if name == "rm-nfsim":
         summary += nf_method_section(shown, out)
+    # Rows whose structure is not shown: its record missing, not current or failed.
+    no_structure = (sum(r.get("structure_outcome") != "PASS" for r in shown)
+                    if sw.kind != "structure" else 0)
+    if no_structure:
+        summary += [f"Structure not shown on {no_structure} of {len(shown)} rows (the model's "
+                    "structure record missing, not current or not a PASS: "
+                    "`structure_outcome`).", ""]
     records = crecs + trecs
     prov = {"sweep": name, "title": sw.title, "pair": sw.pair, "arbiters": list(sw.arbiters),
             "cross_checks": list(sw.cross_checks),
             "corpus": {"name": sw.corpus, "built_from": doc.get("built_from"),
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
             "rows": len(shown), "timed": sum(bool(r.get("counted")) for r in shown),
+            **({} if sw.kind == "structure" else {"structure_not_shown": no_structure}),
             "partial": bool(missing or stale or sampled),
             "bngsim": {"version": version, "build_commit": build, **build_features(records)},
             "engines": engine_versions(records),
@@ -662,8 +672,8 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
 # The structure sweeps' own rows
 # --------------------------------------------------------------------------- #
 def structure_columns(sw) -> list[str]:
-    return ["model", "class", "outcome", "error", "species", "reactions", "bngsim_reactions",
-            *structure_fields(sw), "jacobian_source", "current"]
+    return ["model", "class", "outcome", "error", "species", "reactions", "bngsim_species",
+            "bngsim_reactions", *structure_fields(sw), "jacobian_source", "current"]
 
 
 def structure_rows(name: str, load, args) -> list[dict[str, Any]]:
@@ -683,11 +693,13 @@ def structure_rows(name: str, load, args) -> list[dict[str, Any]]:
         rows.append({"model": p.id, "class": p.verification.get("class"),
                      "outcome": (rec or {}).get("outcome", "missing"),
                      "error": (rec or {}).get("error") or (rec or {}).get("bngsim_error"),
-                     "species": st.get("species", (p.size or {}).get("species")),
-                     # The model's own count, as the corpus and every other sweep's rows
-                     # have it, beside BNGsim's, which counts a reversible SBML
-                     # reaction twice (bench.capabilities.structure).
+                     # The model's own counts, as the corpus has them, beside BNGsim's
+                     # (bench.capabilities.structure), which may differ: a reversible
+                     # reaction BNGsim splits counts twice, a rate rule counts as a
+                     # reaction, a rule-set parameter as a species.
+                     "species": (p.size or {}).get("species"),
                      "reactions": (p.size or {}).get("reactions"),
+                     "bngsim_species": st.get("species"),
                      "bngsim_reactions": st.get("reactions"),
                      **{f: st.get(f) for f in structure_fields(sw)},
                      "jacobian_source": st.get("jacobian_source"),
@@ -707,7 +719,8 @@ def render_structure(sw, rows: list[dict[str, Any]]) -> list[str]:
         a = np.asarray(v, float)
         return (f"median {np.median(a):.3g} (5-95%: {np.percentile(a, 5):.3g}-"
                 f"{np.percentile(a, 95):.3g}; {a.size} models)")
-    for f in ("species", "reactions", "bngsim_reactions", *structure_fields(sw)):
+    for f in ("species", "reactions", "bngsim_species", "bngsim_reactions",
+              *structure_fields(sw)):
         out.append(f"- {f}: {q(f)}")
     return out + [""]
 

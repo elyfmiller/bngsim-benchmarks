@@ -78,7 +78,9 @@ def row(sw, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
     unmet = unmet_requirement(job_t, results_dir, fps, by_id) if job_t is not None else None
     shown = trec if (unmet is None and trec is not None) else None
     m = (crec or {}).get("measurements") or {}
-    net = m.get("network") or problem.size or {}
+    # The record's network where it has a count (pair_sens records no reactions),
+    # else the corpus's.
+    net = {**(problem.size or {}), **(m.get("network") or {})}
     checked = (crec or {}).get("variants") or {}
     tm = (shown or {}).get("measurements") or {}
     times = tm.get("times") or {}
