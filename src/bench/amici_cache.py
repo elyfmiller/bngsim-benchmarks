@@ -569,11 +569,16 @@ def store(store_dir: Path, key: str, parts: dict[str, Any], built: Path, sbml: P
     return final
 
 
+def _no_paths(text: str) -> str:
+    """``text`` without the words that are paths (a record is published; a path is
+    local)."""
+    return " ".join(w for w in str(text).split() if "/" not in w)
+
+
 def _why_any(exc: BaseException) -> str:
-    """Any error without the paths it may name (a record is published; a path is
-    local): its type and the words of its message that are not paths."""
-    words = [w for w in str(exc).split() if "/" not in w]
-    return f"{type(exc).__name__}: {' '.join(words)}"[:300]
+    """Any error without the paths it may name: its type and the words of its message
+    that are not paths."""
+    return f"{type(exc).__name__}: {_no_paths(str(exc))}"[:300]
 
 
 def _why(exc: OSError) -> str:
@@ -758,7 +763,8 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
 
         res = run_isolated(fn, budget, Path(outdir).parent / f".timing-compile-{module}")
         if "error" in res:
-            info["timing_compile_failed"] = {**note, "error": str(res["error"])[:300]}
+            # A compiler's error names scratch and environment paths: left out.
+            info["timing_compile_failed"] = {**note, "error": _no_paths(res["error"])[:300]}
             return None
         out = Build(outdir, module, False, float(res["config"]["seconds"]), "measured",
                     info=info)
@@ -770,9 +776,10 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
         info["compiled_for_timing"] = note
         return out
 
-    def use(path: Path, rec: dict[str, Any]) -> Build | None:
+    def use(path: Path, rec: dict[str, Any], *, recompile: bool = True) -> Build | None:
         """A complete entry of this key, for this job: compiled again for a timing job's
-        timed build (``timing_build``), else imported; None when it does not import."""
+        timed build (``timing_build``) where ``recompile``, else imported; None when it
+        does not import."""
         if _timing_job() is not None and rec.get("job") == _timing_job():
             # This timing job's own trial compiled it, on this node: its seconds are
             # this job's compile.
@@ -783,6 +790,11 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
             return got
         if _timed_here() and float(rec.get("compile_seconds") or 0.0) <= \
                 TIMING_RECOMPILE_SECONDS:
+            if not recompile:
+                info["timing_compile_skipped"] = (
+                    "the entry was stored while this job waited for its lock: imported, "
+                    "since a compile under the lock would hold up every job waiting on it")
+                return try_hit(path, rec)
             got = timing_compile(rec)
             if got is not None:
                 return got
@@ -808,7 +820,7 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
         # replaced the broken entry this one found.
         rec = read_build(path)
         if rec is not None and rec.get("key") == key and identity(path, rec) not in broken:
-            got = use(path, rec)
+            got = use(path, rec, recompile=False)
             if got is not None:
                 return finish(got)
         # An entry there that is not a complete build of this key (no BUILD.json, no
