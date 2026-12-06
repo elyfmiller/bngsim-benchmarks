@@ -43,7 +43,8 @@ TIMED = {
                       (("nf_reject", "nf_exact"), ("nfsim", "nf_exact"), ("nfsim", "nf_reject"))),
 }
 # Per timed engine (``<prefix>_<field>``).
-ENGINE_FIELDS = ("version", "presim_s", "presim_source", "first_solve_s", "solve_s",
+ENGINE_FIELDS = ("version", "presim_s", "codegen_from", "codegen_built_on", "first_solve_s",
+                 "solve_s",
                  "solve_ci_low", "solve_ci_high", "own_solve_s", "backend", "linear_solver",
                  "jacobian", "n_steps", "n_rhs_evals", "n_jac_evals")
 COUNTERS = ("n_steps", "n_rhs_evals", "n_jac_evals")
@@ -133,6 +134,7 @@ def _config(m: dict[str, Any], engine: str) -> dict[str, Any]:
 def engine_cells(trec: dict[str, Any] | None, engine: str, prefix: str, per_trajectory: bool
                  ) -> dict[str, Any]:
     """One timed engine's cells (``ENGINE_FIELDS``) from a timing record (None: empty)."""
+    from .gather import codegen_from
     from .publish import solver_columns
 
     out: dict[str, Any] = {f"{prefix}_{f}": None for f in ENGINE_FIELDS}
@@ -159,7 +161,10 @@ def engine_cells(trec: dict[str, Any] | None, engine: str, prefix: str, per_traj
     out.update({
         f"{prefix}_version": reviewed.engine_version(trec, version_of),
         f"{prefix}_presim_s": pre.get("total_seconds"),
-        f"{prefix}_presim_source": pre.get("codegen_seconds_source"),
+        # Where an AMICI compile's seconds came from (gather.codegen_from, as the suites'
+        # timing.csv says it): compiled in this job, or a stored build and its CPU.
+        f"{prefix}_codegen_from": codegen_from(pre).get("codegen_from"),
+        f"{prefix}_codegen_built_on": codegen_from(pre).get("codegen_built_on"),
         f"{prefix}_first_solve_s": first,
         f"{prefix}_solve_s": t.get("median_seconds"),
         f"{prefix}_solve_ci_low": t.get("ci_low"),

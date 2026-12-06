@@ -155,7 +155,8 @@ model once, and its timing job, and every later run with the same inputs and AMI
 build, imports it (on the pilot's smallest models, a correctness job of 23 s became
 one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", the
 compile seconds measured when it was made, on that job's node), and the row keeps the
-source beside the pre-sim (`other_presim_source`), so a compile time read from the
+source beside the pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
+`other_codegen_built_on`, the CPU it was built on), so a compile time read from the
 store is never taken for one measured on the timing node.
 
 Results go to `results/sweeps/` (`bench sweep run --results`), reports to
@@ -172,7 +173,8 @@ the pre-sim ratio with its 95% CI. A row holds
   as their `suite`);
 - per timed engine (`bngsim_`, `other_`, and in the AMICI sweeps `bngsim_ode_`,
   `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`): `version`,
-  `presim_s`, `presim_source`, `first_solve_s`, `solve_s` with `solve_ci_low` and
+  `presim_s`, `codegen_from` and `codegen_built_on`, `first_solve_s`, `solve_s` with
+  `solve_ci_low` and
   `solve_ci_high`, `own_solve_s` (a network-free engine's own measure of its solve per
   trajectory -- BNGsim's simulate calls, NFsim's reported simulation time -- apart
   from the start-up a fresh NFsim process pays inside its wall time), `backend`,

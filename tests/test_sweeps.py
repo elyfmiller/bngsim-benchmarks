@@ -572,6 +572,7 @@ def test_a_row_shows_each_engines_fields_and_counts_only_where_both_agreed(tmp_p
     assert r["bngsim_backend"] == "cc" and r["bngsim_linear_solver"] == "KLU"
     assert r["bngsim_n_steps"] == 40 and r["bngsim_first_solve_s"] == pytest.approx(1.5)
     assert r["bngsim_version"] == "0.19.0" and r["other_version"] == "2.11.0"
+    assert r["other_codegen_from"] is None  # libRoadRunner names no compile source
     assert set(sweep_report.columns(sw)) >= set(r) - {"compared"}
     # Behind a refuted reference the timing is withheld and nothing is counted.
     _write(results, c, "REFERENCE_FAILED", fps, environment=env,
@@ -644,3 +645,15 @@ def test_a_shifted_clock_is_the_harnesss_limit_not_bngsims():
 
     msg = HARNESS_T0.format(what="the model reads the clock")
     assert "UNSUPPORTED" not in msg and not bngsim_refused(msg)
+
+
+def test_a_stored_amici_build_is_named_in_the_row():
+    from bench import sweep_report
+
+    rec = {"measurements": {"times": {"amici": {"median_seconds": 1.0}},
+                            "presim": {"amici": {"total_seconds": 30.0,
+                                                 "codegen_seconds_source": "cache",
+                                                 "codegen_build": {"cpu_model": "CPU X"}}}}}
+    cells = sweep_report.engine_cells(rec, "amici", "other", False)
+    assert cells["other_codegen_from"] == "stored build"
+    assert cells["other_codegen_built_on"] == "CPU X"
