@@ -170,8 +170,10 @@ the pre-sim ratio with its 95% CI. A row holds
 - per timed engine (`bngsim_`, `other_`, and in the AMICI sweeps `bngsim_ode_`,
   `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`): `version`,
   `presim_s`, `presim_source`, `first_solve_s`, `solve_s` with `solve_ci_low` and
-  `solve_ci_high`, `backend`, `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`,
-  `n_jac_evals`;
+  `solve_ci_high`, `own_solve_s` (a network-free engine's own measure of its solve per
+  trajectory -- BNGsim's simulate calls, NFsim's reported simulation time -- apart
+  from the start-up a fresh NFsim process pays inside its wall time), `backend`,
+  `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
   reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does.
 

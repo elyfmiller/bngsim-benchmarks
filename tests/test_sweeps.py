@@ -590,9 +590,12 @@ def test_rm_nfsim_rows_carry_three_engines_per_trajectory(tmp_path):
     assert names == ["nf_exact", "nf_reject", "nfsim"]
     assert sweep_report.ratios(sw) == (("nf_reject", "nf_exact"), ("nfsim", "nf_exact"),
                                        ("nfsim", "nf_reject"))
-    cells = sweep_report.engine_cells({"measurements": _timing_record(
-        {"nf_exact": 0.2, "nfsim": 1.0}, per_traj=True)}, "nfsim", "nfsim", True)
+    rec = _timing_record({"nf_exact": 0.2, "nfsim": 1.0}, per_traj=True)
+    rec["solve_split"] = {"nfsim": {"solve_seconds": 0.05}}
+    cells = sweep_report.engine_cells({"measurements": rec}, "nfsim", "nfsim", True)
     assert cells["nfsim_solve_s"] == 1.0 and cells["nfsim_first_solve_s"] == pytest.approx(0.6)
+    # NFsim's own simulation time, per trajectory, apart from BNG2.pl's start-up.
+    assert cells["nfsim_own_solve_s"] == pytest.approx(0.01)
 
 
 def test_a_reviewed_attribution_reaches_a_sweep_row(tmp_path):

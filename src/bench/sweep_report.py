@@ -44,8 +44,8 @@ TIMED = {
 }
 # Per timed engine (``<prefix>_<field>``).
 ENGINE_FIELDS = ("version", "presim_s", "presim_source", "first_solve_s", "solve_s",
-                 "solve_ci_low", "solve_ci_high", "backend", "linear_solver", "jacobian",
-                 "n_steps", "n_rhs_evals", "n_jac_evals")
+                 "solve_ci_low", "solve_ci_high", "own_solve_s", "backend", "linear_solver",
+                 "jacobian", "n_steps", "n_rhs_evals", "n_jac_evals")
 COUNTERS = ("n_steps", "n_rhs_evals", "n_jac_evals")
 
 
@@ -151,6 +151,11 @@ def engine_cells(trec: dict[str, Any] | None, engine: str, prefix: str, per_traj
     if per_trajectory and first is not None:
         first = first / max(1, int(m.get("timing_replicates") or 1))
     version_of = "bngsim" if engine.startswith(("bngsim", "nf_")) else engine
+    # A network-free engine's own measure of its solve (BNGsim's simulate calls,
+    # NFsim's reported simulation time), apart from its start-up: per trajectory.
+    own = ((m.get("solve_split") or {}).get(engine) or {}).get("solve_seconds")
+    if own is not None:
+        own = own / max(1, int(m.get("timing_replicates") or 1))
     out.update({
         f"{prefix}_version": reviewed.engine_version(trec, version_of),
         f"{prefix}_presim_s": pre.get("total_seconds"),
@@ -159,6 +164,7 @@ def engine_cells(trec: dict[str, Any] | None, engine: str, prefix: str, per_traj
         f"{prefix}_solve_s": t.get("median_seconds"),
         f"{prefix}_solve_ci_low": t.get("ci_low"),
         f"{prefix}_solve_ci_high": t.get("ci_high"),
+        f"{prefix}_own_solve_s": own,
         f"{prefix}_backend": solver["backend"],
         f"{prefix}_linear_solver": solver["linear_solver"],
         f"{prefix}_jacobian": solver["jacobian"],
@@ -337,6 +343,11 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
         if g:
             out.append(f"- {num}/{den} warm solve, geometric mean {g[0]:.3g} "
                        f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(counted)} models)")
+        go = _geomean_ci([r[f"{num}_own_solve_s"] / r[f"{den}_own_solve_s"] for r in counted
+                          if r.get(f"{num}_own_solve_s") and r.get(f"{den}_own_solve_s")])
+        if go:
+            out.append(f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
+                       f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g})")
         gp = _geomean_ci([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in counted
                           if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")])
         if gp:
