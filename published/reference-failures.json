@@ -22,200 +22,44 @@
  },
  "engines": [
   {
-   "label": "run_network (BioNetGen 2.9.3)",
-   "failures": 3,
-   "not_filed": 1,
+   "label": "libRoadRunner 2.11.0",
+   "failures": 9,
+   "not_filed": 9,
    "to_check": 0
   },
   {
-   "label": "NFsim 1.14.3",
+   "label": "COPASI 4.48.311 (BASICO 0.92)",
    "failures": 3,
    "not_filed": 3,
    "to_check": 0
   },
   {
-   "label": "libRoadRunner 2.11.0",
-   "failures": 4,
-   "not_filed": 4,
-   "to_check": 0
-  },
-  {
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "failures": 13,
-   "not_filed": 12,
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "failures": 15,
+   "not_filed": 15,
    "to_check": 0
   },
   {
    "label": "AMICI 1.1.0",
-   "failures": 15,
-   "not_filed": 13,
+   "failures": 7,
+   "not_filed": 6,
+   "to_check": 0
+  },
+  {
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "failures": 5,
+   "not_filed": 5,
    "to_check": 0
   }
  ],
  "published": [
   {
    "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 10,
-   "problem": "segment_polarity_network_vondassow2000",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000001065/vonDassow2000_1x4.timecourse1.xml",
-   "setting": "auto",
-   "engine": "run_network",
-   "variants": [
-    "run_network"
-   ],
-   "engine_version": "2.9.3",
-   "label": "run_network (BioNetGen 2.9.3)",
-   "kind": "crash",
-   "symptom": "run_network failed: Error in CVODE integration (error code -4).",
-   "error": "RuntimeError: run_network failed: Error in CVODE integration (error code -4).",
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/segment_polarity_network_vondassow2000/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "psa-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "psa-net",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
    "position": 1,
-   "problem": "bursty_autoregulated_gene_expression_lin2016",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl",
-   "setting": "auto",
-   "engine": "run_network",
-   "variants": [
-    "run_network@nc=10",
-    "run_network@nc=30",
-    "run_network@nc=100",
-    "run_network@nc=300",
-    "run_network@nc=1000"
-   ],
-   "engine_version": "2.9.3",
-   "label": "run_network (BioNetGen 2.9.3)",
-   "kind": "crash",
-   "symptom": "in run_network@nc=10, run_network@nc=30, run_network@nc=100, run_network@nc=300, run_network@nc=1000: run_network failed at seed 30000001 (exit 1): ERROR: scaling factor of 0 th reaction < 1",
-   "error": "RuntimeError: run_network failed at seed 30000001 (exit 1): ERROR: scaling factor of 0 th reaction < 1",
-   "evidence": [
-    "psa-net/bngsim-0.17.2-932ea5e13396/jobs/psa/bursty_autoregulated_gene_expression_lin2016/bngsim-vs-run_network/auto/correctness.json"
-   ],
-   "issue": [
-    "https://github.com/RuleWorld/bionetgen/issues/358"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "psa-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "psa-net",
-   "position": 8,
-   "problem": "prion_nucleated_polymerization_rubenstein2007_benchmark",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007_benchmark.bngl",
-   "setting": "auto",
-   "engine": "run_network",
-   "variants": [
-    "run_network@nc=10",
-    "run_network@nc=30",
-    "run_network@nc=100",
-    "run_network@nc=300",
-    "run_network@nc=1000"
-   ],
-   "engine_version": "2.9.3",
-   "label": "run_network (BioNetGen 2.9.3)",
-   "kind": "crash",
-   "symptom": "in run_network@nc=10, run_network@nc=30, run_network@nc=100, run_network@nc=300, run_network@nc=1000: run_network failed at seed 30000001 (killed by signal 11): Found species with index 0 at line 3925: assuming this is the null species.",
-   "error": "RuntimeError: run_network failed at seed 30000001 (killed by signal 11): Found species with index 0 at line 3925: assuming this is the null species.",
-   "evidence": [
-    "psa-net/bngsim-0.17.2-932ea5e13396/jobs/psa/prion_nucleated_polymerization_rubenstein2007_benchmark/bngsim-vs-run_network/auto/correctness.json"
-   ],
-   "issue": [
-    "https://github.com/RuleWorld/bionetgen/issues/358"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "nf-xml-signaling/bngsim-0.17.2-932ea5e13396",
-   "suite": "nf-xml-signaling",
-   "position": 3,
-   "problem": "lambda_switch_arkin1998_fullcircuit_exact",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl",
-   "setting": "nf_exact, nf_reject",
-   "engine": "nfsim",
-   "variants": [
-    "nfsim"
-   ],
-   "engine_version": "1.14.3",
-   "label": "NFsim 1.14.3",
-   "kind": "crash",
-   "symptom": "BNG2.pl/NFsim failed: ABORT: NFsim -xml ./model_nfp0.xml -o ./model_nfp0.gdat -sim 300 -oSteps 30 -gml 2147483647 -cb -seed 20000001 did not run successfully.",
-   "error": "RuntimeError: BNG2.pl/NFsim failed: ABORT: NFsim -xml ./model_nfp0.xml -o ./model_nfp0.gdat -sim 300 -oSteps 30 -gml 2147483647 -cb -seed 20000001 did not run successfully.",
-   "evidence": [
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396/jobs/nf/lambda_switch_arkin1998_fullcircuit_exact/bngsim-vs-nfsim-rulemonkey/nf_exact/correctness.json",
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396/jobs/nf/lambda_switch_arkin1998_fullcircuit_exact/bngsim-vs-nfsim-rulemonkey/nf_reject/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "nf-xml-signaling/bngsim-0.17.2-932ea5e13396",
-   "suite": "nf-xml-signaling",
-   "position": 4,
-   "problem": "p53_nhej_dolan2015",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl",
-   "setting": "nf_exact, nf_reject",
-   "engine": "nfsim",
-   "variants": [
-    "nfsim"
-   ],
-   "engine_version": "1.14.3",
-   "label": "NFsim 1.14.3",
-   "kind": "DIFF (attributed)",
-   "symptom": "NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)",
-   "error": null,
-   "evidence": [
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396/jobs/nf/p53_nhej_dolan2015/bngsim-vs-nfsim-rulemonkey/nf_exact/correctness.json",
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396/jobs/nf/p53_nhej_dolan2015/bngsim-vs-nfsim-rulemonkey/nf_reject/correctness.json",
-    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "nf-xml-signaling/bngsim-0.17.2-932ea5e13396",
-   "suite": "nf-xml-signaling",
-   "position": 9,
-   "problem": "erbb_receptor_signaling_creamer2012",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl",
-   "setting": "nf_reject",
-   "engine": "nfsim",
-   "variants": [
-    "nfsim"
-   ],
-   "engine_version": "1.14.3",
-   "label": "NFsim 1.14.3",
-   "kind": "DIFF (attributed)",
-   "symptom": "NFsim 1.14.3 does not enforce the rules' + and . (NFsim 2.0.1 with -no-bscb, which restores that, reproduces its faster AKT_T308 response); NFsim 2.0.1 agrees with BNGsim (p 0.47)",
-   "error": null,
-   "evidence": [
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396/jobs/nf/erbb_receptor_signaling_creamer2012/bngsim-vs-nfsim-rulemonkey/nf_reject/correctness.json",
-    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/nfsim_1.14.3.md"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ss-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ss-sbml",
-   "position": 2,
-   "problem": "smallest_bistable_reaction_wilhelm2009",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000233/BIOMD0000000233_url.xml",
+   "problem": "genetic_switch_gardner2000",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
    "setting": "newton",
    "engine": "roadrunner",
    "variants": [
@@ -224,10 +68,10 @@
    "engine_version": "2.11.0",
    "label": "libRoadRunner 2.11.0",
    "kind": "wrong answer",
-   "symptom": "OTHER_STATE: at point 10 (S=1.1) it returned a stable steady state that the integration from the initial state does not reach (X off by 1e+04 of the tolerance; 10/20 points agree)",
-   "error": "OTHER_STATE: at point 10 (S=1.1) it returned a stable steady state that the integration from the initial state does not reach (X off by 1e+04 of the tolerance; 10/20 points agree)",
+   "symptom": "OTHER_STATE: at point 15 (alpha_2=76.6061) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 87/100 points agree)",
+   "error": "OTHER_STATE: at point 15 (alpha_2=76.6061) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 87/100 points agree)",
    "evidence": [
-    "ss-sbml/bngsim-0.17.2-932ea5e13396/jobs/steady_state/smallest_bistable_reaction_wilhelm2009/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -235,11 +79,11 @@
   },
   {
    "source": "published",
-   "snapshot": "ss-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ss-sbml",
-   "position": 5,
-   "problem": "tunable_reversible_receptor_switch_palani2011",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000325/BIOMD0000000325_url.xml",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 4,
+   "problem": "tcr_signaling_bistability_lipniacki2008",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
    "setting": "newton",
    "engine": "roadrunner",
    "variants": [
@@ -248,10 +92,10 @@
    "engine_version": "2.11.0",
    "label": "libRoadRunner 2.11.0",
    "kind": "wrong answer",
-   "symptom": "OTHER_STATE: at point 17 (L=3.79269) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (A off by 1e+04 of the tolerance; 17/20 points agree)",
-   "error": "OTHER_STATE: at point 17 (L=3.79269) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (A off by 1e+04 of the tolerance; 17/20 points agree)",
+   "symptom": "OTHER_STATE: at point 18 (N_agonist=695.193) it returned a stable steady state that the integration from the initial state does not reach (MEK(s~pp) off by 9.94e+03 of the tolerance; 7/20 points agree)",
+   "error": "OTHER_STATE: at point 18 (N_agonist=695.193) it returned a stable steady state that the integration from the initial state does not reach (MEK(s~pp) off by 9.94e+03 of the tolerance; 7/20 points agree)",
    "evidence": [
-    "ss-sbml/bngsim-0.17.2-932ea5e13396/jobs/steady_state/tunable_reversible_receptor_switch_palani2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -259,71 +103,23 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
    "position": 6,
-   "problem": "shear_stress_nitric_oxide_koo2013",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000468/BIOMD0000000468_url.xml",
-   "setting": "auto",
-   "engine": "copasi",
+   "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
+   "setting": "newton",
+   "engine": "roadrunner",
    "variants": [
-    "copasi"
+    "roadrunner"
    ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "missing output",
-   "symptom": "the time course returned is not at the requested times: 1001 times from 0 to 1000, where the protocol has 1001 from 0 to 12000",
-   "error": "RuntimeError: output is not at the protocol's times: 1001 times from 0 to 1000, where the protocol has 1001 from 0 to 12000",
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/shear_stress_nitric_oxide_koo2013/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "https://github.com/copasi/basico/issues/91"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
-   "position": 1,
-   "problem": "nfkb_reduced_onoff_jaruszewiczblonska2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "refuted",
-   "symptom": "disagrees with BNGsim; amici, run_network_fd agree with BNGsim and disagree with it",
-   "error": null,
-   "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/nfkb_reduced_onoff_jaruszewiczblonska2023/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
-   "position": 2,
-   "problem": "igf1r_ligand_binding_erickson2019",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
+   "engine_version": "2.11.0",
+   "label": "libRoadRunner 2.11.0",
    "kind": "crash",
-   "symptom": "COPASI time-course sensitivities run failed: >WARNING 2026-11-24T13:27:57<",
-   "error": "RuntimeError: COPASI time-course sensitivities run failed: >WARNING 2026-11-24T13:27:57<",
+   "symptom": "OFF_MANIFOLD: at point 0 (CaM4_tot=0.0001) a conservation law's total moved by 0.918 of itself (tolerance 1e-06): a state the initial state cannot reach",
+   "error": "OFF_MANIFOLD: at point 0 (CaM4_tot=0.0001) a conservation law's total moved by 0.918 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/igf1r_ligand_binding_erickson2019/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -331,23 +127,23 @@
   },
   {
    "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
-   "position": 2,
-   "problem": "igf1r_ligand_binding_erickson2019",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
-   "setting": "fitted",
-   "engine": "copasi",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 7,
+   "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+   "setting": "newton",
+   "engine": "roadrunner",
    "variants": [
-    "copasi"
+    "roadrunner"
    ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "refuted",
-   "symptom": "disagrees with BNGsim; amici, run_network_fd agree with BNGsim and disagree with it",
-   "error": null,
+   "engine_version": "2.11.0",
+   "label": "libRoadRunner 2.11.0",
+   "kind": "wrong answer",
+   "symptom": "NOT_A_STEADY_STATE: at point 0 (r=0.01) S(a~0,e~1,f~0,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P) has a net rate 0.959 of its gross flux (tolerance 0.0001)",
+   "error": "NOT_A_STEADY_STATE: at point 0 (r=0.01) S(a~0,e~1,f~0,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P,y~P) has a net rate 0.959 of its gross flux (tolerance 0.0001)",
    "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/igf1r_ligand_binding_erickson2019/bngsim-vs-amici-run_network_fd-copasi/fitted/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -355,95 +151,23 @@
   },
   {
    "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
-   "position": 4,
-   "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "timeout",
-   "symptom": "no result within the 1800 s per-engine budget (stopped in: first solve)",
-   "error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
-   "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/multisite_egfr_phosphorylation_salazarcavazos2020/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
-   "position": 4,
-   "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
-   "setting": "fitted",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "refuted",
-   "symptom": "disagrees with BNGsim; amici, run_network_fd agree with BNGsim and disagree with it",
-   "error": null,
-   "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/multisite_egfr_phosphorylation_salazarcavazos2020/bngsim-vs-amici-run_network_fd-copasi/fitted/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
-   "position": 6,
-   "problem": "shp2_regulation_and_function_barua2007",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
-   "setting": "auto",
-   "engine": "copasi",
-   "variants": [
-    "copasi"
-   ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "timeout",
-   "symptom": "no result within the 1800 s per-engine budget (stopped in: first solve)",
-   "error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
-   "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/shp2_regulation_and_function_barua2007/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
    "position": 9,
-   "problem": "cell_cycle_oscillator_lang2024",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/c2a33687e580c574ddeb299b9f119bb444a7e607/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
-   "setting": "auto",
-   "engine": "copasi",
+   "problem": "beta_catenin_destruction_complex_barua2013",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+   "setting": "newton",
+   "engine": "roadrunner",
    "variants": [
-    "copasi"
+    "roadrunner"
    ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
-   "kind": "timeout",
-   "symptom": "no result within the 1800 s per-engine budget (stopped in: first solve)",
-   "error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "engine_version": "2.11.0",
+   "label": "libRoadRunner 2.11.0",
+   "kind": "crash",
+   "symptom": "steadyState() failed at point 0: SteadyStateSolver failed to solve presimulation program: Jacobian matrix singular in NLEQ. Failed to converge to steady state. Check if Jacobian matrix is non-invertible or steady state solution does not exist.",
+   "error": "RuntimeError: steadyState() failed at point 0: SteadyStateSolver failed to solve presimulation program: Jacobian matrix singular in NLEQ. Failed to converge to steady state. Check if Jacobian matrix is non-invertible or steady state solution does not exist.",
    "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -451,23 +175,73 @@
   },
   {
    "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "sens-net",
+   "snapshot": "ssa-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ssa-sbml",
+   "position": 4,
+   "problem": "mirna_positive_feedback_osteoarthritis_proctor2017",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml",
+   "setting": "auto",
+   "engine": "roadrunner",
+   "variants": [
+    "roadrunner"
+   ],
+   "engine_version": "2.11.0",
+   "label": "libRoadRunner 2.11.0",
+   "kind": "DIFF (attributed)",
+   "symptom": "libRoadRunner's gillespie fires the time event (time > 3600) at its first reaction after t = 3600, not at 3600 (on a two-reaction model it fires it at the next reaction, and never if none can happen first): TF1_mRNA at t = 3744 is 132.14 where an independent exact SSA (10^5 trajectories) gives 133.25 and BNGsim 133.19; against that SSA BNGsim and COPASI agree (p 0.14, 0.91) and libRoadRunner does not (p 0.0005)",
+   "error": null,
+   "evidence": [
+    "ssa-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/ssa/mirna_positive_feedback_osteoarthritis_proctor2017/bngsim-vs-run_network-roadrunner-copasi/auto/correctness.json",
+    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#member-4-proctor-2017-biomd0000000862"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ssa-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ssa-sbml",
+   "position": 9,
+   "problem": "telomere_uncapping_checkpoint_proctor2007",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
+   "setting": "auto",
+   "engine": "roadrunner",
+   "variants": [
+    "roadrunner"
+   ],
+   "engine_version": "2.11.0",
+   "label": "libRoadRunner 2.11.0",
+   "kind": "DIFF (attributed)",
+   "symptom": "libRoadRunner's gillespie fires an event whose trigger is already true at t = 0 at its first reaction, whenever the run before ended with that trigger false (resetAll does not clear its trigger state): recovery at t = 432 is 1 in 0.997 of the runs after one that ended with ssDNAremoval's trigger false (and SphaseRecoveryCompleted's true) and in 0.068 of the runs after one that ended with it true, where an independent exact SSA gives 0.065 and BNGsim 0.064; those 927 runs agree with that SSA (p 0.95), and recovery is the only species that differs",
+   "error": null,
+   "evidence": [
+    "ssa-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/ssa/telomere_uncapping_checkpoint_proctor2007/bngsim-vs-run_network-roadrunner-copasi/auto/correctness.json",
+    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#member-9-proctor-2007-biomd0000000087"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ode-net",
    "position": 10,
-   "problem": "combinatorial_egfr_signaling_blinov2006",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl",
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
     "copasi"
    ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
    "kind": "timeout",
    "symptom": "no result within the 3600 s per-engine budget (stopped in: first solve)",
    "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: first solve)",
    "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/combinatorial_egfr_signaling_blinov2006/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+    "ode-net/bngsim-0.19.0-a8bc81b4e217/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -475,23 +249,215 @@
   },
   {
    "source": "published",
-   "snapshot": "ss-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ss-sbml",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 1,
+   "problem": "nfkb_reduced_onoff_jaruszewiczblonska2023",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "refuted",
+   "symptom": "disagrees with BNGsim; amici, run_network_fd agree with BNGsim and disagree with it",
+   "error": null,
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/nfkb_reduced_onoff_jaruszewiczblonska2023/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
    "position": 2,
-   "problem": "smallest_bistable_reaction_wilhelm2009",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000233/BIOMD0000000233_url.xml",
+   "problem": "igf1r_ligand_binding_erickson2019",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-04T18:55:12<",
+   "error": "RuntimeError: COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-04T18:55:12<",
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/igf1r_ligand_binding_erickson2019/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 2,
+   "problem": "igf1r_ligand_binding_erickson2019",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
+   "setting": "fitted",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "refuted",
+   "symptom": "disagrees with BNGsim; amici, run_network_fd agree with BNGsim and disagree with it",
+   "error": null,
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/igf1r_ligand_binding_erickson2019/bngsim-vs-amici-run_network_fd-copasi/fitted/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 4,
+   "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/multisite_egfr_phosphorylation_salazarcavazos2020/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 4,
+   "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
+   "setting": "fitted",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "refuted",
+   "symptom": "disagrees with BNGsim; amici, run_network_fd agree with BNGsim and disagree with it",
+   "error": null,
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/multisite_egfr_phosphorylation_salazarcavazos2020/bngsim-vs-amici-run_network_fd-copasi/fitted/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 6,
+   "problem": "shp2_regulation_and_function_barua2007",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/shp2_regulation_and_function_barua2007/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 9,
+   "problem": "cell_cycle_oscillator_lang2024",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "sens-net",
+   "position": 10,
+   "problem": "combinatorial_egfr_signaling_blinov2006",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 3600 s per-engine budget (stopped in: first solve)",
+   "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: first solve)",
+   "evidence": [
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/combinatorial_egfr_signaling_blinov2006/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 1,
+   "problem": "genetic_switch_gardner2000",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
    "setting": "newton",
    "engine": "copasi",
    "variants": [
     "copasi"
    ],
-   "engine_version": "4.48.311 (BASICO 0.92)",
-   "label": "COPASI 4.48.311 (BASICO 0.92)",
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
    "kind": "wrong answer",
-   "symptom": "OTHER_STATE: at point 7 (S=0.8) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (X off by 1e+04 of the tolerance; 7/20 points agree)",
-   "error": "OTHER_STATE: at point 7 (S=0.8) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (X off by 1e+04 of the tolerance; 7/20 points agree)",
+   "symptom": "OTHER_STATE: at point 13 (alpha_2=66.5253) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 90/100 points agree)",
+   "error": "OTHER_STATE: at point 13 (alpha_2=66.5253) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 90/100 points agree)",
    "evidence": [
-    "ss-sbml/bngsim-0.17.2-932ea5e13396/jobs/steady_state/smallest_bistable_reaction_wilhelm2009/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -499,23 +465,144 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 1,
-   "problem": "noise_resistant_circadian_oscillator_vilar2002",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 4,
+   "problem": "tcr_signaling_bistability_lipniacki2008",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
+   "setting": "newton",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "COPASI steady state not found at point 0",
+   "error": "RuntimeError: COPASI steady state not found at point 0",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 5,
+   "problem": "scaffolded_mapk_cascade_kocieniewski2012",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
+   "setting": "newton",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "COPASI steady state not found at point 3",
+   "error": "RuntimeError: COPASI steady state not found at point 3",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 7,
+   "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+   "setting": "newton",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "COPASI steady state not found at point 24",
+   "error": "RuntimeError: COPASI steady state not found at point 24",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 9,
+   "problem": "beta_catenin_destruction_complex_barua2013",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+   "setting": "newton",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "COPASI steady state not found at point 0",
+   "error": "RuntimeError: COPASI steady state not found at point 0",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ssa-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ssa-sbml",
+   "position": 9,
+   "problem": "telomere_uncapping_checkpoint_proctor2007",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "DIFF (attributed)",
+   "symptom": "COPASI's direct method fires an event when a count steps off a whole-number threshold on the false side (X > 5 as X goes 5 -> 4; X == 3 six times where X passes 3 once): budscar at t = 43200 is 13.1 where an independent exact SSA gives 7.77, BNGsim 7.76 and libRoadRunner 7.77 (the curators' figure has 8 divisions); with every threshold moved by one half, the same triggers for whole counts, COPASI agrees with that SSA (p 0.59)",
+   "error": null,
+   "evidence": [
+    "ssa-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/ssa/telomere_uncapping_checkpoint_proctor2007/bngsim-vs-run_network-roadrunner-copasi/auto/correctness.json",
+    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#member-9-proctor-2007-biomd0000000087"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-antimony/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ode-antimony",
+   "position": 9,
+   "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
     "amici"
    ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
-   "kind": "crash",
-   "symptom": "AMICI simulation failed with status -1",
-   "error": "RuntimeError: AMICI simulation failed with status -1",
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "timeout",
+   "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
+   "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/noise_resistant_circadian_oscillator_vilar2002/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
+    "ode-antimony/bngsim-0.19.0-a8bc81b4e217/jobs/ode/mapk_adaptive_resistance_frohlich2023_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -523,47 +610,23 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-net",
-   "position": 3,
-   "problem": "cell_cycle_oscillator_lang2024",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/c2a33687e580c574ddeb299b9f119bb444a7e607/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
-   "setting": "auto",
-   "engine": "amici",
-   "variants": [
-    "amici"
-   ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
-   "kind": "crash",
-   "symptom": "AMICI simulation failed with status -1",
-   "error": "RuntimeError: AMICI simulation failed with status -1",
-   "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/cell_cycle_oscillator_lang2024/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
+   "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
    "suite": "ode-net",
    "position": 9,
    "problem": "mapk_adaptive_resistance_frohlich2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/c467443f95775990fa05d916af3df05e7f2d22e0/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
     "amici"
    ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "kind": "timeout",
    "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
+    "ode-net/bngsim-0.19.0-a8bc81b4e217/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -571,23 +634,23 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-net/bngsim-0.17.2-932ea5e13396",
+   "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
    "suite": "ode-net",
    "position": 10,
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
     "amici"
    ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "kind": "timeout",
    "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
-    "ode-net/bngsim-0.17.2-932ea5e13396/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
+    "ode-net/bngsim-0.19.0-a8bc81b4e217/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -595,96 +658,23 @@
   },
   {
    "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 1,
-   "problem": "brain_energy_metabolism_winter2017",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml",
-   "setting": "auto",
-   "engine": "amici",
-   "variants": [
-    "amici"
-   ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
-   "kind": "crash",
-   "symptom": "AttributeError: 'Compartment' object has no attribute 'getValue'",
-   "error": "AttributeError: 'Compartment' object has no attribute 'getValue'",
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/brain_energy_metabolism_winter2017/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "https://github.com/AMICI-dev/AMICI/issues/3620"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 9,
-   "problem": "insulin_signalling_oxidative_stress_smith2013",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000474/MODEL1212210000_eventsForFigure3A.xml",
-   "setting": "auto",
-   "engine": "amici",
-   "variants": [
-    "amici"
-   ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
-   "kind": "DIFF (attributed)",
-   "symptom": "AMICI is the outlier: libRoadRunner and run_network agree with BNGsim (to 1.1e-5 and 2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not",
-   "error": null,
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/insulin_signalling_oxidative_stress_smith2013/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
-    "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182"
-   ],
-   "issue": [
-    "https://github.com/AMICI-dev/AMICI/issues/3508"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ode-sbml",
-   "position": 10,
-   "problem": "segment_polarity_network_vondassow2000",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000001065/vonDassow2000_1x4.timecourse1.xml",
-   "setting": "auto",
-   "engine": "amici",
-   "variants": [
-    "amici"
-   ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
-   "kind": "crash",
-   "symptom": "AMICI simulation failed with status -10",
-   "error": "RuntimeError: AMICI simulation failed with status -10",
-   "evidence": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396/jobs/ode/segment_polarity_network_vondassow2000/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "sens-net/bngsim-0.17.2-932ea5e13396",
+   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
    "suite": "sens-net",
    "position": 9,
    "problem": "cell_cycle_oscillator_lang2024",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/c2a33687e580c574ddeb299b9f119bb444a7e607/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
     "amici"
    ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "kind": "crash",
    "symptom": "AMICI simulation failed with status -1",
    "error": "RuntimeError: AMICI simulation failed with status -1",
    "evidence": [
-    "sens-net/bngsim-0.17.2-932ea5e13396/jobs/sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
+    "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -692,23 +682,23 @@
   },
   {
    "source": "published",
-   "snapshot": "ss-sbml/bngsim-0.17.2-932ea5e13396",
-   "suite": "ss-sbml",
-   "position": 9,
-   "problem": "aspartate_metabolism_curien2009",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000212/BIOMD0000000212_url.xml",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 8,
+   "problem": "shp2_regulation_and_function_barua2007",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
    "setting": "newton",
    "engine": "amici",
    "variants": [
     "amici"
    ],
-   "engine_version": "1.1.0",
-   "label": "AMICI 1.1.0",
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "kind": "wrong answer",
-   "symptom": "NOT_A_STEADY_STATE: at point 0 (V_AA_RS=0.15) @comp1::Thr() has a net rate 0.000947 of its gross flux (tolerance 0.0001)",
-   "error": "NOT_A_STEADY_STATE: at point 0 (V_AA_RS=0.15) @comp1::Thr() has a net rate 0.000947 of its gross flux (tolerance 0.0001)",
+   "symptom": "NOT_A_STEADY_STATE: at point 0 (Rtot=0.05) R(DD!1,Y1~P,Y2~P).R(DD!1,Y1~P,Y2~P) has a net rate 0.000156 of its gross flux (tolerance 0.0001)",
+   "error": "NOT_A_STEADY_STATE: at point 0 (Rtot=0.05) R(DD!1,Y1~P,Y2~P).R(DD!1,Y1~P,Y2~P) has a net rate 0.000156 of its gross flux (tolerance 0.0001)",
    "evidence": [
-    "ss-sbml/bngsim-0.17.2-932ea5e13396/jobs/steady_state/aspartate_metabolism_curien2009/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -816,6 +806,25 @@
    "evidence": [],
    "issue": [
     "not filed yet"
+   ]
+  },
+  {
+   "source": "screening",
+   "suite": "ode-sbml",
+   "problem": "brain_energy_metabolism_winter2017",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000627/BIOMD0000000627_url.xml",
+   "setting": "auto",
+   "engine": "amici",
+   "engine_version": "1.1.0",
+   "label": "AMICI 1.1.0",
+   "kind": "crash",
+   "symptom": "SBML import fails: AttributeError: 'Compartment' object has no attribute 'getValue' (an initial assignment reads the rate-ruled compartment venous_balloon)",
+   "how": "amici.importers.sbml reads the compartment with getValue(), which a libsbml Compartment does not have.",
+   "evidence": [
+    "https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L169-L178"
+   ],
+   "issue": [
+    "https://github.com/AMICI-dev/AMICI/issues/3620"
    ]
   },
   {

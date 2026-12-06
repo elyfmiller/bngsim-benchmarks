@@ -129,9 +129,21 @@ def test_filed_issues_live_in_the_registry_not_in_attributions():
 
 
 def test_the_committed_ledger_links_what_the_registry_records():
+    """Each row a filed issue covers is linked to it wherever the committed ledger holds
+    that row. A row the ledger no longer holds (the pinned engine release passes now, or
+    the model left its suite) is the issue's history, not a missing link."""
     led = json.loads((REPO / "published" / ledger.JSON).read_text(encoding="utf-8"))
-    linked = {u for sec in ("published", "screening", "bngsim_own") for e in led[sec]
-              for u in e["issue"] if u.startswith("https://")}
+    links: dict[str, set[str]] = {}
+    for sec in ("published", "screening", "bngsim_own"):
+        for e in led[sec]:
+            row = ":".join([sec, e["suite"], e["problem"], e.get("setting") or "",
+                            e["engine"], e["kind"]])
+            links.setdefault(row, set()).update(u.split("#")[0] for u in e["issue"]
+                                                if u.startswith("https://"))
+    held = 0
     for e in upstream.load_filed(REPO):
-        if e.get("rows"):
-            assert e["url"].split("#")[0] in linked, e["url"]
+        for row in e.get("rows") or []:
+            if row in links:
+                held += 1
+                assert e["url"].split("#")[0] in links[row], (e["url"], row)
+    assert held

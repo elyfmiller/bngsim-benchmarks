@@ -636,7 +636,8 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         m = json.loads(man.read_text())
         extra = set(m["engines"]) - {"bionetgen", "roadrunner", "copasi", "amici"}
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
-            {"petab"} if m["suite"] == "sens-sbml" else set()
+            {"petab"} if m["suite"] == "sens-sbml" else \
+            {"antimony"} if m["suite"] == "ode-antimony" else set()
         assert extra == want, m["suite"]
 
 

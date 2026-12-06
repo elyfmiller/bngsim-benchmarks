@@ -499,15 +499,16 @@ def test_the_guard_fails_on_the_tables_as_first_published():
     import dataclasses
 
     for suite in ("sens-net", "sens-sbml"):
-        [p] = summary.snapshots(PUBLISHED)[suite]
-        snap = summary.read_snapshot(p)
-        blank = dataclasses.replace(snap, timing=[{**r, "quantity": ""} for r in snap.timing])
-        [bad] = _mixed(summary.snapshot_readme(blank), _quantities(snap))
-        assert "'llh_gradient', 'plain_solve', 'sensitivities'" in bad
+        for p in summary.snapshots(PUBLISHED)[suite]:
+            snap = summary.read_snapshot(p)
+            blank = dataclasses.replace(snap, timing=[{**r, "quantity": ""}
+                                                      for r in snap.timing])
+            [bad] = _mixed(summary.snapshot_readme(blank), _quantities(snap))
+            assert "'llh_gradient', 'plain_solve', 'sensitivities'" in bad, p
 
 
-def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_plain_solve():
-    [p] = summary.snapshots(PUBLISHED)["sens-sbml"]
+@pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["sens-sbml"], ids=lambda p: p.name)
+def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_plain_solve(p):
     readme = (p / "README.md").read_text()
     sections = {h: (e, r) for h, e, r in _timing_sections(readme)}
     engines, ratios = sections["### Forward sensitivities"]
@@ -532,10 +533,10 @@ def test_an_fd_row_of_an_nc_plain_solve_keeps_its_suffix_and_quantity():
     assert rows["run_network_central_fd@nc=10"]["quantity"] == "sensitivities"
 
 
-def test_a_snapshot_with_no_bngsim_row_has_no_empty_section_or_derived_base():
+@pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["sens-sbml"], ids=lambda p: p.name)
+def test_a_snapshot_with_no_bngsim_row_has_no_empty_section_or_derived_base(p):
     import dataclasses
 
-    [p] = summary.snapshots(PUBLISHED)["sens-sbml"]
     snap = summary.read_snapshot(p)
     snap = dataclasses.replace(snap, timing=[r for r in snap.timing if r["engine"] != "bngsim"])
     readme = summary.snapshot_readme(snap)
@@ -670,7 +671,10 @@ def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
         if not e["snapshot"]:
             continue
         t = e["bngsim_result"]
-        assert t["jobs"] == e["correctness"]["jobs"]
+        # A partial snapshot's pending jobs are in no count but their own.
+        assert t["jobs"] + t["pending"] == e["correctness"]["jobs"]
+        assert t["pending"] == e["correctness"]["outcomes"].get("PENDING", 0)
+        assert t["pending"] == 0 or e["partial"]
         assert t["correct"] + t["wrong"] + t["declines"] + t["not_judged"] == t["jobs"]
         assert t["pass"] + t["reference_failed"] + t["attributed"] == t["correct"]
         assert t["pass"] == e["correctness"]["outcomes"].get("PASS", 0)
@@ -681,8 +685,9 @@ def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
         assert f"- **BNGsim correct: {t['correct']} of {t['jobs']}**" in text
 
 
-def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver():
-    [p] = summary.snapshots(PUBLISHED)["nf-xml-signaling"]
+@pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["nf-xml-signaling"],
+                         ids=lambda p: p.name)
+def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver(p):
     readme = (p / "README.md").read_text()
     speed = readme.split("### Speedup (derived)", 1)[1]
     assert ("| # | model | setting | NFsim (standalone) | RuleMonkey vs NFsim (both in BNGsim) |"
