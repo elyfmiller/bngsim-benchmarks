@@ -240,7 +240,8 @@ one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", 
 compile seconds measured when it was made, on that job's node), and the row keeps the
 source beside the pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
 `other_codegen_built_on`, the CPU it was built on), so a compile time read from the
-store is never taken for one measured on the timing node.
+store is never taken for one measured on the timing node: the summary's pre-sim ratio
+leaves such rows out, and says how many it left out.
 
 Results go to `results/sweeps/` (`bench sweep run --results`), reports to
 `reports/sweeps/` (`bench sweep gather`): per sweep a CSV and a JSON of one row per
@@ -264,7 +265,11 @@ the pre-sim ratio with its 95% CI. A row holds
   from the start-up a fresh NFsim process pays inside its wall time), `backend`,
   `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
-  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does;
+  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does. In the
+  AMICI sweeps a model
+  compared on its trajectories alone (no sensitivity set) is timed on its plain ODE
+  solves, which its row holds under `bngsim_ode_` and `other_ode_`, never under
+  `bngsim_` and `other_`, and is not counted in the sensitivity ratio;
 - the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
   fill, conservation laws, the stiffness indicator; for a network-free model its
   molecule types, rules and seed species.
@@ -272,9 +277,12 @@ the pre-sim ratio with its 95% CI. A row holds
 `bench sweep publish` writes a sweep's published section,
 `published/sweeps/<sweep>/bngsim-<version>-<build>/`: the same rows (`rows.csv`), the
 summary and the provenance (the corpus pin, the bngsim build and its features, every
-engine's versions, the timing node type), from one build on one node type, all read
-from the records. The core suites' `published/<suite>/` and their summary tables
-never include a sweep.
+engine's versions, the timing node type), from one build on one node type, all read from
+the records. A section is complete only when every model has a current correctness
+result and every timing that result allows has run; otherwise publish refuses, unless a
+pilot passes `--allow-partial`, and the provenance says `partial` (with `untimed`, the
+rows whose timing is missing). The core suites' `published/<suite>/` and their summary
+tables never include a sweep.
 
 ## 4. Attribution of a DIFF
 

@@ -672,7 +672,6 @@ def test_a_stored_amici_build_is_named_in_the_row():
     assert cells["other_codegen_built_on"] == "CPU X"
 
 
-
 # --------------------------------------------------------------------------- #
 # What one other engine's failure says, and what a summary counts (#102)
 # --------------------------------------------------------------------------- #
@@ -742,3 +741,106 @@ def test_amici_sweep_bngsim_out_of_budget_beside_an_amici_failure_is_a_timeout(
                                     {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
                                     sweeps.SWEEPS["amici-sbml"])
     assert rec["outcome"] == "TIMEOUT" and rec["amici_error"].endswith("status -1")
+
+
+def _sens_rows(n=3, **extra):
+    rows = []
+    for i in range(n):
+        r = {"model": f"m{i}", "species": 3, "outcome": "PASS", "finding": "PASS",
+             "attribution": "", "attributed_wrong": "", "reviewed_attribution": None,
+             "timing": "PASS", "counted": True, "compared": "trajectories+sensitivities",
+             "bngsim_presim_s": 2.0, "other_presim_s": 30.0, "bngsim_solve_s": 1.0,
+             "other_solve_s": 4.0, "ratio_other_over_bngsim": 4.0,
+             "ratio_other_ode_over_bngsim_ode": None, "other_codegen_from": "stored build",
+             "other_codegen_built_on": "Another CPU"}
+        r.update(extra)
+        rows.append(r)
+    return rows
+
+
+def test_the_pre_sim_ratio_leaves_out_compiles_from_a_stored_build():
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    text = "\n".join(sweep_report.render(sw, _sens_rows()))
+    assert "pre-simulation, geometric mean" not in text
+    assert "not reported; every one of the 3 timed models' compiles came from a stored build" \
+        in text
+    rows = _sens_rows()
+    rows[0].update(other_codegen_from="compiled", other_presim_s=20.0)
+    text = "\n".join(sweep_report.render(sw, rows))
+    assert ("other/bngsim pre-simulation, geometric mean 10 (95% CI 10-10; 1 models; 2 left "
+            "out, whose compile came from a stored build") in text
+
+
+def test_each_mean_counts_the_ratios_it_holds():
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    rows = _sens_rows()
+    rows[0]["ratio_other_ode_over_bngsim_ode"] = 2.0  # a plain ratio on one model alone
+    text = "\n".join(sweep_report.render(sw, rows))
+    assert "other/bngsim warm solve, geometric mean 4 (95% CI 4-4; 3 models)" in text
+    assert "other_ode/bngsim_ode warm solve, geometric mean 2 (95% CI 2-2; 1 models)" in text
+
+
+
+def test_a_model_compared_on_trajectories_alone_puts_its_ode_times_in_the_plain_columns(
+        tmp_path):
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    results, fps = tmp_path / "r", _fps()
+    # pair_sens._trajectories_only: pair_ode's records, BNGsim and AMICI plain ODE solves.
+    _write(results, c, "PASS", fps, sensitivity={"applicable": False, "reason": "none"})
+    _write(results, t, "PASS", fps, sensitivity={"applicable": False, "reason": "none"},
+           measurements=_timing_record({"bngsim": 0.5, "amici": 1.5}))
+    r = sweep_report.row(sw, c, t, results, fps, {j.id: j for j in js}, probs[0])
+    assert r["compared"] == "trajectories"
+    assert r["bngsim_solve_s"] is None and r["other_solve_s"] is None
+    assert r["bngsim_ode_solve_s"] == 0.5 and r["other_ode_solve_s"] == 1.5
+    assert not r["counted"] and r["ratio_other_over_bngsim"] is None
+    assert r["ratio_other_ode_over_bngsim_ode"] == pytest.approx(3.0)
+
+
+def test_publish_refuses_a_section_whose_timings_have_not_all_run(tmp_path):
+    import argparse
+
+    from bench import sweep_cli, sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(i) for i in range(1, 5)])
+    _, js = sweeps.jobs(sw, root)
+    results, fps = tmp_path / "r", _fps()
+    env = {"bngsim": {"version": "0.19.0", "build_commit": "abc"}}
+    for j in js:
+        if j.kind == "correctness":
+            _write(results, j, "PASS", fps, environment=env)
+    first_timing = next(j for j in js if j.kind == "timing")
+    _write(results, first_timing, "PASS", fps, environment={**env, "node_type": "n"},
+           measurements=_timing_record({"bngsim": 0.5, "roadrunner": 1.0}))
+    args = argparse.Namespace(names=["rr-sbml"], root=root, results=results, sample=None,
+                              match=[], jobs_from=None, out=tmp_path / "pub")
+    with pytest.raises(sweep_report.PublishError, match="3 without the timing"):
+        sweep_report.publish("rr-sbml", sweep_cli.load, args, fps)
+    out = sweep_report.publish("rr-sbml", sweep_cli.load, args, fps, allow_partial=True)
+    prov = json.loads((out / "provenance.json").read_text(encoding="utf-8"))
+    assert prov["partial"] and prov["untimed"] == 3 and prov["timed"] == 1
+
+
+
+def test_the_worst_cell_takes_a_species_that_is_zero_throughout():
+    # Its error over its peak is recorded as null; gather must not stop on it.
+    from bench import sweep_report
+
+    rec = {"verdicts": {"amici": {
+        "trajectory": {"worst": {"err": 0.0, "err_over_peak": None, "species": "A()"}},
+        "sensitivity": {"worst": {"error": 0.0, "output": "A()", "parameter": "k"}},
+        "species_check": {"worst": {"err_over_peak": None, "species": "B()"}}}}}
+    assert sweep_report._worst(rec) == "amici: B(); amici trajectory: A(); amici sensitivity: " \
+                                       "dA()/dk 0"
+    rec["verdicts"]["amici"]["trajectory"]["worst"]["err_over_peak"] = 0.0123
+    assert "amici trajectory: A() 0.012" in sweep_report._worst(rec)
