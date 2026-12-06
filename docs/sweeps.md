@@ -24,14 +24,14 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 
 Why each:
 
-- **rr-sbml, rr-net.** libRoadRunner is the most widely used SBML ODE simulator.
+- **rr-sbml, rr-net.** libRoadRunner is a widely used SBML ODE simulator with no code in common with BNGsim.
   Running both on every BioModels file, and on every network BioNetGen generates from
   the BNGL corpus, measures how often two independent ODE solvers give the same
   trajectories, at tolerances tight enough that a pass is an agreement of two
   converged solutions, and what each costs to load and to solve, warm, on the same
   models.
-- **amici-sbml, amici-net.** Parameter fitting needs gradients, and AMICI is the
-  reference for forward sensitivities. These sweeps compare BNGsim's CVODES forward
+- **amici-sbml, amici-net.** Parameter fitting needs gradients, and AMICI is a widely
+  used engine for the forward sensitivities of SBML models. These sweeps compare BNGsim's CVODES forward
   sensitivities with AMICI's on every model, with respect to every parameter there is
   to differentiate (§3), and the cost of a forward-sensitivity solve on each side.
   AMICI's code generation and C++ compile are its pre-simulation cost, measured cold
