@@ -692,8 +692,8 @@ def test_amicis_step_budget_is_for_the_whole_run(tmp_path, monkeypatch):
     assert 10000 < out["sedml"]["steps"] < 100000
 
 
-# A -> B at 1, B -> A at 0.5: smooth, so over many output times CVODES steps past several
-# at once, and a small budget runs out at AMICI's own check before an output time.
+# A -> B at 1, B -> A at 0.5: smooth, so it soon settles to about one step per output
+# interval, and a small budget runs out at AMICI's own check before an output time.
 _REVERSIBLE_SBML = """<?xml version="1.0" encoding="UTF-8"?>
 <sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">
  <model id="rev"><listOfCompartments><compartment id="c" size="1" constant="true"/>
@@ -775,9 +775,10 @@ def test_amici_names_every_way_it_reports_a_used_up_budget(tmp_path):
     # depends on where its last step lands; here, with few steps per interval, -99.
     assert -99 in {status for _, status, _ in out["forward"]}, out["forward"]
     for budget, status, msg in out["forward"]:
+        word = "at" if status == -99 else "before"
         assert msg.startswith(f"AMICI simulation failed with status {status} (too much work: it "
                               f"used up its step budget for the whole run, {budget} steps, "
-                              "before t = "), msg
+                              f"{word} t = "), msg
     status, msg = out["backward"]
     assert status in (-1, -99), out
     assert (f"AMICI adjoint simulation failed with status {status} (too much work in the "

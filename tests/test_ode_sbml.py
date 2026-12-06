@@ -876,7 +876,7 @@ def test_amici_names_its_budget_when_it_runs_out_at_an_output_time():
         messages=_log(("OTHER", "AMICI simulation failed: Reached maximum number of steps "
                                 "10000 before reaching tout at t=139.")))
     want = ("AMICI simulation failed with status -99 (too much work: it used up its step "
-            "budget for the whole run, AMICI's default of 10000 steps, before t = 139)")
+            "budget for the whole run, AMICI's default of 10000 steps, at t = 139)")
     assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == want
     # Without AMICI's log, the run's own step count says it.
     rdata.messages = []
@@ -888,6 +888,14 @@ def test_another_failure_with_status_minus_99_is_not_named_the_budget():
         status=-99, t_last=3.0, numsteps=np.array([0.0, 2027, 0]),
         messages=_log(("OTHER", "AMICI simulation failed: Steady state computation failed.")))
     assert ode.amici_failure(rdata, _BudgetSolver()) == "AMICI simulation failed with status -99"
+    # The step count reached the budget, but AMICI's log names another failure: not
+    # the budget (the counters stand in only where there is no log).
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=3.0, numsteps=np.array([0.0, 46, 46]),
+        posteq_status=np.array([-3, 0, 0]), posteq_numsteps=np.array([0, 0, 0]),
+        messages=_log(("OTHER", "AMICI simulation failed: Steady state computation failed. "
+                                "Newton solver failed.")))
+    assert ode.amici_failure(rdata, _BudgetSolver(46)) == "AMICI simulation failed with status -99"
 
 
 @pytest.mark.parametrize("status, log, backward, budget", [

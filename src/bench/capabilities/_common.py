@@ -517,9 +517,11 @@ def amici_budget_used(rdata, solver) -> str:
         return "backward" if "in backward problem" in text else "forward"
     if "exceeded maximum number of integration steps" in text:
         return "steady state"
-    # Without the log (a stand-in, or another AMICI): the run's own counters.
+    # Without a log (a stand-in, or another AMICI): the run's own counters. A log
+    # that names neither is another failure (a Newton step on a singular Jacobian
+    # after a run that happened to take its whole budget, say).
     most = _amici_max_steps(solver)
-    if not isinstance(most, int):
+    if log or not isinstance(most, int):
         return ""
     for phase in ("posteq", "preeq"):
         # The second entry is the simulation's (Newton, simulation, Newton again);
@@ -564,7 +566,10 @@ def amici_budget_note(rdata, solver, budget: str | None = None) -> str:
         at = f", at t = {t:.6g}" if np.isfinite(t) else ""
         return ("too much work: the simulation to a steady state used up its step budget, "
                 f"{budget}{at}")
-    at = f", before t = {t:.6g}" if np.isfinite(t) else ""
+    # CVODES stops inside an interval (-1); AMICI's own check stops at the output time
+    # it reached (-99).
+    word = "at" if int(rdata.status) == AMICI_ERROR else "before"
+    at = f", {word} t = {t:.6g}" if np.isfinite(t) else ""
     return f"too much work: it used up its step budget for the whole run, {budget}{at}"
 
 

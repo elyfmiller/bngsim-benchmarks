@@ -90,7 +90,7 @@ groups:
     reason: "AMICI's default max_steps, 10,000, is a budget for the whole forward run (\"maximum number of solver steps for the forward problem\"; solver.cpp passes each CVODE call what is left), not per output interval as in libRoadRunner and COPASI. No output interval needs more than 1,181 steps; every run finishes with set_max_steps(1e5) or 1e6 (10,449 to 68,224 steps). 1.2.0 + backports."
     match:
       engine: "amici"
-      error: "status -1(?!\\d)|step budget"
+      error: "status -1(?!\\d)|step budget for the whole run"
   - id: "amici/vondassow-nan-negative-state"
     title: "von Dassow 2000 fails with status -10 (repeated RHS failures)"
     repo: "AMICI-dev/AMICI"
