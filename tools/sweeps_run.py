@@ -32,10 +32,11 @@ sweeps' results go to the worktree's ``results/sweeps/``.
 runs N models of each (a pilot). ``chain`` and ``collect`` are the run's own jobs.
 
 The sweeps' arrays hold at most a share of each QOS's per-user node limit at once
-(``--nodes``; by default the limit less what the user's other jobs hold, and less the
-release run's share while it runs), as max_concurrent in the sweeps' own copies of the
-configs, in ``sweeps-run/``. ``tools/release_run.py go`` launches the sweeps right after
-the suites, with half the run's nodes; its ``status`` and ``publish`` cover the sweeps.
+(``--nodes``; by default the limit less what the user's other jobs hold, one node kept
+free, and the release run's share while it runs, planned again when the chain job
+submits the timing arrays), as max_concurrent in the sweeps' own copies of the configs,
+in ``sweeps-run/``. ``tools/release_run.py go`` launches the sweeps right after the
+suites, which take half of what is free; its ``status`` and ``publish`` cover the sweeps.
 
 The driver needs Python 3.11 and PyYAML, as release_run.py does, and reads its
 helpers from it (the same shell, Slurm and git plumbing).
@@ -84,6 +85,10 @@ REPORTS = Path("reports") / "sweeps"
 CHAIN_TIME = "1:00:00"
 COLLECT_TIME = "4:00:00"
 INSTALL_MINUTES = 120
+# The node-plan protocol this driver's chain job keeps (release_run.NODE_PLAN): it plans
+# the sweeps' share again before their timing arrays. release_run.py go launches the
+# sweeps only into a run worktree whose own copy of this file has it.
+NODE_PLAN = 1
 
 
 def sweep_names(root: Path, bench: list[str]) -> list[str]:
@@ -182,8 +187,11 @@ def run_path(args: argparse.Namespace, version: str) -> Path:
 # --------------------------------------------------------------------------- #
 def history_dirs(run: SweepRun) -> list[Path]:
     """Where earlier sweeps' wall times are read: every run's results/sweeps in the
-    runs home (release runs' and the sweeps' own), this run's, and ``--history``."""
-    dirs = [d for h in rr.homes_read(run.path.parent) for pattern in (
+    runs homes launch recorded (the runs home, and the default one when that is
+    another; the chain job's own copy of this file could not tell the default), this
+    run's, and ``--history``."""
+    homes = [Path(h) for h in run.manifest.get("homes") or []] or rr.homes_read(run.path.parent)
+    dirs = [d for h in homes for pattern in (
         "run-bngsim-*/results/sweeps", "sweeps-bngsim-*/results/sweeps")
         for d in sorted(h.glob(pattern))] + [run.path / RESULTS]
     dirs += [Path(d) for d in run.manifest.get("history") or []]
@@ -410,20 +418,29 @@ def _new_worktree(args: argparse.Namespace, path: Path, version: str) -> str:
     return commit
 
 
-def plan_nodes(run: SweepRun, args: argparse.Namespace) -> None:
+def release_manifest(run: SweepRun) -> dict[str, Any] | None:
+    """The release run's manifest: in the sweeps' worktree, else in its own."""
+    return (rr.read_json(run.path / rr.MANIFEST)
+            or rr.read_json(run.path.parent / f"run-bngsim-{run.manifest['version']}"
+                            / rr.MANIFEST))
+
+
+def plan_nodes(run: SweepRun, args: argparse.Namespace, *, again: bool = False) -> None:
     """The sweeps' nodes at once, by QOS (``release_run.plan_nodes``): ``--nodes``, else
-    the QOS's per-user limit less the user's other jobs and the release run's share while
-    it runs. The sweeps' copies of the configs, in sweeps-run/, carry it as
-    max_concurrent; the run worktree's, which the release run reads, are left alone."""
-    version = run.manifest["version"]
-    names = [n for n in rr.CONFIGS if (run.path / n).is_file()]
-    release = (rr.read_json(run.path / rr.MANIFEST)
-               or rr.read_json(home(args) / f"run-bngsim-{version}" / rr.MANIFEST))
-    exclude, reserved = rr.other_track(release)
-    plan = rr.plan_nodes(rr.config_qoses([run.path / n for n in names]),
-                         given=rr.parse_nodes(args.nodes),
-                         exclude=exclude | set(rr.manifest_ids(run.manifest)),
-                         reserved=reserved)
+    what is free (the QOS's per-user limit less the user's other jobs, and less the
+    release run's share while it runs). ``again`` (a resumed launch) plans the shares
+    again the way they were first planned. The sweeps' copies of the configs, in
+    sweeps-run/, carry them as max_concurrent; the run worktree's, which the release run
+    reads, are left alone."""
+    paths = [run.path / n for n in rr.CONFIGS if (run.path / n).is_file()]
+    given, total = rr.parse_nodes(args.nodes), rr.parse_nodes(getattr(args, "total", None))
+    if again and not given:
+        plan = rr.replan_nodes(run.manifest, release_manifest(run), paths, total=total or None)
+        if plan is None:
+            return  # sweeps launched before node shares: as they were
+    else:
+        plan = rr.track_nodes(run.manifest, release_manifest(run), paths, given=given,
+                              total=total)
     written = rr.write_node_limits(run.path, run.state, rr.CONFIGS, plan,
                                    writer="tools/sweeps_run.py launch")
     run.manifest["nodes"] = plan
@@ -434,7 +451,7 @@ def plan_nodes(run: SweepRun, args: argparse.Namespace) -> None:
 def cmd_launch(args: argparse.Namespace) -> int:
     version = rr._version(args.version)
     path = run_path(args, version)
-    rr.parse_nodes(args.nodes)  # a bad --nodes stops here, before anything is made
+    rr.parse_nodes(args.nodes), rr.parse_nodes(args.total)  # a bad one stops here
     if not rr.in_allocation() and not args.here:
         repo = Path(args.repo).resolve()
         cfg_dir = path if (path / rr.CORRECTNESS_CONFIG).is_file() else Path(
@@ -448,8 +465,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
         run.load()
         run.manifest["round"] = run.round + 1
         run.event(f"resume: round {run.round}")
-        if args.nodes:
-            plan_nodes(run, args)
+        plan_nodes(run, args, again=True)
     else:
         if args.resume:
             raise DriverError(f"no sweeps to resume at {path}")
@@ -470,6 +486,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
             "bench": bench or rr.DEFAULT_BENCH, "python": python or rr.DEFAULT_PYTHON,
             "mail": not args.no_mail, "mail_user": args.mail_user,
             "history": [str(Path(h).expanduser().resolve()) for h in args.history or []],
+            "homes": [str(h) for h in rr.homes_read(home(args))],
             "submissions": [], "cannot_fit": [], "events": []}
         known = sweep_names(path, bench_cmd(run.manifest))
         chosen = [n.strip() for n in (args.sweeps or "").split(",") if n.strip()] or known
@@ -537,6 +554,8 @@ def cmd_chain(args: argparse.Namespace) -> int:
     run = _attach(args)
     ok = True
     try:
+        rr.replan_for_timing(run, other=release_manifest(run),
+                             writer="tools/sweeps_run.py chain", what="the sweeps' timing arrays")
         submit_phase(run, kind="timing", role="sweeps-timing",
                      config=run.config(rr.TIMING_CONFIG),
                      long_config=run.config(rr.TIMING_LONG_CONFIG))
@@ -669,11 +688,13 @@ def print_states(run: SweepRun, done: Any) -> int:
         return 1
     say("")
     say(f"{'sweep':<24}{'jobs':>7}  " + "".join(f"{k:>9}" for k in PLAN_STATES) + "  complete")
+    pilot = bool(run.manifest.get("sample"))
     for name in run.sweeps:
         e = states.get(name, {"jobs": 0, "states": {}, "complete": False})
+        done = "yes" if e["complete"] else "no"
         say(f"{name:<24}{e['jobs']:>7}  " + "".join(f"{e['states'].get(k, 0):>9}"
                                                    for k in PLAN_STATES)
-            + f"  {'yes' if e['complete'] else 'no'}")
+            + f"  {done + ' (a pilot)' if pilot else done}")
     return 0
 
 
@@ -776,10 +797,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mail-user")
     p.add_argument("--no-mail", action="store_true")
     p.add_argument("--nodes", action="append", metavar="QOS=N",
-                   help="the most array tasks (one node each) the sweeps hold at once on QOS "
-                        "(repeatable, or QOS=N,QOS=M). Default: the QOS's per-user limit "
-                        "(sacctmgr) less what your other jobs hold, and less the release run's "
-                        "share while it runs. Kept for the whole run; --resume --nodes changes it")
+                   help="the most array tasks (one node each) the sweeps hold at once on QOS, "
+                        "for the whole run (repeatable, or QOS=N,QOS=M). Without it, each "
+                        "phase plans the share from what is free: the QOS's per-user limit "
+                        "(sacctmgr) less what your other jobs hold, one node kept free, and "
+                        "the release run's share while it runs")
+    # release_run.py go's: the run's total on a QOS.
+    p.add_argument("--total", action="append", help=argparse.SUPPRESS)
     p.add_argument("--here", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(fn=cmd_launch)
 

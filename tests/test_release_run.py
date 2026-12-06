@@ -179,8 +179,12 @@ def make_repo(root: Path, *, pin: str = "0.18.0", index: dict | None = None,
     (repo / "published" / "skipped-releases.json").write_text(json.dumps(skipped or {}))
     (repo / "published" / "index.json").write_text(json.dumps(index or {"suites": []}))
     (repo / ".gitignore").write_text(".cache\nslurm.yaml\nslurm.*.yaml\nslurm/\n/RUN.json\n"
-                                     "/release-run/\nresults/\n")
+                                     "/release-run/\n/SWEEPS.json\n/sweeps-run/\nresults/\n")
     (repo / ".cache").mkdir()
+    # The drivers a run worktree carries; go reads the node-plan protocol of its copy.
+    (repo / "tools").mkdir()
+    for tool in ("release_run.py", "sweeps_run.py"):
+        (repo / "tools" / tool).write_text(f"NODE_PLAN = {rr.NODE_PLAN}\n")
     for argv in (["init", "-q", "-b", "main"], ["add", "-A"],
                  ["-c", "user.name=t", "-c", "user.email=t@x", "commit", "-q", "-m", "init"]):
         subprocess.run(["git", "-C", str(repo), *argv], check=True)
@@ -1452,24 +1456,29 @@ QUEUE = ("100|normal|1|RUNNING|None\n"                # another job of the user'
          "7001_0|normal|1|RUNNING|None\n")            # the track's own
 
 
-def test_a_tracks_nodes_are_the_qos_limit_less_the_other_jobs(shell):
+def test_a_tracks_nodes_are_what_is_free_of_the_qos_limit(shell):
     shell.on(lambda a: a[0] == "sacctmgr", lambda a, kw: rr.Done(0, QOS))
     shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, QUEUE))
     assert rr.qos_limits(["normal", "long", "scaling", "debug", "nosuch"]) == {
         "normal": 16, "long": 8, "scaling": 8, "debug": None, "nosuch": None}
     assert rr.nodes_held({"7001"}) == {"normal": 2, "long": 2}
+    # The limit, less the other jobs, less one node kept free, less the other track's.
     plan = rr.plan_nodes(["normal", "long", "debug"], exclude={"7001"}, reserved={"normal": 3})
-    assert {q: e["nodes"] for q, e in plan.items()} == {"normal": 11, "long": 6, "debug": None}
-    assert plan["normal"] | {"how": ""} == {"nodes": 11, "limit": 16, "others": 2,
-                                            "reserved": 3, "how": ""}
-    assert "normal 11 (limit 16, your other jobs 2, the other track 3)" in rr.nodes_line(plan)
-    # --nodes names a QOS exactly; a track always gets one node at least.
+    assert {q: e["nodes"] for q, e in plan.items()} == {"normal": 10, "long": 5, "debug": None}
+    assert {k: plan["normal"][k] for k in ("limit", "others", "headroom", "reserved")} == {
+        "limit": 16, "others": 2, "headroom": 1, "reserved": 3}
+    assert ("normal 10 (limit 16, your other jobs 2, 1 kept free, the other track's 3)"
+            in rr.nodes_line(plan))
+    # Half of it, the sweeps to follow; the run's total caps what is free.
+    assert rr.plan_nodes(["normal"], exclude={"7001"}, half=True)["normal"]["nodes"] == 7
+    assert rr.plan_nodes(["normal"], exclude={"7001"}, total={"normal": 4})["normal"][
+        "nodes"] == 4
+    assert rr.plan_nodes(["normal"], exclude={"7001"}, total={"normal": 4},
+                         half=True)["normal"]["nodes"] == 2
+    # --nodes names a share exactly; a track always gets one node at least.
     plan = rr.plan_nodes(["normal", "long"], given={"long": 2}, reserved={"normal": 20})
     assert {q: e["nodes"] for q, e in plan.items()} == {"normal": 1, "long": 2}
-    total = {"normal": {"nodes": 11}, "long": {"nodes": 1}, "debug": {"nodes": None}}
-    assert rr.split_nodes(total, sweeps=True) == ({"normal": 6, "long": 1},
-                                                  {"normal": 5, "long": 1})
-    assert rr.split_nodes(total, sweeps=False) == ({"normal": 11, "long": 1}, {})
+    assert plan["long"]["fixed"] and "long 2 (--nodes)" in rr.nodes_line(plan)
     assert rr.parse_nodes(["normal=4,long=2", "debug=1"]) == {"normal": 4, "long": 2, "debug": 1}
     for bad in ("normal", "normal=0", "=3", "normal=x"):
         with pytest.raises(rr.DriverError, match="give QOS=N"):
@@ -1481,8 +1490,21 @@ def test_without_sacctmgr_or_squeue_nothing_is_limited(shell):
     assert rr.plan_nodes(["normal"])["normal"]["nodes"] is None
     shell.handlers.insert(0, (lambda a: a[0] == "sacctmgr", lambda a, kw: rr.Done(0, QOS)))
     shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(1, "", "slurm_load_jobs"))
-    e = rr.plan_nodes(["normal"])["normal"]
-    assert e["nodes"] == 16 and "squeue could not tell" in e["how"]
+    plan = rr.plan_nodes(["normal"])
+    assert plan["normal"]["nodes"] == 15 and "(squeue could not tell)" in rr.nodes_line(plan)
+
+
+def test_a_long_config_on_the_same_qos_gets_a_quarter_of_the_share():
+    configs = {rr.CORRECTNESS_CONFIG: {"qos": "normal"},
+               rr.CORRECTNESS_LONG_CONFIG: {"qos": "normal"},
+               rr.TIMING_CONFIG: {"qos": "normal", "max_concurrent": 3},
+               rr.TIMING_LONG_CONFIG: {"qos": "long"}}
+    plan = {"normal": {"nodes": 8}, "long": {"nodes": 4}}
+    assert rr.config_limits(configs, plan) == {
+        rr.CORRECTNESS_CONFIG: 6, rr.CORRECTNESS_LONG_CONFIG: 2,  # their arrays run at once
+        rr.TIMING_CONFIG: 3,  # its own max_concurrent is less
+        rr.TIMING_LONG_CONFIG: 4}
+    assert rr.config_limits(configs, {"normal": {"nodes": None}})[rr.CORRECTNESS_CONFIG] is None
 
 
 def test_launch_holds_the_suites_arrays_to_their_share(tmp_path, shell):
@@ -1497,26 +1519,67 @@ def test_launch_holds_the_suites_arrays_to_their_share(tmp_path, shell):
     assert rr.main(launch_args(repo, configs, home)) == 0
     run = home / "run-bngsim-0.19.0"
     m = json.loads((run / "RUN.json").read_text())
-    assert {q: e["nodes"] for q, e in m["nodes"].items()} == {"normal": 13, "long": 8}
-
-    def limit(path):
-        return yaml.safe_load(path.read_text()).get("max_concurrent")
+    assert {q: e["nodes"] for q, e in m["nodes"].items()} == {"normal": 12, "long": 7}
     state = run / rr.STATE
-    assert limit(state / rr.CORRECTNESS_CONFIG) == 13 and limit(state / rr.TIMING_CONFIG) == 5
-    assert limit(state / rr.CORRECTNESS_LONG_CONFIG) == limit(state / rr.TIMING_LONG_CONFIG) == 8
+    assert limit(state / rr.CORRECTNESS_CONFIG) == 12 and limit(state / rr.TIMING_CONFIG) == 5
+    assert limit(state / rr.CORRECTNESS_LONG_CONFIG) == limit(state / rr.TIMING_LONG_CONFIG) == 7
     # The worktree's copies, which the sweeps start from, are the configs as they were.
     assert limit(run / rr.CORRECTNESS_CONFIG) is None
     used = [c[c.index("--config") + 1] for c in shell.called(["fakebench", "submit"])]
     assert used and all(u.startswith(str(state)) for u in used)
-    assert any("nodes at once for the suites' arrays: normal 13 (limit 16, your other jobs 3)"
-               in e["what"] for e in m["events"])
-    # A new round may change the share; it is kept otherwise.
+    assert any("nodes at once for the suites' arrays: normal 12 (limit 16, your other jobs 3, "
+               "1 kept free)" in e["what"] for e in m["events"])
+    # A new round plans again; --nodes fixes a share, which later rounds keep.
     fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
+    bench.queue = ""
     assert rr.main(launch_args(repo, configs, home, "--resume", "--nodes", "normal=2")) == 0
     assert limit(state / rr.CORRECTNESS_CONFIG) == 2
+    assert limit(state / rr.CORRECTNESS_LONG_CONFIG) == 7
     assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
     assert limit(state / rr.CORRECTNESS_CONFIG) == 2
     assert rr.main(launch_args(repo, configs, home, "--resume", "--nodes", "normal")) == rr.ERROR
+
+
+def limit(path: Path):
+    return yaml.safe_load(path.read_text()).get("max_concurrent")
+
+
+def all_pending(shell, done=()):
+    """sacct: every job asked about is pending, but those in ``done``, which completed."""
+    def answer(argv, kw):
+        ids = argv[argv.index("-j") + 1].split(",")
+        return rr.Done(0, "".join(f"{i}|x|{'COMPLETED' if i in done else 'PENDING'}|0:0|0:00\n"
+                                  for i in ids))
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct", answer))
+
+
+def test_the_chain_plans_the_timing_shares_again(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    bench.qos, bench.queue = QOS, "100|normal|9|RUNNING|None\n"
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    assert limit(run / rr.STATE / rr.CORRECTNESS_CONFIG) == 6  # 16 - 9 - 1
+    # By the chain, the other job has ended, and the sweeps hold 5 nodes of normal.
+    bench.queue = "9000_0|normal|1|RUNNING|None\n"
+    (run / "SWEEPS.json").write_text(json.dumps({
+        "version": "0.19.0", "nodes": {"normal": {"nodes": 5}},
+        "submissions": [{"role": "sweeps-correctness", "job_id": "9000"}]}))
+    all_pending(shell)
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [c for c in shell.called(["fakebench", "submit"]) if "timing" in c][-1]
+    cfg = Path(timing[timing.index("--config") + 1])
+    assert cfg == run / rr.STATE / rr.TIMING_CONFIG and limit(cfg) == 10  # 16 - 0 - 1 - 5
+    m = json.loads((run / "RUN.json").read_text())
+    assert m["nodes"]["normal"]["nodes"] == 10 and m["nodes"]["normal"]["reserved"] == 5
+    assert any(e["what"].startswith("chain (round 1): nodes at once for the suites' timing "
+                                    "arrays: normal 10") for e in m["events"])
+    # A limit that cannot be read now keeps the share it had.
+    shell.handlers.insert(0, (lambda a: a[0] == "sacctmgr", lambda a, kw: rr.Done(1, "", "x")))
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    assert limit(run / rr.STATE / rr.TIMING_CONFIG) == 10
 
 
 def merged(repo: Path, bare: Path, gh: "FakeGitHub") -> None:
@@ -1530,23 +1593,24 @@ def test_go_launches_the_sweeps_after_the_suites_on_half_the_nodes(tmp_path, go_
                                                                     capsys):
     repo, bare, bench, gh = go_world
     bench.qos, bench.queue = QOS, "100|normal|2|RUNNING|None\n"  # this session, say
+    all_pending(shell)  # what go submits waits in the queue
     assert rr.main(go_args(repo, tmp_path)) == 0  # stops at the PR
     merged(repo, bare, gh)
     assert rr.main(go_args(repo, tmp_path)) == 0
     out = capsys.readouterr().out
     assert out.index("== launch 0.19.0") < out.index("== launch the sweeps")
-    assert "nodes at once, the run's: normal 14 (limit 16, your other jobs 2), long 8" in out
-    assert "the suites' arrays: normal 7, long 4; the sweeps': normal 7, long 4" in out
+    assert ("nodes at once for the suites' arrays: normal 7 (limit 16, your other jobs 2, "
+            "1 kept free, half of that, the sweeps to follow), long 4") in out
+    assert ("nodes at once for the sweeps' arrays: normal 6 (limit 16, your other jobs 2, "
+            "1 kept free, the other track's 7), long 3") in out
     run = tmp_path / "home" / "run-bngsim-0.19.0"
     m = json.loads((run / "RUN.json").read_text())
     sw = json.loads((run / "SWEEPS.json").read_text())
     assert sw["joined_release_run"] and sw["commit"] == m["commit"]
     assert sw["sweeps"] == ["structure-biomodels", "rr-sbml", "rm-nfsim"]
     assert sw["mail_user"] == "me@example.org" and sw["bench"] == "fakebench"
-    assert {q: e["nodes"] for q, e in m["nodes"].items()} == {"normal": 7, "long": 4}
-    assert {q: e["nodes"] for q, e in sw["nodes"].items()} == {"normal": 7, "long": 4}
-    for state in (run / rr.STATE, run / "sweeps-run"):
-        assert yaml.safe_load((state / rr.CORRECTNESS_CONFIG).read_text())["max_concurrent"] == 7
+    assert limit(run / rr.STATE / rr.CORRECTNESS_CONFIG) == 7
+    assert limit(run / "sweeps-run" / rr.CORRECTNESS_CONFIG) == 6
     # The suites' correctness array is submitted before any of the sweeps'.
     first = lambda pre: next(i for i, c in enumerate(shell.calls)  # noqa: E731
                              if c[:len(pre)] == pre and "--dry-run" not in c)
@@ -1557,13 +1621,15 @@ def test_go_launches_the_sweeps_after_the_suites_on_half_the_nodes(tmp_path, go_
     n = len(bench.sweep_submits)
     assert rr.main(go_args(repo, tmp_path)) == 0
     out = capsys.readouterr().out
-    assert "the sweeps of bngsim 0.19.0 are launched" in out and "sweeps-correctness" in out
+    assert f"the sweeps of bngsim 0.19.0 are launched ({run}); `tools/sweeps_run.py launch " \
+           f"0.19.0 --run {run} --resume`" in out and "sweeps-correctness" in out
     assert len(bench.sweep_submits) == n
 
 
 def test_go_without_the_sweeps_then_with_them(tmp_path, go_world, shell, capsys):
     repo, bare, bench, gh = go_world
     bench.qos, bench.queue = QOS, "100|normal|2|RUNNING|None\n"
+    bench.sweep_tasks["timing"] = [["rr-sbml/m1/bngsim-vs-roadrunner/auto/timing"]]
     assert rr.main(go_args(repo, tmp_path)) == 0
     merged(repo, bare, gh)
     assert rr.main(go_args(repo, tmp_path, "--no-sweeps")) == 0
@@ -1571,18 +1637,85 @@ def test_go_without_the_sweeps_then_with_them(tmp_path, go_world, shell, capsys)
     run = tmp_path / "home" / "run-bngsim-0.19.0"
     assert not (run / "SWEEPS.json").exists() and bench.sweep_submits == []
     m = json.loads((run / "RUN.json").read_text())
-    assert {q: e["nodes"] for q, e in m["nodes"].items()} == {"normal": 14, "long": 8}
+    assert {q: e["nodes"] for q, e in m["nodes"].items()} == {"normal": 13, "long": 7}
     assert rr.main(go_args(repo, tmp_path, "--dry-run")) == 0
     assert "next would be the sweeps' launch" in capsys.readouterr().out
     assert not (run / "SWEEPS.json").exists()
-    # The suites' array still runs: the sweeps take what the suites leave.
-    shell.handlers.insert(0, (lambda a: a[0] == "sacct",
-                              lambda a, kw: rr.Done(0, "7001_0|bngsim-corr|RUNNING|0:0|1:00\n")))
+    # The suites' arrays still run: the sweeps take what the suites leave, one node.
+    all_pending(shell)
     assert rr.main(go_args(repo, tmp_path, "--sweeps", "rr-sbml")) == 0
     sw = json.loads((run / "SWEEPS.json").read_text())
     assert sw["sweeps"] == ["rr-sbml"]
     assert {q: e["nodes"] for q, e in sw["nodes"].items()} == {"normal": 1, "long": 1}
-    assert sw["nodes"]["normal"]["reserved"] == 14
+    # Once the suites have ended, the sweeps' chain gives their timing all that is free.
+    all_pending(shell, done=set(rr.manifest_ids(m)))
+    sr = rr._sweeps_run()
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    assert limit(run / "sweeps-run" / rr.TIMING_CONFIG) == 13
+
+
+def test_go_passes_the_runs_total_when_it_tries_a_launch_again(tmp_path, go_world, shell,
+                                                               capsys):
+    repo, bare, bench, gh = go_world
+    bench.qos = QOS
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    merged(repo, bare, gh)
+    shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "doctor"],
+                              lambda a, kw: rr.Done(0, "NOT READY\n")))
+    assert rr.main(go_args(repo, tmp_path)) == rr.ERROR  # RUN.json, nothing submitted
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    assert json.loads((run / "RUN.json").read_text())["nodes"]["normal"]["nodes"] == 8
+    shell.handlers.pop(0)
+    all_pending(shell)
+    assert rr.main(go_args(repo, tmp_path, "--nodes", "normal=4")) == 0
+    m, sw = (json.loads((run / f).read_text()) for f in ("RUN.json", "SWEEPS.json"))
+    assert m["round"] == 2 and m["nodes"]["normal"]["nodes"] == 2  # half of 4
+    assert sw["nodes"]["normal"]["nodes"] == 2  # 4, less the suites' 2
+    assert rr.main(go_args(repo, tmp_path, "--nodes", "nromal=4")) == rr.ERROR
+    assert "--nodes names nromal, which no config uses" in capsys.readouterr().err
+
+
+def test_go_does_not_launch_the_sweeps_into_a_run_that_predates_them(tmp_path, go_world,
+                                                                     shell, capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    merged(repo, bare, gh)
+    assert rr.main(go_args(repo, tmp_path, "--no-sweeps")) == 0
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    (run / "tools" / "sweeps_run.py").write_text("# a driver from before node shares\n")
+    capsys.readouterr()
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    assert "not launching the sweeps: the run worktree" in capsys.readouterr().out
+    (run / "tools" / "sweeps_run.py").unlink()
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    assert "which it does not have" in capsys.readouterr().out
+    assert not (run / "SWEEPS.json").exists() and bench.sweep_submits == []
+
+
+def test_go_tries_again_a_sweeps_launch_that_submitted_nothing(tmp_path, go_world, shell,
+                                                               capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    merged(repo, bare, gh)
+    fail = (lambda a: a[:3] == ["fakebench", "sweep", "submit"] and "--dry-run" not in a,
+            lambda a, kw: rr.Done(2, "", "bench sweep submit: sbatch failed"))
+    shell.handlers.insert(0, fail)
+    assert rr.main(go_args(repo, tmp_path)) != 0
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    sw = json.loads((run / "SWEEPS.json").read_text())
+    assert not rr.manifest_ids(sw)
+    shell.handlers.remove(fail)
+    assert rr.main(go_args(repo, tmp_path, "--sweeps", "rr-sbml")) == 0
+    out = capsys.readouterr().out
+    assert "--sweeps is not used: the sweeps' manifest names them already" in out
+    assert "--resume" in out.split("== launch the sweeps")[-1].splitlines()[0]
+    sw = json.loads((run / "SWEEPS.json").read_text())
+    assert sw["round"] == 2 and rr.manifest_ids(sw) and len(sw["sweeps"]) == 3
+    # A dry run of the sweeps in the run worktree stops go.
+    sw["submissions"], sw["dry_run"] = [], True
+    (run / "SWEEPS.json").write_text(json.dumps(sw))
+    assert rr.main(go_args(repo, tmp_path)) == rr.ERROR
+    assert "holds a dry run of the sweeps" in capsys.readouterr().err
 
 
 def test_a_failed_sweeps_launch_leaves_the_suites_run_as_it_is(tmp_path, go_world, shell,
@@ -1715,6 +1848,56 @@ def test_publish_commits_the_complete_sweeps_after_the_suites(tmp_path, shell, c
     assert len(shell.called(["fakebench", "publish"])) == n_suites
     assert rr.main(["publish", "0.19.0", "--home", str(home), "--here", "--sweeps",
                     "nosuch"]) == rr.ERROR
+
+
+def test_a_second_publication_takes_the_branch_once_main_has_merged_the_first(tmp_path, shell,
+                                                                             capsys):
+    run, bench = launch_both(tmp_path, shell)
+    bench.sweep_plan = PLAN
+    fake_publishers(shell)
+    home = tmp_path / "home"
+    repo = tmp_path / "repo"
+    argv = ["publish", "0.19.0", "--home", str(home), "--here", "--sweeps-only"]
+    assert rr.main([*argv, "--sweeps", "rr-sbml"]) == 0
+    pub = home / "publish-sweeps-bngsim-0.19.0"
+    subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(pub)], check=True)
+    capsys.readouterr()
+    assert rr.main([*argv, "--sweeps", "structure-biomodels"]) == rr.ERROR
+    assert "origin/main has not merged it" in capsys.readouterr().err
+    subprocess.run(["git", "-C", str(repo), "update-ref", "refs/remotes/origin/main",
+                    "refs/heads/publish-sweeps-bngsim-0.19.0"], check=True)
+    bench.sweep_plan = PLAN.replace("missing  rm-nfsim", "fresh  rm-nfsim").replace(
+        "waiting  rm-nfsim", "fresh  rm-nfsim")
+    assert rr.main([*argv, "--no-fetch", "--sweeps", "rm-nfsim"]) == 0
+    assert "deleted the local branch publish-sweeps-bngsim-0.19.0" in capsys.readouterr().out
+    assert "rm-nfsim" in log_of(pub, "HEAD") and "rr-sbml" not in log_of(pub, "HEAD")
+
+
+def test_a_pilot_of_the_sweeps_is_shown_as_one_and_never_published(tmp_path, shell, capsys):
+    run, bench = launch_both(tmp_path, shell)
+    sw = json.loads((run / "SWEEPS.json").read_text())
+    (run / "SWEEPS.json").write_text(json.dumps({**sw, "sample": 5}))
+    bench.sweep_plan = PLAN
+    shell.on(lambda a: a[0] in ("sacct", "squeue"), lambda a, kw: rr.Done(0, ""))
+    shell.on(lambda a: a[0] == "fakepython", lambda a, kw: rr.Done(0, json.dumps(
+        {"ode-net": {"jobs": 2, "states": {"fresh": 2}, "complete": True, "open": []}})))
+    fake_publishers(shell)
+    home = tmp_path / "home"
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "here"]) == 0
+    out = capsys.readouterr().out
+    assert "a pilot of 5 models a sweep" in out
+    assert re.search(r"^rr-sbml\s+4\s+3\s+0\s+0\s+0\s+1\s+yes \(a pilot\)$", out, re.M)
+    plan = [c for c in shell.called(["fakebench", "sweep", "plan"])][-1]
+    assert plan[plan.index("--sample") + 1] == "5"
+    assert rr.main(["publish", "0.19.0", "--home", str(home), "--here"]) == 0  # the suites
+    out = capsys.readouterr().out
+    assert "NOT published, the sweeps" in out and "a pilot of 5 models a sweep" in out
+    assert "--sweeps-only" not in out
+    assert shell.called(["fakebench", "sweep", "publish"]) == []
+    # A name that is not one of the run's sweeps stops publish before it goes to a node.
+    assert rr.main(["publish", "0.19.0", "--home", str(home), "--no-fetch",
+                    "--sweeps", "nosuch"]) == rr.ERROR
+    assert shell.called(["srun"]) == []
 
 
 def test_sweeps_launched_alone_are_shown_and_published_alone(tmp_path, shell, capsys):

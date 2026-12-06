@@ -257,10 +257,10 @@ def test_the_sweeps_take_what_the_release_run_leaves(tmp_path, monkeypatch):
                     "sacct": "6000_1|bngsim-bench|RUNNING|0:0|01:00:00\n"}
     assert launch(tmp_path) == 0
     sw = json.loads((run / sr.MANIFEST).read_text())
-    # The release run's two tasks are its share's, not other jobs: 16 - 1 - 10.
-    assert {q: e["nodes"] for q, e in sw["nodes"].items()} == {"normal": 5, "long": 8}
+    # The release run's two tasks are its share's, not other jobs: 16 - 1 - 1 kept free - 10.
+    assert {q: e["nodes"] for q, e in sw["nodes"].items()} == {"normal": 4, "long": 7}
     cfg = yaml.safe_load((run / sr.STATE / rr.CORRECTNESS_CONFIG).read_text())
-    assert cfg["max_concurrent"] == 5 and cfg["partition"] == "any-nodes"
+    assert cfg["max_concurrent"] == 4 and cfg["partition"] == "any-nodes"
     assert "max_concurrent" not in yaml.safe_load((run / rr.CORRECTNESS_CONFIG).read_text())
     used = [c[c.index("--config") + 1] for c in fake.called(["fakebench", "sweep", "submit"])]
     assert all(u.startswith(str(run / sr.STATE)) for u in used)
@@ -274,7 +274,44 @@ def test_the_sweeps_take_what_the_release_run_leaves(tmp_path, monkeypatch):
     assert sr.main(["launch", "0.20.0", "--home", str(tmp_path / "home"), "--here",
                     "--no-mail"]) == 0
     sw = json.loads((run2 / sr.MANIFEST).read_text())
-    assert sw["nodes"]["normal"]["nodes"] == 13  # 16 - its 2 tasks - the other job
+    assert sw["nodes"]["normal"]["nodes"] == 12  # 16 - its 2 tasks - the other job - 1 free
+
+
+def test_the_sweeps_chain_plans_their_timing_share_again(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    m = json.loads((run / rr.MANIFEST).read_text())
+    m.update(nodes={"normal": {"nodes": 10}}, submissions=[{"role": "timing", "job_id": "6000"}])
+    (run / rr.MANIFEST).write_text(json.dumps(m))
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]], "timing": [["a/t"]]})
+    fake.answers = {"sacctmgr": "normal|node=16|\n", "squeue": "",
+                    "sacct": "6000_1|bngsim-bench|RUNNING|0:0|01:00:00\n"}
+    assert launch(tmp_path) == 0
+    assert yaml.safe_load((run / sr.STATE / rr.CORRECTNESS_CONFIG).read_text())[
+        "max_concurrent"] == 5  # 16 - 1 kept free - the release run's 10
+    fake.answers["sacct"] = "6000_1|bngsim-bench|COMPLETED|0:0|01:00:00\n"
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    timing = [c for c in fake.called(["fakebench", "sweep", "submit"]) if "timing" in c][-1]
+    cfg = Path(timing[timing.index("--config") + 1])
+    assert cfg == run / sr.STATE / rr.TIMING_CONFIG
+    assert yaml.safe_load(cfg.read_text())["max_concurrent"] == 15  # the release run is done
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    assert any("nodes at once for the sweeps' timing arrays: normal 15" in e["what"]
+               for e in sw["events"])
+
+
+def test_the_sweeps_read_the_runs_homes_their_launch_recorded(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    old = tmp_path / "old-home"
+    (old / "run-bngsim-0.18.0" / "results" / "sweeps").mkdir(parents=True)
+    monkeypatch.setattr(rr, "default_home", lambda: old)
+    assert launch(tmp_path) == 0
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    assert sw["homes"] == [str((tmp_path / "home").resolve()), str(old)]
+    # The chain job's own copy cannot tell the default home; the manifest can.
+    monkeypatch.setattr(rr, "default_home", lambda: tmp_path / "elsewhere")
+    run_ = sr.SweepRun(run).load()
+    assert (old / "run-bngsim-0.18.0" / "results" / "sweeps").resolve() in sr.history_dirs(run_)
 
 
 def test_the_plan_is_read_per_sweep():

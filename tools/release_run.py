@@ -720,96 +720,124 @@ def config_qoses(paths: list[Path]) -> list[str]:
 
 
 def plan_nodes(qoses: list[str], *, given: dict[str, int] | None = None,
-               exclude: set[str] = frozenset(), reserved: dict[str, int] | None = None
+               total: dict[str, int] | None = None, exclude: set[str] = frozenset(),
+               reserved: dict[str, int] | None = None, half: bool = False
                ) -> dict[str, dict[str, Any]]:
-    """How many nodes of each QOS a track (the suites, or the sweeps) may hold at once:
-    ``given`` (``--nodes``) where it names the QOS; otherwise the QOS's per-user limit,
-    less the nodes the user's other jobs hold now (``exclude`` names the track's own
-    and the other track's), less ``reserved`` (the other track's share). At least one,
-    so a track always moves; None where the QOS sets no limit."""
-    given, reserved = given or {}, reserved or {}
+    """How many nodes of each QOS a track (the suites, or the sweeps) may hold at once.
+    ``given`` (a track's own ``--nodes``) names a share exactly, kept for the whole run.
+    Otherwise it is what is free: the QOS's per-user limit less the nodes the user's
+    other jobs hold now (``exclude`` names the track's own jobs and the other track's)
+    and less NODE_HEADROOM, kept free for the user's own steps; at most ``total`` (go's
+    ``--nodes``, the run's total); less ``reserved``, the other track's share while it
+    runs; and half of that with ``half`` (the suites' launch, with the sweeps to follow).
+    At least one, so a track always moves; None where the QOS sets no limit and no
+    total is given. The entries say how each was reached, so a later phase plans again
+    the same way (``replan_nodes``)."""
+    given, total, reserved = given or {}, total or {}, reserved or {}
     want = [q for q in qoses if q not in given]
     limits = qos_limits(want) if want else {}
     held = nodes_held(set(exclude)) if any(v is not None for v in limits.values()) else {}
     out: dict[str, dict[str, Any]] = {}
     for q in qoses:
         if q in given:
-            out[q] = {"nodes": given[q], "how": "--nodes"}
+            out[q] = {"nodes": given[q], "fixed": True, "how": "--nodes"}
             continue
         limit = limits.get(q)
-        if limit is None:
+        if limit is None and q not in total:
             out[q] = {"nodes": None, "how": "no per-user node limit found (sacctmgr)"}
             continue
-        others, res = (held or {}).get(q, 0), reserved.get(q, 0)
-        out[q] = {"nodes": max(1, limit - others - res), "limit": limit, "others": others,
-                  "reserved": res, "how": "the per-user limit, less the other jobs' nodes"
-                  + (" and the other track's share" if res else "")
-                  + (" (squeue could not tell what they hold)" if held is None else "")}
+        others = (held or {}).get(q, 0) if limit is not None else 0
+        free = limit - others - NODE_HEADROOM if limit is not None else total[q]
+        if q in total:
+            free = min(free, total[q])
+        res = reserved.get(q, 0)
+        n = free - res
+        out[q] = {"nodes": max(1, math.ceil(n / 2) if half else n), "limit": limit,
+                  "others": others, "headroom": NODE_HEADROOM if limit is not None else 0,
+                  "total": total.get(q), "reserved": res, "half": half,
+                  "others_known": held is not None}
     return out
 
 
 def nodes_line(plan: dict[str, dict[str, Any]]) -> str:
-    """One line for a plan: ``normal 7 (limit 16, other jobs 2), long 4 (...)``."""
+    """One line for a plan: ``normal 7 (limit 16, your other jobs 2, 1 kept free, ...)``."""
     parts = []
     for q, e in plan.items():
         if e.get("nodes") is None:
             parts.append(f"{q} not limited ({e.get('how')})")
-        elif "limit" in e:
-            parts.append(f"{q} {e['nodes']} (limit {e['limit']}, your other jobs "
-                         f"{e['others']}" + (f", the other track {e['reserved']}"
-                                             if e.get("reserved") else "") + ")")
-        else:
-            parts.append(f"{q} {e['nodes']} ({e.get('how')})")
+            continue
+        if e.get("fixed"):
+            parts.append(f"{q} {e['nodes']} (--nodes)")
+            continue
+        why = []
+        if e.get("limit") is not None:
+            why += [f"limit {e['limit']}", f"your other jobs {e['others']}"
+                    + ("" if e.get("others_known", True) else " (squeue could not tell)"),
+                    f"{e['headroom']} kept free"]
+        if e.get("total") is not None:
+            why.append(f"the run's total {e['total']}")
+        if e.get("reserved"):
+            why.append(f"the other track's {e['reserved']}")
+        if e.get("half"):
+            why.append("half of that, the sweeps to follow")
+        parts.append(f"{q} {e['nodes']} ({', '.join(why)})")
     return ", ".join(parts) or "no QOS named in the configs"
 
 
-def split_nodes(total: dict[str, dict[str, Any]], *, sweeps: bool
-                ) -> tuple[dict[str, int], dict[str, int]]:
-    """The run's nodes of each QOS, split: half (rounded up) for the suites, the rest for
-    the sweeps, at least one each; all for the suites without the sweeps."""
-    suites, rest = {}, {}
-    for q, e in total.items():
-        n = e.get("nodes")
-        if n is None:
-            continue
-        suites[q] = n if not sweeps else max(1, math.ceil(n / 2))
-        if sweeps:
-            rest[q] = max(1, n - suites[q])
-    return suites, rest
+def nodes_argv(values: dict[str, int], flag: str = "--nodes") -> list[str]:
+    return [flag, ",".join(f"{q}={n}" for q, n in values.items())] if values else []
 
 
-def nodes_argv(shares: dict[str, int]) -> list[str]:
-    return ["--nodes", ",".join(f"{q}={n}" for q, n in shares.items())] if shares else []
+# A long config's array runs beside its normal one's (same phase): when both name the
+# same QOS, the long one gets this fraction of the track's share, the normal one the rest.
+_PHASES = ((CORRECTNESS_CONFIG, CORRECTNESS_LONG_CONFIG), (TIMING_CONFIG, TIMING_LONG_CONFIG))
+LONG_SHARE = 0.25
+
+
+def config_limits(configs: dict[str, dict[str, Any]], plan: dict[str, dict[str, Any]]
+                  ) -> dict[str, int | None]:
+    """Each config's max_concurrent under ``plan``: its QOS's share, split between a
+    normal config and its long one when they name the same QOS (their arrays run at
+    once); never more than the config's own max_concurrent."""
+    out: dict[str, int | None] = {}
+    for name, data in configs.items():
+        out[name] = (plan.get(str(data.get("qos"))) or {}).get("nodes")
+    for normal, long in _PHASES:
+        if normal in configs and long in configs and out[normal] is not None and \
+                configs[normal].get("qos") == configs[long].get("qos"):
+            n = out[normal]
+            out[long] = max(1, int(n * LONG_SHARE))
+            out[normal] = max(1, n - out[long])
+    for name, data in configs.items():
+        own = data.get("max_concurrent")
+        if own and out[name] is not None:
+            out[name] = min(int(own), out[name])
+    return out
 
 
 def write_node_limits(src: Path, dst: Path, names: tuple[str, ...],
                       plan: dict[str, dict[str, Any]], *, writer: str) -> list[str]:
     """Copies of the configs ``names`` in ``src``, in ``dst``, each with ``max_concurrent``
-    (sbatch --array=...%N) at most its QOS's share in ``plan``; the names written.
-    Nothing is written when no share applies (then ``src``'s configs are used as they
-    are)."""
+    (sbatch --array=...%N) from ``plan`` (``config_limits``); the names written. Nothing
+    is written when no share applies (then ``src``'s configs are used as they are)."""
     import yaml
 
-    todo = []
-    for name in names:
-        if not (src / name).is_file():
-            continue
-        data = load_yaml(src / name)
-        n = (plan.get(str(data.get("qos"))) or {}).get("nodes")
-        todo.append((name, data, n))
-    if not any(n is not None for _, _, n in todo):
+    configs = {name: load_yaml(src / name) for name in names if (src / name).is_file()}
+    limits = config_limits(configs, plan)
+    if not any(n is not None for n in limits.values()):
         return []
     dst.mkdir(parents=True, exist_ok=True)
-    for name, data, n in todo:
-        if n is not None:
-            own = data.get("max_concurrent")
-            data["max_concurrent"] = min(int(own), n) if own else n
-        head = [f"# Written by {writer} at {now()}: {src / name}, with max_concurrent at most",
-                f"# this track's share of QOS {data.get('qos')} ({n if n is not None else 'none'}"
-                " nodes at once).", ""]
-        (dst / name).write_text("\n".join(head) + yaml.safe_dump(data, sort_keys=False),
-                                encoding="utf-8")
-    return [name for name, _, _ in todo]
+    for name, data in configs.items():
+        if limits[name] is not None:
+            data["max_concurrent"] = limits[name]
+        head = [f"# Written by {writer} at {now()}: {name} of the run worktree, with",
+                f"# max_concurrent from this track's share of QOS {data.get('qos')} "
+                f"({limits[name] if limits[name] is not None else 'not limited'}).", ""]
+        tmp = dst / f"{name}.tmp"
+        tmp.write_text("\n".join(head) + yaml.safe_dump(data, sort_keys=False),
+                       encoding="utf-8")
+        os.replace(tmp, dst / name)
+    return list(configs)
 
 
 def manifest_ids(manifest: dict[str, Any] | None) -> list[str]:
@@ -841,6 +869,52 @@ def other_track(manifest: dict[str, Any] | None) -> tuple[set[str], dict[str, in
         return set(), {}
     return set(manifest_ids(manifest)), shares
 
+
+def track_nodes(manifest: dict[str, Any], other: dict[str, Any] | None, paths: list[Path], *,
+                given: dict[str, int] | None = None, total: dict[str, int] | None = None,
+                half: bool = False) -> dict[str, dict[str, Any]]:
+    """``plan_nodes`` for a track: ``manifest`` is its own (its jobs are not other
+    jobs), ``other`` the other track's, ``paths`` its configs."""
+    exclude, reserved = other_track(other)
+    return plan_nodes(config_qoses(paths), given=given, total=total, half=half,
+                      exclude=exclude | set(manifest_ids(manifest)), reserved=reserved)
+
+
+def replan_nodes(manifest: dict[str, Any], other: dict[str, Any] | None, paths: list[Path], *,
+                 total: dict[str, int] | None = None, half: bool = False
+                 ) -> dict[str, dict[str, Any]] | None:
+    """A track's shares planned again at a phase boundary (the chain job, before the
+    timing arrays; a resumed launch), the way they were first planned, from what is free
+    now: a share ``--nodes`` fixed stays; ``total`` (else the one recorded) caps the
+    run's; a QOS whose limit cannot be read now keeps its share. None for a track
+    launched without a plan (a run from before node shares)."""
+    old = manifest.get("nodes")
+    if not isinstance(old, dict):
+        return None
+    given = {q: e["nodes"] for q, e in old.items() if e.get("fixed") and e.get("nodes")}
+    if total is None:
+        total = {q: e["total"] for q, e in old.items() if e.get("total")}
+    new = track_nodes(manifest, other, paths, given=given, total=total, half=half)
+    for q, e in new.items():
+        if e.get("nodes") is None and (old.get(q) or {}).get("nodes"):
+            new[q] = {**old[q], "kept": "its limit could not be read now"}
+    return new
+
+
+# The node-plan protocol a driver's chain job keeps (it plans each phase's share again):
+# go launches the sweeps only into a run worktree whose own tools/sweeps_run.py has it.
+NODE_PLAN = 1
+NODE_HEADROOM = 1  # nodes of each limited QOS a plan leaves free, for the user's own steps
+
+
+def frozen_node_plan(worktree: Path, tool: str) -> int:
+    """The NODE_PLAN of a run worktree's own copy of ``tool`` (0: none, or no copy)."""
+    try:
+        text = (worktree / "tools" / tool).read_text(encoding="utf-8")
+    except OSError:
+        return 0
+    m = re.search(r"^NODE_PLAN = (\d+)", text, re.M)
+    return int(m.group(1)) if m else 0
 
 @dataclass
 class Run:
@@ -1716,7 +1790,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
     version = _version(args.version)
     repo = Path(args.repo).resolve()
     configs = configs_in(Path(args.configs or repo).resolve())
-    parse_nodes(args.nodes)  # a bad --nodes stops here, before anything is made
+    parse_nodes(args.nodes), parse_nodes(args.total)  # a bad one stops here, before anything
     if not in_allocation() and not args.here:
         return reexec_on_node(args, load_yaml(configs[CORRECTNESS_CONFIG]), INSTALL_MINUTES)
     run = Run(run_path(args, version), dry=args.dry_run, test_only=args.test_only,
@@ -1742,8 +1816,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
                     "submit what has no result yet alongside them (it may then run twice)")
         run.manifest["round"] = run.round + 1
         run.event(f"resume: round {run.round}")
-        if args.nodes:
-            plan_run_nodes(run, args)
+        plan_run_nodes(run, args, again=True)
         # A launch that stopped before its environment was ready installs it now.
         ready = run.manifest.get("prepared") or any(
             e.get("job_id") for e in run.manifest.get("submissions") or [])
@@ -1797,23 +1870,56 @@ def cmd_launch(args: argparse.Namespace) -> int:
     return 0
 
 
-def plan_run_nodes(run: Run, args: argparse.Namespace) -> None:
-    """The suites' nodes at once, by QOS (``plan_nodes``): ``--nodes``, else the QOS's
-    per-user limit less the user's other jobs and the sweeps' share while they run. The
-    run's configs in release-run/ carry it as max_concurrent; the worktree's own copies,
-    which the sweeps start from, are left as they are."""
+def sweeps_manifest(run_path: Path, home: Path, version: str | None) -> dict[str, Any] | None:
+    """The sweeps' manifest of a release: in its run worktree, else in theirs."""
+    return (read_json(run_path / SWEEPS_MANIFEST)
+            or read_json(home / f"sweeps-bngsim-{version}" / SWEEPS_MANIFEST))
+
+
+def plan_run_nodes(run: Run, args: argparse.Namespace, *, again: bool = False) -> None:
+    """The suites' nodes at once, by QOS (``plan_nodes``): ``--nodes``, else what is free
+    (the QOS's per-user limit less the user's other jobs, and less the sweeps' share
+    while they run; half of it when the sweeps follow, ``--half``). ``again`` (a resumed
+    launch) plans a run's shares again the way they were first planned. The run's configs
+    in release-run/ carry them as max_concurrent; the worktree's own copies, which the
+    sweeps start from, are left as they are."""
     names = [n for n in CONFIGS if (run.path / n).is_file()]
-    version = run.manifest.get("version")
-    sweeps = (read_json(run.path / SWEEPS_MANIFEST)
-              or read_json(runs_home(args) / f"sweeps-bngsim-{version}" / SWEEPS_MANIFEST))
-    exclude, reserved = other_track(sweeps)
-    plan = plan_nodes(config_qoses([run.path / n for n in names]), given=parse_nodes(args.nodes),
-                      exclude=exclude | set(manifest_ids(run.manifest)), reserved=reserved)
+    paths = [run.path / n for n in names]
+    sweeps = sweeps_manifest(run.path, runs_home(args), run.manifest.get("version"))
+    given, total = parse_nodes(args.nodes), parse_nodes(getattr(args, "total", None))
+    half = bool(getattr(args, "half", False))
+    if again and not given:
+        plan = replan_nodes(run.manifest, sweeps, paths, total=total or None, half=half)
+        if plan is None:
+            return  # a run launched before node shares: as it was
+    else:
+        plan = track_nodes(run.manifest, sweeps, paths, given=given, total=total, half=half)
+    if given and frozen_node_plan(run.path, "release_run.py") < NODE_PLAN:
+        say(f"note: {run.path} predates node shares: its chain job will submit the timing "
+            "arrays without them")
     written = write_node_limits(run.path, run.state, CONFIGS, plan,
                                 writer="tools/release_run.py launch")
     run.manifest["nodes"] = plan
     run.event(f"nodes at once for the suites' arrays: {nodes_line(plan)}"
               + (f" (max_concurrent in {STATE}/)" if written else ""))
+
+
+def replan_for_timing(run: Run, *, other: dict[str, Any] | None, writer: str,
+                      what: str) -> None:
+    """In a chain job, before its timing arrays: the track's shares planned again from
+    what is free now (``replan_nodes``). A plan that fails keeps the shares it had."""
+    paths = [run.path / n for n in CONFIGS if (run.path / n).is_file()]
+    try:
+        plan = replan_nodes(run.manifest, other, paths)
+    except Exception as exc:  # noqa: BLE001 - the timing arrays go on with the old shares
+        run.event(f"chain (round {run.round}): could not plan the nodes again "
+                  f"({type(exc).__name__}: {exc}); the shares stay")
+        return
+    if plan is None:
+        return
+    write_node_limits(run.path, run.state, CONFIGS, plan, writer=writer)
+    run.manifest["nodes"] = plan
+    run.event(f"chain (round {run.round}): nodes at once for {what}: {nodes_line(plan)}")
 
 
 def _prepare_env(run: Run, args: argparse.Namespace, *, install: bool = True) -> None:
@@ -1880,6 +1986,9 @@ def cmd_chain(args: argparse.Namespace) -> int:
     ok = True
     try:
         run.run_bench(["rescore", *run.suites], log=f"rescore-chain-r{run.round}.txt")
+        replan_for_timing(run, other=sweeps_manifest(run.path, run.path.parent,
+                                                     run.manifest.get("version")),
+                          writer="tools/release_run.py chain", what="the suites' timing arrays")
         submit_phase(run, kind="timing", role="timing", config=run.config(TIMING_CONFIG),
                      long_config=run.config(TIMING_LONG_CONFIG), patterns=run.suites)
     except Exception as exc:  # noqa: BLE001 - recorded, then the report still runs
@@ -2408,6 +2517,20 @@ def _publish_sweeps(sweeps, sr, pub: Path, version: str, names: list[str], *,
     return body, pending
 
 
+def free_branch(repo: Path, branch: str, main: str) -> None:
+    """Make way for a new publication branch: an old local one that ``main`` has merged
+    is deleted (a second publication of the same release, say the sweeps after the
+    suites); one it has not merged stops publish."""
+    if SHELL.run(["git", "-C", str(repo), "rev-parse", "--verify", "--quiet",
+                  f"refs/heads/{branch}"], env=clean_env(), check=False).returncode != 0:
+        return
+    if not _is_ancestor(repo, f"refs/heads/{branch}", main):
+        raise DriverError(f"a branch {branch} is there already, and {main} has not merged it: "
+                          f"finish that publication, or `git -C {repo} branch -D {branch}`")
+    git(repo, "branch", "-D", branch)
+    say(f"deleted the local branch {branch}, which {main} has merged")
+
+
 def cmd_publish(args: argparse.Namespace) -> int:
     """Every complete suite (``bench publish``) and every complete sweep (``bench sweep
     publish``), on a new branch, one commit each; what is not complete is listed."""
@@ -2425,12 +2548,6 @@ def cmd_publish(args: argparse.Namespace) -> int:
     sr = _sweeps_run() if spath is not None else None
     sweeps = sr.SweepRun(spath).load() if sr is not None else None
     base = run or sweeps
-    repo = Path(git(base.path, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
-    if sweeps is not None and not args.no_fetch and not args.here:
-        # Before going to a compute node: what the remote's main already publishes.
-        git(repo, "fetch", "--quiet", args.remote, check=False)
-    if not in_allocation() and not args.here:
-        return reexec_on_node(args, load_yaml(base.config(CORRECTNESS_CONFIG)), STEP_MINUTES)
     names = list(sweeps.sweeps) if sweeps is not None else []
     if args.sweeps:
         want = [n.strip() for n in args.sweeps.split(",") if n.strip()]
@@ -2444,6 +2561,13 @@ def cmd_publish(args: argparse.Namespace) -> int:
     pub = home / branch
     if pub.exists():
         raise DriverError(f"{pub} exists: finish or remove that publication first")
+    repo = Path(git(base.path, "rev-parse", "--path-format=absolute", "--git-common-dir")).parent
+    if sweeps is not None and not args.no_fetch and not args.here:
+        # Before going to a compute node: what the remote's main already publishes.
+        git(repo, "fetch", "--quiet", args.remote, check=False)
+    if not in_allocation() and not args.here:
+        return reexec_on_node(args, load_yaml(base.config(CORRECTNESS_CONFIG)), STEP_MINUTES)
+    free_branch(repo, branch, f"{args.remote}/main")
     commit = base.manifest["commit"]
     if run is not None and sweeps is not None and sweeps.manifest.get("commit") != commit:
         say(f"note: the sweeps ran at {str(sweeps.manifest.get('commit'))[:12]}, the suites at "
@@ -2477,7 +2601,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
     say(f"  git -C {pub} push -u origin {branch}")
     say(f"  gh pr create --repo {PR_REPO} --base main --head {branch} "
         f"--title '{title}' --body-file {pr}")
-    if pending:
+    if pending and not (sweeps.manifest.get("dry_run") or sweeps.manifest.get("sample")):
         say(f"{waiting}; once they are complete and this branch is merged, "
             f"`tools/release_run.py publish {version} --sweeps-only`")
     main_now = git(repo, "rev-parse", "origin/main", check=False)
@@ -2611,10 +2735,10 @@ def _pull_main(repo: Path, remote: str) -> None:
 
 
 def _go_launch(args: argparse.Namespace, version: str, repo: Path, *,
-               resume: bool = False, nodes: dict[str, int] | None = None) -> int:
+               resume: bool = False, half: bool = False) -> int:
     argv = ["launch", version, "--repo", str(repo), "--remote", args.remote,
             "--home", str(runs_home(args)), "--no-fetch", *(["--resume"] if resume else []),
-            *nodes_argv(nodes or {})]
+            *nodes_argv(parse_nodes(args.nodes), "--total"), *(["--half"] if half else [])]
     if args.configs:
         argv += ["--configs", args.configs]
     mail = _mail_user(args, repo)
@@ -2635,23 +2759,26 @@ def _go_launch(args: argparse.Namespace, version: str, repo: Path, *,
     return main(argv)  # on a login node, launch runs itself on a compute node
 
 
-def _go_nodes(args: argparse.Namespace, repo: Path) -> tuple[dict[str, int], dict[str, int]]:
-    """The run's nodes at once, by QOS, split between the suites and the sweeps
-    (``split_nodes``): ``--nodes`` (the run's total), else each QOS's per-user limit less
-    the nodes the user's other jobs hold now."""
-    configs = configs_in(Path(args.configs or repo).resolve())
-    total = plan_nodes(config_qoses(list(configs.values())), given=parse_nodes(args.nodes))
-    suites, sweeps = split_nodes(total, sweeps=not args.no_sweeps)
-    say(f"nodes at once, the run's: {nodes_line(total)}")
-    if suites:
-        say("  the suites' arrays: " + ", ".join(f"{q} {n}" for q, n in suites.items())
-            + ("; the sweeps': " + ", ".join(f"{q} {n}" for q, n in sweeps.items())
-               if sweeps else ""))
-    return suites, sweeps
+def _go_check_nodes(args: argparse.Namespace, repo: Path) -> None:
+    """``--nodes`` names QOSes the configs use, or go stops before it bumps anything."""
+    given = parse_nodes(args.nodes)
+    if not given:
+        return
+    qoses = config_qoses(list(configs_in(Path(args.configs or repo).resolve()).values()))
+    unknown = sorted(set(given) - set(qoses))
+    if unknown:
+        raise DriverError(f"--nodes names {', '.join(unknown)}, which no config uses "
+                          f"(they use {', '.join(qoses) or 'no QOS'})")
 
 
-def _go_sweeps(args: argparse.Namespace, version: str, repo: Path, run: Path, *,
-               nodes: dict[str, int] | None = None) -> int:
+def _sweeps_follow(args: argparse.Namespace, version: str) -> bool:
+    """Whether go launches the sweeps after the suites: not with --no-sweeps, and not
+    when they run already in a worktree of their own."""
+    own = read_json(runs_home(args) / f"sweeps-bngsim-{version}" / SWEEPS_MANIFEST)
+    return not args.no_sweeps and not manifest_ids(own)
+
+
+def _go_sweeps(args: argparse.Namespace, version: str, repo: Path, run: Path) -> int:
     """Launch the sweeps of ``version`` in the run worktree (tools/sweeps_run.py launch,
     which joins the run: its commit, environment and timing pool), unless they are
     launched already, there or in a worktree of their own in the runs home. Their
@@ -2669,24 +2796,32 @@ def _go_sweeps(args: argparse.Namespace, version: str, repo: Path, run: Path, *,
             continue
         if manifest_ids(m):
             say(f"go: the sweeps of bngsim {version} are launched ({where}); "
-                f"`tools/sweeps_run.py launch {version} --resume` submits what is left of them")
+                f"`tools/sweeps_run.py launch {version} --run {where} --resume` submits what "
+                "is left of them")
             return 0
         if where == run:
             if m.get("dry_run"):
                 raise DriverError(f"{where / SWEEPS_MANIFEST} holds a dry run of the sweeps: "
                                   f"remove it and {where / sr.STATE}/, then go again")
             resume = True  # a launch that submitted nothing: try again
+    if frozen_node_plan(run, "sweeps_run.py") < sr.NODE_PLAN:
+        commit = str((read_json(run / MANIFEST) or {}).get("commit") or "")[:12]
+        say(f"go: not launching the sweeps: the run worktree ({commit}) predates go's sweeps, "
+            "and their chain job runs its own tools/sweeps_run.py, which "
+            + ("it does not have" if not (run / "tools" / "sweeps_run.py").is_file() else
+               "does not keep their share of the nodes")
+            + f". Launch them by hand (`tools/sweeps_run.py launch {version} --run {run}`), "
+            "or in a run of a newer commit")
+        return 0
     if args.dry_run:
         say(f"go --dry-run: next would be the sweeps' launch in {run}")
         return 0
-    if nodes is None and args.nodes:
-        # The run's total, less what the suites took.
-        taken = {q: e.get("nodes") or 0 for q, e in
-                 ((read_json(run / MANIFEST) or {}).get("nodes") or {}).items()}
-        nodes = {q: max(1, n - taken.get(q, 0)) for q, n in parse_nodes(args.nodes).items()}
+    if resume and args.sweeps:
+        say("go: --sweeps is not used: the sweeps' manifest names them already")
     argv = ["launch", version, "--home", str(home), "--run", str(run), "--repo", str(repo),
             "--remote", args.remote, "--no-fetch", *(["--resume"] if resume else []),
-            *(["--sweeps", args.sweeps] if args.sweeps else []), *nodes_argv(nodes or {})]
+            *(["--sweeps", args.sweeps] if args.sweeps and not resume else []),
+            *nodes_argv(parse_nodes(args.nodes), "--total")]
     mail = _mail_user(args, repo)
     if args.no_mail:
         argv.append("--no-mail")
@@ -2718,6 +2853,7 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
     home = runs_home(args)
     branch, wt = f"bump-bngsim-{version}", home / f"bump-bngsim-{version}"
     run = home / f"run-bngsim-{version}"
+    _go_check_nodes(args, repo)
     if (run / MANIFEST).exists():
         m = json.loads((run / MANIFEST).read_text(encoding="utf-8"))
         if m.get("dry_run"):
@@ -2736,7 +2872,7 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
             return 0
         say(f"go: the launch at {run} submitted nothing (its RUN.json events say why); "
             "trying again")
-        rc = _go_launch(args, version, repo, resume=True)
+        rc = _go_launch(args, version, repo, resume=True, half=_sweeps_follow(args, version))
         if rc != 0:
             say(f"go: launch exited {rc}")
             return rc
@@ -2838,12 +2974,11 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
             + f" (try `launch {version} --dry-run --test-only --run DIR`)")
         return 0
     say(f"== launch {version}")
-    suites_nodes, sweeps_nodes = _go_nodes(args, repo)
-    rc = _go_launch(args, version, repo, nodes=suites_nodes)
+    rc = _go_launch(args, version, repo, half=_sweeps_follow(args, version))
     if rc != 0 or not (run / MANIFEST).exists():
         say(f"go: launch exited {rc}")
         return rc or ERROR
-    rc = _go_sweeps(args, version, repo, run, nodes=sweeps_nodes)
+    rc = _go_sweeps(args, version, repo, run)
     _go_show(args, version, run)
     return rc
 
@@ -2959,19 +3094,22 @@ pull request, (its CI and merge, with --merge-on-green), launch, and the sweeps'
 a,b picks some). The sweeps are launched once the suites' arrays are submitted: if
 their launch fails, the suites' run is not affected, and go again launches them.
 
-What it occupies. Every array task is a one-node job. The run's arrays hold at most, at
-once, each QOS's per-user node limit (sacctmgr: MaxTRESPerUser node=N, or
-MaxJobsPerUser) less the nodes your other jobs hold or wait for when go plans (squeue):
-half, rounded up, for the suites' arrays, the rest for the sweeps'. Each share is
-max_concurrent (sbatch --array=...%N) in the track's own copies of the configs, kept
-for the whole run; within a track, the timing arrays are submitted only once its
-correctness arrays have ended, so they use the same share. A chain or collect job (1 h
-and 4 h at most, on the correctness config's QOS) takes one node of its track's share,
-when that track's arrays have ended. With limits of 16 nodes on the 10-hour QOS and 8
-on the 2-day one and nothing else of yours running: the suites 8 + the sweeps 8, and 4
-+ 4 on the long QOS. --nodes QOS=N gives the run's total for a QOS; --no-sweeps gives
-the suites all of it. A config naming no QOS is not limited. To give a running array
-more nodes: scontrol update JobId=<array job> ArrayTaskThrottle=N.
+What it occupies. Every array task is a one-node job. For each QOS the configs name,
+the run's arrays hold at most, at once, the QOS's per-user node limit (sacctmgr:
+MaxTRESPerUser node=N, or MaxJobsPerUser) less the nodes your other jobs hold or wait
+for (squeue), less one node kept free for your own steps (status, publish): half of
+it, rounded up, for the suites' arrays, the rest for the sweeps', at least one each.
+Each share is max_concurrent (sbatch --array=...%N) in the track's own copies of the
+configs. It is planned again, from what is free then, when a track's chain job submits
+its timing arrays (after its correctness arrays have ended) and when a launch resumes;
+the other track's share is set aside while that track has jobs that have not ended,
+so a track that ends leaves its nodes to the other. A long config that names the same
+QOS as its normal one gets a quarter of the share. A chain or collect job (1 h and 4 h
+at most, on the correctness config's QOS) takes one node of its track's share, when
+that track's arrays have ended. With limits of 16 nodes on the 10-hour QOS and 8 on the
+2-day one and nothing else of yours running, the suites hold 8 and the sweeps 7 of the
+first, and 4 and 3 of the second. --nodes QOS=N caps the run's total on a QOS;
+--no-sweeps gives the suites all of it. A config naming no QOS is not limited.
 """
 
 
@@ -3008,9 +3146,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="launch the suites only (go again without it launches the sweeps)")
     p.add_argument("--sweeps", help="comma-separated sweeps to launch (default: every one)")
     p.add_argument("--nodes", action="append", metavar="QOS=N",
-                   help="the run's nodes at once on QOS (repeatable, or QOS=N,QOS=M): split "
-                        "between the suites and the sweeps. Default: the QOS's per-user limit "
-                        "less what your other jobs hold now")
+                   help="at most N nodes at once on QOS for the whole run, suites and sweeps "
+                        "together (repeatable, or QOS=N,QOS=M). Default: the QOS's per-user "
+                        "limit less what your other jobs hold and one node kept free")
     p.add_argument("--merge-on-green", action="store_true",
                    help="wait for the bump PR's CI and merge it when every check passed (without "
                         "it, go stops at the open PR; run it again once the PR is merged)")
@@ -3083,10 +3221,14 @@ def main(argv: list[str] | None = None) -> int:
                    help="with --resume: submit even while some of the run's jobs are still "
                         "pending or running")
     p.add_argument("--nodes", action="append", metavar="QOS=N",
-                   help="the most array tasks (one node each) the suites hold at once on QOS "
-                        "(repeatable, or QOS=N,QOS=M). Default: the QOS's per-user limit "
-                        "(sacctmgr) less what your other jobs hold, and less the sweeps' share "
-                        "while they run. Kept for the whole run; --resume --nodes changes it")
+                   help="the most array tasks (one node each) the suites hold at once on QOS, "
+                        "for the whole run (repeatable, or QOS=N,QOS=M). Without it, each "
+                        "phase plans the share from what is free: the QOS's per-user limit "
+                        "(sacctmgr) less what your other jobs hold, one node kept free, and "
+                        "the sweeps' share while they run")
+    # go's: the run's total on a QOS, and planning half, with the sweeps to follow.
+    p.add_argument("--total", action="append", help=argparse.SUPPRESS)
+    p.add_argument("--half", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--here", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(fn=cmd_launch)
 
