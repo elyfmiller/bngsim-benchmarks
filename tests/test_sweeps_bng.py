@@ -322,3 +322,32 @@ def test_the_new_sweeps_are_pairwise_and_have_reports(name):
     sw = sweeps.SWEEPS[name]
     cols = sweep_report.columns(sw)
     assert "counted" in cols and any(c.startswith("ratio_") for c in cols)
+
+
+def test_a_timing_whose_other_engine_failed_is_not_counted(tmp_path):
+    from bench import sweep_report
+    from bench.results import freshness_key, key_parts, result_path
+
+    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_start=0.0, t_end=1.0, n_steps=10)])
+    probs, (c, t) = sweeps.jobs(sw, root)
+    results = tmp_path / "r"
+    fps = {"correctness": {"bngsim": "x"}, "timing": {"bngsim": "x", "node_type": "n"}}
+
+    def write(job, outcome, **extra):
+        path = result_path(results, job)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"job": job.id, "kind": job.kind, "outcome": outcome,
+                                    "key": freshness_key(job, fps[job.kind]),
+                                    "key_parts": key_parts(job, fps[job.kind]), **extra}))
+    times = {"bngsim": {"median_seconds": 0.5, "ci_low": 0.4, "ci_high": 0.6}}
+    write(c, "PASS")
+    write(t, "PASS", run_network_error="RuntimeError: run_network produced no .cdat",
+          measurements={"times": times})
+    r = sweep_report.row(sw, c, t, results, fps, {c.id: c, t.id: t}, probs[0])
+    assert r["bngsim_solve_s"] == 0.5 and r["other_solve_s"] is None
+    assert not r["counted"] and r["ratio_other_over_bngsim"] is None
+    write(t, "PASS", measurements={"times": {**times, "run_network": {
+        "median_seconds": 1.0, "ci_low": 0.9, "ci_high": 1.1}}})
+    r = sweep_report.row(sw, c, t, results, fps, {c.id: c, t.id: t}, probs[0])
+    assert r["counted"] and r["ratio_other_over_bngsim"] == pytest.approx(2.0)
