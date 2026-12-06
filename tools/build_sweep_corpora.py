@@ -362,9 +362,10 @@ def _eval(expr: str, env: dict[str, float]) -> float | None:
     return float(v) if isinstance(v, (int, float)) and math.isfinite(v) else None
 
 
-def nf_spec(text: str) -> dict | None:
+def nf_spec(text: str, methods: tuple[str, ...] = NF_METHODS) -> dict | None:
     """The representative network-free simulate: the nf action with the longest
-    resolved span, as bng_parity picks it."""
+    resolved span, as bng_parity picks it (or, with ``methods``, the representative
+    simulate of those methods: ``("ssa",)`` for exact SSA)."""
     params = bngl_parameters(text)
     best = None
     for m in _SIM_RE.finditer(_strip_comments(text)):
@@ -374,7 +375,7 @@ def nf_spec(text: str) -> dict | None:
         else:
             mm = re.search(r"method\s*=>\s*['\"]?(\w+)['\"]?", blob)
             method = mm.group(1) if mm else None
-        if not method or method.lower() not in NF_METHODS:
+        if not method or method.lower() not in methods:
             continue
 
         def arg(key, blob=blob):
