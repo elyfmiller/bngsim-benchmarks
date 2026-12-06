@@ -1596,7 +1596,14 @@ def ran_before(run: "Run", role: str) -> dict[str, str]:
     result goes to the long config. An array still pending or running is left out: its
     jobs may yet store their results."""
     out: dict[str, str] = {}
-    active = set(active_submissions(run))
+    try:
+        active = set(active_submissions(run))
+    except DriverError as exc:
+        # This only routes jobs to the long config, and every one is submitted either
+        # way: a resume refused while arrays were active, so the earlier rounds'
+        # arrays are taken for ended, rather than losing the round's submission.
+        run.event(f"{exc}; the earlier rounds' arrays are taken for ended")
+        active = set()
     for e in run.manifest.get("submissions") or []:
         if (e.get("role") not in (role, f"{role}-long") or not e.get("job_id")
                 or e["job_id"] in active or not e.get("dir")
@@ -1701,20 +1708,22 @@ def _submit(run: Run, *, kind: str, role: str, config: Path, patterns: list[str]
 
 
 _TOO_LONG = re.compile(r"problems are estimated to take longer than one allocation "
-                       r"\([^)]*\):\n((?:  \S+\n?)+)")
+                       r"\([^)]*\):\n((?:  \S.*\n?)+)")
 
 
 def too_long_units(run: Run, *, kind: str, role: str, config: Path, patterns: list[str],
                    estimates: Path | None = None) -> list[list[str]]:
     """The units of ``patterns`` too long for one allocation of ``config``, by name
     ([] when they cannot be read): bench submit without --skip-long refuses them and
-    names each, and a dry run writes nothing."""
+    names each (by its task ids, ``a + b``; a harness from before that names a unit by
+    its first job, or the correctness job a timing unit waits on), and a dry run
+    writes nothing."""
     done = run.run_bench(["submit", "--kind", kind, "--dry-run", "--config", str(config),
                           "--out", str(run.path / "slurm" / "plan" / f"{role}-too-long"),
                           *(["--estimates", str(estimates)] if estimates else []), *patterns],
                          check=False, log=f"too-long-{role}-{config.stem}-r{run.round}.txt")
     m = _TOO_LONG.search(done.err + done.out)
-    return [[ln.strip()] for ln in m.group(1).splitlines() if ln.strip()] if m else []
+    return [ln.strip().split(" + ") for ln in m.group(1).splitlines() if ln.strip()] if m else []
 
 
 def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: Path | None,
@@ -2784,10 +2793,12 @@ def wait_for_checks(number: int, *, timeout: float = CI_TIMEOUT_SECONDS,
     """Poll the pull request's checks until they have all ended, with the head commit
     they are of: ("pass", checks, head) when every one passed or was skipped, and at
     least one passed, on two looks in a row at the same head, so a check that registers
-    late, or a push between the looks, is not missed; ("fail", the failed ones, head) as
-    soon as one fails or is cancelled; ("timeout", checks, head) after ``timeout``
-    seconds. The caller merges only that head (``gh pr merge --match-head-commit``)."""
-    start, passed_once = clock(), None
+    late, or a push between the looks, is not missed; ("skipped", checks, head) when
+    every one was skipped on two such looks (nothing ran: not a pass); ("fail", the
+    failed ones, head) as soon as one fails or is cancelled; ("timeout", checks, head)
+    after ``timeout`` seconds. The caller merges only that head (``gh pr merge
+    --match-head-commit``)."""
+    start, passed_once, skipped_once = clock(), None, None
     while True:
         head = pr_head_commit(number)
         checks = pr_checks(number)
@@ -2796,14 +2807,18 @@ def wait_for_checks(number: int, *, timeout: float = CI_TIMEOUT_SECONDS,
         if failed and steady:
             return "fail", failed, head
         look = (head, sorted(c.get("name", "") for c in checks))
-        if (steady and head and checks
-                and all(c.get("bucket") in ("pass", "skipping") for c in checks)
-                and any(c.get("bucket") == "pass" for c in checks)):
+        ended = (steady and head and checks
+                 and all(c.get("bucket") in ("pass", "skipping") for c in checks))
+        if ended and any(c.get("bucket") == "pass" for c in checks):
             if passed_once == look:
                 return "pass", checks, head
-            passed_once = look
+            passed_once, skipped_once = look, None
+        elif ended:
+            if skipped_once == look:
+                return "skipped", checks, head
+            passed_once, skipped_once = None, look
         else:
-            passed_once = None
+            passed_once = skipped_once = None
         if clock() - start >= timeout:
             return "timeout", checks, head
         sleep(poll)
@@ -3104,13 +3119,18 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
                 say("go: stopped: CI failed: " + "; ".join(
                     f"{c.get('name')} ({c.get('state')}, {c.get('link')})" for c in checks))
                 return CI_FAILED
+            if verdict == "skipped":
+                say(f"go: stopped: every check of {pr['url']} was skipped, so none ran: "
+                    "review and merge it by hand, then go again")
+                return CI_FAILED
             if verdict == "timeout":
                 pend = [c.get("name") for c in checks if c.get("bucket") not in ("pass",
                                                                                   "skipping")]
                 say(f"go: stopped: CI did not finish in {args.ci_timeout / 3600:g} h"
                     + (f" (still running: {', '.join(pend)})" if pend else
-                       " (every check was skipped; none passed)" if checks else
-                       " (no check reported)") + ". Run go again to keep waiting.")
+                       " (every check had ended, but not yet on two looks at one head)"
+                       if checks else " (no check reported)")
+                    + ". Run go again to keep waiting.")
                 return CI_FAILED
             say(f"CI passed at {head[:12]}: {', '.join(c.get('name', '?') for c in checks)}")
             say(f"== merge {pr['url']} at {head[:12]}")

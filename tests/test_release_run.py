@@ -373,9 +373,9 @@ class FakeBench:
         long_units = [[t for t in u if chosen(t)] for u in self.long.get(kind, [])]
         long_units = [u for u in long_units if u]
         tasks = [[t for t in task if chosen(t)] for task in self.tasks.get(kind, [])]
-        if is_long:
+        if is_long:  # the units too long for the normal config, and the jobs sent here
             worst = set(self.too_long_everywhere.get(kind, []))
-            packed = [t for u in long_units for t in u if t.split("#")[0] not in worst]
+            packed = [t for u in long_units + tasks for t in u if t.split("#")[0] not in worst]
             tasks = [packed] if packed else []
             long_units = [u for u in long_units if any(t.split("#")[0] in worst for t in u)]
         tasks = [t for t in tasks if t]
@@ -384,7 +384,7 @@ class FakeBench:
             return rr.Done(2, "", f"bench submit: {len(long_units)} problems are estimated to "
                                   "take longer than one allocation (1 s of "
                                   f"{cfg['time_limit']}):\n"
-                           + "".join(f"  {u[0].split('#')[0]}\n" for u in long_units)
+                           + "".join(f"  {' + '.join(u)}\n" for u in long_units)
                            + "Run them on a checked-out node with `bench run`, or pass "
                              "--skip-long to submit the rest.\n")
         est = (json.loads(Path(opts["--estimates"]).read_text())
@@ -2066,7 +2066,8 @@ def test_go_never_takes_a_forks_pull_request_or_a_closed_one_whose_branch_is_gon
     fork = {"number": 69, "state": "OPEN", "headRefOid": "f" * 40, "isCrossRepository": True,
             "url": "https://github.com/lanl/bngsim-benchmarks/pull/69"}
     closed = {"number": 83, "state": "CLOSED", "headRefOid": "c" * 40,
-              "isCrossRepository": False, "url": "https://github.com/lanl/bngsim-benchmarks/pull/83"}
+              "isCrossRepository": False,
+              "url": "https://github.com/lanl/bngsim-benchmarks/pull/83"}
     gh.others = [fork, closed]
     # A fork's open PR from a branch of the same name, and a closed PR of ours whose
     # branch was deleted: go bumps and opens its own, merges that one, and launches.
@@ -2134,8 +2135,9 @@ def test_checks_that_were_all_skipped_are_not_a_pass(monkeypatch, shell):
     monkeypatch.setattr(rr, "pr_checks", lambda n: skipped)
     monkeypatch.setattr(rr, "pr_head_commit", lambda n: "abc")
     clock = iter(range(0, 10_000, 600))
+    # Two steady looks at one head, every check skipped: nothing ran, so go stops.
     assert rr.wait_for_checks(1, timeout=3600, sleep=lambda s: None,
-                              clock=lambda: next(clock))[0] == "timeout"
+                              clock=lambda: next(clock)) == ("skipped", skipped, "abc")
     # Each look reads the head before and after the checks. A head that moves, during a
     # look or between two, gives no two green looks at one head.
     heads = iter(["a", "b", "c", "c", "d", "d", "d", "d"])
@@ -2170,8 +2172,9 @@ def test_a_unit_too_long_for_the_long_config_is_recorded_by_name(tmp_path, shell
     m = json.loads((run / "RUN.json").read_text())
     assert [s["role"] for s in m["submissions"]] == ["correctness", "correctness-long", "chain"]
     assert m["submissions"][1]["nothing"] and m["submissions"][1]["too_long"] == 1
+    why = f"longer than one allocation of {rr.CORRECTNESS_LONG_CONFIG}"
     assert m["cannot_fit"] == [{"role": "correctness", "round": 1, "units": [[huge]],
-                                "why": f"longer than one allocation of {rr.CORRECTNESS_LONG_CONFIG}"}]
+                                "why": why}]
     # A round in which that unit is all that is left: it is recorded again, not dropped.
     bench.tasks = {"correctness": []}
     fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
@@ -2222,3 +2225,39 @@ def test_resume_never_turns_a_dry_run_into_a_real_one(tmp_path, shell, monkeypat
     assert rr.main(launch_args(repo, configs, real, "--resume", "--dry-run")) == rr.ERROR
     assert "holds a real run" in capsys.readouterr().err
     assert json.loads((real / "run-bngsim-0.19.0" / "RUN.json").read_text())["round"] == 1
+
+
+def test_a_resumed_rounds_chain_submits_timing_although_sacct_fails(tmp_path, shell):
+    """Which config a job goes to is all a resumed round asks sacct for once it is
+    launched: a failure there must not drop the round's timing."""
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct",
+                              lambda a, kw: rr.Done(1, "", "sacct: error: slurmdbd down")))
+    shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, ""))
+    n = len([s for s in bench.submits if s["kind"] == "timing" and not s["dry"]])
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    assert len([s for s in bench.submits if s["kind"] == "timing" and not s["dry"]]) == n + 1
+    r2 = [s for s in m["submissions"] if s["round"] == 2]
+    assert r2[-2]["role"].startswith("timing") and r2[-2]["job_id"] and r2[-1]["role"] == "collect"
+    assert any("taken for ended" in e["what"] for e in m["events"])
+
+
+def test_a_unit_too_long_is_named_by_its_own_task_ids(tmp_path, shell):
+    run = rr.Run(tmp_path, manifest={"bench": "fakebench", "round": 1})
+    shell.on(lambda a: a[:2] == ["fakebench", "submit"], lambda a, kw: rr.Done(
+        2, "", "bench submit: 2 problems are estimated to take longer than one allocation "
+               "(30 s of 0:40):\n  ode/m9/x/auto/timing\n  ode/m8/y/auto/correctness#a + "
+               "ode/m8/y/auto/correctness#b\nRun them on a checked-out node with `bench "
+               "run`, or pass --skip-long to submit the rest.\n"))
+    assert rr.too_long_units(run, kind="timing", role="timing", config=tmp_path / "c.yaml",
+                             patterns=["ode-net"]) == [
+        ["ode/m9/x/auto/timing"], ["ode/m8/y/auto/correctness#a", "ode/m8/y/auto/correctness#b"]]

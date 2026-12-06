@@ -93,6 +93,7 @@ again picks up where it stopped:
    it (exit 3); when every check has passed or been skipped, and at least one passed, on
    two looks in a row at the same head commit, it merges that commit (`gh pr merge
    --merge --match-head-commit`, so a push after the last look is not merged untested).
+   When every check was skipped (nothing ran), it stops (exit 3) for a person to merge.
    It fetches main but does not pull it into the checkout: the checkout's environment is
    shared with what runs from it, and launch runs `origin/main` in its own worktree;
 5. once `origin/main` pins VERSION: `launch VERSION`, with `--mail-user` from `git config
@@ -339,7 +340,8 @@ unit left is too long for the normal config, they all go to the long one; a unit
 long for the long config as well is recorded in RUN.json's `cannot_fit` and the report,
 by name. `--resume` refuses while any of the run's jobs is still pending or running (it
 would submit their jobs again), and when `sacct` fails, since it then cannot tell;
-`--allow-running` submits alongside them anyway. It also refuses to resume a dry run as a
+`--allow-running` submits alongside jobs still running anyway (but not past a failed
+`sacct`). It also refuses to resume a dry run as a
 real one, or a real run as a dry one. This is the case of a correctness job
 estimated at 7.7 h that ran past 10 h and was cut: the next round runs it on the long
 QOS, with no hand-made submission.
