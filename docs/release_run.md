@@ -459,8 +459,10 @@ Then, as for the suites:
    like the release run's. The report lists what needs a person, unless a reviewed
    attribution in `published/attributions.yaml` explains it: each DIFF no check
    attributed; each DIFF the sweep's own checks attributed, by the engine they blame
-   (one blamed on BNGsim is a release bug until BNGsim-independent evidence says
-   otherwise; one blamed on a reference gets an upstream issue); and each model BNGsim
+   (one blamed on BNGsim's side -- `bngsim`, its network-free engines `nf_exact` and
+   `nf_reject`, `both`, or any side of a settings sweep -- is a release bug until
+   BNGsim-independent evidence says otherwise; one blamed on a reference gets an
+   upstream issue); and each model BNGsim
    failed on (EXCEPTION, TIMEOUT). When `bench sweep gather` fails, the report says so
    instead of a list, and the collect job exits non-zero.
 
@@ -479,9 +481,13 @@ new round. As the release run's does, `--resume` refuses while a job of the swee
 pending or running (`--allow-running` submits alongside them), or when the worktree is
 no longer at the sweeps' commit; it sends a job an earlier round
 ran that still has no result to the long config (`SWEEPS.json`'s `sent_long` says why);
-and a chain or collect job of a round a later `--resume` replaced does nothing. A dry
-run's `SWEEPS.json` is never resumed as a real run: remove it and `sweeps-run/`, then
-launch. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
+and a chain or collect job of a round a later `--resume` replaced does nothing (a launch
+passes it its round when the worktree's own copy of the driver takes one). With
+`--allow-running`, the new round's chain job waits for the earlier rounds' correctness
+arrays still running too, and a chain or collect job that is running holds the resume
+off, since it rewrites `SWEEPS.json`. A dry run's `SWEEPS.json` is never resumed as a
+real run: remove it and `sweeps-run/` (or, in a sweeps worktree of their own, the
+worktree), then launch. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
 once"); by default they take what is free (the QOS's per-user limit less the user's
 other jobs, one node kept free, and the release run's share while it runs), planned
 again when their chain job submits the timing arrays. `status` shows the sweeps' Slurm

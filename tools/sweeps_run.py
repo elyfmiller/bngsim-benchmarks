@@ -89,6 +89,10 @@ INSTALL_MINUTES = 120
 # the sweeps' share again before their timing arrays. release_run.py go launches the
 # sweeps only into a run worktree whose own copy of this file has it.
 NODE_PLAN = 1
+# The chain and collect jobs take --round (the round they were submitted for, so one a
+# later --resume replaced does nothing). They run the run worktree's own copy of this
+# file, so a launch passes --round only to a copy that declares this.
+ROUND_PIN = 1
 
 
 def sweep_names(root: Path, bench: list[str]) -> list[str]:
@@ -115,6 +119,9 @@ class SweepRun:
     manifest: dict[str, Any] = field(default_factory=dict)
     dry: bool = False
     test_only: bool = False
+    # Earlier rounds' jobs a --resume --allow-running submitted beside: this round's
+    # chain job waits for them too.
+    still_active: list[str] = field(default_factory=list)
 
     @property
     def state(self) -> Path:
@@ -253,7 +260,7 @@ def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[st
 
 
 _TOO_LONG = re.compile(r"problems are estimated to take longer than one allocation "
-                       r"\([^)]*\):\n((?:  \S+\n?)+)")
+                       r"\([^)]*\):\n((?:  \S.*\n?)+)")
 
 
 def too_long_units(run: SweepRun, *, kind: str, role: str, config: Path,
@@ -269,7 +276,9 @@ def too_long_units(run: SweepRun, *, kind: str, role: str, config: Path,
                       *(["--estimates", str(estimates)] if estimates else [])],
                      check=False, log=f"too-long-{role}-{config.stem}-r{run.round}.txt")
     m = _TOO_LONG.search(done.err + done.out)
-    return [[ln.strip()] for ln in m.group(1).splitlines() if ln.strip()] if m else []
+    # A unit is named by its task ids (``a + b``), or, by a harness before that, by its
+    # first job, or for a timing unit by the correctness job it waits on.
+    return [ln.strip().split(" + ") for ln in m.group(1).splitlines() if ln.strip()] if m else []
 
 
 def _ids_file(run: SweepRun, name: str, ids: list[str]) -> Path:
@@ -402,9 +411,21 @@ def _sbatch(run: SweepRun, script: Path, depends: list[str], role: str) -> dict[
     return entry
 
 
+def frozen_marker(worktree: Path, name: str) -> int:
+    """A ``NAME = N`` marker of the run worktree's own copy of this file (0: none)."""
+    try:
+        text = (worktree / "tools" / "sweeps_run.py").read_text(encoding="utf-8")
+    except OSError:
+        return 0
+    m = re.search(rf"^{name} = (\d+)", text, re.M)
+    return int(m.group(1)) if m else 0
+
+
 def _driver(run: SweepRun, *argv: str) -> list[str]:
-    return [*run.python, "tools/sweeps_run.py", *argv, "--run", str(run.path),
-            "--round", str(run.round)]
+    """How a chain or collect job runs the worktree's own copy of this file: with the
+    round it is for, when that copy takes it (``ROUND_PIN``)."""
+    pin = ["--round", str(run.round)] if frozen_marker(run.path, "ROUND_PIN") >= 1 else []
+    return [*run.python, "tools/sweeps_run.py", *argv, "--run", str(run.path), *pin]
 
 
 def job_script(path: Path, *, name: str, cfg: dict[str, Any], time_limit: str, log: Path,
@@ -531,8 +552,11 @@ def cmd_launch(args: argparse.Namespace) -> int:
     if (path / MANIFEST).exists():
         run.load()
         if run.manifest.get("dry_run") and not run.dry:
-            raise DriverError(f"{path / MANIFEST} holds a dry run of the sweeps: remove it and "
-                              f"{run.state}/, then launch {version}")
+            raise DriverError(
+                f"{path / MANIFEST} holds a dry run of the sweeps: remove it and {run.state}/, "
+                f"then launch {version}" if run.manifest.get("joined_release_run") else
+                f"{path} holds a dry run of the sweeps in a worktree of their own: `git "
+                f"worktree remove --force {path}`, then launch {version}")
         if not args.resume:
             raise DriverError(f"{path / MANIFEST} exists: `launch {version} --resume` submits "
                               "what is left of the sweeps")
@@ -550,6 +574,12 @@ def cmd_launch(args: argparse.Namespace) -> int:
                     f"jobs of the sweeps are still pending or running ({', '.join(active)}): "
                     "resume once they end (`status` shows them), or give --allow-running to "
                     "submit what has no result yet alongside them (it may then run twice)")
+            busy = running_steps(run, active)
+            if busy:
+                raise DriverError(
+                    f"a chain or collect job of the sweeps is running ({', '.join(busy)}): it "
+                    "rewrites SWEEPS.json, so even --allow-running waits for it to end")
+            run.still_active = active
         run.manifest["round"] = run.round + 1
         run.event(f"resume: round {run.round}")
         plan_nodes(run, args, again=True)
@@ -599,7 +629,9 @@ def cmd_launch(args: argparse.Namespace) -> int:
                      long_config=run.config(rr.CORRECTNESS_LONG_CONFIG))
         _job(run, "chain", CHAIN_TIME, "FAIL",
              "After the sweeps' correctness arrays: submit their timing arrays, then collect.",
-             _ids(run, ("sweeps-correctness", "sweeps-correctness-long")))
+             _ids(run, ("sweeps-correctness", "sweeps-correctness-long")) + [
+                 j for j in run.still_active if j in _ids_any(run, ("sweeps-correctness",
+                                                                    "sweeps-correctness-long"))])
     finally:
         run.save()
     say("")
@@ -640,13 +672,33 @@ def _attach(args: argparse.Namespace) -> SweepRun:
 def superseded(run: SweepRun, args: argparse.Namespace, step: str) -> bool:
     """Whether this chain or collect job is of a round a later ``--resume`` replaced
     (its own chain and collect run that round): then it does nothing, so no round's
-    timing or report is made twice."""
+    timing or report is made twice. A job of a round the manifest has not reached
+    means the manifest lost that round: an error, so the job fails and mails."""
     mine = getattr(args, "round", None)
     if mine is None or mine == run.round:
         return False
+    if mine > run.round:
+        raise DriverError(f"{step} of round {mine}, but {run.path / MANIFEST} is at round "
+                          f"{run.round}: the manifest lost a round (was it rewritten?)")
     run.event(f"{step} of round {mine}: round {run.round} has replaced it; nothing to do")
     run.save()
     return True
+
+
+def running_steps(run: SweepRun, active: list[str]) -> list[str]:
+    """The sweeps' chain and collect jobs among ``active`` that are running (each
+    rewrites SWEEPS.json as it goes)."""
+    steps = {e["job_id"] for e in run.manifest.get("submissions") or []
+             if e.get("role") in ("chain", "collect") and e.get("job_id")}
+    ids = [j for j in active if j in steps]
+    return sorted({r["id"].split("_", 1)[0] for r in rr._slurm_states(ids)
+                   if r["state"].split()[0] in ("RUNNING", "COMPLETING")})
+
+
+def _ids_any(run: SweepRun, roles: tuple[str, ...]) -> set[str]:
+    """The job ids of ``roles``' submissions in any round."""
+    return {e["job_id"] for e in run.manifest.get("submissions") or []
+            if e["role"] in roles and e.get("job_id")}
 
 
 def cmd_chain(args: argparse.Namespace) -> int:
@@ -721,6 +773,15 @@ def cmd_collect(args: argparse.Namespace) -> int:
 # The outcomes of a row BNGsim failed in: it raised, or ran out of time, on a model the
 # reference ran (bench.summary counts both as BNGsim wrong).
 BNGSIM_FAILED = ("EXCEPTION", "TIMEOUT")
+# The names an attribution gives BNGsim's side (bench.sweeps: a sweep's ``system``, which
+# is "bngsim" or one of its two network-free engines, nf_exact and nf_reject, both of
+# them in rm-nfsim), and "both" (each side off the re-runs' answer, BNGsim's included).
+# In a settings sweep both sides are BNGsim.
+BNGSIM_SIDES = ("bngsim", "nf_exact", "nf_reject", "both")
+
+
+def blames_bngsim(sweep: str, wrong: str) -> bool:
+    return sweep.startswith("settings-") or any(w in BNGSIM_SIDES for w in wrong.split("/"))
 
 
 def needs_a_person(reports: Path, names: list[str]) -> list[str]:
@@ -741,8 +802,8 @@ def needs_a_person(reports: Path, names: list[str]) -> list[str]:
             line = f"- {name} {r['model']}: {r.get('finding')}" + (
                 f" ({r['worst']})" if r.get("worst") else "")
             if r.get("outcome") == "DIFF" and r.get("attribution") == "attributed":
-                blamed.setdefault(r.get("attributed_wrong") or "an engine not named", []).append(
-                    line)
+                wrong = r.get("attributed_wrong") or "an engine not named"
+                blamed.setdefault((blames_bngsim(name, wrong), wrong), []).append(line)
             elif r.get("outcome") == "DIFF":
                 open_.append(line)
             elif r.get("outcome") in BNGSIM_FAILED:
@@ -753,12 +814,12 @@ def needs_a_person(reports: Path, names: list[str]) -> list[str]:
     if open_:
         out += ["DIFFs no check attributed (get BNGsim-independent evidence, then attribute "
                 "each in published/attributions.yaml or file it):", "", *open_, ""]
-    for engine in sorted(blamed, key=lambda e: ("bngsim" not in e.split("/"), e)):
-        what = ("a BNGsim bug until BNGsim-independent evidence says otherwise: confirm, then "
-                "file it against lanl/bngsim" if "bngsim" in engine.split("/") else
+    for ours, engine in sorted(blamed, key=lambda k: (not k[0], k[1])):
+        what = ("BNGsim's side: a BNGsim bug until BNGsim-independent evidence says otherwise; "
+                "confirm, then file it against lanl/bngsim" if ours else
                 "confirm, then file it upstream and attribute it in published/attributions.yaml")
         out += [f"DIFFs the sweep's checks attributed to {engine} ({what}):", "",
-                *blamed[engine], ""]
+                *blamed[(ours, engine)], ""]
     if failed:
         out += ["BNGsim failed (EXCEPTION, TIMEOUT) where the reference ran:", "", *failed, ""]
     return out

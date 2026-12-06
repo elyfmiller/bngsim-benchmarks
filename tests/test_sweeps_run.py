@@ -58,7 +58,8 @@ class Fake:
         if sub == "list":
             return rr.Done(0, "\n".join(NAMES) + "\n", "WARN something on stderr\n")
         if sub == "gather" and self.gather_rc:
-            return rr.Done(self.gather_rc, "", "Traceback (most recent call last):\nKeyError: 'x'\n")
+            return rr.Done(self.gather_rc, "",
+                           "Traceback (most recent call last):\nKeyError: 'x'\n")
         if sub != "submit":
             return rr.Done(0, f"{sub} done\n")
         opts, names, i = {}, [], 3
@@ -134,7 +135,8 @@ def release_worktree(tmp_path: Path, version="0.19.0") -> Path:
     (run / rr.CORRECTNESS_LONG_CONFIG).write_text(yaml.safe_dump({**CORR, "qos": "long"}))
     (run / rr.TIMING_CONFIG).write_text(yaml.safe_dump(TIMING))
     (run / "tools").mkdir()  # the run's own driver, which the sweeps' chain job runs
-    (run / "tools" / "sweeps_run.py").write_text(f"NODE_PLAN = {sr.NODE_PLAN}\n")
+    (run / "tools" / "sweeps_run.py").write_text(f"NODE_PLAN = {sr.NODE_PLAN}\n"
+                                                 f"ROUND_PIN = {sr.ROUND_PIN}\n")
     return run
 
 
@@ -255,14 +257,23 @@ def test_the_report_lists_every_disagreement_and_failure_no_review_explains(tmp_
             {"model": "g", "outcome": "TIMEOUT", "finding": "TIMEOUT"},
             {"model": "h", "outcome": "REFERENCE_FAILED", "finding": "REFERENCE_FAILED"}]
     (tmp_path / "rr-sbml.json").write_text(json.dumps(rows))
-    lines = sr.needs_a_person(tmp_path, ["rr-sbml", "rr-net"])
+    # The network-free sweeps name BNGsim's side by its engines; "both" includes it.
+    nf = [{"model": m, "outcome": "DIFF", "attribution": "attributed", "attributed_wrong": w,
+           "finding": f"DIFF: {w} wrong"} for m, w in (("n1", "nf_reject"), ("n2", "nfsim"),
+                                                      ("n3", "both"))]
+    (tmp_path / "bngsim-nfsim.json").write_text(json.dumps(nf))
+    lines = sr.needs_a_person(tmp_path, ["rr-sbml", "rr-net", "bngsim-nfsim"])
     listed = [ln for ln in lines if ln.startswith("- ")]
     assert listed == ["- rr-sbml a: f (w)", "- rr-sbml e: DIFF: bngsim wrong",
-                      "- rr-sbml b: DIFF: roadrunner wrong", "- rr-sbml f: EXCEPTION (bngsim: boom)",
-                      "- rr-sbml g: TIMEOUT"]
+                      "- bngsim-nfsim n3: DIFF: both wrong",
+                      "- bngsim-nfsim n1: DIFF: nf_reject wrong",
+                      "- bngsim-nfsim n2: DIFF: nfsim wrong", "- rr-sbml b: DIFF: roadrunner wrong",
+                      "- rr-sbml f: EXCEPTION (bngsim: boom)", "- rr-sbml g: TIMEOUT"]
     text = "\n".join(lines)
-    assert "attributed to bngsim (a BNGsim bug until BNGsim-independent evidence" in text
-    assert "attributed to roadrunner (confirm, then file it upstream" in text
+    for ours in ("bngsim", "both", "nf_reject"):
+        assert f"attributed to {ours} (BNGsim's side: a BNGsim bug until" in text
+    for theirs in ("roadrunner", "nfsim"):
+        assert f"attributed to {theirs} (confirm, then file it upstream" in text
     assert "BNGsim failed (EXCEPTION, TIMEOUT)" in text and "None." not in text
     (tmp_path / "rr-sbml.json").write_text(json.dumps([rows[2], rows[3], rows[7]]))
     assert sr.needs_a_person(tmp_path, ["rr-sbml"])[2] == "None."
@@ -460,8 +471,9 @@ def test_a_round_left_with_only_long_units_runs_them_on_the_long_config(tmp_path
     assert [(s["role"], s["job_id"]) for s in m["submissions"]] == [
         ("sweeps-correctness-long", "7001"), ("chain", "7002")]
     assert fake.submits[-1]["config"] == rr.CORRECTNESS_LONG_CONFIG
+    why = f"longer than one allocation of {rr.CORRECTNESS_LONG_CONFIG}"
     assert m["cannot_fit"] == [{"role": "sweeps-correctness", "round": 1, "units": [["y/c"]],
-                                "why": f"longer than one allocation of {rr.CORRECTNESS_LONG_CONFIG}"}]
+                                "why": why}]
     # When the long config packs none of them either, they are named, not dropped.
     fake.long = {"correctness": [["y/c"]]}
     fake.answers["sacct"] = "7001_0|x|COMPLETED|0:0|01:00:00\n7002|x|COMPLETED|0:0|00:01:00\n"
@@ -512,6 +524,8 @@ def test_a_chain_or_collect_of_a_replaced_round_does_nothing(tmp_path, monkeypat
     assert f"chain --run {run} --round 1" in script.read_text()
     fake.answers["sacct"] = "7001_0|x|RUNNING|0:0|01:00:00\n"
     assert launch(tmp_path, "--resume", "--allow-running") == 0  # round 2, its own chain
+    # Round 2's chain waits for round 1's correctness array, still running, too.
+    assert fake.called(["sbatch", "--parsable"])[-1][2] == "--dependency=afterany:7003:7001"
     timing = len([s for s in fake.submits if s["kind"] == "timing"])
     assert sr.main(["chain", "--run", str(run), "--round", "1"]) == 0
     assert sr.main(["collect", "--run", str(run), "--round", "1"]) == 0
@@ -521,3 +535,56 @@ def test_a_chain_or_collect_of_a_replaced_round_does_nothing(tmp_path, monkeypat
     assert any("chain of round 1: round 2 has replaced it" in e["what"] for e in m["events"])
     assert sr.main(["chain", "--run", str(run), "--round", "2"]) == 0
     assert json.loads((run / sr.MANIFEST).read_text())["submissions"][-1]["role"] == "collect"
+
+
+def test_a_chain_or_collect_that_is_running_holds_off_even_allow_running(tmp_path, monkeypatch,
+                                                                        capsys):
+    run = release_worktree(tmp_path)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]], "timing": [["a/t"]]})
+    assert launch(tmp_path) == 0
+    fake.answers["sacct"] = "7002|bngsim-0.19.0-sweeps-chain|RUNNING|0:0|00:10:00\n"
+    assert launch(tmp_path, "--resume", "--allow-running") == sr.ERROR
+    assert "a chain or collect job of the sweeps is running (7002)" in capsys.readouterr().err
+    assert json.loads((run / sr.MANIFEST).read_text())["round"] == 1
+    # A chain of a round the manifest never reached says the manifest lost a round.
+    assert sr.main(["chain", "--run", str(run), "--round", "3"]) == sr.ERROR
+    assert "the manifest lost a round" in capsys.readouterr().err
+
+
+def test_a_worktree_whose_driver_takes_no_round_gets_none(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    (run / "tools" / "sweeps_run.py").write_text(f"NODE_PLAN = {sr.NODE_PLAN}\n")
+    Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    assert launch(tmp_path) == 0
+    m = json.loads((run / sr.MANIFEST).read_text())
+    line = [ln for ln in (run / m["submissions"][-1]["script"]).read_text().splitlines()
+            if "sweeps_run.py chain" in ln][0]
+    assert line.endswith(f"chain --run {run}")  # as its own copy's parser takes it
+
+
+def test_a_resumed_round_sends_only_the_left_jobs_long_and_the_rest_to_the_normal_config(
+        tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    assert launch(tmp_path) == 0
+    fake.answers["sacct"] = "7001_0|x|COMPLETED|0:0|10:00:00\n7002|x|COMPLETED|0:0|00:01:00\n"
+    fake.tasks = {"correctness": [["a/c", "n/c"]]}  # a/c ran in round 1; n/c is new
+    n = len(fake.submits)
+    assert launch(tmp_path, "--resume") == 0
+    real = [(s["config"], s["ids"]) for s in fake.submits[n:] if not s["dry"]]
+    assert real == [(rr.CORRECTNESS_CONFIG, ["n/c"]), (rr.CORRECTNESS_LONG_CONFIG, ["a/c"])]
+    m = json.loads((run / sr.MANIFEST).read_text())
+    assert [s["role"] for s in m["submissions"] if s["round"] == 2] == [
+        "sweeps-correctness", "sweeps-correctness-long", "chain"]
+
+
+def test_a_dry_run_in_the_sweeps_own_worktree_says_to_remove_the_worktree(tmp_path, monkeypatch,
+                                                                         capsys):
+    run = release_worktree(tmp_path)
+    Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    assert launch(tmp_path, "--dry-run") == 0
+    m = json.loads((run / sr.MANIFEST).read_text())
+    m["joined_release_run"] = False
+    (run / sr.MANIFEST).write_text(json.dumps(m))
+    assert launch(tmp_path) == sr.ERROR
+    assert f"`git worktree remove --force {run}`" in capsys.readouterr().err
