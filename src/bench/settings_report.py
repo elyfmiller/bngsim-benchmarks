@@ -54,11 +54,10 @@ def _variants(sw) -> tuple[list[str], dict[str, list[str]]]:
 
 def columns(sw) -> list[str]:
     vs, settings = _variants(sw)
-    from .sweep_report import structure_fields
+    from .sweep_report import structure_cell_columns
 
-    out = ["model", "class", "species", "reactions",
-           *(f"structure_{f}" for f in structure_fields(sw)), "outcome", "finding", "timing",
-           "counted"]
+    out = ["model", "class", "species", "reactions", *structure_cell_columns(sw),
+           "outcome", "finding", "timing", "counted"]
     for v in vs:
         out += [f"{v}_{f}" for f in VARIANT_FIELDS]
     out += [f"ratio_{v}" for v in vs if v != DEFAULT]
@@ -84,7 +83,9 @@ def row(sw, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
     unmet = unmet_requirement(job_t, results_dir, fps, by_id) if job_t is not None else None
     shown = trec if (unmet is None and trec is not None) else None
     m = (crec or {}).get("measurements") or {}
-    net = m.get("network") or problem.size or {}
+    # The record's network where it has a count (pair_sens records no reactions),
+    # else the corpus's.
+    net = {**(problem.size or {}), **(m.get("network") or {})}
     checked = (crec or {}).get("variants") or {}
     tm = (shown or {}).get("measurements") or {}
     times = tm.get("times") or {}
@@ -93,7 +94,7 @@ def row(sw, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
         "species": net.get("species"), "reactions": net.get("reactions"),
         "outcome": (crec or {}).get("outcome", "missing"),
         "finding": _finding(crec),
-        **structure_cells(sw, problem, results_dir),
+        **structure_cells(sw, problem, results_dir, fps[CORRECTNESS]),
         "timing": ("withheld: " + unmet[1]) if unmet else (
             "missing" if trec is None else trec.get("outcome")),
     }

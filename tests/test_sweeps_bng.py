@@ -217,13 +217,17 @@ def test_ssa_sweep_jobs_and_rows(tmp_path):
     assert sweep_report.ratios(sw) == (("other", "bngsim"),)
     # The structure columns are read from the model's structure-bngl-ssa job.
     rec_dir = tmp_path / "r"
-    from bench.results import result_path
+    from bench.results import freshness_key, result_path
 
-    path = result_path(rec_dir, sweeps.structure_job_id("bngl-ssa", "m1"))
+    (sjob,) = sweeps.jobs(sweeps.SWEEPS["structure-bngl-ssa"], root)[1]
+    assert sjob.id == sweeps.structure_job_id("bngl-ssa", "m1")
+    fp = {"x": 1}
+    path = result_path(rec_dir, sjob)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"outcome": "PASS", "measurements": {
-        "structure": {"conservation_laws": 2}}}), encoding="utf-8")
-    cells = sweep_report.structure_cells(sw, probs[0], rec_dir)
+    path.write_text(json.dumps({"outcome": "PASS", "key": freshness_key(sjob, fp),
+                                "measurements": {"structure": {"conservation_laws": 2}}}),
+                    encoding="utf-8")
+    cells = sweep_report.structure_cells(sw, probs[0], rec_dir, fp)
     assert cells["structure_conservation_laws"] == 2
 
 
