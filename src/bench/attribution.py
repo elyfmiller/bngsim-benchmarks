@@ -9,9 +9,14 @@ findings, and ``bench publish --index`` applies them to every committed snapshot
 - ``diffs``: a DIFF the evidence puts on the reference engine or on a convention the
   engines differ in, for one (suite, problem, setting, reference) at the reference
   version it was established on. It applies only while that reference's version
-  matches; otherwise the DIFF stands. The raw verdict is never changed: the row keeps
-  ``status`` DIFF and the job its outcome; the summaries count it under "BNGsim
-  correct", with the reason and the evidence beside it.
+  matches; otherwise the DIFF stands. Where the job's attributions would leave
+  BNGsim with no reference agreeing (every reference that ran disagrees, each
+  disagreement attributed), an entry applies only to the BNGsim versions it names
+  (``bngsim``, the ones it was established on; ``sole_evidence``): nothing else in
+  the job then checks BNGsim, and without them a later BNGsim would be counted
+  correct there whatever it returned. The raw verdict is never changed: the row
+  keeps ``status`` DIFF and the job its outcome; the summaries count it under
+  "BNGsim correct", with the reason and the evidence beside it.
 - ``issues``: upstream issues, each linked from the rows it explains (a reference's
   failure, or a BNGsim result), matched by engine, problem, setting, version and error
   text.
@@ -103,6 +108,13 @@ def engine_version(rec: dict[str, Any], engine: str) -> str | None:
     return v
 
 
+def bngsim_version(rec: dict[str, Any]) -> str | None:
+    """The BNGsim version the job ``rec`` records ran, from its environment (what a
+    ``diffs`` entry's ``bngsim`` is matched on)."""
+    v = ((rec.get("environment") or {}).get("bngsim") or {}).get("version")
+    return None if v is None else str(v)
+
+
 def label(engine: str, version: str | None) -> str:
     """``libRoadRunner 2.11.0``, ``run_network (BioNetGen 2.9.3)``."""
     fam = family(engine)
@@ -150,6 +162,9 @@ class Match:
 
 @dataclass(frozen=True)
 class Diff:
+    """A reviewed DIFF. ``version`` is the reference's version it was established on;
+    ``bngsim`` the BNGsim versions (a row's ``bngsim_version``) on which it may be a
+    job's only evidence that BNGsim is correct (``sole_evidence``)."""
     suite: str
     problem: str
     setting: str
@@ -158,6 +173,7 @@ class Diff:
     wrong: str
     reason: str
     evidence: str
+    bngsim: tuple[str, ...] = ()
 
     def applies(self, row: dict[str, Any]) -> bool:
         return (row.get("suite") == self.suite and row.get("problem") == self.problem
@@ -281,7 +297,8 @@ def parse(data: Any, where: str = FILE) -> Notes:
         d = Diff(suite=_text(e, "suite", at), problem=_text(e, "problem", at),
                  setting=_text(e, "setting", at, required=False) or "auto",
                  engine=_text(e, "engine", at), version=_text(e, "version", at), wrong=wrong,
-                 reason=_text(e, "reason", at), evidence=_url(_text(e, "evidence", at), at))
+                 reason=_text(e, "reason", at), evidence=_url(_text(e, "evidence", at), at),
+                 bngsim=_list(e, "bngsim", at))
         if not is_reference(d.engine):
             raise AttributionError(f"{at}: {d.engine!r} is BNGsim's own; only a reference's "
                                    "disagreement can be attributed")
@@ -374,6 +391,28 @@ def diff_for(notes: Notes, row: dict[str, Any]) -> Diff | None:
     if row.get("status") != "DIFF" or row.get("refuted_by"):
         return None
     return next((d for d in notes.diffs if d.applies(row)), None)
+
+
+def sole_evidence(notes: Notes, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One job's annotated rows (``annotate``), with an attribution taken back where it
+    would be the job's only evidence that BNGsim is correct and its entry does not name
+    the BNGsim version the job ran (``Diff.bngsim``). That is the case when no
+    reference row agrees (``ok``) and every standing DIFF is attributed: nothing in the
+    job then checks BNGsim, so an entry established on one BNGsim's result would count
+    any later BNGsim correct there, whatever it returned. Its DIFF stands until someone
+    looks again and names the versions the entry holds for."""
+    if any(r.get("status") == "ok" for r in rows):
+        return rows
+    diffs = [r for r in rows if r.get("status") == "DIFF" and not r.get("refuted_by")]
+    if not diffs or any(r.get("attributed_to") not in WRONG for r in diffs):
+        return rows
+    drop = set()
+    for r in diffs:
+        d = diff_for(notes, r)
+        if d is not None and str(r.get("bngsim_version") or "") not in d.bngsim:
+            drop.add(id(r))
+    return [{**r, "attributed_to": None, "attribution": None, "evidence": None}
+            if id(r) in drop else r for r in rows]
 
 
 def issues_for(notes: Notes, row: dict[str, Any]) -> list[Issue]:
