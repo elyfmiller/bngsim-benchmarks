@@ -131,11 +131,14 @@ class PublishError(RuntimeError):
 # --------------------------------------------------------------------------- #
 # Scrubbing
 # --------------------------------------------------------------------------- #
-def _replacements(root: Path) -> list[tuple[re.Pattern[str], str]]:
-    """Local path prefixes and what each becomes, longest first."""
+def _replacements(root: Path, *more: Path) -> list[tuple[re.Pattern[str], str]]:
+    """Local path prefixes and what each becomes, longest first: the repository
+    (``root``) and any other checkout the results were made in (``more``) become
+    ``.``, home ``~``, the job's scratch directory ``$TMPDIR``."""
     user = re.escape(getpass.getuser())
+    checkouts = sorted({str(p.resolve()) for p in (root, *more)}, key=len, reverse=True)
     subs = [
-        (re.compile(re.escape(str(root.resolve()))), "."),
+        *((re.compile(re.escape(c)), ".") for c in checkouts),
         (re.compile(re.escape(str(Path.home().resolve()))), "~"),
         (re.compile(re.escape(str(Path.home()))), "~"),
         (re.compile(rf"(?:/ram)?/tmp/{user}(?=/|$)"), "$TMPDIR"),
@@ -156,10 +159,11 @@ def _sweep(obj: Any, subs: list[tuple[re.Pattern[str], str]]) -> Any:
     return obj
 
 
-def scrub(rec: dict[str, Any], root: Path) -> dict[str, Any]:
+def scrub(rec: dict[str, Any], root: Path, *more: Path) -> dict[str, Any]:
     """A copy of ``rec`` without the fields that say where it ran, and with local
-    paths rewritten relative to the repository (``.``), home (``~``) or the job's
-    scratch directory (``$TMPDIR``)."""
+    paths rewritten relative to the repository (``.``; ``more``: other checkouts the
+    results were made in, the same), home (``~``) or the job's scratch directory
+    (``$TMPDIR``)."""
     rec = json.loads(json.dumps(rec, default=str))
     for path in _DROP:
         d: Any = rec
@@ -167,7 +171,35 @@ def scrub(rec: dict[str, Any], root: Path) -> dict[str, Any]:
             d = d.get(k) if isinstance(d, dict) else None
         if isinstance(d, dict):
             d.pop(path[-1], None)
-    return _sweep(rec, _replacements(root))
+    return _sweep(rec, _replacements(root, *more))
+
+
+def results_checkout(results_dir: Path) -> list[Path]:
+    """The checkout of this repository whose ``results/`` ``results_dir`` is, when it
+    is another one than the publishing checkout's (a release run's worktree): its
+    paths in the records are rewritten to ``.`` too, as publishing from it would.
+    Empty for any other directory."""
+    parent = Path(results_dir).resolve().parent
+    if Path(results_dir).name == "results" and (parent / "src" / "bench").is_dir() \
+            and (parent / "problems").is_dir():
+        return [parent]
+    return []
+
+
+# A path under home that the scrub left home-relative (``~/...``): it still says where
+# the job ran, so publishing refuses it.
+_HOME_RELATIVE = re.compile(r"(?<![\w$~])~/")
+
+
+def home_paths(obj: Any, where: str = "") -> list[str]:
+    """Every string in ``obj`` that holds a home-relative path (``~/...``)."""
+    if isinstance(obj, str):
+        return [f"{where}: home-relative path {obj[:120]!r}"] if _HOME_RELATIVE.search(obj) else []
+    if isinstance(obj, dict):
+        return [x for k, v in obj.items() for x in home_paths(v, f"{where}.{k}")]
+    if isinstance(obj, list):
+        return [x for i, v in enumerate(obj) for x in home_paths(v, f"{where}[{i}]")]
+    return []
 
 
 def forbidden_tokens(raw_records: list[dict[str, Any]], slurm_config: Path | None) -> list[str]:
@@ -329,7 +361,8 @@ def _points(rec: dict[str, Any]) -> int | None:
 
 def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      setting: str | None = None,
-                     notes: attribution.Notes | None = None) -> list[dict]:
+                     notes: attribution.Notes | None = None,
+                     job_id: str | None = None) -> list[dict]:
     """One row per reference engine: its verdict, or why it has none -- including a
     reference that does not apply to the model, so no engine is left out. ``setting``
     is the job's (a member may have a job per setting: network-free ``nf_exact`` and
@@ -340,7 +373,7 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     refs = (rec.get("measurements") or {}).get("references") or {}
     species, reactions = _size(rec, problem)
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
-            "setting": setting or rec.get("setting"), "job_id": rec.get("job_id"),
+            "setting": setting or rec.get("setting"), "job_id": job_id or rec.get("job_id"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
             "agreement": reference_agreement(rec)}
     m = rec.get("measurements") or {}
@@ -528,7 +561,7 @@ def withheld_timing_row(suite: str, problem: specs.Problem, correctness: dict[st
 
 
 # Why a partial snapshot's job has no row of numbers (``pending_row``).
-NO_RESULT_YET = "no result yet: the job had not finished when this snapshot was published"
+NO_RESULT_YET = "no result yet when this snapshot was published"
 
 
 def pending_row(suite: str, problem: specs.Problem, setting: str | None, job_id: str,
@@ -739,7 +772,7 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
             continue
         rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
         if entry["kind"] == CORRECTNESS:
-            corr_rows += correctness_rows(suite, problem, rec, setting, notes)
+            corr_rows += correctness_rows(suite, problem, rec, setting, notes, entry["job_id"])
         else:
             time_rows += timing_rows(suite, problem, rec, setting)
     return corr_rows, time_rows
@@ -980,7 +1013,8 @@ def publish(
     dest = out_dir / suite / label
 
     tokens = forbidden_tokens(records, slurm_config)
-    scrubbed = {jid: scrub(rec, root) for jid, rec in raw.items()}
+    made_in = results_checkout(results_dir)
+    scrubbed = {jid: scrub(rec, root, *made_in) for jid, rec in raw.items()}
     for jid in stored:
         meta = scrubbed[jid]["trajectories"]
         meta["in_snapshot"] = ship
@@ -990,7 +1024,7 @@ def publish(
                             "bytes and sha256 identify the file")
     found: list[str] = []
     for jid, rec in scrubbed.items():
-        found += leaks(rec, tokens, jid)
+        found += leaks(rec, tokens, jid) + home_paths(rec, jid)
 
     corr_rows: list[dict] = []
     time_rows: list[dict] = []
@@ -1013,7 +1047,7 @@ def publish(
             continue
         rec = scrubbed[job.id]
         if job.kind == CORRECTNESS:
-            corr_rows += correctness_rows(suite, p, rec, job.setting, notes)
+            corr_rows += correctness_rows(suite, p, rec, job.setting, notes, job.id)
         else:
             time_rows += timing_rows(suite, p, rec, job.setting)
         for name in extras:
@@ -1053,7 +1087,8 @@ def publish(
                   **{name.removesuffix(".csv"): name for name in extras},
                   "columns": "docs/published_format.md"},
     }
-    found += leaks(_sweep(manifest, _replacements(root)), tokens, "manifest")
+    found += leaks(_sweep(manifest, _replacements(root, *made_in)), tokens, "manifest")
+    found += home_paths(_sweep(manifest, _replacements(root, *made_in)), "manifest")
     if found:
         raise PublishError("refusing to publish: local details survived the scrub:\n  "
                            + "\n  ".join(found[:40]))
@@ -1075,7 +1110,8 @@ def publish(
     for name in extras:
         _write_csv(dest / name, EXTRA_TABLES[name][0], extra_rows[name])
     (dest / "manifest.json").write_text(
-        json.dumps(_sweep(manifest, _replacements(root)), indent=1) + "\n", encoding="utf-8")
+        json.dumps(_sweep(manifest, _replacements(root, *made_in)), indent=1) + "\n",
+        encoding="utf-8")
     # The snapshot's summary for people, from the three files just written (bench.summary).
     from .summary import README, read_snapshot, snapshot_readme
 

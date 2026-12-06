@@ -496,11 +496,23 @@ def _header(snap: Snapshot, provisional: str | None = None) -> list[str]:
     if provisional:
         lines.append(f"- **Provisional**: {provisional}")
     if m.get("partial"):
-        n_pending = sum(1 for j in m.get("jobs") or [] if j.get("outcome") == "PENDING")
-        lines.append(f"- **Partial**: published before every job had a result; {n_pending} "
-                     f"job{'s are' if n_pending != 1 else ' is'} pending: no result, no "
-                     "numbers, in no total, and marked pending in the tables below")
+        p = pending_jobs(m)
+        n = p["correctness"] + p["timing"]
+        lines.append(f"- **Partial**: published before every job had a result; {n} "
+                     f"job{'s are' if n != 1 else ' is'} pending ({p['correctness']} "
+                     f"correctness, {p['timing']} timing): no result, no numbers, in no "
+                     "total, and marked pending in the tables below")
     return lines
+
+
+def pending_jobs(manifest: dict[str, Any]) -> dict[str, int]:
+    """How many of a snapshot's correctness and timing jobs are pending (PENDING: a
+    partial snapshot's jobs with no result)."""
+    out = {"correctness": 0, "timing": 0}
+    for j in manifest.get("jobs") or []:
+        if j.get("outcome") == "PENDING" and j.get("kind") in out:
+            out[j["kind"]] += 1
+    return out
 
 
 def _job_file(snap: Snapshot, problem: str, setting: str,
@@ -1045,7 +1057,7 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             # Its release's results are provisional (published/provisional-releases.json);
             # it was published before every job had a result (its PENDING jobs).
             provisional=(m.get("bngsim") or {}).get("version") in provisional,
-            partial=bool(m.get("partial")),
+            partial=bool(m.get("partial")), pending=pending_jobs(m),
             correctness={"jobs": len(outcomes),
                          "outcomes": dict(sorted(Counter(outcomes).items()))},
             bngsim_result=bngsim_tally(_groups(snap.correctness), m.get("capabilities") or []),
@@ -1102,9 +1114,12 @@ def index_readme(idx: dict[str, Any]) -> str:
         else:
             status = f"**{e['status']}**: " + "; ".join(e["reasons"])
         readme = f"{e['snapshot']}/{README}"
+        p = e.get("pending") or {}
+        n_pending = (p.get("correctness") or 0) + (p.get("timing") or 0)
         marks = "".join(f", **{word}**" for word, on in
                         (("provisional", e.get("provisional")), ("partial", e.get("partial")))
-                        if on)
+                        if on) + (f" ({n_pending} job{'s' if n_pending != 1 else ''} pending)"
+                                  if e.get("partial") else "")
         rows.append([f"[{e['suite']}]({readme})", e["description"], str(e["members"]),
                      f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}"
                      f"{marks}{older}",

@@ -4,7 +4,7 @@
  "capabilities": [
   "steady_state"
  ],
- "published": "2026-12-06T19:09:02Z",
+ "published": "2026-12-06T19:51:32Z",
  "bngsim": {
   "version": "0.19.0",
   "build_commit": "a8bc81b4e217",
@@ -534,14 +534,14 @@
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
    "kind": "correctness",
    "outcome": "PENDING",
-   "pending": "no result yet: the job had not finished when this snapshot was published"
+   "pending": "no result yet when this snapshot was published"
   },
   {
    "job_id": "steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
    "kind": "timing",
    "outcome": "PENDING",
-   "pending": "no result yet: the job had not finished when this snapshot was published"
+   "pending": "no result yet when this snapshot was published"
   }
  ],
  "trajectories": {

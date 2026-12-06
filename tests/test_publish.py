@@ -184,6 +184,32 @@ def test_a_host_name_that_survives_the_scrub_refuses_publishing(suite, tmp_path)
         publish("ode-net", problems, jobs, results, tmp_path / "published", FPS, root=tmp_path)
 
 
+def test_the_checkout_the_results_were_made_in_is_scrubbed_as_the_repository(suite, tmp_path):
+    """Publishing a release run's results/ from another checkout rewrites the run's
+    paths to ``.``, as publishing from the run's worktree does; a home path the scrub
+    would leave home-relative (``~/...``) refuses publishing."""
+    problems, jobs = suite
+    run = Path.home() / "bench-scrub-test-run"  # never created: only its name is used
+    results = tmp_path / "run" / "results"
+    (tmp_path / "run" / "src" / "bench").mkdir(parents=True)
+    (tmp_path / "run" / "problems").mkdir()
+    _write_all(jobs, results)
+    job = next(j for j in jobs if j.kind == TIMING)
+    nfsim = f"{tmp_path / 'run'}/.cache/bionetgen/bin/NFsim"
+    _edit(results, job, environment={**_env(), "nfsim": {"path": nfsim}})
+    out = tmp_path / "published"
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path / "code",
+                   now=NOW)
+    rec = json.loads((dest / "jobs" / f"{job.id}.json").read_text())
+    assert rec["environment"]["nfsim"]["path"] == "./.cache/bionetgen/bin/NFsim"
+    # Elsewhere under home, the path would read ~/...: refused, not published.
+    _edit(results, job, environment={**_env(), "nfsim": {"path": f"{run}/.cache/NFsim"}})
+    with pytest.raises(PublishError, match="home-relative path"):
+        publish("ode-net", problems, jobs, results, tmp_path / "out2", FPS,
+                root=tmp_path / "code", now=NOW)
+    assert publish_mod.results_checkout(tmp_path / "elsewhere" / "results") == []
+
+
 def test_scrub_rewrites_local_paths_and_leaks_finds_whole_words_only(tmp_path):
     rec = {"environment": _env(), "note": f"read {tmp_path}/problems/x.yaml",
            "home": str(Path.home() / "wt/scratch")}

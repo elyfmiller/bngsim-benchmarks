@@ -196,8 +196,9 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     assert "- **BNGsim wrong: 0**" in text and "Not judged" not in text
     assert ("- Pending: 1 (a partial snapshot: no result yet, counted in no total above):\n"
             f"  - #7 model_07: `{NO_RESULT_YET}`\n") in text
-    assert ("- **Partial**: published before every job had a result; 2 jobs are pending: no "
-            "result, no numbers, in no total, and marked pending in the tables below") in text
+    assert ("- **Partial**: published before every job had a result; 2 jobs are pending (1 "
+            "correctness, 1 timing): no result, no numbers, in no total, and marked pending in "
+            "the tables below") in text
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 PENDING." in text
     assert ("| 7 | [model_07](https://github.com/owner/models/blob/" + "a" * 40
             + "/models/m7/m7.bngl) | 9 / 14 | pending |  |  |") in text
@@ -206,14 +207,35 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
     entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
     assert (entry["partial"], entry["provisional"]) == (True, False)
-    assert entry["status"] == staleness.CURRENT
+    assert entry["pending"] == {"correctness": 1, "timing": 1}
+    # Out of date until it is published again, complete (and so for the weekly check).
+    assert entry["status"] == staleness.OUT_OF_DATE
+    assert entry["reasons"] == ["partial: no result yet for model_07"]
     assert entry["correctness"] == {"jobs": 10, "outcomes": {"PASS": 9, "PENDING": 1}}
     t = entry["bngsim_result"]
     assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
     text = summary.index_readme(idx)
-    assert f"| 10 | bngsim {PIN}, 2026-11-23, **partial** | [correct 9 of 9; wrong 0; pending 1]" \
-        in text
+    assert (f"| 10 | bngsim {PIN}, 2026-11-23, **partial** (2 jobs pending) | [correct 9 of 9; "
+            "wrong 0; pending 1]") in text
+    assert "**OUT OF DATE**: partial: no result yet for model_07 |" in text
     assert "- Pending: 1 (jobs of a partial snapshot with no result yet" in text
+
+
+def test_a_partial_snapshot_with_only_a_timing_pending_is_counted_too(spec_data, write_spec,
+                                                                      tmp_path):
+    def edit(jobs, results):
+        _, tim = _member_jobs(jobs, "model_03")
+        (results / f"{tim.id}.json").unlink()
+
+    problems, jobs, dest = published(tmp_path, spec_data, write_spec, edit, allow_partial=True)
+    idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert entry["pending"] == {"correctness": 0, "timing": 1}
+    assert entry["bngsim_result"]["jobs"] == 10 and entry["bngsim_result"]["pending"] == 0
+    assert entry["reasons"] == ["partial: no result yet for model_03"]
+    text = (dest / "README.md").read_text()
+    assert "1 job is pending (0 correctness, 1 timing)" in text and "- Pending:" not in text
+    assert "**partial** (1 job pending)" in summary.index_readme(idx)
 
 
 def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data, write_spec,

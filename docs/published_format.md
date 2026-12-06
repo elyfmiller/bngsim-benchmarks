@@ -52,8 +52,10 @@ and each job with no result yet is **pending**, the same way: not in `jobs/`, on
 in no count of BNGsim's result. A timing beside a pending correctness job is pending
 too, whatever an earlier run left. A stale result still refuses a partial snapshot.
 Records are scrubbed of where they ran (host names, scheduler job ids, local paths;
-paths are rewritten to `.` for the repository, `~` for home and `$TMPDIR` for a job's
-scratch directory), and `bench publish` refuses if anything of that kind survives.
+paths are rewritten to `.` for the repository, and for another checkout whose `results/`
+is published (`--results`, a release run's worktree), `~` for home and `$TMPDIR` for a
+job's scratch directory), and `bench publish` refuses if anything of that kind survives,
+a home-relative path (`~/...`) included.
 
 ## manifest.json
 
@@ -301,7 +303,8 @@ drift from the data:
   result (`bngsim_result`: `jobs`, `correct`, of them `pass`, `reference_failed` and
   `attributed`, `wrong`, `declines`, `not_judged`, and `pending`, not among `jobs`),
   whether its release's results are `provisional` and whether the snapshot is
-  `partial` (both shown beside the snapshot in the README), the reference engines' failures
+  `partial` (both shown beside the snapshot in the README), its `pending` jobs
+  (`correctness`, `timing`), the reference engines' failures
   (`reference_failures`: `failures`, `not_filed`), and its status: `CURRENT` (with a
   note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
   or `NOT PUBLISHED`. The README leads with the totals over every published suite.
@@ -337,6 +340,7 @@ A snapshot is **OUT OF DATE** (`bench.staleness`) when
 |---|---|
 | a newer bngsim release is on PyPI than the snapshot's (pre-releases and yanked releases do not count, nor does a release listed in `published/skipped-releases.json`: it is noted beside `CURRENT` instead) | PyPI's JSON API, looked up by `bench publish` and `bench staleness` |
 | the environment pins another bngsim | `pixi.toml` |
+| the snapshot is partial: some of its jobs had no result when it was published (`--allow-partial`) | `manifest.json` `partial` and its `PENDING` jobs |
 | the suite's members or their positions differ | `problems/` against `manifest.json` `members` |
 | a member's jobs differ: a job id defined now is not in the snapshot, or one in it is no longer defined (an engine added, a setting changed) | the job list (`bench list`) against `manifest.json` `jobs` |
 | a job's definition differs from the one its record was keyed on: model file (sha256), PEtab tables, protocol, verdict, harness version, setting, timing protocol, input conversion | `Job.definition` now against each record's `key_parts.job.definition` |

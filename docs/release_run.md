@@ -327,7 +327,8 @@ and the PR conflicts in `published/`, rebase it and run `bench publish --index` 
 A release whose results stand in only until a later run replaces them (one measured by
 a rehearsal of this process) is listed, with why, in
 `published/provisional-releases.json`; `bench publish --index` marks its snapshots
-provisional in `index.json` and the READMEs.
+provisional in `index.json` and the READMEs. A partial snapshot is out of date until it
+is published again, complete, and `check` names it, and each provisional release.
 
 Keep the run worktree: its `results/` holds every raw record and stored trajectory (a
 snapshot commits a scrubbed copy of the records, and the trajectories only under its size

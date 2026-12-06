@@ -128,22 +128,44 @@ def test_filed_issues_live_in_the_registry_not_in_attributions():
     assert any(i.url for i in notes.issues)
 
 
+# The rows a filed issue covered that no latest snapshot or screening finding holds any
+# more, each with why. A row of the registry is either linked from the ledger or here.
+GONE = {
+    "published:ode-sbml:shear_stress_nitric_oxide_koo2013:auto:copasi:missing output":
+        "the model left ode-sbml",
+    "published:ode-sbml:insulin_signalling_oxidative_stress_smith2013:auto:amici:DIFF (attributed)":
+        "the model left ode-sbml",
+    "published:psa-net:bursty_autoregulated_gene_expression_lin2016:auto:run_network:crash":
+        "BioNetGen 2.9.5's run_network runs it",
+    "published:psa-net:prion_nucleated_polymerization_rubenstein2007_benchmark:auto:run_network:crash":
+        "BioNetGen 2.9.5's run_network runs it",
+}
+
+
+def _row_key(row_id: str) -> tuple[str, ...]:
+    """A ledger row's id without its section: a row that moved from a published
+    snapshot to the screening findings (its model left the suite) is the same row."""
+    return tuple(row_id.split(":")[1:])
+
+
 def test_the_committed_ledger_links_what_the_registry_records():
-    """Each row a filed issue covers is linked to it wherever the committed ledger holds
-    that row. A row the ledger no longer holds (the pinned engine release passes now, or
-    the model left its suite) is the issue's history, not a missing link."""
+    """Each row a filed issue covers is linked to it from the committed ledger, in
+    whatever section holds the row now; a row no section holds is in GONE, saying why."""
     led = json.loads((REPO / "published" / ledger.JSON).read_text(encoding="utf-8"))
-    links: dict[str, set[str]] = {}
+    links: dict[tuple[str, ...], set[str]] = {}
     for sec in ("published", "screening", "bngsim_own"):
         for e in led[sec]:
-            row = ":".join([sec, e["suite"], e["problem"], e.get("setting") or "",
-                            e["engine"], e["kind"]])
+            row = _row_key(":".join([sec, e["suite"], e["problem"], e.get("setting") or "",
+                                     e["engine"], e["kind"]]))
             links.setdefault(row, set()).update(u.split("#")[0] for u in e["issue"]
                                                 if u.startswith("https://"))
-    held = 0
+    rows = []
     for e in upstream.load_filed(REPO):
         for row in e.get("rows") or []:
-            if row in links:
-                held += 1
-                assert e["url"].split("#")[0] in links[row], (e["url"], row)
-    assert held
+            rows.append(row)
+            if _row_key(row) in links:
+                assert e["url"].split("#")[0] in links[_row_key(row)], (e["url"], row)
+                assert row not in GONE, f"{row} is in the ledger again: take it out of GONE"
+            else:
+                assert row in GONE, f"{row} ({e['url']}) is linked from no ledger row"
+    assert set(GONE) <= set(rows), "GONE names a row no filed issue covers"

@@ -222,6 +222,19 @@ def test_check_honours_releases_skipped_on_purpose(tmp_path, shell, local_main, 
     assert "bngsim 0.19.0 is skipped on purpose: skipped by decision" in capsys.readouterr().out
 
 
+def test_check_names_a_partial_suite_and_a_provisional_release(tmp_path, shell, local_main,
+                                                               capsys):
+    why = "produced by a rehearsal; to be replaced"
+    repo = make_repo(tmp_path, index={"provisional_releases": {"0.18.0": why}, "suites": [
+        {"suite": "ode-net", "snapshot": "ode-net/bngsim-0.18.0-abc", "partial": True},
+        {"suite": "ssa-net", "snapshot": "ssa-net/bngsim-0.18.0-abc", "partial": False}]})
+    assert check(repo, ["0.18.0"]) == rr.NOTHING_TO_DO
+    out = capsys.readouterr().out
+    assert "partial (jobs pending; publish again when they finish): ode-net\n" in out
+    assert f"bngsim 0.18.0's results are provisional: {why}" in out
+    assert rr.published_marks(None) == ([], {})
+
+
 def test_check_says_when_the_pin_was_never_measured(tmp_path, shell, local_main, capsys):
     repo = make_repo(tmp_path, pin="0.19.0", index={"suites": [
         {"suite": "ode-net", "snapshot": "ode-net/bngsim-0.18.0-abc"}]})

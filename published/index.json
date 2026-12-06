@@ -76,6 +76,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -151,6 +155,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -223,6 +231,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -260,7 +272,7 @@
    "members": 10,
    "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
    "older": [],
-   "published": "2026-12-06T19:09:02Z",
+   "published": "2026-12-06T19:51:32Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -293,6 +305,10 @@
    },
    "provisional": true,
    "partial": true,
+   "pending": {
+    "correctness": 1,
+    "timing": 1
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -319,6 +335,7 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "partial: no result yet for ksr1_raf_mek_inhibitor_response_imoto2026",
     "harness changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more",
     "timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more"
    ],
@@ -369,6 +386,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -441,6 +462,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -512,6 +537,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -583,6 +612,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 15,
     "outcomes": {
@@ -657,6 +690,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -732,6 +769,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -806,6 +847,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -878,6 +923,10 @@
    },
    "provisional": true,
    "partial": false,
+   "pending": {
+    "correctness": 0,
+    "timing": 0
+   },
    "correctness": {
     "jobs": 20,
     "outcomes": {

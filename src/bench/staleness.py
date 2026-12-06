@@ -404,6 +404,12 @@ def assess(snapshot: Path, problems: list[specs.Problem], jobs: list, *,
             environment["forced harness environment"] = (
                 json.dumps(h.get("forced_env"), sort_keys=True),
                 json.dumps(harness.get("forced_env"), sort_keys=True))
+    # A partial snapshot (bench publish --allow-partial) lacks what its pending jobs
+    # would measure: out of date until it is published again, complete.
+    pending = sorted({e["problem"] for e in manifest.get("jobs") or []
+                      if e.get("outcome") == "PENDING"}, key=lambda i: then.get(i, 0))
+    if manifest.get("partial") or pending:
+        out.append("partial: no result yet for " + (", ".join(pending) or "some jobs"))
     for label in sorted(changed):
         out.append(f"{label} changed: {_members(sorted(changed[label]), len(kept))}")
     for name in sorted(engines):
