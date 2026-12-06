@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from bench import arbitration as attr
@@ -669,3 +670,75 @@ def test_a_stored_amici_build_is_named_in_the_row():
     cells = sweep_report.engine_cells(rec, "amici", "other", False)
     assert cells["other_codegen_from"] == "stored build"
     assert cells["other_codegen_built_on"] == "CPU X"
+
+
+
+# --------------------------------------------------------------------------- #
+# What one other engine's failure says, and what a summary counts (#102)
+# --------------------------------------------------------------------------- #
+def test_one_other_engine_failing_beside_bngsim_never_puts_bngsims_failure_on_the_model():
+    from bench.capabilities._common import pair_outcome
+    from bench.capabilities.pair_sens import bngsim_refused
+
+    out_of_time = "TIMEOUT: no result within the 1200 s per-engine budget"
+    # BNGsim out of its budget is BNGsim's TIMEOUT, whatever the other engine did.
+    assert pair_outcome(out_of_time, "killed by signal 11", None) == "TIMEOUT"
+    assert pair_outcome(out_of_time, None, None) == "TIMEOUT"
+    # BNGsim's refusal is UNSUPPORTED, beside the other engine's failure or not.
+    refusal = "SensitivityUnsupportedError: uses unsupported construct: max()"
+    assert pair_outcome(refusal, "AMICI simulation failed with status -1", None,
+                        refused=bngsim_refused) == "UNSUPPORTED"
+    # A BNGsim error beside the other engine's is still BAD_TEST; alone, EXCEPTION.
+    assert pair_outcome("RuntimeError: CVODE failed", "SBMLException: delay", None) == "BAD_TEST"
+    assert pair_outcome("RuntimeError: CVODE failed", None, None) == "EXCEPTION"
+    assert pair_outcome(None, "killed by signal 11", None) == "REFERENCE_FAILED"
+    assert pair_outcome(None, None, True) == "PASS" and pair_outcome(None, None, False) == "DIFF"
+    # rm-nfsim: both sides are BNGsim's, so a failure of either is BNGsim's own.
+    for bn, other, want in ((out_of_time, out_of_time, "TIMEOUT"),
+                            (None, out_of_time, "TIMEOUT"),
+                            (None, "RuntimeError: rm failed", "EXCEPTION"),
+                            ("RuntimeError: x", "RuntimeError: y", "EXCEPTION")):
+        assert pair_outcome(bn, other, None, other_is_bngsim=True) == want, (bn, other)
+
+
+def test_rr_sbml_bngsim_out_of_budget_beside_a_crashed_reference_is_a_timeout(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import ode, pair_ode
+
+    monkeypatch.setattr(pair_ode, "prepare", lambda p, ctx: {"proto": {}, "info": {}})
+    monkeypatch.setattr(ode, "_cold_bngsim", lambda prep: "bngsim")
+    monkeypatch.setattr(ode, "_cold_reference", lambda name, prep, w, t: name)
+    errors = {"bngsim": "TIMEOUT: no result within the 1200 s per-engine budget",
+              "roadrunner": "killed by signal 11"}
+    monkeypatch.setattr(pair_ode, "run_isolated",
+                        lambda fn, budget, w: {"error": errors[fn], "seconds": 0.0})
+    monkeypatch.setattr(pair_ode, "_Judge", lambda prep: None)
+    monkeypatch.setattr(pair_ode, "_stored", lambda prep, arrays: {})
+    rec = pair_ode.run_correctness(SimpleNamespace(kind="correctness"), None,
+                                   {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                   sweeps.SWEEPS["rr-sbml"])
+    assert rec["outcome"] == "TIMEOUT"
+    assert rec["roadrunner_error"] == "killed by signal 11"
+
+
+def test_amici_sweep_bngsim_out_of_budget_beside_an_amici_failure_is_a_timeout(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    prep = {"info": {}, "proto": {"atol": 1e-12}, "grid": np.linspace(0, 1, 3),
+            "species": ["A"], "params": ["k"]}
+    monkeypatch.setattr(pair_sens, "prepare", lambda p, ctx: prep)
+    monkeypatch.setattr(pair_sens, "cold_bngsim", lambda prep: "bngsim")
+    monkeypatch.setattr(pair_sens, "cold_amici", lambda prep, w: "amici")
+    errors = {"bngsim": "TIMEOUT: no result within the 1200 s per-engine budget",
+              "amici": "RuntimeError: AMICI simulation failed with status -1"}
+    monkeypatch.setattr(pair_sens, "run_isolated",
+                        lambda fn, budget, w: {"error": errors[fn], "seconds": 0.0})
+    rec = pair_sens.run_correctness(SimpleNamespace(kind="correctness"), None,
+                                    {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                    sweeps.SWEEPS["amici-sbml"])
+    assert rec["outcome"] == "TIMEOUT" and rec["amici_error"].endswith("status -1")

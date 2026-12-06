@@ -83,7 +83,7 @@ from ..petab_problem import Condition, read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import correctness_timeouts, engine_role, first_solves, outcome, \
+from ._common import correctness_timeouts, engine_role, first_solves, pair_outcome, \
     prepare_network, progress, reproducibility, run_isolated, threads
 
 # 2: AMICI's sensitivity disagreement refuted by the finite differences
@@ -718,12 +718,8 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
         verdicts["amici"] = {"passed": bool(xv.get("passed")) and bool(c.passed),
                              "trajectory": _x_summary(xv), "sensitivity": sv_json}
         passed = verdicts["amici"]["passed"]
-    result = outcome(rec.get("bngsim_error"),
-                     {"amici": rec["amici_error"]} if "amici_error" in rec else {}, 1, passed)
-    if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
-        result = "TIMEOUT"
-    elif result in ("EXCEPTION", "BAD_TEST") and bngsim_refused(rec.get("bngsim_error")):
-        result = "UNSUPPORTED"
+    result = pair_outcome(rec.get("bngsim_error"), rec.get("amici_error"), passed,
+                          refused=bngsim_refused)
     rec.update({"outcome": result, "measurements": info})
     if verdicts:
         rec["verdicts"] = verdicts

@@ -756,6 +756,28 @@ def outcome(bn_error: str | None, ref_errors: dict[str, str], n_refs: int,
     return "PASS" if passed else "DIFF"
 
 
+def pair_outcome(bn_error: str | None, other_error: str | None, passed: bool | None, *,
+                 refused=None, other_is_bngsim: bool = False) -> str:
+    """A sweep's outcome (BNGsim against one other engine): ``outcome`` with one
+    reference, except that BNGsim's failure is never put on the model. One other
+    engine failing beside it is no evidence that the model is the problem, so a
+    BNGsim that ran out of its budget is TIMEOUT, and one that refused the protocol in
+    its own words (``refused``, the capability's test) UNSUPPORTED, whatever the
+    other engine did; ``outcome``'s BAD_TEST stays for a BNGsim error beside the
+    other engine's. Where the other side is BNGsim's too (rm-nfsim: ``nf_exact``
+    against ``nf_reject``), every failure is BNGsim's: UNSUPPORTED, TIMEOUT or
+    EXCEPTION, never BAD_TEST or REFERENCE_FAILED."""
+    errors = [e for e in (bn_error, other_error if other_is_bngsim else None) if e]
+    if errors:
+        if refused is not None and any(refused(e) for e in errors):
+            return "UNSUPPORTED"
+        if any(str(e).startswith("TIMEOUT") for e in errors):
+            return "TIMEOUT"
+        if other_is_bngsim:
+            return "EXCEPTION"
+    return outcome(bn_error, {"other": other_error} if other_error else {}, 1, passed)
+
+
 def correctness_timeouts(job: Job, ctx: dict[str, Any], names) -> dict[str, str]:
     """The references in ``names`` recorded as timed out by this timing job's
     correctness job."""

@@ -181,10 +181,16 @@ unchanged:
   variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50 for a
   model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
   minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
-  subset's ensemble sizes (§2). The outcome vocabulary is the suites'; in
+  subset's ensemble sizes (§2). The outcome vocabulary is the suites', with one
+  reference: a BNGsim that ran out of its budget is TIMEOUT, and one that refused
+  the protocol UNSUPPORTED, whatever the other engine did (one other engine failing
+  beside it is no evidence that the model is at fault; BAD_TEST is left for a BNGsim
+  error beside the other engine's, and for a model the harness cannot prepare). In
   `bngsim-nfsim` the `bngsim` side is `nf_reject` (EXCEPTION means BNGsim's NFsim
-  failed, REFERENCE_FAILED standalone NFsim), and in both network-free sweeps
-  BNGsim's refusal of a protocol is UNSUPPORTED, as in the nf suites.
+  failed, REFERENCE_FAILED standalone NFsim); in `rm-nfsim` both sides are BNGsim's,
+  so a failure of either is BNGsim's (TIMEOUT, UNSUPPORTED or EXCEPTION, never
+  BAD_TEST or REFERENCE_FAILED); in both network-free sweeps BNGsim's refusal of a
+  protocol is UNSUPPORTED, as in the nf suites.
   The trajectories (ensembles, tensors) are stored beside the record, arbiters'
   included.
 - **timing** runs only after a current correctness PASS: a timing compares two

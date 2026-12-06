@@ -181,6 +181,41 @@ def test_a_network_free_refusal_is_unsupported_in_both_sweeps(monkeypatch, tmp_p
         assert rec["outcome"] == "UNSUPPORTED", (name, rec)
 
 
+@pytest.mark.parametrize("exact, reject, want", [
+    ("TIMEOUT: no result within the 1200 s per-engine budget",
+     "TIMEOUT: no result within the 1200 s per-engine budget", "TIMEOUT"),
+    (None, "TIMEOUT: no result within the 1200 s per-engine budget", "TIMEOUT"),
+    (None, "RuntimeError: nf_reject failed", "EXCEPTION")])
+def test_rm_nfsim_failures_are_bngsims_own_never_the_models_or_a_references(
+        monkeypatch, tmp_path, exact, reject, want):
+    # Both sides of rm-nfsim are BNGsim's methods: two out of their budget is BNGsim's
+    # TIMEOUT (not BAD_TEST), and nf_reject failing is not a reference failure.
+    from bench.capabilities import nf, pair_nf
+    from bench.specs import Problem
+
+    errors = {"nf_exact": exact, "nf_reject": reject}
+
+    def cold(name, prep, k, seed):
+        def fn(stage):
+            if errors[name]:
+                raise RuntimeError(errors[name])
+            return np.zeros((4, 3, 1)), {}
+        return fn
+
+    monkeypatch.setattr(nf, "_prepare", lambda p, ctx: {
+        **_nf_prep(), "proto": {"replicates": 4, "seed": 1}})
+    monkeypatch.setattr(nf, "_cold_bngsim", cold)
+    monkeypatch.setattr(pair_nf, "run_isolated", lambda fn, budget, w: _isolated("x", fn))
+    problem = Problem(id="m", layer="breadth", title="m", source={}, publications=(),
+                      verification={}, capabilities=("rm-nfsim",),
+                      protocol={"rm-nfsim": {"replicates": 4}})
+    rec = pair_nf.run_correctness(SimpleNamespace(kind="correctness"), problem,
+                                  {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                  sweeps.SWEEPS["rm-nfsim"])
+    assert rec["outcome"] == want, rec
+    assert rec["nf_reject_error"] == reject
+
+
 def test_bngsim_nfsim_rows_time_two_engines_per_trajectory():
     from bench import sweep_report
 

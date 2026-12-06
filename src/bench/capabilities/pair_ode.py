@@ -23,9 +23,10 @@ capability's engines, model preparation, per-engine isolation and verdict unchan
 **Correctness.** Each side builds and solves cold in its own forked child under the
 sweep's per-engine wall budget. The verdict is the ODE gate (bngsim's vendored
 deterministic verdict AND the per-species check, ``ode._verdict``). The outcome
-follows ``_common.outcome`` with one reference: PASS, DIFF, EXCEPTION (BNGsim
-failed), REFERENCE_FAILED (the other engine failed), BAD_TEST (both failed, or the
-model could not be prepared), TIMEOUT (BNGsim ran out of its budget).
+follows ``_common.pair_outcome``: PASS, DIFF, EXCEPTION (BNGsim failed),
+REFERENCE_FAILED (the other engine failed), BAD_TEST (BNGsim failed beside the other
+engine, not out of time, or the model could not be prepared), TIMEOUT (BNGsim ran out
+of its budget, whatever the other engine did).
 
 **Arbitration.** A DIFF is followed, in the same job, by the checks of
 ``bench.arbitration``: each arbiter engine of the sweep at the protocol's settings
@@ -74,7 +75,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode
 from ._common import correctness_failures, engine_role, first_solves, isolated_trial, \
-    outcome, prepare_network, progress, reproducibility, run_isolated, threads
+    pair_outcome, prepare_network, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 # 2: refutation of the other engine by two arbiters (``ode.refute``); the timing
@@ -406,10 +407,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
     if bn is not None and ref is not None:
         verdicts[pair] = judge.verdict(bn, ref)
     passed = None if not verdicts else bool(verdicts[pair].get("passed"))
-    result = outcome(rec.get("bngsim_error"), {pair: rec[f"{pair}_error"]}
-                     if f"{pair}_error" in rec else {}, 1, passed)
-    if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
-        result = "TIMEOUT"
+    result = pair_outcome(rec.get("bngsim_error"), rec.get(f"{pair}_error"), passed)
     rec.update({"outcome": result, "measurements": info})
     if verdicts:
         rec["verdicts"] = verdicts
