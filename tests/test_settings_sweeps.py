@@ -517,3 +517,34 @@ def test_a_network_free_models_structure_counts_its_xml(tmp_path):
  </ListOfReactionRules></model></sbml>""", encoding="utf-8")
     assert structure.xml_structure(xml) == {"molecule_types": 2, "reaction_rules": 3,
                                             "seed_species": 1}
+
+
+def test_a_settings_timing_that_is_not_current_is_shown_and_not_counted(tmp_path):
+    # As in the pairwise sweeps: a timing measured under another key (an older harness,
+    # another node type) is shown with its times, says what moved, and is not counted.
+    from bench import settings_report
+    from bench.results import freshness_key, key_parts, result_path
+
+    sw = sweeps.SWEEPS["settings-ode-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c = next(j for j in js if j.kind == "correctness")
+    t = next(j for j in js if j.kind == "timing" and j.requires == c.id)
+    fps = {"correctness": {"x": 1}, "timing": {"x": 1, "node_type": "A"}}
+
+    def rows(timing_fp):
+        for job, fp, extra in ((c, fps["correctness"], {}), (t, timing_fp, {"measurements": {
+                "times": {"default": {"median_seconds": 1.0}}}})):
+            path = result_path(tmp_path / "r", job)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"outcome": "PASS", "key": freshness_key(job, fp),
+                                        "key_parts": key_parts(job, fp), **extra}),
+                            encoding="utf-8")
+        return settings_report.row(sw, c, t, tmp_path / "r", fps, {c.id: c, t.id: t},
+                                   probs[0])
+
+    r = rows(fps["timing"])
+    assert r["current"] and r["counted"] and r["timing"] == "PASS"
+    r = rows({**fps["timing"], "node_type": "B"})
+    assert not r["current"] and not r["counted"] and r["default_solve_s"] == 1.0
+    assert r["timing"] == "PASS (not current: node_type changed; not counted)"

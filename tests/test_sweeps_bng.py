@@ -437,11 +437,14 @@ def _executable(path: Path, text: str) -> None:
     path.chmod(0o755)
 
 
-def _fake_run_network(tmp_path: Path, monkeypatch, loader: str = "exit 1") -> Path:
+RUN_NETWORK_NO_ARGS = "echo 'run_network 3.0'; exit 1"
+
+
+def _fake_run_network(tmp_path: Path, monkeypatch, loader: str = RUN_NETWORK_NO_ARGS) -> Path:
     """A BioNetGen tree with a run_network binary and a glibc loader tree, as
     ``bench fetch-bionetgen`` and ``fetch-glibc`` leave them: stand-in scripts, the
     loader doing ``loader`` (by default what run_network with no arguments does: print
-    nothing the loader would, and exit 1)."""
+    its version, and exit 1)."""
     from bench import env
 
     bng = tmp_path / "BioNetGen"
@@ -492,6 +495,39 @@ def test_a_copy_that_does_not_launch_leaves_run_network_where_it_is(tmp_path, mo
         env.run_network_launch.cache_clear()
     assert where["copied_to_scratch"] is False
     assert where["error"].startswith("OSError: the copy does not launch")
+
+
+@pytest.mark.parametrize("loader, why", [
+    ("kill -KILL $$", "killed by signal 9"),  # (a SIGSEGV would leave a core file)
+    ("echo 'cannot execute binary file' >&2; exit 126",
+     "exit status 126 without run_network's version line: cannot execute binary file"),
+    ("exit 0", "exit status 0 without run_network's version line, and no output"),
+])
+def test_a_copy_that_crashes_or_says_nothing_is_not_taken_as_launching(
+        tmp_path, monkeypatch, loader, why):
+    # Only a run_network that prints its version line has launched: a signal, or an
+    # exit with no version line (whatever the status), leaves it where it is.
+    from bench import env
+
+    env.run_network_launch.cache_clear()
+    try:
+        bng = _fake_run_network(tmp_path, monkeypatch, loader=loader)
+        with env.run_network_staged(tmp_path / "launch") as where:
+            assert env.run_network_bin() == bng / "bin" / "run_network"
+    finally:
+        env.run_network_launch.cache_clear()
+    assert where["copied_to_scratch"] is False
+    assert where["error"] == f"OSError: the copy does not launch: {why}"
+
+
+def test_the_doctor_and_the_staging_read_one_list_of_loader_failures():
+    import inspect
+
+    from bench import cli, env
+
+    assert "from .env import LOAD_FAILURES" in inspect.getsource(cli._check_nfsim_loads)
+    assert not hasattr(cli, "_LOAD_FAILURES")
+    assert "not found (required by" in env.LOAD_FAILURES
 
 
 def test_a_copy_that_fails_leaves_run_network_where_it_is(tmp_path, monkeypatch):
@@ -763,8 +799,90 @@ def test_a_run_network_not_launched_from_its_scratch_copy_is_shown_and_not_count
 def test_a_timing_that_is_not_current_is_not_counted(tmp_path):
     _, r = _rn_rows(tmp_path / "a", {"copied_to_scratch": True}, stale=True)
     assert r["current"] is False and not r["counted"] and r["ratio_other_over_bngsim"] is None
+    # Shown with its times, and the cell says what moved since it ran.
+    assert r["timing"] == "PASS (not current: stale changed; not counted)"
+    assert r["bngsim_solve_s"] == 0.5
     _, r = _rn_rows(tmp_path / "b", {"copied_to_scratch": True})
-    assert r["current"] is True and r["counted"]
+    assert r["current"] is True and r["counted"] and r["timing"] == "PASS"
+
+
+def _rn_section(tmp_path, timings: list[dict]):
+    """A bngsim-runnetwork corpus of one model per entry of ``timings``, each with a
+    current PASS correctness record and a PASS timing record with that entry's
+    ``node_type`` (the timing fingerprint's), ``launch`` and ``stale``; and the
+    arguments to publish it with."""
+    import argparse
+
+    from bench.results import freshness_key, key_parts, result_path
+
+    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(i + 1, t_start=0.0, t_end=1.0,
+                                                      n_steps=10) for i in range(len(timings))])
+    _, js = sweeps.jobs(sw, root)
+    results = tmp_path / "r"
+    fps = {"correctness": {"bngsim": "x"}, "timing": {"bngsim": "x", "node_type": "A"}}
+    env = {"bngsim": {"version": "0.19.0", "build_commit": "b1"}}
+    cs = [j for j in js if j.kind == "correctness"]
+    ts = {j.requires: j for j in js if j.kind == "timing"}
+    times = {"bngsim": {"median_seconds": 0.5}, "run_network": {"median_seconds": 9.0}}
+    for c, spec in zip(cs, timings):
+        t = ts[c.id]
+        fp_t = {**fps["timing"], "node_type": spec["node_type"]}
+        for job, fp, extra in (
+                (c, fps["correctness"], {"environment": env}),
+                (t, fp_t, {"environment": {**env, "node_type": spec["node_type"]},
+                           "measurements": {"times": times,
+                                            "run_network_launch": spec["launch"]}})):
+            path = result_path(results, job)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"job": job.id, "kind": job.kind, "outcome": "PASS",
+                                        "key": freshness_key(job, fp),
+                                        "key_parts": key_parts(job, fp), **extra}))
+    args = argparse.Namespace(names=[sw.name], root=root, results=results, sample=None,
+                              match=[], jobs_from=None, out=tmp_path / "pub")
+    return sw, args, fps
+
+
+COPIED = {"copied_to_scratch": True, "filesystem": "tmpfs", "source_filesystem": "nfs"}
+NOT_COPIED = {"copied_to_scratch": False, "source_filesystem": "nfs",
+              "error": "OSError: [Errno 28] No space left on device"}
+
+
+def test_a_pilot_section_refuses_a_timing_it_shows_from_another_node_type(tmp_path):
+    # m2's timing was measured on node type B: not current where A times, so not
+    # counted, but its times are still shown, so the section's one-node-type check
+    # must see it, pilot or not.
+    from bench import sweep_cli, sweep_report
+
+    sw, args, fps = _rn_section(tmp_path, [{"node_type": "A", "launch": COPIED},
+                                           {"node_type": "B", "launch": COPIED}])
+    rows, _, trecs = sweep_report.rows_for(sw.name, sweep_cli.load, args, fps)
+    assert [r["counted"] for r in rows] == [True, False] and len(trecs) == 2
+    with pytest.raises(sweep_report.PublishError, match="2 node types"):
+        sweep_report.publish(sw.name, sweep_cli.load, args, fps, allow_partial=True)
+
+
+def test_a_section_with_run_network_timed_from_cache_is_not_whole(tmp_path):
+    # A copy that failed leaves a current timing, so nothing re-runs it, and it is not
+    # counted: a release section refuses it, and a pilot says it is partial.
+    import json as _json
+
+    from bench import sweep_cli, sweep_report
+
+    sw, args, fps = _rn_section(tmp_path, [{"node_type": "A", "launch": COPIED},
+                                           {"node_type": "A", "launch": NOT_COPIED}])
+    with pytest.raises(sweep_report.PublishError,
+                       match=r"1 timed with run_network launched from the repository's \.cache"):
+        sweep_report.publish(sw.name, sweep_cli.load, args, fps)
+    out = sweep_report.publish(sw.name, sweep_cli.load, args, fps, allow_partial=True)
+    prov = _json.loads((out / "provenance.json").read_text())
+    assert prov["partial"] is True and prov["timed"] == 1 and prov["node_type"] == "A"
+    # With both launched from their copies, the section is whole.
+    sw, args, fps = _rn_section(tmp_path / "whole", [{"node_type": "A", "launch": COPIED},
+                                                     {"node_type": "A", "launch": COPIED}])
+    out = sweep_report.publish(sw.name, sweep_cli.load, args, fps)
+    prov = _json.loads((out / "provenance.json").read_text())
+    assert prov["partial"] is False and prov["timed"] == 2
 
 
 def test_an_error_in_a_timing_cell_is_one_line_and_does_not_break_the_table(tmp_path):

@@ -573,15 +573,24 @@ LOAD_FAILURES = ("error while loading shared libraries", "not found (required by
 
 
 def _launch_failure(cmd: list[str]) -> str | None:
-    """Why ``cmd`` (run_network with no arguments, which prints its version and exits
-    1) does not load, or None when it does."""
+    """Why ``cmd`` (run_network with no arguments, which prints its version,
+    "run_network 3.0", and exits 1) does not load, or None when it does: a loader's
+    message, a signal, or no version line."""
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
     except (OSError, subprocess.SubprocessError) as exc:
         return f"{type(exc).__name__}: {exc}"
-    out = proc.stdout + proc.stderr
+    out = (proc.stdout + proc.stderr).strip()
+    last = out.splitlines()[-1][:200] if out else ""
     hit = next((s for s in LOAD_FAILURES if s in out), None)
-    return out.strip().splitlines()[-1][:200] if hit and out.strip() else hit
+    if hit:
+        return last or hit
+    if proc.returncode < 0:
+        return f"killed by signal {-proc.returncode}"
+    if "run_network" not in out:
+        return f"exit status {proc.returncode} without run_network's version line" + (
+            f": {last}" if last else ", and no output")
+    return None
 
 
 @contextmanager

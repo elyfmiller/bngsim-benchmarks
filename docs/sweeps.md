@@ -118,8 +118,9 @@ one-trajectory probe and a busier node (basal_egfr_signaling_hela_s3's run_netwo
 ensemble took 661 s in the bngsim 0.19.0 sweeps, against the 534 s its probe plans);
 the committed manifest predates it, and its one member past the bound is
 `rulehub.tutorials.nativetutorials.fceriji.fceri_ji` (819 s planned). A rebuild that
-applies it to the committed members must reuse their probes (`--probes`), or drop
-the member by hand: probing
+applies it to the committed members must drop the member from the manifest by
+hand, or reuse their probes (`--probes` takes a scratch file, not committed, which
+can be written from the manifest's `probe` and `size` entries): probing
 again moves every member whose new probe crosses an ensemble-size threshold (0.1 s,
 1 s), or rule 3 or 5, and each such move restales that member's jobs. The probe
 shares no code with BNGsim, so the subset cannot leave a model out because BNGsim
@@ -214,11 +215,14 @@ unchanged:
   repository's `.cache`, which may be network storage (the record's
   `run_network_launch` says where it ran, and so does the row's
   `run_network_launched_from`; a timing whose copy failed or did not launch ran
-  from `.cache`, and is shown but not counted). A timing whose other engine could
+  from `.cache`, and is shown but not counted, and `bench sweep publish` refuses
+  the section until that timing is re-run with `--force`, or `--allow-partial` says
+  it is a pilot). A timing whose other engine could
   not be timed says which and why in its row's `timing` cell, and is not counted
   where that engine is in the headline ratio (in `rm-nfsim`, an untimed standalone
   NFsim leaves `nf_reject/nf_exact` counted). Nor is a timing that is not current
-  counted. Network
+  counted (in the settings sweeps too): its row shows its times, and its `timing`
+  cell says what changed since it ran. Network
   generation and the SBML export are model preparation, charged to neither side
   (recorded). Each engine's version, integrator, linear solver, Jacobian,
   code-generation backend and solver counters (steps, right-hand-side and Jacobian
@@ -283,7 +287,9 @@ the pre-sim ratio with its 95% CI. A row holds
   from the start-up a fresh NFsim process pays inside its wall time), `backend`,
   `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
-  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does;
+  reproduced, both engines of the headline ratio timed, the timing current, and,
+  in the run_network sweeps, run_network launched from its scratch copy), and the
+  derived ratios (`ratio_<a>_over_<b>`) where it does;
 - the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
   fill, conservation laws, the stiffness indicator; for a network-free model its
   molecule types, rules and seed species. `structure_outcome` is the structure job's
@@ -354,7 +360,7 @@ bench sweep run rr-sbml --sample 10 --kind correctness --workers 8   # a pilot
 bench sweep submit rr-sbml --config <correctness config> --kind correctness
 bench sweep submit rr-sbml --config <timing config> --kind timing    # timing node only
 bench sweep plan --slurm-config <timing config>   # what is left (timing judged on its node type)
-bench sweep gather                    # reports/sweeps/
+bench sweep gather --slurm-config <timing config>   # reports/sweeps/ (timings current on its node type)
 bench sweep cost                      # node-hours of the full sweeps, from measured results
 bench sweep publish rr-sbml           # published/sweeps/rr-sbml/<build>/
 ```

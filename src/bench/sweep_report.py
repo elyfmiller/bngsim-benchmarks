@@ -30,7 +30,7 @@ import numpy as np
 from . import arbitration as attr
 from . import attribution as reviewed
 from .jobs import CORRECTNESS, TIMING
-from .results import freshness_key, read_result, unmet_requirement
+from .results import _changed, freshness_key, key_parts, read_result, unmet_requirement
 
 # Each sweep's timed engines and the column prefix each one's times go under, and the
 # ratios a summary reports (numerator, denominator: prefixes), the headline first.
@@ -110,6 +110,7 @@ def columns(sw) -> list[str]:
 # Where a sweep's timing job launched run_network (``env.run_network_staged``): a copy
 # on its node-local scratch, or, where the copy failed, the repository's .cache.
 LAUNCH_COLUMN = "run_network_launched_from"
+FROM_CACHE = "repository .cache"
 
 
 def launches_run_network(sw) -> bool:
@@ -126,7 +127,13 @@ def launched_from(trec: dict[str, Any] | None) -> tuple[str | None, str | None]:
     if where.get("copied_to_scratch"):
         return f"scratch copy ({where.get('filesystem')})", None
     why = str(where.get("error") or "no copy")
-    return f"repository .cache ({where.get('source_filesystem')})", why
+    return f"{FROM_CACHE} ({where.get('source_filesystem')})", why
+
+
+def from_cache(row: dict[str, Any]) -> bool:
+    """Whether a row's run_network was timed from the repository's .cache, not a
+    scratch copy (``launched_from``)."""
+    return str(row.get(LAUNCH_COLUMN) or "").startswith(FROM_CACHE)
 
 
 def _one_line(text: Any, n: int = 120) -> str:
@@ -384,7 +391,12 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         compared = "ensembles" if sweep.kind in PER_TRAJECTORY else "trajectories"
     current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
     if shown is not None:
-        current = current and shown.get("key") == freshness_key(job_t, fps[TIMING])
+        timing_current = shown.get("key") == freshness_key(job_t, fps[TIMING])
+        current = current and timing_current
+        if not timing_current:
+            # Shown, with its times, but not counted: say what moved since it ran.
+            changed = _changed(shown.get("key_parts"), key_parts(job_t, fps[TIMING]))
+            timing = f"{timing} (not current: {', '.join(changed)} changed; not counted)"
     out = {
         "model": problem.id, "class": problem.verification.get("class"),
         "species": net.get("species"), "reactions": net.get("reactions"),
@@ -459,7 +471,9 @@ def rows_for(name: str, load, args, fps) -> tuple[list[dict[str, Any]], list[Any
         if crec is not None:
             crecs.append(crec)
         trec = read_result(args.results, t) if t is not None else None
-        if trec is not None and r["counted"]:
+        # Every timing a row shows, counted or not: its times are published, so
+        # publish's one-build, one-node-type check and the provenance must see it.
+        if trec is not None and unmet_requirement(t, args.results, fps, by_id) is None:
             trecs.append(trec)
     return rows, crecs, trecs
 
@@ -686,6 +700,9 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     nodes = {(r.get("environment") or {}).get("node_type") for r in trecs}
     stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
     missing = [r["model"] for r in rows if r["outcome"] == "missing"]
+    # A timing whose run_network ran from .cache (its copy failed) is current, so
+    # nothing re-runs it, and it is not counted: a section is not whole with it.
+    uncopied = [r["model"] for r in rows if from_cache(r)]
     doc = sweeps.load_corpus(args.root, sw.corpus)
     sampled = len(rows) < len(doc["models"])
     if (stale or missing or sampled) and not allow_partial:
@@ -693,6 +710,11 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                            f"selected, {len(missing)} without a correctness result and "
                            f"{len(stale)} not current (e.g. {(missing + stale)[:3]}); run them, "
                            "or pass --allow-partial for a pilot")
+    if uncopied and not allow_partial:
+        raise PublishError(f"{name}: {len(uncopied)} timed with run_network launched from the "
+                           f"repository's .cache, not a scratch copy (e.g. {uncopied[:3]}), "
+                           "which are not counted; re-run their timing jobs (--force), or "
+                           "pass --allow-partial for a pilot")
     builds.discard(None)
     versions.discard(None)
     nodes.discard(None)
@@ -732,7 +754,7 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
             "rows": len(shown), "timed": sum(bool(r.get("counted")) for r in shown),
             **({} if sw.kind == "structure" else {"structure_not_shown": no_structure}),
-            "partial": bool(missing or stale or sampled),
+            "partial": bool(missing or stale or sampled or uncopied),
             "bngsim": {"version": version, "build_commit": build, **build_features(records)},
             "engines": engine_versions(records),
             "node_type": next(iter(nodes)) if nodes else None,
