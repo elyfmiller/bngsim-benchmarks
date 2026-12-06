@@ -430,7 +430,7 @@ driver of their own:
 | estimate | `tools/sweeps_run.py estimate` | nothing; the planned tasks and node-hours of every sweep |
 | run | `tools/release_run.py go 0.19.0` launches them; by hand, `tools/sweeps_run.py launch 0.19.0` (after the release run's `launch`) | nothing; it mails its report |
 | watch | `tools/release_run.py status 0.19.0` (or `tools/sweeps_run.py status 0.19.0`, the sweeps alone) | nothing |
-| review | `sweeps-run/REPORT.md` in the run worktree | each DIFF no check attributed, each new failure |
+| review | `sweeps-run/REPORT.md` in the run worktree | each DIFF no review explains (attributed by the sweep's checks or not), each BNGsim failure |
 | publish | `tools/release_run.py publish 0.19.0` (section 6), or `--sweeps-only` once the suites are published | the results PR |
 
 `launch` joins the release run: it finds `<home>/run-bngsim-VERSION` (`--run` names
@@ -456,18 +456,32 @@ Then, as for the suites:
    a settings sweep, any outcome where BNGsim's default ran -- then the collect job;
 4. **the collect job**: `bench sweep gather` (into `reports/sweeps/`, timing judged on
    `slurm.yaml`'s node type), `bench sweep cost`, and `sweeps-run/REPORT.md`, mailed
-   like the release run's.
+   like the release run's. The report lists what needs a person, unless a reviewed
+   attribution in `published/attributions.yaml` explains it: each DIFF no check
+   attributed; each DIFF the sweep's own checks attributed, by the engine they blame
+   (one blamed on BNGsim is a release bug until BNGsim-independent evidence says
+   otherwise; one blamed on a reference gets an upstream issue); and each model BNGsim
+   failed on (EXCEPTION, TIMEOUT). When `bench sweep gather` fails, the report says so
+   instead of a list, and the collect job exits non-zero.
 
 Each submission is planned as the suites' are, from measured wall times: every job at
 1.25 times its newest wall time in any run's `results/sweeps/` in the runs home (and
 `--history DIR`), where that is more than its own estimate (`bench sweep submit
 --estimates`), so a unit an earlier run measured past one allocation goes to the long
-config.
+config. When nothing fits the normal config, whatever is too long for it is all that is
+left, and goes to the long config; a unit too long for that as well is recorded in
+`SWEEPS.json`'s `cannot_fit` and the report, by name.
 
 `--sweeps a,b` runs a subset (a name that is not a sweep stops the launch), `--sample N`
 N models of each (a pilot), `--dry-run` writes every submission and script and submits
 nothing (`--test-only` asks sbatch about each), and `--resume` submits what is left as a
-new round. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
+new round. As the release run's does, `--resume` refuses while a job of the sweeps is
+pending or running (`--allow-running` submits alongside them), or when the worktree is
+no longer at the sweeps' commit; it sends a job an earlier round
+ran that still has no result to the long config (`SWEEPS.json`'s `sent_long` says why);
+and a chain or collect job of a round a later `--resume` replaced does nothing. A dry
+run's `SWEEPS.json` is never resumed as a real run: remove it and `sweeps-run/`, then
+launch. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
 once"); by default they take what is free (the QOS's per-user limit less the user's
 other jobs, one node kept free, and the release run's share while it runs), planned
 again when their chain job submits the timing arrays. `status` shows the sweeps' Slurm
