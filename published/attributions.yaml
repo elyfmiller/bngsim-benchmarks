@@ -320,11 +320,16 @@ screening:
     kind: crash
     symptom: >-
       AMICI simulation failed with status -1, on the SBML bngsim exports from the .net
-      BNG2.pl generates (an oscillator, 0-86400 s in 1440 steps, rtol = atol = 1e-8)
+      BNG2.pl generates (an oscillator, 0-86400 s in 1440 steps, rtol = atol = 1e-8): it
+      used up its default budget of 10,000 steps for the whole run (AMICI counts
+      max_steps over the run, the other engines per output interval)
     evidence: >-
       run_network, libRoadRunner and COPASI agree with BNGsim on the same network (at
-      most 6.5e-6 of a species' peak). AMICI's forward problem returns status -1 on the
-      published ode-net oscillators too (Vilar 2002, Lang 2024).
+      most 6.5e-6 of a species' peak). Re-run on 2026-12-06 with AMICI 1.2.0 + backported
+      fixes: at its default it stops at t = 42242 (status -1); given 1,000,000 steps it
+      finishes in 19,815 and agrees with BNGsim to 1.8e-5 of a species' peak. The
+      published ode-net oscillators' status -1 (Vilar 2002, Lang 2024) is the same
+      default budget.
   - suite: sens-net
     problem: car_cd3zeta_phosphorylation_rohrs2018
     model: https://github.com/wshlavacek/BNGL-Models/blob/7d6d3660b9146abc49e45d6d21f08b59ad5d34ab/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl
@@ -359,10 +364,15 @@ screening:
     kind: crash
     symptom: >-
       forward-sensitivity simulation failed with status -1 (an oscillator, 0-400 h), at
-      rtol = atol = 1e-10 and again at 1e-8
+      rtol = atol = 1e-10 and again at 1e-8: it used up its default budget of 10,000
+      steps for the whole run
     evidence: >-
       COPASI agrees with BNGsim on every column (1.0e-7 of a column's peak), and so does
-      run_network's finite differences on the 17 columns they resolve (5.4e-7).
+      run_network's finite differences on the 17 columns they resolve (5.4e-7). Re-run on
+      2026-12-06 with AMICI 1.2.0 + backported fixes (4000 steps, rtol = atol = 1e-10,
+      every independent parameter): at its default it stops at t = 52.3 (status -1);
+      given 1,000,000 steps it finishes in 78,069 and agrees with BNGsim on all 289
+      columns (1.0e-7 of a column's peak).
   - suite: sens-net
     problem: beta_catenin_destruction_complex_barua2013
     model: https://github.com/wshlavacek/BNGL-Models/blob/9ab070db47faf63853c7376cb715c3ff4f9c67bd/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl
@@ -371,9 +381,13 @@ screening:
     kind: crash
     symptom: >-
       forward-sensitivity simulation failed with status -1 (0-250000 s, rtol = atol =
-      1e-8, 30 parameters), on a network whose plain ODE AMICI solves in ode-net
+      1e-8, 30 parameters), on a network whose plain ODE AMICI solves in ode-net: it used
+      up its default budget of 10,000 steps for the whole run
     evidence: >-
       run_network's finite differences agree with BNGsim on every column (1.1e-4).
+      Re-run on 2026-12-06 with AMICI 1.2.0 + backported fixes (1000 steps): at its
+      default it stops at t = 125163 (status -1); given 1,000,000 steps it finishes in
+      19,496 and agrees with BNGsim on all 12,420 columns (5.9e-7 of a column's peak).
   - suite: ss-sbml
     problem: stem_cell_lineage_nanog_gata6_switch_chickarmane2008
     setting: newton
