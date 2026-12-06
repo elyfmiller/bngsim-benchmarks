@@ -2017,3 +2017,209 @@ def test_a_chain_records_its_new_share_before_it_submits_timing(tmp_path, shell)
                               submit))
     assert rr.main(["chain", "--run", str(run)]) == 1
     assert seen == [10]  # 16 - 5 - 1, saved before the submission
+
+
+# --- a release run in about 8 to 12 hours: spread arrays, a node of their own ------------
+
+CLI_NOW = ('p.add_argument("--estimates")\np.add_argument("--spread")\n'
+           'p.add_argument("--task-seconds")\np.add_argument("--set-aside-seconds")\n'
+           'p.add_argument("--assume-pass")\n')
+
+
+class PlanningBench(FakeBench):
+    """``bench submit`` as this harness packs: ``units`` (unit prefix to its correctness
+    and timing hours) are the jobs; ``--set-aside-seconds`` sets aside (and names) the
+    units whose correctness is longer, ``--task-seconds 1`` packs one unit a task, and
+    no ``--kind`` packs both kinds; a unit too long for the config's allocation is long.
+    Timing jobs are packed only with ``--assume-pass``, or once in ``passed``."""
+
+    def __init__(self, shell, units: dict[str, tuple[float, float]]):
+        super().__init__(shell, tasks={})
+        self.units, self.passed = units, set()
+        self.argvs: list[list[str]] = []
+
+    def __call__(self, argv, kw):
+        if argv[1] != "submit":
+            return super().__call__(argv, kw)
+        self.argvs.append(argv)
+        opts, pats, i = {}, [], 2
+        while i < len(argv):
+            if argv[i] in ("--dry-run", "--skip-long", "--assume-pass"):
+                opts[argv[i]] = True
+                i += 1
+            elif argv[i].startswith("--"):
+                opts[argv[i]] = argv[i + 1]
+                i += 2
+            else:
+                pats.append(argv[i])
+                i += 1
+        kind = opts.get("--kind")
+        cfg = yaml.safe_load(Path(opts["--config"]).read_text())
+        cap = rr._seconds(cfg["time_limit"]) - 600
+        aside_s = float(opts["--set-aside-seconds"]) if "--set-aside-seconds" in opts else None
+        chosen = [u for u in self.units if any(  # bench's select: a substring of a job id
+            p in ("ode-net", "ssa-net") or p in u + "correctness" or p in u + "timing"
+            for p in pats)]
+        units, aside, long = [], [], []
+        for u in chosen:
+            c, t = self.units[u]
+            jobs = ([u + "correctness"] if kind in (None, "correctness") else []) + (
+                [u + "timing"] if kind in (None, "timing") and ("--assume-pass" in opts
+                                                                or kind is None
+                                                                or u in self.passed) else [])
+            secs = 3600 * ((c if kind in (None, "correctness") else 0)
+                           + (t if kind in (None, "timing") else 0))
+            if not jobs:
+                continue
+            if secs > cap:
+                long.append(jobs)
+            elif aside_s is not None and kind == "correctness" and secs > aside_s:
+                aside.append(jobs)
+            else:
+                units.append((jobs, secs))
+        one = opts.get("--task-seconds") == "1"
+        tasks = [[u] for u in units] if one else ([units] if units else [])
+        self.submits.append({"kind": kind, "config": Path(opts["--config"]).name,
+                             "patterns": pats, "dry": "--dry-run" in opts,
+                             "spread": opts.get("--spread"), "aside": aside, "long": long,
+                             "tasks": [[j for u, _ in t for j in u] for t in tasks]})
+        text = ""
+        if aside:
+            text += (f"set aside {len(aside)} units longer than {aside_s:g} s (each to an "
+                     "array of its own):\n" + "".join(f"  {' + '.join(u)}\n" for u in aside))
+        if long and aside_s is not None:
+            text += (f"too long for one allocation ({len(long)}):\n"
+                     + "".join(f"  {' + '.join(u)}\n" for u in long))
+        if not tasks:
+            return rr.Done(0, text + "nothing to run: every selected job has a current result"
+                           + (f" ({len(long)} too long for one allocation, skipped)" if long
+                              else "") + "\n")
+        out = Path(opts["--out"]) / f"2026120{len(self.submits)}T000000Z"
+        out.mkdir(parents=True)
+        (out / "submit.sbatch").write_text("#!/bin/bash\n")
+        (out / "tasks").mkdir()
+        (out / "logs").mkdir()
+        for k, t in enumerate(tasks):
+            (out / "tasks" / f"{k:04d}.txt").write_text("".join(f"{j}\n" for u, _ in t
+                                                                for j in u))
+        (out / "plan.json").write_text(json.dumps({
+            "config": cfg, "kind": kind, "waiting": [], "slurm_job_id": None,
+            "tasks": [{"index": k, "est_seconds": sum(s for _, s in t),
+                       "jobs": [j for u, _ in t for j in u]} for k, t in enumerate(tasks)],
+            "long": long, "task_seconds": 1 if one else None}))
+        text += f"{sum(len(u) for t in tasks for u, _ in t)} jobs in {len(tasks)} tasks\n"
+        text += f"wrote {out}\n"
+        if "--dry-run" not in opts:
+            self.next_id += 1
+            text += f"submitted Slurm job {self.next_id}; logs in {out / 'logs'}\n"
+        return rr.Done(0, text)
+
+
+U = "ode/m{}/bngsim-vs-run_network/auto/"
+SLOW = "steady_state/m9/bngsim-vs-run_network/newton/"
+
+
+def planning_world(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    (repo / "src" / "bench" / "cli.py").write_text(CLI_NOW)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@x",
+                    "commit", "-qam", "this harness"], check=True)
+    # Two quick models, one past the 6 h budget, one too long for the 10 h allocation.
+    bench = PlanningBench(shell, {U.format(1): (1.0, 0.5), U.format(2): (2.0, 1.0),
+                                  U.format(3): (7.0, 1.0), SLOW: (30.0, 2.0)})
+    bench.qos = "normal|node=16|\nlong|node=8|\n"
+    fake_sacct(shell)
+    return repo, bench
+
+
+def test_launch_spreads_its_arrays_and_gives_slow_models_a_node_of_their_own(tmp_path, shell,
+                                                                            capsys):
+    repo, bench = planning_world(tmp_path, shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    real = [s for s in bench.submits if not s["dry"]]
+    corr, own, own_long = real
+    # The quick models in one array, spread over its share of the nodes (15 of 16).
+    assert corr["kind"] == "correctness" and corr["spread"] == "15"
+    assert corr["patterns"] == [U.format(1) + "correctness", U.format(2) + "correctness"]
+    # The slow ones on the timing nodes, both kinds, one model a task.
+    assert own["config"] == "own-" + rr.TIMING_CONFIG and own["kind"] is None
+    assert own["tasks"] == [[U.format(3) + "correctness", U.format(3) + "timing"]]
+    assert own_long["config"] == "own-" + rr.TIMING_LONG_CONFIG and own_long["patterns"] == [SLOW]
+    # Each such model has its node at once: no throttle of the track's share.
+    own_cfg = yaml.safe_load((run / rr.STATE / ("own-" + rr.TIMING_CONFIG)).read_text())
+    assert "max_concurrent" not in own_cfg and own_cfg["constraint"] == "cpu_model:X"
+    assert [e["unit"] for e in m["own_node"]] == [U.format(3), SLOW]
+    roles = [(e["role"], e["job_id"], e.get("dependency")) for e in m["submissions"]]
+    assert roles == [("correctness", "7001", None), ("own", "7002", None),
+                     ("own-long", "7003", None), ("chain", "7004", "afterany:7001"),
+                     ("collect-own", "7005", "afterany:7002:7003")]
+    # What it occupies and how long, said up front and recorded.
+    plan = m["plans"][-1]
+    assert plan["correctness"][0]["nodes"] == 15 and plan["correctness_hours"] == 3.0
+    assert plan["timing"]["est_node_hours"] == 1.5 and plan["suites_hours"] == 4.5
+    assert plan["own_node_hours"] == 32.0
+    out = capsys.readouterr().out
+    assert "the suites: about 4.5 h to the run report (correctness 3.0 h, then timing 1.5 h)" \
+        in out and "the models with a node of their own end about 32.0 h in" in out
+    # The chain times the quick models only: the others' tasks time them.
+    bench.passed = {U.format(1), U.format(2), U.format(3)}
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [s for s in bench.submits if s["kind"] == "timing" and not s["dry"]][-1]
+    assert timing["patterns"] == [U.format(1) + "timing", U.format(2) + "timing"]
+    assert timing["spread"] == "15"
+
+
+def test_a_model_budget_of_zero_keeps_the_old_arrays(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home, "--model-budget", "0")) == 0
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert [e["role"] for e in m["submissions"]] == ["correctness", "correctness-long", "chain"]
+    assert not m.get("own_node") and m["model_budget_hours"] == 0
+
+
+def test_an_arrays_wall_time_is_its_tasks_in_order_on_its_nodes():
+    assert rr.array_wall([], 4) == 0
+    assert rr.array_wall([3600] * 8, 4) == 7200
+    assert rr.array_wall([3600] * 8, None) == 3600  # no limit: all at once
+    assert rr.array_wall([10, 1, 1, 1], 2) == 10
+
+
+def test_collect_keeps_what_another_job_wrote_meanwhile(tmp_path, shell, monkeypatch):
+    repo, bench = planning_world(tmp_path, shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+
+    def report(r):  # while collect writes the report, a chain job records a submission
+        m = json.loads((run / "RUN.json").read_text())
+        m["submissions"].append({"role": "timing", "round": 1, "job_id": "7999"})
+        (run / "RUN.json").write_text(json.dumps(m))
+        return {"complete": 0, "suites": {}, "needs_human": []}
+    monkeypatch.setattr(rr, "write_report", report)
+    (run / rr.STATE / "REPORT.md").write_text("report\n")
+    assert rr.main(["collect", "--run", str(run)]) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    assert m["submissions"][-1]["job_id"] == "7999" and m["collected"]
+
+
+def test_a_track_that_ends_hands_its_nodes_to_the_other_tracks_arrays(tmp_path, shell):
+    run, bench = launch_both(tmp_path, shell)
+    sw = json.loads((run / rr.SWEEPS_MANIFEST).read_text())
+    sw["nodes"] = {"normal": {"nodes": 4, "limit": 16}}
+    corr = next(e for e in sw["submissions"] if e["role"] == "sweeps-correctness")
+    (run / rr.SWEEPS_MANIFEST).write_text(json.dumps(sw))
+    bench.qos = "normal|node=16|\n"
+    fake_sacct(shell, f"{corr['job_id']}_[0-3%4]|s|PENDING|1|72|0|0|00:00:00\n")
+    shell.on(lambda a: a[0] == "scontrol", lambda a, kw: rr.Done(0, ""))
+    (run / rr.STATE / "REPORT.md").parent.mkdir(exist_ok=True)
+    assert rr.main(["collect", "--run", str(run)]) == 0
+    raised = shell.called(["scontrol", "update"])
+    assert raised == [["scontrol", "update", f"JobId={corr['job_id']}",
+                       "ArrayTaskThrottle=15"]]  # 16 less one kept free; the suites are done
+    m = json.loads((run / "RUN.json").read_text())
+    assert any("the other track's arrays may hold more nodes now" in e["what"]
+               for e in m["events"])

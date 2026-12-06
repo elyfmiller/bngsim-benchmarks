@@ -209,6 +209,74 @@ def test_a_problem_too_long_for_one_allocation_is_set_aside():
     assert [j.problem for t in packing.tasks for j in t.jobs] == ["p001", "p001"]
 
 
+def test_a_task_size_below_the_allocation_gives_more_shorter_tasks():
+    # 160 jobs of 100 s on 16 workers fill two 1000 s tasks; capped at 250 s, a task
+    # holds 25 at most, so they spread over seven.
+    js = make_jobs([(100.0, None)] * 160)
+    cfg = cfg_with(cpus_per_task=16)
+    assert len(slurm.pack(js, cfg).tasks) == 2
+    capped = slurm.pack(js, cfg, task_seconds=250.0)
+    assert len(capped.tasks) > 2 and all(t.bound(cfg) <= 250.0 for t in capped.tasks)
+    assert capped.task_seconds == 250.0
+    # A unit longer than the task size has a task of its own; 1 s gives each its own.
+    js = make_jobs([(600.0, None), (100.0, None), (100.0, None)])
+    assert [len(t.jobs) for t in slurm.pack(js, cfg, task_seconds=300.0).tasks] == [1, 2]
+    assert [len(t.jobs) for t in slurm.pack(js, cfg, task_seconds=1.0).tasks] == [1, 1, 1]
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_a_spread_packing_fits_the_nodes_and_is_never_longer(seed):
+    rng = random.Random(seed)
+    cfg = cfg_with(time_limit="10:00:00", cpus_per_task=rng.choice([4, 16, 36]))
+    js = make_jobs([(rng.uniform(5, 3000), rng.choice([None, rng.uniform(10, 600)]))
+                    for _ in range(rng.randint(20, 300))])
+    nodes = rng.randint(2, 12)
+    full, spread = slurm.pack(js, cfg), slurm.pack_spread(js, cfg, nodes)
+    assert sorted(j.id for t in spread.tasks for j in t.jobs) == sorted(j.id for j in js)
+    longest = max(t.bound(cfg) for t in spread.tasks)
+    assert longest <= max(t.bound(cfg) for t in full.tasks) + 1e-6
+    if len(full.tasks) < nodes:
+        assert len(spread.tasks) <= nodes
+    for t in spread.tasks:
+        assert simulate(t.jobs, cfg) <= t.bound(cfg) + 1e-9 <= cfg.capacity_seconds + 1e-6
+
+
+def test_spreading_over_more_nodes_shortens_the_longest_task():
+    js = make_jobs([(1000.0, None)] * 360)  # 100 core-hours of 1000 s jobs
+    cfg = cfg_with(time_limit="10:00:00", cpus_per_task=36)
+    full = slurm.pack(js, cfg)
+    spread = slurm.pack_spread(js, cfg, 8)
+    assert len(full.tasks) < len(spread.tasks) <= 8
+    assert max(t.bound(cfg) for t in spread.tasks) < 0.5 * max(t.bound(cfg) for t in full.tasks)
+    # Never shorter than the longest unit, and the allocation's packing when it takes
+    # the nodes already.
+    one = make_jobs([(5000.0, None)] + [(10.0, None)] * 10)
+    assert max(t.bound(cfg) for t in slurm.pack_spread(one, cfg, 8).tasks) >= 5000.0
+    assert len(slurm.pack_spread(js, cfg, 1).tasks) == len(full.tasks)
+
+
+def test_more_work_than_the_nodes_hold_at_once_runs_in_whole_waves():
+    # 25 full tasks' worth on 12 nodes: three waves at the allocation's fill leave the
+    # last wave one task; filled less, three whole waves end sooner.
+    cfg = cfg_with(time_limit="10:00:00", cpus_per_task=1)
+    js = make_jobs([(3000.0, None)] * 11 * 25)  # 25 tasks of 11 jobs fill 33000 s each
+    full = slurm.pack(js, cfg)
+    spread = slurm.pack_spread(js, cfg, 12)
+
+    def makespan(p):
+        return sum(sorted((t.bound(cfg) for t in p.tasks), reverse=True)[::12])
+    assert len(full.tasks) == 25 and makespan(spread) < makespan(full)
+    assert len(spread.tasks) % 12 == 0 or len(spread.tasks) <= 36
+
+
+def test_units_past_a_set_aside_bound_are_left_out_and_named():
+    js = make_jobs([(900.0, None), (100.0, 50.0), (2000.0, None)])
+    packing = slurm.pack(js, cfg_with(), set_aside_seconds=500.0)
+    assert [[j.problem for j in u] for u in packing.set_aside] == [["p000"]]
+    assert [[j.problem for j in u] for u in packing.long] == [["p002"]]
+    assert [j.problem for t in packing.tasks for j in t.jobs] == ["p001", "p001"]
+
+
 # --- which jobs are submitted -------------------------------------------------
 
 FPS = {
