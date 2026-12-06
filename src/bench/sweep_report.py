@@ -338,7 +338,7 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
         out.append("Reviewed attributions (published/attributions.yaml): "
                    + ", ".join(f"{k} {v}" for k, v in sorted(rev.items())) + ".")
     out.append(f"Timed where both agreed: {len(counted)} models.")
-    for num, den in ratios(sw):
+    for i, (num, den) in enumerate(ratios(sw)):
         g = _geomean_ci([r[ratio_column(num, den)] for r in counted])
         if g:
             out.append(f"- {num}/{den} warm solve, geometric mean {g[0]:.3g} "
@@ -348,8 +348,11 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
         if go:
             out.append(f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
                        f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g})")
+        # An AMICI sweep's plain solves share their engines' builds with the
+        # sensitivity solves, so only the headline pair has a pre-sim of its own.
         gp = _geomean_ci([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in counted
-                          if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")])
+                          if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")]) \
+            if (i == 0 or sw.kind == "nf") else None
         if gp:
             out.append(f"- {num}/{den} pre-simulation, geometric mean {gp[0]:.3g} "
                        f"(95% CI {gp[1]:.3g}-{gp[2]:.3g})")
