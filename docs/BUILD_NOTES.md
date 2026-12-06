@@ -485,32 +485,52 @@ imports it instead:
   store and renames it to `<key>`; a reader sees no entry or a complete one.
   `<key>.lock` (`flock`, which the NFS client hands to the server's lock manager) is
   held from the check to the store, so a second job wanting the same build waits for
-  the first and then imports it. The holder touches the lock file every 15 s while it
-  holds it, and a waiter waits as long as it does: waiting for a live holder's compile
-  never ends later than compiling would, and the waiting job's own per-engine budget
-  bounds it (its stage then reads "waiting for another job's build of this AMICI
-  model", so a TIMEOUT there is named as the wait). A lock its holder has not touched
-  for 180 s (a dead node's, which may never be released), or one held past
-  `$BENCH_AMICI_LOCK_WAIT` seconds where that is set, is given up on: the job builds
-  without the lock, which is safe, since only one rename wins
-  (`codegen_build.lock`). A builder killed mid-copy leaves a `.tmp-` directory that
+  the first and then imports it. While it holds the lock, a small process of the
+  holder's touches the lock file every 15 s (a process, not a thread: libsbml's
+  validation of Fröhlich 2023's SBML holds the holder's GIL for a minute), and a
+  waiter, which reads the file's time through a fresh open so that an NFS client's
+  attribute cache does not hide a touch, waits as long as the holder keeps touching it.
+  The waiting job's own per-engine budget bounds the wait (its stage then reads
+  "waiting for another job's build of this AMICI model", so a TIMEOUT there is named
+  as the wait). The wait ends when the holder's build does, so it takes no longer
+  than the waiter's own compile, unless the holder runs out of a shorter budget than
+  the waiter's first (a sweep job's 1200 s against a suite job's 3600 s, on one
+  model): the waiter then compiles after it, with that much less of its own budget
+  left. A lock its holder has not touched for 300 s (a dead node's, which may never
+  be released), or one held past `$BENCH_AMICI_LOCK_WAIT` seconds where that is set,
+  is given up on: the job builds without the lock, which is safe, since only one
+  rename wins (`codegen_build.lock`). A job running the harness from before the
+  heartbeat never touches its lock, so while such jobs share the store with newer
+  ones (a run launched from an older checkout, whose `.cache` is this one), a newer
+  job gives up on a live older holder after 300 s, not 600 s, and both compile; no
+  result changes. A builder killed mid-copy leaves a `.tmp-` directory that
   the next builder of that key removes. A stored build that no longer imports (its
   extension's run path names the environment it was built in, which may have been
   removed) is a miss: the job builds it again and puts its build in the entry's place,
   moving the broken one aside first (`codegen_build.broken_entry`,
   `replaced_broken_entry`); a job that found the same broken entry imports that
-  rebuild once it has the lock. So is an entry left incomplete, without its
+  rebuild once it has the lock (a new entry directory, whatever its `BUILD.json`
+  date), and its record then says `broken_entry_then_rebuilt`. So is an entry left
+  incomplete, without its
   `BUILD.json` or its package (an interrupted copy or removal), which would otherwise
   refuse every later store (`incomplete_entry`, `replaced_incomplete_entry`).
 - **Timing jobs compile on their own node.** A stored build's compile was measured
   where and when it was made, on a correctness node under that node's load, so a
-  timing job's timed AMICI build compiles the model again, on the timing node, and
-  stores nothing (`codegen_build.stored_build_not_used` names the entry it did not
-  use), unless the stored compile took over 600 s (`TIMING_RECOMPILE_SECONDS`, half
-  the sweeps' per-engine budget: the day-long `.net` exports). Such a build is
-  imported; its compile seconds stay in `codegen_seconds`, labelled `stored build`,
-  and out of the timing's published `presim_seconds`. The timing job's trial, in a
-  forked child, imports the stored build either way.
+  timing job's timed AMICI build compiles the model again, on the timing node, in a
+  forked child (so a crash in the compile cannot take the timing job with it) under
+  three times the stored compile's seconds (at least 120 s, at most 1200 s), and
+  imports it from the job's scratch, storing nothing
+  (`codegen_build.compiled_for_timing` names the entry it did not use). It does not
+  when the stored compile took over 600 s (`TIMING_RECOMPILE_SECONDS`, half the
+  sweeps' per-engine budget: in the 0.19.0 sweeps, five builds of 718-1,167 s, and
+  the day-long `.net` exports of the suites), nor when the compile here fails or
+  overruns (`timing_compile_failed`): the stored build is then imported, its compile
+  seconds stay in `codegen_seconds`, labelled `stored build`, and out of the
+  timing's published `presim_seconds`. The timing job's trial, in a forked child,
+  imports the stored build; where there was none, the trial compiles and stores it,
+  and the timed build takes that compile, made in this job on this node, as its own
+  (`compiled_in_this_job`). `bench submit` plans each timing job with the compile it
+  will repeat, read from its correctness record (`slurm.with_amici_recompile`).
 - **What a result says**: AMICI's `config` records `codegen_cache_hit`. On a hit,
   `codegen_seconds` is the cold compile's seconds from `BUILD.json`, with
   `codegen_seconds_source: "cache"` and `codegen_build` (the key, the CPU it was built

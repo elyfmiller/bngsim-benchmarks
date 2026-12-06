@@ -22,6 +22,7 @@ import numpy as np
 import pytest
 
 from bench import amici_cache, env, gather, publish
+from bench import jobs as jobs_mod
 from bench.capabilities import sens_sbml
 
 REPO = Path(__file__).resolve().parents[1]
@@ -462,6 +463,57 @@ def test_a_live_holder_is_waited_for_however_long_it_builds(sbml, tmp_path, monk
     assert b.info["lock_waited_seconds"] > 1.0 and "lock" not in b.info
 
 
+def test_a_holder_inside_a_long_call_that_holds_the_gil_still_touches_its_lock(
+        sbml, tmp_path, monkeypatch):
+    # libsbml's validation of a large model holds the GIL for a minute: a heartbeat
+    # thread would stop, and a waiter would take the live holder for dead. The
+    # heartbeat is a process of its own, so the waiter waits and imports the build.
+    monkeypatch.setattr(amici_cache, "LOCK_STALE_SECONDS", 1.0)
+    monkeypatch.setattr(amici_cache, "LOCK_HEARTBEAT_SECONDS", 0.1)
+    amici_cache.configure(tmp_path / "cache")
+    parts = amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False})
+    parts["options"]["module"] = "bench_model"
+    key = amici_cache.key_of(parts)
+    store = tmp_path / "cache" / amici_cache.SUBDIR
+    built = tmp_path / "other-job"
+    Compiler()("bench_model", built)
+    script = (
+        "import json, sys, time\n"
+        "from pathlib import Path\n"
+        "sys.path.insert(0, sys.argv[1])\n"
+        "from bench import amici_cache\n"
+        "store, built, sbml = Path(sys.argv[2]), Path(sys.argv[4]), Path(sys.argv[5])\n"
+        "key, parts = sys.argv[3], json.loads(sys.argv[6])\n"
+        "amici_cache.LOCK_HEARTBEAT_SECONDS = 0.1\n"
+        "t = time.perf_counter(); sum(range(10**7)); per = time.perf_counter() - t\n"
+        "with amici_cache.locked(store / f'{key}.lock'):\n"
+        "    print('locked', flush=True)\n"
+        "    sum(range(int(10**7 * 3.0 / per)))  # one C call holding the GIL, ~3 s\n"
+        "    amici_cache.store(store, key, parts, built, sbml, module='bench_model',\n"
+        "                      compile_seconds=42.0)\n")
+    proc = subprocess.Popen([sys.executable, "-c", script, str(REPO / "src"), str(store), key,
+                             str(built), str(sbml), json.dumps(parts)],
+                            stdout=subprocess.PIPE, text=True)
+    try:
+        assert proc.stdout.readline().strip() == "locked"
+        c = Compiler()
+        b = _build(sbml, c)
+    finally:
+        proc.wait(timeout=120)
+    assert proc.returncode == 0
+    assert c.calls == 0 and b.hit and b.compile_seconds == 42.0
+    assert b.info["lock_waited_seconds"] > 1.5 and "lock" not in b.info
+
+
+def test_the_heartbeat_ends_with_its_holder(tmp_path):
+    lock = tmp_path / "k.lock"
+    lock.write_text("")
+    with amici_cache._heartbeat(lock, 0.05) as beat:
+        time.sleep(0.3)
+        assert beat.poll() is None
+    assert beat.poll() is not None
+
+
 def test_a_waiting_job_names_the_wait_as_its_stage(sbml, tmp_path, monkeypatch):
     # In run_isolated's child the stage file is named in the environment; while a job
     # waits for another's lock its stage says so (a TIMEOUT then names the wait), and
@@ -557,35 +609,63 @@ def test_a_broken_entry_another_job_rebuilt_meanwhile_is_imported(sbml, tmp_path
         def __call__(self, module, directory):
             if not self.calls:  # the broken import; meanwhile another job rebuilds it
                 self.calls.append(Path(directory))
+                # The same BUILD.json date, as tools/amici_cache_import.py keeps an
+                # imported record's: the entry is a new directory all the same.
                 amici_cache.store(store, key, parts, built, sbml, module="bench_model",
-                                  compile_seconds=7.0, record={"built": "rebuilt"},
+                                  compile_seconds=7.0, record={"built": stamp},
                                   replace=True)
                 raise ImportError("cannot open shared object file")
             return super().__call__(module, directory)
 
+    stamp = json.loads((entry / "BUILD.json").read_text())["built"]
     c, load = Compiler(), FailsOnceThenRebuilt()
     b = _build(sbml, c, load)
     assert c.calls == 0 and b.hit and b.compile_seconds == 7.0
-    assert "broken_entry" in b.info and load.calls == [entry / "amici_model"] * 2
+    assert load.calls == [entry / "amici_model"] * 2
+    # The record says the first import failed and a rebuild was imported, not that the
+    # entry it used is broken.
+    assert "broken_entry" not in b.info
+    assert "cannot open shared object" in b.info["broken_entry_then_rebuilt"]
+
+
+class PidCompiler(Compiler):
+    """A Compiler that notes which process compiled (a forked child counts too)."""
+
+    def __init__(self, log: Path, **kw):
+        super().__init__(**kw)
+        self.log = log
+
+    def __call__(self, module: str, outdir: Path):
+        with open(self.log, "a") as f:
+            f.write(f"{os.getpid()}\n")
+        super().__call__(module, outdir)
+
+    def pids(self) -> list[int]:
+        return [int(x) for x in self.log.read_text().split()] if self.log.exists() else []
 
 
 def test_a_timing_jobs_timed_build_compiles_on_its_own_node(sbml, tmp_path, monkeypatch):
     # A stored build's compile was measured on another node, under another load: the
-    # timing job's own build compiles it again, unless that compile is too long to
-    # repeat, and a trial in a forked child still imports the stored build.
+    # timing job's own build compiles it again, in a forked child (so a crash there
+    # cannot take the timing job), unless that compile is too long to repeat; a trial
+    # in a forked child still imports the stored build.
     from bench.capabilities._common import run_isolated
 
     amici_cache.configure(tmp_path / "cache")
     stored = _build(sbml, Compiler())
     entry = tmp_path / "cache" / amici_cache.SUBDIR / stored.info["key"]
     amici_cache.timing_build()
-    c, load = Compiler(), Loader()
+    c, load = PidCompiler(tmp_path / "pids"), Loader()
     b = _build(sbml, c, load)
     info = b.fields()["codegen_build"]
-    assert c.calls == 1 and not b.hit and b.source == "measured"
-    assert load.calls == [sbml.parent / "amici_model"]  # this job's compile, imported
-    assert info["stored"] is False and "for the timing" in info["not_stored"]
-    assert info["stored_build_not_used"]["compile_seconds"] == stored.compile_seconds
+    pids = c.pids()
+    assert len(pids) == 1 and pids[0] != os.getpid()  # compiled once, in a child
+    assert not b.hit and b.source == "measured" and b.compile_seconds >= 0
+    assert load.calls == [sbml.parent / "amici_model"]  # this node's compile, imported
+    assert "stored" not in info and "not_stored" not in info
+    rec = info["compiled_for_timing"]
+    assert rec["stored_build_not_used"]["compile_seconds"] == stored.compile_seconds
+    assert rec["budget_seconds"] == amici_cache.TIMING_COMPILE_BUDGET_SECONDS[0]
 
     def trial(stage):
         return np.zeros(1), {"hit": _build(sbml, Compiler()).hit}
@@ -598,6 +678,69 @@ def test_a_timing_jobs_timed_build_compiles_on_its_own_node(sbml, tmp_path, monk
     assert c.calls == 0 and b.hit and b.module_dir == entry / "amici_model"
     amici_cache.timing_build(False)
     assert _build(sbml, Compiler()).hit
+
+
+def test_a_timing_compile_that_fails_imports_the_stored_build(sbml, tmp_path):
+    amici_cache.configure(tmp_path / "cache")
+    stored = _build(sbml, Compiler())
+    amici_cache.timing_build()
+    b = _build(sbml, Compiler(fail=True))
+    assert b.hit and b.compile_seconds == stored.compile_seconds and b.source == "cache"
+    failed = b.info["timing_compile_failed"]
+    assert "compile failed" in failed["error"]
+    assert failed["stored_build_not_used"]["compile_seconds"] == stored.compile_seconds
+
+
+def test_a_build_this_timing_jobs_trial_stored_is_its_own_compile(sbml, tmp_path):
+    # On a miss the trial (a forked child) compiles and stores the build; the timed
+    # build then takes that compile, made in this job on this node, as its own, and
+    # does not compile it a second time.
+    from bench.capabilities._common import run_isolated
+
+    amici_cache.configure(tmp_path / "cache")
+    amici_cache.timing_build()
+    c = PidCompiler(tmp_path / "pids", seconds=0.05)
+
+    def trial(stage):
+        return np.zeros(1), {"hit": _build(sbml, c).hit}
+
+    assert run_isolated(trial, 60.0, tmp_path / "trial")["config"]["hit"] is False
+    b = _build(sbml, c)
+    assert len(c.pids()) == 1 and b.hit and b.source == "measured"
+    assert b.info["compiled_in_this_job"] is True and b.compile_seconds >= 0.05
+    assert gather.codegen_from(b.fields()) == {"codegen_from": "compiled"}
+    # Another timing job, or a correctness job, does not take it as its own.
+    amici_cache.timing_build(False)
+    other = _build(sbml, Compiler())
+    assert other.source == "cache" and "compiled_in_this_job" not in other.info
+
+
+def test_a_timing_job_is_planned_with_the_compile_it_will_repeat(tmp_path):
+    import dataclasses
+
+    from bench import slurm
+    from bench.results import write_result
+
+    def record(seconds, source="measured"):
+        return {"outcome": "PASS", "measurements": {"references": {"amici": {
+            "codegen_seconds": seconds, "codegen_seconds_source": source}},
+            "bngsim": {"codegen_seconds": 99.0}}}
+
+    assert amici_cache.timing_compile_seconds(record(40.0)) == 40.0
+    assert amici_cache.timing_compile_seconds(record(40.0, "cache")) == 40.0
+    assert amici_cache.timing_compile_seconds(record(5000.0)) == 0.0  # imported instead
+    assert amici_cache.timing_compile_seconds({"measurements": {"bngsim": {
+        "codegen_seconds": 99.0}}}) == 0.0  # no AMICI, or a record from before the store
+    assert amici_cache.timing_compile_seconds(None) == 0.0
+    corr = jobs_mod.Job("ode", "m", "bngsim-vs-amici", "auto", jobs_mod.CORRECTNESS,
+                        definition={}, est_seconds=10.0)
+    timing = jobs_mod.Job("ode", "m", "bngsim-vs-amici", "auto", jobs_mod.TIMING,
+                          definition={}, est_seconds=20.0, requires=corr.id)
+    write_result(tmp_path, corr, record(40.0))
+    planned = slurm.with_amici_recompile([corr, timing], tmp_path)
+    assert [j.est_seconds for j in planned] == [10.0, 60.0]
+    no_record = dataclasses.replace(timing, requires="ode/x/bngsim-vs-amici/auto/correctness")
+    assert slurm.with_amici_recompile([no_record], tmp_path)[0].est_seconds == 20.0
 
 
 def test_cold_seconds_leave_out_what_the_store_cost(sbml, tmp_path):
