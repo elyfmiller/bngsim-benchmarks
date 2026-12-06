@@ -392,3 +392,50 @@ sample, for a sense of the fields:
 
 Cost of the full structure sweeps (`bench sweep cost --sample 10`): 1.8 CPU-hours for
 all 1804 models, a few minutes of one correctness node; no timing.
+
+## Launching the full sweeps
+
+`tools/sweeps_run.py launch 0.19.0 --dry-run --test-only`, on a worktree of this branch
+with the pilot's configs, wrote every submission and the chain script and submitted
+nothing: all twelve sweeps' 8339 correctness jobs (the structure sweeps first) pack
+into one array task of the correctness config, planned at 7.4 node-hours, which
+`sbatch --test-only` accepted, as it did the chain job after it; the chain's timing
+submission then had nothing to pack (no correctness had run), and `status` read the
+dry run back. The planning estimates of every sweep (`tools/sweeps_run.py estimate`,
+timing planned as if every correctness job had passed):
+
+| sweep | kind | jobs | tasks | est node-h | longest task h | too long |
+|---|---|---:|---:|---:|---:|---:|
+| structure-biomodels | correctness | 992 | 1 | 0.04 | 0.04 | 0 |
+| structure-biomodels | timing | 0 | 0 | 0 | 0 | 0 |
+| structure-bngl-ode | correctness | 585 | 1 | 0.04 | 0.04 | 0 |
+| structure-bngl-ode | timing | 0 | 0 | 0 | 0 | 0 |
+| structure-bngl-nf | correctness | 227 | 1 | 0.01 | 0.01 | 0 |
+| structure-bngl-nf | timing | 0 | 0 | 0 | 0 | 0 |
+| rr-sbml | correctness | 992 | 1 | 0.1 | 0.1 | 0 |
+| rr-sbml | timing | 992 | 2 | 9.83 | 5.83 | 0 |
+| rr-net | correctness | 585 | 1 | 1.17 | 1.17 | 0 |
+| rr-net | timing | 585 | 2 | 10.54 | 5.83 | 0 |
+| amici-sbml | correctness | 992 | 1 | 0.37 | 0.37 | 0 |
+| amici-sbml | timing | 992 | 6 | 31.34 | 5.83 | 0 |
+| amici-net | correctness | 585 | 1 | 3.55 | 3.55 | 0 |
+| amici-net | timing | 585 | 6 | 30.82 | 5.83 | 0 |
+| rm-nfsim | correctness | 227 | 1 | 0.2 | 0.2 | 0 |
+| rm-nfsim | timing | 227 | 2 | 11.02 | 5.83 | 0 |
+| settings-ode-sbml | correctness | 992 | 1 | 0.34 | 0.34 | 0 |
+| settings-ode-sbml | timing | 992 | 5 | 28.12 | 5.83 | 0 |
+| settings-ode-net | correctness | 585 | 1 | 5.19 | 5.19 | 0 |
+| settings-ode-net | timing | 583 | 7 | 37.84 | 5.83 | 2 |
+| settings-sens-sbml | correctness | 992 | 1 | 0.31 | 0.31 | 0 |
+| settings-sens-sbml | timing | 992 | 5 | 25.46 | 5.82 | 0 |
+| settings-sens-net | correctness | 585 | 1 | 4.61 | 4.61 | 0 |
+| settings-sens-net | timing | 583 | 6 | 33.9 | 5.83 | 2 |
+| total | correctness | | | 15.9 | | |
+| total | timing | | | 218.9 | | |
+
+The jobs' own planning estimates are several times the pilot's measured cost
+(correctness 15.9 node-hours planned against about 3.5 measured for all twelve sweeps;
+timing 219 planned against about 95). A launch packs at the larger of a job's own
+estimate and 1.25 times its newest measured wall time, so the packing stays
+conservative; the measured wall times keep a job an earlier run saw run long from being
+cut at its allocation's end.
