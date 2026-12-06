@@ -1165,3 +1165,61 @@ def test_amici_carries_every_sensitivity_across_the_phases(tmp_path, phases, mod
     np.testing.assert_allclose(X[:, 0], a, rtol=1e-7)
     np.testing.assert_allclose(S[:, 0, :], dA, rtol=1e-6, atol=1e-8)
     np.testing.assert_allclose(S[:, 1, :], dB, rtol=1e-6, atol=1e-8)
+
+
+# --------------------------------------------------------------------------- #
+# AMICI's step budget (_common.set_amici_max_steps)
+# --------------------------------------------------------------------------- #
+class _BudgetModel:
+    def __init__(self, t0, ts):
+        self._t0, self._ts = t0, list(ts)
+
+    def t0(self):
+        return self._t0
+
+    def get_timepoints(self):
+        return list(self._ts)
+
+    def create_solver(self):
+        return _BudgetSolver()
+
+
+class _BudgetSolver:
+    def __init__(self):
+        self.max_steps, self.set = 10000, []
+
+    def set_max_steps(self, n):
+        self.max_steps = n
+        self.set.append(n)
+
+    def get_max_steps(self):
+        return self.max_steps
+
+    def __getattr__(self, name):
+        return lambda *a: None
+
+
+def _amici_sens(proto, t0=0.0, ts=np.linspace(0, 10, 101), status=0):
+    from types import SimpleNamespace
+
+    eng = object.__new__(sens.AmiciSens)
+    eng.model, eng.proto, eng._runs = _BudgetModel(t0, ts), proto, []
+    eng._ss = SimpleNamespace(
+        SensitivityOrder=SimpleNamespace(first=1), SensitivityMethod=SimpleNamespace(forward=1),
+        run_simulation=lambda m, s, e=None: SimpleNamespace(status=status, t_last=3.5))
+    return eng
+
+
+def test_amici_sens_keeps_its_default_budget_unless_the_protocol_sets_a_step_count():
+    proto = {"rtol": 1e-8, "atol": 1e-8}
+    assert _amici_sens(proto)._solver(1).set == []
+    # A SED-ML's count per output interval, over AMICI's whole run of 100 intervals.
+    assert _amici_sens({**proto, "max_steps": 10000})._solver(1).set == [1000000]
+
+
+def test_amici_sens_says_when_it_used_up_its_default_budget():
+    eng = _amici_sens({"rtol": 1e-8, "atol": 1e-8}, status=-1)
+    with pytest.raises(RuntimeError, match=r"^AMICI simulation failed with status -1 \(too much "
+                       r"work: it used up its step budget for the whole run, AMICI's default "
+                       r"of 10000 steps, before t = 3\.5\)$"):
+        eng._simulate()

@@ -73,8 +73,8 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode
-from ._common import correctness_failures, engine_role, first_solves, isolated_trial, \
-    outcome, prepare_network, progress, reproducibility, run_isolated, threads
+from ._common import amici_budget_key, correctness_failures, engine_role, first_solves, \
+    isolated_trial, outcome, prepare_network, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 # 2: refutation of the other engine by two arbiters (``ode.refute``); the timing
@@ -148,10 +148,13 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         "setting": {"solver": "auto", "codegen": "auto"},
         "reference_versions": _versions([sweep.pair]),
     }
+    # AMICI's whole-run step budget follows from a SED-ML's max_steps (ode's
+    # set_amici_max_steps): it keys the jobs AMICI runs in, here only as an arbiter.
+    amici = amici_budget_key(proto) if "amici" in sweep.arbiters else {}
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
-        definition={**base, "verdict": ode.VERDICT_VERSION,
+        definition={**base, **amici, "verdict": ode.VERDICT_VERSION,
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters), "tight": TIGHT,
                                     "max_step": MAX_STEP,

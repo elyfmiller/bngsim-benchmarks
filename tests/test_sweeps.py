@@ -669,3 +669,32 @@ def test_a_stored_amici_build_is_named_in_the_row():
     cells = sweep_report.engine_cells(rec, "amici", "other", False)
     assert cells["other_codegen_from"] == "stored build"
     assert cells["other_codegen_built_on"] == "CPU X"
+
+
+# --------------------------------------------------------------------------- #
+# AMICI's step budget: the SED-ML's max_steps over the whole run (_common)
+# --------------------------------------------------------------------------- #
+def test_only_rows_whose_sedml_sets_a_step_count_are_keyed_by_amicis_budget(tmp_path):
+    from bench.capabilities._common import AMICI_STEP_BUDGET
+
+    capped = _sbml_entry(2)
+    capped["protocol"] = {**capped["protocol"], "max_steps": 10000}
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), capped])
+    # The correctness jobs only: a row is timed after a PASS, whose AMICI solve
+    # finished within any budget (and AMICI only arbitrates rr-sbml).
+    for name, kinds in (("amici-sbml", ("correctness",)), ("rr-sbml", ("correctness",))):
+        _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
+        keyed = {(j.problem, j.kind) for j in js
+                 if j.definition.get("amici_step_budget") == AMICI_STEP_BUDGET}
+        assert keyed == {("biomd0000000002", k) for k in kinds}, name
+
+
+def test_the_sensitivity_path_hands_amici_the_sedml_step_count():
+    from bench.capabilities import pair_sens
+
+    info: dict = {}
+    proto = {"t_start": 0, "t_end": 10.0, "n_steps": 100, "rtol": 1e-9, "atol": 1e-12,
+             "fd_step": 1e-3, "fd_rtol": 1e-12, "fd_atol": 1e-14, "max_steps": 10000}
+    assert pair_sens._sens_proto(proto, info)["max_steps"] == 10000
+    del proto["max_steps"]
+    assert "max_steps" not in pair_sens._sens_proto(proto, info)

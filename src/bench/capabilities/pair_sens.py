@@ -83,8 +83,9 @@ from ..petab_problem import Condition, read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import correctness_timeouts, engine_role, first_solves, outcome, \
-    prepare_network, progress, reproducibility, run_isolated, threads
+from ._common import amici_budget_key, amici_failure, correctness_timeouts, engine_role, \
+    first_solves, outcome, prepare_network, progress, reproducibility, run_isolated, \
+    set_amici_max_steps, threads
 
 # 2: AMICI's sensitivity disagreement refuted by the finite differences
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
@@ -148,10 +149,14 @@ def jobs(problem: Problem, sweep) -> list[Job]:
                     "parameter_rule": PARAMETER_RULE_VERSION[fmt]},
         "reference_versions": {"amici": env.amici_identity().get("version")},
     }
+    # AMICI's whole-run step budget, where a SED-ML sets max_steps (_sens_proto): it
+    # keys the correctness job only. A row is timed only after a PASS, whose AMICI
+    # solve finished within any budget it was given, so its timing is unchanged.
+    amici = amici_budget_key(proto)
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
-        definition={**base, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
+        definition={**base, **amici, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters), "tight": TIGHT,
                                     "arbiter_versions": {
@@ -330,10 +335,16 @@ def promote_local_parameters(sbml: Path, dest: Path) -> Path:
 # Preparation
 # --------------------------------------------------------------------------- #
 def _sens_proto(proto: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
-    """The sens capability's single-phase protocol from t = 0."""
+    """The sens capability's single-phase protocol from t = 0, with the SED-ML's
+    max_steps where it sets one: AMICI takes it as a whole-run budget, the count times
+    the output intervals (``_common.set_amici_max_steps``). BNGsim's sensitivity
+    path keeps its own default, a batch of steps per output interval that it retries
+    while the run advances."""
     t0 = float(proto.get("t_start", 0))
     out = {k: proto[k] for k in ("rtol", "atol", "fd_step", "fd_rtol", "fd_atol")}
     out.update(t_end=float(proto["t_end"]) - t0, n_steps=int(proto["n_steps"]))
+    if proto.get("max_steps") is not None:
+        out["max_steps"] = int(proto["max_steps"])
     if t0:
         info["time_shift"] = t0
     if "output_start" in proto and float(proto["output_start"]) > t0:
@@ -406,8 +417,12 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
                                         "state_species": len(states),
                                         "events": model_info["events"]}, **extra}
     # The SED-ML's algorithm parameters (docs/sweeps.md §2): the sensitivity path's
-    # engines take none of them yet, so a record says which it ran without.
+    # engines take none of them but max_steps, which AMICI takes (_sens_proto; its
+    # config's sedml_settings) and BNGsim does not, so a record says which it ran
+    # without.
     sedml = {k: proto[k] for k in SEDML_KEYS if proto.get(k) is not None}
+    if "max_steps" in sedml:
+        info["sedml_max_steps"] = {"value": sedml.pop("max_steps"), "applied_by": ["amici"]}
     if sedml:
         info["sedml_not_applied"] = sedml
     sproto = _sens_proto(proto, info)
@@ -838,9 +853,10 @@ class _AmiciPlain:
         solver.set_relative_tolerance(float(self.engine.proto["rtol"]))
         solver.set_absolute_tolerance(float(self.engine.proto["atol"]))
         solver.set_sensitivity_order(ss.SensitivityOrder.none)
+        budget = set_amici_max_steps(solver, self.engine.model, self.engine.proto)
         rdata = ss.run_simulation(self.engine.model, solver)
         if rdata.status != 0:
-            raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
+            raise RuntimeError(amici_failure(rdata, solver, budget))
         return np.asarray(rdata.x, dtype=float)[:, self.engine.idx]
 
 

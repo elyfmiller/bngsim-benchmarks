@@ -431,6 +431,75 @@ def require_finite_amici(what: str, values, *, times=None, where: str = "") -> N
     raise AmiciNonFiniteOutput(f"{AMICI_NONFINITE}: {detail}{where}")
 
 
+# AMICI's step budget. AMICI's ``max_steps`` counts over the whole run, not per output
+# interval: before each output time, ``Solver::run`` gives CVODES what is left of it
+# (``apply_max_num_steps``: mxstep = max_steps - steps taken so far; AMICI 1.1.0 and
+# 1.2.0), and it is 10,000 by default. A SED-ML's ``max_steps`` (KISAO:0000415) counts
+# per output interval, as BNGsim's, libRoadRunner's and COPASI's do. So where a
+# protocol sets it, AMICI gets its whole-run equivalent, the per-interval count times
+# the run's output intervals; where none does, AMICI keeps its own default, as its
+# users run it, and a run that uses that up fails with AMICI's limit named
+# (``amici_failure``), never hidden. ``AMICI_STEP_BUDGET`` names that rule in the
+# definition of a job whose protocol sets ``max_steps`` (``amici_budget_key``), so only
+# those jobs' results go stale with it.
+AMICI_TOO_MUCH_WORK = -1
+AMICI_STEP_BUDGET = "1: the protocol's max_steps per output interval x the output intervals"
+
+
+def amici_output_intervals(model) -> int:
+    """The output intervals of an AMICI run as its model is set up: the output times
+    after its start (``t0``), each the end of one CVODES call."""
+    t0 = float(model.t0())
+    return sum(1 for t in model.get_timepoints() if float(t) > t0)
+
+
+def amici_budget_key(proto: dict[str, Any]) -> dict[str, Any]:
+    """The part of a job's definition that says how AMICI's step budget follows from
+    its protocol: present only where the protocol sets ``max_steps``."""
+    return {"amici_step_budget": AMICI_STEP_BUDGET} if proto.get("max_steps") is not None \
+        else {}
+
+
+def _amici_max_steps(solver) -> int | str:
+    """The solver's step budget, as AMICI reports it ("?" from one that does not)."""
+    fn = getattr(solver, "get_max_steps", None)
+    return int(fn()) if fn is not None else "?"
+
+
+def set_amici_max_steps(solver, model, proto: dict[str, Any]) -> str:
+    """Give ``solver`` its step budget for ``model``'s run under ``proto``: the
+    protocol's ``max_steps`` per output interval times the output intervals, or
+    AMICI's default where the protocol sets none. Returns the budget and where it
+    comes from, for the record (``sedml_settings``) and a failure's message."""
+    if proto.get("max_steps") is None:
+        return f"AMICI's default of {_amici_max_steps(solver)} steps"
+    per, n = int(proto["max_steps"]), max(1, amici_output_intervals(model))
+    solver.set_max_steps(per * n)
+    return (f"{per * n} steps (the protocol's max_steps of {per} per output interval "
+            f"times its {n} output intervals)")
+
+
+def amici_budget_note(rdata, solver, budget: str | None = None) -> str:
+    """On status -1, too much work, what the run used up: its step budget for the
+    whole run and where that comes from (``set_amici_max_steps``); empty on any other
+    status. With AMICI's default, the failure is AMICI's own limit as its users meet
+    it, and the record says so."""
+    if int(rdata.status) != AMICI_TOO_MUCH_WORK:
+        return ""
+    budget = budget or f"{_amici_max_steps(solver)} steps"
+    t = getattr(rdata, "t_last", None)
+    at = f", before t = {float(t):.6g}" if t is not None and np.isfinite(float(t)) else ""
+    return f"too much work: it used up its step budget for the whole run, {budget}{at}"
+
+
+def amici_failure(rdata, solver, budget: str | None = None, what: str = "simulation") -> str:
+    """The message of an AMICI run that ended with a status other than success,
+    with ``amici_budget_note`` on status -1."""
+    msg = f"AMICI {what} failed with status {int(rdata.status)}"
+    note = amici_budget_note(rdata, solver, budget)
+    return f"{msg} ({note})" if note else msg
+
+
 # --------------------------------------------------------------------------- #
 # Closeness, reproducibility and outcome
 # --------------------------------------------------------------------------- #

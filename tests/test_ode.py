@@ -633,6 +633,65 @@ def test_export_sbml_round_trips_bngsim_species_order(tmp_path):
     assert len(set(name_to_id[n] for n in species_names)) == len(species_names)
 
 
+# A predator-prey oscillator whose AMICI run takes about 17,000 CVODES steps over
+# 0-300 at rtol = atol = 1e-10: under 10,000 in every one of its 10 output intervals,
+# over AMICI's default budget of 10,000 for the whole run.
+LOTKA_VOLTERRA_NET = """begin parameters
+    1 k1    1  # Constant
+    2 k2    0.01  # Constant
+    3 k3    1  # Constant
+end parameters
+begin species
+    1 X() 100
+    2 Y() 50
+end species
+begin reactions
+    1 1 1,1 k1 #birth
+    2 1,2 2,2 k2 #predation
+    3 2 0 k3 #death
+end reactions
+"""
+
+
+@pytest.mark.integration
+def test_amicis_step_budget_is_for_the_whole_run(tmp_path, monkeypatch):
+    # A SED-ML's max_steps counts per output interval; AMICI's counts over the whole
+    # run, so the harness gives AMICI the count times the intervals. With AMICI's own
+    # default the run stops partway, and the failure names that limit.
+    pytest.importorskip("amici")
+    pytest.importorskip("bngsim")
+    from bench import amici_cache
+    from bench.capabilities._common import run_isolated
+
+    monkeypatch.setenv(amici_cache.ENV_VAR, "off")  # compiled here, stored nowhere
+    net = tmp_path / "lv.net"
+    net.write_text(LOTKA_VOLTERRA_NET)
+    sbml, names, name_to_id = ode.export_sbml(net, tmp_path / "lv.xml")
+    proto = {"t_start": 0, "t_end": 300.0, "n_steps": 10, "rtol": 1e-10, "atol": 1e-10}
+
+    def both(stage):
+        out = {}
+        for key, p in (("default", proto), ("sedml", {**proto, "max_steps": 10000})):
+            eng = ode.AmiciODE(sbml, names, name_to_id, p)
+            try:
+                eng.run()
+                rdata, solver = eng._last
+                out[key] = {"steps": int(np.asarray(rdata.numsteps)[-1]),
+                            "budget": int(solver.get_max_steps())}
+            except RuntimeError as exc:
+                out[key] = {"error": str(exc)}
+        return np.zeros(1), out
+
+    res = run_isolated(both, 1800.0, tmp_path / "amici_child")
+    assert "error" not in res, res.get("error")
+    out = res["config"]
+    assert out["default"]["error"].startswith(
+        "AMICI simulation failed with status -1 (too much work: it used up its step budget "
+        "for the whole run, AMICI's default of 10000 steps, before t = ")
+    assert out["sedml"]["budget"] == 100000
+    assert 10000 < out["sedml"]["steps"] < 100000
+
+
 # --------------------------------------------------------------------------- #
 # sparse_check: run_network's authors' setting, judged against its dense run
 # --------------------------------------------------------------------------- #
