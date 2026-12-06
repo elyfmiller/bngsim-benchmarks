@@ -183,3 +183,163 @@ hours of wall time on a partition of a dozen nodes of one CPU model. The interpo
 undercounts where the pilot could not time the largest models (a model whose engines
 did not agree, or ran out of their budget, is not timed): the full timing of the
 largest networks is the least certain part.
+
+## The settings sweeps
+
+The settings sweeps' pilot ran the same way: 10 models of each, bngsim 0.19.0, the same
+timing node type. Every alternative of every setting agreed with the default's answer
+on every sampled model where both ran: no setting changed an answer. The rows that are
+not PASS are BNGsim's and the harness's: on BIOMD0000000470 (786 species, 2797
+parameters) BNGsim's compiled forward-sensitivity right-hand side did not compile
+within its 600 s limit under either corrector (EXCEPTION), and BIOMD0000000020, 368 and
+794 are BAD_TEST for the reasons the AMICI sweep gives.
+
+What it shows, on the sample: the compiled backends beat BNGsim's default on most models
+below 256 species, where the default interprets (`cc` 0.75-0.76 of the default's warm
+solve, `mir` 0.77-0.81; the default within 10% of the fastest on 2 of the 9 or 10 timed
+models of each corpus), and on the one network above 256 species, fceri_fyn (1281
+species), where the default compiles, the interpreter was 0.87 of the compiled default,
+a forced dense solver 1.98 and finite differences 1.59. The linear solver's automatic
+choice, the analytical Jacobian and the staggered corrector were the fastest or within
+10% of it on 89-100% of the models; the simultaneous corrector was 0.90 of the staggered
+one on fceri_fyn's 27-parameter sensitivity solve.
+
+### settings-ode-sbml: BNGsim's ODE settings against its defaults on BioModels SBML
+
+10 of 10 models have a correctness result: BAD_TEST 1, PASS 9.
+Timed: 9.
+
+#### backend
+
+BNGsim's default against exprtk, cc, mir: timed on 9 models; it is the fastest on 0 and the fastest or within 10% of it on 2 (22%).
+- `exprtk`: timed on 9; time over the default's, geometric mean 1.02 (95% CI 0.99-1.05); ran as the default on 8.
+- `cc`: timed on 9; time over the default's, geometric mean 0.756 (95% CI 0.642-0.89); ran as the default on 1.
+- `mir`: timed on 9; time over the default's, geometric mean 0.773 (95% CI 0.663-0.902).
+
+Where the default is not within 10% of the fastest:
+
+| model | species | fastest | its time over the default's |
+|---|---:|---|---:|
+| biomd0000000572 | 26 | cc | 0.495 |
+| biomd0000000921 | 5 | cc | 0.539 |
+| biomd0000000368 | 8 | cc | 0.656 |
+| biomd0000000553 | 3 | cc | 0.778 |
+| biomd0000000794 | 17 | cc | 0.779 |
+| biomd0000000640 | 45 | mir | 0.864 |
+| biomd0000000317 | 4 | mir | 0.9 |
+
+#### linear_solver
+
+BNGsim's default against dense, klu: timed on 9 models; it is the fastest on 2 and the fastest or within 10% of it on 8 (89%).
+- `dense`: timed on 9; time over the default's, geometric mean 1.1 (95% CI 0.933-1.3); ran as the default on 8.
+- `klu`: timed on 9; time over the default's, geometric mean 1.01 (95% CI 0.958-1.06); ran as the default on 1.
+
+Where the default is not within 10% of the fastest:
+
+| model | species | fastest | its time over the default's |
+|---|---:|---|---:|
+| biomd0000000640 | 45 | klu | 0.87 |
+
+#### jacobian
+
+BNGsim's default against fd: timed on 9 models; it is the fastest on 9 and the fastest or within 10% of it on 9 (100%).
+- `fd`: timed on 9; time over the default's, geometric mean 1.14 (95% CI 1.03-1.25).
+
+#### klu_ordering
+
+klu_amd, klu_colamd: not available in this bngsim build, so no comparison (the variants are recorded as unavailable).
+
+### settings-ode-net: BNGsim's ODE settings against its defaults on BNG .net networks
+
+10 of 10 models have a correctness result: PASS 10.
+Timed: 10.
+
+#### backend
+
+BNGsim's default against exprtk, cc, mir: timed on 10 models; it is the fastest on 0 and the fastest or within 10% of it on 2 (20%).
+- `exprtk`: timed on 10; time over the default's, geometric mean 0.964 (95% CI 0.939-0.99); ran as the default on 9.
+- `cc`: timed on 10; time over the default's, geometric mean 0.746 (95% CI 0.645-0.862); ran as the default on 1.
+- `mir`: timed on 10; time over the default's, geometric mean 0.807 (95% CI 0.713-0.914).
+
+Where the default is not within 10% of the fastest:
+
+| model | species | fastest | its time over the default's |
+|---|---:|---|---:|
+| rulehub.published.mitra2019.24-jnk.fit_ss.jnkmodel_180724_bnf_iter29p0h4 | 66 | cc | 0.513 |
+| bngl_models.my_models.ode.boris_model2_check_v1 | 1 | cc | 0.569 |
+| bngl_models.my_models.ode.rassosgdp_v3_copy_fit11 | 27 | cc | 0.612 |
+| bngl_models.my_models.ode.eff_val_v4 | 15 | cc | 0.66 |
+| bngl_models.my_models.ode.db_3rd_order_energybngl_v1 | 10 | cc | 0.756 |
+| bngl_models.my_models.ode.bp_dct | 6 | cc | 0.767 |
+| rulehub.examples.energy.energycatalysismm.energy_catalysis_mm | 4 | cc | 0.87 |
+| rulehub.published.fcerifyn.fceri_fyn | 1281 | exprtk | 0.87 |
+
+#### linear_solver
+
+BNGsim's default against dense, klu: timed on 10 models; it is the fastest on 4 and the fastest or within 10% of it on 9 (90%).
+- `dense`: timed on 10; time over the default's, geometric mean 1.09 (95% CI 0.955-1.25); ran as the default on 9.
+- `klu`: timed on 10; time over the default's, geometric mean 1.04 (95% CI 0.932-1.16); ran as the default on 1.
+
+Where the default is not within 10% of the fastest:
+
+| model | species | fastest | its time over the default's |
+|---|---:|---|---:|
+| bngl_models.my_models.ode.eff_val_v4 | 15 | klu | 0.895 |
+
+#### jacobian
+
+BNGsim's default against fd: timed on 10 models; it is the fastest on 7 and the fastest or within 10% of it on 10 (100%).
+- `fd`: timed on 10; time over the default's, geometric mean 1.15 (95% CI 0.991-1.33).
+
+#### klu_ordering
+
+klu_amd, klu_colamd: not available in this bngsim build, so no comparison (the variants are recorded as unavailable).
+
+### settings-sens-sbml: BNGsim's sensitivity corrector against its default on BioModels SBML
+
+10 of 10 models have a correctness result: BAD_TEST 3, EXCEPTION 1, PASS 6.
+Timed: 6.
+
+#### sensitivity_corrector
+
+BNGsim's default against simultaneous: timed on 6 models; it is the fastest on 4 and the fastest or within 10% of it on 6 (100%).
+- `simultaneous`: timed on 6; time over the default's, geometric mean 1.03 (95% CI 0.953-1.12); failed on 1.
+
+### settings-sens-net: BNGsim's sensitivity corrector against its default on BNG .net networks
+
+10 of 10 models have a correctness result: PASS 10.
+Timed: 10.
+
+#### sensitivity_corrector
+
+BNGsim's default against simultaneous: timed on 10 models; it is the fastest on 5 and the fastest or within 10% of it on 9 (90%).
+- `simultaneous`: timed on 10; time over the default's, geometric mean 1.03 (95% CI 0.969-1.09).
+
+Where the default is not within 10% of the fastest:
+
+| model | species | fastest | its time over the default's |
+|---|---:|---|---:|
+| rulehub.published.fcerifyn.fceri_fyn | 1281 | simultaneous | 0.902 |
+
+Cost of the full settings sweeps, measured as above (`bench sweep cost --sample 10`):
+
+| sweep | corpus | measured corr/timing | corr s median (max) | timing s median (max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| settings-ode-sbml | 992 | 10/9 | 6 (155) | 5 (166) | 3.9 | 0.1 | 3.8 |
+| settings-ode-net | 585 | 10/10 | 4 (250) | 3 (1048) | 3.4 | 0.1 | 10.6 |
+| settings-sens-sbml | 992 | 10/6 | 4 (1358) | 6 (164) | 23.0 | 0.6 | 9.3 |
+| settings-sens-net | 585 | 10/10 | 5 (339) | 6 (898) | 4.1 | 0.1 | 10.5 |
+| total | | | | | 34.4 | 1.0 | 34.2 |
+
+The planning estimate (`tools/sweeps_run.py estimate`):
+
+| sweep | kind | jobs | tasks | est node-h | longest task h | too long |
+|---|---|---:|---:|---:|---:|---:|
+| settings-ode-sbml | correctness | 992 | 1 | 0.34 | 0.34 | 0 |
+| settings-ode-sbml | timing | 992 | 5 | 28.12 | 5.83 | 0 |
+| settings-ode-net | correctness | 585 | 1 | 5.19 | 5.19 | 0 |
+| settings-ode-net | timing | 583 | 7 | 37.84 | 5.83 | 2 |
+| settings-sens-sbml | correctness | 992 | 1 | 0.31 | 0.31 | 0 |
+| settings-sens-sbml | timing | 992 | 5 | 25.46 | 5.82 | 0 |
+| settings-sens-net | correctness | 585 | 1 | 4.61 | 4.61 | 0 |
+| settings-sens-net | timing | 583 | 6 | 33.9 | 5.83 | 2 |

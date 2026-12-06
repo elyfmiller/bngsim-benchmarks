@@ -82,7 +82,12 @@ class Sweep:
 
     @property
     def engines(self) -> str:
-        return f"bngsim-vs-{self.pair}"
+        return "bngsim-settings" if self.kind == "settings" else f"bngsim-vs-{self.pair}"
+
+    @property
+    def solve(self) -> str:
+        """What the sweep's protocol solves: "ode", "sens" or "nf"."""
+        return self.pair if self.kind == "settings" else self.kind
 
     @property
     def timing_names(self) -> tuple[str, str]:
@@ -106,7 +111,20 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "nf_reject), standalone NFsim the tiebreaker and timed beside them", "bngl-nf",
           "nf", "nf_reject", arbiters=("nfsim", "run_network"),
           cross_checks=("rulemonkey",)),
+    # BNGsim against itself, one setting changed at a time (bngsim_settings): the
+    # pair names the kind of solve. The network-free method's setting is rm-nfsim's.
+    Sweep("settings-ode-sbml", "BNGsim's ODE settings against its defaults on BioModels SBML",
+          "biomodels", "settings", "ode"),
+    Sweep("settings-ode-net", "BNGsim's ODE settings against its defaults on BNG .net networks",
+          "bngl-ode", "settings", "ode"),
+    Sweep("settings-sens-sbml", "BNGsim's sensitivity corrector against its default on "
+          "BioModels SBML", "biomodels", "settings", "sens"),
+    Sweep("settings-sens-net", "BNGsim's sensitivity corrector against its default on BNG "
+          ".net networks", "bngl-ode", "settings", "sens"),
 )}
+# The pairwise sweeps, and BNGsim's own settings sweeps.
+PAIRWISE = tuple(n for n, s in SWEEPS.items() if s.kind != "settings")
+SETTINGS = tuple(n for n, s in SWEEPS.items() if s.kind == "settings")
 
 
 def module(sweep: Sweep):
@@ -117,6 +135,8 @@ def module(sweep: Sweep):
         from .capabilities import pair_sens as mod
     elif sweep.kind == "nf":
         from .capabilities import pair_nf as mod
+    elif sweep.kind == "settings":
+        from .capabilities import bngsim_settings as mod
     else:  # pragma: no cover - SWEEPS is fixed
         raise ValueError(f"unknown sweep kind {sweep.kind!r}")
     return mod
@@ -145,13 +165,13 @@ def _protocol(sweep: Sweep, entry: dict[str, Any]) -> dict[str, Any]:
     """The protocol a sweep runs a corpus entry at: the corpus's time course (or
     network-free actions) with the sweep's own tolerances and settings."""
     p = dict(entry["protocol"])
-    if sweep.kind == "ode":
+    if sweep.solve == "ode":
         p.update(ODE_TOLERANCES)
-    elif sweep.kind == "sens":
+    elif sweep.solve == "sens":
         p.update(SENS_TOLERANCES)
         p["parameters"] = {"rule": "every_parameter", "max": SENS_MAX_PARAMETERS,
                            "cell_budget": SENS_CELL_BUDGET}
-    elif sweep.kind == "nf":
+    elif sweep.solve == "nf":
         p.update({"replicates": NF_REPLICATES.get(entry.get("tier", ""), 50),
                   "timing_replicates": NF_TIMING_REPLICATES, "seed": NF_SEED})
         if entry.get("netgen"):

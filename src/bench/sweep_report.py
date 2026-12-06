@@ -300,19 +300,38 @@ def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]
              "Pairwise parity and timing over whole corpora (docs/sweeps.md). Kept out of the "
              "core suites' tables. Times are absolute seconds on the node each row records; "
              "a ratio is a derived view, over the models where both engines agreed.", ""]
+    from . import settings_report
+
     for name in names:
         sw = sweeps.SWEEPS[name]
-        rows, _, _ = rows_for(name, load, args, fps)
+        settings = sw.kind == "settings"
+        rows, _, _ = (settings_report.rows_for if settings else rows_for)(name, load, args, fps)
         reports[name] = rows
         (out_dir / f"{name}.json").write_text(json.dumps(rows, indent=1, default=str) + "\n",
                                               encoding="utf-8")
         with open(out_dir / f"{name}.csv", "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=columns(sw), extrasaction="ignore")
+            cols = settings_report.columns(sw) if settings else columns(sw)
+            w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
             w.writeheader()
             w.writerows(rows)
-        lines += render(sw, rows)
+        lines += settings_report.report(sw, rows, out_dir) if settings else render(sw, rows)
+    if "rm-nfsim" in reports:
+        lines += nf_method_section(reports["rm-nfsim"], out_dir)
     (out_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return reports
+
+
+def nf_method_section(rm_rows: list[dict[str, Any]], out_dir: Path | None) -> list[str]:
+    """BNGsim's network-free method as a setting, from rm-nfsim's rows: nf_exact
+    against the default nf_reject, per trajectory (``settings_report.NF_SETTING``)."""
+    from . import settings_report as sr
+
+    setting, default, alts = sr.NF_SETTING
+    table = sr.nf_method_rows(rm_rows)
+    if out_dir is not None:
+        sr._write_csv(Path(out_dir) / f"rm-nfsim.{setting}.csv", table)
+    return ["## BNGsim's network-free method (from rm-nfsim)", ""] + sr.render_setting(
+        setting, default, list(alts), table, rm_rows)
 
 
 def _fmt(x, spec=".4g"):
@@ -460,8 +479,12 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     from . import env, sweeps
     from .publish import build_features, engine_versions
 
+    from . import settings_report
+
     sw = sweeps.SWEEPS[name]
-    rows, crecs, trecs = rows_for(name, load, args, fps)
+    settings = sw.kind == "settings"
+    rows, crecs, trecs = (settings_report.rows_for if settings else rows_for)(
+        name, load, args, fps)
     builds = {((r.get("environment") or {}).get("bngsim") or {}).get("build_commit")
               for r in crecs + trecs}
     versions = {((r.get("environment") or {}).get("bngsim") or {}).get("version")
@@ -490,11 +513,15 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     out = Path(args.out) / name / f"bngsim-{version}-{str(build)[:12]}"
     out.mkdir(parents=True, exist_ok=True)
     shown = [r for r in rows if r["outcome"] != "missing"]
-    cols = [c for c in columns(sw) if c not in UNPUBLISHED]
+    cols = [c for c in (settings_report.columns(sw) if settings else columns(sw))
+            if c not in UNPUBLISHED]
     with open(out / "rows.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         w.writerows(shown)
+    summary = (settings_report.report(sw, shown, out) if settings else render(sw, shown))
+    if name == "rm-nfsim":
+        summary += nf_method_section(shown, out)
     records = crecs + trecs
     prov = {"sweep": name, "title": sw.title, "pair": sw.pair, "arbiters": list(sw.arbiters),
             "cross_checks": list(sw.cross_checks),
@@ -509,5 +536,5 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
             "created": dt.datetime.now(dt.UTC).isoformat(timespec="seconds")}
     (out / "provenance.json").write_text(json.dumps(prov, indent=1, default=str) + "\n",
                                          encoding="utf-8")
-    (out / "summary.md").write_text("\n".join(render(sw, shown)) + "\n", encoding="utf-8")
+    (out / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
     return out

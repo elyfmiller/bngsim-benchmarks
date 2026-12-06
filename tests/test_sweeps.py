@@ -461,7 +461,7 @@ def _fps():
     return {"correctness": {"bngsim": "x"}, "timing": {"bngsim": "x", "node_type": "n"}}
 
 
-@pytest.mark.parametrize("name", list(sweeps.SWEEPS))
+@pytest.mark.parametrize("name", list(sweeps.PAIRWISE))
 def test_a_sweep_times_a_model_only_after_its_two_engines_agreed(tmp_path, name):
     from bench.results import unmet_requirement
 

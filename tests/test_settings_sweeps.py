@@ -1,0 +1,167 @@
+"""The settings sweeps (bench.capabilities.bngsim_settings): BNGsim against itself, one
+setting changed at a time, every alternative judged against the default's answer and
+timed against its time."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from bench import sweeps
+from bench.capabilities import bngsim_settings as bs
+
+
+def _corpus(tmp_path: Path, name: str, models: list[dict]) -> Path:
+    root = tmp_path / "sweeps"
+    (root / "corpora").mkdir(parents=True, exist_ok=True)
+    (root / "corpora" / f"{name}.json").write_text(json.dumps(
+        {"corpus": name, "schema": 1, "models": models, "excluded": []}), encoding="utf-8")
+    return root
+
+
+def _entry(i: int) -> dict:
+    return {"id": f"biomd{i:010d}", "model": f"BIOMD{i:010d}",
+            "source": {"repo": "sys-bio/temp-biomodels", "commit": "a" * 40,
+                       "path": f"final/BIOMD{i:010d}/m.xml", "sha256": f"{i:064x}",
+                       "format": "sbml"},
+            "class": "peer_reviewed", "protocol": {"t_start": 0.0, "t_end": 10.0, "n_steps": 10},
+            "size": {"species": 3, "reactions": 4}}
+
+
+def test_each_ode_setting_changes_one_thing_against_the_default(monkeypatch):
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: None)
+    monkeypatch.setattr(bs, "_features", lambda: {"mir": True, "klu": True})
+    vs = bs.variants("ode")
+    assert list(vs)[0] == bs.DEFAULT and vs[bs.DEFAULT]["setting"] is None
+    assert bs.settings_of("ode") == {"backend": ["exprtk", "cc", "mir"],
+                                     "linear_solver": ["dense", "klu"], "jacobian": ["fd"],
+                                     "klu_ordering": ["klu_amd", "klu_colamd"]}
+    assert vs["mir"]["env"] == {"BNGSIM_CODEGEN_JIT": "mir"}
+    assert vs["fd"]["sim"] == {"jacobian": "fd"}
+    # No ordering option in the build: the variants are named, and unavailable.
+    assert "2176" in vs["klu_amd"]["unavailable"]
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: "klu_ordering")
+    vs = bs.variants("ode")
+    assert vs["klu_colamd"]["sim"] == {"force_sparse_linear_solver": True,
+                                       "klu_ordering": "colamd"}
+    assert bs.settings_of("sens") == {"sensitivity_corrector": ["simultaneous"]}
+
+
+def test_a_build_without_mir_marks_that_variant_unavailable(monkeypatch):
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: None)
+    monkeypatch.setattr(bs, "_features", lambda: {"mir": False, "klu": True})
+    assert "no mir" in bs.variants("ode")["mir"]["unavailable"]
+
+
+def test_settings_jobs_time_wherever_the_default_ran(tmp_path, monkeypatch):
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: None)
+    root = _corpus(tmp_path, "biomodels", [_entry(1)])
+    for name in ("settings-ode-sbml", "settings-sens-sbml"):
+        _, (c, t) = sweeps.jobs(sweeps.SWEEPS[name], root)
+        assert c.id == f"{name}/biomd0000000001/bngsim-settings/auto/correctness"
+        assert t.requires == c.id and t.requires_outcomes == bs.TIMED_AFTER
+        assert bs.DEFAULT in c.definition["variants"]
+        assert c.definition["protocol"]["rtol"] == sweeps.ODE_TOLERANCES["rtol"]
+    assert sweeps.SWEEPS["settings-sens-net"].solve == "sens"
+    assert set(sweeps.SETTINGS) == {"settings-ode-sbml", "settings-ode-net",
+                                    "settings-sens-sbml", "settings-sens-net"}
+    assert "settings-ode-sbml" not in sweeps.PAIRWISE
+
+
+def test_simulator_options_and_environment_are_scoped(monkeypatch):
+    import types
+
+    seen = []
+    fake = types.SimpleNamespace(Simulator=lambda model, *a, **kw: seen.append(kw) or kw)
+    monkeypatch.setitem(__import__("sys").modules, "bngsim", fake)
+    with bs.simulator_options(jacobian="fd"), bs.environment({"BENCH_TEST_X": "1"}):
+        fake.Simulator("m", method="ode")
+        import os
+
+        assert os.environ["BENCH_TEST_X"] == "1"
+    fake.Simulator("m", method="ode")
+    assert seen == [{"method": "ode", "jacobian": "fd"}, {"method": "ode"}]
+    import os
+
+    assert "BENCH_TEST_X" not in os.environ
+
+
+def test_correctness_names_an_alternative_that_changes_the_answer(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    t = np.linspace(0.0, 10.0, 11)
+    good = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    prep = {"format": "sbml", "species_ids": ["A", "B"], "info": {},
+            "proto": {"t_start": 0.0, "output_start": 0.0, "t_end": 10.0, "n_steps": 10,
+                      "rtol": 1e-9, "atol": 1e-12}}
+    monkeypatch.setattr(bs, "prepare", lambda kind, problem, ctx: prep)
+    answers = {"default": good, "exprtk": good, "fd": good * 1.2, "dense": None}
+
+    def run_isolated(fn, budget, workdir):
+        name = workdir.name
+        if answers.get(name) is None:
+            return {"error": "TIMEOUT: build", "seconds": 1.0}
+        cfg = {"codegen_backend": "exprtk", "linear_solver": "dense", "jacobian": "analytical"}
+        return {"trajectory": answers[name], "config": cfg, "seconds": 0.1}
+    monkeypatch.setattr(bs, "run_isolated", run_isolated)
+    job = SimpleNamespace(definition={"variants": {
+        "default": {"setting": None}, "exprtk": {"setting": "backend"},
+        "fd": {"setting": "jacobian"}, "dense": {"setting": "linear_solver"},
+        "klu_amd": {"setting": "klu_ordering", "unavailable": "no option"}}})
+    rec = bs.run_correctness(job, None, {"workdir": tmp_path},
+                             SimpleNamespace(pair="ode"))
+    assert rec["outcome"] == "DIFF" and rec["disagree"] == ["fd"] and rec["failed"] == ["dense"]
+    v = rec["variants"]
+    assert v["exprtk"]["status"] == "ok" and v["exprtk"]["same_as_default"] is True
+    assert v["fd"]["status"] == "disagrees" and v["klu_amd"]["status"] == "unavailable"
+    # The default failing is BNGsim's failure, whatever the alternatives did.
+    answers["default"] = None
+    rec = bs.run_correctness(job, None, {"workdir": tmp_path}, SimpleNamespace(pair="ode"))
+    assert rec["outcome"] == "TIMEOUT"
+
+
+def test_a_setting_summary_counts_where_the_default_is_right():
+    from bench import settings_report as sr
+
+    rows = [
+        {"model": "a", "counted": True, "default_solve_s": 1.0, "ratio_cc": 0.5,
+         "cc_status": "ok", "ratio_mir": 0.95, "mir_status": "ok"},
+        {"model": "b", "counted": True, "default_solve_s": 1.0, "ratio_cc": 0.95,
+         "cc_status": "ok", "ratio_mir": None, "mir_status": "disagrees"},
+        {"model": "c", "counted": False, "default_solve_s": None},
+    ]
+    table = sr.setting_rows(rows, "default", ["cc", "mir"])
+    assert [t["model"] for t in table] == ["a", "b"]
+    assert table[0]["fastest"] == "cc" and not table[0]["default_within_10pct"]
+    assert table[1]["fastest"] == "cc" and table[1]["default_within_10pct"]
+    lines = "\n".join(sr.render_setting("backend", "default", ["cc", "mir"], table, rows))
+    assert "BNGsim's default against cc, mir: timed on 2 models" in lines
+    assert "fastest or within 10% of it on 1 (50%)" in lines
+    assert "changed the answer on 1" in lines
+    assert "| a |" in lines and "| b |" not in lines
+
+
+def test_the_network_free_method_setting_reads_rm_nfsims_rows():
+    from bench import settings_report as sr
+
+    rows = [{"model": "m", "counted": True, "nf_reject_solve_s": 0.2, "nf_exact_solve_s": 0.1},
+            {"model": "n", "counted": True, "nf_reject_solve_s": 0.2, "nf_exact_solve_s": 0.3},
+            {"model": "o", "counted": False, "nf_reject_solve_s": None}]
+    table = sr.nf_method_rows(rows)
+    assert [t["nf_exact_ratio"] for t in table] == [pytest.approx(0.5), pytest.approx(1.5)]
+    assert [t["default_within_10pct"] for t in table] == [False, True]
+
+
+def test_a_setting_the_build_cannot_run_says_so_and_counts_nothing():
+    from bench import settings_report as sr
+
+    rows = [{"model": "a", "counted": True, "default_solve_s": 1.0, "klu_amd_status":
+             "unavailable", "klu_colamd_status": "unavailable"}]
+    table = sr.setting_rows(rows, "default", ["klu_amd", "klu_colamd"])
+    lines = "\n".join(sr.render_setting("klu_ordering", "default", ["klu_amd", "klu_colamd"],
+                                        table, rows))
+    assert "not available in this bngsim build, so no comparison" in lines
+    assert "fastest" not in lines
