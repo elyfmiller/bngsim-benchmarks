@@ -537,20 +537,27 @@ once its long compile ends:
 
 ```
 pixi run python tools/amici_cache_import.py <long-compile dir>/ksr1_raf_mek_inhibitor_response_imoto2026 \
-    --problem ksr1_raf_mek_inhibitor_response_imoto2026 --capability ode --dry-run
+    --problem ksr1_raf_mek_inhibitor_response_imoto2026 --capability ode --dry-run \
+    --parallelism '{"amici_parallel_compile": "", "amici_import_nprocs": "1", "pinned_cpu": null, "exclusive_node": true}'
 ```
+
+(only a long compile that ran with `AMICI_IMPORT_NPROCS` unset or 1: one at more
+processes is another model and is refused, below)
 
 then the same without `--dry-run`, with its `--parallelism`. (The long compile's
 output directory must first be laid out as above: its `work/amici_model/`, the
 `model.xml` it compiled, and a `BUILD.json` with the measured `compile_seconds`.)
 
-**AMICI's model import runs serially (`AMICI_IMPORT_NPROCS=1`).** AMICI can compute a
-model's symbolic derivatives in a pool of processes (`AMICI_IMPORT_NPROCS`, default 1),
-which would cut the day-long imports of the largest `.net` exports. It does not make the
-same model, so every build the harness makes sets it to 1 for the import, whatever the
+**AMICI's model import runs serially (`AMICI_IMPORT_NPROCS=1`).** AMICI can compute some of
+a model's symbolic derivatives (`smart_jacobian`'s elements, `_parallel_applyfunc`) in a
+pool of processes (`AMICI_IMPORT_NPROCS`, default 1). That would not cut the day-long
+imports of the largest `.net` exports, whose time goes to a serial NumPy loop (the
+recursion depth of `w`; `upstream/amici/large-network-import-slow/`), and it does not
+make the same model, so every build the harness makes sets it to 1 for the import, whatever the
 caller's environment says (`bench.amici_cache.serial_import`), and records that in
 `BUILD.json`'s `parallelism` (`amici_import_nprocs`). `tools/amici_cache_import.py`
-refuses a build whose `BUILD.json` (or `--parallelism`) says its import ran in parallel.
+refuses a build whose `BUILD.json`, `--parallelism` or long compile `result.json` says its
+import ran in parallel, and one for which none of them says how it ran.
 The reason:
 - AMICI patches sympy's derivative of a power (`_custom_pow_eval_derivative`, which
   keeps `d/dx (c*x)**n` as `n*c*(c*x)**(n-1)` instead of dividing by `x`). Its
@@ -569,9 +576,10 @@ The reason:
   (infinite at `x = 0`). In the importing process it is
   `10**h*(x/10**K)**(10**h - 1)/10**K`.
 
-AMICI's main branch has the same worker code (December 2026). A parallel import could
-be used once AMICI applies the patch in the pool's workers too, after the three-model
-check passes.
+AMICI's main branch has the same worker code (December 2026). The same holds for a build
+with sensitivities (`dwdp.cpp` and `dydp.cpp` differ as well). A parallel import could be
+used once AMICI applies the patch in the pool's workers too, after the three-model check
+passes.
 
 ## Network-free references: standalone NFsim and RuleMonkey
 
