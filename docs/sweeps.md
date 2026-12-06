@@ -182,15 +182,20 @@ unchanged:
   model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
   minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
   subset's ensemble sizes (§2). The outcome vocabulary is the suites', with one
-  reference: a BNGsim that ran out of its budget is TIMEOUT, and one that refused
-  the protocol UNSUPPORTED, whatever the other engine did (one other engine failing
-  beside it is no evidence that the model is at fault; BAD_TEST is left for a BNGsim
-  error beside the other engine's, and for a model the harness cannot prepare). In
-  `bngsim-nfsim` the `bngsim` side is `nf_reject` (EXCEPTION means BNGsim's NFsim
-  failed, REFERENCE_FAILED standalone NFsim); in `rm-nfsim` both sides are BNGsim's,
-  so a failure of either is BNGsim's (TIMEOUT, UNSUPPORTED or EXCEPTION, never
-  BAD_TEST or REFERENCE_FAILED); in both network-free sweeps BNGsim's refusal of a
-  protocol is UNSUPPORTED, as in the nf suites.
+  reference: a BNGsim that ran out of its budget is TIMEOUT whatever the other engine
+  did (one other engine failing beside it is no evidence that the model is at fault;
+  BAD_TEST is left for a BNGsim error beside the other engine's, and for a model the
+  harness cannot prepare). In the AMICI and network-free sweeps BNGsim's refusal of a
+  protocol in its own words is UNSUPPORTED, also whatever the other engine did, as in
+  the nf suites (a model the AMICI sweeps compare on its trajectories alone takes the
+  ODE sweeps' rule, which has no such refusal). In `bngsim-nfsim` the `bngsim` side is
+  `nf_reject` (EXCEPTION means BNGsim's NFsim failed, REFERENCE_FAILED standalone
+  NFsim); in `rm-nfsim` both sides are BNGsim's, so a failure of either is BNGsim's
+  (TIMEOUT, UNSUPPORTED or EXCEPTION, never BAD_TEST or REFERENCE_FAILED). A record
+  written before this rule (2026-12-06) can carry another label for the same stored
+  errors: `bench sweep gather` lists such correctness jobs in `relabel.txt` beside its
+  reports (re-run them with `bench sweep run --jobs-from <reports>/relabel.txt
+  --correctness-only --force`), and publish counts them as not current.
   The trajectories (ensembles, tensors) are stored beside the record, arbiters'
   included.
 - **timing** runs only after a current correctness PASS: a timing compares two
@@ -269,10 +274,12 @@ the pre-sim ratio with its 95% CI. A row holds
   AMICI sweeps the plain solves timed beside the sensitivity solves are checked in
   the timing job against them (finite, the same trajectory by the ODE gate, every
   repetition reproducing the first): `plain_checked`, and `ratio_other_ode_over_bngsim_ode`
-  only where it is true (a record from before the check leaves it empty). A model
-  compared on its trajectories alone (no sensitivity set) is timed on its plain ODE
-  solves, which its row holds under `bngsim_ode_` and `other_ode_`, never under
-  `bngsim_` and `other_`, and is not counted in the sensitivity ratio;
+  only where it is true (a record from before the check, or one whose AMICI was not
+  timed, leaves it empty). A model compared on its trajectories alone (no sensitivity
+  set) is timed on its plain ODE solves, which its row holds under `bngsim_ode_` and
+  `other_ode_`, never under `bngsim_` and `other_`; it gives no ratio and is not
+  counted (its AMICI build has no sensitivity code, unlike the plain solves the plain
+  ratio compares);
 - the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
   fill, conservation laws, the stiffness indicator; for a network-free model its
   molecule types, rules and seed species.

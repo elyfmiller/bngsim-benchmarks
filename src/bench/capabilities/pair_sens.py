@@ -649,8 +649,10 @@ class NoParameters(ValueError):
 
 # BNGsim's own refusal to differentiate a model (a rate law its differentiator
 # declines, with no fallback): its result, UNSUPPORTED, as in the sens capability,
-# never an EXCEPTION.
-BNGSIM_REFUSALS = ("SensitivityUnsupportedError",)
+# never an EXCEPTION. bngsim 0.19.0's SensitivityRefusedForParametersError and
+# SensitivityRefusedDuringRunError are subclasses of SensitivityUnsupportedError, and
+# their messages name the subclass.
+BNGSIM_REFUSALS = ("SensitivityUnsupportedError", "SensitivityRefused")
 
 
 def bngsim_refused(error: str | None) -> bool:
