@@ -199,8 +199,11 @@ unchanged:
   model's read included, so a ratio against it says as much about the process as
   about the integrator, and the summary labels it so ("per solve, run_network a
   fresh process each") and leads with the engines' own account of their solve where
-  there is one. A timing whose other engine could not be timed says which and why in
-  its row's `timing` cell, and is not counted. Network
+  there is one. run_network is timed on its process alone, its output read after the
+  timed call, and launched from a copy on the job's node-local scratch, not from the
+  repository's `.cache`, which may be network storage (the record's
+  `run_network_launch` says where it ran). A timing whose other engine could not be
+  timed says which and why in its row's `timing` cell, and is not counted. Network
   generation and the SBML export are model preparation, charged to neither side
   (recorded). Each engine's version, integrator, linear solver, Jacobian,
   code-generation backend and solver counters (steps, right-hand-side and Jacobian

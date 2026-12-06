@@ -502,6 +502,9 @@ standalone NFsim are a fresh process per solve or trajectory, so their time hold
 process's start-up and its read of the model: for `bngsim-nfsim` the first line
 compares wall times per trajectory, which hold standalone NFsim's start-up (a fresh
 BNG2.pl process per trajectory), the second each engine's own account of its solve.
+These pilot timings of run_network also hold the read of its output and a launch from
+the repository's `.cache` on network storage (about 0.5-5 ms and 1.8 ms a process);
+the sweeps now time its process alone, launched from node-local scratch.
 Every sampled model passed, so no arbitration ran; the unit tests run each sweep's
 arbitration on synthetic results.
 
