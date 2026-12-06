@@ -266,7 +266,10 @@ the pre-sim ratio with its 95% CI. A row holds
   `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
   reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does. In the
-  AMICI sweeps a model
+  AMICI sweeps the plain solves timed beside the sensitivity solves are checked in
+  the timing job against them (finite, the same trajectory by the ODE gate, every
+  repetition reproducing the first): `plain_checked`, and `ratio_other_ode_over_bngsim_ode`
+  only where it is true (a record from before the check leaves it empty). A model
   compared on its trajectories alone (no sensitivity set) is timed on its plain ODE
   solves, which its row holds under `bngsim_ode_` and `other_ode_`, never under
   `bngsim_` and `other_`, and is not counted in the sensitivity ratio;

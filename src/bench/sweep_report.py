@@ -76,6 +76,8 @@ def columns(sw) -> list[str]:
            *(f"structure_{f}" for f in structure_fields(sw)), "outcome", "compared", "finding",
            "worst", "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
            "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted"]
+    if sw.kind == "sens":
+        out.append("plain_checked")
     for _, prefix in timed(sw):
         out += [f"{prefix}_{f}" for f in ENGINE_FIELDS]
     out += [ratio_column(n, d) for n, d in ratios(sw)]
@@ -285,11 +287,17 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
                   and shown.get("outcome") == "PASS")
     num, den = ratios(sweep)[0]
     out["counted"] = bool(agreed and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
+    if sweep.kind == "sens":
+        # The plain solves timed beside the sensitivity solves: whether the timing job
+        # checked them against those solves (pair_sens._plain_check; None for a record
+        # from before it did). A trajectories-only row's plain solves are the ones its
+        # correctness job compared.
+        out["plain_checked"] = (agreed or None) if traj_only else _plain_checked(shown, sweep)
     for num, den in ratios(sweep):
         a_, b_ = out.get(f"{num}_solve_s"), out.get(f"{den}_solve_s")
         ok = out["counted"]
-        if traj_only and (num, den) == ("other_ode", "bngsim_ode"):
-            ok = agreed  # its plain solves are the ones its correctness job compared
+        if sweep.kind == "sens" and (num, den) == ("other_ode", "bngsim_ode"):
+            ok = agreed and out["plain_checked"] is True
         out[ratio_column(num, den)] = (a_ / b_) if (ok and a_ and b_) else None
     out.update({"current": current, "correctness_wall_s": (crec or {}).get("wall_seconds"),
                 "timing_wall_s": (trec or {}).get("wall_seconds")})
@@ -325,6 +333,19 @@ def _presim_line(num: str, den: str, counted: list[dict[str, Any]]) -> list[str]
                 "timed models' compiles came from a stored build, measured where it was "
                 "built, not on the timing node"]
     return []
+
+
+def _plain_checked(trec: dict[str, Any] | None, sweep) -> bool | None:
+    """Whether a sensitivity sweep's timing checked both of its timed plain solves and
+    found each the answer of its engine's sensitivity solve (``plain_check``); None
+    where it has no timing, or was recorded before the check."""
+    if trec is None:
+        return None
+    pc = (trec.get("measurements") or {}).get("plain_check")
+    if not isinstance(pc, dict):
+        return None
+    need = ("bngsim_ode", f"{sweep.pair}_ode")
+    return all(bool((pc.get(n) or {}).get("passed")) for n in need)
 
 
 def _geomean_ci(ratios: list[float]) -> tuple[float, float, float] | None:
@@ -454,7 +475,8 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
     out.append(f"Timed where both agreed: {len(counted)} models.")
     for i, (num, den) in enumerate(ratios(sw)):
         # Each mean says how many ratios it holds: a ratio's engines need not both have
-        # been timed on every counted model (NFsim in rm-nfsim).
+        # been timed on every counted model (NFsim in rm-nfsim), nor its plain solves
+        # checked (an AMICI sweep's plain ratio, ``plain_checked``).
         vals = _ratios_of([r[ratio_column(num, den)] for r in counted])
         g = _geomean_ci(vals)
         if g:

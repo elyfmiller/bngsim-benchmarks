@@ -784,6 +784,34 @@ def test_each_mean_counts_the_ratios_it_holds():
     assert "other_ode/bngsim_ode warm solve, geometric mean 2 (95% CI 2-2; 1 models)" in text
 
 
+def _sens_timing(plain_check=None, traj_only=False):
+    m = _timing_record({"bngsim": 1.0, "amici": 4.0, "bngsim_ode": 0.5, "amici_ode": 1.0})
+    if plain_check is not None:
+        m["plain_check"] = plain_check
+    return m
+
+
+@pytest.mark.parametrize("plain_check, checked", [
+    (None, None),
+    ({"bngsim_ode": {"passed": True}, "amici_ode": {"passed": True}}, True),
+    ({"bngsim_ode": {"passed": True}, "amici_ode": {"passed": False}}, False)])
+def test_an_amici_sweeps_plain_ratio_counts_only_where_its_plain_solves_were_checked(
+        tmp_path, plain_check, checked):
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    results, fps = tmp_path / "r", _fps()
+    _write(results, c, "PASS", fps)
+    _write(results, t, "PASS", fps, measurements=_sens_timing(plain_check))
+    r = sweep_report.row(sw, c, t, results, fps, {j.id: j for j in js}, probs[0])
+    assert r["counted"] and r["ratio_other_over_bngsim"] == pytest.approx(4.0)
+    assert r["plain_checked"] is checked
+    assert r["ratio_other_ode_over_bngsim_ode"] == (pytest.approx(2.0) if checked else None)
+    assert "plain_checked" in sweep_report.columns(sw)
+
 
 def test_a_model_compared_on_trajectories_alone_puts_its_ode_times_in_the_plain_columns(
         tmp_path):
@@ -830,6 +858,71 @@ def test_publish_refuses_a_section_whose_timings_have_not_all_run(tmp_path):
     prov = json.loads((out / "provenance.json").read_text(encoding="utf-8"))
     assert prov["partial"] and prov["untimed"] == 3 and prov["timed"] == 1
 
+
+def test_a_plain_solve_is_checked_against_its_engines_sensitivity_solve():
+    from bench.capabilities import pair_sens
+
+    t = np.linspace(0, 1, 11)
+    x = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    prep = {"proto": {"atol": 1e-12}, "species": ["A", "B"], "grid": t}
+    j = pair_sens._Judge(prep)
+    ok = pair_sens._plain_check(j, x, x.copy(), "bngsim", [x.copy(), x.copy()])
+    assert ok["passed"] and ok["finite"] and ok["agrees"] and ok["reproducible"]
+    # Another trajectory: not the answer the sensitivity solve gave.
+    off = pair_sens._plain_check(j, 1.1 * x, x, "amici", [1.1 * x])
+    assert off["finite"] and not off["agrees"] and not off["passed"]
+    # A NaN with a success status (AMICI-dev/AMICI#3513), in a timed repetition.
+    bad = x.copy()
+    bad[3, 0] = np.nan
+    nan = pair_sens._plain_check(j, x, x, "amici", [bad])
+    assert not nan["finite"] and not nan["passed"]
+    # A repetition that solved something else.
+    rep = pair_sens._plain_check(j, x, x, "bngsim", [x, 2 * x])
+    assert not rep["reproducible"] and not rep["passed"]
+
+
+def test_the_amici_sweeps_timing_checks_its_plain_solves(monkeypatch, tmp_path):
+    # The plain solves are captured and judged against the same engine's sensitivity
+    # solve; a wrong plain answer withholds the plain ratio, not the headline.
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    t = np.linspace(0, 1, 6)
+    X = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    S = np.zeros((6, 2, 1))
+    prep = {"format": "bngl", "info": {}, "proto": {"atol": 1e-12}, "params": ["k"],
+            "species": ["A", "B"], "grid": t}
+
+    class Engine:
+        def __init__(self, x):
+            self.x = x
+
+        def run(self):
+            return "raw"
+
+        def tensors(self, raw):
+            return S, X
+
+        def trajectory(self, raw):
+            return self.x
+
+        def config(self):
+            return {}
+
+    monkeypatch.setattr(pair_sens, "prepare", lambda p, ctx: prep)
+    monkeypatch.setattr(pair_sens, "_bngsim", lambda prep, method="staggered": Engine(X))
+    monkeypatch.setattr(pair_sens, "_amici", lambda prep, w: Engine(X))
+    monkeypatch.setattr(pair_sens, "_AmiciPlain",
+                        lambda am: SimpleNamespace(run=lambda: 1.1 * X))  # a wrong answer
+    job = SimpleNamespace(kind="timing", requires=None, definition={"timing": {
+        "warmup_rounds": 1, "min_rounds": 2, "max_rounds": 2, "budget_seconds": 0.0}})
+    rec = pair_sens.run_timing(job, None, {"workdir": str(tmp_path)},
+                               sweeps.SWEEPS["amici-net"])
+    pc = rec["measurements"]["plain_check"]
+    assert pc["bngsim_ode"]["passed"] and pc["bngsim_ode"]["reproducible"]
+    assert pc["amici_ode"]["agrees"] is False and not pc["amici_ode"]["passed"]
+    assert rec["outcome"] == "PASS"  # the sensitivity solves reproduced
 
 
 def test_the_worst_cell_takes_a_species_that_is_zero_throughout():
