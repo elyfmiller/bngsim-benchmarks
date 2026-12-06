@@ -2095,7 +2095,8 @@ def test_a_tasks_cost_is_shared_by_its_jobs_wall_times(tmp_path, shell):
     assert cost["phases"]["correctness"]["allocations"] == 1
     assert cost["phases"]["timing"] == {"node_hours": 2.0, "cpu_hours_allocated": 144.0,
                                         "cpu_hours_used": 1.0, "allocations": 1}
-    assert cost["active"] == ["7001_1"] and cost["active_so_far"]["node_hours"] == 0.5
+    assert cost["active"] == ["7001_1", "7001_[2-3%2]"]  # a pending array's tasks too
+    assert cost["active_so_far"]["node_hours"] == 0.5 and cost["not_in_sacct"] == []
     # The correctness task: s1 (ssa-net, 1200 s) and s2 (ode-net, cut: the task's 3600 s),
     # so ssa-net holds 1/4 of it and ode-net 3/4; m2's problem is in ode-net too, but s1
     # is an ssa job. The timing task is all ode-net's; the chain job the driver's.
@@ -2106,7 +2107,8 @@ def test_a_tasks_cost_is_shared_by_its_jobs_wall_times(tmp_path, shell):
                              "cpu_hours_used": 5.5}
     assert by[rr.DRIVER_JOBS]["cpu_hours_allocated"] == 1.2
     lines = rr.cost_lines(cost, "suites")
-    assert lines[-1] == "not counted: 1 allocations that have not ended (0.50 node-h held so far)"
+    assert cost["active"] == ["7001_1", "7001_[2-3%2]"] or cost["active"] == ["7001_1"]
+    assert lines[-1] == "not counted: 3 allocations that have not ended (0.50 node-h held so far)"
     assert any(ln.startswith("correctness") and ln.endswith("8.3%") for ln in lines)
 
 
@@ -2145,9 +2147,11 @@ def test_publish_puts_each_sweeps_share_of_the_cost_in_its_provenance(tmp_path, 
         "[1/2] PASS             rr-sbml/m1/bngsim-vs-roadrunner/auto/correctness (30.0s)\n"
         "[2/2] PASS             rm-nfsim/m1/nf-exact-vs-nf-reject/auto/correctness (90.0s)\n")
     jid = corr["job_id"]
+    chain = next(e for e in sw["submissions"] if e["role"] == "chain")["job_id"]
     shell.handlers.insert(0, (lambda a: a[0] == "sacct" and jid in a[-1], lambda a, kw: rr.Done(
         0, f"{jid}_0|s|COMPLETED|1|72|3600|259200|00:00:00\n"
-           f"{jid}_0.batch|batch|COMPLETED|1|72|3600|259200|04:00:00\n")))
+           f"{jid}_0.batch|batch|COMPLETED|1|72|3600|259200|04:00:00\n"
+           f"{chain}|chain|COMPLETED|1|72|0|0|00:00:00\n")))
     assert rr.main(["publish", "0.19.0", "--home", str(tmp_path / "home"), "--here"]) == 0
     pub = tmp_path / "home" / "publish-bngsim-0.19.0"
     prov = json.loads((pub / "published" / "sweeps" / "rr-sbml" / "bngsim-0.19.0-abc"
@@ -2159,3 +2163,41 @@ def test_publish_puts_each_sweeps_share_of_the_cost_in_its_provenance(tmp_path, 
     assert prov["rows"] == 2  # what bench sweep publish wrote is kept
     assert json.loads((run / rr.SWEEPS_MANIFEST).read_text())["cost"]["sweeps"]["rm-nfsim"][
         "node_hours"] == 0.75
+
+
+def test_a_cost_that_cannot_be_recorded_or_is_partial_is_said_not_recorded(tmp_path, shell,
+                                                                          capsys):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, ""))
+    # sacct knows only the correctness task, not the chain job: nothing is recorded.
+    fake_sacct(shell, COSTS.split("7002|")[0])
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    assert "jobs sacct has no record of: 7002" in capsys.readouterr().out
+    assert "cost" not in json.loads((run / "RUN.json").read_text())
+    # A run worktree that cannot be written: status says so and goes on.
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct", lambda a, kw: rr.Done(0, COSTS)))
+    run.chmod(0o555)
+    try:
+        assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    finally:
+        run.chmod(0o755)
+    assert "the cost is not recorded in RUN.json" in capsys.readouterr().out
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    assert json.loads((run / "RUN.json").read_text())["cost"]["total"]["allocations"] == 2
+    # A later read that counts fewer allocations (sacct forgot some) does not replace it.
+    m = json.loads((run / "RUN.json").read_text())
+    cost = {**m["cost"], "total": {**m["cost"]["total"], "allocations": 1}}
+    assert not rr.record_cost(run / "RUN.json", cost)
+
+
+def test_a_job_cut_in_a_timing_task_ran_from_when_the_jobs_before_it_ended(tmp_path):
+    log = tmp_path / "7003_0.out"
+    log.write_text(f"[1/3] PASS             {T.format(1)} (5000.0s)\n"
+                   f"[2/3] PASS             {T.format(2)} (3000.0s)\n"
+                   f"[3/3] CUT (deadline) {T.format(3)} -- last: ...\n")
+    assert rr.job_walls(log, 10000, serial=True)[T.format(3)] == 2000
+    assert rr.job_walls(log, 10000)[T.format(3)] == 10000  # side by side: from the start

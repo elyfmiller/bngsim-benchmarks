@@ -363,8 +363,12 @@ the chain and collect jobs), in total, and per suite or sweep: node-hours and
 CPU-hours allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (the
 TotalCPU of each job's steps). A suite's or sweep's share of an array task is its jobs'
 share of the wall time the task's log gives them; an allocation that has not ended is
-not counted (the line under the table says how much it holds so far). Once none of a
-manifest's jobs is active, the cost is recorded in it (`cost` in RUN.json, SWEEPS.json),
+not counted (the line under the table says how much it holds so far), and neither is a
+job sacct no longer has a record of (it says which). CPU-hours used are a lower bound for
+a task Slurm ended itself (a time limit, a node failure): TotalCPU then misses what its
+processes had used. Once none of a manifest's jobs is active and sacct knows all of
+them, the cost is recorded in it (`cost` in RUN.json, SWEEPS.json; never over a
+recorded cost that counted more allocations; a manifest that cannot be written is said),
 and `publish` records it in every section it writes (`release_run_cost` in a snapshot's
 `manifest.json` and a sweep's `provenance.json`; docs/published_format.md). For scale,
 the 0.19.0 suites:
@@ -373,7 +377,7 @@ the 0.19.0 suites:
 |---|--:|--:|--:|--:|
 | correctness (3 tasks) | 17.42 | 1254.6 | 262.3 | 20.9% |
 | timing (5 tasks) | 28.52 | 2053.5 | 28.1 | 1.4% |
-| chain and collect | 0.02 | 0.7 | 0.0 | |
+| chain and collect | 0.01 | 0.7 | 0.0 | |
 | total | 45.96 | 3308.8 | 290.5 | 8.8% |
 
 Timing uses little of what it holds by design: one timing job per node.

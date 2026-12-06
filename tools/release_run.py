@@ -2372,9 +2372,15 @@ def slurm_costs(ids: list[str]) -> dict[str, dict[str, Any]]:
     steps: dict[str, float] = {}
     for ln in done.out.splitlines():
         parts = ln.strip().split("|")
-        if len(parts) < 8 or "[" in parts[0]:  # a pending array's tasks hold nothing yet
+        if len(parts) < 8:
             continue
         jid, name, state, nodes, cpus, elapsed, cputime, total = parts[:8]
+        if "[" in jid:  # an array's tasks still pending: they hold nothing yet, but have
+            # not ended (one line for them all)
+            out[jid] = {"name": name, "state": state.split()[0] if state else "PENDING",
+                        "nodes": 0, "cpus": 0, "elapsed_seconds": 0, "cpu_seconds_allocated": 0,
+                        "cpu_seconds_used": 0.0, "pending_tasks": _array_size(jid)}
+            continue
         alloc, _, step = jid.partition(".")
         if step:
             steps[alloc] = steps.get(alloc, 0.0) + cpu_seconds(total)
@@ -2397,25 +2403,29 @@ _WALL = re.compile(r"^\[\d+/\d+\] [A-Z_]+\s+(\S+) \((\d+(?:\.\d+)?)s\)")
 _CUT_AT_DEADLINE = re.compile(r"^\[\d+/\d+\] CUT \(deadline\) (\S+)")
 
 
-def job_walls(log: Path, elapsed: float) -> dict[str, float]:
+def job_walls(log: Path, elapsed: float, *, serial: bool = False) -> dict[str, float]:
     """Each job's wall seconds in an array task, from its log (the runner's ``[i/n]
     OUTCOME job (Ws)`` lines; a part's under its job). A job cut at the task's deadline
-    ran until it: ``elapsed``, the task's own."""
+    ran until it: from the task's start (``elapsed``, the task's own), or, in a task
+    that runs one job at a time (``serial``: timing), from when the jobs before it
+    ended (``elapsed`` less theirs)."""
     out: dict[str, float] = {}
     try:
         lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         return out
+    cut: list[str] = []
     for ln in lines:
         ln = ln.strip()
         if m := _CUT_AT_DEADLINE.match(ln):
-            jid, sec = m.group(1), float(elapsed)
-        elif m := _WALL.match(ln):
-            jid, sec = m.group(1), float(m.group(2))
-        else:
+            cut.append(m.group(1).split("#", 1)[0])
             continue
-        jid = jid.split("#", 1)[0]
-        out[jid] = out.get(jid, 0.0) + sec
+        if m := _WALL.match(ln):
+            jid = m.group(1).split("#", 1)[0]
+            out[jid] = out.get(jid, 0.0) + float(m.group(2))
+    rest = max(0.0, float(elapsed) - sum(out.values())) if serial else float(elapsed)
+    for jid in cut:
+        out[jid] = out.get(jid, 0.0) + rest / (len(cut) if serial else 1)
     return out
 
 
@@ -2479,6 +2489,7 @@ def track_cost(manifest: dict[str, Any], path: Path, groups: Callable[[str], lis
                if e.get("job_id")}
     total, phases, grouped, running = _zero(), {}, {}, _zero()
     active = []
+    seen = {a.split("_", 1)[0] for a in allocs}
     for alloc, a in sorted(allocs.items()):
         e = entries.get(alloc.split("_", 1)[0])
         if e is None:
@@ -2486,6 +2497,8 @@ def track_cost(manifest: dict[str, Any], path: Path, groups: Callable[[str], lis
         if a["state"] in ACTIVE_STATES:
             active.append(alloc)
             _add(running, a)
+            continue
+        if a.get("pending_tasks"):  # never ran (cancelled while pending): held nothing
             continue
         role = str(e.get("role") or "?")
         phase = re.sub(r"^sweeps-", "", role).removesuffix("-long")
@@ -2497,7 +2510,10 @@ def track_cost(manifest: dict[str, Any], path: Path, groups: Callable[[str], lis
             _add(grouped.setdefault(DRIVER_JOBS, _zero()), a)
             continue
         d = Path(e["dir"]) if Path(e["dir"]).is_absolute() else path / e["dir"]
-        walls = job_walls(d / "logs" / f"{alloc}.out", a["elapsed_seconds"])
+        plan = read_json(d / "plan.json") or {}
+        serial = plan.get("kind") == "timing" and int(
+            (plan.get("config") or {}).get("timing_workers") or 1) == 1
+        walls = job_walls(d / "logs" / f"{alloc}.out", a["elapsed_seconds"], serial=serial)
         spent = sum(walls.values())
         if spent <= 0:
             _add(grouped.setdefault(UNATTRIBUTED, _zero()), a)
@@ -2512,7 +2528,9 @@ def track_cost(manifest: dict[str, Any], path: Path, groups: Callable[[str], lis
             "phases": {k: {**_rounded({f: v[f] for f in COST_FIELDS}),
                            "allocations": v["allocations"]} for k, v in sorted(phases.items())},
             by: {k: _rounded(v) for k, v in sorted(grouped.items())},
-            "active": active, "active_so_far": _rounded(running)}
+            "active": active, "active_so_far": _rounded(running),
+            # Jobs sacct has no record of (it forgets old ones): their cost is not here.
+            "not_in_sacct": [j for j in manifest_ids(manifest) if j not in seen]}
 
 
 def read_any(cost: dict[str, Any]) -> bool:
@@ -2523,16 +2541,31 @@ def read_any(cost: dict[str, Any]) -> bool:
 def record_cost(manifest_path: Path, cost: dict[str, Any]) -> bool:
     """Put ``cost`` in the manifest at ``manifest_path`` (RUN.json, SWEEPS.json), read
     again just before, when none of its jobs is still active (then nothing else writes
-    it); True when it did."""
-    if cost.get("active"):
+    it) and sacct knows every one of them, and never over a recorded cost that counted
+    more allocations; True when it did. A manifest that cannot be written is said, not
+    an error: the cost is only a record."""
+    if cost.get("active") or cost.get("not_in_sacct"):
         return False
     data = read_json(manifest_path)
     if data is None:
         return False
+    old = ((data.get("cost") or {}).get("total") or {}).get("allocations") or 0
+    if old > cost["total"]["allocations"]:
+        return False
     data["cost"] = cost
-    tmp = manifest_path.with_suffix(".json.cost-tmp")
-    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    os.replace(tmp, manifest_path)
+    import tempfile
+
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=f".{manifest_path.name}.", suffix=".tmp",
+                                   dir=manifest_path.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, indent=2) + "\n")
+        os.replace(tmp, manifest_path)
+    except OSError as exc:
+        say(f"the cost is not recorded in {manifest_path.name}: {exc.strerror or exc}")
+        with contextlib.suppress(OSError, UnboundLocalError):
+            os.unlink(tmp)
+        return False
     return True
 
 
@@ -2550,8 +2583,11 @@ def cost_lines(cost: dict[str, Any], by: str) -> list[str]:
         out += [row(f"  {k}", v) for k, v in cost[by].items()]
     if cost.get("active"):
         so_far = cost.get("active_so_far") or {}
-        out.append(f"not counted: {len(cost['active'])} allocations that have not ended "
+        out.append(f"not counted: {sum(_array_size(a) for a in cost['active'])} allocations "
+                   "that have not ended "
                    f"({so_far.get('node_hours', 0):.2f} node-h held so far)")
+    if cost.get("not_in_sacct"):
+        out.append(f"not counted: jobs sacct has no record of: {', '.join(cost['not_in_sacct'])}")
     return out
 
 
@@ -2726,7 +2762,8 @@ def published_cost(cost: dict[str, Any] | None, name: str, by: str) -> dict[str,
     return {"read": cost["read"], "how": cost["how"],
             f"this_{by[:-1]}": (cost.get(by) or {}).get(name) or _rounded(_zero()),
             f"all_{by}": {"total": cost["total"], "phases": cost["phases"]},
-            "allocations_not_ended": len(cost.get("active") or [])}
+            "allocations_not_ended": sum(_array_size(a) for a in cost.get("active") or []),
+            "jobs_not_in_sacct": len(cost.get("not_in_sacct") or [])}
 
 
 def add_cost(out: str, file: str, cost: dict[str, Any] | None, by: str) -> None:
@@ -2740,7 +2777,10 @@ def add_cost(out: str, file: str, cost: dict[str, Any] | None, by: str) -> None:
     if data is None:
         return
     data["release_run_cost"] = published_cost(cost, m.group(1), by)
-    path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    try:
+        path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    except OSError as exc:
+        say(f"the cost is not in {path.parent.name}/{file}: {exc.strerror or exc}")
 
 
 def read_cost(manifest_path: Path, groups: Callable[[str], list[str]], *, by: str
