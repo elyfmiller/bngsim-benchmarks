@@ -952,7 +952,10 @@ reason, or that stored no trajectories, is left to re-run.
   re-simulation claim of §1 (claim 2) needs both; see §7.3. AMICI's compiled models are
   stored and reused across jobs (docs/BUILD_NOTES.md, `bench.amici_cache`): a job that
   imports a stored build reports the compile's seconds as measured when it was made,
-  labelled so (`codegen_seconds_source: cache`), beside the import it measured. An
+  labelled so (`codegen_seconds_source: cache`), beside the import it measured. A
+  timing job compiles AMICI again on the timing node unless that compile is too long
+  to repeat, so its pre-sim is the timing node's; a stored compile it does import is
+  reported, labelled, and left out of the pre-sim's total. An
   engine run as a fresh subprocess per solve (run_network) has its load inside every
   rep, and is labelled so rather than split.
 - **A timing is reported only beside a current correctness result that lets it run**

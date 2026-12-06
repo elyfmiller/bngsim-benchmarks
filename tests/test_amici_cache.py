@@ -11,6 +11,7 @@ from __future__ import annotations
 import fcntl
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -36,11 +37,14 @@ def _fixed_identity(monkeypatch):
     monkeypatch.setattr(env, "amici_version", lambda: "1.2.0 + test")
     monkeypatch.setattr(amici_cache, "compiler_identity", lambda: "g++ (test) 14.2.0")
     monkeypatch.setattr(amici_cache, "tool_versions", lambda: dict(TOOLS))
-    for k in (amici_cache.ENV_VAR, amici_cache.LOCK_ENV_VAR, *amici_cache.BUILD_ENV):
+    for k in (amici_cache.ENV_VAR, amici_cache.LOCK_ENV_VAR, amici_cache.STAGE_ENV_VAR,
+              *amici_cache.BUILD_ENV):
         monkeypatch.delenv(k, raising=False)
     amici_cache.configure(None)
+    amici_cache.timing_build(False)
     yield
     amici_cache.configure(None)
+    amici_cache.timing_build(False)
 
 
 @pytest.fixture
@@ -218,7 +222,8 @@ def test_a_miss_compiles_stores_and_imports_and_the_next_job_imports_the_stored_
     assert f["codegen_build"]["built"] == rec["built"]
     assert f["codegen_build"]["cpu_model"] == rec["cpu_model"]
     assert f["codegen_build"]["parallelism"] == rec["parallelism"]
-    assert hit.harness_seconds == 0
+    # The key is the store's only cost to a hit.
+    assert hit.harness_seconds == pytest.approx(f["codegen_build"]["key_seconds"])
 
 
 def test_without_a_store_every_job_compiles(sbml):
@@ -354,7 +359,8 @@ def test_a_job_waits_for_the_one_building_its_key_then_imports_it(sbml, tmp_path
     assert builder.calls == 1 and second.calls == 0
     assert not out["first"].hit and b.hit
     assert b.info["lock_waited_seconds"] > 0.1
-    assert b.harness_seconds == pytest.approx(b.info["lock_waited_seconds"])
+    assert b.harness_seconds == pytest.approx(b.info["lock_waited_seconds"]
+                                              + b.info["key_seconds"])
 
 
 def test_the_wait_for_a_lock_is_bounded_then_it_builds_without_it(sbml, tmp_path, monkeypatch):
@@ -413,6 +419,185 @@ def test_another_process_holding_the_lock_makes_a_job_wait_then_hit(sbml, tmp_pa
     assert proc.returncode == 0
     assert c.calls == 0 and b.hit and b.compile_seconds == 42.0
     assert b.info["lock_waited_seconds"] > 0.3
+
+
+def _key(sbml: Path) -> str:
+    parts = amici_cache.key_parts({"sbml": sbml}, {"generate_sensitivity_code": False})
+    parts["options"]["module"] = "bench_model"
+    return amici_cache.key_of(parts)
+
+
+def test_a_dead_holder_is_given_up_on_once_it_stops_touching_its_lock(sbml, tmp_path,
+                                                                     monkeypatch):
+    # A holder that never touches its lock (a node that died) is taken for dead after
+    # LOCK_STALE_SECONDS, however long the job could wait for a live one.
+    monkeypatch.setattr(amici_cache, "LOCK_STALE_SECONDS", 0.5)
+    amici_cache.configure(tmp_path / "cache")
+    lock = tmp_path / "cache" / amici_cache.SUBDIR / f"{_key(sbml)}.lock"
+    lock.parent.mkdir(parents=True)
+    with open(lock, "a+") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        b = _build(sbml, Compiler())
+    info = b.fields()["codegen_build"]
+    assert not b.hit and info["stored"] is True
+    assert "had not touched it for 0.5 s" in info["lock"]
+    assert 0.5 <= info["lock_waited_seconds"] < 2
+
+
+def test_a_live_holder_is_waited_for_however_long_it_builds(sbml, tmp_path, monkeypatch):
+    # The holder touches its lock while it builds, so a waiter waits past the stale
+    # bound, for as long as that takes, and then imports its build.
+    monkeypatch.setattr(amici_cache, "LOCK_STALE_SECONDS", 0.5)
+    monkeypatch.setattr(amici_cache, "LOCK_HEARTBEAT_SECONDS", 0.1)
+    amici_cache.configure(tmp_path / "cache")
+    builder = Compiler(seconds=1.5)
+    out: dict = {}
+    t = threading.Thread(target=lambda: out.setdefault("first", _build(sbml, builder)))
+    t.start()
+    time.sleep(0.2)
+    second = Compiler()
+    b = _build(sbml, second)
+    t.join()
+    assert builder.calls == 1 and second.calls == 0 and b.hit
+    assert b.info["lock_waited_seconds"] > 1.0 and "lock" not in b.info
+
+
+def test_a_waiting_job_names_the_wait_as_its_stage(sbml, tmp_path, monkeypatch):
+    # In run_isolated's child the stage file is named in the environment; while a job
+    # waits for another's lock its stage says so (a TIMEOUT then names the wait), and
+    # after it the stage is what it was.
+    amici_cache.configure(tmp_path / "cache")
+    stage = tmp_path / "stage"
+    stage.write_text("SBML import + C++ compile", encoding="utf-8")
+    monkeypatch.setenv(amici_cache.STAGE_ENV_VAR, str(stage))
+    lock = tmp_path / "cache" / amici_cache.SUBDIR / f"{_key(sbml)}.lock"
+    lock.parent.mkdir(parents=True)
+    seen: list[str] = []
+    with open(lock, "a+") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        t = threading.Thread(target=lambda: _build(sbml, Compiler()))
+        t.start()
+        time.sleep(0.5)
+        seen.append(stage.read_text(encoding="utf-8"))
+        fcntl.flock(held, fcntl.LOCK_UN)
+        t.join()
+    assert seen == [amici_cache.WAIT_STAGE]
+    assert stage.read_text(encoding="utf-8") == "SBML import + C++ compile"
+
+
+def test_an_isolated_child_names_its_stage_file_for_the_store(tmp_path):
+    from bench.capabilities._common import run_isolated
+
+    def fn(stage):
+        return np.zeros(1), {"stage_file": os.environ.get(amici_cache.STAGE_ENV_VAR)}
+
+    out = run_isolated(fn, 60.0, tmp_path / "child")
+    assert out["config"]["stage_file"] == str(tmp_path / "child" / "stage")
+    assert amici_cache.STAGE_ENV_VAR not in os.environ  # the caller's is untouched
+
+
+def test_computing_the_key_is_the_stores_cost_not_amicis(sbml, tmp_path, monkeypatch):
+    # The key runs subprocesses (SWIG's and CMake's --version) and hashes the inputs: a
+    # second and more, on a build whose own import takes about one. It is harness time.
+    def slow_tools():
+        time.sleep(0.3)
+        return dict(TOOLS)
+
+    monkeypatch.setattr(amici_cache, "tool_versions", slow_tools)
+    amici_cache.configure(tmp_path / "cache")
+
+    class Engine:
+        pass
+
+    for _ in range(2):  # a miss, then a hit
+        t0 = time.perf_counter()
+        eng = Engine()
+        eng.build = _build(sbml, Compiler())
+        assert eng.build.info["key_seconds"] >= 0.3
+        assert eng.build.harness_seconds >= eng.build.info["key_seconds"]
+        assert amici_cache.cold_seconds(t0, eng) < 0.2
+    assert eng.build.hit
+
+
+def test_an_incomplete_entry_is_replaced_by_the_next_build(sbml, tmp_path):
+    # An entry without its BUILD.json (an interrupted copy or removal) would refuse
+    # every later store ("Directory not empty") and so block its key for good.
+    amici_cache.configure(tmp_path / "cache")
+    first = _build(sbml, Compiler())
+    entry = tmp_path / "cache" / amici_cache.SUBDIR / first.info["key"]
+    (entry / "BUILD.json").unlink()
+    c = Compiler()
+    b = _build(sbml, c)
+    info = b.fields()["codegen_build"]
+    assert c.calls == 1 and not b.hit
+    assert info["stored"] is True and info["replaced_incomplete_entry"] is True
+    assert amici_cache.read_build(entry) is not None
+    assert _build(sbml, Compiler()).hit
+    # So is one whose package is gone.
+    import shutil
+
+    shutil.rmtree(entry / "amici_model")
+    b = _build(sbml, Compiler())
+    assert b.info["replaced_incomplete_entry"] is True and _build(sbml, Compiler()).hit
+
+
+def test_a_broken_entry_another_job_rebuilt_meanwhile_is_imported(sbml, tmp_path):
+    # Two jobs find one broken entry; the first to get the lock rebuilds it. The other
+    # imports that rebuild once it has the lock, instead of compiling a third time.
+    amici_cache.configure(tmp_path / "cache")
+    first = _build(sbml, Compiler())
+    key = first.info["key"]
+    store = tmp_path / "cache" / amici_cache.SUBDIR
+    entry = store / key
+    built = tmp_path / "rebuilt"
+    Compiler()("bench_model", built)
+    parts = json.loads((entry / "BUILD.json").read_text())["key_parts"]
+
+    class FailsOnceThenRebuilt(Loader):
+        def __call__(self, module, directory):
+            if not self.calls:  # the broken import; meanwhile another job rebuilds it
+                self.calls.append(Path(directory))
+                amici_cache.store(store, key, parts, built, sbml, module="bench_model",
+                                  compile_seconds=7.0, record={"built": "rebuilt"},
+                                  replace=True)
+                raise ImportError("cannot open shared object file")
+            return super().__call__(module, directory)
+
+    c, load = Compiler(), FailsOnceThenRebuilt()
+    b = _build(sbml, c, load)
+    assert c.calls == 0 and b.hit and b.compile_seconds == 7.0
+    assert "broken_entry" in b.info and load.calls == [entry / "amici_model"] * 2
+
+
+def test_a_timing_jobs_timed_build_compiles_on_its_own_node(sbml, tmp_path, monkeypatch):
+    # A stored build's compile was measured on another node, under another load: the
+    # timing job's own build compiles it again, unless that compile is too long to
+    # repeat, and a trial in a forked child still imports the stored build.
+    from bench.capabilities._common import run_isolated
+
+    amici_cache.configure(tmp_path / "cache")
+    stored = _build(sbml, Compiler())
+    entry = tmp_path / "cache" / amici_cache.SUBDIR / stored.info["key"]
+    amici_cache.timing_build()
+    c, load = Compiler(), Loader()
+    b = _build(sbml, c, load)
+    info = b.fields()["codegen_build"]
+    assert c.calls == 1 and not b.hit and b.source == "measured"
+    assert load.calls == [sbml.parent / "amici_model"]  # this job's compile, imported
+    assert info["stored"] is False and "for the timing" in info["not_stored"]
+    assert info["stored_build_not_used"]["compile_seconds"] == stored.compile_seconds
+
+    def trial(stage):
+        return np.zeros(1), {"hit": _build(sbml, Compiler()).hit}
+
+    assert run_isolated(trial, 60.0, tmp_path / "trial")["config"]["hit"] is True
+    # A build whose stored compile is longer than the bound is imported, labelled.
+    monkeypatch.setattr(amici_cache, "TIMING_RECOMPILE_SECONDS", -1.0)
+    c = Compiler()
+    b = _build(sbml, c)
+    assert c.calls == 0 and b.hit and b.module_dir == entry / "amici_model"
+    amici_cache.timing_build(False)
+    assert _build(sbml, Compiler()).hit
 
 
 def test_cold_seconds_leave_out_what_the_store_cost(sbml, tmp_path):
@@ -570,11 +755,16 @@ def test_a_report_marks_a_stored_build():
     assert pre["amici"]["codegen_built_on"] == "Some CPU"
     assert "codegen_from" not in pre["roadrunner"]
     total, parts = gather._presim_cells(pre["amici"])
-    assert "[stored build, built on Some CPU]" in parts and total
+    # A stored build's compile was measured where it was made, its load here: the
+    # parts are shown, labelled, and no total is made of them.
+    assert "[stored build, built on Some CPU]" in parts and not total
+    assert gather._presim_total(pre["amici"]) is None
+    assert gather._presim_total(pre["roadrunner"]) == 4.0
     assert "[" not in gather._presim_cells(pre["roadrunner"])[1]
     compiled = gather._presim({"references": {"amici": _amici_config("measured")}})
     assert compiled["amici"]["codegen_from"] == "compiled"
     assert "[" not in gather._presim_cells(compiled["amici"])[1]
+    assert gather._presim_total(compiled["amici"]) == 80002.0
 
 
 def test_the_published_csvs_say_where_a_compile_came_from():
@@ -647,6 +837,18 @@ def test_the_import_tool_stores_a_matching_long_build(long_build, sbml, tmp_path
     b = _build(sbml, Compiler())
     assert b.hit and b.compile_seconds == 80872.7 and b.module_dir == entry / "amici_model"
     assert b.fields()["codegen_build"]["parallelism"]["exclusive_node"] is True
+
+
+def test_the_import_tool_replaces_an_incomplete_entry(long_build, sbml, tmp_path,
+                                                      monkeypatch):
+    tool = _tool()
+    _point_tool_at(tool, monkeypatch, sbml, {"generate_sensitivity_code": False})
+    cache = tmp_path / "cache"
+    assert tool.main(_args(long_build, cache)) == 0
+    (entry,) = [p for p in (cache / amici_cache.SUBDIR).iterdir() if p.is_dir()]
+    (entry / "BUILD.json").unlink()  # an interrupted copy
+    assert tool.main(_args(long_build, cache)) == 0
+    assert amici_cache.read_build(entry)["compile_seconds"] == 80872.7
 
 
 def test_the_import_tool_uses_the_store_jobs_use(long_build, sbml, tmp_path, monkeypatch):

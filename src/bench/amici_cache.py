@@ -33,9 +33,15 @@ date and compile parallelism in ``codegen_build``; ``load_seconds`` is still the
 import measured in this job. A miss compiles as before (``codegen_seconds_source =
 "measured"``), stores the build and imports it. In a correctness job the engine's
 wall budget then covers only what it ran: the import and the solves on a hit, the
-compile too on a miss. What the store itself costs a job (waiting for another job's
-lock, copying a build in) is ``codegen_build.harness_seconds``, which an adapter's
-``cold_seconds`` leaves out (``cold_seconds``).
+compile too on a miss. What the store itself costs a job (computing the key, waiting
+for another job's lock, copying a build in) is ``codegen_build.harness_seconds``, which
+an adapter's ``cold_seconds`` leaves out (``cold_seconds``).
+
+A timing job's own build is the one exception (``timing_build``): the job's timed
+AMICI engine compiles the model again on the timing node, so its pre-sim is that
+node's, unless the stored compile took longer than ``TIMING_RECOMPILE_SECONDS`` (the
+day-long ``.net`` exports); such a build is imported, and its compile seconds, measured
+where it was built, are not published as part of a timing's ``presim_seconds``.
 
 The store, under the job's cache directory (``bench run --cache``) unless
 ``$BENCH_AMICI_BUILDS`` names another (``off`` turns it off)::
@@ -55,13 +61,18 @@ into a temporary directory of the store and renames it to ``<key>`` in one step,
 so a reader sees either no entry or a complete one. ``<key>.lock`` (``flock``,
 which an NFS client passes to the server's lock manager) is held from the check
 through the store, so two jobs do not build one key at once: the second waits and
-then finds the first one's build, a hit. The wait is bounded (``LOCK_WAIT_SECONDS``;
-a lock held by a node that died may never be released): after it, the job builds
-without the lock, which is safe, since only one rename can win. A job killed while
-building leaves its temporary directory behind, which the next builder of that key
-removes. A stored build that no longer imports (its extension's run path names the
-environment it was built in, which may be gone) is a miss: the job builds it again
-and puts its build in that entry's place, moving the broken one aside first.
+then finds the first one's build, a hit. The holder touches the lock file while it
+holds it (``LOCK_HEARTBEAT_SECONDS``), and a waiter waits as long as it does: waiting
+for a live holder's compile never ends later than compiling would, and the waiting
+job's own budget bounds it (its stage then says it was waiting). A lock its holder has
+stopped touching for ``LOCK_STALE_SECONDS`` (a node that died may never release it),
+or one held past ``$BENCH_AMICI_LOCK_WAIT`` seconds when that is set, is given up on:
+the job builds without the lock, which is safe, since only one rename can win. A job
+killed while building leaves its temporary directory behind, which the next builder of
+that key removes. A stored build that no longer imports (its extension's run path names
+the environment it was built in, which may be gone), or an entry left incomplete (no
+``BUILD.json``, or no package), is a miss: the job builds it again and puts its build
+in that entry's place, moving the old one aside first.
 """
 
 from __future__ import annotations
@@ -79,6 +90,7 @@ import stat
 import subprocess
 import sys
 import sysconfig
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -89,10 +101,23 @@ from typing import Any
 SCHEMA = 2
 SUBDIR = "amici-builds"
 ENV_VAR = "BENCH_AMICI_BUILDS"
-# How long a job waits for another job's lock before building without it.
+# How long a job waits for another job's lock before building without it: as long as
+# the holder is alive (it touches the lock every LOCK_HEARTBEAT_SECONDS; one that has
+# not for LOCK_STALE_SECONDS is taken for dead, a margin over an NFS client's attribute
+# cache), and no longer than $BENCH_AMICI_LOCK_WAIT seconds where that is set.
 LOCK_ENV_VAR = "BENCH_AMICI_LOCK_WAIT"
-LOCK_WAIT_SECONDS = 600.0
+LOCK_WAIT_SECONDS = float("inf")
 LOCK_POLL_SECONDS = 1.0
+LOCK_HEARTBEAT_SECONDS = 15.0
+LOCK_STALE_SECONDS = 180.0
+# What a waiting job's stage says (run_isolated's stage file, $BENCH_STAGE_FILE), so a
+# TIMEOUT while it waits is named as the wait, not as AMICI's compile.
+STAGE_ENV_VAR = "BENCH_STAGE_FILE"
+WAIT_STAGE = "waiting for another job's build of this AMICI model (bench.amici_cache)"
+# A timing job's timed AMICI build compiles again on the timing node when the stored
+# compile took at most this long (half the sweeps' 1200 s engine budget), so its pre-sim
+# is the timing node's; a longer one is imported from the store (timing_build).
+TIMING_RECOMPILE_SECONDS = 600.0
 MODULE_DIR = "amici_model"
 BUILD_FILE = "BUILD.json"
 SBML_FILE = "model.xml"
@@ -113,6 +138,8 @@ PACKAGES = ("sympy", "python-libsbml")
 TOOLS = (*PACKAGES, "swig", "cmake")
 
 _root: Path | None = None
+# The process whose AMICI builds are a timing job's timed ones (timing_build).
+_timing_pid: int | None = None
 
 
 def configure(cache_dir: str | Path | None) -> None:
@@ -120,6 +147,21 @@ def configure(cache_dir: str | Path | None) -> None:
     calls this with the job's cache directory."""
     global _root
     _root = None if cache_dir is None else Path(cache_dir) / SUBDIR
+
+
+def timing_build(on: bool = True) -> None:
+    """Make this process's AMICI builds a timing job's timed ones (the worker calls it
+    for a timing job): a build the store holds is compiled again here, on the timing
+    node, when its stored compile took at most ``TIMING_RECOMPILE_SECONDS``, so the
+    timed pre-sim is this node's compile and import. A trial in a forked child (a
+    timing job's ``isolated_trial``) still imports the stored build: only the process
+    that called this compiles again."""
+    global _timing_pid
+    _timing_pid = os.getpid() if on else None
+
+
+def _timed_here() -> bool:
+    return _timing_pid is not None and _timing_pid == os.getpid()
 
 
 def root() -> Path | None:
@@ -133,8 +175,9 @@ def root() -> Path | None:
 
 
 def lock_wait_seconds() -> float:
-    """How long a job waits for another job's lock: ``$BENCH_AMICI_LOCK_WAIT``, else
-    ``LOCK_WAIT_SECONDS``."""
+    """The longest a job waits for another job's lock, even a live holder's:
+    ``$BENCH_AMICI_LOCK_WAIT``, else ``LOCK_WAIT_SECONDS`` (no bound but the job's
+    own budget)."""
     try:
         return max(0.0, float(os.environ.get(LOCK_ENV_VAR, LOCK_WAIT_SECONDS)))
     except ValueError:
@@ -308,17 +351,72 @@ def read_build(path: Path) -> dict[str, Any] | None:
     return build
 
 
+def _signature(path: Path) -> tuple[int, int] | None:
+    """What changes when a lock's holder touches it (its mtime and inode), or None."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return (st.st_mtime_ns, st.st_ino)
+
+
+@contextlib.contextmanager
+def _heartbeat(path: Path, every: float):
+    """Touch ``path`` every ``every`` seconds for the block, so a job waiting for its
+    lock can tell a live holder from a dead one (``locked``)."""
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(every):
+            try:
+                os.utime(path)
+            except OSError:
+                pass
+
+    t = threading.Thread(target=beat, name="amici-cache-lock-heartbeat", daemon=True)
+    t.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        t.join()
+
+
+@contextlib.contextmanager
+def _stage(text: str):
+    """Name the block as the job's stage, where the job runs in ``run_isolated``'s
+    child ($BENCH_STAGE_FILE), and put the stage back after it."""
+    f = Path(os.environ[STAGE_ENV_VAR]) if os.environ.get(STAGE_ENV_VAR) else None
+    before = None
+    if f is not None:
+        with contextlib.suppress(OSError):
+            before = f.read_text(encoding="utf-8")
+        with contextlib.suppress(OSError):
+            f.write_text(text, encoding="utf-8")
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            if f is not None and before is not None:
+                f.write_text(before, encoding="utf-8")
+            elif f is not None:
+                f.unlink(missing_ok=True)
+
+
 @contextlib.contextmanager
 def locked(path: Path, wait: float | None = None):
-    """``flock`` on ``path`` for the block, waiting at most ``wait`` seconds
-    (``lock_wait_seconds()``) for another holder. Yields ``{"waited": seconds,
-    "held": bool, "note": why not held}``: after the wait, or on a filesystem that
-    cannot lock, the block runs without the lock."""
+    """``flock`` on ``path`` for the block, touched while held (``_heartbeat``).
+    Waits for another holder as long as that holder keeps touching it, giving up
+    on one that has not for ``LOCK_STALE_SECONDS``, and after at most ``wait``
+    seconds (``lock_wait_seconds()``). Yields ``{"waited": seconds, "held": bool,
+    "note": why not held}``: after giving up, or on a filesystem that cannot lock,
+    the block runs without the lock."""
     wait = lock_wait_seconds() if wait is None else wait
     path.parent.mkdir(parents=True, exist_ok=True)
     state: dict[str, Any] = {"waited": 0.0, "held": False, "note": None}
-    with open(path, "a+") as f:
+    with open(path, "a+") as f, contextlib.ExitStack() as waiting:
         t0 = time.perf_counter()
+        seen, seen_at, began = _signature(path), t0, False
         while True:
             try:
                 fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -331,14 +429,28 @@ def locked(path: Path, wait: float | None = None):
                     raise
                 state["note"] = f"the store cannot lock ({_why(exc)}): built without the lock"
                 break
-            if time.perf_counter() - t0 >= wait:
+            if not began:
+                waiting.enter_context(_stage(WAIT_STAGE))
+                began = True
+            now = time.perf_counter()
+            sig = _signature(path)
+            if sig != seen:
+                seen, seen_at = sig, now
+            if now - t0 >= wait:
                 state["note"] = (f"another job held the lock past {wait:g} s: built "
                                  "without it")
                 break
-            time.sleep(min(LOCK_POLL_SECONDS, max(0.0, wait - (time.perf_counter() - t0))))
+            if now - seen_at >= LOCK_STALE_SECONDS:
+                state["note"] = (f"the job holding the lock had not touched it for "
+                                 f"{LOCK_STALE_SECONDS:g} s: built without it")
+                break
+            time.sleep(min(LOCK_POLL_SECONDS, max(0.0, wait - (now - t0))))
+        waiting.close()
         state["waited"] = time.perf_counter() - t0
         try:
-            yield state
+            with _heartbeat(path, LOCK_HEARTBEAT_SECONDS) if state["held"] \
+                    else contextlib.nullcontext():
+                yield state
         finally:
             if state["held"]:
                 fcntl.flock(f, fcntl.LOCK_UN)
@@ -439,8 +551,9 @@ class Build:
 
     @property
     def harness_seconds(self) -> float:
-        """What the store cost this job: waiting for a lock, copying a build in, a
-        stored build's failed import. Not AMICI's work, so not in ``cold_seconds``."""
+        """What the store cost this job: computing the build's key, waiting for a
+        lock, copying a build in, a stored build's failed import. Not AMICI's work,
+        so not in ``cold_seconds``."""
         return float(self.info.get("harness_seconds") or 0.0)
 
     def fields(self) -> dict[str, Any]:
@@ -469,11 +582,13 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
     """The model's build, imported: from the store when it holds the key, else
     compiled by ``compile(module, outdir)`` into ``outdir`` (the job's scratch),
     stored, and imported from ``outdir``. ``load(module, directory)`` imports it
-    (timed as ``load_seconds``); a stored build whose import fails is built again and
-    replaces it. ``options`` are the importer's keywords (not the module name, which
-    is added); with ``unique_module``, ``module`` is a prefix completed by a hash of
-    the other parts (``module_name``). Without a store, or for a build that cannot be
-    keyed (``unusable``), it compiles as it always did and stores nothing."""
+    (timed as ``load_seconds``); a stored build whose import fails, or an entry left
+    incomplete, is built again and replaces it. A timing job's timed build compiles
+    a stored build again here unless its compile was long (``timing_build``).
+    ``options`` are the importer's keywords (not the module name, which is added);
+    with ``unique_module``, ``module`` is a prefix completed by a hash of the other
+    parts (``module_name``). Without a store, or for a build that cannot be keyed
+    (``unusable``), it compiles as it always did and stores nothing."""
     store_dir = root()
     info: dict[str, Any] = {}
     spent = [0.0]  # the store's own cost to this job: harness_seconds
@@ -502,7 +617,12 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
     if store_dir is None and not unique_module:
         # As without the store: no key at all.
         return loaded(compile_here("no store configured"), outdir)
+    # The key (the input files' sha256, the tools' versions: subprocesses) is the
+    # store's cost, not AMICI's.
+    t0 = time.perf_counter()
     base = key_parts(inputs, options)
+    spent[0] += time.perf_counter() - t0
+    info["key_seconds"] = spent[0]
     if unique_module:
         module = module_name(module, base)
     parts = {**base, "options": {**base["options"], "module": module}}
@@ -510,7 +630,9 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
     info["key"] = key
     why = unusable(parts) if store_dir is not None else "no store configured"
     if why:
-        return loaded(compile_here(why), outdir)
+        return finish(loaded(compile_here(why), outdir))
+
+    broken: list[Any] = []  # the "built" stamp of a stored build that did not import
 
     def try_hit(path: Path, rec: dict[str, Any]) -> Build | None:
         """The stored build, imported; None (and why, recorded) when it does not import."""
@@ -522,14 +644,29 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
         except Exception as exc:  # noqa: BLE001 - a broken entry is a miss, recorded
             spent[0] += time.perf_counter() - t0
             info["broken_entry"] = f"{type(exc).__name__}: {exc}"[:300]
+            broken.append(rec.get("built"))
             return None
         info.update({k: rec.get(k) for k in ("built", "cpu_model", "compile_seconds", "label",
                                              "parallelism")})
         return out
 
+    def for_timing(rec: dict[str, Any]) -> bool:
+        """Whether this build is a timing job's timed one, to compile here although
+        the store holds it (``timing_build``); recorded so."""
+        if not _timed_here() or float(rec.get("compile_seconds") or 0.0) > \
+                TIMING_RECOMPILE_SECONDS:
+            return False
+        info["stored_build_not_used"] = {k: rec.get(k) for k in ("built", "cpu_model",
+                                                                 "compile_seconds")}
+        return True
+
     path = entry(store_dir, key)
     rec = read_build(path)
     if rec is not None and rec.get("key") == key:
+        if for_timing(rec):
+            return finish(loaded(compile_here(
+                "compiled again on this node for the timing; the store holds this build"),
+                outdir))
         got = try_hit(path, rec)
         if got is not None:
             return finish(got)
@@ -543,24 +680,34 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
         info["lock_waited_seconds"] = lock["waited"]
         if lock["note"]:
             info["lock"] = lock["note"]
-        # Another job may have stored it while this one waited for the lock.
-        if "broken_entry" not in info:
-            rec = read_build(path)
-            if rec is not None and rec.get("key") == key:
-                got = try_hit(path, rec)
-                if got is not None:
-                    return finish(got)
+        # Another job may have stored it while this one waited for the lock, or have
+        # replaced the broken entry this one found.
+        rec = read_build(path)
+        if rec is not None and rec.get("key") == key and rec.get("built") not in broken:
+            if for_timing(rec):
+                return finish(loaded(compile_here(
+                    "compiled again on this node for the timing; the store holds this "
+                    "build"), outdir))
+            got = try_hit(path, rec)
+            if got is not None:
+                return finish(got)
+        # An entry there that is not a complete build of this key (no BUILD.json, no
+        # package: an interrupted copy or removal) would refuse every later store.
+        if path.exists() and (rec is None or rec.get("key") != key):
+            info["incomplete_entry"] = True
+        replace = "broken_entry" in info or "incomplete_entry" in info
         if lock["held"]:
             _clean_stale(store_dir, key)
         out = compile_here(None)
         t0 = time.perf_counter()
         try:
             store(store_dir, key, parts, outdir, Path(sbml), module=module,
-                  compile_seconds=out.compile_seconds, label=label,
-                  replace="broken_entry" in info)
+                  compile_seconds=out.compile_seconds, label=label, replace=replace)
             info["stored"] = True
             if "broken_entry" in info:
                 info["replaced_broken_entry"] = True
+            if "incomplete_entry" in info:
+                info["replaced_incomplete_entry"] = True
         except OSError as exc:  # a full or read-only store: the build still stands
             info["stored"] = False
             info["not_stored"] = _why(exc)

@@ -485,14 +485,32 @@ imports it instead:
   store and renames it to `<key>`; a reader sees no entry or a complete one.
   `<key>.lock` (`flock`, which the NFS client hands to the server's lock manager) is
   held from the check to the store, so a second job wanting the same build waits for
-  the first and then imports it. The wait is bounded: after
-  `$BENCH_AMICI_LOCK_WAIT` seconds (600 by default; a lock a dead node held may never
-  be released) the job builds without the lock, which is safe, since only one rename
-  wins. A builder killed mid-copy leaves a `.tmp-` directory that the next builder of
-  that key removes. A stored build that no longer imports (its extension's run path
-  names the environment it was built in, which may have been removed) is a miss: the
-  job builds it again and puts its build in the entry's place, moving the broken one
-  aside first (`codegen_build.broken_entry`, `replaced_broken_entry`).
+  the first and then imports it. The holder touches the lock file every 15 s while it
+  holds it, and a waiter waits as long as it does: waiting for a live holder's compile
+  never ends later than compiling would, and the waiting job's own per-engine budget
+  bounds it (its stage then reads "waiting for another job's build of this AMICI
+  model", so a TIMEOUT there is named as the wait). A lock its holder has not touched
+  for 180 s (a dead node's, which may never be released), or one held past
+  `$BENCH_AMICI_LOCK_WAIT` seconds where that is set, is given up on: the job builds
+  without the lock, which is safe, since only one rename wins
+  (`codegen_build.lock`). A builder killed mid-copy leaves a `.tmp-` directory that
+  the next builder of that key removes. A stored build that no longer imports (its
+  extension's run path names the environment it was built in, which may have been
+  removed) is a miss: the job builds it again and puts its build in the entry's place,
+  moving the broken one aside first (`codegen_build.broken_entry`,
+  `replaced_broken_entry`); a job that found the same broken entry imports that
+  rebuild once it has the lock. So is an entry left incomplete, without its
+  `BUILD.json` or its package (an interrupted copy or removal), which would otherwise
+  refuse every later store (`incomplete_entry`, `replaced_incomplete_entry`).
+- **Timing jobs compile on their own node.** A stored build's compile was measured
+  where and when it was made, on a correctness node under that node's load, so a
+  timing job's timed AMICI build compiles the model again, on the timing node, and
+  stores nothing (`codegen_build.stored_build_not_used` names the entry it did not
+  use), unless the stored compile took over 600 s (`TIMING_RECOMPILE_SECONDS`, half
+  the sweeps' per-engine budget: the day-long `.net` exports). Such a build is
+  imported; its compile seconds stay in `codegen_seconds`, labelled `stored build`,
+  and out of the timing's published `presim_seconds`. The timing job's trial, in a
+  forked child, imports the stored build either way.
 - **What a result says**: AMICI's `config` records `codegen_cache_hit`. On a hit,
   `codegen_seconds` is the cold compile's seconds from `BUILD.json`, with
   `codegen_seconds_source: "cache"` and `codegen_build` (the key, the CPU it was built
@@ -502,10 +520,12 @@ imports it instead:
   where it came from (`codegen_from`, `codegen_built_on`: docs/published_format.md).
   On a miss it is measured (`codegen_seconds_source: "measured"`) and
   `codegen_build.stored` says whether the build went into the store. What the store
-  cost the job (`codegen_build.lock_waited_seconds`, `store_seconds`, together with a
-  broken entry's failed import `harness_seconds`) is not AMICI's work and is not in
-  its `cold_seconds`. A correctness job's per-engine budget then covers what AMICI
-  ran: the import and the solves on a hit (and at most the bounded lock wait).
+  cost the job (`codegen_build.key_seconds`, computing the key, which runs SWIG's and
+  CMake's `--version` and hashes the inputs; `lock_waited_seconds`; `store_seconds`;
+  together with a broken entry's failed import, `harness_seconds`) is not AMICI's work
+  and is not in its `cold_seconds`. A correctness job's per-engine budget then covers
+  what AMICI ran: the import and the solves on a hit (and any wait for another job's
+  build of the same model).
 
 A compile too long for any job is run on its own, with no budget, as the adapter
 runs it, and then imported with `tools/amici_cache_import.py`. Its directory holds
