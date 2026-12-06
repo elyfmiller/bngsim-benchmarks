@@ -182,7 +182,9 @@ def setting_rows(rows: list[dict[str, Any]], default: str, alternatives: list[st
     alternative's ratio to it (with the alternative's status where it has none), and
     whether the default is the fastest of them or within ``WITHIN`` of the fastest. An
     alternative that ran the default's own configuration there (``same_as_default``)
-    is shown and does not compete: it is the default, timed again."""
+    is shown and does not compete: it is the default, timed again. A model where no
+    alternative was timed in a configuration of its own is ``contested`` False: there
+    was nothing to compare the default with, and the summary counts it apart."""
     out = []
     for r in rows:
         base = r.get(f"{default}_solve_s")
@@ -191,14 +193,18 @@ def setting_rows(rows: list[dict[str, Any]], default: str, alternatives: list[st
         d: dict[str, Any] = {"model": r["model"], "species": r.get("species"),
                              "reactions": r.get("reactions"),
                              f"default_{default}_solve_s{unit}": base}
-        best, best_name = base, default
+        best, best_name, contested = base, default, False
         for a in alternatives:
             ratio = r.get(f"ratio_{a}")
             d[f"{a}_ratio"] = ratio
             d[f"{a}_status"] = r.get(f"{a}_status")
             d[f"{a}_same_as_default"] = r.get(f"{a}_same_as_default")
-            if ratio is not None and ratio * base < best and not r.get(f"{a}_same_as_default"):
+            if ratio is None or r.get(f"{a}_same_as_default"):
+                continue
+            contested = True
+            if ratio * base < best:
                 best, best_name = ratio * base, a
+        d["contested"] = contested
         d["fastest"] = best_name
         d["default_within_10pct"] = bool(base <= WITHIN * best)
         out.append(d)
@@ -217,9 +223,12 @@ def _geomean_ci(values: list[float]) -> tuple[float, float, float] | None:
 
 def render_setting(setting: str, default: str, alternatives: list[str],
                    table: list[dict[str, Any]], rows: list[dict[str, Any]]) -> list[str]:
-    n = len(table)
-    right = sum(t["default_within_10pct"] for t in table)
-    fastest = sum(t["fastest"] == default for t in table)
+    # The default's record is over the models an alternative was timed against it on;
+    # a model where none was (each ran as the default, failed or disagreed) is no win.
+    contested = [t for t in table if t.get("contested", True)]
+    n, apart = len(contested), len(table) - len(contested)
+    right = sum(t["default_within_10pct"] for t in contested)
+    fastest = sum(t["fastest"] == default for t in contested)
     shown = "BNGsim's default" if default == DEFAULT else f"the default, {default},"
     unavailable = [a for a in alternatives
                    if any(r.get(f"{a}_status") == "unavailable" for r in rows)
@@ -230,10 +239,15 @@ def render_setting(setting: str, default: str, alternatives: list[str],
                 "comparison (the variants are recorded as unavailable).", ""]
     out = [f"### {setting}", "",
            f"{shown[0].upper() + shown[1:]} against {', '.join(alternatives)}: timed on {n} "
-           f"models; it is the fastest on {fastest} and the fastest or within 10% of it on "
+           f"model{'' if n == 1 else 's'}; it is the fastest on {fastest} and the fastest or "
+           "within 10% of it on "
            f"{right} ({(100.0 * right / n):.0f}%)." if n else
            f"{shown[0].upper() + shown[1:]} against {', '.join(alternatives)}: no model timed "
            "yet."]
+    if apart:
+        out[-1] += (f" On {apart} more timed {'model' if apart == 1 else 'models'} no "
+                    "alternative was timed in a configuration of its own; "
+                    f"{'it is' if apart == 1 else 'they are'} left out.")
     for a in alternatives:
         # Only where it ran a configuration of its own: on a model where it ran the
         # default's, its ratio is the default's time over itself.
@@ -242,12 +256,15 @@ def render_setting(setting: str, default: str, alternatives: list[str],
         g = _geomean_ci(ratios)
         diffs = sum(r.get(f"{a}_status") == "disagrees" for r in rows)
         failed = sum(r.get(f"{a}_status") == "failed" for r in rows)
-        same = sum(bool(r.get(f"{a}_same_as_default")) for r in rows)
+        # The timed models it was left out of, so the two counts add up.
+        same = sum(bool(t.get(f"{a}_ratio") and t.get(f"{a}_same_as_default")) for t in table)
         bits = [f"timed on {len(ratios)}" + (" where it is not the default's configuration"
                                               if same else "")]
-        if g:
+        if g and len(ratios) > 1:
             bits.append(f"time over the default's, geometric mean {g[0]:.3g} "
                         f"(95% CI {g[1]:.3g}-{g[2]:.3g})")
+        elif g:  # one model: a ratio, with no interval to give
+            bits.append(f"time over the default's {g[0]:.3g}, on 1 model")
         if same:
             bits.append(f"ran as the default on {same} (left out)")
         if diffs:
@@ -283,7 +300,7 @@ def nf_method_rows(rm_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "reactions": r.get("reactions"),
                     "default_nf_reject_solve_s_per_trajectory": base,
                     "nf_exact_ratio": ratio, "nf_exact_status": "ok",
-                    "nf_exact_same_as_default": False,
+                    "nf_exact_same_as_default": False, "contested": True,
                     "fastest": "nf_exact" if ratio < 1 else "nf_reject",
                     "default_within_10pct": bool(base <= WITHIN * min(base, alt))})
     return out

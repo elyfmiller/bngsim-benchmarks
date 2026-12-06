@@ -119,6 +119,27 @@ def klu_ordering_option() -> str | None:
     return next((n for n in params if "ordering" in n.lower()), None)
 
 
+def klu_ordering_ran(spec: dict[str, Any], config: dict[str, Any]) -> str | None:
+    """The KLU ordering a variant solved with, where the build takes one as a keyword:
+    the variant's own, else the keyword's default; None when it did not solve with
+    KLU, the build has no such keyword, or its default names none. BNGsim's config
+    does not report it, so without this a ``klu_amd`` on a model the default already
+    solves with KLU would read as the default's own configuration."""
+    option = klu_ordering_option()
+    if option is None or str(config.get("linear_solver") or "").upper() != "KLU":
+        return None
+    asked = (spec.get("sim") or {}).get(option)
+    if asked is not None:
+        return str(asked)
+    try:
+        import bngsim
+
+        default = inspect.signature(bngsim.Simulator).parameters[option].default
+    except Exception:  # noqa: BLE001 - no default to read
+        return None
+    return None if default in (None, inspect.Parameter.empty) else str(default)
+
+
 def _features() -> dict[str, bool]:
     """Which optional parts the installed bngsim was built with (``mir``, ``klu``,
     ...: ``env.bngsim_build_features``), by name; empty when they cannot be read, and
@@ -332,14 +353,20 @@ def _cold(kind: str, name: str, spec: dict[str, Any], prep: dict[str, Any]):
         t1 = time.perf_counter()
         raw = v.first()
         solve = time.perf_counter() - t1
-        return v.output(raw), {**v.config(raw), "solve_seconds": solve,
-                               "cold_seconds": time.perf_counter() - t0}
+        config = {**v.config(raw), "solve_seconds": solve,
+                  "cold_seconds": time.perf_counter() - t0}
+        ordering = klu_ordering_ran(spec, config)
+        if ordering is not None:
+            config["klu_ordering"] = ordering
+        return v.output(raw), config
     return fn
 
 
 # What a variant's config reports of what it ran: compared with the default's to
-# name an alternative that left BNGsim's choice as it was.
-EFFECT_KEYS = ("codegen_backend", "linear_solver", "jacobian", "sensitivity_method")
+# name an alternative that left BNGsim's choice as it was. ``klu_ordering`` is the
+# harness's own record (klu_ordering_ran), present only where the build takes one.
+EFFECT_KEYS = ("codegen_backend", "linear_solver", "jacobian", "sensitivity_method",
+               "klu_ordering")
 
 
 def effect(config: dict[str, Any]) -> dict[str, Any]:
