@@ -28,9 +28,12 @@ slurm.*.yaml
 slurm/
 
 # A release run's manifest and the driver's scripts, logs and report
-# (tools/release_run.py, in the run worktree)
+# (tools/release_run.py, in the run worktree), and the same for its sweeps
+# (tools/sweeps_run.py, in the same worktree)
 /RUN.json
 /release-run/
+/SWEEPS.json
+/sweeps-run/
 
 # Local, institution-specific scripts and notes (names of accounts, partitions,
 # hosts, etc.). Never committed; the generic, shareable equivalents live in tools/.

@@ -104,7 +104,8 @@ again picks up where it stopped:
    launches the sweeps, if they are not launched yet (here, or in a worktree of their
    own in the runs home), and does this (`launch VERSION --resume` submits what is left).
 
-Before the launch, go plans how many nodes the run holds at once (below) and prints it.
+The suites' launch and the sweeps' each plan how many nodes they hold at once (below),
+and print it.
 
 A pull request closed without being merged stops go, as does a bump worktree with no
 commit (an interrupted bump: remove it and its branch). go pushes the bump only when it
@@ -117,28 +118,38 @@ would take next and does nothing.
 **Nodes at once.** Every array task is a one-node job, and a cluster limits how many
 nodes one user's jobs hold at once on each QOS (for example 16 on a 10-hour QOS and 8 on
 a 2-day one). Slurm enforces the limit; the plan keeps within it, so that what is queued
-can run and the user's other work keeps its nodes. For each QOS the configs name, the
-run's arrays hold at most the QOS's per-user limit (`sacctmgr`: the node count of
-MaxTRESPerUser, or MaxJobsPerUser, whichever is less) less the nodes the user's other
-jobs hold when go plans (`squeue`: running, or pending only for nodes): half, rounded up,
-for the suites' arrays and the rest for the sweeps', at least one each. `--nodes QOS=N`
-gives the run's total for a QOS instead; with `--no-sweeps`, the suites get all of it.
-Each track's share is `max_concurrent` (`sbatch --array=...%N`) in its own copies of the
-configs (`release-run/` and `sweeps-run/` in the run worktree; the worktree's own copies,
-which the sweeps start from, stay as they were), kept for the whole run. Within a track,
-the timing arrays are submitted only once its correctness arrays have ended, so they use
-the same share; a chain or collect job (at most 1 h and 4 h, on the correctness config's
-QOS) takes one node of it, when that track's arrays have ended. With those limits and
-nothing else of the user's running, a run holds at most 8 + 8 nodes of the 10-hour QOS
-and 4 + 4 of the 2-day one. A QOS sacctmgr shows no limit for, and a config that names no
-QOS, are not limited. `go --help` says the same. To give an array of a running run more
-nodes, `scontrol update JobId=<array job id> ArrayTaskThrottle=N`.
+can run and the user's other work keeps its nodes. For each QOS the configs name, a
+track (the suites, or the sweeps) holds at most what is free: the QOS's per-user limit
+(`sacctmgr`: the node count of MaxTRESPerUser, or MaxJobsPerUser, whichever is less),
+less the nodes the user's other jobs hold (`squeue`: running, or pending only for nodes),
+less one node kept free for the user's own steps (`status` and `publish` run an `srun`),
+less the other track's share while that track has a job that has not ended. go plans
+the suites' launch at half of that, rounded up, since the sweeps follow; the sweeps then
+take the rest. Each track's share is `max_concurrent` (`sbatch --array=...%N`) in its
+own copies of the configs (`release-run/` and `sweeps-run/` in the run worktree; the
+worktree's own copies, which the sweeps start from, stay as they were). A long config
+that names the same QOS as its normal one, whose arrays run at once, gets a quarter of
+the share and the normal one the rest. Every track gets at least one node, so even a
+total of one gives each track one.
 
-`launch` (and `tools/sweeps_run.py launch`) plan their own share the same way when run by
-hand: `--nodes QOS=N`, else the QOS's limit less the user's other jobs, and less the
-other track's share while that track has a job that has not ended. RUN.json and
-SWEEPS.json record each share (`nodes`) and how it was reached; `launch --resume --nodes
-QOS=N` changes it for the new round.
+The shares are planned again, from what is free then, at each phase boundary: when a
+track's chain job submits its timing arrays (its correctness arrays have ended) and when
+a launch resumes. So a track that ends leaves its nodes to the other, and nodes the
+user's other jobs held at launch go to the run once they are free. A QOS whose limit
+cannot be read then keeps its share. A chain or collect job (at most 1 h and 4 h, on the
+correctness config's QOS) takes one node of its track's share, when that track's arrays
+have ended. With those limits and nothing else of the user's running, go's run holds 8
++ 7 nodes of the 10-hour QOS and 4 + 3 of the 2-day one. `go --nodes QOS=N` caps the
+run's total for a QOS (`--no-sweeps` gives the suites all of it); `launch --nodes QOS=N`
+(and `tools/sweeps_run.py launch --nodes`) sets a track's share exactly, for the whole
+run. A QOS sacctmgr shows no limit for, and a config that names no QOS, are not limited.
+RUN.json and SWEEPS.json record each share (`nodes`) and how it was reached; `go
+--help` says what a run occupies. To give a submitted array more nodes, `scontrol update
+JobId=<array job id> ArrayTaskThrottle=N`.
+
+A run worktree checked out before this planning existed has drivers whose chain jobs do
+not plan again (or, before the sweeps' driver, no sweeps at all); go does not launch the
+sweeps into such a run, and says so.
 
 ## 1. Notice a release: `check`
 
@@ -387,12 +398,14 @@ commit, the PR body and what publish prints; so is a sweeps run that was a pilot
 holds a section of VERSION for is left out. Then publish prints the push and PR lines.
 If nothing was complete, it commits nothing and removes the branch it made.
 
-The sweeps usually finish after the suites. Publish the suites when they are complete;
-once the sweeps are, `publish VERSION --sweeps-only` publishes them alone, on the branch
-`publish-sweeps-bngsim-VERSION` (it also publishes sweeps launched without a release
-run). `--no-sweeps` publishes the suites alone; `--sweeps a,b` names some sweeps. If
-main has moved past the run's commit and the PR conflicts in `published/`, rebase it and
-run `bench publish --index` again.
+The sweeps usually finish after the suites, and not all at once. Publish the suites
+when they are complete; as sweeps complete, `publish VERSION --sweeps-only` publishes
+them alone, on the branch `publish-sweeps-bngsim-VERSION` (it also publishes sweeps
+launched without a release run). Once main has merged a publication, publish deletes its
+local branch for the next one (it stops when main has not merged it). `--no-sweeps`
+publishes the suites alone; `--sweeps a,b` names some sweeps. If main has moved past the
+run's commit and the PR conflicts in `published/`, rebase it and run `bench publish
+--index` again.
 
 Keep the run worktree: its `results/` holds every raw record and stored trajectory (a
 snapshot commits a scrubbed copy of the records, and the trajectories only under its size
@@ -449,9 +462,10 @@ config.
 N models of each (a pilot), `--dry-run` writes every submission and script and submits
 nothing (`--test-only` asks sbatch about each), and `--resume` submits what is left as a
 new round. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
-once"); by default they take the QOS's per-user limit less the user's other jobs and
-less the release run's share while it runs. `status` shows the sweeps' Slurm jobs and
-each sweep's jobs by `bench sweep plan`'s states. `estimate` packs every sweep's jobs as a
+once"); by default they take what is free (the QOS's per-user limit less the user's
+other jobs, one node kept free, and the release run's share while it runs), planned
+again when their chain job submits the timing arrays. `status` shows the sweeps' Slurm
+jobs and each sweep's jobs by `bench sweep plan`'s states (a pilot's marked as one). `estimate` packs every sweep's jobs as a
 launch would (`bench sweep submit --dry-run`; the timing jobs planned as if every
 correctness job had passed, `--assume-pass`) and prints the tasks and estimated
 node-hours per sweep and kind; `bench sweep cost` gives the cost from measured wall
