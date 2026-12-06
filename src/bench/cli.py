@@ -318,7 +318,8 @@ def cmd_publish(args) -> int:
         try:
             dest = publish(args.suite, problems, jobs, args.results, args.out,
                            fingerprints_now(), root=ROOT,
-                           slurm_config=default_slurm_config(ROOT))
+                           slurm_config=default_slurm_config(ROOT),
+                           allow_partial=args.allow_partial)
         except PublishError as exc:
             print(exc, file=sys.stderr)
             return 1
@@ -952,6 +953,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--offline", action="store_true",
                    help="judge the snapshots by the bngsim release index.json records "
                         "instead of looking up PyPI")
+    p.add_argument("--allow-partial", action="store_true",
+                   help="publish the suite before its last jobs finish: the snapshot is "
+                        "marked partial and lists each job with no result yet as PENDING "
+                        "(a stale result is still refused)")
     p.set_defaults(fn=cmd_publish, patterns=None)
 
     p = sub.add_parser("staleness",

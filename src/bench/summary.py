@@ -52,7 +52,7 @@ DESCRIPTIONS = {
 
 # Job outcomes in the order a tally lists them; any other comes after, by name.
 OUTCOMES = ("PASS", "REFERENCE_FAILED", "DIFF", "UNSUPPORTED", "EXCEPTION", "TIMEOUT",
-            "BAD_TEST")
+            "BAD_TEST", "PENDING")
 OUTCOME_MEANINGS = {
     "PASS": "BNGsim agrees with every reference (counted BNGsim correct)",
     "REFERENCE_FAILED": "BNGsim ran and agrees with every reference that ran; another "
@@ -66,15 +66,18 @@ OUTCOME_MEANINGS = {
     "EXCEPTION": "BNGsim failed on a model a reference ran (counted BNGsim wrong)",
     "TIMEOUT": "BNGsim ran out of time (counted BNGsim wrong)",
     "BAD_TEST": "the model could not be prepared, or every engine failed (not judged)",
+    "PENDING": "the job had no result yet when its snapshot was published, which is "
+               "marked partial (counted pending, in no other count)",
 }
 # What BNGsim's result on a job is, for people, from the job's correctness.csv rows
 # (``bngsim_result``). The outcome codes stay in the CSVs; the tables say these.
 CORRECT, WRONG, DECLINES, NOT_JUDGED = "correct", "wrong", "declines", "not judged"
+PENDING = "pending"
 RESULT_WORDS = {
     "PASS": "correct", "REFERENCE_FAILED": "correct", "attributed": "correct (attributed)",
     "DIFF": "wrong (DIFF)", "EXCEPTION": "wrong (error)", "TIMEOUT": "wrong (timeout)",
     "UNSUPPORTED": "declines", "BAD_TEST": "not judged",
-    "harness": "not judged (our harness)",
+    "harness": "not judged (our harness)", "PENDING": "pending",
 }
 # A capability whose DIFF can come from something no reference row shows (sens: BNGsim's
 # own configurations, its observables, its likelihood and gradient checks): an
@@ -316,8 +319,11 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
     that stands, an error, or running out of time. Declines: it refused the model or
     protocol in its own words (UNSUPPORTED). Not judged (``harness``): every
     disagreement is attributed, one of them to our own harness (it ran the reference
-    wrongly), and no reference agreed with BNGsim."""
+    wrongly), and no reference agreed with BNGsim. Pending: a partial snapshot's job
+    with no result yet (PENDING), in no other count."""
     outcome = (rows[0].get("outcome") if rows else "") or ""
+    if outcome == "PENDING":
+        return PENDING, outcome
     if outcome in ("PASS", "REFERENCE_FAILED"):
         return CORRECT, outcome
     if outcome == "DIFF":
@@ -343,11 +349,15 @@ def bngsim_tally(groups, capabilities=()) -> dict[str, int]:
     """How many jobs BNGsim got right, wrong, declined, and could not be judged on, and
     of the right ones how many with every reference agreeing (``pass``), with a
     reference that failed or was refuted (``reference_failed``), and with every
-    disagreement attributed (``attributed``)."""
+    disagreement attributed (``attributed``). ``pending``: the jobs of a partial
+    snapshot with no result yet, which are not among the ``jobs`` counted."""
     out = {"jobs": 0, CORRECT: 0, "pass": 0, "reference_failed": 0, "attributed": 0,
-           WRONG: 0, DECLINES: 0, "not_judged": 0, "harness": 0}
+           WRONG: 0, DECLINES: 0, "not_judged": 0, "harness": 0, PENDING: 0}
     for _, g in groups:
         word, how = bngsim_result(g, capabilities)
+        if word == PENDING:
+            out[PENDING] += 1
+            continue
         out["jobs"] += 1
         out[word if word != NOT_JUDGED else "not_judged"] += 1
         if how == "harness":
@@ -437,7 +447,7 @@ def _build_text(b: dict[str, Any]) -> str:
     return out
 
 
-def _header(snap: Snapshot) -> list[str]:
+def _header(snap: Snapshot, provisional: str | None = None) -> list[str]:
     m = snap.manifest
     b = m.get("bngsim") or {}
     engines = ", ".join(f"{ENGINE_NAMES.get(k, k)} {', '.join(map(str, v))}"
@@ -469,6 +479,13 @@ def _header(snap: Snapshot) -> list[str]:
         f"- Timing node: {node}",
         f"- Published: {_when(m.get('published'))}",
     ]
+    if provisional:
+        lines.append(f"- **Provisional**: {provisional}")
+    if m.get("partial"):
+        n_pending = sum(1 for j in m.get("jobs") or [] if j.get("outcome") == "PENDING")
+        lines.append(f"- **Partial**: published before every job had a result; {n_pending} "
+                     f"job{'s are' if n_pending != 1 else ' is'} pending: no result, no "
+                     "numbers, in no total, and marked pending in the tables below")
     return lines
 
 
@@ -528,10 +545,13 @@ def _headline(snap: Snapshot) -> list[str]:
     lines = ["", "## BNGsim's result", "",
              f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
              + (f" ({'; '.join(parts)})" if parts else "")]
-    wrong, declined, attributed, ours = [], [], [], []
+    wrong, declined, attributed, ours, pending = [], [], [], [], []
     for (pos, setting), g in groups:
         word, how = bngsim_result(g, caps)
         where = _where(pos, g[0]["problem"], setting, multi)
+        if word == PENDING:
+            pending.append(f"  - {where}: {one_line(g[0].get('error')) or 'no result yet'}")
+            continue
         links = [x for x in [_record_link(snap, g[0]["problem"], setting),
                              *map(issue_link, _bngsim_issues(g))] if x]
         tail = f" ({', '.join(links)})" if links else ""
@@ -576,6 +596,10 @@ def _headline(snap: Snapshot) -> list[str]:
         lines.append(f"- Not judged: {t['not_judged']} ({'; '.join(why)})"
                      + (":" if ours else ""))
         lines += ours
+    if pending:
+        lines.append(f"- Pending: {len(pending)} (a partial snapshot: no result yet, "
+                     "counted in no total above):")
+        lines += pending
     fails = collapse(reference_failures(snap.correctness))
     lines.append(f"- Reference engines: {len(fails)} failure{'s' if len(fails) != 1 else ''} "
                  "of a reference engine on its own, listed under "
@@ -824,6 +848,9 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                 if r.get("sim_median_seconds"):
                     solve.setdefault((pos, setting), {})[r["engine"]] = \
                         float(r["sim_median_seconds"])
+            elif not r.get("engine") and status == "pending":
+                rows.append([*lead, "–", "", f"pending: {r.get('error') or 'no result yet'}",
+                             ""])
             elif not r.get("engine"):
                 what = (f"withheld: {r.get('error')}" if status == "withheld"
                         else f"timing failed: {status}")
@@ -947,10 +974,12 @@ def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
             + _table(header, "rl" + ("l" if multi else "") + "r" * len(used), rows))
 
 
-def snapshot_readme(snap: Snapshot) -> str:
+def snapshot_readme(snap: Snapshot, provisional: str | None = None) -> str:
     """The README of one snapshot, from its manifest and CSVs only: BNGsim's own
-    result first, then each job's, what the references got wrong, and the timings."""
-    return "\n".join(_header(snap) + _headline(snap) + _correctness(snap)
+    result first, then each job's, what the references got wrong, and the timings.
+    ``provisional``: why its release's results are provisional, if they are
+    (published/provisional-releases.json)."""
+    return "\n".join(_header(snap, provisional) + _headline(snap) + _correctness(snap)
                      + _timing(snap)) + "\n"
 
 
@@ -970,6 +999,7 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
     members = specs.suite_members(problems)
     pins = staleness.pins(root)
     skipped = staleness.skipped_releases(published)
+    provisional = staleness.provisional_releases(published)
     suites = []
     for suite, (cap, formats) in specs.SUITES.items():
         entry: dict[str, Any] = {
@@ -992,6 +1022,10 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             snapshot=snap.path.relative_to(published).as_posix(),
             older=[p.relative_to(published).as_posix() for p in paths[:-1]],
             published=m.get("published"), bngsim=m.get("bngsim"),
+            # Its release's results are provisional (published/provisional-releases.json);
+            # it was published before every job had a result (its PENDING jobs).
+            provisional=(m.get("bngsim") or {}).get("version") in provisional,
+            partial=bool(m.get("partial")),
             correctness={"jobs": len(outcomes),
                          "outcomes": dict(sorted(Counter(outcomes).items()))},
             bngsim_result=bngsim_tally(_groups(snap.correctness), m.get("capabilities") or []),
@@ -1001,7 +1035,8 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             notes=notes)
         suites.append(entry)
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
-            "skipped_releases": skipped, "suites": suites,
+            "skipped_releases": skipped, "provisional_releases": provisional,
+            "suites": suites,
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
@@ -1012,6 +1047,8 @@ def _result_cell(t: dict[str, int]) -> str:
         cell += f"; declines {t[DECLINES]}"
     if t.get("not_judged"):
         cell += f"; not judged {t['not_judged']}"
+    if t.get(PENDING):
+        cell += f"; pending {t[PENDING]}"
     return cell
 
 
@@ -1045,8 +1082,12 @@ def index_readme(idx: dict[str, Any]) -> str:
         else:
             status = f"**{e['status']}**: " + "; ".join(e["reasons"])
         readme = f"{e['snapshot']}/{README}"
+        marks = "".join(f", **{word}**" for word, on in
+                        (("provisional", e.get("provisional")), ("partial", e.get("partial")))
+                        if on)
         rows.append([f"[{e['suite']}]({readme})", e["description"], str(e["members"]),
-                     f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}{older}",
+                     f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}"
+                     f"{marks}{older}",
                      f"[{_result_cell(t)}]({readme}#bngsims-result)"
                      + (f" ({c['jobs']} jobs)" if c["jobs"] != e["members"] else ""),
                      f"[{f}]({readme}#what-the-reference-engines-got-wrong)", status])
@@ -1071,10 +1112,20 @@ def index_readme(idx: dict[str, Any]) -> str:
             f"- **BNGsim declines: {total[DECLINES]}** (it refuses the model or protocol, "
             "saying why)",
             *([f"- Not judged: {total['not_judged']}"] if total["not_judged"] else []),
+            *([f"- Pending: {total[PENDING]} (jobs of a partial snapshot with no result yet, "
+               "counted in no total above)"] if total[PENDING] else []),
             f"- Reference engines: {n_fail} failures of their own, by engine, with the "
             f"upstream issue of each: [{REFERENCE_FAILURES}]({REFERENCE_FAILURES})",
             ""]
     legend = [f"- {o}: {OUTCOME_MEANINGS[o]}" for o in OUTCOMES]
+    # Each release whose results are provisional, first, in plain words.
+    provisional = [f"**Provisional: the results of bngsim {v} are provisional**: "
+                   f"{why.rstrip('.')}. "
+                   f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE}); each "
+                   "such suite is marked provisional below.)"
+                   for v, why in sorted((idx.get("provisional_releases") or {}).items(),
+                                        key=lambda kv: staleness.release_key(kv[0]) or ())]
+    provisional = [x for line in provisional for x in (line, "")]
     lines = [
         "# Published results",
         "",
@@ -1084,6 +1135,7 @@ def index_readme(idx: dict[str, Any]) -> str:
         f"The same index, machine-readable: [{INDEX_JSON}]({INDEX_JSON}); the files: "
         f"[{FORMAT_DOC}](../{FORMAT_DOC}).",
         "",
+        *provisional,
         *headline,
         seen,
         "",
@@ -1186,6 +1238,7 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
     published = Path(published)
     files = {}
     snaps: dict[Path, Snapshot] = {}
+    provisional = staleness.provisional_releases(published)
     for paths in snapshots(published).values():
         for p in paths:
             # The CSVs from the snapshot's own records, then the README from them.
@@ -1202,7 +1255,8 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
                 list(csv.DictReader(io.StringIO(texts[name])))
                 for name in ("correctness.csv", "timing.csv")))
             snaps[p] = snap
-            files[p / README] = snapshot_readme(snap)
+            files[p / README] = snapshot_readme(
+                snap, provisional.get((snap.manifest.get("bngsim") or {}).get("version")))
     idx = index(published, problems, jobs, release=release, root=root, snaps=snaps)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
     files[published / README] = index_readme(idx)

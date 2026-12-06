@@ -27,6 +27,7 @@
  "skipped_releases": {
   "0.17.3": "skipped by decision 2026-11-25; the next measured release is 0.17.4"
  },
+ "provisional_releases": {},
  "suites": [
   {
    "suite": "ode-net",
@@ -43,6 +44,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -59,7 +62,8 @@
     "wrong": 0,
     "declines": 0,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 4,
@@ -99,6 +103,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -116,7 +122,8 @@
     "wrong": 0,
     "declines": 0,
     "not_judged": 1,
-    "harness": 1
+    "harness": 1,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 5,
@@ -184,6 +191,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -200,7 +209,8 @@
     "wrong": 0,
     "declines": 0,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 4,
@@ -252,6 +262,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -268,7 +280,8 @@
     "wrong": 0,
     "declines": 0,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 2,
@@ -306,6 +319,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 15,
     "outcomes": {
@@ -323,7 +338,8 @@
     "wrong": 0,
     "declines": 4,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 9,
@@ -373,6 +389,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -388,7 +406,8 @@
     "wrong": 0,
     "declines": 0,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 0,
@@ -424,6 +443,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -440,7 +461,8 @@
     "wrong": 1,
     "declines": 0,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 0,
@@ -478,6 +500,8 @@
     "version": "0.17.2",
     "build_commit": "932ea5e13396"
    },
+   "provisional": false,
+   "partial": false,
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -496,7 +520,8 @@
     "wrong": 2,
     "declines": 0,
     "not_judged": 0,
-    "harness": 0
+    "harness": 0,
+    "pending": 0
    },
    "reference_failures": {
     "failures": 3,

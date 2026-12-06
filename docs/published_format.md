@@ -12,6 +12,8 @@ published/reference-failures.md   every reference-engine failure, by engine, eac
                                   its upstream issue or "not filed yet" (generated)
 published/reference-failures.json the same, machine-readable (generated)
 published/skipped-releases.json   bngsim releases skipped on purpose, each with why
+published/provisional-releases.json  bngsim releases whose results are provisional,
+                                  each with why
 published/attributions.yaml       what people have established about the results:
                                   attributed disagreements, upstream issues, failures
                                   of our own harness, screening findings (reviewed)
@@ -43,6 +45,12 @@ attributes to the reference (BNGsim is counted correct there): its timing is sho
 where a current one was run, and otherwise withheld with the reason `correctness DIFF,
 attributed to the reference; no timing was run` (or `...; its timing is not current`).
 A snapshot published before a DIFF was attributed says so beside the withheld row.
+The other exception is a **partial** snapshot, published on purpose before the suite's
+last jobs finish (`bench publish SUITE --allow-partial`): its manifest says `partial`,
+and each job with no result yet is **pending**, the same way: not in `jobs/`, one row in
+`correctness.csv` or `timing.csv` with outcome `PENDING`, no engine and no numbers, and
+in no count of BNGsim's result. A timing beside a pending correctness job is pending
+too, whatever an earlier run left. A stale result still refuses a partial snapshot.
 Records are scrubbed of where they ran (host names, scheduler job ids, local paths;
 paths are rewritten to `.` for the repository, `~` for home and `$TMPDIR` for a job's
 scratch directory), and `bench publish` refuses if anything of that kind survives.
@@ -57,9 +65,10 @@ scratch directory), and `bench publish` refuses if anything of that kind survive
 | `bngsim` | version and compiled build commit of the BNGsim under test; `features`, each optional feature of the wheel (`bngsim.capabilities()["features"]`: `klu`, `lapack_dense`, `mir`, ...) and whether it has it, and `codegen_compiler`, the C compiler its code generation used (`command`, the executable's name, and `version`, the first line of its `--version`): what a result could have run with, and what its code-generation time was spent in. Each is one value where every record agrees, else the list of the distinct ones, and absent where the records do not hold it (snapshots before December 2026). Never part of a freshness key: the build commit names the build |
 | `engines` | each engine's version(s) across the records: BioNetGen, libRoadRunner, COPASI and AMICI in every manifest (as recorded in each job's environment), then NFsim (the binary BioNetGen bundles), RuleMonkey (`rm_driver`), Antimony and PEtab only where the suite's jobs use them |
 | `node_type` | the CPU model, architecture and OS of the timing node |
+| `partial` | `true` where the snapshot was published before every job had a result (`--allow-partial`; its pending jobs are in `jobs`), else `false`; absent in snapshots before December 2026, which are all complete |
 | `harness` | the harness version, the vendored verdict code, and the git commits of the harness that ran the jobs |
 | `members` | the suite's models in position order: source pin (repo, commit, path, sha256), publications, verification evidence, size |
-| `jobs` | every job: id, problem, kind, outcome, and the path of its record; for a correctness job that stored trajectories, `trajectories` (the `.npz` path, `in_snapshot`, `bytes`, `sha256`); for a withheld timing, `outcome` `WITHHELD`, `withheld` (the reason, e.g. `correctness DIFF`) and no record |
+| `jobs` | every job: id, problem, kind, outcome, and the path of its record; for a correctness job that stored trajectories, `trajectories` (the `.npz` path, `in_snapshot`, `bytes`, `sha256`); for a withheld timing, `outcome` `WITHHELD`, `withheld` (the reason, e.g. `correctness DIFF`) and no record; for a pending job of a partial snapshot, `outcome` `PENDING`, `pending` (why: no result yet) and no record |
 | `trajectories` | the suite's stored trajectories: `in_snapshot`, the number of `files`, their `total_bytes`, and the `limit_bytes` that decides (5,000,000) |
 | `files` | the snapshot's CSVs by name (`correctness`, `timing`, and `solver_stats` or `psa` where its capability has one) and `columns`, this document. A snapshot published before an extra CSV existed does not list it, though `bench publish --index` writes it there too |
 
@@ -76,7 +85,7 @@ BNGsim's agreement with one reference.
 | `suite`, `position`, `problem` | the suite, the model's position in it (1-10), the problem id |
 | `setting` | the job's setting (the fourth part of its id): `auto` for most capabilities; a member has one job per setting where a capability runs several (network-free `nf_exact` and `nf_reject`; sens-net's `auto` and `fitted`) |
 | `species`, `reactions` | size of the generated network |
-| `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed) |
+| `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed), `PENDING` (a partial snapshot's job with no result yet: one row, status `pending`, no engine, the reason in `error`) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |
 | `engine` | the reference engine |
 | `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.49.312 (BASICO 0.93)`; AMICI built from a fork's tag by its label, `1.2.0 + backported fixes (...)`, never as the release) |
@@ -107,13 +116,13 @@ speedup is a ratio of two rows of the same `quantity`, not stored.
 
 | column | meaning |
 |---|---|
-| `suite`, `position`, `problem`, `setting`, `species`, `reactions`, `outcome` | as above; `outcome` is `PASS` when every timed engine reproduced its first run, and `WITHHELD` (not a job outcome) on the one row of a withheld timing |
+| `suite`, `position`, `problem`, `setting`, `species`, `reactions`, `outcome` | as above; `outcome` is `PASS` when every timed engine reproduced its first run, and `WITHHELD` (not a job outcome) on the one row of a withheld timing, `PENDING` on the one row of a pending one |
 | `engine`, `role` | the engine, and how it was timed (`warm, in-process`, or `fresh subprocess` when every solve is a new process) |
 | `engine_version` | the version of the engine that was timed, as in correctness.csv (BNGsim's own rows, `bngsim@nc=N` and `bngsim_ode` included, BNGsim's version); a computed row has its plain solve's |
 | `quantity` | what the engine computed, so a time is compared only with one that computed the same thing: in every suite but the `sens` ones, the capability's own output, named by the capability (`ode`, `steady_state`, `psa`, `ssa`, `nf`); in a `sens` suite, `sensitivities` (every output's derivative with respect to every parameter: BNGsim, AMICI and COPASI forward sensitivities, and the finite-difference rows), `llh_gradient` (the gradient of a log-likelihood, one derivative per parameter of one number: `bngsim_gradient`, `amici_adjoint`) or `plain_solve` (a solve without derivatives, the unit of a finite-difference gradient: `bngsim_ode`, `run_network`, `roadrunner`); empty on a row with no engine |
 | `parameters`, `k_fit` | sens suites, on every row: N_p and the fitted set's size, as in correctness.csv |
 | `derived_from`, `parameters` | on a row computed rather than measured, the plain solve it is computed from and N, the parameters: a central finite-difference gradient costs 2N plain solves, so its `sim_*` columns are that solve's times 2N, and its pre-sim, rounds and `reproducible` are the plain solve's. Its engine is the plain solve's with `_central_fd` (`roadrunner_central_fd`, `run_network_central_fd`, `bngsim_ode_central_fd`). It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take steps h and h/2 (4N solves) at the tighter `fd_rtol`/`fd_atol`. Empty on a measured row |
-| `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers |
+| `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers; `pending`: a partial snapshot's timing with no result yet, the same way |
 | `presim_seconds` | the one-time cost before the timed solve, measured cold: the engine's own code generation + load, for BNGsim as for a reference; empty for a fresh subprocess, whose load is inside every solve |
 | `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend. AMICI's `codegen_seconds` is its model's code generation and C++ compile; `load_seconds` is always measured in the job |
 | `codegen_from`, `codegen_built_on` | for AMICI, where its `codegen_seconds` come from: `compiled` (this job compiled the model) or `stored build` (it imported a build a job, or a long compile of its own, made before: docs/BUILD_NOTES.md), whose compile seconds were measured when it was made, on the CPU `codegen_built_on` names and with the parallelism its record gives (`codegen_build.parallelism`); so a stored build's `codegen_seconds` may come from another node type than the timing's. Empty for every other engine, and in snapshots before December 2026, which did not record it |
@@ -281,19 +290,25 @@ drift from the data:
   disagreement stands, or BNGsim failed (`EXCEPTION`) or ran out of time (`TIMEOUT`),
   each named with what it disagrees with and linked to its record and to any upstream
   issue about it (`bngsim_issue`); *declines* where BNGsim refuses the model or protocol
-  in its own words (`UNSUPPORTED`); *not judged* for `BAD_TEST`. A reference's failure
+  in its own words (`UNSUPPORTED`); *not judged* for `BAD_TEST`; *pending* for a partial
+  snapshot's job with no result yet (`PENDING`), listed and counted apart from every
+  other count (`jobs` does not include it). A reference's failure
   is counted apart, as the reference's, and never in BNGsim's column. The outcome codes
   are unchanged in the CSV and named under the table.
 - `published/README.md` and `published/index.json`: every suite of `specs.SUITES`, its
   latest snapshot (by `published` time), the tally of its correctness outcomes, BNGsim's
   result (`bngsim_result`: `jobs`, `correct`, of them `pass`, `reference_failed` and
-  `attributed`, `wrong`, `declines`, `not_judged`), the reference engines' failures
+  `attributed`, `wrong`, `declines`, `not_judged`, and `pending`, not among `jobs`),
+  whether its release's results are `provisional` and whether the snapshot is
+  `partial` (both shown beside the snapshot in the README), the reference engines' failures
   (`reference_failures`: `failures`, `not_filed`), and its status: `CURRENT` (with a
   note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
   or `NOT PUBLISHED`. The README leads with the totals over every published suite.
   `index.json` also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
-  day it was `checked`) and the releases skipped on purpose (`skipped_releases`).
+  day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
+  whose results are provisional (`provisional_releases`, each with why, also said at the
+  top of the README and in each such snapshot's README header).
 
 - `published/reference-failures.md` and `.json` (`bench.ledger`): every failure of a
   reference engine on its own in the latest snapshot of each published suite (the rows
@@ -351,3 +366,9 @@ Three guards keep this honest:
 with the date of the decision, e.g. `{"0.17.3": "skipped by decision 2026-11-25; the
 next measured release is 0.17.4"}`. A skipped release never makes a snapshot out of
 date; the next release that is not skipped does.
+
+`published/provisional-releases.json` maps each bngsim release whose published results
+are provisional to why, e.g. `{"0.19.0": "produced by a full rehearsal of the release
+process; to be replaced by the next release's run"}`. It changes no status and no count:
+it marks the release's snapshots `provisional` in `index.json` and says so in the
+READMEs. Remove the entry when the results it qualifies are replaced or confirmed.

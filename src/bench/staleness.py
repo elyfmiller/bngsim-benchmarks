@@ -48,6 +48,8 @@ NOT_PUBLISHED = "NOT PUBLISHED"
 RELEASES_URL = "https://pypi.org/pypi/bngsim/json"
 # bngsim releases we skip on purpose, each with why: {"0.17.3": "<reason and date>"}.
 SKIPPED_FILE = "skipped-releases.json"
+# The bngsim releases whose published results are provisional, each with why.
+PROVISIONAL_FILE = "provisional-releases.json"
 
 # A job's environment-read version -> the pixi.toml [pypi-dependencies] package pinning it.
 PIXI_PACKAGES = {
@@ -196,7 +198,18 @@ def skipped_releases(published: Path) -> dict[str, str]:
     """The bngsim releases skipped on purpose (published/skipped-releases.json), each
     with its reason; none when there is no file. Raises ValueError for a file that is
     not a mapping of final release versions to reasons."""
-    path = Path(published) / SKIPPED_FILE
+    return _release_reasons(Path(published) / SKIPPED_FILE, "skipped")
+
+
+def provisional_releases(published: Path) -> dict[str, str]:
+    """The bngsim releases whose published results are provisional
+    (published/provisional-releases.json), each with why (e.g. measured by a rehearsal
+    of the release process, to be replaced); none when there is no file. Raises
+    ValueError as ``skipped_releases`` does."""
+    return _release_reasons(Path(published) / PROVISIONAL_FILE, "provisional")
+
+
+def _release_reasons(path: Path, what: str) -> dict[str, str]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -209,7 +222,7 @@ def skipped_releases(published: Path) -> dict[str, str]:
                if release_key(k) is None or not (isinstance(v, str) and v.strip())]
     if bad:
         raise ValueError(f"{path}: a mapping of final bngsim releases to the reason each is "
-                         "skipped; " + "; ".join(bad))
+                         f"{what}; " + "; ".join(bad))
     return dict(data)
 
 

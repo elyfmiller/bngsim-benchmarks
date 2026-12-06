@@ -180,6 +180,77 @@ def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, wr
     assert f"| CURRENT (bngsim {NEXT} skipped: {why}) |" in summary.index_readme(idx)
 
 
+def _pending_model_07(jobs, results):
+    corr, _ = _member_jobs(jobs, "model_07")
+    (results / f"{corr.id}.json").unlink()
+
+
+def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec, tmp_path):
+    from bench.publish import NO_RESULT_YET
+
+    problems, jobs, dest = published(tmp_path, spec_data, write_spec, _pending_model_07,
+                                     allow_partial=True)
+    text = (dest / "README.md").read_text()
+    # Pending, not wrong, and in no total; the snapshot says it is partial.
+    assert "- **BNGsim correct: 9 of 9** (9 with every reference agreeing)" in text
+    assert "- **BNGsim wrong: 0**" in text and "Not judged" not in text
+    assert ("- Pending: 1 (a partial snapshot: no result yet, counted in no total above):\n"
+            f"  - #7 model_07: `{NO_RESULT_YET}`\n") in text
+    assert ("- **Partial**: published before every job had a result; 2 jobs are pending: no "
+            "result, no numbers, in no total, and marked pending in the tables below") in text
+    assert "The outcome codes are in correctness.csv: 9 PASS, 1 PENDING." in text
+    assert ("| 7 | [model_07](https://github.com/owner/models/blob/" + "a" * 40
+            + "/models/m7/m7.bngl) | 9 / 14 | pending |  |  |") in text
+    assert f"| 7 | model_07 |  |  | – |  | pending: {NO_RESULT_YET} |  |" in text
+    assert "timing failed" not in text and "Timing jobs that failed" not in text
+    idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert (entry["partial"], entry["provisional"]) == (True, False)
+    assert entry["status"] == staleness.CURRENT
+    assert entry["correctness"] == {"jobs": 10, "outcomes": {"PASS": 9, "PENDING": 1}}
+    t = entry["bngsim_result"]
+    assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
+    text = summary.index_readme(idx)
+    assert f"| 10 | bngsim {PIN}, 2026-11-23, **partial** | [correct 9 of 9; wrong 0; pending 1]" \
+        in text
+    assert "- Pending: 1 (jobs of a partial snapshot with no result yet" in text
+
+
+def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data, write_spec,
+                                                                      tmp_path):
+    problems, jobs, dest = published(tmp_path, spec_data, write_spec)
+    out = tmp_path / "published"
+    why = "produced by a full rehearsal of the release process; to be replaced"
+    (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({PIN: why + "."}))
+    files = summary.generated(out, problems, jobs, release=None, root=REPO)
+    idx = json.loads(files[out / summary.INDEX_JSON])
+    assert idx["provisional_releases"] == {PIN: why + "."}
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert (entry["provisional"], entry["partial"]) == (True, False)
+    assert entry["status"] == staleness.CURRENT
+    readme = files[out / summary.README]
+    assert (f"**Provisional: the results of bngsim {PIN} are provisional**: {why}. "
+            f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE});") in readme
+    assert f"| 10 | bngsim {PIN}, 2026-11-23, **provisional** | [correct 10 of 10;" in readme
+    assert f"- **Provisional**: {why}." in files[dest / summary.README].splitlines()
+    # Another release's results being provisional marks nothing here.
+    (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({NEXT: why}))
+    files = summary.generated(out, problems, jobs, release=None, root=REPO)
+    entry = next(e for e in json.loads(files[out / summary.INDEX_JSON])["suites"]
+                 if e["suite"] == "ode-net")
+    assert entry["provisional"] is False
+    assert "**Provisional**" not in files[dest / summary.README]
+    assert f"bngsim {NEXT} are provisional" in files[out / summary.README]
+
+
+@pytest.mark.parametrize("data", [{"0.19.0rc1": "rehearsal"}, {"0.19.0": " "}, ["0.19.0"]])
+def test_the_provisional_file_maps_final_releases_to_why(tmp_path, data):
+    assert staleness.provisional_releases(tmp_path) == {}
+    (tmp_path / staleness.PROVISIONAL_FILE).write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="reason each is provisional"):
+        staleness.provisional_releases(tmp_path)
+
+
 def test_no_committed_snapshot_is_out_of_date_for_a_skipped_release():
     """A release skipped on purpose (skipped-releases.json) never makes a snapshot out
     of date; other reasons (an engine or harness change awaiting the next run) may."""

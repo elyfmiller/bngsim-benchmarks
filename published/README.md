@@ -40,3 +40,4 @@ Outcome codes (one per correctness job, in each snapshot's correctness.csv), and
 - EXCEPTION: BNGsim failed on a model a reference ran (counted BNGsim wrong)
 - TIMEOUT: BNGsim ran out of time (counted BNGsim wrong)
 - BAD_TEST: the model could not be prepared, or every engine failed (not judged)
+- PENDING: the job had no result yet when its snapshot was published, which is marked partial (counted pending, in no other count)

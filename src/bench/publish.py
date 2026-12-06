@@ -22,7 +22,11 @@ A snapshot is all or nothing. Every job of the suite must have a current result
 mixes BNGsim builds or misses a model. The one exception is a timing its member's
 correctness result does not let run (DIFF, EXCEPTION, BAD_TEST, TIMEOUT, ...): it is
 not demanded, and the snapshot withholds it -- one timing.csv row with the reason,
-no numbers and no record -- even where an earlier run left one. Records are scrubbed of where they ran --
+no numbers and no record -- even where an earlier run left one. A suite published
+before its last jobs finish (``allow_partial``, ``bench publish --allow-partial``) is
+marked partial, and each job with no result yet is listed as PENDING, the same way:
+one row with the reason, no numbers and no record; a stale result is still refused.
+Records are scrubbed of where they ran --
 host names, scheduler job ids, local paths -- and publishing refuses outright if
 any of that survives the scrub, rather than leak it. The column meanings are in
 docs/published_format.md.
@@ -43,7 +47,8 @@ from pathlib import Path
 from typing import Any
 
 from . import attribution, specs
-from .gather import (FD_SUFFIX, SENSITIVITY, STEADY, STOCHASTIC, WITHHELD, _errored_engines,
+from .gather import (FD_SUFFIX, PENDING, SENSITIVITY, STEADY, STOCHASTIC, WITHHELD,
+                     _errored_engines,
                      _presim, _presim_total, _sens_presim, _why, codegen_from, failed_check,
                      reference_agreement, refuters, timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
@@ -521,6 +526,22 @@ def withheld_timing_row(suite: str, problem: specs.Problem, correctness: dict[st
             "engine": None, "status": "withheld", "error": reason}
 
 
+# Why a partial snapshot's job has no row of numbers (``pending_row``).
+NO_RESULT_YET = "no result yet: the job had not finished when this snapshot was published"
+
+
+def pending_row(suite: str, problem: specs.Problem, setting: str | None,
+                reason: str = NO_RESULT_YET) -> dict:
+    """The one row of a job a partial snapshot lists with no result: the member, its
+    setting and size (from its spec), outcome PENDING, status ``pending`` and the
+    reason in ``error``; no engine, no numbers. The same in correctness.csv and
+    timing.csv."""
+    species, reactions = _size({}, problem)
+    return {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
+            "setting": setting, "species": species, "reactions": reactions,
+            "outcome": PENDING, "engine": None, "status": "pending", "error": reason}
+
+
 def _job_base(suite: str, problem: specs.Problem, rec: dict[str, Any],
               setting: str | None, kind: str) -> dict[str, Any]:
     return {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
@@ -704,6 +725,10 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
     for entry in manifest.get("jobs") or []:
         parts = entry["job_id"].split("/")
         problem, setting = members[entry["problem"]], parts[3]
+        if entry.get("outcome") == PENDING:
+            row = pending_row(suite, problem, setting, entry.get("pending") or NO_RESULT_YET)
+            (corr_rows if entry["kind"] == CORRECTNESS else time_rows).append(row)
+            continue
         if entry.get("withheld"):
             requires = "/".join([*parts[:-1], CORRECTNESS])
             rec = json.loads((path / "jobs" / f"{requires}.json").read_text(encoding="utf-8"))
@@ -731,7 +756,7 @@ def snapshot_extra_tables(path: Path) -> dict[str, list[dict]]:
                for m in manifest.get("members") or []}
     out: dict[str, list[dict]] = {name: [] for name in names}
     for entry in manifest.get("jobs") or []:
-        if entry.get("withheld") or not names:
+        if entry.get("withheld") or entry.get("outcome") == PENDING or not names:
             continue
         rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
         problem, setting = members[entry["problem"]], entry["job_id"].split("/")[3]
@@ -840,8 +865,11 @@ def publish(
     root: Path,
     slurm_config: Path | None = None,
     now: dt.datetime | None = None,
+    allow_partial: bool = False,
 ) -> Path:
-    """Write the snapshot for ``suite`` and return its directory."""
+    """Write the snapshot for ``suite`` and return its directory. With
+    ``allow_partial``, a job with no result yet does not refuse it: the snapshot is
+    marked partial and lists the job as PENDING (a stale result still refuses it)."""
     members = specs.suite_members(problems).get(suite)
     if not members:
         raise PublishError(f"no suite {suite!r}; known: {', '.join(specs.suite_members(problems))}")
@@ -878,14 +906,23 @@ def publish(
 
     raw: dict[str, dict[str, Any]] = {}
     missing: list[str] = []
+    pending: set[str] = set()
     for job in suite_jobs:
         if job.id in withheld:
             continue
         rec = read_result(results_dir, job)
-        if rec is None:
+        if rec is None and allow_partial:
+            pending.add(job.id)
+        elif rec is None:
             missing.append(f"{job.id}: no result")
         else:
             raw[job.id] = rec
+    # A timing is shown only beside its member's correctness result: while that is
+    # pending, so is the timing, whatever an earlier run left.
+    for job in suite_jobs:
+        if job.kind == TIMING and job.requires in pending:
+            raw.pop(job.id, None)
+            pending.add(job.id)
     # A timing is current on the node type it was measured on: judge it there.
     # (A timing beside an attributed DIFF is not demanded, so it does not decide it.)
     node_types = sorted({r.get("environment", {}).get("node_type") for j, r in raw.items()
@@ -908,6 +945,8 @@ def publish(
     if missing:
         raise PublishError(f"suite {suite!r} is not complete and current:\n  "
                            + "\n  ".join(missing))
+    if not raw:
+        raise PublishError(f"suite {suite!r} has no result to publish")
 
     # Stored trajectories: in the snapshot when the suite's total is small enough,
     # each checked against the sha256 its record names; otherwise named, not shipped.
@@ -958,6 +997,12 @@ def publish(
     job_entries = []
     for job in sorted(suite_jobs, key=lambda j: (by_problem[j.problem].suites[suite], j.kind)):
         p = by_problem[job.problem]
+        if job.id in pending:
+            row = pending_row(suite, p, job.setting)
+            (corr_rows if job.kind == CORRECTNESS else time_rows).append(row)
+            job_entries.append({"job_id": job.id, "problem": job.problem, "kind": job.kind,
+                                "outcome": PENDING, "pending": NO_RESULT_YET})
+            continue
         if job.id in withheld:
             time_rows.append(withheld_timing_row(suite, p, scrubbed[job.requires],
                                                  withheld[job.id], job.setting))
@@ -987,6 +1032,8 @@ def publish(
         "bngsim": {**bngsim, **build_features(records)},
         "engines": engine_versions(records),
         "node_type": node_types[0] if node_types else None,
+        # Published before every job had a result: the PENDING jobs below.
+        "partial": bool(pending),
         "harness": {
             "bench": _distinct(records, "environment", "harness", "bench"),
             "parity_core": _distinct(records, "environment", "harness", "parity_core"),
@@ -1013,7 +1060,7 @@ def publish(
         shutil.rmtree(dest)
     (dest / "jobs").mkdir(parents=True)
     for job in suite_jobs:
-        if job.id in withheld:
+        if job.id in withheld or job.id in pending:
             continue
         path = result_path(dest / "jobs", job)
         path.parent.mkdir(parents=True, exist_ok=True)

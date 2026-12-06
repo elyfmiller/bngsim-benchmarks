@@ -318,9 +318,16 @@ makes `<home>/publish-bngsim-VERSION`, a new branch of that name at the run's co
 and runs, from the run worktree (whose results and code made the snapshots), `bench
 publish SUITE --out <publish worktree>/published` for every suite, then `bench publish
 --index`. `bench publish` refuses a suite that is not complete and current, so a suite
-still incomplete is listed in the commit and the PR body, never published. It commits
+still incomplete is listed in the commit and the PR body, never published (to publish
+one before its last jobs finish, run `bench publish SUITE --allow-partial` from the run
+worktree: the snapshot is marked partial and lists each job with no result yet as
+pending; a stale result still refuses it). It commits
 the snapshots and prints the push and PR lines. If main has moved past the run's commit
 and the PR conflicts in `published/`, rebase it and run `bench publish --index` again.
+A release whose results stand in only until a later run replaces them (one measured by
+a rehearsal of this process) is listed, with why, in
+`published/provisional-releases.json`; `bench publish --index` marks its snapshots
+provisional in `index.json` and the READMEs.
 
 Keep the run worktree: its `results/` holds every raw record and stored trajectory (a
 snapshot commits a scrubbed copy of the records, and the trajectories only under its size
