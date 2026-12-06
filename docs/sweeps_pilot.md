@@ -476,6 +476,123 @@ planned as if every correctness job had passed): correctness 0.1 node-hours (351
 one task each), timing 4.8 (rr-antimony 1.14, amici-antimony 3.66), well above the
 measured cost, as for the other sweeps.
 
+## The sweeps against BioNetGen's own simulators
+
+`bngsim-runnetwork`, `bngsim-runnetwork-ssa`, `bngsim-nfsim` and `structure-bngl-ssa`
+were piloted the same way, after the others: 10 models of each (`--sample 10`), bngsim
+0.19.0, BioNetGen 2.9.5 (NFsim 2.0.1), correctness on one 28-core node (8 workers),
+timing on whole Intel Xeon E5-2650 v4 nodes, one timing job at a time, on one pinned
+core. For the exact-SSA sweep a first sample of 10 was drawn from the `bngl-ode` part of
+`bngl-ssa` before bng_parity's SSA track joined it, and also passed (10 of 10); the
+table is the sample of the committed corpus.
+
+| Sweep | Models | Outcomes | Timed (both agreed) | Solve-time ratio, geometric mean (95% CI) |
+|---|---:|---|---:|---|
+| `bngsim-runnetwork` | 10 | PASS 10 | 10 | other/bngsim 7.64 (5.21-11.22) |
+| `bngsim-runnetwork-ssa` | 10 | PASS 10 | 10 | other/bngsim 9.96 (4.74-20.93) |
+| `bngsim-nfsim` | 10 | PASS 10 | 10 | nfsim/nf_reject 8.51 (1.94-37.26)<br>own solve (start-up left out): nfsim/nf_reject 1.27 (0.79-2.02) |
+
+A ratio is the other engine's warm solve over BNGsim's on the models where both agreed
+(geometric mean, 95% CI); above 1, BNGsim is faster. For `bngsim-nfsim` the first line
+compares wall times per trajectory, which hold standalone NFsim's start-up (a fresh
+BNG2.pl process per trajectory), the second each engine's own account of its solve.
+Every sampled model passed, so no arbitration ran; the unit tests run each sweep's
+arbitration on synthetic results.
+
+The pilot found one bug of the harness's, fixed before these timings: the ODE sweeps'
+timing job tried its other engine in a directory it had not made, which run_network,
+unlike an in-process engine, needs ("run_network produced no .cdat"), so the first
+`bngsim-runnetwork` timings had BNGsim alone; and a row whose timing had only one
+engine still counted. The trial now makes the directory, and a row counts only where
+both engines of its headline ratio were timed.
+
+What the pilot shows about cost:
+
+- run_network is a fresh process per solve: on the small networks its warm solve is
+  11-65 ms, much of it process start-up and the `.net` read, where BNGsim's is 0.8-24 ms,
+  so the ratio there says as much about the process as about the integrator. On fceri_fyn (1281
+  species, 15328 reactions) BNGsim's warm solve is 15.5 s against run_network's 52.1 s;
+  BNGsim's pre-sim there is 87 s, its compile of the right-hand side (run_network has
+  none, and its cold run took 49 s).
+- Exact SSA: run_network's time per trajectory is 10-27 ms on the small networks (252 ms
+  on v21's 1025 species), again mostly start-up; on p2011_branched_sc, 25 000 events a
+  trajectory, the two take the same 24 ms. BNGsim's pre-sim is its propensity compile,
+  1.8 s on issue_198_short and 0.1-0.3 s on three others.
+- Network-free: NFsim's wall per trajectory is about 0.5 s of BNG2.pl start-up on the
+  small models, so its own simulation time is the comparison of the solvers. By each
+  engine's own account, `nf_reject` is faster on the three lightest models (at most
+  2 ms a trajectory), even on two (model_zap, ft_multi_site_binding), and slower by
+  18-38% on five: oscillator (0.58 s against NFsim's 0.46 s a trajectory),
+  st_multi_2, ss_tlbr_rings, e6 (10.9 s against 9.2 s) and mtorc1_assembly_v3b (11.3 s
+  against 8.2 s). That is a cost finding for BNGsim's embedded NFsim, which the full
+  sweep measures over all 227.
+- The correctness jobs are cheap except the heaviest network-free models
+  (mtorc1_assembly_v3b 29 minutes: two engines' 100 trajectories at about 10 s each).
+
+**`bngsim-runnetwork`** (pre-sim s / warm solve s; withheld where the two did not agree)
+
+| model | species | finding | bngsim | other |
+|---|---:|---|---|---|
+| bngl_models.my_models.ode.boris_model2_check_v1 | 1 | PASS | 0.0023 / 0.00192 |  / 0.0192 |
+| bngl_models.my_models.ode.localfunc_2 | 3 | PASS | 0.000792 / 0.000802 |  / 0.0115 |
+| rulehub.examples.energy.energycatalysismm.energy_catalysis_mm | 4 | PASS | 0.000981 / 0.0032 |  / 0.0166 |
+| bngl_models.my_models.ode.bp_dct | 6 | PASS | 0.00415 / 0.00133 |  / 0.0195 |
+| bngl_models.my_models.ode.length | 8 | PASS | 0.000862 / 0.000786 |  / 0.0119 |
+| bngl_models.my_models.ode.db_3rd_order_energybngl_v1 | 10 | PASS | 0.00179 / 0.00248 |  / 0.0259 |
+| bngl_models.my_models.ode.eff_val_v4 | 15 | PASS | 0.00555 / 0.00424 |  / 0.034 |
+| bngl_models.my_models.ode.rassosgdp_v3_copy_fit11 | 27 | PASS | 0.00228 / 0.0119 |  / 0.0636 |
+| rulehub.published.mitra2019.24-jnk.fit_ss.jnkmodel_180724_bnf_iter29p0h4 | 66 | PASS | 0.0315 / 0.0236 |  / 0.0647 |
+| rulehub.published.fcerifyn.fceri_fyn | 1281 | PASS | 87.2 / 15.5 |  / 52.1 |
+
+**`bngsim-runnetwork-ssa`** (pre-sim s / warm solve s/trajectory; withheld where the two did not agree)
+
+| model | species | finding | bngsim | other |
+|---|---:|---|---|---|
+| bngl_library.dn2015b_michaelis_menten | 1 | PASS | 0.00356 / 0.000769 |  / 0.0118 |
+| bngl_library.mangan2003_coherentffl_and | 2 | PASS | 0.00107 / 0.000471 |  / 0.0127 |
+| bngl_models.my_models.ssa.v11 | 3 | PASS | 0.136 / 0.00506 |  / 0.0247 |
+| bngl_library.p2011_branched_sc | 4 | PASS | 0.00147 / 0.0241 |  / 0.024 |
+| bngl_models.my_models.ode.issue_198_short | 4 | PASS | 1.77 / 0.000452 |  / 0.00988 |
+| rulehub.examples.signal-processing.spkalmanfilter.sp_kalman_filter | 6 | PASS | 0.00165 / 0.00137 |  / 0.0181 |
+| rulehub.examples.biology.inflammasomeactivation.inflammasome-activation | 9 | PASS | 0.138 / 0.00104 |  / 0.0138 |
+| bngl_models.my_models.ode.test_fixed_1 | 12 | PASS | 0.00118 / 0.00117 |  / 0.0152 |
+| bngl_models.my_models.ode.test_continue_1 | 22 | PASS | 0.302 / 0.0138 |  / 0.0274 |
+| rulemonkey.tests.models.nfsim_basicmodels.v21 | 1025 | PASS | 0.0293 / 0.00524 |  / 0.252 |
+
+**`bngsim-nfsim`** (pre-sim s / warm solve s/trajectory; withheld where the two did not agree)
+
+| model | species | finding | nf_reject | nfsim |
+|---|---:|---|---|---|
+| bngl_library.dn2015b_michaelis_menten |  | PASS | 0.686 / 0.00471 |  / 0.496 |
+| bngl_library.rosenfeld2002_negativeautoregulation_2d |  | PASS | 0.52 / 0.0026 |  / 0.519 |
+| bngl_models.my_models.nf.oscillator |  | PASS | 0.469 / 0.595 |  / 0.779 |
+| bngl_models.my_models.ode.mtorc1_assembly_v3b |  | PASS | 1.99 / 11.3 |  / 8.66 |
+| rulehub.published.modelzap.model_zap |  | PASS | 3.03 / 7.77 |  / 8.89 |
+| rulemonkey.tests.models.corpus.e6 |  | PASS | 0.603 / 10.9 |  / 9.66 |
+| rulemonkey.tests.models.corpus.st_multi_2 |  | PASS | 0.516 / 0.146 |  / 0.411 |
+| rulemonkey.tests.models.feature_coverage.edg_seeded_ring |  | PASS | 0.462 / 0.00229 |  / 0.532 |
+| rulemonkey.tests.models.feature_coverage.ft_multi_site_binding |  | PASS | 0.454 / 0.0109 |  / 0.534 |
+| rulemonkey.tests.models.feature_coverage.ss_tlbr_rings |  | PASS | 0.46 / 0.142 |  / 0.415 |
+
+
+`structure-bngl-ssa`: 10 of 10 measured, in 1-12 s each; the track's models (here
+mangan2003, v11 and v21) are measured like the others.
+
+Cost of the full sweeps (`bench sweep cost --sample 10`, as above):
+
+| sweep | corpus | measured corr/timing | corr s median (max) | timing s median (max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| bngsim-runnetwork | 585 | 10/10 | 3 (176) | 4 (643) | 2.1 | 0.1 | 6.5 |
+| bngsim-runnetwork-ssa | 425 | 10/10 | 12 (49) | 40 (123) | 2.5 | 0.1 | 6.9 |
+| bngsim-nfsim | 227 | 10/10 | 31 (1722) | 64 (697) | 22.1 | 0.6 | 16.7 |
+| structure-bngl-ssa | 425 | 10/0 | 3 (12) | | 0.4 | 0.0 | |
+| total | | | | | 27.0 | 0.8 | 30.0 |
+
+The planning estimate of a launch of the four (`tools/sweeps_run.py estimate`, timing
+planned as if every correctness job had passed): correctness 2.0 node-hours, timing 37.5
+(bngsim-runnetwork 10.5, bngsim-runnetwork-ssa 16.0, bngsim-nfsim 11.0), above the
+measured cost, as for the other sweeps.
+
 ## Launching the full sweeps
 
 `tools/sweeps_run.py launch 0.19.0 --dry-run --test-only`, on a worktree of this branch

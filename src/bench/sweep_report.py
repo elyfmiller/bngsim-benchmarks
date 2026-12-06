@@ -265,10 +265,13 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
     per_traj = sweep.kind in PER_TRAJECTORY
     for engine, prefix in timed(sweep):
         out.update(engine_cells(shown, engine, prefix, per_traj))
-    # A timing counts where both engines agreed and every timed repetition reproduced
-    # the first run: the same answer, at two costs.
+    # A timing counts where both engines agreed, both engines of the headline ratio were
+    # timed, and every timed repetition reproduced the first run: the same answer, at
+    # two costs. A timing job whose other engine failed to build or run is not counted.
+    num, den = ratios(sweep)[0]
     out["counted"] = bool(shown is not None and out["outcome"] == "PASS"
-                          and shown.get("outcome") == "PASS")
+                          and shown.get("outcome") == "PASS"
+                          and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
     for num, den in ratios(sweep):
         a_, b_ = out.get(f"{num}_solve_s"), out.get(f"{den}_solve_s")
         out[ratio_column(num, den)] = (a_ / b_) if (out["counted"] and a_ and b_) else None

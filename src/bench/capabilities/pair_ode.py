@@ -580,6 +580,9 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
         rec[f"{pair}_error"] = f"failed in the correctness job, so not timed ({failed[pair][:300]})"
     else:
         def trial():
+            # run_network writes its output beside this prefix, so its directory must
+            # be there (an in-process engine ignores it).
+            (workdir / "trial").mkdir(parents=True, exist_ok=True)
             eng = ode._build_reference(pair, prep, sparse=False,
                                        out_prefix=workdir / "trial" / pair, timeout=timeout)
             ode._checked_trajectory(eng, eng.warm(), prep)
