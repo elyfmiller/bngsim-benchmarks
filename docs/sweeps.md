@@ -1,0 +1,267 @@
+# Sweeps
+
+The core suites ([core_suites.md](core_suites.md)) answer, for ten curated models per
+feature and format, whether BNGsim is right and what it costs. A **sweep** asks the
+same two questions of BNGsim and **one other engine** over a whole public corpus: the
+breadth tier of [DESIGN.md](DESIGN.md) §3.4. Ten models can show that BNGsim is right
+where it was checked; a corpus of a thousand shows how often it agrees with an
+established engine on models nobody picked for it, where the two part ways, and what
+each costs across the whole range of model sizes, from a handful of species to
+thousands. Each sweep runs with the harness's own engines, fork isolation, per-engine
+budgets, verdicts and timing protocol, and is kept out of the suites' tables.
+
+When the code disagrees with this note, one of the two is wrong and gets fixed.
+
+## 1. The sweeps
+
+| Sweep | Pair | Corpus | BNGsim reads | The other engine reads | Parity finding | Timings |
+|---|---|---|---|---|---|---|
+| `rr-sbml` | BNGsim vs libRoadRunner | `biomodels` (992) | the SBML | the SBML | ODE trajectories | warm solve, first solve, pre-sim |
+| `rr-net` | BNGsim vs libRoadRunner | `bngl-ode` (585) | the BNG-generated `.net` | SBML exported from the `.net` | ODE trajectories | warm solve, first solve, pre-sim |
+| `amici-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
+| `amici-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
+| `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
+
+Why each:
+
+- **rr-sbml, rr-net.** libRoadRunner is a widely used SBML ODE simulator with no code in common with BNGsim.
+  Running both on every BioModels file, and on every network BioNetGen generates from
+  the BNGL corpus, measures how often two independent ODE solvers give the same
+  trajectories, at tolerances tight enough that a pass is an agreement of two
+  converged solutions, and what each costs to load and to solve, warm, on the same
+  models.
+- **amici-sbml, amici-net.** Parameter fitting needs gradients, and AMICI is a widely
+  used engine for the forward sensitivities of SBML models. These sweeps compare BNGsim's CVODES forward
+  sensitivities with AMICI's on every model, with respect to every parameter there is
+  to differentiate (§3), and the cost of a forward-sensitivity solve on each side.
+  AMICI's code generation and C++ compile are its pre-simulation cost, measured cold
+  and reported apart from the solve.
+- **rm-nfsim.** BNGsim simulates a rule-based model without a network in two ways:
+  rejection of null events (the NFsim it embeds, `nf_reject`) and exact event times
+  (the RuleMonkey it embeds, `nf_exact`). They are different algorithms for the same
+  law, so on every network-free model they must agree in distribution; where they do
+  not, one of them is wrong, and standalone NFsim 2.0.1, as BioNetGen runs it, says
+  which. The timing answers which of the three gets the same ensemble faster:
+  `nf_reject` against NFsim, `nf_exact` against NFsim, and `nf_exact` against
+  `nf_reject`, each a ratio of times per trajectory. RuleMonkey's own driver
+  `rm_driver` is the code `nf_exact` embeds: it runs only as a cross-check of the
+  embedding on a disagreement, and casts no vote.
+
+For **every model** a sweep records one **parity finding** and, where the two engines
+agree, each timed engine's absolute times: its one-time *pre-simulation* cost (load,
+code generation, compile), measured once and cold; its *first solve* after that; and
+its warm *solve* median with a bootstrap 95% CI. A ratio of two engines' times is a
+derived view in the reports, never stored. In `rm-nfsim`'s records the `bngsim` side
+of the outcome vocabulary is `nf_exact`: EXCEPTION means BNGsim's RuleMonkey failed,
+REFERENCE_FAILED its NFsim.
+
+## 2. Corpora
+
+Each corpus is a manifest, `sweeps/corpora/<corpus>.json`, built by
+`tools/build_sweep_corpora.py` from lanl/bngsim's own parity corpora at one pinned
+lanl/bngsim commit (read with `git show <commit>:<path>`, so the manifest describes
+that commit exactly). Every model file is pinned by repository, commit, path and the
+sha256 of its bytes, fetched and checked like a spec's (`bench sweep fetch`), and
+carries its DESIGN §4.3 provenance class. What a corpus leaves out is listed in its
+`excluded` block with the reason.
+
+| Corpus | Models | From | Pinned files | Protocol | Excluded |
+|---|---:|---|---|---|---|
+| `biomodels` | 992 | bngsim `rr_parity/ode_jobs.json` (the jobs whose SBML is in temp-biomodels) | sys-bio/temp-biomodels @ `6a09daf` (the ode-sbml suite's pin), sha256 from bngsim's `temp_biomodels_manifest.json` | the time course of the SED-ML the job names (`t_start`, `t_end`, `n_steps`, an `output_start` where the SED-ML starts its output later), with that SED-ML's algorithm parameters every engine can be given (below); the SED-ML is pinned beside the SBML by its own sha256 | 331 read from the BioModels REST API (19 curated, 312 non-curated): not in temp-biomodels at the pin |
+| `bngl-ode` | 585 | bngsim `bng_parity` (895 BNGL from RuleHub, BNGL-Models and RuleMonkey), the ODE models `ode_fullnet` generated a network for | lanl/bngsim @ `08f4fe4b`, `parity_checks/bng_parity/models/...`, sha256 of the vendored bytes (three are bngsim's `__PATCHED` copies; the upstream origin and its sha256 are recorded beside) | the model's own `generate_network` and the time course `ode_fullnet` resolved from its own actions (571; 14 its default of 100 time units in 100 steps) | 7 whose network generation did not finish in 300 s |
+| `bngl-nf` | 227 | bng_parity's network-free track (the 235 jobs whose methods include `nf`) | as `bngl-ode` | the model's representative network-free `simulate` (the one of longest span, `parameter_scan` included), its `t_end`, `n_steps` and `gml` resolved against the model's parameters, run from the seed species; the model's `generate_network` where bng_parity also runs it on a network (57), for exact SSA as an arbiter | 8 with no network-free simulate whose `t_end` resolves (their actions are commented out) |
+
+**SED-ML algorithm parameters.** Where a model's SED-ML sets the step cap
+(KISAO:0000467, `max_step`), the internal steps per output interval (KISAO:0000415,
+`max_steps`) or whether to integrate the model reduced by its conservation laws
+(KISAO:0000216, `reduced_model`), the protocol carries it and every engine that can
+apply it does, as in the ode-sbml suite (`ode.SEDML_KISAO`); an engine that cannot
+cap its step (run_network) is not asked to run that model. A run that ignores its
+SED-ML's settings can disagree for the harness's reasons, not the engines'
+(docs/evidence/winter2017_maxstep.md). 415 of the 992 SED-MLs set at least one: one
+caps the step (Winter 2017), 415 set `max_steps` and 413 `reduced_model`. The AMICI
+sweeps' sensitivity path takes none of them yet, and its records say so
+(`sedml_not_applied`).
+
+Each sweep sets its own tolerances: `rtol` 1e-9 and `atol` 1e-12 for every
+deterministic sweep, the tolerances lanl/bngsim's `rr_parity` forces on both engines,
+so that a pass is the agreement of two converged solutions. bngsim's per-model
+adjudications in `ode_jobs.json` (a tolerance override, "RoadRunner steps over a
+pulse", ...) are carried in each entry as `bngsim_adjudication`, for triage, and **not
+applied**: every model runs the sweep's one protocol, and a DIFF is attributed by the
+sweep's own checks.
+
+## 3. Jobs, results and reports
+
+A sweep's jobs are generated from its corpus manifest, never from the problem specs:
+`<sweep>/<model>/<engines>/auto/<kind>`, e.g.
+`rr-sbml/biomd0000000627/bngsim-vs-roadrunner/auto/correctness`. The sweep's name is
+the capability segment, so no sweep job shares an id, a path or a report with a suite
+job. One correctness and one timing job per model, run by the pair modules
+`bench.capabilities.pair_ode`, `pair_sens` and `pair_nf`, which reuse the `ode`,
+`sens` and `nf` capabilities' engines, preparation and verdicts unchanged:
+
+- **correctness**: each side builds and solves cold in its own forked child under a
+  per-engine wall budget of 20 minutes (an engine over it is a recorded TIMEOUT:
+  REFERENCE_FAILED for the other engine, TIMEOUT for BNGsim), then the verdict: the
+  ODE gate (bngsim's vendored deterministic verdict AND the per-species check, DESIGN
+  §6.4); for the AMICI sweeps, that gate on the trajectories AND the sensitivity
+  column verdict (DESIGN §5.6) on the semi-scaled `p dy/dp`; for `rm-nfsim`, the
+  permutation max-T test on means and variances (DESIGN §5.3, alpha = 1e-3), on 100
+  trajectories per engine (50 for a model lanl/bngsim's cost tiers class as slow, 20
+  as glacial, whose trajectories take minutes). The outcome vocabulary is the suites'.
+  The trajectories (ensembles, tensors) are stored beside the record, arbiters'
+  included.
+- **timing** runs only after a current correctness PASS: a timing compares two
+  engines' costs for the same answer, so a model where they disagree, where the other
+  engine failed or was refuted, or where BNGsim failed, is not timed (its row says
+  why it is withheld). The engines are interleaved round-robin on one pinned core
+  (DESIGN §7), each built once cold first, its first solve timed apart, then timed
+  warm, every kept repetition checked against the first run; the AMICI sweeps
+  interleave each side's plain solve beside its sensitivity solve. Network
+  generation and the SBML export are model preparation, charged to neither side
+  (recorded). Each engine's version, integrator, linear solver, Jacobian,
+  code-generation backend and solver counters (steps, right-hand-side and Jacobian
+  evaluations, where the engine reports them) are recorded beside its times, as in
+  the suites.
+
+**The sensitivity set** of the AMICI sweeps is every parameter there is to
+differentiate, the full forward sensitivities with no subset: on a `.net`, every
+parameter written as a number that reaches a reaction rate or an initial amount
+(`independent`, as the sens-net suite differentiates); in SBML, every constant global
+parameter no rule, initial assignment or event sets, with a non-zero value, that a
+kinetic law, a rate rule or a species' initial assignment reads, directly or through
+assignment rules and function definitions (both engines seed the sensitivities of an
+initial state a parameter sets), and every reaction-local parameter with a non-zero
+value (158 of the 992 BioModels have no global rate parameter, 148 of them keep their
+constants local). A
+local parameter is `_lp_<reaction>_<parameter>` to BNGsim and `<reaction>_<parameter>`
+to AMICI (libsbml's local-parameter converter, which AMICI's importer runs);
+libRoadRunner cannot set a local parameter, so its finite differences read a copy of
+the SBML with the locals promoted the same way. Every parameter left out is recorded
+with why. A model with no parameter to differentiate is compared on its trajectories
+alone, BNGsim against AMICI through the ODE pair, and its record says why its
+sensitivities were not. Outputs are the state species (in SBML units on the SBML
+path) and, on a `.net`, its observables. The time course runs from t = 0: an SBML
+output start is not used (every output time from the start is compared), and a
+`t_start` other than 0 shifts the course to start at 0, which a model that reads the
+clock cannot take: such a model is not run here (BAD_TEST, the harness's limit, not
+BNGsim's), and rr-sbml runs it on its own time course.
+
+**AMICI's compiled models.** AMICI's code generation and compile depend only on what
+it is given, and take from seconds to hours, so a sweep's AMICI build is stored and
+reused like every other job's (`bench.amici_cache`): the correctness job compiles a
+model once, and its timing job, and every later run with the same inputs and AMICI
+build, imports it (on the pilot's smallest models, a correctness job of 23 s became
+one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", the
+compile seconds measured when it was made, on that job's node), and the row keeps the
+source beside the pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
+`other_codegen_built_on`, the CPU it was built on), so a compile time read from the
+store is never taken for one measured on the timing node.
+
+Results go to `results/sweeps/` (`bench sweep run --results`), reports to
+`reports/sweeps/` (`bench sweep gather`): per sweep a CSV and a JSON of one row per
+model, and a `summary.md` with the outcome and attribution tallies and, over the
+models where both engines agreed, the geometric mean of each solve-time ratio and of
+the pre-sim ratio with its 95% CI. A row holds
+
+- the finding: the outcome, what was compared, the worst disagreement, the
+  arbitration's attribution of a DIFF (`attribution`, `attributed_wrong`), the
+  engines that refuted the other engine (`refuted_by`), and what
+  `published/attributions.yaml` says about the row (`reviewed_attribution`,
+  `reviewed_reason`, `evidence`, `issue`, `bngsim_issue`; its entries name the sweep
+  as their `suite`);
+- per timed engine (`bngsim_`, `other_`, and in the AMICI sweeps `bngsim_ode_`,
+  `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`): `version`,
+  `presim_s`, `codegen_from` and `codegen_built_on`, `first_solve_s`, `solve_s` with
+  `solve_ci_low` and
+  `solve_ci_high`, `own_solve_s` (a network-free engine's own measure of its solve per
+  trajectory -- BNGsim's simulate calls, NFsim's reported simulation time -- apart
+  from the start-up a fresh NFsim process pays inside its wall time), `backend`,
+  `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
+- `counted`: whether the row's timing counts (both engines agreed, every repetition
+  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does.
+
+`bench sweep publish` writes a sweep's published section,
+`published/sweeps/<sweep>/bngsim-<version>-<build>/`: the same rows (`rows.csv`), the
+summary and the provenance (the corpus pin, the bngsim build and its features, every
+engine's versions, the timing node type), from one build on one node type, all read
+from the records. The core suites' `published/<suite>/` and their summary tables
+never include a sweep.
+
+## 4. Attribution of a DIFF
+
+A DIFF is never masked. What the sweep adds, in the same correctness job, is **which
+engine is wrong**, by checks that each may name a side (`bench.arbitration`):
+
+| Check | ODE sweeps | AMICI sweeps | rm-nfsim |
+|---|---|---|---|
+| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote |
+| a **tight-tolerance re-run** of both sides (rtol a thousandth, at least 1e-12; atol a thousandth) | yes | yes | -- |
+| a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes | -- | -- |
+| a **fresh draw** of both ensembles from new seeds | -- | -- | yes |
+
+A third engine agreeing with one side and not the other votes against the other. A
+re-run whose two sides agree gives the converged answer; a side whose protocol run is
+off it is wrong at the protocol's settings (both sides off it: `both`). A fresh draw
+that passes means the disagreement was a false alarm of the test (`not_reproduced`).
+The DIFF is **attributed** when at least one check voted and every vote names the
+same side; otherwise it is **unattributed** -- no check decided, or two checks name
+different sides -- and the record says which, for manual triage. Every check's
+evidence, settings and trajectories are kept.
+
+**Refutation**, the suites' rule, turns a disagreement that is plainly the other
+engine's own into its failure. In the ODE sweeps, where at least two arbiters agree
+with BNGsim and disagree with the other engine, and none agrees with it
+(`ode.refute`), the other engine's verdict records `refuted_by` and the outcome is
+REFERENCE_FAILED, as for a crash. In the AMICI sweeps, a sensitivity disagreement the
+finite differences refute -- on every column AMICI fails, they agree with BNGsim and
+disagree with AMICI, two independent engines against one (`sensitivity.refuted`) -- is
+AMICI's, and REFERENCE_FAILED when the trajectories agree; a trajectory disagreement
+has one third engine there, short of the two the ODE rule needs, so it stays DIFF
+with its attribution. In `rm-nfsim` both sides are BNGsim's, so a disagreement is
+never a reference's failure: it stays DIFF, with the side the tiebreaker puts it on.
+
+**Reviewed attributions.** What the automatic checks cannot settle, a person settles
+with BNGsim-independent evidence (DESIGN §4.1) in `published/attributions.yaml`, with
+the sweep's name as the entry's `suite`: a DIFF put on the other engine at its
+version, our harness's part in a failure, an upstream issue. The reports and the
+published rows show it beside the finding; the outcome is never changed.
+
+Before a DIFF is put on the other engine, the harness is checked first: the SED-ML's
+settings (§2), species units (an amount against a concentration), species an engine
+holds fixed (COPASI omits them from its output by design; the harness fills them at
+their value), and seed counts that are not whole numbers (rounded half up for every
+network-free engine).
+
+## 5. Running, and cost
+
+```sh
+bench sweep list                      # the sweeps, their corpora, job counts
+bench sweep fetch                     # download and check every corpus file
+bench sweep run rr-sbml --sample 10 --kind correctness --workers 8   # a pilot
+bench sweep submit rr-sbml --config <correctness config> --kind correctness
+bench sweep submit rr-sbml --config <timing config> --kind timing    # timing node only
+bench sweep plan --slurm-config <timing config>   # what is left (timing judged on its node type)
+bench sweep gather                    # reports/sweeps/
+bench sweep cost                      # node-hours of the full sweeps, from measured results
+bench sweep publish rr-sbml           # published/sweeps/rr-sbml/<build>/
+```
+
+`--sample N` takes N models of a sweep's corpus spread evenly over its sizes (the
+smallest, the largest and evenly spaced ranks between). `bench sweep cost`
+interpolates each job kind's measured wall time over the corpus's size ranks and
+sums it (so the largest model counts once, not N/10 times), adds each job's measured
+worker start-up, and divides by the workers a node runs. `bench sweep submit` packs
+jobs into array tasks exactly as `bench submit` does; its batch script runs `bench
+sweep run`. For a release run, submit each sweep's correctness to a correctness
+partition first (`--kind correctness`), then its timing to the timing node type
+(`--kind timing`), which packs only the timing jobs whose correctness result is a
+current PASS: correctness can run anywhere, at any parallelism; timing only on the
+one node type the run's timing uses (DESIGN §7.4), one timing worker per node.
+
+## 6. Pilot and cost
+
+Each release's sweeps start from a pilot: a few models of every sweep, spread over its
+corpus's sizes, run end to end, from which `bench sweep cost` prices the full sweeps.
+The latest pilot, its outcomes and that cost are in [sweeps_pilot.md](sweeps_pilot.md).

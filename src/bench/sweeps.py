@@ -1,0 +1,241 @@
+"""Sweeps: BNGsim against one other engine over a whole public corpus (docs/sweeps.md).
+
+A **sweep** is a pairwise comparison -- parity and timing -- of BNGsim with one
+other engine, on every model of a pinned corpus. It is the breadth tier of
+docs/DESIGN.md §3.4, run with the harness's own engines, fork isolation, budgets,
+verdicts and timing protocol, and kept out of the core suites: its corpora are
+manifests under ``sweeps/corpora/`` (built by ``tools/build_sweep_corpora.py``),
+its jobs are generated here rather than from problem specs, its results live in
+their own directory (``results/sweeps/`` by default) and its reports and published
+rows are its own (``bench sweep gather``, ``bench sweep publish``).
+
+Every model yields, per sweep, one **parity finding** (BNGsim against the other
+engine; for the AMICI sweeps, on the trajectories and the forward sensitivities)
+and a **pair of absolute timings** (BNGsim's and the other engine's, each its
+pre-simulation cost -- load, code generation, compile -- beside its warm solve),
+the same two numbers the suites report. A DIFF carries an **attribution** -- which
+engine is wrong -- found by arbitration inside the correctness job: a third engine,
+a tight-tolerance re-run, a capped-step re-run (``bench.arbitration``); what no
+check decides is ``unattributed``, for manual triage, and says so.
+
+Jobs are ``<sweep>/<model>/<engines>/<setting>/<kind>``, e.g.
+``rr-sbml/biomd0000000012/bngsim-vs-roadrunner/auto/correctness``: the sweep's name
+is the capability segment, so a sweep's results never share a path with a suite's.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .jobs import Job
+from .specs import Problem
+
+# Bump when what a sweep computes changes in a way its modules' own versions do not
+# capture; part of every sweep job's definition.
+SWEEP_HARNESS_VERSION = "1"
+CORPORA_DIR = "corpora"
+LAYER = "breadth"
+
+# The deterministic sweeps' tolerances: the ones lanl/bngsim's rr_parity forces on
+# both engines, tight enough that a pass is an agreement of two converged solutions
+# rather than of two tolerance errors.
+ODE_TOLERANCES = {"rtol": 1e-9, "atol": 1e-12}
+# The forward-sensitivity sweeps: the same tolerances, so the trajectories they
+# compare are the ODE sweeps' and a sensitivity disagreement is not a looser
+# integration's.
+SENS_TOLERANCES = dict(ODE_TOLERANCES)
+# The sensitivity set: every parameter there is to differentiate (pair_sens), the
+# full forward sensitivities. A limit here (at most this many parameters, at most
+# this many species x parameters) would take an evenly spaced subset in the model's
+# own order; the sweeps set none.
+SENS_MAX_PARAMETERS = None
+SENS_CELL_BUDGET = None
+# The network-free sweep: trajectories per engine for the verdict, by lanl/bngsim's
+# cost tier of the model (its glacial models take minutes a trajectory), and per
+# timed repetition.
+NF_REPLICATES = {"original": 100, "fast": 100, "slow": 50, "glacial": 20}
+NF_TIMING_REPLICATES = 5
+NF_SEED = 1
+# The most wall time one engine gets for its cold build and solve in a sweep's
+# correctness job: 20 minutes, so a corpus of a thousand models finishes in hours
+# however many engines stall, and an engine over it is a recorded TIMEOUT.
+ENGINE_BUDGET_SECONDS = 1200.0
+
+
+@dataclass(frozen=True)
+class Sweep:
+    name: str
+    title: str
+    corpus: str
+    kind: str  # the pair module: "ode", "sens" or "nf"
+    pair: str  # the other engine
+    # Engines run only to arbitrate a DIFF, in the order tried.
+    arbiters: tuple[str, ...] = ()
+    # Engines run beside the arbiters on a DIFF whose answer is recorded but casts no
+    # vote: rm_driver, RuleMonkey's own driver, is the code BNGsim's nf_exact embeds.
+    cross_checks: tuple[str, ...] = ()
+    # Optional per-sweep notes for the report.
+    notes: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def engines(self) -> str:
+        return f"bngsim-vs-{self.pair}"
+
+    @property
+    def timing_names(self) -> tuple[str, str]:
+        """The two engines of the sweep's pair of timings, as its timing records name
+        them: BNGsim's and the other engine's (for the network-free sweep, BNGsim's
+        RuleMonkey and its NFsim)."""
+        return ("nf_exact", "nf_reject") if self.kind == "nf" else ("bngsim", self.pair)
+
+
+SWEEPS: dict[str, Sweep] = {s.name: s for s in (
+    Sweep("rr-sbml", "BNGsim vs libRoadRunner: ODE on BioModels SBML", "biomodels", "ode",
+          "roadrunner", arbiters=("amici", "copasi")),
+    Sweep("rr-net", "BNGsim vs libRoadRunner: ODE on SBML exported from BNG .net",
+          "bngl-ode", "ode", "roadrunner", arbiters=("run_network", "copasi")),
+    Sweep("amici-sbml", "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
+          "biomodels", "sens", "amici", arbiters=("roadrunner", "fd_roadrunner")),
+    Sweep("amici-net", "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported "
+          "from BNG .net", "bngl-ode", "sens", "amici",
+          arbiters=("run_network", "run_network_fd")),
+    Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "
+          "nf_reject), standalone NFsim the tiebreaker and timed beside them", "bngl-nf",
+          "nf", "nf_reject", arbiters=("nfsim", "run_network"),
+          cross_checks=("rulemonkey",)),
+)}
+
+
+def module(sweep: Sweep):
+    """The capability module that runs ``sweep``'s jobs."""
+    if sweep.kind == "ode":
+        from .capabilities import pair_ode as mod
+    elif sweep.kind == "sens":
+        from .capabilities import pair_sens as mod
+    elif sweep.kind == "nf":
+        from .capabilities import pair_nf as mod
+    else:  # pragma: no cover - SWEEPS is fixed
+        raise ValueError(f"unknown sweep kind {sweep.kind!r}")
+    return mod
+
+
+# --------------------------------------------------------------------------- #
+# Corpora
+# --------------------------------------------------------------------------- #
+def corpus_path(root: str | Path, corpus: str) -> Path:
+    return Path(root) / CORPORA_DIR / f"{corpus}.json"
+
+
+def load_corpus(root: str | Path, corpus: str) -> dict[str, Any]:
+    path = corpus_path(root, corpus)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if doc.get("corpus") != corpus:
+        raise ValueError(f"{path}: corpus {doc.get('corpus')!r}, expected {corpus!r}")
+    ids = [m["id"] for m in doc["models"]]
+    dups = sorted({i for i in ids if ids.count(i) > 1})
+    if dups:
+        raise ValueError(f"{path}: duplicate ids {dups[:5]}")
+    return doc
+
+
+def _protocol(sweep: Sweep, entry: dict[str, Any]) -> dict[str, Any]:
+    """The protocol a sweep runs a corpus entry at: the corpus's time course (or
+    network-free actions) with the sweep's own tolerances and settings."""
+    p = dict(entry["protocol"])
+    if sweep.kind == "ode":
+        p.update(ODE_TOLERANCES)
+    elif sweep.kind == "sens":
+        p.update(SENS_TOLERANCES)
+        p["parameters"] = {"rule": "every_parameter", "max": SENS_MAX_PARAMETERS,
+                           "cell_budget": SENS_CELL_BUDGET}
+    elif sweep.kind == "nf":
+        p.update({"replicates": NF_REPLICATES.get(entry.get("tier", ""), 50),
+                  "timing_replicates": NF_TIMING_REPLICATES, "seed": NF_SEED})
+        if entry.get("netgen"):
+            p["netgen"] = entry["netgen"]
+    return p
+
+
+def problem(sweep: Sweep, entry: dict[str, Any], path: str = "") -> Problem:
+    """A corpus entry as the Problem a capability module reads (never a spec file:
+    breadth models carry their provenance class, not a verification)."""
+    return Problem(
+        id=entry["id"],
+        layer=LAYER,
+        title=entry.get("model", entry["id"]),
+        source=dict(entry["source"]),
+        publications=(),
+        verification={"kind": "breadth", "class": str(entry.get("class", "")),
+                      **({"tier": entry["tier"]} if entry.get("tier") else {})},
+        capabilities=(sweep.name,),
+        protocol={sweep.name: _protocol(sweep, entry)},
+        size=dict(entry.get("size") or {}),
+        path=path,
+    )
+
+
+def problems(sweep: Sweep, root: str | Path) -> list[Problem]:
+    doc = load_corpus(root, sweep.corpus)
+    path = str(corpus_path(root, sweep.corpus))
+    return [problem(sweep, e, path) for e in doc["models"]]
+
+
+def jobs(sweep: Sweep, root: str | Path,
+         only: list[Problem] | None = None) -> tuple[list[Problem], list[Job]]:
+    """The sweep's problems and its jobs (correctness before timing, stable order)."""
+    from .jobs import KINDS
+
+    probs = problems(sweep, root) if only is None else only
+    mod = module(sweep)
+    out: list[Job] = []
+    for p in probs:
+        out.extend(mod.jobs(p, sweep))
+    return probs, sorted(out, key=lambda j: (KINDS.index(j.kind), j.id))
+
+
+def load_all(root: str | Path, names: list[str] | None = None
+             ) -> tuple[list[Problem], list[Job]]:
+    """Every sweep's problems and jobs (or the named sweeps')."""
+    probs: list[Problem] = []
+    out: list[Job] = []
+    for name in names or list(SWEEPS):
+        p, j = jobs(SWEEPS[name], root)
+        probs += p
+        out += j
+    return probs, out
+
+
+def problem_for(job: Job, problems_: list[Problem]) -> Problem:
+    """A sweep job's problem: the one of that id in the job's sweep (two corpora may
+    hold the same model id)."""
+    for p in problems_:
+        if p.id == job.problem and job.capability in p.capabilities:
+            return p
+    raise KeyError(f"no problem {job.problem!r} in sweep {job.capability!r}")
+
+
+def sweep_of(job: Job) -> Sweep:
+    return SWEEPS[job.capability]
+
+
+def run(job: Job, problem_: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
+    """Run one sweep job (the worker's entry point for a sweep job)."""
+    sweep = sweep_of(job)
+    ctx.setdefault("engine_budget_seconds", ENGINE_BUDGET_SECONDS)
+    return module(sweep).run(job, problem_, ctx, sweep)
+
+
+def sample(problems_: list[Problem], n: int) -> list[Problem]:
+    """``n`` problems spread evenly over the corpus by size (species, then id), for a
+    pilot: the smallest, the largest and evenly spaced ranks between."""
+    if n <= 0 or n >= len(problems_):
+        return list(problems_)
+    ranked = sorted(problems_, key=lambda p: (p.size.get("species", 0),
+                                              p.size.get("reactions", 0), p.id))
+    if n == 1:
+        return [ranked[0]]
+    picks = sorted({round(i * (len(ranked) - 1) / (n - 1)) for i in range(n)})
+    return [ranked[i] for i in picks]

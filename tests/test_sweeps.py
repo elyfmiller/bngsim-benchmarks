@@ -1,0 +1,659 @@
+"""Sweeps (docs/sweeps.md): corpus manifests become problems and jobs that never meet
+the core suites, a DIFF's attribution is combined strictly, and the sweep machinery's
+pure parts (sampling, the sensitivity-set cap, SBML rate parameters) do what they say."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from bench import arbitration as attr
+from bench import jobs as jobs_mod
+from bench import sweeps
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def _corpus(tmp_path: Path, name: str, models: list[dict]) -> Path:
+    root = tmp_path / "sweeps"
+    (root / "corpora").mkdir(parents=True, exist_ok=True)
+    (root / "corpora" / f"{name}.json").write_text(json.dumps(
+        {"corpus": name, "schema": 1, "models": models, "excluded": []}), encoding="utf-8")
+    return root
+
+
+def _sbml_entry(i: int, species: int = 5) -> dict:
+    return {"id": f"biomd{i:010d}", "model": f"BIOMD{i:010d}",
+            "source": {"repo": "sys-bio/temp-biomodels", "commit": "a" * 40,
+                       "path": f"final/BIOMD{i:010d}/m.xml", "sha256": f"{i:064x}",
+                       "format": "sbml"},
+            "class": "peer_reviewed", "protocol": {"t_start": 0.0, "t_end": 10.0, "n_steps": 100},
+            "size": {"species": species, "reactions": 2 * species}}
+
+
+def test_committed_corpora_load_and_every_sweep_names_one():
+    for sw in sweeps.SWEEPS.values():
+        doc = sweeps.load_corpus(REPO / "sweeps", sw.corpus)
+        assert doc["models"], sw.corpus
+        pin = doc["built_from"]
+        assert pin["repo"] == "lanl/bngsim" and len(pin["commit"]) == 40
+        for m in doc["models"]:
+            src = m["source"]
+            assert len(src["commit"]) == 40 and len(src["sha256"]) == 64, m["id"]
+
+
+def test_sweep_jobs_are_their_own_and_never_a_suites(tmp_path):
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), _sbml_entry(2)])
+    probs, js = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
+    assert [p.layer for p in probs] == ["breadth", "breadth"]
+    assert all(not p.suites for p in probs)
+    ids = [j.id for j in js]
+    assert ids == ["rr-sbml/biomd0000000001/bngsim-vs-roadrunner/auto/correctness",
+                   "rr-sbml/biomd0000000002/bngsim-vs-roadrunner/auto/correctness",
+                   "rr-sbml/biomd0000000001/bngsim-vs-roadrunner/auto/timing",
+                   "rr-sbml/biomd0000000002/bngsim-vs-roadrunner/auto/timing"]
+    c = js[0]
+    # The sweep's own tolerances, and the arbitration in the correctness job only.
+    assert c.definition["protocol"]["rtol"] == sweeps.ODE_TOLERANCES["rtol"]
+    assert "arbitration" in c.definition and "arbitration" not in js[2].definition
+    assert js[2].requires == c.id
+    # No sweep is a capability a spec could list, and no suite is a sweep.
+    from bench import specs
+    from bench.capabilities import CAPABILITIES
+    assert not set(sweeps.SWEEPS) & set(CAPABILITIES)
+    assert not set(sweeps.SWEEPS) & set(specs.SUITES)
+
+
+def test_amici_and_rr_sweeps_on_one_corpus_have_distinct_jobs(tmp_path):
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    _, rr = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
+    _, am = sweeps.jobs(sweeps.SWEEPS["amici-sbml"], root)
+    assert not {j.id for j in rr} & {j.id for j in am}
+    assert am[0].definition["protocol"]["parameters"]["max"] == sweeps.SENS_MAX_PARAMETERS
+
+
+def test_problem_for_finds_a_sweep_jobs_problem(tmp_path):
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.load_all(root, ["rr-sbml", "amici-sbml"])
+    for j in js:
+        assert sweeps.problem_for(j, probs).capabilities == (j.capability,)
+
+
+def test_sample_spreads_over_sizes():
+    sw = sweeps.SWEEPS["rr-sbml"]
+    probs = [sweeps.problem(sw, _sbml_entry(i, species=i)) for i in range(1, 101)]
+    picked = sweeps.sample(probs, 5)
+    sizes = [p.size["species"] for p in picked]
+    assert sizes[0] == 1 and sizes[-1] == 100 and len(sizes) == 5
+    assert sweeps.sample(probs, 0) == probs
+
+
+def test_select_exact_reads_a_sweep_task_file(tmp_path):
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), _sbml_entry(2)])
+    _, js = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
+    t = "rr-sbml/biomd0000000002/bngsim-vs-roadrunner/auto/timing"
+    got = [j.id for j in jobs_mod.select_exact(js, [t])]
+    assert got == ["rr-sbml/biomd0000000002/bngsim-vs-roadrunner/auto/correctness", t]
+
+
+# --------------------------------------------------------------------------- #
+# Attribution
+# --------------------------------------------------------------------------- #
+def test_one_vote_attributes():
+    a = attr.combine([attr.check("tight tolerance", []),
+                      attr.check("capped step", ["roadrunner"], "stepped over")])
+    assert a["status"] == attr.ATTRIBUTED and a["wrong"] == "roadrunner"
+    assert a["basis"] == ["capped step"]
+    assert attr.label(a) == "roadrunner wrong (capped step)"
+
+
+def test_agreeing_votes_attribute_and_conflicting_ones_do_not():
+    same = attr.combine([attr.check("a", ["bngsim"]), attr.check("b", ["bngsim"])])
+    assert same["status"] == attr.ATTRIBUTED and same["wrong"] == "bngsim"
+    split = attr.combine([attr.check("a", ["bngsim"]), attr.check("b", ["roadrunner"])])
+    assert split["status"] == attr.UNATTRIBUTED and split["wrong"] is None
+    assert "checks disagree" in split["reason"]
+
+
+def test_no_vote_is_unattributed_never_silent():
+    a = attr.combine([attr.check("third engine copasi", [], "agrees with neither")])
+    assert a["status"] == attr.UNATTRIBUTED and a["reason"] == "no check decided"
+    assert attr.label(a).startswith("unattributed")
+
+
+def test_a_fresh_draw_that_passes_is_not_reproduced():
+    a = attr.combine([attr.check("fresh draw", [attr.NEITHER])])
+    assert a["status"] == attr.NOT_REPRODUCED and a["wrong"] is None
+
+
+def test_third_engine_and_consensus_votes():
+    assert attr.third_engine("amici", True, False, "roadrunner")["votes"] == ["roadrunner"]
+    assert attr.third_engine("amici", False, True, "roadrunner")["votes"] == ["bngsim"]
+    assert attr.third_engine("amici", True, True, "roadrunner")["votes"] == []
+    assert attr.third_engine("x", None, True, "roadrunner")["votes"] == []
+    assert attr.third_engine("nfsim", False, True, "nf_reject",
+                             system="nf_exact")["votes"] == ["nf_exact"]
+    assert attr.consensus("t", True, True, False, "rr", "at tight")["votes"] == ["rr"]
+    assert attr.consensus("t", True, False, False, "rr", "at tight")["votes"] == [attr.BOTH]
+    assert attr.consensus("t", False, None, None, "rr", "at tight")["votes"] == []
+    assert attr.consensus("t", None, None, None, "rr", "at tight")["votes"] == []
+
+
+# --------------------------------------------------------------------------- #
+# The AMICI sweeps' sensitivity set
+# --------------------------------------------------------------------------- #
+def test_cap_keeps_everything_under_the_limits():
+    from bench.capabilities.pair_sens import cap
+
+    kept, left = cap(list("abcdef"), 10, {"max": 50, "cell_budget": 20000})
+    assert kept == list("abcdef") and left == []
+
+
+def test_cap_takes_an_evenly_spaced_subset():
+    from bench.capabilities.pair_sens import cap
+
+    params = [f"k{i}" for i in range(100)]
+    kept, left = cap(params, 10, {"max": 5, "cell_budget": 20000})
+    assert kept == ["k0", "k25", "k50", "k74", "k99"] or kept == ["k0", "k25", "k50", "k75",
+                                                                  "k99"]
+    assert len(left) == 95 and not set(kept) & set(left)
+    # The cell budget binds before the count on a large network.
+    kept, _ = cap(params, 5000, {"max": 50, "cell_budget": 20000})
+    assert len(kept) == 4
+
+
+SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+ <model id="m">
+  <listOfFunctionDefinitions>
+   <functionDefinition id="f"><math xmlns="http://www.w3.org/1998/Math/MathML">
+    <lambda><bvar><ci>x</ci></bvar><apply><times/><ci>x</ci><ci>kf</ci></apply></lambda>
+   </math></functionDefinition>
+  </listOfFunctionDefinitions>
+  <listOfCompartments><compartment id="c" size="1" constant="true"/></listOfCompartments>
+  <listOfSpecies>
+   <species id="A" compartment="c" initialConcentration="1" hasOnlySubstanceUnits="false"
+            boundaryCondition="false" constant="false"/>
+  </listOfSpecies>
+  <listOfParameters>
+   <parameter id="k1" value="2" constant="true"/>
+   <parameter id="kf" value="3" constant="true"/>
+   <parameter id="kr" value="4" constant="true"/>
+   <parameter id="kz" value="0" constant="true"/>
+   <parameter id="unused" value="5" constant="true"/>
+   <parameter id="v" value="1" constant="false"/>
+   <parameter id="kia" value="6" constant="true"/>
+   <parameter id="a0" value="9" constant="true"/>
+  </listOfParameters>
+  <listOfInitialAssignments>
+   <initialAssignment symbol="kia"><math xmlns="http://www.w3.org/1998/Math/MathML">
+    <cn>7</cn></math></initialAssignment>
+   <initialAssignment symbol="A"><math xmlns="http://www.w3.org/1998/Math/MathML">
+    <ci>a0</ci></math></initialAssignment>
+  </listOfInitialAssignments>
+  <listOfRules>
+   <assignmentRule variable="v"><math xmlns="http://www.w3.org/1998/Math/MathML">
+    <apply><times/><ci>kr</ci><ci>kz</ci><ci>kia</ci></apply></math></assignmentRule>
+  </listOfRules>
+  <listOfReactions>
+   <reaction id="r" reversible="false">
+    <listOfReactants><speciesReference species="A" stoichiometry="1" constant="true"/>
+    </listOfReactants>
+    <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+     <apply><plus/><apply><times/><ci>k1</ci><ci>A</ci></apply>
+      <apply><ci>f</ci><ci>A</ci></apply><ci>v</ci><ci>kl</ci><ci>k0</ci></apply></math>
+     <listOfLocalParameters><localParameter id="kl" value="8"/><localParameter id="k0" value="0"/>
+     </listOfLocalParameters></kineticLaw>
+   </reaction>
+  </listOfReactions>
+ </model>
+</sbml>
+"""
+
+
+def test_sbml_rate_parameters(tmp_path):
+    pytest.importorskip("libsbml")
+    from bench.capabilities.pair_sens import sbml_rate_parameters
+
+    path = tmp_path / "m.xml"
+    path.write_text(SBML, encoding="utf-8")
+    keep, left = sbml_rate_parameters(path)
+    # k1 directly, kf through a function definition, kr through an assignment rule,
+    # a0 through A's initial assignment, then the reaction-local kl as BNGsim names it.
+    assert keep == ["k1", "kf", "kr", "a0", "_lp_r_kl"]
+    assert left["_lp_r_k0"].startswith("zero")
+    assert left["unused"].startswith("reaches no")
+    assert left["kz"].startswith("zero")
+    assert left["v"] == "not constant"
+    assert left["kia"].startswith("set by")
+
+
+# --------------------------------------------------------------------------- #
+# The ODE arbiters' protocols
+# --------------------------------------------------------------------------- #
+def test_max_step_reaches_bngsim_and_is_refused_by_engines_that_cannot_cap(tmp_path):
+    from bench.capabilities import ode
+
+    assert ode._bngsim_steps({"t_end": 1}) == {}
+    assert ode._bngsim_steps({"max_step": 0.5}) == {"max_step": 0.5}
+    proto = {"t_start": 0, "t_end": 10, "n_steps": 10, "rtol": 1e-8, "atol": 1e-8,
+             "max_step": 0.1}
+    with pytest.raises(RuntimeError, match="run_network has no option"):
+        ode.RunNetworkODE(tmp_path / "m.net", proto, tmp_path / "out", sparse=False, timeout=1)
+
+
+def test_tight_and_capped_step_protocols():
+    from bench.capabilities import pair_ode
+
+    proto = {"t_start": 0.0, "output_start": 100.0, "t_end": 400.0, "n_steps": 1000,
+             "rtol": 1e-9, "atol": 1e-12}
+    t = pair_ode.tight_protocol(proto)
+    assert t["rtol"] == pytest.approx(1e-12) and t["atol"] == pytest.approx(1e-15)
+    assert pair_ode.tight_protocol({**proto, "rtol": 1e-6})["rtol"] == pytest.approx(1e-9)
+    m = pair_ode.max_step_protocol(proto)
+    # A tenth of the output interval (300 / 1000), the tolerances unchanged.
+    assert m["max_step"] == pytest.approx(0.03) and m["rtol"] == proto["rtol"]
+
+
+def test_local_parameters_get_engine_ids_and_a_promoted_copy(tmp_path):
+    libsbml = pytest.importorskip("libsbml")
+    from bench.capabilities.pair_sens import (engine_id, promote_local_parameters,
+                                              sbml_local_values)
+
+    path = tmp_path / "m.xml"
+    path.write_text(SBML, encoding="utf-8")
+    assert sbml_local_values(path)["_lp_r_kl"] == 8.0
+    assert engine_id("_lp_r_kl") == "r_kl" and engine_id("k1") == "k1"
+    out = promote_local_parameters(path, tmp_path / "p" / "m.xml")
+    m = libsbml.readSBMLFromFile(str(out)).getModel()
+    assert m.getParameter("r_kl") is not None and m.getParameter("r_kl").getValue() == 8.0
+
+
+# --------------------------------------------------------------------------- #
+# Reports and cost
+# --------------------------------------------------------------------------- #
+def test_rank_sum_counts_each_rank_once():
+    from bench.sweep_report import _rank_sum
+
+    # Cost measured at ranks 0, 50 and 99 of a 100-model corpus: linear in between.
+    assert _rank_sum([0, 50, 99], [1.0, 1.0, 1.0], 100) == pytest.approx(100.0)
+    total = _rank_sum([99, 0], [100.0, 0.0], 100)
+    assert total == pytest.approx(sum(100.0 * i / 99 for i in range(100)))
+
+
+def test_sweep_cli_parses_every_subcommand(tmp_path):
+    import argparse
+
+    from bench import sweep_cli
+
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd")
+    sweep_cli.add_parser(sub, tmp_path)
+    for cmd in ("list", "fetch", "plan", "run", "submit", "gather", "publish", "cost"):
+        args = ap.parse_args(["sweep", cmd, "rr-sbml", "--sample", "3"])
+        assert args.names == ["rr-sbml"] and args.sample == 3
+    assert ap.parse_args(["sweep", "plan", "--slurm-config", "x.yaml"]).slurm_config.name == "x.yaml"
+    # The batch script passes --problems (bench submit's spelling) for the sweeps root.
+    assert ap.parse_args(["sweep", "run", "--problems", "/r"]).root == Path("/r")
+
+
+# --------------------------------------------------------------------------- #
+# The AMICI sweeps' arbitration, on synthetic results
+# --------------------------------------------------------------------------- #
+def _sens_prep(n_t=11, n_x=2, n_p=2):
+    import numpy as np
+
+    grid = np.linspace(0.0, 10.0, n_t)
+    return {"format": "sbml", "params": [f"k{i}" for i in range(n_p)],
+            "scales": np.ones(n_p), "species": [f"S{i}" for i in range(n_x)], "grid": grid,
+            "output_names": [f"S{i}" for i in range(n_x)],
+            "proto": {"rtol": 1e-9, "atol": 1e-12}}
+
+
+def _packed(prep, x_scale=1.0, s_scale=1.0):
+    import numpy as np
+
+    from bench.capabilities import sens
+
+    t = prep["grid"]
+    X = np.stack([np.exp(-t / (i + 1)) * x_scale for i in range(len(prep["species"]))], axis=1)
+    S = np.stack([X * (k + 1) * s_scale for k in range(len(prep["params"]))], axis=2)
+    return sens.pack(S, X)
+
+
+def test_sens_arbitration_names_amici_when_finite_differences_and_tight_runs_side_with_bngsim(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    prep = _sens_prep()
+    good, bad = _packed(prep), _packed(prep, s_scale=1.5)  # AMICI's sensitivities off by half
+
+    def fake(packed, config=None):
+        return lambda *a, **k: (lambda stage: (packed, config or {}))
+    monkeypatch.setattr(pair_sens, "cold_fd", lambda prep, w, t: fake(good)())
+    monkeypatch.setattr(pair_sens, "cold_bngsim", lambda prep: fake(good)())
+    monkeypatch.setattr(pair_sens, "cold_amici", lambda prep, w: fake(good)())
+
+    def isolated(name, fn):
+        traj, config = fn(lambda s: None)
+        return {"trajectory": traj, "config": config, "seconds": 0.0}
+
+    j = pair_sens._Judge(prep)
+    bn = pair_sens._run(prep, good, {})
+    am = pair_sens._run(prep, bad, {})
+    xv = j.trajectory(bn.x, am.x)
+    sv_json, c = j.sensitivity(bn, am)
+    assert xv["passed"] and not c.passed
+    verdict = {"trajectory": {"passed": True}, "sensitivity": sv_json}
+    a, arrays = pair_sens.arbitrate(prep, bn, am, verdict,
+                                    SimpleNamespace(name="amici-sbml", pair="amici"),
+                                    isolated, tmp_path, 1.0, j)
+    assert a["status"] == "attributed" and a["wrong"] == "amici", a
+    assert set(a["basis"]) == {"third engine fd_roadrunner (sensitivities)",
+                               "tight tolerance (sensitivities)"}
+    assert "arbiter_fd_roadrunner" in arrays and "tight_bngsim" in arrays
+
+
+def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from bench.capabilities import nf, pair_nf
+    from bench.specs import Problem
+
+    rng = np.random.default_rng(3)
+    n = 200
+
+    def ens(lam):
+        return rng.poisson(lam, size=(n, 3, 1)).astype(float)
+    stacks = {"nf_exact": ens(10.0), "nf_reject": ens(20.0)}
+    monkeypatch.setattr(nf, "_cold_bngsim", lambda name, prep, k, seed:
+                        (lambda stage: (ens(10.0 if name == "nf_exact" else 20.0), {})))
+    monkeypatch.setattr(nf, "_cold_reference", lambda name, prep, k, seed, w, t:
+                        (lambda stage: (ens(10.0), {})))
+    monkeypatch.setattr(nf, "_unsupported", lambda name, prep:
+                        "UNSUPPORTED: multi-step" if name == "rulemonkey" else None)
+
+    def isolated(name, fn):
+        traj, config = fn(lambda s: None)
+        return {"trajectory": traj, "config": config, "seconds": 0.0}
+
+    prep = {"nf": SimpleNamespace(phases=[SimpleNamespace(duration=1.0, n_points=3, sets=[])]),
+            "names": ["A"], "text": "", "info": {}}
+    problem = Problem(id="m", layer="breadth", title="m", source={}, publications=(),
+                      verification={}, capabilities=("rm-nfsim",),
+                      protocol={"rm-nfsim": {"replicates": n}})
+    sweep = SimpleNamespace(name="rm-nfsim", arbiters=("nfsim", "run_network"),
+                            cross_checks=("rulemonkey",))
+    a, arrays = pair_nf.arbitrate(problem, prep, stacks, sweep, isolated, tmp_path, 1.0, n, 1)
+    checks = {c["check"]: c for c in a["checks"]}
+    assert checks["fresh draw"]["votes"] == []  # the difference recurs
+    assert checks["third engine nfsim"]["votes"] == ["nf_reject"]
+    assert checks["cross-check rulemonkey"]["votes"] == []
+    assert checks["third engine run_network"]["votes"] == []  # no finite network
+    assert a["status"] == "attributed" and a["wrong"] == "nf_reject"
+    assert "lineage" in checks["third engine nfsim"]
+
+
+def test_rm_driver_is_a_cross_check_that_never_votes(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from bench.capabilities import nf, pair_nf
+    from bench.specs import Problem
+
+    rng = np.random.default_rng(5)
+    n = 200
+
+    def ens(lam):
+        return rng.poisson(lam, size=(n, 3, 1)).astype(float)
+    stacks = {"nf_exact": ens(10.0), "nf_reject": ens(20.0)}
+    monkeypatch.setattr(nf, "_cold_bngsim", lambda name, prep, k, seed:
+                        (lambda stage: (ens(10.0 if name == "nf_exact" else 20.0), {})))
+    # rm_driver agrees with nf_exact (its own code), NFsim fails: no vote is cast.
+    monkeypatch.setattr(nf, "_cold_reference", lambda name, prep, k, seed, w, t: (
+        (lambda stage: (ens(10.0), {})) if name == "rulemonkey" else
+        (lambda stage: (_ for _ in ()).throw(RuntimeError("boom")))))
+    monkeypatch.setattr(nf, "_unsupported", lambda name, prep: None)
+
+    def isolated(name, fn):
+        try:
+            traj, config = fn(lambda s: None)
+        except RuntimeError as exc:
+            return {"error": str(exc), "seconds": 0.0}
+        return {"trajectory": traj, "config": config, "seconds": 0.0}
+
+    prep = {"nf": SimpleNamespace(phases=[SimpleNamespace(duration=1.0, n_points=3, sets=[])]),
+            "names": ["A"], "text": "", "info": {}}
+    problem = Problem(id="m", layer="breadth", title="m", source={}, publications=(),
+                      verification={}, capabilities=("rm-nfsim",),
+                      protocol={"rm-nfsim": {"replicates": n}})
+    sweep = sweeps.SWEEPS["rm-nfsim"]
+    a, _ = pair_nf.arbitrate(problem, prep, stacks, sweep, isolated, tmp_path, 1.0, n, 1)
+    checks = {c["check"]: c for c in a["checks"]}
+    assert checks["cross-check rulemonkey"]["votes"] == []
+    assert "no vote" in checks["cross-check rulemonkey"]["evidence"]
+    assert a["status"] == "unattributed"
+
+
+# --------------------------------------------------------------------------- #
+# Timing only where the two engines agreed; refutation
+# --------------------------------------------------------------------------- #
+def _write(results, job, outcome, fps, **extra):
+    from bench.results import freshness_key, key_parts, result_path
+
+    path = result_path(results, job)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"job": job.id, "kind": job.kind, "outcome": outcome,
+           "key": freshness_key(job, fps[job.kind]), "key_parts": key_parts(job, fps[job.kind]),
+           **extra}
+    path.write_text(json.dumps(rec), encoding="utf-8")
+    return rec
+
+
+def _fps():
+    return {"correctness": {"bngsim": "x"}, "timing": {"bngsim": "x", "node_type": "n"}}
+
+
+@pytest.mark.parametrize("name", list(sweeps.SWEEPS))
+def test_a_sweep_times_a_model_only_after_its_two_engines_agreed(tmp_path, name):
+    from bench.results import unmet_requirement
+
+    sw = sweeps.SWEEPS[name]
+    entry = _sbml_entry(1)
+    if sw.corpus != "biomodels":
+        entry = {**entry, "source": {**entry["source"], "format": "bngl"},
+                 "protocol": {"netgen": "generate_network()", "t_start": 0.0, "t_end": 1.0,
+                              "n_steps": 10, "actions": []}}
+    root = _corpus(tmp_path, sw.corpus, [entry])
+    _, js = sweeps.jobs(sw, root)
+    c, t = js
+    assert t.requires == c.id and t.requires_outcomes == ("PASS",)
+    by_id = {j.id: j for j in js}
+    results, fps = tmp_path / "r", _fps()
+    _write(results, c, "PASS", fps)
+    assert unmet_requirement(t, results, fps, by_id) is None
+    for blocked in ("REFERENCE_FAILED", "DIFF"):
+        _write(results, c, blocked, fps)
+        assert unmet_requirement(t, results, fps, by_id) == ("blocked", f"correctness {blocked}")
+
+
+def test_a_suite_timing_still_runs_after_a_reference_failure(tmp_path):
+    from bench.jobs import Job
+    from bench.results import unmet_requirement
+
+    c = Job("ode", "m", "bngsim-vs-x", "auto", "correctness")
+    t = Job("ode", "m", "bngsim-vs-x", "auto", "timing", requires=c.id)
+    results, fps = tmp_path / "r", _fps()
+    _write(results, c, "REFERENCE_FAILED", fps)
+    assert unmet_requirement(t, results, fps, {c.id: c, t.id: t}) is None
+
+
+def test_two_arbiters_refute_the_other_engine_and_one_does_not():
+    import numpy as np
+
+    from bench.capabilities import pair_ode
+
+    t = np.linspace(0.0, 10.0, 11)
+    good = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    bad = good * np.array([1.0, 1.3])
+    prep = {"format": "sbml", "species_ids": ["A", "B"],
+            "proto": {"t_start": 0.0, "output_start": 0.0, "t_end": 10.0, "n_steps": 10,
+                      "rtol": 1e-9, "atol": 1e-12}}
+    judge = pair_ode._Judge(prep)
+    for arbiters, refuted in ((("amici", "copasi"), True), (("amici",), False)):
+        verdicts = {"roadrunner": judge.verdict(good, bad)}
+        assert not verdicts["roadrunner"]["passed"]
+        arrays = {f"arbiter_{a}": good.copy() for a in arbiters}
+        attribution = {}
+        got = pair_ode.refute_pair(verdicts, "roadrunner", good, bad, arrays,
+                                   {"references": {}}, attribution, prep)
+        assert got is refuted
+        assert (verdicts["roadrunner"].get("refuted_by") == ["amici", "copasi"]) is refuted
+
+
+def test_finite_differences_refute_amici_sensitivities():
+    from bench.capabilities import pair_sens
+
+    prep = _sens_prep()
+    good, bad = _packed(prep), _packed(prep, s_scale=1.5)
+    bn, am, fd = (pair_sens._run(prep, x, {}) for x in (good, bad, good))
+    assert pair_sens.refutes(bn, am, fd, 1e-12)
+    # Finite differences that side with AMICI refute nothing.
+    assert not pair_sens.refutes(bn, am, pair_sens._run(prep, bad, {}), 1e-12)
+
+
+def test_every_parameter_is_differentiated_with_no_cap():
+    from bench.capabilities.pair_sens import cap
+
+    params = [f"k{i}" for i in range(500)]
+    kept, left = cap(params, 2000, {"max": sweeps.SENS_MAX_PARAMETERS,
+                                    "cell_budget": sweeps.SENS_CELL_BUDGET})
+    assert kept == params and left == []
+
+
+# --------------------------------------------------------------------------- #
+# Report rows
+# --------------------------------------------------------------------------- #
+def _timing_record(engines, per_traj=False):
+    times = {e: {"median_seconds": s, "ci_low": 0.9 * s, "ci_high": 1.1 * s}
+             for e, s in engines.items()}
+    m = {"times": times, "presim": {e: {"total_seconds": 2 * s} for e, s in engines.items()},
+         "first_solve": {e: {"seconds": 3 * s, "source": "after build"} for e, s in engines.items()},
+         "bngsim": {"codegen_backend": "cc", "linear_solver": "KLU",
+                    "solver_stats": {"n_steps": 40, "n_rhs_evals": 90}}}
+    if per_traj:
+        m["times_per_trajectory"] = times
+        m["timing_replicates"] = 5
+    return m
+
+
+def test_a_row_shows_each_engines_fields_and_counts_only_where_both_agreed(tmp_path):
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    by_id = {j.id: j for j in js}
+    results, fps = tmp_path / "r", _fps()
+    env = {"bngsim": {"version": "0.19.0"}, "roadrunner": {"version": "2.11.0"}}
+    _write(results, c, "PASS", fps, environment=env)
+    _write(results, t, "PASS", fps, environment=env,
+           measurements=_timing_record({"bngsim": 0.5, "roadrunner": 1.0}))
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert r["counted"] and r["ratio_other_over_bngsim"] == pytest.approx(2.0)
+    assert r["bngsim_backend"] == "cc" and r["bngsim_linear_solver"] == "KLU"
+    assert r["bngsim_n_steps"] == 40 and r["bngsim_first_solve_s"] == pytest.approx(1.5)
+    assert r["bngsim_version"] == "0.19.0" and r["other_version"] == "2.11.0"
+    assert r["other_codegen_from"] is None  # libRoadRunner names no compile source
+    assert set(sweep_report.columns(sw)) >= set(r) - {"compared"}
+    # Behind a refuted reference the timing is withheld and nothing is counted.
+    _write(results, c, "REFERENCE_FAILED", fps, environment=env,
+           verdicts={"roadrunner": {"passed": False, "refuted_by": ["amici", "copasi"]}})
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert not r["counted"] and r["ratio_other_over_bngsim"] is None
+    assert r["timing"] == "withheld: correctness REFERENCE_FAILED"
+    assert r["refuted_by"] == "amici copasi" and "refuted by amici, copasi" in r["finding"]
+
+
+def test_rm_nfsim_rows_carry_three_engines_per_trajectory(tmp_path):
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["rm-nfsim"]
+    names = [e for e, _ in sweep_report.timed(sw)]
+    assert names == ["nf_exact", "nf_reject", "nfsim"]
+    assert sweep_report.ratios(sw) == (("nf_reject", "nf_exact"), ("nfsim", "nf_exact"),
+                                       ("nfsim", "nf_reject"))
+    rec = _timing_record({"nf_exact": 0.2, "nfsim": 1.0}, per_traj=True)
+    rec["solve_split"] = {"nfsim": {"solve_seconds": 0.05}}
+    cells = sweep_report.engine_cells({"measurements": rec}, "nfsim", "nfsim", True)
+    assert cells["nfsim_solve_s"] == 1.0 and cells["nfsim_first_solve_s"] == pytest.approx(0.6)
+    # NFsim's own simulation time, per trajectory, apart from BNG2.pl's start-up.
+    assert cells["nfsim_own_solve_s"] == pytest.approx(0.01)
+
+
+def test_a_reviewed_attribution_reaches_a_sweep_row(tmp_path):
+    from bench import attribution, sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, _ = sweeps.jobs(sw, root)
+    notes = attribution.parse({"schema": 1, "diffs": [{
+        "suite": "rr-sbml", "problem": "biomd0000000001", "setting": "auto",
+        "engine": "roadrunner", "version": "2.11.0", "wrong": "reference",
+        "reason": "it steps over the stimulus", "evidence": "https://example.org/e"}]})
+    crec = {"outcome": "DIFF", "environment": {"roadrunner": {"version": "2.11.0"}}}
+    cells = sweep_report.reviewed_cells(sw, probs[0], crec, notes)
+    assert cells["reviewed_attribution"] == "reference"
+    assert cells["evidence"] == "https://example.org/e"
+    crec["environment"]["roadrunner"]["version"] = "2.12.0"
+    assert sweep_report.reviewed_cells(sw, probs[0], crec, notes)["reviewed_attribution"] is None
+
+
+def test_a_sweeps_batch_script_runs_bench_sweep_run(tmp_path):
+    from bench import slurm
+
+    cfg = slurm.validate_config({"time_limit": "1:00:00", "cpus_per_task": 4,
+                                 "bench": "bench"}, "<test>")
+    script = slurm.batch_script(cfg, n_tasks=2, sub_dir=tmp_path / "sub", root=tmp_path,
+                                problems_dir=tmp_path / "sweeps", results_dir=tmp_path / "r",
+                                cache_dir=tmp_path / "c", created="now", run_command="sweep run")
+    line = next(ln for ln in script.splitlines() if "--jobs-from" in ln)
+    assert line.startswith("bench sweep run --jobs-from ")
+    assert f"--problems {tmp_path / 'sweeps'}" in script
+
+
+def test_bngsims_refusal_to_differentiate_is_unsupported():
+    from bench.capabilities.pair_sens import bngsim_refused
+
+    assert bngsim_refused("SensitivityUnsupportedError: Forward sensitivity is not supported "
+                          "for this model: ... uses unsupported construct: max()")
+    assert bngsim_refused("ValueError: UNSUPPORTED: the sens path starts at 0")
+    assert not bngsim_refused("RuntimeError: CVODE failed")
+    assert not bngsim_refused(None)
+
+
+def test_a_shifted_clock_is_the_harnesss_limit_not_bngsims():
+    from bench.capabilities.pair_sens import HARNESS_T0, bngsim_refused
+
+    msg = HARNESS_T0.format(what="the model reads the clock")
+    assert "UNSUPPORTED" not in msg and not bngsim_refused(msg)
+
+
+def test_a_stored_amici_build_is_named_in_the_row():
+    from bench import sweep_report
+
+    rec = {"measurements": {"times": {"amici": {"median_seconds": 1.0}},
+                            "presim": {"amici": {"total_seconds": 30.0,
+                                                 "codegen_seconds_source": "cache",
+                                                 "codegen_build": {"cpu_model": "CPU X"}}}}}
+    cells = sweep_report.engine_cells(rec, "amici", "other", False)
+    assert cells["other_codegen_from"] == "stored build"
+    assert cells["other_codegen_built_on"] == "CPU X"
