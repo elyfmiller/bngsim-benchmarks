@@ -38,9 +38,15 @@ What the non-PASS rows are -- none is a wrong answer of BNGsim's:
   bngsim's 600 s code-generation limit, and AMICI refuses the model ("features that are
   currently not supported by the AMICI SBML importer"). BIOMD0000000572 (112
   parameters): REFERENCE_FAILED, AMICI's forward-sensitivity solve stops with status -1
-  (too much work) at rtol 1e-9 and atol 1e-12, which BNGsim solved.
+  (too much work) at rtol 1e-9 and atol 1e-12, which BNGsim solved. That was our
+  harness's: it left AMICI on its default budget of 10,000 steps for the whole run,
+  where the model's SED-ML allows 10,000 per output interval. Given the SED-ML's count
+  over its 1000 intervals (as the harness now gives it), AMICI finishes in 15,095 steps
+  and the row passes (sensitivities to 3.8e-6; re-run 2026-12-06).
 - `amici-net` rassosgdp_v3_copy_fit11: REFERENCE_FAILED, AMICI status -1 (too much work)
-  where BNGsim took 1659 steps. fceri_fyn (1281 species, 27 parameters): REFERENCE_FAILED,
+  where BNGsim took 1659 steps: AMICI's own default budget of 10,000 steps for the whole
+  run, which a `.net` protocol leaves it (given 1,000,000, AMICI finishes in 10,173 steps
+  and agrees with BNGsim to 1.7e-8). fceri_fyn (1281 species, 27 parameters): REFERENCE_FAILED,
   AMICI's code generation and compile did not finish within 20 minutes; BNGsim's cold
   forward-sensitivity run took 287 s.
 - `rm-nfsim` mtorc1_assembly_v3b: TIMEOUT, BNGsim's `nf_exact` did not draw its 100
