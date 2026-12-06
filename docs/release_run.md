@@ -14,8 +14,11 @@ then the results) and any disagreement the run finds that no one has explained y
 | 5. review | read the run report | each disagreement that stands, each new reference failure |
 | 6. publish | `tools/release_run.py publish 0.19.0` | the results PR |
 
-Nothing is pushed for you: `bump` and `publish` commit on a new branch and print the
-`git push` and `gh pr create` lines.
+`tools/release_run.py go 0.19.0` does steps 2 and 3 in one command: it bumps, pushes the
+branch, opens the bump PR, and launches the run once the PR is merged (with
+`--merge-on-green`, it waits for the PR's CI and merges it itself). Otherwise nothing is
+pushed for you: `bump` and `publish` commit on a new branch and print the `git push` and
+`gh pr create` lines.
 
 ## Before the first run
 
@@ -35,6 +38,15 @@ files are git-ignored, because they name local infrastructure:
 result is judged on the node type it ran on. Without a long config, a unit too long for
 the normal one is recorded in the run manifest as not fitting and is not submitted.
 
+Unless `launch --timing-pool configured` says otherwise, launch replaces the partition,
+constraint, node type and CPUs per task of `slurm.yaml` (and `slurm.timing-long.yaml`)
+with a timing pool it chooses (section 3), in the run's own copies of the files; the
+checkout's files are never changed. `pool_partitions` in `slurm.yaml` lists the
+partitions it may choose from (the default is the three this repository's runs have
+used: `scaling`, `general`, `skylake-gold`). Each CPU model's node type is read once, on
+one of its nodes, and kept in `node-types.json` in `$BENCH_RELEASE_HOME`; a model that a
+timing config already pairs with its `node_type` is not read again.
+
 The bump, run and publish worktrees go in `$BENCH_RELEASE_HOME` (or `--home`; the
 default is `../bngsim-release` beside the checkout). A worktree gets a `.cache` symlink
 to the checkout's, so the downloaded models, BioNetGen and RuleMonkey are shared.
@@ -42,6 +54,41 @@ to the checkout's, so the downloaded models, BioNetGen and RuleMonkey are shared
 On a login node, every step that installs the environment or imports the engines runs
 on a compute node, through `srun` on the correctness config's partition. Inside an
 allocation, it runs where it is.
+
+## 0. Everything at once: `go VERSION`
+
+```
+tools/release_run.py go 0.19.0                    # stops at the open bump PR
+tools/release_run.py go 0.19.0 --merge-on-green   # waits for its CI, merges, launches
+```
+
+runs the steps below in order, each only if it has not happened yet, so running `go`
+again picks up where it stopped:
+
+1. `check` (printed, for the record: bngsim and the reference engines);
+2. `bump VERSION`, unless `<home>/bump-bngsim-VERSION` exists (then its commits are used).
+   go stops if the bump is not clean (doctor not READY on the correctness node, or the
+   unit tests failed; `--allow-unclean-bump` opens the PR anyway). The bump's doctor on a
+   timing node is skipped (`--timing-doctor` runs it), since launch chooses the pool;
+3. pushes `bump-bngsim-VERSION` and opens its pull request (`gh pr create`, the bump's
+   `release-run/PR.md` as the body), unless one is open already;
+4. without `--merge-on-green`, stops there and says so: review and merge the PR, then
+   run `go VERSION` again. With it, polls the PR's checks (`gh pr checks`, every minute,
+   for at most two hours: `--ci-poll`, `--ci-timeout`); when one fails it stops and names
+   it (exit 3); when every check has passed on two looks in a row, it merges the PR
+   (`gh pr merge --merge`) and pulls main in the checkout, when that is on main with no
+   local changes;
+5. once `origin/main` pins VERSION: `launch VERSION`, with `--mail-user` from `git config
+   user.email` (`--mail-user`, `--no-mail`, `--timing-pool` and `--history` are passed on);
+6. prints `status` and the run manifest. When the run is already launched, go only does
+   this (`launch VERSION --resume` submits what is left).
+
+A pull request closed without being merged stops go, as does a bump worktree with no
+commit (an interrupted bump: remove it and its branch). go pushes the bump only when it
+is ahead of the pull request; a PR a reviewer has added commits to is used as it is.
+A launch that wrote RUN.json but submitted nothing is retried (`launch --resume`, which
+installs the environment if it was never ready); a dry run at the run's path stops go.
+`go --dry-run` says which step it would take next and does nothing.
 
 ## 1. Notice a release: `check`
 
@@ -53,12 +100,28 @@ purpose. It exits
 - 10: a release is waiting; it names the `bump` to run;
 - 11: main pins a release no published suite has measured yet (the bump is merged, the
   run is not published); it names the `launch` to run;
+- 12: no bngsim step waits, but a reference engine is behind its newest release (below);
 - 2: it could not tell (no network, no `origin/main`).
+
+It also compares each reference engine `origin/main` runs with its newest release:
+libRoadRunner, COPASI (`python-copasi`), BASICO (`copasi-basico`), Antimony, PEtab and
+libSBML (`python-libsbml`) on PyPI, each as `pixi.toml` pins it (libSBML is not pinned
+there; the version `pixi.lock` locks is used), and BioNetGen, which bundles NFsim, from
+the GitHub releases of RuleWorld/bionetgen against `BIONETGEN_VERSION` in
+`src/bench/fetch.py`. AMICI is the exception: the pin is AMICI 1.2.0 with upstream fixes
+backported, from a tag of a fork (`pixi.toml` says why). check reports AMICI's newest
+upstream release and whether it includes AMICI-dev/AMICI#3566 and #3615, and every other
+fix the pinned build backports (`AMICI_BACKPORTS` in `src/bench/env.py`), by comparing
+each pull request's merge commit with the release tag; AMICI counts as behind only once
+a newer release carries them all. A lookup that fails is printed and does not count.
+`--no-engines` skips this part. GitHub is asked through `gh api` when gh is installed
+(anonymous requests are rate-limited).
 
 The weekly staleness workflow (`.github/workflows/staleness.yml`) already opens an issue
 when a published suite goes out of date, a new release included; `check` is the local,
 daily version. To run it daily under Slurm's cron and be mailed when there is
-something to do (a non-zero exit fails the job, and Slurm mails on failure),
+something to do (a non-zero exit fails the job, and Slurm mails on failure; add
+`--no-engines` to be mailed about bngsim only),
 `scrontab -e` and add:
 
 ```
@@ -138,9 +201,10 @@ refuses unless `origin/main` pins VERSION (`--commit` names another commit). The
 
 1. **Freeze the code.** It makes the run worktree `<home>/run-bngsim-VERSION`, a detached
    checkout of that exact commit, with its own environment (`pixi install --locked` on a
-   compute node) and the local configs copied in. Every array task, the chain job and the
-   collect job `cd` there and run its environment, so a merge to main during the run
-   cannot change what a later task runs. The results go in its `results/`; `status`,
+   compute node) and the local configs copied in (the timing ones naming the run's
+   timing pool, below). Every array task, the chain job and the collect job `cd` there
+   and run its environment, so a merge to main during the run cannot change what a
+   later task runs. The results go in its `results/`; `status`,
    `publish` and `bench` itself find them there.
 2. `bench fetch-bionetgen` and `bench fetch-models` for every suite, then `bench doctor`,
    which must say READY (its output: `release-run/doctor-<partition>.txt`).
@@ -169,9 +233,41 @@ and every unit that could not fit go in the run manifest, `RUN.json` in the run
 worktree. Submission directories are under its `slurm/<role>/`, each with its
 `plan.json`, task files and logs.
 
+**The timing pool.** Every timing job of a run runs on one CPU model, chosen at launch.
+From `sinfo`, over the partitions `pool_partitions` allows, launch finds the CPU model
+(node feature `cpu_model:X`) with the most idle nodes that can take a task (one CPU per
+physical core), in the partition where it has the most. The run's `slurm.yaml` and
+`slurm.timing-long.yaml` are the checkout's with that partition, `constraint:
+cpu_model:X`, that model's node type (as `bench doctor` prints it, from the
+`/proc/cpuinfo` model name) and `cpus_per_task` set to its physical cores. RUN.json's
+`timing_pool` records the choice and the candidates it was chosen from.
+Before it is taken, a pool must pass `sbatch --test-only` with each timing config's
+account, QOS and time limit; one Slurm refuses gives way to the next (RUN.json says
+why). A dry run reads no node type it does not know (it names the model instead).
+`--timing-pool cpu_model:X` chooses that model instead; `--timing-pool configured` keeps
+`slurm.yaml` as it is. `--resume` keeps the run's pool, and refuses another.
+
+**Planning from measured wall times.** Each job is planned at its spec's estimate, or at
+1.25 times the newest wall time recorded for it in an earlier result, whichever is more.
+The results are read from every run's `results/` in `$BENCH_RELEASE_HOME` (the run's own
+too) and the checkout's (`--history DIR` names others; RUN.json's `history` lists them),
+of any bngsim version, since a job's id names the job, not the build. The planning
+estimates of each round are in `release-run/estimates-<role>-rN.json`, passed to `bench
+submit --estimates`; each submission's `plan.json` lists the jobs they raised. A unit
+planned past one allocation of the normal config goes to the long config, as any long
+unit does.
+
 `launch VERSION --resume` submits what is left of the run as a new round (correctness
 jobs without a current result, then a new chain): for jobs a task's deadline cut, a
 crashed task, or a timing job that now may run because a disagreement was attributed.
+A job an earlier round submitted, in an array that has ended, that still has no current
+result (cut at the deadline, `CUT` in its array log, or missing after its task ended) goes
+to the long config, whatever its estimate (RUN.json's `sent_long` says why). When every
+unit left is too long for the normal config, they all go to the long one. `--resume`
+refuses while any of the run's jobs is still pending or running (it would submit their
+jobs again); `--allow-running` submits alongside them anyway. This is the case of a correctness job
+estimated at 7.7 h that ran past 10 h and was cut: the next round runs it on the long
+QOS, with no hand-made submission.
 
 `launch --dry-run` writes every submission and the chain script and submits nothing;
 with `--test-only`, `sbatch --test-only` checks each script (the chain's dependency
@@ -179,12 +275,13 @@ against the allocation the dry run runs in). `estimate` prints what each phase w
 cost from the jobs' estimates (tasks, node-hours, the longest unit, what cannot fit);
 `estimate --assume-pass DIR` also writes synthetic PASS records for every correctness
 job (marked `synthetic`, never a measurement) so `chain --dry-run --results DIR` shows
-the timing arrays a run would submit.
+the timing arrays a run would submit. `estimate --history DIR` plans from the wall times
+measured in DIR, as launch does.
 
 ## 4. Watch: `status VERSION`
 
-One table of the run's Slurm jobs (`sacct`, with `squeue`'s reason for one pending), then
-one of the suites: how many jobs are fresh, missing, stale, waiting, blocked or withheld,
+The run's timing pool, one table of the run's Slurm jobs (`sacct`, with `squeue`'s reason
+for one pending), then one of the suites: how many jobs are fresh, missing, stale, waiting, blocked or withheld,
 and whether the suite is complete (`bench plan`'s states, timing judged on `slurm.yaml`'s
 node type; `--plan none` skips it).
 

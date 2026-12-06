@@ -218,11 +218,12 @@ def cmd_submit(args) -> int:
     problems = specs.load_all(args.problems)
     jobs = _load_jobs(args)
     try:
+        estimates = slurm.read_estimates(args.estimates) if args.estimates else None
         sub = slurm.submit(
             jobs, problems, cfg, root=ROOT, problems_dir=args.problems,
             results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
             fingerprints=fingerprints_now(), dry_run=args.dry_run, skip_long=args.skip_long,
-            kind=args.kind,
+            kind=args.kind, estimates=estimates,
         )
     except slurm.SubmitError as exc:
         print(f"bench submit: {exc}", file=sys.stderr)
@@ -918,6 +919,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="submit only this kind of job: correctness (no timing job), or "
                         "timing (only those whose correctness result is current and lets "
                         "them run; never a correctness job)")
+    p.add_argument("--estimates", type=Path,
+                   help="plan with these estimates: a JSON object of job id to seconds, the "
+                        "least each job is planned at (the specs' estimates otherwise)")
     p.set_defaults(fn=cmd_submit)
 
     p = sub.add_parser("rescore",

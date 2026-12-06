@@ -601,3 +601,79 @@ def test_select_exact_adds_the_required_correctness_job():
     assert jobs.select_exact(js, [timing[1].id]) == [js[1], timing[1]]
     with pytest.raises(ValueError, match="no such job: x, y"):
         jobs.select_exact(js, ["x", timing[0].id, "y"])
+
+
+# --- planning estimates (bench submit --estimates) -------------------------------
+
+
+def test_estimates_only_ever_raise_a_jobs_plan_and_scale_its_parts():
+    j = Job("ssa", "p", "a-vs-b", "auto", CORRECTNESS, est_seconds=100.0,
+            parts={"a": 30.0, "b": 50.0})
+    other = Job("ode", "q", "a-vs-b", "auto", CORRECTNESS, est_seconds=40.0)
+    raised, kept = slurm.with_estimates([j, other], {j.id: 400.0, other.id: 10.0})
+    assert raised.est_seconds == 400.0 and raised.parts == {"a": 120.0, "b": 200.0}
+    assert raised.remainder_seconds == 80.0  # the parts keep their share of the job
+    assert kept is other  # an estimate below the spec's changes nothing
+    assert slurm.with_estimates([j], None) == [j]
+
+
+def test_read_estimates_takes_seconds_or_records(tmp_path):
+    p = tmp_path / "e.json"
+    p.write_text(json.dumps({"a/correctness": 12, "b/timing": {"seconds": 3.5, "why": "x"}}))
+    assert slurm.read_estimates(p) == {"a/correctness": 12.0, "b/timing": 3.5}
+    p.write_text(json.dumps({"a": "soon"}))
+    with pytest.raises(slurm.SubmitError, match="not a number of seconds"):
+        slurm.read_estimates(p)
+    p.write_text("[1]")
+    with pytest.raises(slurm.SubmitError, match="not an object"):
+        slurm.read_estimates(p)
+
+
+def test_a_job_measured_longer_than_an_allocation_is_set_aside_as_long(setup):
+    _, all_jobs, _ = setup
+    corr = next(j for j in all_jobs if j.kind == CORRECTNESS and j.problem == "toy_model")
+    cfg = cfg_with(time_limit="10:00", margin_seconds=10, startup_seconds=10)
+    sub = do_submit(setup, cfg, dry_run=True, skip_long=True,
+                    estimates={corr.id: 2 * cfg.capacity_seconds})
+    assert [u[0].problem for u in sub.packing.long] == ["toy_model"]
+    plan = json.loads((sub.directory / "plan.json").read_text())
+    assert plan["estimates"] == {corr.id: {"spec": round(corr.est_seconds, 1),
+                                           "planned": 2 * cfg.capacity_seconds}}
+    assert plan["long"] and all("/toy_model/" in j for j in plan["long"][0])
+    # Without the estimate both problems fit.
+    import datetime as dt
+
+    sub = do_submit(setup, cfg, dry_run=True, skip_long=True,
+                    now=lambda: dt.datetime(2030, 1, 1, tzinfo=dt.UTC))
+    assert not sub.packing.long
+
+
+def test_cli_submit_reads_an_estimates_file(setup, monkeypatch, capsys):
+    _, all_jobs, paths = setup
+    config = paths["root"] / "slurm.yaml"
+    config.write_text(yaml.safe_dump({"time_limit": "10:00", "cpus_per_task": 8,
+                                      "margin_seconds": 10, "startup_seconds": 10}))
+    monkeypatch.setattr(slurm, "preflight", lambda problems, cache: None)
+    monkeypatch.setattr(results, "fingerprints_now", lambda: FPS)
+    corr = next(j for j in all_jobs if j.kind == CORRECTNESS and j.problem == "second_model")
+    est = paths["root"] / "estimates.json"
+    est.write_text(json.dumps({corr.id: {"seconds": 5000}}))
+    args = ["submit", "--dry-run", "--skip-long", "--estimates", str(est),
+            "--problems", str(paths["problems_dir"]), "--results", str(paths["results_dir"]),
+            "--cache", str(paths["cache_dir"]), "--config", str(config),
+            "--out", str(paths["out_dir"])]
+    assert cli.main(args) == 0
+    out = capsys.readouterr().out
+    assert "skipped 1 problems too long for one allocation" in out
+    est.write_text("{")
+    assert cli.main(args) == 2
+    assert "could not read the estimates" in capsys.readouterr().err
+
+
+def test_pool_partitions_is_a_list_of_plain_names():
+    cfg = slurm.validate_config({**MINIMAL, "pool_partitions": ["a", "b-c"]})
+    assert cfg.pool_partitions == ("a", "b-c")
+    with pytest.raises(slurm.ConfigError, match="not a plain partition name"):
+        slurm.validate_config({**MINIMAL, "pool_partitions": ["a b"]})
+    with pytest.raises(slurm.ConfigError, match="must be a list of strings"):
+        slurm.validate_config({**MINIMAL, "pool_partitions": "a"})
