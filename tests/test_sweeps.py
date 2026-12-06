@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from bench import arbitration as attr
@@ -698,3 +699,49 @@ def test_the_sensitivity_path_hands_amici_the_sedml_step_count():
     assert pair_sens._sens_proto(proto, info)["max_steps"] == 10000
     del proto["max_steps"]
     assert "max_steps" not in pair_sens._sens_proto(proto, info)
+
+
+def test_amicis_plain_time_course_takes_the_budget_and_names_it():
+    # pair_sens's sensitivity-free solve (a timing's warm solve) gets the same budget
+    # as the sensitivity solve, and a run that used it up says so.
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    class Solver:
+        def __init__(self):
+            self.max_steps, self.set = 10000, []
+
+        def set_max_steps(self, n):
+            self.max_steps = n
+            self.set.append(n)
+
+        def get_max_steps(self):
+            return self.max_steps
+
+        def __getattr__(self, name):
+            return lambda *a: None
+
+    solvers: list = []
+
+    def solver():
+        solvers.append(Solver())
+        return solvers[-1]
+
+    model = SimpleNamespace(t0=lambda: 0.0, get_timepoints=lambda: list(np.linspace(0, 10, 11)),
+                            create_solver=solver)
+    rdata = SimpleNamespace(status=-1, t_last=6.25, x=np.zeros((11, 2)))
+    engine = SimpleNamespace(
+        model=model, idx=[0], proto={"rtol": 1e-8, "atol": 1e-8, "max_steps": 500},
+        _ss=SimpleNamespace(SensitivityOrder=SimpleNamespace(none=0),
+                            run_simulation=lambda m, s: rdata))
+    with pytest.raises(RuntimeError, match=(
+            r"^AMICI simulation failed with status -1 \(too much work: it used up its step "
+            r"budget for the whole run, 5000 steps \(the protocol's max_steps of 500 per output "
+            r"interval times its 10 output intervals\), before t = 6\.25\)$")):
+        pair_sens._AmiciPlain(engine).run()
+    assert solvers[0].set == [5000]
+    del engine.proto["max_steps"]
+    rdata.status = 0
+    pair_sens._AmiciPlain(engine).run()
+    assert solvers[1].set == []

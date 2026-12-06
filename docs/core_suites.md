@@ -256,10 +256,15 @@ curation reproduced and how it covers the pinned file.
     itself when it runs out, so for it the setting is recorded as not applied.
     Where a protocol sets no `max_steps` (every `.net` protocol), AMICI runs on its
     own default, 10,000 steps for the whole run, as its users run it; a run that
-    uses that up fails as AMICI's own, and its record names the limit (status -1,
-    too much work: "it used up its step budget for the whole run, AMICI's default of
-    10000 steps"). Until 2026-12-06 the harness gave AMICI that default on SBML
-    protocols too.
+    uses that up fails as AMICI's own, and its record names the limit ("too much
+    work: it used up its step budget for the whole run, AMICI's default of 10000
+    steps"). AMICI reports it as status -1 where CVODES runs out inside an output
+    interval, and as status -99 where AMICI's own check before an output time finds
+    the budget gone (its log: "Reached maximum number of steps"); a -99 for any other
+    reason is not named so. An adjoint's backward pass (AMICI's default budget there:
+    100 times the forward one) and a simulation to a steady state at t = inf
+    (`posteq_status` -2) are named as theirs. Until 2026-12-06 the harness gave AMICI
+    that default on SBML protocols too.
   - `reduced_model`, KISAO:0000216 (integrate the model reduced by its conservation
     laws): false in every SED-ML that sets algorithm parameters. AMICI, which reduces on
     import by default, imports without the reduction (`compute_conservation_laws=False`);

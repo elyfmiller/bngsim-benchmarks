@@ -853,6 +853,78 @@ def test_amici_reports_another_failure_status_as_it_was():
     assert ode.amici_failure(rdata, None) == "AMICI simulation failed with status -3"
 
 
+class _BudgetSolver:
+    def __init__(self, max_steps=10000, backward=0):
+        self.max_steps, self.backward = max_steps, backward
+
+    def get_max_steps(self):
+        return self.max_steps
+
+    def get_max_steps_backward_problem(self):
+        return self.backward
+
+
+def _log(*entries):
+    return [types.SimpleNamespace(identifier=i, message=m) for i, m in entries]
+
+
+def test_amici_names_its_budget_when_it_runs_out_at_an_output_time():
+    # AMICI checks its budget before each output time and throws there, which it
+    # returns as status -99, not CVODES's -1.
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=139.0, numsteps=np.array([0.0, 6000, 10000, 0, 0]),
+        messages=_log(("OTHER", "AMICI simulation failed: Reached maximum number of steps "
+                                "10000 before reaching tout at t=139.")))
+    want = ("AMICI simulation failed with status -99 (too much work: it used up its step "
+            "budget for the whole run, AMICI's default of 10000 steps, before t = 139)")
+    assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == want
+    # Without AMICI's log, the run's own step count says it.
+    rdata.messages = []
+    assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == want
+
+
+def test_another_failure_with_status_minus_99_is_not_named_the_budget():
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=3.0, numsteps=np.array([0.0, 2027, 0]),
+        messages=_log(("OTHER", "AMICI simulation failed: Steady state computation failed.")))
+    assert ode.amici_failure(rdata, _BudgetSolver()) == "AMICI simulation failed with status -99"
+
+
+@pytest.mark.parametrize("status, log, backward, budget", [
+    # CVODES's too much work in the backward pass (its log says so) ...
+    (-1, [("cvodes:CVode:TOO_MUCH_WORK", "At t = 29.7750175944126, mxstep steps taken."),
+          ("cvodea:CVodeB:TOO_MUCH_WORK", "Error occurred while integrating backward problem"),
+          ("BACKWARD_FAILURE", "AMICI backward simulation failed when trying to solve until")],
+     0, "AMICI's default of 1000000 steps (100 times the forward budget)"),
+    # ... or AMICI's own check before a backward output time.
+    (-99, [("OTHER", "AMICI simulation failed: Reached maximum number of steps 30 before "
+                     "reaching tout at t=29.76 in backward problem 0.")], 30, "30 steps"),
+])
+def test_an_adjoints_backward_pass_names_its_own_budget(status, log, backward, budget):
+    rdata = types.SimpleNamespace(status=status, t_last=29.76, numsteps=np.array([0.0, 4122]),
+                                  messages=_log(*log))
+    assert ode.amici_failure(rdata, _BudgetSolver(backward=backward),
+                             "AMICI's default of 10000 steps", "adjoint simulation") == (
+        f"AMICI adjoint simulation failed with status {status} (too much work in the "
+        f"adjoint's backward pass: it used up the backward step budget, {budget}, at "
+        "t = 29.76)")
+
+
+@pytest.mark.parametrize("messages", [
+    _log(("EQUILIBRATION_FAILURE", "AMICI equilibration exceeded maximum number of "
+                                   "integration steps at t=5.23521e-09."),
+         ("OTHER", "AMICI simulation failed: Steady state computation failed.")),
+    [],  # without the log: posteq_status -2 after the whole budget
+])
+def test_a_simulation_to_steady_state_names_its_budget(messages):
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=5.23521e-09, numsteps=np.zeros(1), messages=messages,
+        posteq_status=np.array([0, -2, 0]), posteq_numsteps=np.array([0, 10000, 0]))
+    assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == (
+        "AMICI simulation failed with status -99 (too much work: the simulation to a steady "
+        "state used up its step budget, AMICI's default of 10000 steps, at t = 5.23521e-09)")
+
+
 def test_only_a_job_whose_protocol_sets_a_step_count_is_keyed_by_amicis_budget(
         sbml_spec, write_spec):
     plain = specs.load(write_spec(sbml_spec))

@@ -149,8 +149,9 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         "reference_versions": _versions([sweep.pair]),
     }
     # AMICI's whole-run step budget follows from a SED-ML's max_steps (ode's
-    # set_amici_max_steps): it keys the jobs AMICI runs in, here only as an arbiter.
-    amici = amici_budget_key(proto) if "amici" in sweep.arbiters else {}
+    # set_amici_max_steps): it keys the jobs AMICI runs in, as the pair's engine or an
+    # arbiter.
+    amici = amici_budget_key(proto) if "amici" in (sweep.pair, *sweep.arbiters) else {}
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
