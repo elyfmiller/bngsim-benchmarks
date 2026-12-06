@@ -111,9 +111,15 @@ decides: for each candidate, `tools/build_ssa_subset.py` generates the network, 
 its initial counts half up (as every SSA engine then reads it) and draws ONE trajectory with run_network `-p ssa`
 from seed 1. A model is a member when (1) its time course starts at 0; (2) its network
 has at most 2000 species; (3) the probe finishes within 10 s, so 100 such trajectories
-fit the 20-minute engine budget; and (4) it fires between 1 and 10^6 events
-(run_network's `TOTAL STEPS`). The probe shares no code with BNGsim, so the subset
-cannot leave a model out because BNGsim would be slow or wrong on it. Each member
+can fit the 20-minute engine budget; and (4) it fires between 1 and 10^6 events
+(run_network's `TOTAL STEPS`). A rebuild adds (5): the ensemble the probe plans
+(its replicates times its seconds) is at most half the engine budget, a margin for a
+one-trajectory probe and a busier node (basal_egfr_signaling_hela_s3's run_network
+ensemble took 661 s in the bngsim 0.19.0 sweeps, against the 534 s its probe plans);
+the committed manifest predates it, and its one member past the bound is
+`rulehub.tutorials.nativetutorials.fceriji.fceri_ji` (819 s planned). The probe
+shares no code with BNGsim, so the subset cannot leave a model out because BNGsim
+would be slow or wrong on it. Each member
 draws 1000 trajectories per engine where the probe took at most 0.1 s, else 100, and
 its timing ensembles are 100, 20 or 5 trajectories by the same probe. Of the 585
 `bngl-ode` models, 332 are members; 137 are slower than 10 s a trajectory, 47 past

@@ -24,10 +24,16 @@ a model because BNGsim would have been slow or wrong on it.
 2. its network has at most ``MAX_SPECIES`` species (an ensemble's stored arrays stay
    a few hundred MB);
 3. the probe trajectory finishes within ``PROBE_SECONDS`` of wall time, so that an
-   ensemble of 100 such trajectories fits the sweeps' 20-minute engine budget; and
+   ensemble of 100 such trajectories can fit the sweeps' 20-minute engine budget;
 4. the probe fires at least one and at most ``MAX_EVENTS`` reaction events
    (run_network's ``TOTAL STEPS``): with none, nothing happens to compare; with
-   more, an ensemble is hours of run_network.
+   more, an ensemble is hours of run_network; and
+5. its ensemble, ``replicates`` times the probe's seconds, is at most
+   ``ENSEMBLE_SHARE`` of the sweeps' per-engine budget: the probe is one
+   trajectory, drawn beside 8 others on one node, and a correctness node runs a
+   worker per core (basal_egfr_signaling_hela_s3's run_network ensemble took 661 s
+   in the bngsim 0.19.0 sweeps, against the 534 s its probe plans), so a member near
+   the budget would read as BioNetGen's timeout when the cause is the budget.
 
 Every other model is listed in ``excluded`` with the rule it breaks and the probe's
 numbers. Each member's protocol is its ODE time course on at most ``MAX_INTERVALS``
@@ -60,6 +66,9 @@ PROBE_SECONDS = 10.0
 MAX_EVENTS = 1_000_000
 MAX_INTERVALS = 100
 CHEAP_SECONDS = 0.1
+# The share of the sweeps' per-engine budget (sweeps.ENGINE_BUDGET_SECONDS) a member's
+# planned ensemble may take (rule 5).
+ENSEMBLE_SHARE = 0.5
 SEED = 1
 _STEPS_RE = re.compile(r"TOTAL STEPS:\s*(\d+)")
 _NO_RATE_RE = re.compile(r"^0 reaction\(s\) have nonzero rate", re.MULTILINE)
@@ -119,7 +128,8 @@ def probe(entry: dict, cache_dir: str, scratch: str) -> dict:
     seconds = time.perf_counter() - t0
     m = _STEPS_RE.search(proc.stdout or "")
     out["probe"] = {"seconds": round(seconds, 4), "events": int(m.group(1)) if m else None,
-                    "bionetgen": env.bionetgen_identity().get("version")}
+                    "bionetgen": env.bionetgen_identity().get("version"),
+                    "cpu_model": env.host_identity().get("cpu_model")}
     if proc.returncode != 0 or m is None:
         text = f"{proc.stdout}\n{proc.stderr}"
         lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
@@ -175,11 +185,26 @@ def ssa_track(checkout: Path, commit: str, have: set[str]) -> tuple[list[dict], 
     return out, skipped
 
 
+def max_ensemble_seconds() -> float:
+    """Rule 5's bound on a member's planned ensemble, in seconds."""
+    from bench.sweeps import ENGINE_BUDGET_SECONDS
+
+    return ENSEMBLE_SHARE * ENGINE_BUDGET_SECONDS
+
+
 def build(corpus: dict, probes: dict[str, dict], extra: list[dict] = (),
           skipped: list[dict] = (), track_pin: dict | None = None) -> dict:
     models, excluded = [], list(skipped)
+    bound = max_ensemble_seconds()
     for e in [*corpus["models"], *extra]:
         p = probes[e["id"]]
+        if "reason" not in p:
+            reps = ensemble_sizes(p["probe"]["seconds"])[0]
+            planned = reps * p["probe"]["seconds"]
+            if planned > bound:
+                p = {**p, "reason": f"an ensemble of {reps} trajectories plans {planned:.0f} s, "
+                                    f"more than {bound:.0f} s ({ENSEMBLE_SHARE:g} of the "
+                                    "per-engine budget)"}
         if "reason" in p:
             excluded.append({"model": e["model"], "id": e["id"], "reason": p["reason"],
                              **({"probe": p["probe"]} if p.get("probe") else {})})
@@ -201,7 +226,8 @@ def build(corpus: dict, probes: dict[str, dict], extra: list[dict] = (),
         "corpus": "bngl-ssa", "schema": 1,
         "built_from": built,
         "rule": {"max_species": MAX_SPECIES, "probe_seconds": PROBE_SECONDS,
-                 "max_events": MAX_EVENTS, "max_intervals": MAX_INTERVALS,
+                 "max_events": MAX_EVENTS, "max_ensemble_seconds": bound,
+                 "max_intervals": MAX_INTERVALS,
                  "cheap_seconds": CHEAP_SECONDS, "seed": SEED,
                  "probe": "one run_network -p ssa trajectory of the whole-count network"},
         "n_models": len(models), "excluded": excluded, "models": models,

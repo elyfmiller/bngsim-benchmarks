@@ -313,6 +313,9 @@ def test_the_committed_ssa_subset_keeps_to_its_rule():
             assert m["protocol"]["netgen"] == src["protocol"]["netgen"]
         assert 1 <= m["probe"]["events"] <= rule["max_events"]
         assert m["probe"]["seconds"] <= rule["probe_seconds"]
+        if "max_ensemble_seconds" in rule:  # rule 5, from a rebuild on
+            assert m["protocol"]["replicates"] * m["probe"]["seconds"] \
+                <= rule["max_ensemble_seconds"]
         assert m["size"]["species"] <= rule["max_species"]
         assert m["protocol"]["n_steps"] <= rule["max_intervals"]
     assert all(e.get("reason") for e in doc["excluded"])
@@ -637,3 +640,17 @@ def test_an_ssa_ensembles_processes_each_write_their_own_output(tmp_path, monkey
     summary = capture(run())
     np.testing.assert_array_equal(summary, ssa._summary(eng.ensemble(3, 10)))
 
+
+def test_an_ensemble_planned_past_half_the_budget_is_left_out():
+    tool = _subset_tool()
+    corpus = {"built_from": {"repo": "lanl/bngsim"},
+              "models": [_bngl_entry(i, t_start=0.0, t_end=5.0, n_steps=10) for i in (1, 2)]}
+    probes = {f"m{i}": {"id": f"m{i}", "network": {"species": 3, "reactions": 4},
+                        "probe": {"seconds": s, "events": 500, "bionetgen": "2.9.5"}}
+              for i, s in ((1, 5.9), (2, 6.5))}
+    doc = tool.build(corpus, probes)
+    assert doc["rule"]["max_ensemble_seconds"] == 600.0
+    assert [m["id"] for m in doc["models"]] == ["m1"]
+    (ex,) = doc["excluded"]
+    assert ex["id"] == "m2" and "plans 650 s, more than 600 s" in ex["reason"]
+    assert ex["probe"]["seconds"] == 6.5
