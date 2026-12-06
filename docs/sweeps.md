@@ -23,7 +23,7 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | `rr-antimony` | BNGsim vs libRoadRunner | `ssys` (117) | the Antimony text (`Model.from_antimony`) | libantimony's SBML of the same text | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
-| `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | warm solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
+| `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | BNGsim's warm solve against a fresh run_network process per solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
 | `bngsim-runnetwork-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
 | `bngsim-nfsim` | BNGsim's NFsim (`nf_reject`) vs standalone NFsim 2.0.1 (driven by BNG2.pl) | `bngl-nf` (227) | BNG-XML | BNG-XML (through BNG2.pl) | ensembles of the observables | time per trajectory of `nf_reject` and NFsim |
 
@@ -193,7 +193,14 @@ unchanged:
   why it is withheld). The engines are interleaved round-robin on one pinned core
   (DESIGN §7), each built once cold first, its first solve timed apart, then timed
   warm, every kept repetition checked against the first run; the AMICI sweeps
-  interleave each side's plain solve beside its sensitivity solve. Network
+  interleave each side's plain solve beside its sensitivity solve. An engine that is
+  a fresh process per solve or trajectory (run_network, standalone NFsim through
+  BNG2.pl) has no warm solve: its timed unit is the whole process, start-up and the
+  model's read included, so a ratio against it says as much about the process as
+  about the integrator, and the summary labels it so ("per solve, run_network a
+  fresh process each") and leads with the engines' own account of their solve where
+  there is one. A timing whose other engine could not be timed says which and why in
+  its row's `timing` cell, and is not counted. Network
   generation and the SBML export are model preparation, charged to neither side
   (recorded). Each engine's version, integrator, linear solver, Jacobian,
   code-generation backend and solver counters (steps, right-hand-side and Jacobian

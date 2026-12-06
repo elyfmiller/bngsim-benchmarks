@@ -63,6 +63,28 @@ def timed(sw) -> tuple[tuple[str, str], ...]:
     return TIMED[sw.kind](sw)[0]
 
 
+def fresh_process(engine: str) -> bool:
+    """Whether an engine is timed as a fresh process per solve or trajectory, its
+    start-up inside every timed unit (run_network; standalone NFsim through BNG2.pl),
+    by the roles the timing records give it."""
+    from .capabilities import nf
+    from .capabilities._common import FRESH_SUBPROCESS, engine_role
+
+    return FRESH_SUBPROCESS in (engine_role(engine), nf.ROLES.get(engine))
+
+
+def ratio_label(sw, num: str, den: str) -> str:
+    """What a ratio of two timed engines' solves compares: warm solves, or, where an
+    engine is a fresh process each time, its time per process (start-up included)
+    against the other's."""
+    engines = {prefix: engine for engine, prefix in timed(sw)}
+    fresh = [engines[p] for p in (num, den) if fresh_process(engines.get(p, p))]
+    if not fresh:
+        return "warm solve"
+    unit = "trajectory" if sw.kind in PER_TRAJECTORY else "solve"
+    return (f"per {unit}, {' and '.join(fresh)} a fresh process each (start-up included)")
+
+
 def ratios(sw) -> tuple[tuple[str, str], ...]:
     return TIMED[sw.kind](sw)[1]
 
@@ -307,6 +329,12 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
     timing = ("withheld: " + unmet[1]) if unmet else (
         "missing" if trec is None else trec.get("outcome"))
     shown = trec if (unmet is None and trec is not None) else None
+    # A timed engine the timing job could not time (it failed to build or run, or
+    # failed in the correctness job) is named beside the timing's outcome, with why.
+    untimed = [(e, str(shown[f"{e}_error"])) for e, _ in timed(sweep)
+               if shown is not None and shown.get(f"{e}_error")]
+    if untimed:
+        timing = f"{timing} ({untimed[0][0]} not timed: {untimed[0][1][:120]})"
     a = (crec or {}).get("attribution") or {}
     if sweep.kind == "sens":
         compared = ("trajectories" if ((crec or {}).get("sensitivity") or {}).get("applicable")
@@ -472,15 +500,18 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
                    + ", ".join(f"{k} {v}" for k, v in sorted(rev.items())) + ".")
     out.append(f"Timed where both agreed: {len(counted)} models.")
     for i, (num, den) in enumerate(ratios(sw)):
+        label = ratio_label(sw, num, den)
         g = _geomean_ci([r[ratio_column(num, den)] for r in counted])
-        if g:
-            out.append(f"- {num}/{den} warm solve, geometric mean {g[0]:.3g} "
-                       f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(counted)} models)")
+        wall = (f"- {num}/{den} {label}, geometric mean {g[0]:.3g} "
+                f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(counted)} models)") if g else None
         go = _geomean_ci([r[f"{num}_own_solve_s"] / r[f"{den}_own_solve_s"] for r in counted
                           if r.get(f"{num}_own_solve_s") and r.get(f"{den}_own_solve_s")])
-        if go:
-            out.append(f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
-                       f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g})")
+        own = (f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
+               f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g})") if go else None
+        # Where a fresh process's start-up is in its time, each engine's own account of
+        # its solve is the comparison of the solvers, so it leads.
+        lead_own = label != "warm solve"
+        out += [x for x in ((own, wall) if lead_own else (wall, own)) if x]
         # An AMICI sweep's plain solves share their engines' builds with the
         # sensitivity solves, so only the headline pair has a pre-sim of its own.
         gp = _geomean_ci([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in counted

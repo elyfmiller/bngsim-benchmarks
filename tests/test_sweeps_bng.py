@@ -351,7 +351,58 @@ def test_a_timing_whose_other_engine_failed_is_not_counted(tmp_path):
     r = sweep_report.row(sw, c, t, results, fps, {c.id: c, t.id: t}, probs[0])
     assert r["bngsim_solve_s"] == 0.5 and r["other_solve_s"] is None
     assert not r["counted"] and r["ratio_other_over_bngsim"] is None
+    # The row says which engine was not timed, and why.
+    assert r["timing"] == ("PASS (run_network not timed: "
+                           "RuntimeError: run_network produced no .cdat)")
     write(t, "PASS", measurements={"times": {**times, "run_network": {
         "median_seconds": 1.0, "ci_low": 0.9, "ci_high": 1.1}}})
     r = sweep_report.row(sw, c, t, results, fps, {c.id: c, t.id: t}, probs[0])
     assert r["counted"] and r["ratio_other_over_bngsim"] == pytest.approx(2.0)
+    assert r["timing"] == "PASS"
+
+
+# --------------------------------------------------------------------------- #
+# A fresh process per solve (run_network, standalone NFsim): how a ratio against it
+# is labeled
+# --------------------------------------------------------------------------- #
+def test_a_ratio_against_a_fresh_process_is_not_called_a_warm_solve():
+    from bench import sweep_report as sr
+
+    S = sweeps.SWEEPS
+    assert sr.ratio_label(S["rr-net"], "other", "bngsim") == "warm solve"
+    assert sr.ratio_label(S["rm-nfsim"], "nf_reject", "nf_exact") == "warm solve"
+    assert sr.ratio_label(S["bngsim-runnetwork"], "other", "bngsim") == (
+        "per solve, run_network a fresh process each (start-up included)")
+    assert sr.ratio_label(S["bngsim-runnetwork-ssa"], "other", "bngsim") == (
+        "per trajectory, run_network a fresh process each (start-up included)")
+    assert sr.ratio_label(S["bngsim-nfsim"], "nfsim", "nf_reject") == (
+        "per trajectory, nfsim a fresh process each (start-up included)")
+    assert sr.ratio_label(S["rm-nfsim"], "nfsim", "nf_exact").startswith("per trajectory, nfsim")
+
+
+def _nf_row(i: int, **cells) -> dict:
+    return {"model": f"m{i}", "species": 3, "outcome": "PASS", "compared": "ensembles",
+            "finding": "PASS", "timing": "PASS", "attribution": "", "attributed_wrong": "",
+            "refuted_by": "", "reviewed_attribution": None, "counted": True, **cells}
+
+
+def test_the_summary_leads_with_the_own_solve_against_a_fresh_process():
+    from bench import sweep_report as sr
+
+    rows = [_nf_row(i, ratio_nfsim_over_nf_reject=8.0, nfsim_own_solve_s=1.2,
+                    nf_reject_own_solve_s=1.0, ratio_nf_reject_over_nf_exact=1.0,
+                    nf_exact_own_solve_s=1.5, ratio_nfsim_over_nf_exact=8.0)
+            for i in range(3)]
+    lines = sr.render(sweeps.SWEEPS["bngsim-nfsim"], rows)
+    ratio = [ln for ln in lines if ln.startswith("- nfsim/nf_reject")]
+    assert ratio[0].startswith("- nfsim/nf_reject own solve per trajectory")
+    assert ratio[1].startswith("- nfsim/nf_reject per trajectory, nfsim a fresh process each")
+    assert not any("warm solve" in ln for ln in ratio)
+    # Between BNGsim's two in-process methods the warm solve still leads.
+    lines = sr.render(sweeps.SWEEPS["rm-nfsim"], rows)
+    ratio = [ln for ln in lines if ln.startswith("- nf_reject/nf_exact")]
+    assert ratio[0].startswith("- nf_reject/nf_exact warm solve")
+    assert ratio[1].startswith("- nf_reject/nf_exact own solve")
+    ratio = [ln for ln in lines if ln.startswith("- nfsim/nf_exact")]
+    assert ratio[0].startswith("- nfsim/nf_exact own solve")
+
