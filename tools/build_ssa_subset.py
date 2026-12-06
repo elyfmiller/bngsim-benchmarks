@@ -43,7 +43,12 @@ trajectories per engine (1000 where the probe took at most ``CHEAP_SECONDS``, el
 100) and ``timing_replicates`` per timed ensemble. The probe's events, seconds and
 BioNetGen version are kept in the entry (``probe``), so the subset is reproducible
 and its cost visible. The subset is fixed in the manifest, not re-decided per run:
-re-run this tool when the ``bngl-ode`` corpus or the BioNetGen pin changes.
+re-run this tool when the ``bngl-ode`` corpus or the BioNetGen pin changes. To
+apply a rule change alone to the committed members, pass the probes they were built
+from (``--probes``; the manifest keeps each one's numbers), or edit the manifest by
+hand: probing again on another node moves every member whose probe
+time crosses an ensemble-size threshold (``CHEAP_SECONDS``, 1 s) or a rule's bound,
+and each move changes that member's protocol, so its jobs go stale.
 """
 
 from __future__ import annotations

@@ -117,7 +117,11 @@ can fit the 20-minute engine budget; and (4) it fires between 1 and 10^6 events
 one-trajectory probe and a busier node (basal_egfr_signaling_hela_s3's run_network
 ensemble took 661 s in the bngsim 0.19.0 sweeps, against the 534 s its probe plans);
 the committed manifest predates it, and its one member past the bound is
-`rulehub.tutorials.nativetutorials.fceriji.fceri_ji` (819 s planned). The probe
+`rulehub.tutorials.nativetutorials.fceriji.fceri_ji` (819 s planned). A rebuild that
+applies it to the committed members must reuse their probes (`--probes`), or drop
+the member by hand: probing
+again moves every member whose new probe crosses an ensemble-size threshold (0.1 s,
+1 s), or rule 3 or 5, and each such move restales that member's jobs. The probe
 shares no code with BNGsim, so the subset cannot leave a model out because BNGsim
 would be slow or wrong on it. Each member
 draws 1000 trajectories per engine where the probe took at most 0.1 s, else 100, and
@@ -208,8 +212,13 @@ unchanged:
   there is one. run_network is timed on its process alone, its output read after the
   timed call, and launched from a copy on the job's node-local scratch, not from the
   repository's `.cache`, which may be network storage (the record's
-  `run_network_launch` says where it ran). A timing whose other engine could not be
-  timed says which and why in its row's `timing` cell, and is not counted. Network
+  `run_network_launch` says where it ran, and so does the row's
+  `run_network_launched_from`; a timing whose copy failed or did not launch ran
+  from `.cache`, and is shown but not counted). A timing whose other engine could
+  not be timed says which and why in its row's `timing` cell, and is not counted
+  where that engine is in the headline ratio (in `rm-nfsim`, an untimed standalone
+  NFsim leaves `nf_reject/nf_exact` counted). Nor is a timing that is not current
+  counted. Network
   generation and the SBML export are model preparation, charged to neither side
   (recorded). Each engine's version, integrator, linear solver, Jacobian,
   code-generation backend and solver counters (steps, right-hand-side and Jacobian

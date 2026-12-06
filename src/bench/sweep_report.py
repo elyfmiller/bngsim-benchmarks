@@ -102,7 +102,41 @@ def columns(sw) -> list[str]:
     for _, prefix in timed(sw):
         out += [f"{prefix}_{f}" for f in ENGINE_FIELDS]
     out += [ratio_column(n, d) for n, d in ratios(sw)]
+    if launches_run_network(sw):
+        out.append(LAUNCH_COLUMN)
     return out + ["current", "correctness_wall_s", "timing_wall_s"]
+
+
+# Where a sweep's timing job launched run_network (``env.run_network_staged``): a copy
+# on its node-local scratch, or, where the copy failed, the repository's .cache.
+LAUNCH_COLUMN = "run_network_launched_from"
+
+
+def launches_run_network(sw) -> bool:
+    """Whether a sweep times run_network (whose timing job runs it from a copy)."""
+    return any(engine == "run_network" for engine, _ in timed(sw))
+
+
+def launched_from(trec: dict[str, Any] | None) -> tuple[str | None, str | None]:
+    """Where a timing record's run_network ran, as a cell, and why it did not run
+    from a scratch copy (None when it did, or the record says nothing)."""
+    where = ((trec or {}).get("measurements") or {}).get("run_network_launch")
+    if not isinstance(where, dict):
+        return None, None
+    if where.get("copied_to_scratch"):
+        return f"scratch copy ({where.get('filesystem')})", None
+    why = str(where.get("error") or "no copy")
+    return f"repository .cache ({where.get('source_filesystem')})", why
+
+
+def _one_line(text: Any, n: int = 120) -> str:
+    """An error as one line of at most ``n`` characters, for a row's cell."""
+    return " ".join(str(text).split())[:n]
+
+
+def _md(text: Any) -> str:
+    """A cell for a markdown table: a ``|`` would end it."""
+    return str(text).replace("|", "\\|")
 
 
 def _worst(rec: dict[str, Any]) -> str:
@@ -148,7 +182,7 @@ def _finding(rec: dict[str, Any] | None, pair: str) -> str:
         return f"{out}: {attr.label(a)}"
     errs = [k[: -len("_error")] for k in rec if k.endswith("_error") and rec[k]]
     if errs and out != "PASS":
-        return f"{out} ({', '.join(errs)}: {str(rec[errs[0] + '_error'])[:120]})"
+        return f"{out} ({', '.join(errs)}: {_one_line(rec[errs[0] + '_error'])})"
     return out
 
 
@@ -334,7 +368,14 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
     untimed = [(e, str(shown[f"{e}_error"])) for e, _ in timed(sweep)
                if shown is not None and shown.get(f"{e}_error")]
     if untimed:
-        timing = f"{timing} ({untimed[0][0]} not timed: {untimed[0][1][:120]})"
+        timing = f"{timing} ({untimed[0][0]} not timed: {_one_line(untimed[0][1])})"
+    # A run_network the timing job could not launch from its scratch copy ran from the
+    # repository's .cache instead (network storage, about 1.5 ms more a process): its
+    # timing is shown, and not counted.
+    where, not_copied = launched_from(shown) if launches_run_network(sweep) else (None, None)
+    if not_copied:
+        timing = f"{timing} (run_network not launched from a scratch copy: " \
+                 f"{_one_line(not_copied)})"
     a = (crec or {}).get("attribution") or {}
     if sweep.kind == "sens":
         compared = ("trajectories" if ((crec or {}).get("sensitivity") or {}).get("applicable")
@@ -361,14 +402,18 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         out.update(engine_cells(shown, engine, prefix, per_traj))
     # A timing counts where both engines agreed, both engines of the headline ratio were
     # timed, and every timed repetition reproduced the first run: the same answer, at
-    # two costs. A timing job whose other engine failed to build or run is not counted.
+    # two costs. A timing job whose other engine failed to build or run is not counted,
+    # nor one that is not current (it measured what the harness no longer does), nor
+    # one whose run_network did not run from its scratch copy.
     num, den = ratios(sweep)[0]
-    out["counted"] = bool(shown is not None and out["outcome"] == "PASS"
-                          and shown.get("outcome") == "PASS"
+    out["counted"] = bool(shown is not None and current and not not_copied
+                          and out["outcome"] == "PASS" and shown.get("outcome") == "PASS"
                           and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
     for num, den in ratios(sweep):
         a_, b_ = out.get(f"{num}_solve_s"), out.get(f"{den}_solve_s")
         out[ratio_column(num, den)] = (a_ / b_) if (out["counted"] and a_ and b_) else None
+    if launches_run_network(sweep):
+        out[LAUNCH_COLUMN] = where
     out.update({"current": current, "correctness_wall_s": (crec or {}).get("wall_seconds"),
                 "timing_wall_s": (trec or {}).get("wall_seconds")})
     return out
@@ -527,8 +572,8 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
     for r in rows:
         cells = " | ".join(f"{_fmt(r.get(p + '_presim_s'))} | {_fmt(r.get(p + '_solve_s'))}"
                            for _, p in pre[:3])
-        out.append(f"| {r['model']} | {r['species'] or ''} | {r['finding']} | {cells} | "
-                   f"{r['timing']} |")
+        out.append(f"| {r['model']} | {r['species'] or ''} | {_md(r['finding'])} | {cells} | "
+                   f"{_md(r['timing'])} |")
     return out + [""]
 
 

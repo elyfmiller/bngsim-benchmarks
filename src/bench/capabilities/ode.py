@@ -643,12 +643,14 @@ def run_network_command(net: Path, proto: dict[str, Any], out_prefix: Path) -> l
 
 
 def _launch_run_network(cmd: list[str], out_prefix: Path, *, timeout: float) -> Path:
-    """One run_network process; the ``.cdat`` it wrote."""
+    """One run_network process; the ``.cdat`` it wrote (a file left by an earlier
+    run is removed first, so it cannot stand in for this one's)."""
+    cdat = Path(f"{out_prefix}.cdat")
+    cdat.unlink(missing_ok=True)
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
     if proc.returncode != 0:
         tail = (proc.stderr.strip() or proc.stdout.strip()).splitlines()
         raise RuntimeError(f"run_network failed: {(tail[-1] if tail else '')[:300]}")
-    cdat = Path(f"{out_prefix}.cdat")
     if not cdat.exists():
         raise RuntimeError("run_network produced no .cdat")
     return cdat

@@ -567,6 +567,23 @@ def filesystem_type(path: Path | str) -> str | None:
     return kind
 
 
+# The dynamic loader's ways of saying a binary did not load (as `bench doctor` reads them).
+LOAD_FAILURES = ("error while loading shared libraries", "not found (required by",
+                 "symbol lookup error", "undefined symbol")
+
+
+def _launch_failure(cmd: list[str]) -> str | None:
+    """Why ``cmd`` (run_network with no arguments, which prints its version and exits
+    1) does not load, or None when it does."""
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"{type(exc).__name__}: {exc}"
+    out = proc.stdout + proc.stderr
+    hit = next((s for s in LOAD_FAILURES if s in out), None)
+    return out.strip().splitlines()[-1][:200] if hit and out.strip() else hit
+
+
 @contextmanager
 def run_network_staged(dest: Path):
     """Launch run_network from a copy in ``dest`` while the context is open: its
@@ -577,7 +594,8 @@ def run_network_staged(dest: Path):
     about 1.8 ms longer per process than from a local one. Yields what a timing
     record keeps of where run_network ran (``run_network_launch``): whether it ran
     from a copy, and the file system of the copy and of its source. A copy that
-    fails leaves run_network where it is, and says why."""
+    fails, or does not launch (a scratch mounted noexec, say), leaves run_network
+    where it is, and says why; the sweeps' reports do not count such a timing."""
     global _staged
     loader = _glibc_launch()
     where: dict[str, Any] = {"copied_to_scratch": False}
@@ -595,6 +613,9 @@ def run_network_staged(dest: Path):
             if copied is None:
                 raise OSError("the copied glibc loader tree is incomplete")
             prefix = copied[0]
+        failed = _launch_failure([*prefix, str(dest / "bin" / src.name)])
+        if failed:
+            raise OSError(f"the copy does not launch: {failed}")
         staged = {"bin": dest / "bin" / src.name, "launch": prefix}
         where.update(copied_to_scratch=True, filesystem=filesystem_type(dest),
                      glibc_loader=loader is not None)

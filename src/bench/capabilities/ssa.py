@@ -495,6 +495,10 @@ class RunNetworkSSA:
         (``launch_ensemble``), reading the output after the timed call."""
         prefix = self.out_prefix if out_prefix is None else out_prefix
         cmd = run_network_command(self.net, self.proto, prefix, seed, self.METHOD_ARGS)
+        # A file an earlier launch left (a warm-up round's, never read) must not stand
+        # in for this one's.
+        cdat = Path(f"{prefix}.cdat")
+        cdat.unlink(missing_ok=True)
         # Run in the job's scratch directory, so a crash's core file stays there.
         try:
             proc = subprocess.run(cmd, input=self.replies(), capture_output=True, text=True,
@@ -512,7 +516,6 @@ class RunNetworkSSA:
                    else f"exit {proc.returncode}")
             raise RuntimeError(f"run_network failed at seed {int(seed)} ({how}): "
                                f"{(tail[-1] if tail else '')[:300]}")
-        cdat = Path(f"{prefix}.cdat")
         if not cdat.exists():
             raise RuntimeError("run_network produced no .cdat")
         return cdat

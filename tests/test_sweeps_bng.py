@@ -432,17 +432,24 @@ def fake_bng(tmp_path, monkeypatch):
     env.run_network_launch.cache_clear()
 
 
-def _fake_run_network(tmp_path: Path, monkeypatch) -> Path:
-    """A BioNetGen tree with a run_network binary (a stand-in file) and a glibc loader
-    tree, as ``bench fetch-bionetgen`` and ``fetch-glibc`` leave them."""
+def _executable(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8")
+    path.chmod(0o755)
+
+
+def _fake_run_network(tmp_path: Path, monkeypatch, loader: str = "exit 1") -> Path:
+    """A BioNetGen tree with a run_network binary and a glibc loader tree, as
+    ``bench fetch-bionetgen`` and ``fetch-glibc`` leave them: stand-in scripts, the
+    loader doing ``loader`` (by default what run_network with no arguments does: print
+    nothing the loader would, and exit 1)."""
     from bench import env
 
     bng = tmp_path / "BioNetGen"
     (bng / "bin").mkdir(parents=True)
-    (bng / "bin" / "run_network").write_bytes(b"\x7fELF stand-in")
+    _executable(bng / "bin" / "run_network", "#!/bin/sh\nexit 1\n")
     glibc = tmp_path / "glibc" / "rocky-test"
     (glibc / "tree" / "lib64").mkdir(parents=True)
-    (glibc / "tree" / "lib64" / "ld-linux-x86-64.so.2").write_bytes(b"loader")
+    _executable(glibc / "tree" / "lib64" / "ld-linux-x86-64.so.2", f"#!/bin/sh\n{loader}\n")
     (glibc / "tree" / "lib64" / "libc.so.6").symlink_to("ld-linux-x86-64.so.2")
     (glibc / env.GLIBC_MARKER).write_text(json.dumps(
         {"tag": "rocky-test", "ld_so": "tree/lib64/ld-linux-x86-64.so.2",
@@ -469,6 +476,22 @@ def test_run_network_is_launched_from_a_copy_on_scratch_while_staged(tmp_path, f
     assert where["copied_to_scratch"] is True and where["glibc_loader"] is True
     assert "error" not in where
     assert (env.run_network_bin(), env.run_network_launch()) == before
+
+
+def test_a_copy_that_does_not_launch_leaves_run_network_where_it_is(tmp_path, monkeypatch):
+    from bench import env
+
+    env.run_network_launch.cache_clear()
+    try:
+        bng = _fake_run_network(tmp_path, monkeypatch, loader=(
+            "echo 'run_network: error while loading shared libraries: libc.so.6' >&2; exit 127"))
+        with env.run_network_staged(tmp_path / "launch") as where:
+            assert env.run_network_bin() == bng / "bin" / "run_network"
+            assert env.run_network_launch()[0].startswith(str(tmp_path / "glibc"))
+    finally:
+        env.run_network_launch.cache_clear()
+    assert where["copied_to_scratch"] is False
+    assert where["error"].startswith("OSError: the copy does not launch")
 
 
 def test_a_copy_that_fails_leaves_run_network_where_it_is(tmp_path, monkeypatch):
@@ -654,3 +677,101 @@ def test_an_ensemble_planned_past_half_the_budget_is_left_out():
     (ex,) = doc["excluded"]
     assert ex["id"] == "m2" and "plans 650 s, more than 600 s" in ex["reason"]
     assert ex["probe"]["seconds"] == 6.5
+
+
+def test_the_ode_sweep_times_the_real_run_networks_process_alone(tmp_path, monkeypatch):
+    import sys
+
+    from bench.capabilities import ode, pair_ode
+
+    prefix = tmp_path / "run_network"
+    writer = ("import sys, numpy as np; np.savetxt(sys.argv[1] + '.cdat', "
+              "np.column_stack([np.arange(3.0), [1.0, 2.0, 3.0]]), header='time A')")
+    monkeypatch.setattr(ode, "run_network_command", lambda net, proto, out:
+                        [sys.executable, "-c", writer, str(out)])
+    eng = ode.RunNetworkODE(tmp_path / "m.net", {"t_start": 0.0, "t_end": 2.0, "n_steps": 2},
+                            prefix, sparse=False, timeout=60.0)
+    run, capture = pair_ode.timed_unit(eng)
+    assert run == eng.launch  # the process alone, not warm (launch + read)
+    out = run()
+    assert out == Path(f"{prefix}.cdat") and out.exists()
+    np.testing.assert_array_equal(capture(out), [[1.0], [2.0], [3.0]])
+    # A file an earlier launch left cannot stand in for a launch that wrote none.
+    eng.cmd = [sys.executable, "-c", "pass"]
+    with pytest.raises(RuntimeError, match="produced no .cdat"):
+        eng.launch()
+
+
+def test_an_ssa_launch_does_not_take_an_earlier_launchs_output(tmp_path, monkeypatch):
+    import sys
+
+    from bench.capabilities import ssa
+
+    monkeypatch.setattr(ssa, "run_network_command", lambda net, proto, prefix, seed, method:
+                        [sys.executable, "-c", "pass"])
+    net = tmp_path / "m.net"
+    net.write_text("begin species\n1 A() 1\nend species\n", encoding="utf-8")
+    eng = ssa.RunNetworkSSA(net, {"t_end": 1.0, "n_steps": 2}, tmp_path / "rn" / "rn",
+                            timeout=60.0)
+    Path(f"{eng.out_prefix}0.cdat").write_text("# time A\n0 1\n0.5 1\n1 1\n")
+    with pytest.raises(RuntimeError, match="produced no .cdat"):
+        eng.launch_ensemble(1, 1)
+
+
+def _rn_rows(tmp_path, launch: dict | None = None, *, stale: bool = False,
+             error: str | None = None):
+    """One bngsim-runnetwork row, both engines timed, from a timing record with this
+    ``run_network_launch``; ``stale``, keyed on another definition."""
+    from bench import sweep_report
+    from bench.results import freshness_key, key_parts, result_path
+
+    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_start=0.0, t_end=1.0, n_steps=10)])
+    probs, (c, t) = sweeps.jobs(sw, root)
+    results = tmp_path / "r"
+    fps = {"correctness": {"bngsim": "x"}, "timing": {"bngsim": "x", "node_type": "n"}}
+    times = {"bngsim": {"median_seconds": 0.5}, "run_network": {"median_seconds": 1.0}}
+    for job, extra in ((c, {}), (t, {"measurements": {
+            "times": times, **({"run_network_launch": launch} if launch else {})},
+            **({"run_network_error": error} if error else {})})):
+        path = result_path(results, job)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fp = {**fps[job.kind], "stale": True} if (stale and job is t) else fps[job.kind]
+        path.write_text(json.dumps({"job": job.id, "kind": job.kind, "outcome": "PASS",
+                                    "key": freshness_key(job, fp),
+                                    "key_parts": key_parts(job, fp), **extra}))
+    return sw, sweep_report.row(sw, c, t, results, fps, {c.id: c, t.id: t}, probs[0])
+
+
+def test_a_run_network_not_launched_from_its_scratch_copy_is_shown_and_not_counted(tmp_path):
+    from bench import sweep_report
+
+    ok = {"copied_to_scratch": True, "filesystem": "tmpfs", "source_filesystem": "nfs"}
+    sw, r = _rn_rows(tmp_path / "a", ok)
+    assert r["counted"] and r["run_network_launched_from"] == "scratch copy (tmpfs)"
+    assert "run_network_launched_from" in sweep_report.columns(sw)
+    assert "run_network_launched_from" not in sweep_report.columns(sweeps.SWEEPS["rr-net"])
+    failed = {"copied_to_scratch": False, "source_filesystem": "nfs",
+              "error": "OSError: [Errno 28] No space left on device"}
+    _, r = _rn_rows(tmp_path / "b", failed)
+    assert not r["counted"] and r["ratio_other_over_bngsim"] is None
+    assert r["run_network_launched_from"] == "repository .cache (nfs)"
+    assert r["timing"] == ("PASS (run_network not launched from a scratch copy: "
+                           "OSError: [Errno 28] No space left on device)")
+
+
+def test_a_timing_that_is_not_current_is_not_counted(tmp_path):
+    _, r = _rn_rows(tmp_path / "a", {"copied_to_scratch": True}, stale=True)
+    assert r["current"] is False and not r["counted"] and r["ratio_other_over_bngsim"] is None
+    _, r = _rn_rows(tmp_path / "b", {"copied_to_scratch": True})
+    assert r["current"] is True and r["counted"]
+
+
+def test_an_error_in_a_timing_cell_is_one_line_and_does_not_break_the_table(tmp_path):
+    from bench import sweep_report
+
+    sw, r = _rn_rows(tmp_path, {"copied_to_scratch": True},
+                     error="RuntimeError: run_network failed |\n  exit 1")
+    assert r["timing"] == "PASS (run_network not timed: RuntimeError: run_network failed | exit 1)"
+    (line,) = [ln for ln in sweep_report.render(sw, [r]) if ln.startswith("| m1 |")]
+    assert "failed \\| exit 1" in line and line.count(" | ") == 7
