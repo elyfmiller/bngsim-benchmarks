@@ -39,9 +39,17 @@ TIMED = {
     "sens": lambda sw: ((("bngsim", "bngsim"), (sw.pair, "other"), ("bngsim_ode", "bngsim_ode"),
                          (f"{sw.pair}_ode", "other_ode")),
                         (("other", "bngsim"), ("other_ode", "bngsim_ode"))),
-    "nf": lambda sw: ((("nf_exact", "nf_exact"), ("nf_reject", "nf_reject"), ("nfsim", "nfsim")),
-                      (("nf_reject", "nf_exact"), ("nfsim", "nf_exact"), ("nfsim", "nf_reject"))),
+    # rm-nfsim times BNGsim's two methods and standalone NFsim; bngsim-nfsim, BNGsim's
+    # NFsim and standalone NFsim.
+    "nf": lambda sw: (
+        ((("nf_exact", "nf_exact"), ("nf_reject", "nf_reject"), ("nfsim", "nfsim")),
+         (("nf_reject", "nf_exact"), ("nfsim", "nf_exact"), ("nfsim", "nf_reject")))
+        if sw.system == "nf_exact" else
+        (((sw.system, sw.system), (sw.pair, sw.pair)), ((sw.pair, sw.system),))),
+    "ssa": lambda sw: ((("bngsim", "bngsim"), (sw.pair, "other")), (("other", "bngsim"),)),
 }
+# The sweeps whose timed unit is an ensemble, reported per trajectory.
+PER_TRAJECTORY = ("nf", "ssa")
 # Per timed engine (``<prefix>_<field>``).
 ENGINE_FIELDS = ("version", "presim_s", "codegen_from", "codegen_built_on", "first_solve_s",
                  "solve_s",
@@ -238,7 +246,7 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         compared = ("trajectories" if ((crec or {}).get("sensitivity") or {}).get("applicable")
                     is False else "trajectories+sensitivities")
     else:
-        compared = "ensembles" if sweep.kind == "nf" else "trajectories"
+        compared = "ensembles" if sweep.kind in PER_TRAJECTORY else "trajectories"
     current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
     if shown is not None:
         current = current and shown.get("key") == freshness_key(job_t, fps[TIMING])
@@ -254,7 +262,7 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         **structure_cells(sweep, problem, results_dir),
         "timing": timing,
     }
-    per_traj = sweep.kind == "nf"
+    per_traj = sweep.kind in PER_TRAJECTORY
     for engine, prefix in timed(sweep):
         out.update(engine_cells(shown, engine, prefix, per_traj))
     # A timing counts where both engines agreed and every timed repetition reproduced
@@ -408,11 +416,11 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
         # sensitivity solves, so only the headline pair has a pre-sim of its own.
         gp = _geomean_ci([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in counted
                           if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")]) \
-            if (i == 0 or sw.kind == "nf") else None
+            if (i == 0 or sw.kind in PER_TRAJECTORY) else None
         if gp:
             out.append(f"- {num}/{den} pre-simulation, geometric mean {gp[0]:.3g} "
                        f"(95% CI {gp[1]:.3g}-{gp[2]:.3g})")
-    unit = "s per trajectory" if sw.kind == "nf" else "s"
+    unit = "s per trajectory" if sw.kind in PER_TRAJECTORY else "s"
     head = " | ".join(f"{p} pre-sim s | {p} solve {unit}" for _, p in pre[:3])
     out += ["", f"| model | species | finding | {head} | timing |",
             "|---|---:|---|" + "---:|---:|" * min(3, len(pre)) + "---|"]

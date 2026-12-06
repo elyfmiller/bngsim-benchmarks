@@ -46,6 +46,8 @@ def test_committed_corpora_load_and_every_sweep_names_one():
         doc = sweeps.load_corpus(REPO / "sweeps", sw.corpus)
         assert doc["models"], sw.corpus
         pin = doc["built_from"]
+        if "corpus" in pin:  # a subset of another corpus, pinned by that one
+            pin = sweeps.load_corpus(REPO / "sweeps", pin["corpus"])["built_from"]
         assert pin["repo"] in ("lanl/bngsim", "lanl/ssys") and len(pin["commit"]) == 40
         for m in doc["models"]:
             src = m["source"]
@@ -396,8 +398,8 @@ def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tm
     problem = Problem(id="m", layer="breadth", title="m", source={}, publications=(),
                       verification={}, capabilities=("rm-nfsim",),
                       protocol={"rm-nfsim": {"replicates": n}})
-    sweep = SimpleNamespace(name="rm-nfsim", arbiters=("nfsim", "run_network"),
-                            cross_checks=("rulemonkey",))
+    sweep = sweeps.SWEEPS["rm-nfsim"]
+    assert sweep.arbiters == ("nfsim", "run_network") and sweep.cross_checks == ("rulemonkey",)
     a, arrays = pair_nf.arbitrate(problem, prep, stacks, sweep, isolated, tmp_path, 1.0, n, 1)
     checks = {c["check"]: c for c in a["checks"]}
     assert checks["fresh draw"]["votes"] == []  # the difference recurs
