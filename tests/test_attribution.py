@@ -231,6 +231,47 @@ def test_an_entry_without_a_bngsim_version_is_never_a_jobs_only_evidence():
         assert out[0]["attributed_to"] == expect
 
 
+@pytest.mark.parametrize("own", ["bngsim_ssa", "exact@nc=100", "engine_free", "rulemonkey"])
+def test_bngsims_own_agreement_does_not_stand_in_for_another_tools(own):
+    # BNGsim agreeing with its own SSA, its own exact PSA check, the engine-free
+    # steady-state checks, or rm_driver (BNGsim's own nf_exact code) checks nothing
+    # BNGsim did not: the scoped entry is still the job's only evidence.
+    notes = _notes(diffs=[_diff(bngsim=["0.19.0"])])
+    from bench import summary
+
+    for v, expect in (("0.19.0", ("correct", "attributed")), ("0.20.0", ("wrong", "DIFF"))):
+        rows = [dict(_row(bngsim_version=v), outcome="DIFF"),
+                dict(_row(engine=own, engine_version=None, status="ok", bngsim_version=v),
+                     outcome="DIFF")]
+        rows = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+        assert summary.bngsim_result(rows, ["ode"]) == expect, (own, v)
+    # Another tool agreeing does stand: the entry applies on any BNGsim.
+    rows = [_row(bngsim_version="0.20.0"), _row(engine="copasi", status="ok")]
+    assert a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])[0][
+        "attributed_to"] == "reference"
+
+
+def test_rohrs_2018_beside_its_own_ssa_holds_only_for_the_bngsim_it_was_checked_on():
+    # nf-xml-signaling's Rohrs 2018: BNGsim agrees with its own SSA; NFsim and rm_driver
+    # DIFF, attributed. With NFsim giving no verdict on a later BNGsim, rm_driver 3.13.0
+    # (still pinned) is all that is left, and its entry is BNGsim's own lineage.
+    from bench import summary
+
+    notes = a.load(REPO / "published")
+    for setting in ("nf_exact", "nf_reject"):
+        for v, rest, expect in (
+                ("0.17.2", {"nfsim": ("1.14.3", "DIFF")}, ("correct", "attributed")),
+                ("0.20.0", {"nfsim": ("2.0.1", "timeout")}, ("wrong", "DIFF"))):
+            base = {"suite": "nf-xml-signaling", "problem": "car_cd3zeta_phosphorylation_rohrs2018",
+                    "setting": setting, "outcome": "DIFF", "bngsim_version": v}
+            engines = {"bngsim_ssa": (None, "ok"), "rulemonkey": ("3.13.0", "DIFF"),
+                       "run_network": ("2.9.5", "crash"), **rest}
+            rows = [dict(base, engine=e, engine_version=ev, status=st)
+                    for e, (ev, st) in engines.items()]
+            rows = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+            assert summary.bngsim_result(rows, ["nf"]) == expect, (setting, v)
+
+
 def test_every_committed_entry_that_is_its_jobs_only_evidence_names_its_bngsim():
     # The committed snapshots read the same with the rule as without it: each entry
     # that is a job's only evidence there names the BNGsim the snapshot ran.

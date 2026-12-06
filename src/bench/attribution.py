@@ -12,9 +12,11 @@ findings, and ``bench publish --index`` applies them to every committed snapshot
   matches; otherwise the DIFF stands. Where the job's attributions would leave
   BNGsim with no reference agreeing (every reference that ran disagrees, each
   disagreement attributed), an entry applies only to the BNGsim versions it names
-  (``bngsim``, the ones it was established on; ``sole_evidence``): nothing else in
-  the job then checks BNGsim, and without them a later BNGsim would be counted
-  correct there whatever it returned. The raw verdict is never changed: the row
+  (``bngsim``, the ones it was established on, matched on the version string alone;
+  ``sole_evidence``): nothing else in the job then checks BNGsim, and without them a
+  later BNGsim would be counted correct there whatever it returned. Agreement counts
+  only from another tool (``is_external``): BNGsim's own engines and checks, and
+  rm_driver, BNGsim's own nf_exact code, do not. The raw verdict is never changed: the row
   keeps ``status`` DIFF and the job its outcome; the summaries count it under
   "BNGsim correct", with the reason and the evidence beside it.
 - ``issues``: upstream issues, each linked from the rows it explains (a reference's
@@ -163,8 +165,9 @@ class Match:
 @dataclass(frozen=True)
 class Diff:
     """A reviewed DIFF. ``version`` is the reference's version it was established on;
-    ``bngsim`` the BNGsim versions (a row's ``bngsim_version``) on which it may be a
-    job's only evidence that BNGsim is correct (``sole_evidence``)."""
+    ``bngsim`` the BNGsim versions (a row's ``bngsim_version``, the version string
+    alone: a build that reports a release's version is taken as that release) on
+    which it may be a job's only evidence that BNGsim is correct (``sole_evidence``)."""
     suite: str
     problem: str
     setting: str
@@ -397,11 +400,14 @@ def sole_evidence(notes: Notes, rows: list[dict[str, Any]]) -> list[dict[str, An
     """One job's annotated rows (``annotate``), with an attribution taken back where it
     would be the job's only evidence that BNGsim is correct and its entry does not name
     the BNGsim version the job ran (``Diff.bngsim``). That is the case when no
-    reference row agrees (``ok``) and every standing DIFF is attributed: nothing in the
-    job then checks BNGsim, so an entry established on one BNGsim's result would count
-    any later BNGsim correct there, whatever it returned. Its DIFF stands until someone
-    looks again and names the versions the entry holds for."""
-    if any(r.get("status") == "ok" for r in rows):
+    reference that is another tool agrees (an ``ok`` row of ``is_external``: BNGsim's
+    own engines and checks, ``bngsim_ssa``, ``exact@nc=...``, ``engine_free``, and
+    rm_driver, BNGsim's own nf_exact code, are not) and every standing DIFF is
+    attributed: nothing in the job then checks BNGsim, so an entry established on one
+    BNGsim's result would count any later BNGsim correct there, whatever it returned.
+    Its DIFF stands until someone looks again and names the versions the entry holds
+    for."""
+    if any(r.get("status") == "ok" and is_external(r.get("engine")) for r in rows):
         return rows
     diffs = [r for r in rows if r.get("status") == "DIFF" and not r.get("refuted_by")]
     if not diffs or any(r.get("attributed_to") not in WRONG for r in diffs):

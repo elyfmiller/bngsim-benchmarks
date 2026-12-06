@@ -11,12 +11,13 @@ schema: 1
 # engines differ in (wrong: convention), for one suite / problem / setting / reference,
 # at the reference version it was established on. It applies only while the row's
 # reference ran that version; otherwise the DIFF stands. The summaries then count the
-# job under "BNGsim correct", with the reason and the evidence. Where no reference
-# agrees with BNGsim on the job and every disagreement is attributed, the attributions
-# are the job's only evidence that BNGsim is correct: an entry then applies only to the
-# BNGsim versions it names (`bngsim`, those it was established on), so a later BNGsim
-# is not counted correct there whatever it returns; its DIFF stands until someone looks
-# again and adds the version.
+# job under "BNGsim correct", with the reason and the evidence. Where no other tool
+# agrees with BNGsim on the job (BNGsim's own engines and checks, and rm_driver, do not
+# count) and every disagreement is attributed, the attributions are the job's only
+# evidence that BNGsim is correct: an entry then applies only to the BNGsim versions it
+# names (`bngsim`, those it was established on, matched on the version string alone),
+# so a later BNGsim is not counted correct there whatever it returns; its DIFF stands
+# until someone looks again and adds the version.
 diffs:
   # Scored by verdict 2, before refutation (docs/DESIGN.md §6.4); re-scored by verdict 3,
   # AMICI is refuted by libRoadRunner and run_network and this entry no longer applies.
@@ -32,15 +33,18 @@ diffs:
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/616cca6eb9f78eaa139de92bffbf3265896a51a4/docs/core_suites.md#L179-L182
 
   # NFsim 1.14.3, the snapshots' standalone NFsim (BioNetGen 2.9.3). Each applies only
-  # while a row's NFsim is 1.14.3; the release run's is 2.0.1. The rm_driver entries
-  # cannot make a job correct alone: its NFsim row must be attributed too. Where no
-  # reference agrees with BNGsim (Posner 2004, Mitra 2019, Creamer 2012), the entries
-  # name the BNGsim of the snapshots they were established on, 0.17.2.
+  # while a row's NFsim is 1.14.3; the release run's is 2.0.1. Where no other tool agrees
+  # with BNGsim (Posner 2004, Mitra 2019, Creamer 2012, and Dolan 2015 and Rohrs 2018,
+  # where only BNGsim's own SSA or rm_driver does), the entries name the BNGsim of the
+  # snapshots they were established on, 0.17.2: rm_driver 3.13.0 is still pinned, and an
+  # rm_driver entry would otherwise count a later BNGsim correct beside an NFsim that
+  # gave no verdict.
   - suite: nf-xml-signaling
     problem: p53_nhej_dolan2015
     setting: nf_exact
     engine: nfsim
     version: "1.14.3"
+    bngsim: ["0.17.2"]
     wrong: reference
     reason: >-
       NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)
@@ -50,6 +54,7 @@ diffs:
     setting: nf_reject
     engine: nfsim
     version: "1.14.3"
+    bngsim: ["0.17.2"]
     wrong: reference
     reason: >-
       NFsim 1.14.3 does not hold the $-clamped Sink fixed (on a probe model it moves a fixed species to 867.70 where NFsim 2.0.1, rm_driver, run_network and BNGsim hold it at 0); against NFsim 2.0.1 BNGsim agrees (p 0.37 and 0.80)
@@ -149,6 +154,7 @@ diffs:
     setting: nf_exact
     engine: nfsim
     version: "1.14.3"
+    bngsim: ["0.17.2"]
     wrong: convention
     reason: >-
       NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.32)
@@ -158,6 +164,7 @@ diffs:
     setting: nf_exact
     engine: rulemonkey
     version: "3.13.0"
+    bngsim: ["0.17.2"]
     wrong: convention
     reason: >-
       rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.32)
@@ -167,6 +174,7 @@ diffs:
     setting: nf_reject
     engine: nfsim
     version: "1.14.3"
+    bngsim: ["0.17.2"]
     wrong: convention
     reason: >-
       NFsim 1.14.3 truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
@@ -176,6 +184,7 @@ diffs:
     setting: nf_reject
     engine: rulemonkey
     version: "3.13.0"
+    bngsim: ["0.17.2"]
     wrong: convention
     reason: >-
       rm_driver, like NFsim, truncates the non-integer seed count, where BNGsim and run_network round it half up; given the rounded seeds NFsim 2.0.1 agrees with BNGsim (p 0.17)
