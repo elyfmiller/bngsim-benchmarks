@@ -173,13 +173,17 @@ def home(args: argparse.Namespace) -> Path:
 
 
 def run_path(args: argparse.Namespace, version: str) -> Path:
-    """The run worktree: ``--run``, else the release run's, else the sweeps' own."""
+    """The run worktree: ``--run``; else the one that holds the sweeps' manifest (the
+    release run's, else the sweeps' own); else, for a new launch, the release run's,
+    when there is one to join, or the sweeps' own."""
     if getattr(args, "run", None):
         return Path(args.run).resolve()
     release = home(args) / f"run-bngsim-{version}"
-    if (release / rr.MANIFEST).is_file() or (release / MANIFEST).is_file():
-        return release
-    return home(args) / f"sweeps-bngsim-{version}"
+    own = home(args) / f"sweeps-bngsim-{version}"
+    for p in (release, own):
+        if (p / MANIFEST).is_file():
+            return p
+    return release if (release / rr.MANIFEST).is_file() else own
 
 
 # --------------------------------------------------------------------------- #
@@ -409,6 +413,8 @@ def _new_worktree(args: argparse.Namespace, path: Path, version: str) -> str:
     pin = rr.pinned_bngsim(rr.git_show(repo, commit, "pixi.toml") or "")
     if pin != version and not args.any_pin:
         raise DriverError(f"{commit[:12]} pins bngsim {pin}, not {version} (give --commit)")
+    if rr.node_plan_of(rr.git_show(repo, commit, "tools/sweeps_run.py")) < NODE_PLAN:
+        raise DriverError(_too_old(path, commit))
     if path.exists():
         raise DriverError(f"{path} exists but holds no {MANIFEST}; move it away")
     rr.git(repo, "worktree", "add", "--quiet", "--detach", str(path), commit)
@@ -433,25 +439,34 @@ def plan_nodes(run: SweepRun, args: argparse.Namespace, *, again: bool = False) 
     sweeps-run/, carry them as max_concurrent; the run worktree's, which the release run
     reads, are left alone."""
     paths = [run.path / n for n in rr.CONFIGS if (run.path / n).is_file()]
-    given, total = rr.parse_nodes(args.nodes), rr.parse_nodes(getattr(args, "total", None))
-    if again and not given:
-        plan = rr.replan_nodes(run.manifest, release_manifest(run), paths, total=total or None)
+    given = rr.parse_nodes(args.nodes, auto=again)
+    total = rr.parse_nodes(getattr(args, "total", None))
+    with rr.node_plan_lock(run.path.parent, run.manifest["version"]):
+        release = release_manifest(run)
+        plan = (rr.replan_nodes(run.manifest, release, paths, total=total or None,
+                                given=given) if again else None)
         if plan is None:
-            return  # sweeps launched before node shares: as they were
-    else:
-        plan = rr.track_nodes(run.manifest, release_manifest(run), paths, given=given,
-                              total=total)
-    written = rr.write_node_limits(run.path, run.state, rr.CONFIGS, plan,
-                                   writer="tools/sweeps_run.py launch")
-    run.manifest["nodes"] = plan
-    run.event(f"nodes at once for the sweeps' arrays: {rr.nodes_line(plan)}"
-              + (f" (max_concurrent in {STATE}/)" if written else ""))
+            if again and not any(given.values()):
+                return  # sweeps launched before node shares: as they were
+            plan = rr.track_nodes(run.manifest, release, paths, given=given, total=total)
+        written = rr.write_node_limits(run.path, run.state, rr.CONFIGS, plan,
+                                       writer="tools/sweeps_run.py launch")
+        run.manifest["nodes"] = plan
+        run.event(f"nodes at once for the sweeps' arrays: {rr.nodes_line(plan)}"
+                  + (f" (max_concurrent in {STATE}/)" if written else ""))
+        run.save()
+
+
+def _too_old(path: Path, commit: str) -> str:
+    return (f"the sweeps' chain job would run {path}/tools/sweeps_run.py at {commit[:12]}, "
+            "which predates their node plan (its timing arrays would not keep their share "
+            "of the nodes): launch them in a run of a newer commit")
 
 
 def cmd_launch(args: argparse.Namespace) -> int:
     version = rr._version(args.version)
     path = run_path(args, version)
-    rr.parse_nodes(args.nodes), rr.parse_nodes(args.total)  # a bad one stops here
+    rr.parse_nodes(args.nodes, auto=args.resume), rr.parse_nodes(args.total)  # stop here if bad
     if not rr.in_allocation() and not args.here:
         repo = Path(args.repo).resolve()
         cfg_dir = path if (path / rr.CORRECTNESS_CONFIG).is_file() else Path(
@@ -475,6 +490,8 @@ def cmd_launch(args: argparse.Namespace) -> int:
             commit = release["commit"]
             if release.get("version") != version:
                 raise DriverError(f"{path} is the run of bngsim {release.get('version')}")
+            if rr.frozen_node_plan(path, "sweeps_run.py") < NODE_PLAN:
+                raise DriverError(_too_old(path, commit))
             bench, python = release.get("bench"), release.get("python")
         else:
             commit = _new_worktree(args, path, version)
@@ -554,7 +571,7 @@ def cmd_chain(args: argparse.Namespace) -> int:
     run = _attach(args)
     ok = True
     try:
-        rr.replan_for_timing(run, other=release_manifest(run),
+        rr.replan_for_timing(run, other=lambda: release_manifest(run),
                              writer="tools/sweeps_run.py chain", what="the sweeps' timing arrays")
         submit_phase(run, kind="timing", role="sweeps-timing",
                      config=run.config(rr.TIMING_CONFIG),

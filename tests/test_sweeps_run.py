@@ -49,7 +49,8 @@ class Fake:
         if argv[0] == "git":
             return rr.Shell().run(argv, **kw)
         if argv[0] in ("sacctmgr", "squeue", "sacct"):  # no limits, nothing else running
-            return rr.Done(0, self.answers.get(argv[0], ""))
+            key = "squeue -j" if argv[0] == "squeue" and "-j" in argv else argv[0]
+            return rr.Done(0, self.answers.get(key, ""))
         assert argv[:2] == ["fakebench", "sweep"], argv
         sub = argv[2]
         if sub == "list":
@@ -103,6 +104,8 @@ def release_worktree(tmp_path: Path, version="0.19.0") -> Path:
     (run / rr.CORRECTNESS_CONFIG).write_text(yaml.safe_dump(CORR))
     (run / rr.CORRECTNESS_LONG_CONFIG).write_text(yaml.safe_dump({**CORR, "qos": "long"}))
     (run / rr.TIMING_CONFIG).write_text(yaml.safe_dump(TIMING))
+    (run / "tools").mkdir()  # the run's own driver, which the sweeps' chain job runs
+    (run / "tools" / "sweeps_run.py").write_text(f"NODE_PLAN = {sr.NODE_PLAN}\n")
     return run
 
 
@@ -268,13 +271,14 @@ def test_the_sweeps_take_what_the_release_run_leaves(tmp_path, monkeypatch):
     assert "#SBATCH --qos=normal" in chain
     # Once the release run has ended, its share is not held back for it.
     fake.answers["sacct"] = "6000_1|bngsim-bench|COMPLETED|0:0|01:00:00\n"
+    fake.answers["squeue"] = "100|normal|1|RUNNING|None\n"
     run2 = release_worktree(tmp_path, "0.20.0")
     m["version"] = "0.20.0"
     (run2 / rr.MANIFEST).write_text(json.dumps(m))
     assert sr.main(["launch", "0.20.0", "--home", str(tmp_path / "home"), "--here",
                     "--no-mail"]) == 0
     sw = json.loads((run2 / sr.MANIFEST).read_text())
-    assert sw["nodes"]["normal"]["nodes"] == 12  # 16 - its 2 tasks - the other job - 1 free
+    assert sw["nodes"]["normal"]["nodes"] == 14  # 16 - the other job - 1 kept free
 
 
 def test_the_sweeps_chain_plans_their_timing_share_again(tmp_path, monkeypatch):
@@ -325,3 +329,46 @@ def test_the_plan_is_read_per_sweep():
                               "complete": True}
     assert got["rm-nfsim"]["open"] == 1 and not got["rm-nfsim"]["complete"]
     assert sr.parse_plan("") == {}
+
+
+def test_the_sweeps_are_not_launched_into_a_run_whose_driver_predates_their_plan(tmp_path,
+                                                                                monkeypatch,
+                                                                                capsys):
+    run = release_worktree(tmp_path)
+    (run / "tools" / "sweeps_run.py").write_text("# from before node shares\n")
+    Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    assert launch(tmp_path) == sr.ERROR
+    assert "predates their node plan" in capsys.readouterr().err
+    assert not (run / sr.MANIFEST).exists()
+
+
+def test_a_release_run_that_squeue_still_lists_is_not_counted_as_other_jobs(tmp_path,
+                                                                            monkeypatch):
+    run = release_worktree(tmp_path)
+    m = json.loads((run / rr.MANIFEST).read_text())
+    m.update(nodes={"normal": {"nodes": 6}}, submissions=[{"role": "correctness",
+                                                           "job_id": "6000"}])
+    (run / rr.MANIFEST).write_text(json.dumps(m))
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    # Just submitted: not in sacct's database yet, but squeue lists its pending tasks.
+    fake.answers = {"sacctmgr": "normal|node=16|\n", "sacct": "",
+                    "squeue": "6000_0|normal|1|PENDING|None\n6000_1|normal|1|PENDING|None\n",
+                    "squeue -j": "6000_0\n6000_1\n"}
+    assert launch(tmp_path) == 0
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    assert sw["nodes"]["normal"]["nodes"] == 9  # 16 - 1 kept free - its 6; its tasks not others
+    assert sw["nodes"]["normal"]["others"] == 0
+
+
+def test_a_fixed_share_can_be_planned_again(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]]})
+    fake.answers = {"sacctmgr": "normal|node=16|\n"}
+    assert launch(tmp_path, "--nodes", "normal=3") == 0
+    assert json.loads((run / sr.MANIFEST).read_text())["nodes"]["normal"]["fixed"]
+    assert launch(tmp_path, "--resume") == 0
+    assert json.loads((run / sr.MANIFEST).read_text())["nodes"]["normal"]["nodes"] == 3
+    assert launch(tmp_path, "--resume", "--nodes", "normal=auto") == 0
+    e = json.loads((run / sr.MANIFEST).read_text())["nodes"]["normal"]
+    assert e["nodes"] == 15 and not e.get("fixed")
+    assert launch(tmp_path.parent / tmp_path.name, "--nodes", "normal=auto") == sr.ERROR

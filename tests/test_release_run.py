@@ -1684,11 +1684,13 @@ def test_go_does_not_launch_the_sweeps_into_a_run_that_predates_them(tmp_path, g
     run = tmp_path / "home" / "run-bngsim-0.19.0"
     (run / "tools" / "sweeps_run.py").write_text("# a driver from before node shares\n")
     capsys.readouterr()
-    assert rr.main(go_args(repo, tmp_path)) == 0
-    assert "not launching the sweeps: the run worktree" in capsys.readouterr().out
+    assert rr.main(go_args(repo, tmp_path)) == 1
+    out = capsys.readouterr().out
+    assert "not launching the sweeps: the run worktree" in out and "--no-sweeps" in out
     (run / "tools" / "sweeps_run.py").unlink()
-    assert rr.main(go_args(repo, tmp_path)) == 0
+    assert rr.main(go_args(repo, tmp_path)) == 1
     assert "which it does not have" in capsys.readouterr().out
+    assert rr.main(go_args(repo, tmp_path, "--no-sweeps")) == 0
     assert not (run / "SWEEPS.json").exists() and bench.sweep_submits == []
 
 
@@ -1986,3 +1988,32 @@ def test_the_run_report_reads_its_own_arrays_logs_not_the_sweeps(tmp_path):
         (tmp_path / "slurm" / d / "logs" / "0.out").write_text(line + "\n")
     assert rr._log_findings(run) == [
         "slurm/correctness/T1/logs/0.out: [x] WORKER-FAILED suite job"]
+
+
+def test_one_track_plans_its_nodes_at_a_time(tmp_path):
+    import fcntl
+
+    with rr.node_plan_lock(tmp_path, "0.19.0"):
+        with open(tmp_path / ".node-plan-bngsim-0.19.0.lock", "a") as fh:
+            with pytest.raises(BlockingIOError):
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with open(tmp_path / ".node-plan-bngsim-0.19.0.lock", "a") as fh:
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)  # free again
+
+
+def test_a_chain_records_its_new_share_before_it_submits_timing(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    bench.qos = QOS
+    assert rr.main(launch_args(repo, make_configs(tmp_path), tmp_path / "home")) == 0
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    seen = []
+
+    def submit(argv, kw):  # what RUN.json says when the timing array is submitted
+        seen.append(json.loads((run / "RUN.json").read_text())["nodes"]["normal"]["nodes"])
+        return rr.Done(2, "", "bench submit: sbatch failed")
+    bench.queue = "100|normal|5|RUNNING|None\n"
+    shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "submit"] and "timing" in a,
+                              submit))
+    assert rr.main(["chain", "--run", str(run)]) == 1
+    assert seen == [10]  # 16 - 5 - 1, saved before the submission

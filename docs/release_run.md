@@ -134,22 +134,28 @@ total of one gives each track one.
 
 The shares are planned again, from what is free then, at each phase boundary: when a
 track's chain job submits its timing arrays (its correctness arrays have ended) and when
-a launch resumes. So a track that ends leaves its nodes to the other, and nodes the
-user's other jobs held at launch go to the run once they are free. A QOS whose limit
-cannot be read then keeps its share. A chain or collect job (at most 1 h and 4 h, on the
-correctness config's QOS) takes one node of its track's share, when that track's arrays
-have ended. With those limits and nothing else of the user's running, go's run holds 8
-+ 7 nodes of the 10-hour QOS and 4 + 3 of the 2-day one. `go --nodes QOS=N` caps the
-run's total for a QOS (`--no-sweeps` gives the suites all of it); `launch --nodes QOS=N`
-(and `tools/sweeps_run.py launch --nodes`) sets a track's share exactly, for the whole
-run. A QOS sacctmgr shows no limit for, and a config that names no QOS, are not limited.
-RUN.json and SWEEPS.json record each share (`nodes`) and how it was reached; `go
---help` says what a run occupies. To give a submitted array more nodes, `scontrol update
-JobId=<array job id> ArrayTaskThrottle=N`.
+a launch resumes. So nodes the other track no longer holds, or the user's other jobs
+held at launch, go to a track at its next phase boundary; an array already running
+keeps the share it was submitted with (to raise it by hand, `scontrol update
+JobId=<array job id> ArrayTaskThrottle=N`). One track plans at a time (a lock file in the
+runs home), and each records its share as soon as it is planned, so two chain jobs that
+plan at once do not both take the same free nodes. A QOS whose limit cannot be read then
+keeps its share. A chain or collect job (at most 1 h and 4 h, on the correctness
+config's QOS) takes one node of its track's share, when that track's arrays have ended.
+With those limits and nothing else of the user's running, go's run holds 8 + 7 nodes of
+the 10-hour QOS and 4 + 3 of the 2-day one.
+
+`go --nodes QOS=N` caps the run's total for a QOS (`--no-sweeps` gives the suites all of
+it). `launch --nodes QOS=N` (and `tools/sweeps_run.py launch --nodes`) sets a track's
+share exactly, for the whole run; `--resume --nodes QOS=auto` plans it again from then
+on. A QOS sacctmgr shows no limit for, and a config that names no QOS, are not limited.
+RUN.json and SWEEPS.json record each share (`nodes`) and how it was reached; `go --help`
+says what a run occupies.
 
 A run worktree checked out before this planning existed has drivers whose chain jobs do
-not plan again (or, before the sweeps' driver, no sweeps at all); go does not launch the
-sweeps into such a run, and says so.
+not plan again (or, before the sweeps' driver, no sweeps at all). go does not launch the
+sweeps into such a run: it says so and exits 1 (`--no-sweeps` leaves them out), and
+`tools/sweeps_run.py launch` refuses such a worktree too.
 
 ## 1. Notice a release: `check`
 
