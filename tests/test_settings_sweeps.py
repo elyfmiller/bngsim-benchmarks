@@ -56,6 +56,28 @@ def test_a_build_without_mir_marks_that_variant_unavailable(monkeypatch):
     assert "no mir" in bs.variants("ode")["mir"]["unavailable"]
 
 
+def test_the_builds_own_features_decide_what_is_unavailable(monkeypatch):
+    # bngsim_identity carries no features; bngsim_build_features does. A build without
+    # MIR or KLU lists those alternatives as unavailable instead of running them.
+    from bench import env
+
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: "klu_ordering")
+    monkeypatch.setattr(env, "bngsim_identity",
+                        lambda: {"version": "0.19.0", "build_commit": "a8bc81b4e217"})
+    monkeypatch.setattr(env, "bngsim_build_features", lambda: {
+        "features": {"codegen": True, "mir": False, "klu": False, "lapack_dense": False}})
+    vs = bs.variants("ode")
+    assert "no mir" in vs["mir"]["unavailable"]
+    assert all("no klu" in vs[n]["unavailable"] for n in ("klu", "klu_amd", "klu_colamd"))
+    assert not any("unavailable" in vs[n] for n in ("default", "exprtk", "cc", "dense", "fd"))
+    # A build with both runs them all; one whose features cannot be read tries them.
+    monkeypatch.setattr(env, "bngsim_build_features",
+                        lambda: {"features": {"mir": True, "klu": True}})
+    assert not any("unavailable" in v for v in bs.variants("ode").values())
+    monkeypatch.setattr(env, "bngsim_build_features", lambda: {"features_error": "x"})
+    assert not any("unavailable" in v for v in bs.variants("ode").values())
+
+
 def test_settings_jobs_time_wherever_the_default_ran(tmp_path, monkeypatch):
     monkeypatch.setattr(bs, "klu_ordering_option", lambda: None)
     root = _corpus(tmp_path, "biomodels", [_entry(1)])
@@ -142,6 +164,104 @@ def test_a_setting_summary_counts_where_the_default_is_right():
     assert "fastest or within 10% of it on 1 (50%)" in lines
     assert "changed the answer on 1" in lines
     assert "| a |" in lines and "| b |" not in lines
+
+
+def test_an_alternative_that_ran_as_the_default_neither_counts_nor_wins():
+    # exprtk ran the default's own configuration on a and b (the default interprets
+    # there), and differs only on c: its mean is c's ratio alone, and on a it does not
+    # beat the default with a ratio of the default to itself.
+    from bench import settings_report as sr
+
+    def r(model, exprtk, same, cc, cc_same=False):
+        return {"model": model, "counted": True, "default_solve_s": 1.0,
+                "ratio_exprtk": exprtk, "exprtk_status": "ok", "exprtk_same_as_default": same,
+                "ratio_cc": cc, "cc_status": "ok", "cc_same_as_default": cc_same}
+
+    rows = [r("a", 0.97, True, 1.2), r("b", 1.03, True, 0.6), r("c", 0.8, False, 1.0, True)]
+    table = sr.setting_rows(rows, "default", ["exprtk", "cc"])
+    assert [t["fastest"] for t in table] == ["default", "cc", "exprtk"]
+    assert [t["default_within_10pct"] for t in table] == [True, False, False]
+    lines = sr.render_setting("backend", "default", ["exprtk", "cc"], table, rows)
+    text = "\n".join(lines)
+    assert "it is the fastest on 1 and" in text
+    exprtk = next(ln for ln in lines if ln.startswith("- `exprtk`"))
+    assert exprtk == ("- `exprtk`: timed on 1 where it is not the default's configuration; "
+                      "time over the default's 0.8, on 1 model; ran as the default on 2 "
+                      "(left out).")
+    cc = next(ln for ln in lines if ln.startswith("- `cc`"))
+    assert "timed on 2 where it is not" in cc and "geometric mean 0.849" in cc
+    # The table of models where the default is not within 10% names the real winners.
+    assert "| b |  | cc | 0.6 |" in text and "| c |  | exprtk | 0.8 |" in text
+
+
+def test_a_model_no_alternative_was_timed_against_is_no_win_for_the_default():
+    # fd ran as the default on b (the default fell back to finite differences there)
+    # and disagreed on c: neither is a comparison, so neither counts for the default.
+    # An untimed model where fd ran as the default is not among those left out.
+    from bench import settings_report as sr
+
+    rows = [{"model": "a", "counted": True, "default_solve_s": 1.0, "ratio_fd": 1.5,
+             "fd_status": "ok", "fd_same_as_default": False},
+            {"model": "b", "counted": True, "default_solve_s": 1.0, "ratio_fd": 1.01,
+             "fd_status": "ok", "fd_same_as_default": True},
+            {"model": "c", "counted": True, "default_solve_s": 1.0, "ratio_fd": None,
+             "fd_status": "disagrees"},
+            {"model": "d", "counted": False, "default_solve_s": None, "fd_status": "ok",
+             "fd_same_as_default": True}]
+    table = sr.setting_rows(rows, "default", ["fd"])
+    assert [t["contested"] for t in table] == [True, False, False]
+    text = "\n".join(sr.render_setting("jacobian", "default", ["fd"], table, rows))
+    assert ("BNGsim's default against fd: timed on 1 model; it is the fastest on 1 and the "
+            "fastest or within 10% of it on 1 (100%). On 2 more timed models no alternative "
+            "was timed in a configuration of its own; they are left out.") in text
+    assert ("- `fd`: timed on 1 where it is not the default's configuration; time over the "
+            "default's 1.5, on 1 model; ran as the default on 1 (left out); **changed the "
+            "answer on 1**.") in text
+
+
+def test_a_klu_ordering_variant_is_not_the_default_where_the_default_uses_klu(monkeypatch):
+    # bngsim's config does not report the KLU ordering; the harness records the one a
+    # variant ran, so klu_amd on a model the default solves with KLU (COLAMD) is a
+    # configuration of its own, and klu_colamd there is the default's.
+    import sys
+    import types
+
+    def Simulator(model, *, method="ode", klu_ordering="colamd"):  # noqa: N802
+        pass
+
+    monkeypatch.setitem(sys.modules, "bngsim", types.SimpleNamespace(Simulator=Simulator))
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: "klu_ordering")
+    monkeypatch.setattr(bs, "_features", lambda: {"mir": True, "klu": True})
+    vs = bs.variants("ode")
+    klu = {"codegen_backend": "cc", "linear_solver": "KLU", "jacobian": "analytical"}
+    ran = {n: bs.klu_ordering_ran(vs[n], klu) for n in ("default", "klu", "klu_amd",
+                                                          "klu_colamd")}
+    assert ran == {"default": "colamd", "klu": "colamd", "klu_amd": "amd",
+                   "klu_colamd": "colamd"}
+    base = bs.effect({**klu, "klu_ordering": ran["default"]})
+    assert bs.effect({**klu, "klu_ordering": ran["klu_amd"]}) != base
+    assert bs.effect({**klu, "klu_ordering": ran["klu_colamd"]}) == base
+    # The cold build records it in the variant's config.
+    class Variant:
+        def __init__(self, kind, name, spec, prep):
+            pass
+
+        def first(self):
+            return None
+
+        def output(self, raw):
+            return np.zeros(1)
+
+        def config(self, raw):
+            return dict(klu)
+
+    monkeypatch.setattr(bs, "Variant", Variant)
+    _, cfg = bs._cold("ode", "klu_amd", vs["klu_amd"], {})(lambda msg: None)
+    assert cfg["klu_ordering"] == "amd"
+    # Not on KLU, or a build without the keyword: nothing recorded, configs as before.
+    assert bs.klu_ordering_ran(vs["dense"], {**klu, "linear_solver": "dense"}) is None
+    monkeypatch.setattr(bs, "klu_ordering_option", lambda: None)
+    assert bs.klu_ordering_ran(vs["klu"], klu) is None
 
 
 def test_the_network_free_method_setting_reads_rm_nfsims_rows():

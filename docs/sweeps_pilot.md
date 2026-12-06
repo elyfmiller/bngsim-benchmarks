@@ -187,7 +187,11 @@ largest networks is the least certain part.
 ## The settings sweeps
 
 The settings sweeps' pilot ran the same way: 10 models of each, bngsim 0.19.0, the same
-timing node type. Every alternative of every setting agreed with the default's answer
+timing node type. The per-setting lines below are the report as it was then: each
+alternative's geometric mean and the "fastest" counts include the models where the
+alternative ran the default's own configuration ("ran as the default on N"), whose
+ratio is noise around 1. The report now leaves those out (lanl/bngsim-benchmarks#105),
+so a release run's numbers are not comparable with these where N is not 0. Every alternative of every setting agreed with the default's answer
 on every sampled model where both ran: no setting changed an answer. The rows that are
 not PASS are BNGsim's and the harness's: on BIOMD0000000470 (786 species, 2797
 parameters) BNGsim's compiled forward-sensitivity right-hand side did not compile

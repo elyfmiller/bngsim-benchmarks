@@ -375,16 +375,20 @@ compiler (`BNGSIM_CODEGEN_JIT=cc`), so the default's compiled backend is `cc`; t
 method needs no jobs of its own: `rm-nfsim` already times both engines per trajectory
 where their ensembles agree, so its rows are this setting's.
 
-**Correctness** runs the default and every alternative cold, each in its own fork
-under the 20-minute budget, and judges each alternative's answer against the
-default's (the ODE gate; for sensitivities, the gate on the trajectories and the
-sensitivity column verdict). Each variant's record says what it ran (backend, linear
-solver, Jacobian), so an alternative that left BNGsim's choice as it was -- a forced
-dense solver on a model the default already solves dense -- is marked
-`same_as_default`. The outcome: PASS when every alternative agrees with the default,
-DIFF when one changes the answer (that is a finding about the setting: which models it
-breaks), REFERENCE_FAILED when one failed and none disagrees, and EXCEPTION, TIMEOUT
-or UNSUPPORTED when the default itself failed or BNGsim declined the model.
+**Correctness** runs the default and every alternative cold, each in its own fork under
+the 20-minute budget, and judges each alternative's answer against the default's (the
+ODE gate; for sensitivities, the gate on the trajectories and the sensitivity column
+verdict). Each variant's record says what it ran (backend, linear solver, Jacobian, and
+the KLU ordering where the build takes one), so an alternative that left BNGsim's
+choice as it was -- a forced dense solver on a model the default already solves
+dense -- is marked `same_as_default`. BNGsim does not report its KLU ordering, so the harness
+records the one each variant asked for, or the keyword's default where it asked for
+none (`klu_ordering_ran`). An alternative the bngsim build lacks (`mir`, or `klu` and
+the KLU orderings, by the build's own features: `bngsim.capabilities()`) is not run and
+is recorded as unavailable. The outcome: PASS when every alternative agrees with the
+default, DIFF when one changes the answer (that is a finding about the setting: which
+models it breaks), REFERENCE_FAILED when one failed and none disagrees, and EXCEPTION,
+TIMEOUT or UNSUPPORTED when the default itself failed or BNGsim declined the model.
 
 **Timing** runs wherever the default ran: the default and every alternative that
 agreed with it, interleaved round-robin on one pinned core (DESIGN §7), each built
@@ -401,6 +405,14 @@ ratio to it; and the summary says on how many models the default is the fastest,
 the fastest or within 10% of it, each alternative's geometric-mean ratio with its 95%
 CI, where an alternative changed the answer or failed, and lists the models where the
 default is not within 10% of the fastest, with the fastest alternative and its ratio.
+On a model where an alternative ran the default's own configuration
+(`same_as_default`), its ratio is the default's time over itself, noise: the row keeps
+it, and the summary leaves it out of that alternative's geometric mean and of the race
+for fastest, and counts those timed models apart ("ran as the default on N (left
+out)"). A model where no alternative was timed in a configuration of its own (each ran
+as the default, failed or disagreed) has nothing to compare the default with: it is
+not counted for the default either, and the summary says how many there were. A mean
+over one model is given as that model's ratio, with no interval.
 
 ## 8. Each model's structure
 

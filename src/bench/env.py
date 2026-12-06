@@ -102,15 +102,17 @@ def _compiler_version(command: list[str]) -> str | None:
 
 @lru_cache(maxsize=1)
 def bngsim_build_features() -> dict[str, Any]:
-    """What the installed bngsim wheel was built with, for the record (never part
-    of a freshness key: the build commit names the build). ``features``: each of
+    """What the installed bngsim wheel was built with, for the record. ``features``: each of
     ``bngsim.capabilities()["features"]`` (``mir``, ``klu``, ``lapack_dense``, ...)
     and whether this install has it; ``codegen_compiler``: the C compiler bngsim's
     code generation builds with here (``CC``, else ``cc``), by its executable's
     name and the first line of its ``--version``. Each part is left out, with
     the reason under ``features_error`` / ``codegen_compiler_error``, when it
-    cannot be read. Read once per process, for ``environment`` only: a freshness
-    key reads ``bngsim_identity``."""
+    cannot be read. Read once per process. Not itself part of a freshness key (the
+    build commit names the build, ``bngsim_identity``), but the settings sweeps read
+    ``features`` into their jobs' definitions (``bngsim_settings._features``): an
+    alternative a build lacks is listed there as unavailable, so on a build without
+    ``mir`` or ``klu`` those jobs' keys differ."""
     out: dict[str, Any] = {}
     try:
         import bngsim
