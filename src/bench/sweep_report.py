@@ -579,7 +579,7 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
             "cross_checks": list(sw.cross_checks),
             "corpus": {"name": sw.corpus, "built_from": doc.get("built_from"),
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
-            "rows": len(shown), "timed": sum(bool(r["counted"]) for r in shown),
+            "rows": len(shown), "timed": sum(bool(r.get("counted")) for r in shown),
             "partial": bool(missing or stale or sampled),
             "bngsim": {"version": version, "build_commit": build, **build_features(records)},
             "engines": engine_versions(records),

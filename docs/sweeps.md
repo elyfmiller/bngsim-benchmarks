@@ -342,6 +342,9 @@ partition first (`--kind correctness`), then its timing to the timing node type
 (`--kind timing`), which packs only the timing jobs whose correctness result is a
 current PASS: correctness can run anywhere, at any parallelism; timing only on the
 one node type the run's timing uses (DESIGN §7.4), one timing worker per node.
+`tools/sweeps_run.py` does all of that for every sweep, and `tools/release_run.py go
+VERSION` runs it right after the suites, in the same run worktree; its `status` and
+`publish` cover the sweeps ([release_run.md](release_run.md)).
 
 ## 6. Pilot and cost
 

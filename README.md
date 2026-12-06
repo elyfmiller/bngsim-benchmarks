@@ -167,8 +167,9 @@ needs, so compute nodes need no network once `pixi install` has run on the login
 node. A job that does not finish within its task's allocation leaves no result;
 `bench plan` shows what is left, and the next `bench submit` picks it up.
 
-Measuring a new bngsim release (bump the pin, run every suite, collect, publish) is
-[docs/release_run.md](docs/release_run.md), driven by `tools/release_run.py`.
+Measuring a new bngsim release (bump the pin, run every suite and every sweep, collect,
+publish) is [docs/release_run.md](docs/release_run.md), driven by `tools/release_run.py`:
+`tools/release_run.py go VERSION` does it up to the submitted run.
 
 ## Surveying a cluster
 
