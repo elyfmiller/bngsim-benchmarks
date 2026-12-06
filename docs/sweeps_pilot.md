@@ -343,3 +343,52 @@ The planning estimate (`tools/sweeps_run.py estimate`):
 | settings-sens-sbml | timing | 992 | 5 | 25.46 | 5.82 | 0 |
 | settings-sens-net | correctness | 585 | 1 | 4.61 | 4.61 | 0 |
 | settings-sens-net | timing | 583 | 6 | 33.9 | 5.83 | 2 |
+
+## The structure sweeps
+
+Each corpus model's structure, computed once (`--sample 10` of each corpus; one 28-core
+node, 8 workers). Every job took seconds (fceri_fyn's 1281-species eigenvalues, the
+largest, 30 s); BIOMD0000000020, with no species, is BAD_TEST. The spread over the
+sample, for a sense of the fields:
+
+### structure-biomodels: Each biomodels model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)
+
+9 of 10 models measured.
+- species: median 11 (5-95%: 3.8-490; 9 models)
+- reactions: median 13 (5-95%: 5.2-302; 9 models)
+- jacobian_nnz: median 29 (5-95%: 5.6-4.99e+03; 9 models)
+- jacobian_density: median 0.315 (5-95%: 0.033-0.538; 9 models)
+- lu_fill_estimate: median 0.36 (5-95%: 0.0516-0.741; 9 models)
+- conservation_laws: median 2 (5-95%: 0-9.8; 9 models)
+- stiffness_span: median 2.49e+03 (5-95%: 7.93-8.82e+06; 9 models)
+- stiffness_ratio: median 8.51e+05 (5-95%: 1-7.62e+08; 9 models)
+
+### structure-bngl-ode: Each bngl-ode model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)
+
+10 of 10 models measured.
+- species: median 9 (5-95%: 1.9-734; 10 models)
+- reactions: median 10 (5-95%: 1.45-8.58e+03; 10 models)
+- jacobian_nnz: median 30 (5-95%: 1.8-2.19e+04; 10 models)
+- jacobian_density: median 0.382 (5-95%: 0.0102-0.824; 10 models)
+- lu_fill_estimate: median 0.509 (5-95%: 0.204-0.944; 10 models)
+- conservation_laws: median 4 (5-95%: 0.45-6; 10 models)
+- stiffness_span: median 447 (5-95%: 0.225-3.46e+06; 10 models)
+- stiffness_ratio: median 65.2 (5-95%: 5.2-7.99e+05; 9 models)
+
+### structure-bngl-nf: Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)
+
+10 of 10 models measured.
+- species: median 2 (5-95%: 1.1-297; 3 models)
+- reactions: median 4 (5-95%: 1.3-2.27e+03; 3 models)
+- molecule_types: median 2 (5-95%: 1-6.55; 10 models)
+- reaction_rules: median 4 (5-95%: 1.45-155; 10 models)
+- seed_species: median 2 (5-95%: 1-6.65; 10 models)
+- jacobian_nnz: median 4 (5-95%: 1.3-4.5e+03; 3 models)
+- jacobian_density: median 1 (5-95%: 0.141-1; 3 models)
+- lu_fill_estimate: median 1 (5-95%: 0.338-1; 3 models)
+- conservation_laws: median 0 (5-95%: 0-3.6; 3 models)
+- stiffness_span: median 1.78e+04 (5-95%: 1.79e+03-4e+05; 3 models)
+- stiffness_ratio: median 1 (5-95%: 1-4.19e+05; 3 models)
+
+Cost of the full structure sweeps (`bench sweep cost --sample 10`): 1.8 CPU-hours for
+all 1804 models, a few minutes of one correctness node; no timing.
