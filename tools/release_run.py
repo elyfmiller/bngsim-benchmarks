@@ -1707,14 +1707,19 @@ def _slurm_states(ids: list[str]) -> list[dict[str, str]]:
 
 
 def _log_findings(run: Run) -> list[str]:
-    """The lines of the arrays' logs that say a job left no result, or a task died."""
-    out = []
-    for log in sorted((run.path / "slurm").glob("*/*/logs/*.out")):
-        if "/plan/" in log.as_posix():
-            continue
+    """The lines of the run's arrays' logs that say a job left no result, or a task
+    died (its own arrays': the sweeps' sit beside them in slurm/, with their own report)."""
+    out, dirs = [], []
+    for e in run.manifest.get("submissions") or []:
+        if e.get("dir"):
+            d = Path(e["dir"]) if Path(e["dir"]).is_absolute() else run.path / e["dir"]
+            if d not in dirs:
+                dirs.append(d)
+    for log in [x for d in dirs for x in sorted((d / "logs").glob("*.out"))]:
         for ln in log.read_text(encoding="utf-8", errors="replace").splitlines():
             if LOG_MARKERS.search(ln):
-                out.append(f"{log.relative_to(run.path)}: {ln.strip()[:300]}")
+                where = log.relative_to(run.path) if log.is_relative_to(run.path) else log
+                out.append(f"{where}: {ln.strip()[:300]}")
     return out
 
 

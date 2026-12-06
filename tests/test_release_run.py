@@ -1386,3 +1386,16 @@ def test_go_pushes_a_bump_that_moved_on_and_reads_ci_for_its_new_head(tmp_path, 
     assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
     assert "== push bump-bngsim-0.19.0" in capsys.readouterr().out
     assert gh.pr["state"] == "MERGED" and gh.pr["headRefOid"] == new
+
+
+def test_the_run_report_reads_its_own_arrays_logs_not_the_sweeps(tmp_path):
+    run = rr.Run(tmp_path, manifest={"submissions": [
+        {"role": "correctness", "dir": "slurm/correctness/T1", "job_id": "1"},
+        {"role": "chain", "job_id": "2"}]})
+    for d, line in (("correctness/T1", "[x] WORKER-FAILED suite job"),
+                    ("sweeps-correctness/T2", "[x] WORKER-FAILED sweep job"),
+                    ("plan/correctness/T0", "[x] WORKER-FAILED planned only")):
+        (tmp_path / "slurm" / d / "logs").mkdir(parents=True)
+        (tmp_path / "slurm" / d / "logs" / "0.out").write_text(line + "\n")
+    assert rr._log_findings(run) == [
+        "slurm/correctness/T1/logs/0.out: [x] WORKER-FAILED suite job"]
