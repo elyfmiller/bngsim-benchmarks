@@ -149,11 +149,14 @@ clock cannot take: such a model is not run here (BAD_TEST, the harness's limit, 
 BNGsim's), and rr-sbml runs it on its own time course.
 
 **AMICI's compiled models.** AMICI's code generation and compile depend only on what
-it is given, and take from seconds to hours. Where the environment holds a store of
-compiled AMICI models, a sweep's AMICI build comes from it like every other job's:
-its config then says so (`codegen_seconds_source`, the seconds measured when the
-build was made), and the row's pre-sim keeps the source beside the seconds
-(`other_presim_source`).
+it is given, and take from seconds to hours, so a sweep's AMICI build is stored and
+reused like every other job's (`bench.amici_cache`): the correctness job compiles a
+model once, and its timing job, and every later run with the same inputs and AMICI
+build, imports it (on the pilot's smallest models, a correctness job of 23 s became
+one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", the
+compile seconds measured when it was made, on that job's node), and the row keeps the
+source beside the pre-sim (`other_presim_source`), so a compile time read from the
+store is never taken for one measured on the timing node.
 
 Results go to `results/sweeps/` (`bench sweep run --results`), reports to
 `reports/sweeps/` (`bench sweep gather`): per sweep a CSV and a JSON of one row per
