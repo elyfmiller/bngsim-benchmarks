@@ -393,6 +393,89 @@ sample, for a sense of the fields:
 Cost of the full structure sweeps (`bench sweep cost --sample 10`): 1.8 CPU-hours for
 all 1804 models, a few minutes of one correctness node; no timing.
 
+## The Antimony sweeps
+
+`rr-antimony`, `amici-antimony` and `structure-ssys` were piloted the same way, after
+the others: 10 of ssys's 117 models each (`--sample 10`), bngsim 0.19.0, correctness on
+one 28-core node (8 workers), timing on one whole Intel Xeon E5-2650 v4 node, one
+timing job at a time, on one pinned core. Every ssys model is small (1 to 11
+variables), so the sample spans the corpus.
+
+| Sweep | Models | Outcomes | Timed (both agreed) | Solve-time ratio, geometric mean (95% CI) |
+|---|---:|---|---:|---|
+| `rr-antimony` | 10 | EXCEPTION 1, PASS 9 | 9 | other/bngsim 1.48 (1.29-1.68) |
+| `amici-antimony` | 10 | EXCEPTION 1, PASS 9 | 7 | other/bngsim 3.23 (2.59-4.03); other_ode/bngsim_ode 5.19 (4.15-6.50) |
+
+For `amici-antimony` the ratios are over the 7 models with a sensitivity set: 3 of the
+sample have no parameter to differentiate (their numbers are written into the
+equations, or set by an assignment rule) and are compared, and timed, on their
+trajectories alone, BNGsim against AMICI. Over the corpus, 40 of the 117 have none.
+
+The one non-PASS row is BNGsim's: m16_normal_dens integrates a variable named `t`, and
+BNGsim 0.19.0 reports it as `_ant_t` (the renaming of a reserved word lanl/bngsim#2157
+describes for `null`, `nan` and `time`), so the harness, which compares every engine by
+SBML id, finds no BNGsim column for `t`: EXCEPTION in both sweeps. Eight of the 117
+files have such a variable. The 51 files whose variables are undeclared (SBML
+parameters with rate rules) ran with them declared species, as docs/sweeps.md §2
+says; m01_exp_decay and s1987_e3_duffing are two of them, and pass.
+
+What the pilot shows about cost: BNGsim's pre-sim is 0.04-0.11 s on most of these
+models (libRoadRunner's 0.06-0.24 s), but about 0.9 s on three: on s1987_e3_duffing and
+v1993_blue_sky, whose right-hand sides read the clock (`sin(c*time)`), it is the
+derivation of the analytical Jacobian (0.92 and 0.83 s); on a2017_gompertz_recasting it
+is the read itself (0.84 s, its Jacobian 0.08 s). Warm, BNGsim is faster on every
+sampled model. AMICI's code generation and compile took 16-23 s a model (the store of compiled
+models then serves the timing job), against BNGsim's 0.9-2.8 s to load and generate its
+forward-sensitivity code.
+
+**`rr-antimony`** (pre-sim s / warm solve s; withheld where the two did not agree)
+
+| model | species | finding | bngsim | other |
+|---|---:|---|---|---|
+| ssys.test_models1.m01_exp_decay | 1 | PASS | 0.0362 / 0.00072 | 0.0956 / 0.0014 |
+| ssys.test_models3.a2017_gompertz_recasting | 1 | PASS | 0.917 / 0.000844 | 0.0647 / 0.00156 |
+| ssys.test_models1.m16_normal_dens | 2 | EXCEPTION (bngsim: RuntimeError: BNGsim reports no column for 1 compared SBML species (e.g. ['t'])) |  |  |
+| ssys.test_models2.s1987_e3_duffing | 2 | PASS | 0.958 / 0.00244 | 0.122 / 0.00304 |
+| ssys.test_models3.v1993_blue_sky | 2 | PASS | 0.872 / 0.00217 | 0.132 / 0.0026 |
+| ssys.test_models1.m18_goodwin | 3 | PASS | 0.0417 / 0.0013 | 0.137 / 0.00179 |
+| ssys.test_models3.v1988a_endemic_infection | 3 | PASS | 0.0435 / 0.000803 | 0.119 / 0.00137 |
+| ssys.test_models4.xiong2018 | 3 | PASS | 0.0435 / 0.00103 | 0.128 / 0.00176 |
+| ssys.test_models4.de_young1992 | 4 | PASS | 0.0677 / 0.00166 | 0.139 / 0.00187 |
+| ssys.test_models1.m23_mwc | 11 | PASS | 0.111 / 0.00144 | 0.238 / 0.00196 |
+
+**`amici-antimony`** (pre-sim s / warm solve s; withheld where the two did not agree)
+
+| model | species | finding | bngsim | other | bngsim_ode |
+|---|---:|---|---|---|---|
+| ssys.test_models1.m01_exp_decay | 1 | PASS | 2.76 / 0.0017 | 16.2 / 0.00537 | 0.0181 / 0.000757 |
+| ssys.test_models3.a2017_gompertz_recasting | 1 | PASS | 0.919 / 0.00157 | 22.6 / 0.00667 |  |
+| ssys.test_models1.m16_normal_dens | 2 | EXCEPTION (bngsim: RuntimeError: BNGsim reports no column for 1 compared SBML species (e.g. ['t'])) |  |  |  |
+| ssys.test_models2.s1987_e3_duffing | 2 | PASS | 0.995 / 0.00259 | 20.4 / 0.00944 |  |
+| ssys.test_models3.v1993_blue_sky | 2 | PASS | 1.2 / 0.00556 | 17.1 / 0.0147 | 0.0217 / 0.00223 |
+| ssys.test_models1.m18_goodwin | 3 | PASS | 1.75 / 0.0118 | 17.1 / 0.0325 | 0.0186 / 0.00131 |
+| ssys.test_models3.v1988a_endemic_infection | 3 | PASS | 1.35 / 0.00343 | 16.8 / 0.0158 | 0.0217 / 0.000824 |
+| ssys.test_models4.xiong2018 | 3 | PASS | 1.42 / 0.00461 | 17.2 / 0.0208 | 0.018 / 0.00107 |
+| ssys.test_models4.de_young1992 | 4 | PASS | 2.09 / 0.0141 | 20.7 / 0.0528 | 0.0489 / 0.00134 |
+| ssys.test_models1.m23_mwc | 11 | PASS | 2.66 / 0.0202 | 20.2 / 0.0417 | 0.138 / 0.0013 |
+
+`structure-ssys`: 10 of 10 measured, in 1-3 s each. Over the sample: species median 2.5
+(5-95%: 1-7.85), Jacobian density median 0.76, conservation laws median 0, stiffness
+span median 5.5 (5-95%: 0-142): small, dense, mostly non-stiff systems.
+
+Cost of the full Antimony sweeps (`bench sweep cost --sample 10`, as above):
+
+| sweep | corpus | measured corr/timing | corr s median (max) | timing s median (max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| rr-antimony | 117 | 10/9 | 3 (3) | 3 (4) | 0.1 | 0.0 | 0.1 |
+| amici-antimony | 117 | 10/9 | 22 (26) | 8 (12) | 0.7 | 0.0 | 0.3 |
+| structure-ssys | 117 | 10/0 | 2 (3) | | 0.1 | 0.0 | |
+| total | | | | | 0.8 | 0.0 | 0.3 |
+
+The planning estimate of a launch of the three (`tools/sweeps_run.py estimate`, timing
+planned as if every correctness job had passed): correctness 0.1 node-hours (351 jobs,
+one task each), timing 4.8 (rr-antimony 1.14, amici-antimony 3.66), well above the
+measured cost, as for the other sweeps.
+
 ## Launching the full sweeps
 
 `tools/sweeps_run.py launch 0.19.0 --dry-run --test-only`, on a worktree of this branch
