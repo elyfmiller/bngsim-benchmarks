@@ -889,7 +889,11 @@ def other_track(manifest: dict[str, Any] | None) -> tuple[set[str], dict[str, in
     if not shares:
         return set(), {}
     ids = manifest_ids(manifest)
-    return set(ids), (shares if active_ids(manifest) or squeue_lists(ids) else {})
+    try:
+        active = bool(active_ids(manifest))
+    except DriverError:
+        active = True  # sacct cannot tell: the other track's share stays set aside
+    return set(ids), (shares if active or squeue_lists(ids) else {})
 
 
 def track_nodes(manifest: dict[str, Any], other: dict[str, Any] | None, paths: list[Path], *,
@@ -1682,6 +1686,8 @@ def _submit(run: Run, *, kind: str, role: str, config: Path, patterns: list[str]
                              "job_id": got["job_id"], "waiting": got["waiting"]}
     if got["directory"] is None:
         entry["nothing"] = True
+        if got["too_long"]:
+            entry["too_long"] = got["too_long"]  # every unit left was too long for it
         return entry
     sub_dir = Path(got["directory"])
     entry["dir"] = str(sub_dir.relative_to(run.path)) if sub_dir.is_relative_to(run.path) \
@@ -1692,6 +1698,23 @@ def _submit(run: Run, *, kind: str, role: str, config: Path, patterns: list[str]
         if run.test_only:
             entry["test_only"] = test_only(sub_dir / "submit.sbatch")
     return entry
+
+
+_TOO_LONG = re.compile(r"problems are estimated to take longer than one allocation "
+                       r"\([^)]*\):\n((?:  \S+\n?)+)")
+
+
+def too_long_units(run: Run, *, kind: str, role: str, config: Path, patterns: list[str],
+                   estimates: Path | None = None) -> list[list[str]]:
+    """The units of ``patterns`` too long for one allocation of ``config``, by name
+    ([] when they cannot be read): bench submit without --skip-long refuses them and
+    names each, and a dry run writes nothing."""
+    done = run.run_bench(["submit", "--kind", kind, "--dry-run", "--config", str(config),
+                          "--out", str(run.path / "slurm" / "plan" / f"{role}-too-long"),
+                          *(["--estimates", str(estimates)] if estimates else []), *patterns],
+                         check=False, log=f"too-long-{role}-{config.stem}-r{run.round}.txt")
+    m = _TOO_LONG.search(done.err + done.out)
+    return [[ln.strip()] for ln in m.group(1).splitlines() if ln.strip()] if m else []
 
 
 def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: Path | None,
@@ -1729,6 +1752,23 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
         run.manifest.setdefault("cannot_fit", []).append(
             {"role": role, "round": run.round, "units": units,
              "why": f"longer than one allocation of {limit.name}"})
+        run.save()
+
+    def too_long(n: int, cfg: Path, sent: list[str]) -> None:
+        """``n`` units of ``sent`` too long for ``cfg``, which packed none of them (bench
+        submit then only counts them): named by a dry run without --skip-long."""
+        units = too_long_units(run, kind=kind, role=role, config=cfg, patterns=sent,
+                               estimates=est)
+        cannot_fit(units or [[f"{n} unit{'s' if n != 1 else ''} (bench submit names them "
+                              "without --skip-long)"]], cfg)
+
+    def long_left(e: dict, sent: list[str]) -> None:
+        """What the long config could not take: listed in its plan when it packed
+        something; when it packed nothing, every unit left."""
+        if e.get("long"):
+            cannot_fit(e["long"], long_config)
+        elif e.get("nothing") and e.get("too_long"):
+            too_long(e["too_long"], long_config, sent)
 
     if got["directory"] is None:
         # Nothing fits the normal config. Whatever is too long for it is all that is left.
@@ -1736,12 +1776,10 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
             e = _submit(run, kind=kind, role=f"{role}-long", config=long_config,
                         patterns=patterns, estimates=est)
             add(e)
-            if e.get("long"):
-                cannot_fit(e["long"], long_config)
+            long_left(e, patterns)
         else:
             if got["too_long"]:
-                cannot_fit([[f"{got['too_long']} units (bench submit --dry-run lists them)"]],
-                           config)
+                too_long(got["too_long"], config, patterns)
             add({"role": role, "round": run.round, "kind": kind, "config": config.name,
                  "nothing": True, "waiting": got["waiting"], "submitted": now()})
         return entries
@@ -1769,8 +1807,7 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
         e = _submit(run, kind=kind, role=f"{role}-long", config=long_config, patterns=long_ids,
                     estimates=est)
         add(e)
-        if e.get("long"):
-            cannot_fit(e["long"], long_config)
+        long_left(e, long_ids)
     elif long_units:
         cannot_fit(long_units, config)
     return entries
@@ -1859,6 +1896,13 @@ def cmd_launch(args: argparse.Namespace) -> int:
             raise DriverError(f"{run.path / MANIFEST} exists: `launch {version} --resume` submits "
                               "what is left of that run")
         run.load()
+        if bool(run.manifest.get("dry_run")) != run.dry:
+            raise DriverError(
+                f"{run.path / MANIFEST} holds a dry run: `git worktree remove --force "
+                f"{run.path}`, then launch {version} (a dry run belongs in `launch --dry-run "
+                "--run DIR`)" if run.manifest.get("dry_run") else
+                f"{run.path / MANIFEST} holds a real run: a dry --resume would move its round "
+                "under its jobs; `launch --dry-run --run DIR` makes a dry run elsewhere")
         head = git(run.path, "rev-parse", "HEAD")
         if head != run.manifest["commit"]:
             raise DriverError(f"{run.path} is at {head}, not the run's {run.manifest['commit']}")
@@ -2155,11 +2199,21 @@ def _known_failures(published: Path) -> set[tuple]:
 
 
 def _slurm_states(ids: list[str]) -> list[dict[str, str]]:
-    """sacct's record of every task of the jobs ``ids``: id, state, exit code, elapsed."""
+    """sacct's record of every task of the jobs ``ids``: id, state, exit code, elapsed.
+    A DriverError when sacct fails, so a failure never reads as "nothing is active"."""
     if not ids:
         return []
-    done = SHELL.run(["sacct", "-X", "-n", "-P", "--format=JobID,JobName,State,ExitCode,Elapsed",
-                      "-j", ",".join(ids)], env=clean_env(), check=False)
+    try:
+        done = SHELL.run(["sacct", "-X", "-n", "-P",
+                          "--format=JobID,JobName,State,ExitCode,Elapsed", "-j", ",".join(ids)],
+                         env=clean_env(), check=False, timeout=300)
+    except subprocess.TimeoutExpired as exc:
+        raise DriverError("sacct did not answer in 300 s: cannot tell which of the run's jobs "
+                          "are still pending or running") from exc
+    if done.returncode != 0:
+        raise DriverError(f"sacct failed ({done.returncode}): "
+                          f"{(done.err or done.out).strip()[-300:]}: cannot tell which of the "
+                          "run's jobs are still pending or running")
     rows = []
     for ln in done.out.splitlines():
         parts = ln.split("|")
@@ -2249,8 +2303,12 @@ def build_report(run: Run) -> dict[str, Any]:
         rep["suites"][suite] = {**states[suite], "bngsim": tally}
     rep["complete"] = sum(1 for s in rep["suites"].values() if s["complete"])
     ids = [e["job_id"] for e in run.manifest.get("submissions") or [] if e.get("job_id")]
-    rep["slurm"] = [r for r in _slurm_states(ids) if r["state"] not in ("COMPLETED", "PENDING",
-                                                                        "RUNNING")]
+    try:
+        rep["slurm"] = [r for r in _slurm_states(ids)
+                        if r["state"] not in ("COMPLETED", "PENDING", "RUNNING")]
+    except DriverError as exc:
+        rep["slurm"] = [{"id": "-", "name": "sacct", "state": f"not read: {exc}", "exit": "-",
+                         "elapsed": "-"}]
     rep["logs"] = _log_findings(run)
     rep["cannot_fit"] = run.manifest.get("cannot_fit") or []
     return rep
@@ -2383,7 +2441,12 @@ def _status_jobs(run: Run) -> None:
             say(f"sent to the long config: {e['job']} ({e['why']})")
     ids = [e["job_id"] for e in m.get("submissions") or [] if e.get("job_id")]
     states: dict[str, dict[str, int]] = {}
-    for r in _slurm_states(ids):
+    try:
+        rows = _slurm_states(ids)
+    except DriverError as exc:
+        rows = []
+        say(f"WARNING: {exc}")
+    for r in rows:
         parent = r["id"].split("_", 1)[0].split(".", 1)[0]
         states.setdefault(parent, {})
         states[parent][r["state"]] = states[parent].get(r["state"], 0) + _array_size(r["id"])
@@ -2678,12 +2741,28 @@ def cmd_publish(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- #
 # go: every step up to a submitted run
 # --------------------------------------------------------------------------- #
-def find_pr(branch: str) -> dict[str, Any] | None:
-    """The newest pull request on PR_REPO from ``branch`` (any state), or None."""
+def find_pr(branch: str, local: str | None = None) -> dict[str, Any] | None:
+    """The newest pull request on PR_REPO from ``branch`` of PR_REPO itself, or None. A
+    fork's branch of the same name is not this release's bump, so it never counts. A
+    closed one counts only while its head is ``local`` (the bump worktree's HEAD):
+    GitHub keeps listing a closed pull request under its head name after the branch is
+    deleted, and that one must not stop a new bump."""
     done = SHELL.run(["gh", "pr", "list", "--repo", PR_REPO, "--head", branch, "--state", "all",
-                      "--json", "number,state,url,headRefOid", "--limit", "5"], env=clean_env())
-    prs = json.loads(done.out or "[]")
+                      "--json", "number,state,url,headRefOid,isCrossRepository", "--limit", "20"],
+                     env=clean_env())
+    prs = [p for p in json.loads(done.out or "[]") if not p.get("isCrossRepository")
+           and (p.get("state") != "CLOSED" or (local is not None and p.get("headRefOid") == local))]
     return max(prs, key=lambda p: p["number"]) if prs else None
+
+
+def pr_head_commit(number: int) -> str | None:
+    """The head commit GitHub shows for the pull request now."""
+    done = SHELL.run(["gh", "pr", "view", str(number), "--repo", PR_REPO, "--json", "headRefOid"],
+                     env=clean_env(), check=False)
+    if done.returncode != 0:
+        raise DriverError(f"gh pr view {number} failed ({done.returncode}): "
+                          f"{(done.err or done.out).strip()}")
+    return json.loads(done.out or "{}").get("headRefOid")
 
 
 def pr_checks(number: int) -> list[dict[str, Any]]:
@@ -2701,26 +2780,32 @@ def pr_checks(number: int) -> list[dict[str, Any]]:
 
 def wait_for_checks(number: int, *, timeout: float = CI_TIMEOUT_SECONDS,
                     poll: float = CI_POLL_SECONDS, sleep=time.sleep,
-                    clock=time.monotonic) -> tuple[str, list[dict[str, Any]]]:
-    """Poll the pull request's checks until they have all ended: ("pass", checks) when
-    every one passed (or was skipped) on two looks in a row, so a check that registers
-    late is not missed; ("fail", the failed ones) as soon as one fails or is cancelled;
-    ("timeout", checks) after ``timeout`` seconds."""
+                    clock=time.monotonic) -> tuple[str, list[dict[str, Any]], str | None]:
+    """Poll the pull request's checks until they have all ended, with the head commit
+    they are of: ("pass", checks, head) when every one passed or was skipped, and at
+    least one passed, on two looks in a row at the same head, so a check that registers
+    late, or a push between the looks, is not missed; ("fail", the failed ones, head) as
+    soon as one fails or is cancelled; ("timeout", checks, head) after ``timeout``
+    seconds. The caller merges only that head (``gh pr merge --match-head-commit``)."""
     start, passed_once = clock(), None
     while True:
+        head = pr_head_commit(number)
         checks = pr_checks(number)
+        steady = pr_head_commit(number) == head  # no push while the checks were read
         failed = [c for c in checks if c.get("bucket") in ("fail", "cancel")]
-        if failed:
-            return "fail", failed
-        names = sorted(c.get("name", "") for c in checks)
-        if checks and all(c.get("bucket") in ("pass", "skipping") for c in checks):
-            if passed_once == names:
-                return "pass", checks
-            passed_once = names
+        if failed and steady:
+            return "fail", failed, head
+        look = (head, sorted(c.get("name", "") for c in checks))
+        if (steady and head and checks
+                and all(c.get("bucket") in ("pass", "skipping") for c in checks)
+                and any(c.get("bucket") == "pass" for c in checks)):
+            if passed_once == look:
+                return "pass", checks, head
+            passed_once = look
         else:
             passed_once = None
         if clock() - start >= timeout:
-            return "timeout", checks
+            return "timeout", checks, head
         sleep(poll)
 
 
@@ -2769,7 +2854,7 @@ def wait_for_head(branch: str, sha: str, *, timeout: float = 300, poll: float = 
     still show the previous one, and that commit's checks)."""
     start = clock()
     while True:
-        pr = find_pr(branch)
+        pr = find_pr(branch, sha)
         if pr is not None and pr.get("headRefOid") == sha:
             return pr
         if clock() - start >= timeout:
@@ -2785,17 +2870,14 @@ def _mail_user(args: argparse.Namespace, repo: Path) -> str | None:
     return done.out.strip() or None
 
 
-def _pull_main(repo: Path, remote: str) -> None:
-    """Bring the checkout's main up to the merge, when it is on main with no changes."""
+def _fetch_main(repo: Path, remote: str) -> None:
+    """Fetch the merge; the checkout itself is left where it is. Its environment is
+    shared (jobs, worktrees and other runs use it), and its next ``pixi run --frozen``
+    would install the bump's lock into it under them. Launch runs ``remote/main`` in a
+    worktree of its own, so it needs no pull."""
     git(repo, "fetch", "--quiet", remote)
-    branch = git(repo, "branch", "--show-current", check=False)
-    dirty = git(repo, "status", "--porcelain", "--untracked-files=no", check=False)
-    if branch == "main" and not dirty:
-        git(repo, "pull", "--quiet", "--ff-only", remote, "main")
-        say(f"pulled main in {repo}")
-    else:
-        say(f"not pulling {repo} (on {branch or 'a detached HEAD'}"
-            f"{', with local changes' if dirty else ''}); launch runs {remote}/main")
+    say(f"fetched {remote}/main; {repo} is not pulled (its environment is shared with what "
+        f"runs from it): `git -C {repo} pull --ff-only {remote} main` once nothing does")
 
 
 def _go_launch(args: argparse.Namespace, version: str, repo: Path, *,
@@ -2946,13 +3028,14 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
         git(repo, "fetch", "--quiet", args.remote)
     main_ref = f"{args.remote}/main"
     if pinned_bngsim(git_show(repo, main_ref, "pixi.toml") or "") != version:
-        pr = find_pr(branch)
+        local = git(wt, "rev-parse", "HEAD", check=False) if wt.exists() else None
+        pr = find_pr(branch, local or None)
         if pr is not None and pr["state"] == "CLOSED":
             raise DriverError(f"{pr['url']} was closed without being merged: reopen it (or, to "
                               f"bump again, `git worktree remove {wt}` and delete the branch "
                               f"{branch} here and on {args.remote})")
         if args.dry_run and pr is not None and pr["state"] == "MERGED":
-            say(f"go --dry-run: {pr['url']} is merged; next would be pulling main, then "
+            say(f"go --dry-run: {pr['url']} is merged; next would be fetching main, then "
                 f"`launch {version}`")
             return 0
         if pr is None or pr["state"] == "OPEN":
@@ -2997,11 +3080,16 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
                 SHELL.run(["gh", "pr", "create", "--repo", PR_REPO, "--base", "main", "--head",
                            branch, "--title", f"Move to bngsim {version}", "--body-file",
                            str(body)], env=clean_env())
-                pr = find_pr(branch)
+                pr = find_pr(branch, git(wt, "rev-parse", "HEAD"))
                 if pr is None:
                     raise DriverError(f"gh pr create made no pull request for {branch}")
             elif wt.exists() and push_bump(wt, args.remote, branch, pr["headRefOid"]):
-                pr = wait_for_head(branch, git(wt, "rev-parse", "HEAD")) or pr
+                pushed = git(wt, "rev-parse", "HEAD")
+                pr = wait_for_head(branch, pushed) or pr
+                if pr.get("headRefOid") != pushed:
+                    raise DriverError(f"pushed {pushed[:12]} to {branch}, but {pr['url']} still "
+                                      f"shows {str(pr.get('headRefOid'))[:12]} as its head: go "
+                                      "again once GitHub shows the push")
             say(f"pull request: {pr['url']}")
             if not args.merge_on_green:
                 say(f"go: stopped at the pull request. Next: review and merge {pr['url']}, then "
@@ -3010,8 +3098,8 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
                 return 0
             say(f"== CI of {pr['url']} (polling every {args.ci_poll:g} s, for at most "
                 f"{args.ci_timeout / 3600:g} h)")
-            verdict, checks = wait_for_checks(pr["number"], timeout=args.ci_timeout,
-                                              poll=args.ci_poll)
+            verdict, checks, head = wait_for_checks(pr["number"], timeout=args.ci_timeout,
+                                                    poll=args.ci_poll)
             if verdict == "fail":
                 say("go: stopped: CI failed: " + "; ".join(
                     f"{c.get('name')} ({c.get('state')}, {c.get('link')})" for c in checks))
@@ -3021,13 +3109,14 @@ def cmd_go(args: argparse.Namespace, releases=None, fetch=None) -> int:
                                                                                   "skipping")]
                 say(f"go: stopped: CI did not finish in {args.ci_timeout / 3600:g} h"
                     + (f" (still running: {', '.join(pend)})" if pend else
+                       " (every check was skipped; none passed)" if checks else
                        " (no check reported)") + ". Run go again to keep waiting.")
                 return CI_FAILED
-            say(f"CI passed: {', '.join(c.get('name', '?') for c in checks)}")
-            say(f"== merge {pr['url']}")
-            SHELL.run(["gh", "pr", "merge", str(pr["number"]), "--repo", PR_REPO, "--merge"],
-                      env=clean_env())
-        _pull_main(repo, args.remote)
+            say(f"CI passed at {head[:12]}: {', '.join(c.get('name', '?') for c in checks)}")
+            say(f"== merge {pr['url']} at {head[:12]}")
+            SHELL.run(["gh", "pr", "merge", str(pr["number"]), "--repo", PR_REPO, "--merge",
+                       "--match-head-commit", head], env=clean_env())
+        _fetch_main(repo, args.remote)
         if pinned_bngsim(git_show(repo, main_ref, "pixi.toml") or "") != version:
             raise DriverError(f"{main_ref} does not pin bngsim {version} after the merge of "
                               f"{branch}")

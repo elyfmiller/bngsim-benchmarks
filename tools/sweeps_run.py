@@ -681,7 +681,12 @@ def print_jobs(run: SweepRun) -> None:
         say(f"nodes at once for the sweeps' arrays: {rr.nodes_line(m['nodes'])}")
     ids = [e["job_id"] for e in m.get("submissions") or [] if e.get("job_id")]
     states: dict[str, dict[str, int]] = {}
-    for r in rr._slurm_states(ids):
+    try:
+        rows = rr._slurm_states(ids)
+    except DriverError as exc:
+        rows = []
+        say(f"WARNING: {exc}")
+    for r in rows:
         parent = r["id"].split("_", 1)[0].split(".", 1)[0]
         states.setdefault(parent, {})
         states[parent][r["state"]] = states[parent].get(r["state"], 0) + rr._array_size(r["id"])
