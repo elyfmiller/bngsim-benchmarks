@@ -500,19 +500,23 @@ def first_solves(explicit: dict[str, float], reps: dict[str, Any], roles: dict[s
     "warmup_round"}``. ``explicit`` holds the engines whose first solve the job timed
     itself, right after the engine's cold build (BNGsim's cold run, an in-process
     reference's trial run); every other engine's is its first warm-up round of the
-    interleave (``bench.timing``: the first run of its timed unit), its source
-    FRESH_SUBPROCESS for an engine timed as a fresh subprocess, else ``warmup_source``.
-    Recorded only: nothing here is timed differently."""
+    interleave (``bench.timing``: the first run of its timed unit). Its source is
+    FRESH_SUBPROCESS for an engine timed as a fresh subprocess, either way (every one
+    of its solves is a new process: run_network's trial on an SBML model as much as
+    its warm-up round on a ``.net``), else AFTER_BUILD for an explicit one and
+    ``warmup_source`` for a warm-up round. Recorded only: nothing here is timed
+    differently."""
     out: dict[str, dict[str, Any]] = {}
     for name, entry in (reps.get("engines") or {}).items():
+        fresh = str(roles.get(name) or "").startswith(FRESH_SUBPROCESS)
         if name in explicit:
-            out[name] = {"seconds": float(explicit[name]), "source": AFTER_BUILD,
+            out[name] = {"seconds": float(explicit[name]),
+                         "source": FRESH_SUBPROCESS if fresh else AFTER_BUILD,
                          "warmup_round": False}
             continue
         warm = (entry or {}).get("warmup_seconds") or []
         if not warm:
             continue
-        fresh = str(roles.get(name) or "").startswith(FRESH_SUBPROCESS)
         out[name] = {"seconds": float(warm[0]),
                      "source": FRESH_SUBPROCESS if fresh else warmup_source,
                      "warmup_round": True}
@@ -593,11 +597,20 @@ def amici_solver_stats(rdatas, *, backward: bool = False) -> dict[str, Any] | No
     chained protocol, the conditions of a PEtab problem): each run's count at its
     last output time, summed over the runs, under BNGsim's names (``AMICI_COUNTERS``;
     AMICI has no Jacobian or nonlinear-iteration count there); with ``backward``,
-    the adjoint's too. ``solves`` the number of runs. None when no run carries any."""
+    the adjoint's too. ``solves`` the number of runs with a time course: a run
+    measured at t = inf alone has none (its post-equilibration is counted apart,
+    ``amici_steady_stats``). None when no run carries any."""
     names = dict(AMICI_COUNTERS, **(AMICI_BACKWARD_COUNTERS if backward else {}))
     out: dict[str, Any] = {}
     n = 0
     for rd in rdatas:
+        ts = getattr(rd, "ts", None)
+        if ts is not None:
+            t = np.asarray(ts, dtype=float).ravel()
+            if t.size and not np.isfinite(t).any():
+                # Measured at t = inf alone: no time course to count (its
+                # post-equilibration is amici_steady_stats'), as BNGsim counts none.
+                continue
         seen = False
         for key, attrs in names.items():
             for attr in attrs:
@@ -607,6 +620,62 @@ def amici_solver_stats(rdatas, *, backward: bool = False) -> dict[str, Any] | No
                     seen = True
                     break
         n += int(seen)
+    if not n:
+        return None
+    out["solves"] = n
+    return out
+
+
+# AMICI's integrations to a steady state, which its forward-problem counters
+# (``AMICI_COUNTERS``) leave out: a PEtab pre-equilibration (``preeq_*``) and a
+# condition measured at t = inf (``posteq_*``). Each reports its steps as [Newton,
+# simulation, Newton]; the simulation's are CVODES steps, the others Newton steps.
+# (A presimulation, ``ExpData.t_presim``, is in the forward counters already.)
+AMICI_STEADY_COUNTERS = (("preeq_numsteps", "preeq_numsteps_b", "preeq_status"),
+                         ("posteq_numsteps", "posteq_numsteps_b", "posteq_status"))
+
+
+def _ran(status) -> bool:
+    """Whether an AMICI steady-state problem ran: any of its [Newton, simulation,
+    Newton] statuses set (0 is AMICI's "not run")."""
+    if status is None:
+        return False
+    try:
+        return any(int(s) != 0 for s in np.asarray(status, dtype=object).ravel())
+    except (TypeError, ValueError):
+        return False
+
+
+def _counts(values) -> np.ndarray:
+    """An AMICI step count (a number or AMICI's [Newton, simulation, Newton]) as a
+    flat array, a missing or non-finite entry as 0."""
+    if values is None:
+        return np.zeros(0)
+    a = np.asarray(values, dtype=float).ravel()
+    return np.where(np.isfinite(a), a, 0.0)
+
+
+def amici_steady_stats(rdatas, *, backward: bool = False) -> dict[str, Any] | None:
+    """AMICI's counters of its integrations to a steady state over one or more
+    ``ReturnData``, apart from its forward problem's (``amici_solver_stats``): the
+    pre-equilibrations and post-equilibrations that ran, ``solves`` of them, their
+    simulation steps (``n_steps``) and Newton steps (``n_newton_steps``); with
+    ``backward``, the adjoint's steps there too (``n_steps_backward``). None when none
+    ran. AMICI reports no right-hand-side count for them."""
+    out: dict[str, Any] = {}
+    n = 0
+    for rd in rdatas:
+        for steps, steps_b, status in AMICI_STEADY_COUNTERS:
+            if not _ran(getattr(rd, status, None)):
+                continue
+            a = _counts(getattr(rd, steps, None))
+            if a.size >= 3:
+                out["n_steps"] = out.get("n_steps", 0) + int(a[1])
+                out["n_newton_steps"] = out.get("n_newton_steps", 0) + int(a[0] + a[2])
+            if backward:
+                b = _counts(getattr(rd, steps_b, None))
+                out["n_steps_backward"] = out.get("n_steps_backward", 0) + int(b.sum())
+            n += 1
     if not n:
         return None
     out["solves"] = n

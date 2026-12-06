@@ -21,6 +21,7 @@ import csv
 import json
 import math
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -72,8 +73,8 @@ def ratio_column(num: str, den: str) -> str:
 
 def columns(sw) -> list[str]:
     """A sweep's row columns, in order."""
-    out = ["model", "class", "species", "reactions",
-           *(f"structure_{f}" for f in structure_fields(sw)), "outcome", "compared", "finding",
+    out = ["model", "class", "species", "reactions", *structure_cell_columns(sw),
+           "outcome", "compared", "finding",
            "worst", "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
            "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted"]
     if sw.kind == "sens":
@@ -229,15 +230,78 @@ def structure_fields(sw) -> tuple[str, ...]:
         else STRUCTURE_FIELDS
 
 
-def structure_cells(sw, problem, results_dir) -> dict[str, Any]:
+def structure_cell_columns(sw) -> list[str]:
+    """A sweep row's structure columns: each field, and the structure job's outcome."""
+    return [*(f"structure_{f}" for f in structure_fields(sw)), "structure_outcome"]
+
+
+@lru_cache(maxsize=16)
+def _structure_jobs(corpus: str, path: str, mtime_ns: int, size: int) -> dict[str, Any]:
+    """The structure jobs of the corpus manifest at ``path``, by model id (the file's
+    mtime and size key the cache, so a rewritten manifest is read again)."""
+    from . import sweeps
+
+    name = f"structure-{corpus}"
+    if name not in sweeps.SWEEPS:
+        return {}
+    root = Path(path).parent.parent
+    if sweeps.corpus_path(root, corpus) != Path(path):
+        return {}
+    _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
+    return {j.problem: j for j in js}
+
+
+def structure_job(sw, problem):
+    """The structure job of ``problem``'s model, built from the corpus manifest the
+    problem was read from (``problem.path``), as the structure sweep builds it; None
+    where that manifest is not at hand."""
+    try:
+        st = Path(problem.path).stat() if problem.path else None
+    except OSError:
+        st = None
+    if st is None:
+        return None
+    return _structure_jobs(sw.corpus, str(Path(problem.path)), st.st_mtime_ns,
+                           st.st_size).get(problem.id)
+
+
+def structure_cells(sw, problem, results_dir, fp: dict[str, Any] | None = None
+                    ) -> dict[str, Any]:
     """The model's structure columns (``structure_<field>``), from the structure job
-    of its corpus, empty where that has not run."""
+    of its corpus, and that job's outcome (``structure_outcome``). The fields are
+    read only from a record that is current under ``fp`` (the correctness
+    fingerprint; the environment's by default): a record of another BNGsim build or
+    of another model file leaves them empty and reads ``not current``, as a job that
+    has not run reads ``missing``."""
+    from .results import fingerprints_now
     from .sweeps import structure_job_id
 
-    rec = read_result(results_dir, structure_job_id(sw.corpus, problem.id))
-    st = (((rec or {}).get("measurements") or {}).get("structure") or {}) \
-        if (rec or {}).get("outcome") == "PASS" else {}
-    return {f"structure_{f}": st.get(f) for f in structure_fields(sw)}
+    job = structure_job(sw, problem)
+    rec = read_result(results_dir, job if job is not None else
+                      structure_job_id(sw.corpus, problem.id))
+    if rec is None:
+        status = "missing"
+    else:
+        fp = fingerprints_now()[CORRECTNESS] if fp is None else fp
+        status = (rec.get("outcome") or "missing") if (
+            job is not None and rec.get("key") == freshness_key(job, fp)) else "not current"
+    st = ((rec.get("measurements") or {}).get("structure") or {}) if status == "PASS" else {}
+    return {**{f"structure_{f}": st.get(f) for f in structure_fields(sw)},
+            "structure_outcome": status}
+
+
+def structure_records(sw, rows: list[dict[str, Any]], results_dir) -> list[dict[str, Any]]:
+    """The structure records a sweep's rows read their structure fields from (each
+    row whose ``structure_outcome`` is PASS)."""
+    from .sweeps import structure_job_id
+
+    out = []
+    for r in rows:
+        if r.get("structure_outcome") == "PASS":
+            rec = read_result(results_dir, structure_job_id(sw.corpus, r["model"]))
+            if rec is not None:
+                out.append(rec)
+    return out
 
 
 def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> dict[str, Any]:
@@ -245,7 +309,9 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
     trec = read_result(results_dir, job_t) if job_t is not None else None
     unmet = (unmet_requirement(job_t, results_dir, fps, by_id) if job_t is not None else None)
     m = (crec or {}).get("measurements") or {}
-    net = m.get("network") or problem.size or {}
+    # The record's network where it has a count (pair_sens records no reactions),
+    # else the corpus's.
+    net = {**(problem.size or {}), **(m.get("network") or {})}
     timing = ("withheld: " + unmet[1]) if unmet else (
         "missing" if trec is None else trec.get("outcome"))
     shown = trec if (unmet is None and trec is not None) else None
@@ -267,7 +333,7 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         "attributed_wrong": a.get("wrong") or "",
         "refuted_by": " ".join(_refuted_by(crec)) or "",
         **reviewed_cells(sweep, problem, crec, notes),
-        **structure_cells(sweep, problem, results_dir),
+        **structure_cells(sweep, problem, results_dir, fps[CORRECTNESS]),
         "timing": timing,
     }
     per_traj = sweep.kind in PER_TRAJECTORY
@@ -658,10 +724,12 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     else:
         rows, crecs, trecs = (settings_report.rows_for if settings else rows_for)(
             name, load, args, fps)
+    # The structure records the rows show are part of the section too: one build.
+    srecs = structure_records(sw, rows, args.results) if sw.kind != "structure" else []
     builds = {((r.get("environment") or {}).get("bngsim") or {}).get("build_commit")
-              for r in crecs + trecs}
+              for r in crecs + trecs + srecs}
     versions = {((r.get("environment") or {}).get("bngsim") or {}).get("version")
-                for r in crecs + trecs}
+                for r in crecs + trecs + srecs}
     nodes = {(r.get("environment") or {}).get("node_type") for r in trecs}
     stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
     missing = [r["model"] for r in rows if r["outcome"] == "missing"]
@@ -702,6 +770,13 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                settings_report.report(sw, shown, out) if settings else render(sw, shown))
     if name == "rm-nfsim":
         summary += nf_method_section(shown, out)
+    # Rows whose structure is not shown: its record missing, not current or failed.
+    no_structure = (sum(r.get("structure_outcome") != "PASS" for r in shown)
+                    if sw.kind != "structure" else 0)
+    if no_structure:
+        summary += [f"Structure not shown on {no_structure} of {len(shown)} rows (the model's "
+                    "structure record missing, not current or not a PASS: "
+                    "`structure_outcome`).", ""]
     records = crecs + trecs
     prov = {"sweep": name, "title": sw.title, "pair": sw.pair, "arbiters": list(sw.arbiters),
             "cross_checks": list(sw.cross_checks),
@@ -709,6 +784,7 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
             "rows": len(shown), "timed": sum(bool(r.get("counted")) for r in shown),
             "untimed": len(untimed),
+            **({} if sw.kind == "structure" else {"structure_not_shown": no_structure}),
             "partial": bool(missing or stale or untimed or sampled),
             "bngsim": {"version": version, "build_commit": build, **build_features(records)},
             "engines": engine_versions(records),
@@ -725,8 +801,8 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
 # The structure sweeps' own rows
 # --------------------------------------------------------------------------- #
 def structure_columns(sw) -> list[str]:
-    return ["model", "class", "outcome", "error", "species", "reactions",
-            *structure_fields(sw), "jacobian_source", "current"]
+    return ["model", "class", "outcome", "error", "species", "reactions", "bngsim_species",
+            "bngsim_reactions", *structure_fields(sw), "jacobian_source", "current"]
 
 
 def structure_rows(name: str, load, args) -> list[dict[str, Any]]:
@@ -746,8 +822,14 @@ def structure_rows(name: str, load, args) -> list[dict[str, Any]]:
         rows.append({"model": p.id, "class": p.verification.get("class"),
                      "outcome": (rec or {}).get("outcome", "missing"),
                      "error": (rec or {}).get("error") or (rec or {}).get("bngsim_error"),
-                     "species": st.get("species", (p.size or {}).get("species")),
-                     "reactions": st.get("reactions", (p.size or {}).get("reactions")),
+                     # The model's own counts, as the corpus has them, beside BNGsim's
+                     # (bench.capabilities.structure), which may differ: a reversible
+                     # reaction BNGsim splits counts twice, a rate rule counts as a
+                     # reaction, a rule-set parameter as a species.
+                     "species": (p.size or {}).get("species"),
+                     "reactions": (p.size or {}).get("reactions"),
+                     "bngsim_species": st.get("species"),
+                     "bngsim_reactions": st.get("reactions"),
                      **{f: st.get(f) for f in structure_fields(sw)},
                      "jacobian_source": st.get("jacobian_source"),
                      "current": bool(rec and rec.get("key") == freshness_key(j, fp))})
@@ -766,7 +848,8 @@ def render_structure(sw, rows: list[dict[str, Any]]) -> list[str]:
         a = np.asarray(v, float)
         return (f"median {np.median(a):.3g} (5-95%: {np.percentile(a, 5):.3g}-"
                 f"{np.percentile(a, 95):.3g}; {a.size} models)")
-    for f in ("species", "reactions", *structure_fields(sw)):
+    for f in ("species", "reactions", "bngsim_species", "bngsim_reactions",
+              *structure_fields(sw)):
         out.append(f"- {f}: {q(f)}")
     return out + [""]
 

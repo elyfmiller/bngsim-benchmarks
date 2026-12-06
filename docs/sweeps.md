@@ -282,7 +282,10 @@ the pre-sim ratio with its 95% CI. A row holds
   ratio compares);
 - the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
   fill, conservation laws, the stiffness indicator; for a network-free model its
-  molecule types, rules and seed species.
+  molecule types, rules and seed species. `structure_outcome` is the structure job's
+  outcome: `not current` where its record is of another BNGsim build or another file of
+  the model (the fields are then left empty, never shown from it), `missing` where it
+  has not run.
 
 `bench sweep publish` writes a sweep's published section,
 `published/sweeps/<sweep>/bngsim-<version>-<build>/`: the same rows (`rows.csv`), the
@@ -399,16 +402,20 @@ compiler (`BNGSIM_CODEGEN_JIT=cc`), so the default's compiled backend is `cc`; t
 method needs no jobs of its own: `rm-nfsim` already times both engines per trajectory
 where their ensembles agree, so its rows are this setting's.
 
-**Correctness** runs the default and every alternative cold, each in its own fork
-under the 20-minute budget, and judges each alternative's answer against the
-default's (the ODE gate; for sensitivities, the gate on the trajectories and the
-sensitivity column verdict). Each variant's record says what it ran (backend, linear
-solver, Jacobian), so an alternative that left BNGsim's choice as it was -- a forced
-dense solver on a model the default already solves dense -- is marked
-`same_as_default`. The outcome: PASS when every alternative agrees with the default,
-DIFF when one changes the answer (that is a finding about the setting: which models it
-breaks), REFERENCE_FAILED when one failed and none disagrees, and EXCEPTION, TIMEOUT
-or UNSUPPORTED when the default itself failed or BNGsim declined the model.
+**Correctness** runs the default and every alternative cold, each in its own fork under
+the 20-minute budget, and judges each alternative's answer against the default's (the
+ODE gate; for sensitivities, the gate on the trajectories and the sensitivity column
+verdict). Each variant's record says what it ran (backend, linear solver, Jacobian, and
+the KLU ordering where the build takes one), so an alternative that left BNGsim's
+choice as it was -- a forced dense solver on a model the default already solves
+dense -- is marked `same_as_default`. BNGsim does not report its KLU ordering, so the harness
+records the one each variant asked for, or the keyword's default where it asked for
+none (`klu_ordering_ran`). An alternative the bngsim build lacks (`mir`, or `klu` and
+the KLU orderings, by the build's own features: `bngsim.capabilities()`) is not run and
+is recorded as unavailable. The outcome: PASS when every alternative agrees with the
+default, DIFF when one changes the answer (that is a finding about the setting: which
+models it breaks), REFERENCE_FAILED when one failed and none disagrees, and EXCEPTION,
+TIMEOUT or UNSUPPORTED when the default itself failed or BNGsim declined the model.
 
 **Timing** runs wherever the default ran: the default and every alternative that
 agreed with it, interleaved round-robin on one pinned core (DESIGN §7), each built
@@ -425,6 +432,14 @@ ratio to it; and the summary says on how many models the default is the fastest,
 the fastest or within 10% of it, each alternative's geometric-mean ratio with its 95%
 CI, where an alternative changed the answer or failed, and lists the models where the
 default is not within 10% of the fastest, with the fastest alternative and its ratio.
+On a model where an alternative ran the default's own configuration
+(`same_as_default`), its ratio is the default's time over itself, noise: the row keeps
+it, and the summary leaves it out of that alternative's geometric mean and of the race
+for fastest, and counts those timed models apart ("ran as the default on N (left
+out)"). A model where no alternative was timed in a configuration of its own (each ran
+as the default, failed or disagreed) has nothing to compare the default with: it is
+not counted for the default either, and the summary says how many there were. A mean
+over one model is given as that model's ratio, with no interval.
 
 ## 8. Each model's structure
 
@@ -439,7 +454,7 @@ records, from BNGsim's model of it:
 
 | Field | What it is |
 |---|---|
-| `species`, `reactions` | the state and reaction counts as BNGsim loads the model (an SBML model's rule-set species included) |
+| `species`, `reactions` | the state and reaction counts as BNGsim loads the model: BNGsim's own counts, which can differ from the model's (an SBML model's rule-set species count as species, a reversible reaction BNGsim splits counts twice, a rate rule counts as a reaction). The structure sweep's rows show them as `bngsim_species` and `bngsim_reactions`, beside `species` and `reactions`, the model's own counts as the corpus has them (libsbml's for an SBML file; none for bngl-nf, whose corpus records no size). `jacobian_density` is relative to BNGsim's species count |
 | `jacobian_nnz`, `jacobian_density` | the structural nonzeros of the ODE Jacobian df/dx, and their fraction of species², from the sparsity pattern BNGsim derives for its linear solver; with BNGsim's estimate of the LU factor's fill (`lu_fill_estimate`) |
 | `conservation_laws` | the number of independent linear conservation laws of the stoichiometry |
 | `stiffness_span` | the stiffness indicator: max \|Re λ\| × (t_end − t_start), over the eigenvalues λ of the Jacobian at the initial state, dense, for up to 2500 species. It counts the time constants of the fastest decaying mode in the protocol's horizon, about the steps an explicit method would need to stay stable, so a value far above the number of output points means the time course is stiff on that horizon |
@@ -450,5 +465,9 @@ solver counters in the timing records do that). A network-free model whose netwo
 not finite has no Jacobian: its job records the BNG-XML's `molecule_types`,
 `reaction_rules` and `seed_species`, and, where the corpus names a `generate_network`
 (57 models), the finite network's fields as well. Every other sweep's rows show these
-as `structure_<field>`, read from the structure job of the model's corpus; a release
-run queues the structure sweeps first (`tools/sweeps_run.py`).
+as `structure_<field>`, read from the structure job of the model's corpus, and only
+from a record that is current (the BNGsim build and the model file the job would run
+now), with that job's outcome as `structure_outcome`; a published section takes the
+structure records its rows show into its one-build check, and its provenance counts
+the rows whose structure is not shown (`structure_not_shown`, also in its summary). A
+release run queues the structure sweeps first (`tools/sweeps_run.py`).
