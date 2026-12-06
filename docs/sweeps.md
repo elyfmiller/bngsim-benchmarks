@@ -23,6 +23,9 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | `rr-antimony` | BNGsim vs libRoadRunner | `ssys` (117) | the Antimony text (`Model.from_antimony`) | libantimony's SBML of the same text | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
+| `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | warm solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
+| `bngsim-runnetwork-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
+| `bngsim-nfsim` | BNGsim's NFsim (`nf_reject`) vs standalone NFsim 2.0.1 (driven by BNG2.pl) | `bngl-nf` (227) | BNG-XML | BNG-XML (through BNG2.pl) | ensembles of the observables | time per trajectory of `nf_reject` and NFsim |
 
 Why each:
 
@@ -57,6 +60,20 @@ Why each:
   `nf_reject`, each a ratio of times per trajectory. RuleMonkey's own driver
   `rm_driver` is the code `nf_exact` embeds: it runs only as a cross-check of the
   embedding on a disagreement, and casts no vote.
+- **bngsim-runnetwork, bngsim-runnetwork-ssa, bngsim-nfsim.** BioNetGen's own
+  simulators are what a BNGL model's author ran, on the inputs BioNetGen writes:
+  run_network reads the generated `.net` for ODE and exact SSA, and NFsim the
+  BNG-XML, each as BNG2.pl runs it. These sweeps put BNGsim against them on every
+  model of the BNGL corpus that each can run: whether BNGsim gives the answer
+  BioNetGen gives on the same file, and what each costs. run_network is a fresh
+  process per solve, so its timed solve includes reading the `.net`, as a BNG2.pl
+  `simulate` does; BNGsim's load is its pre-sim, measured apart. ODE: run_network as
+  BNG2.pl runs `simulate_ode` (dense CVODE), BNGsim holding `atol` exactly as
+  run_network does. Exact SSA runs on the subset of networks small enough for an
+  ensemble (§2, `bngl-ssa`), every non-integer initial count rounded half up for
+  both engines. Network-free: BNGsim's `nf_reject` (the NFsim it embeds) against
+  standalone NFsim 2.0.1, so this compares an engine with its own upstream; the
+  rm-nfsim sweep compares BNGsim's two methods with each other.
 
 For **every model** a sweep records one **parity finding** and, where the two engines
 agree, each timed engine's absolute times: its one-time *pre-simulation* cost (load,
@@ -81,8 +98,33 @@ carries its DESIGN §4.3 provenance class. What a corpus leaves out is listed in
 |---|---:|---|---|---|---|
 | `biomodels` | 992 | bngsim `rr_parity/ode_jobs.json` (the jobs whose SBML is in temp-biomodels) | sys-bio/temp-biomodels @ `6a09daf` (the ode-sbml suite's pin), sha256 from bngsim's `temp_biomodels_manifest.json` | the time course of the SED-ML the job names (`t_start`, `t_end`, `n_steps`, an `output_start` where the SED-ML starts its output later), with that SED-ML's algorithm parameters every engine can be given (below); the SED-ML is pinned beside the SBML by its own sha256 | 331 read from the BioModels REST API (19 curated, 312 non-curated): not in temp-biomodels at the pin |
 | `bngl-ode` | 585 | bngsim `bng_parity` (895 BNGL from RuleHub, BNGL-Models and RuleMonkey), the ODE models `ode_fullnet` generated a network for | lanl/bngsim @ `08f4fe4b`, `parity_checks/bng_parity/models/...`, sha256 of the vendored bytes (three are bngsim's `__PATCHED` copies; the upstream origin and its sha256 are recorded beside) | the model's own `generate_network` and the time course `ode_fullnet` resolved from its own actions (571; 14 its default of 100 time units in 100 steps) | 7 whose network generation did not finish in 300 s |
+| `bngl-ssa` | 425 | the BNGL models whose network is small enough for an exact-SSA ensemble, by a probe of run_network's own (below; `tools/build_ssa_subset.py`): 332 of `bngl-ode`'s, and 93 of bng_parity's stochastic track, the models whose own actions run exact SSA (none of them in `bngl-ode`) | as `bngl-ode` | the model's `generate_network` and its ODE time course (a track model: its own representative SSA `simulate`, the longest, as bng_parity picks it), on at most 100 output intervals, with the probe's ensemble sizes | 270, each with the rule it breaks (below) |
 | `ssys` | 117 | lanl/ssys's Antimony test collection (its `TEST_MODELS.md`): every `.ant` of `test_models1/` to `test_models4/`, all of class `test` (ssys's own validation suite, published equations with initial conditions and horizons its authors chose), MIT | lanl/ssys @ `138ca971`, sha256 of the bytes | the file's own `// @SIM T_START=.. T_END=.. N_STEPS=..` line (ssys's defaults 0 and 500 for a key it leaves out); its other keys (`EPS_INIT`, `EPS_SLACK`, settings of ssys's recasting) are kept beside the entry and applied by no engine | none (a file with no `@SIM` end time, or one libantimony cannot read, would be) |
 | `bngl-nf` | 227 | bng_parity's network-free track (the 235 jobs whose methods include `nf`) | as `bngl-ode` | the model's representative network-free `simulate` (the one of longest span, `parameter_scan` included), its `t_end`, `n_steps` and `gml` resolved against the model's parameters, run from the seed species; the model's `generate_network` where bng_parity also runs it on a network (57), for exact SSA as an arbiter | 8 with no network-free simulate whose `t_end` resolves (their actions are commented out) |
+
+**The exact-SSA subset** (`bngl-ssa`). The candidates are the 585 `bngl-ode` models
+and the 110 models of bng_parity's stochastic track whose own actions run exact SSA
+(its jobs whose methods include `ssa`; their authors wrote them for SSA, in molecule
+counts). The cost of an exact-SSA trajectory is its number of reaction events, which
+a network's size does not tell: it depends on the populations and rates. So BioNetGen
+decides: for each candidate, `tools/build_ssa_subset.py` generates the network, rounds
+its initial counts half up (as every SSA engine then reads it) and draws ONE trajectory with run_network `-p ssa`
+from seed 1. A model is a member when (1) its time course starts at 0; (2) its network
+has at most 2000 species; (3) the probe finishes within 10 s, so 100 such trajectories
+fit the 20-minute engine budget; and (4) it fires between 1 and 10^6 events
+(run_network's `TOTAL STEPS`). The probe shares no code with BNGsim, so the subset
+cannot leave a model out because BNGsim would be slow or wrong on it. Each member
+draws 1000 trajectories per engine where the probe took at most 0.1 s, else 100, and
+its timing ensembles are 100, 20 or 5 trajectories by the same probe. Of the 585
+`bngl-ode` models, 332 are members; 137 are slower than 10 s a trajectory, 47 past
+10^6 events, 34 start after t = 0, 17 fire nothing, 9 have a negative propensity,
+which run_network refuses (exact SSA is undefined there), 2 crash run_network (signal
+11) on a network none of whose reactions has a non-zero rate, and 7 have a network
+BNG2.pl 2.9.5 does not generate. Of the 110 track models, 93 are members; 8 are past
+10^6 events, 5 slower than 10 s, 1 starts after t = 0, and 3 have no SSA `simulate`
+whose `t_end` resolves.
+The subset is pinned in the manifest with each probe's numbers, and rebuilt when the
+`bngl-ode` corpus or the BioNetGen pin changes.
 
 **An Antimony model's variables.** Antimony makes a variable it is given no type for a
 global parameter, and in 51 of the 117 ssys files every ODE variable is one, integrated
@@ -125,18 +167,24 @@ A sweep's jobs are generated from its corpus manifest, never from the problem sp
 `rr-sbml/biomd0000000627/bngsim-vs-roadrunner/auto/correctness`. The sweep's name is
 the capability segment, so no sweep job shares an id, a path or a report with a suite
 job. One correctness and one timing job per model, run by the pair modules
-`bench.capabilities.pair_ode`, `pair_sens` and `pair_nf`, which reuse the `ode`,
-`sens` and `nf` capabilities' engines, preparation and verdicts unchanged:
+`bench.capabilities.pair_ode`, `pair_sens`, `pair_ssa` and `pair_nf`, which reuse the
+`ode`, `sens`, `ssa` and `nf` capabilities' engines, preparation and verdicts
+unchanged:
 
 - **correctness**: each side builds and solves cold in its own forked child under a
   per-engine wall budget of 20 minutes (an engine over it is a recorded TIMEOUT:
   REFERENCE_FAILED for the other engine, TIMEOUT for BNGsim), then the verdict: the
   ODE gate (bngsim's vendored deterministic verdict AND the per-species check, DESIGN
   §6.4); for the AMICI sweeps, that gate on the trajectories AND the sensitivity
-  column verdict (DESIGN §5.6) on the semi-scaled `p dy/dp`; for `rm-nfsim`, the
-  permutation max-T test on means and variances (DESIGN §5.3, alpha = 1e-3), on 100
-  trajectories per engine (50 for a model lanl/bngsim's cost tiers class as slow, 20
-  as glacial, whose trajectories take minutes). The outcome vocabulary is the suites'.
+  column verdict (DESIGN §5.6) on the semi-scaled `p dy/dp`; for the network-free
+  sweeps (`rm-nfsim`, `bngsim-nfsim`), the permutation max-T test on means and
+  variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50 for a
+  model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
+  minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
+  subset's ensemble sizes (§2). The outcome vocabulary is the suites'; in
+  `bngsim-nfsim` the `bngsim` side is `nf_reject` (EXCEPTION means BNGsim's NFsim
+  failed, REFERENCE_FAILED standalone NFsim), and in both network-free sweeps
+  BNGsim's refusal of a protocol is UNSUPPORTED, as in the nf suites.
   The trajectories (ensembles, tensors) are stored beside the record, arbiters'
   included.
 - **timing** runs only after a current correctness PASS: a timing compares two
@@ -201,7 +249,8 @@ the pre-sim ratio with its 95% CI. A row holds
   `reviewed_reason`, `evidence`, `issue`, `bngsim_issue`; its entries name the sweep
   as their `suite`);
 - per timed engine (`bngsim_`, `other_`, and in the AMICI sweeps `bngsim_ode_`,
-  `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`): `version`,
+  `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`; in `bngsim-nfsim`
+  `nf_reject_`, `nfsim_`): `version`,
   `presim_s`, `codegen_from` and `codegen_built_on`, `first_solve_s`, `solve_s` with
   `solve_ci_low` and
   `solve_ci_high`, `own_solve_s` (a network-free engine's own measure of its solve per
@@ -226,12 +275,12 @@ never include a sweep.
 A DIFF is never masked. What the sweep adds, in the same correctness job, is **which
 engine is wrong**, by checks that each may name a side (`bench.arbitration`):
 
-| Check | ODE sweeps | AMICI sweeps | rm-nfsim |
-|---|---|---|---|
-| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote |
-| a **tight-tolerance re-run** of both sides (rtol a thousandth, at least 1e-12; atol a thousandth) | yes | yes | -- |
-| a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes | -- | -- |
-| a **fresh draw** of both ensembles from new seeds | -- | -- | yes |
+| Check | ODE sweeps | AMICI sweeps | rm-nfsim | bngsim-nfsim | bngsim-runnetwork-ssa |
+|---|---|---|---|---|---|
+| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` (libRoadRunner in `bngsim-runnetwork`) and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote | `rm_driver` (RuleMonkey's own driver, no code in common with NFsim) and exact SSA by run_network where the network is finite; BNGsim's `nf_exact` beside them, recorded without a vote | COPASI's and libRoadRunner's exact SSA on the exported SBML (each where it simulates the jump process exactly), and the exact moments where every propensity is at most linear |
+| a **tight-tolerance re-run** of both sides (rtol a thousandth, at least 1e-12; atol a thousandth) | yes | yes | -- | -- | -- |
+| a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes (not in `bngsim-runnetwork`: run_network cannot cap its step) | -- | -- | -- | -- |
+| a **fresh draw** of both ensembles from new seeds | -- | -- | yes | yes | yes |
 
 A third engine agreeing with one side and not the other votes against the other. A
 re-run whose two sides agree gives the converged answer; a side whose protocol run is
@@ -253,6 +302,8 @@ AMICI's, and REFERENCE_FAILED when the trajectories agree; a trajectory disagree
 has one third engine there, short of the two the ODE rule needs, so it stays DIFF
 with its attribution. In `rm-nfsim` both sides are BNGsim's, so a disagreement is
 never a reference's failure: it stays DIFF, with the side the tiebreaker puts it on.
+The stochastic suites refute no reference, so neither do `bngsim-nfsim` and
+`bngsim-runnetwork-ssa`: a disagreement stays DIFF, with its attribution.
 
 **Reviewed attributions.** What the automatic checks cannot settle, a person settles
 with BNGsim-independent evidence (DESIGN §4.1) in `published/attributions.yaml`, with
@@ -352,7 +403,8 @@ default is not within 10% of the fastest, with the fastest alternative and its r
 
 How two engines compare on a model depends on what kind of model it is, so every row
 carries the model's structure, computed once per model by the structure sweeps
-(`structure-biomodels`, `structure-bngl-ode`, `structure-bngl-nf`, `structure-ssys`;
+(`structure-biomodels`, `structure-bngl-ode`, `structure-bngl-nf`, `structure-bngl-ssa`,
+`structure-ssys`;
 `bench.capabilities.structure`): one job per corpus model, on any node, no timing.
 Each reads the model as the other sweeps do (the SBML file; the network its own
 `generate_network` builds; an Antimony model's text as BNGsim is handed it, §2) and
