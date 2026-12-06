@@ -84,6 +84,7 @@ BNGsim's agreement with one reference.
 |---|---|
 | `suite`, `position`, `problem` | the suite, the model's position in it (1-10), the problem id |
 | `setting` | the job's setting (the fourth part of its id): `auto` for most capabilities; a member has one job per setting where a capability runs several (network-free `nf_exact` and `nf_reject`; sens-net's `auto` and `fitted`) |
+| `job_id` | the correctness job the row is from (its record is `jobs/<job_id>.json`). A member may have more than one job in a setting, each with its own references (ode-antimony: `bngsim-vs-bngsim_net` or `bngsim-vs-bngsim_sbml`, the check of the conversion, and `bngsim-vs-roadrunner-copasi-amici`); the summaries judge BNGsim on each job apart |
 | `species`, `reactions` | size of the generated network |
 | `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed), `PENDING` (a partial snapshot's job with no result yet: one row, status `pending`, no engine, the reason in `error`) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |

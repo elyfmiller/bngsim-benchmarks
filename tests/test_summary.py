@@ -251,6 +251,39 @@ def test_the_provisional_file_maps_final_releases_to_why(tmp_path, data):
         staleness.provisional_releases(tmp_path)
 
 
+def test_two_correctness_jobs_of_a_member_in_one_setting_are_judged_apart(tmp_path):
+    """ode-antimony runs two correctness jobs per member in one setting, each with its
+    own references: BNGsim's result, the tally and the record links are per job."""
+    from bench import ledger
+
+    a = "ode/m_antimony/bngsim-vs-bngsim_net/auto/correctness"
+    b = "ode/m_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness"
+    manifest = {"suite": "ode-antimony", "capabilities": ["ode"],
+                "members": [{"position": 1, "problem": "m_antimony"}],
+                "jobs": [{"job_id": j, "problem": "m_antimony", "kind": "correctness",
+                          "outcome": o, "file": f"jobs/{j}.json"}
+                         for j, o in ((a, "PASS"), (b, "DIFF"))]}
+    row = {"suite": "ode-antimony", "position": "1", "problem": "m_antimony",
+           "setting": "auto"}
+    corr = [{**row, "job_id": a, "outcome": "PASS", "engine": "bngsim_net", "status": "ok"},
+            {**row, "job_id": b, "outcome": "DIFF", "engine": "roadrunner", "status": "DIFF",
+             "max_err_over_peak": "0.25"},
+            {**row, "job_id": b, "outcome": "DIFF", "engine": "copasi", "status": "crash",
+             "error": "RuntimeError: boom"}]
+    snap = summary.Snapshot(tmp_path / "ode-antimony" / "s", manifest, corr, [])
+    groups = summary._groups(snap.correctness)
+    assert [k for k, _ in groups] == [(1, "auto"), (1, "auto")]
+    t = summary.bngsim_tally(groups, ["ode"])
+    assert (t["jobs"], t["correct"], t["wrong"]) == (2, 1, 1)
+    text = summary.snapshot_readme(snap)
+    assert "- **BNGsim correct: 1 of 2**" in text
+    assert ("  - #1 m_antimony (bngsim-vs-roadrunner-copasi-amici): disagrees with roadrunner "
+            f"(max error / peak 0.25) ([record](jobs/{b}.json))") in text
+    # The reference's own failure links the record of the job it is in.
+    (entry,) = ledger._published_entries(tmp_path, {snap.path: snap})
+    assert entry["engine"] == "copasi" and entry["evidence"] == [f"ode-antimony/s/jobs/{b}.json"]
+
+
 def test_no_committed_snapshot_is_out_of_date_for_a_skipped_release():
     """A release skipped on purpose (skipped-releases.json) never makes a snapshot out
     of date; other reasons (an engine or harness change awaiting the next run) may."""

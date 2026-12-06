@@ -229,11 +229,23 @@ def _when(stamp: str | None) -> str:
 # One snapshot's README
 # --------------------------------------------------------------------------- #
 def _groups(rows: list[dict[str, str]]) -> list[tuple[tuple[int, str], list[dict[str, str]]]]:
-    """Rows grouped by (position, setting), in the order the CSV lists them."""
-    out: dict[tuple[int, str], list[dict[str, str]]] = {}
+    """Rows grouped by job, each keyed by its (position, setting), in the order the CSV
+    lists them. A member may have more than one correctness job in a setting (ode-antimony:
+    the check of the conversion and the reference engines); a correctness row names its
+    job (``job_id``), so each is its own group, under the same key. A row with no job
+    (timing.csv) is grouped by (position, setting) alone."""
+    out: dict[tuple[int, str, str], list[dict[str, str]]] = {}
     for r in rows:
-        out.setdefault((int(r["position"]), r.get("setting") or ""), []).append(r)
-    return list(out.items())
+        out.setdefault((int(r["position"]), r.get("setting") or "", r.get("job_id") or ""),
+                       []).append(r)
+    return [((pos, setting), g) for (pos, setting, _), g in out.items()]
+
+
+def _job_label(rows: list[dict[str, str]]) -> str:
+    """A job's engines, from its id (``bngsim-vs-bngsim_net``), to tell apart two jobs
+    of one member in one setting."""
+    parts = (rows[0].get("job_id") or "").split("/")
+    return parts[2] if len(parts) > 2 else ""
 
 
 def _engine_order(names: set[str], manifest: dict[str, Any]) -> list[str]:
@@ -393,10 +405,12 @@ def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
     for r in fails:
         key = (attribution.family(r.get("engine")), r.get("engine_version"), r.get("suite"),
                r.get("position"), r.get("problem"), r["kind"], r.get("issue") or "")
-        entry = out.setdefault(key, {**r, "variants": [], "settings": []})
+        entry = out.setdefault(key, {**r, "variants": [], "settings": [], "job_ids": []})
         for k, v in (("variants", r.get("engine") or ""), ("settings", r.get("setting") or "")):
             if v not in entry[k]:
                 entry[k].append(v)
+        if r.get("job_id") and r["job_id"] not in entry["job_ids"]:
+            entry["job_ids"].append(r["job_id"])
     for r in out.values():
         r["variants"].sort(key=_natural)
         r["setting"] = ", ".join(r["settings"])
@@ -489,12 +503,15 @@ def _header(snap: Snapshot, provisional: str | None = None) -> list[str]:
     return lines
 
 
-def _job_file(snap: Snapshot, problem: str, setting: str) -> str | None:
-    """The record of a member's correctness job in this snapshot, by its setting."""
+def _job_file(snap: Snapshot, problem: str, setting: str,
+              job_id: str | None = None) -> str | None:
+    """The record of a member's correctness job in this snapshot: the job ``job_id``
+    where given, else the member's first in its setting."""
     for j in snap.manifest.get("jobs") or []:
         parts = j.get("job_id", "").split("/")
         if j.get("kind") == "correctness" and j.get("problem") == problem \
-                and len(parts) > 3 and parts[3] == setting and j.get("file"):
+                and len(parts) > 3 and parts[3] == setting and j.get("file") \
+                and (not job_id or j["job_id"] == job_id):
             return j["file"]
     return None
 
@@ -511,8 +528,8 @@ def _bngsim_error(rows: list[dict[str, str]]) -> str:
     return ""
 
 
-def _record_link(snap: Snapshot, problem: str, setting: str) -> str:
-    f = _job_file(snap, problem, setting)
+def _record_link(snap: Snapshot, problem: str, setting: str, job_id: str | None = None) -> str:
+    f = _job_file(snap, problem, setting, job_id)
     return f"[record]({f})" if f else ""
 
 
@@ -546,13 +563,16 @@ def _headline(snap: Snapshot) -> list[str]:
              f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
              + (f" ({'; '.join(parts)})" if parts else "")]
     wrong, declined, attributed, ours, pending = [], [], [], [], []
+    jobs_of = Counter(key for key, _ in groups)
     for (pos, setting), g in groups:
         word, how = bngsim_result(g, caps)
         where = _where(pos, g[0]["problem"], setting, multi)
+        if jobs_of[(pos, setting)] > 1 and _job_label(g):
+            where += f" ({_job_label(g)})"
         if word == PENDING:
             pending.append(f"  - {where}: {one_line(g[0].get('error')) or 'no result yet'}")
             continue
-        links = [x for x in [_record_link(snap, g[0]["problem"], setting),
+        links = [x for x in [_record_link(snap, g[0]["problem"], setting, g[0].get("job_id")),
                              *map(issue_link, _bngsim_issues(g))] if x]
         tail = f" ({', '.join(links)})" if links else ""
         if word == WRONG and how == "DIFF":

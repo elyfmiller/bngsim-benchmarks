@@ -65,7 +65,8 @@ _DROP = (
 )
 
 CORRECTNESS_COLUMNS = [
-    "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
+    "suite", "position", "problem", "setting", "job_id", "species", "reactions", "outcome",
+    "agreement",
     "engine", "engine_version", "integrator", "status", "passed", "failed_check", "refuted_by",
     "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "codegen_from", "trajectories",
     "reference_trajectories", "points", "parameters", "k_fit", "error",
@@ -339,7 +340,7 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     refs = (rec.get("measurements") or {}).get("references") or {}
     species, reactions = _size(rec, problem)
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
-            "setting": setting or rec.get("setting"),
+            "setting": setting or rec.get("setting"), "job_id": rec.get("job_id"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
             "agreement": reference_agreement(rec)}
     m = rec.get("measurements") or {}
@@ -530,15 +531,15 @@ def withheld_timing_row(suite: str, problem: specs.Problem, correctness: dict[st
 NO_RESULT_YET = "no result yet: the job had not finished when this snapshot was published"
 
 
-def pending_row(suite: str, problem: specs.Problem, setting: str | None,
+def pending_row(suite: str, problem: specs.Problem, setting: str | None, job_id: str,
                 reason: str = NO_RESULT_YET) -> dict:
     """The one row of a job a partial snapshot lists with no result: the member, its
-    setting and size (from its spec), outcome PENDING, status ``pending`` and the
-    reason in ``error``; no engine, no numbers. The same in correctness.csv and
-    timing.csv."""
+    setting, the job and the member's size (from its spec), outcome PENDING, status
+    ``pending`` and the reason in ``error``; no engine, no numbers. The same in
+    correctness.csv and timing.csv."""
     species, reactions = _size({}, problem)
     return {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
-            "setting": setting, "species": species, "reactions": reactions,
+            "setting": setting, "job_id": job_id, "species": species, "reactions": reactions,
             "outcome": PENDING, "engine": None, "status": "pending", "error": reason}
 
 
@@ -726,7 +727,8 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
         parts = entry["job_id"].split("/")
         problem, setting = members[entry["problem"]], parts[3]
         if entry.get("outcome") == PENDING:
-            row = pending_row(suite, problem, setting, entry.get("pending") or NO_RESULT_YET)
+            row = pending_row(suite, problem, setting, entry["job_id"],
+                              entry.get("pending") or NO_RESULT_YET)
             (corr_rows if entry["kind"] == CORRECTNESS else time_rows).append(row)
             continue
         if entry.get("withheld"):
@@ -998,7 +1000,7 @@ def publish(
     for job in sorted(suite_jobs, key=lambda j: (by_problem[j.problem].suites[suite], j.kind)):
         p = by_problem[job.problem]
         if job.id in pending:
-            row = pending_row(suite, p, job.setting)
+            row = pending_row(suite, p, job.setting, job.id)
             (corr_rows if job.kind == CORRECTNESS else time_rows).append(row)
             job_entries.append({"job_id": job.id, "problem": job.problem, "kind": job.kind,
                                 "outcome": PENDING, "pending": NO_RESULT_YET})
