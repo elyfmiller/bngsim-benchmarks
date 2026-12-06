@@ -202,6 +202,30 @@ def test_every_corpus_has_a_structure_job_and_rows_read_it(tmp_path):
     assert "structure_reaction_rules" in sweep_report.columns(sweeps.SWEEPS["rm-nfsim"])
 
 
+def test_a_structure_sweep_publishes_its_section(tmp_path):
+    """A structure sweep's rows have no timing: its section says none is timed."""
+    import argparse
+
+    from bench import sweep_cli, sweep_report
+    from bench.results import fingerprints_now, freshness_key, result_path
+
+    root = _corpus(tmp_path, "biomodels", [_entry(1), _entry(2)])
+    _, js = sweeps.jobs(sweeps.SWEEPS["structure-biomodels"], root)
+    fp = fingerprints_now()["correctness"]
+    for j in js:
+        path = result_path(tmp_path / "r", j)
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({"outcome": "PASS", "key": freshness_key(j, fp),
+                                    "measurements": {"structure": {"jacobian_nnz": 7}}}),
+                        encoding="utf-8")
+    args = argparse.Namespace(names=["structure-biomodels"], root=root, results=tmp_path / "r",
+                              sample=None, match=[], jobs_from=None, out=tmp_path / "pub")
+    out = sweep_report.publish("structure-biomodels", sweep_cli.load, args, {"correctness": fp})
+    prov = json.loads((out / "provenance.json").read_text(encoding="utf-8"))
+    assert prov["rows"] == 2 and prov["timed"] == 0 and not prov["partial"]
+    assert (out / "rows.csv").read_text(encoding="utf-8").count("\n") == 3
+
+
 def test_a_network_free_models_structure_counts_its_xml(tmp_path):
     from bench.capabilities import structure
 
