@@ -122,9 +122,21 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
     Sweep("settings-sens-net", "BNGsim's sensitivity corrector against its default on BNG "
           ".net networks", "bngl-ode", "settings", "sens"),
 )}
-# The pairwise sweeps, and BNGsim's own settings sweeps.
-PAIRWISE = tuple(n for n, s in SWEEPS.items() if s.kind != "settings")
+# Each corpus model's structure, computed once (bench.capabilities.structure) and
+# shown in every sweep's rows on that corpus.
+for _corpus in ("biomodels", "bngl-ode", "bngl-nf"):
+    SWEEPS[f"structure-{_corpus}"] = Sweep(
+        f"structure-{_corpus}", f"Each {_corpus} model's structure (size, Jacobian sparsity, "
+        "conservation laws, stiffness at t0)", _corpus, "structure", "")
+# The pairwise sweeps, BNGsim's own settings sweeps, and the structure sweeps.
+PAIRWISE = tuple(n for n, s in SWEEPS.items() if s.kind not in ("settings", "structure"))
 SETTINGS = tuple(n for n, s in SWEEPS.items() if s.kind == "settings")
+STRUCTURE = tuple(n for n, s in SWEEPS.items() if s.kind == "structure")
+
+
+def structure_job_id(corpus: str, problem_id: str) -> str:
+    """The id of a corpus model's structure job, which every sweep's rows read."""
+    return f"structure-{corpus}/{problem_id}/bngsim/auto/correctness"
 
 
 def module(sweep: Sweep):
@@ -137,6 +149,8 @@ def module(sweep: Sweep):
         from .capabilities import pair_nf as mod
     elif sweep.kind == "settings":
         from .capabilities import bngsim_settings as mod
+    elif sweep.kind == "structure":
+        from .capabilities import structure as mod
     else:  # pragma: no cover - SWEEPS is fixed
         raise ValueError(f"unknown sweep kind {sweep.kind!r}")
     return mod
@@ -171,6 +185,9 @@ def _protocol(sweep: Sweep, entry: dict[str, Any]) -> dict[str, Any]:
         p.update(SENS_TOLERANCES)
         p["parameters"] = {"rule": "every_parameter", "max": SENS_MAX_PARAMETERS,
                            "cell_budget": SENS_CELL_BUDGET}
+    elif sweep.kind == "structure":
+        if entry.get("netgen"):
+            p["netgen"] = entry["netgen"]
     elif sweep.solve == "nf":
         p.update({"replicates": NF_REPLICATES.get(entry.get("tier", ""), 50),
                   "timing_replicates": NF_TIMING_REPLICATES, "seed": NF_SEED})
