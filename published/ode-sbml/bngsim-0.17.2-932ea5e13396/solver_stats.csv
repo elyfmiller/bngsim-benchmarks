@@ -1,80 +1,80 @@
-suite,position,problem,setting,kind,engine,engine_version,integrator,linear_solver,jacobian,backend,solves,n_steps,n_rhs_evals,n_jac_evals,n_jac_rhs_evals,n_jac_formations,n_err_test_fails,n_nonlin_iters,n_nonlin_conv_fails,n_sens_err_test_fails,n_sens_nonlin_conv_fails,n_roundoff_steps,n_dense_blas_factorizations,n_steps_backward,n_rhs_evals_backward,n_err_test_fails_backward,n_nonlin_conv_fails_backward,note
-ode-sbml,1,brain_energy_metabolism_winter2017,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,1,brain_energy_metabolism_winter2017,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,1,brain_energy_metabolism_winter2017,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,bngsim,0.17.2,,KLU,fd,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,bngsim,0.17.2,,KLU,fd,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-ode-sbml,10,segment_polarity_network_vondassow2000,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,10,segment_polarity_network_vondassow2000,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,10,segment_polarity_network_vondassow2000,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
-ode-sbml,10,segment_polarity_network_vondassow2000,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,not recorded
-ode-sbml,10,segment_polarity_network_vondassow2000,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-ode-sbml,10,segment_polarity_network_vondassow2000,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+suite,position,problem,setting,kind,engine,engine_version,integrator,linear_solver,jacobian,backend,solves,n_steps,n_rhs_evals,n_jac_evals,n_jac_rhs_evals,n_jac_formations,n_err_test_fails,n_nonlin_iters,n_nonlin_conv_fails,n_sens_err_test_fails,n_sens_nonlin_conv_fails,n_roundoff_steps,n_dense_blas_factorizations,n_steps_backward,n_rhs_evals_backward,n_err_test_fails_backward,n_nonlin_conv_fails_backward,steady_solves,steady_n_steps,steady_n_rhs_evals,steady_n_newton_steps,note
+ode-sbml,1,brain_energy_metabolism_winter2017,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,1,brain_energy_metabolism_winter2017,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,1,brain_energy_metabolism_winter2017,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,2,map3k8_vemurafenib_resistance_giani2019,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,3,alpha_synuclein_parkinsons_bst_sass2009,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,4,glucose_phosphotransferase_system_nishio2008,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,5,hepatocyte_calcium_propagation_verma2016,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,bngsim,0.17.2,,KLU,fd,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,bngsim,0.17.2,,KLU,fd,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,6,shear_stress_nitric_oxide_koo2013,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,7,alpha_synuclein_neuronal_homeostasis_ouzounoglou2014,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,8,mapk_signalling_control_hornberg2005,auto,timing,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,amici,1.1.0,CVODES BDF,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,9,insulin_signalling_oxidative_stress_smith2013,auto,correctness,run_network,2.9.3,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+ode-sbml,10,segment_polarity_network_vondassow2000,auto,correctness,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,10,segment_polarity_network_vondassow2000,auto,correctness,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,10,segment_polarity_network_vondassow2000,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+ode-sbml,10,segment_polarity_network_vondassow2000,auto,timing,bngsim,0.17.2,,KLU,analytical,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+ode-sbml,10,segment_polarity_network_vondassow2000,auto,timing,copasi,4.48.311 (BASICO 0.92),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+ode-sbml,10,segment_polarity_network_vondassow2000,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
