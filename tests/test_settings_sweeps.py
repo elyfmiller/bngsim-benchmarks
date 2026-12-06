@@ -165,3 +165,52 @@ def test_a_setting_the_build_cannot_run_says_so_and_counts_nothing():
                                         table, rows))
     assert "not available in this bngsim build, so no comparison" in lines
     assert "fastest" not in lines
+# --------------------------------------------------------------------------- #
+# Structure
+# --------------------------------------------------------------------------- #
+def test_stiffness_indicator_leaves_out_the_conservation_laws_zero_modes():
+    from bench.capabilities import structure
+
+    J = np.diag([-1000.0, -1.0, 0.0])  # one fast mode, one slow, one conserved
+    st = structure.stiffness(J, span=10.0)
+    assert st["stiffness_span"] == pytest.approx(1e4)
+    assert st["stiffness_ratio"] == pytest.approx(1000.0)
+    assert structure.stiffness(np.zeros((2, 2)), 1.0)["stiffness_span"] in (0.0, None)
+
+
+def test_every_corpus_has_a_structure_job_and_rows_read_it(tmp_path):
+    from bench import sweep_report
+    from bench.results import freshness_key, key_parts, result_path
+
+    root = _corpus(tmp_path, "biomodels", [_entry(1)])
+    sw = sweeps.SWEEPS["structure-biomodels"]
+    _, js = sweeps.jobs(sw, root)
+    assert [j.id for j in js] == [sweeps.structure_job_id("biomodels", "biomd0000000001")]
+    assert all(j.kind == "correctness" for j in js)
+    fps = {"correctness": {"x": 1}, "timing": {"x": 1}}
+    path = result_path(tmp_path / "r", js[0])
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"outcome": "PASS", "key": freshness_key(js[0], fps["correctness"]),
+                                "measurements": {"structure": {
+                                    "jacobian_nnz": 7, "jacobian_density": 0.2,
+                                    "conservation_laws": 1, "stiffness_span": 3e4}}}),
+                    encoding="utf-8")
+    probs, _ = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
+    cells = sweep_report.structure_cells(sweeps.SWEEPS["rr-sbml"], probs[0], tmp_path / "r")
+    assert cells["structure_jacobian_nnz"] == 7 and cells["structure_conservation_laws"] == 1
+    assert "structure_stiffness_span" in sweep_report.columns(sweeps.SWEEPS["amici-sbml"])
+    assert "structure_reaction_rules" in sweep_report.columns(sweeps.SWEEPS["rm-nfsim"])
+
+
+def test_a_network_free_models_structure_counts_its_xml(tmp_path):
+    from bench.capabilities import structure
+
+    xml = tmp_path / "m.xml"
+    xml.write_text("""<?xml version="1.0"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4"><model id="m">
+ <ListOfMoleculeTypes><MoleculeType id="A"/><MoleculeType id="B"/></ListOfMoleculeTypes>
+ <ListOfSpecies><Species id="S1"/></ListOfSpecies>
+ <ListOfReactionRules><ReactionRule id="R1"/><ReactionRule id="R2"/><ReactionRule id="R3"/>
+ </ListOfReactionRules></model></sbml>""", encoding="utf-8")
+    assert structure.xml_structure(xml) == {"molecule_types": 2, "reaction_rules": 3,
+                                            "seed_species": 1}

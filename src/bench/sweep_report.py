@@ -64,8 +64,9 @@ def ratio_column(num: str, den: str) -> str:
 
 def columns(sw) -> list[str]:
     """A sweep's row columns, in order."""
-    out = ["model", "class", "species", "reactions", "outcome", "compared", "finding", "worst",
-           "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
+    out = ["model", "class", "species", "reactions",
+           *(f"structure_{f}" for f in structure_fields(sw)), "outcome", "compared", "finding",
+           "worst", "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
            "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted"]
     for _, prefix in timed(sw):
         out += [f"{prefix}_{f}" for f in ENGINE_FIELDS]
@@ -201,6 +202,28 @@ def reviewed_cells(sw, problem, crec: dict[str, Any] | None, notes) -> dict[str,
             "issue": a.get("issue"), "bngsim_issue": a.get("bngsim_issue")}
 
 
+# Each model's structure, from its corpus's structure job (bench.capabilities.structure).
+STRUCTURE_FIELDS = ("jacobian_nnz", "jacobian_density", "lu_fill_estimate",
+                    "conservation_laws", "stiffness_span", "stiffness_ratio")
+NF_STRUCTURE_FIELDS = ("molecule_types", "reaction_rules", "seed_species")
+
+
+def structure_fields(sw) -> tuple[str, ...]:
+    return (NF_STRUCTURE_FIELDS + STRUCTURE_FIELDS) if sw.corpus == "bngl-nf" \
+        else STRUCTURE_FIELDS
+
+
+def structure_cells(sw, problem, results_dir) -> dict[str, Any]:
+    """The model's structure columns (``structure_<field>``), from the structure job
+    of its corpus, empty where that has not run."""
+    from .sweeps import structure_job_id
+
+    rec = read_result(results_dir, structure_job_id(sw.corpus, problem.id))
+    st = (((rec or {}).get("measurements") or {}).get("structure") or {}) \
+        if (rec or {}).get("outcome") == "PASS" else {}
+    return {f"structure_{f}": st.get(f) for f in structure_fields(sw)}
+
+
 def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> dict[str, Any]:
     crec = read_result(results_dir, job_c)
     trec = read_result(results_dir, job_t) if job_t is not None else None
@@ -228,6 +251,7 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         "attributed_wrong": a.get("wrong") or "",
         "refuted_by": " ".join(_refuted_by(crec)) or "",
         **reviewed_cells(sweep, problem, crec, notes),
+        **structure_cells(sweep, problem, results_dir),
         "timing": timing,
     }
     per_traj = sweep.kind == "nf"
@@ -304,6 +328,14 @@ def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]
 
     for name in names:
         sw = sweeps.SWEEPS[name]
+        if sw.kind == "structure":
+            rows = structure_rows(name, load, args)
+            reports[name] = rows
+            _write_rows(out_dir / f"{name}.csv", rows, structure_columns(sw))
+            (out_dir / f"{name}.json").write_text(json.dumps(rows, indent=1, default=str)
+                                                  + "\n", encoding="utf-8")
+            lines += render_structure(sw, rows)
+            continue
         settings = sw.kind == "settings"
         rows, _, _ = (settings_report.rows_for if settings else rows_for)(name, load, args, fps)
         reports[name] = rows
@@ -483,8 +515,15 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
 
     sw = sweeps.SWEEPS[name]
     settings = sw.kind == "settings"
-    rows, crecs, trecs = (settings_report.rows_for if settings else rows_for)(
-        name, load, args, fps)
+    if sw.kind == "structure":
+        rows = structure_rows(name, load, args)
+        args.names = [name]
+        _, js = load(args)
+        crecs = [r for r in (read_result(args.results, j) for j in js) if r is not None]
+        trecs = []
+    else:
+        rows, crecs, trecs = (settings_report.rows_for if settings else rows_for)(
+            name, load, args, fps)
     builds = {((r.get("environment") or {}).get("bngsim") or {}).get("build_commit")
               for r in crecs + trecs}
     versions = {((r.get("environment") or {}).get("bngsim") or {}).get("version")
@@ -513,13 +552,15 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     out = Path(args.out) / name / f"bngsim-{version}-{str(build)[:12]}"
     out.mkdir(parents=True, exist_ok=True)
     shown = [r for r in rows if r["outcome"] != "missing"]
-    cols = [c for c in (settings_report.columns(sw) if settings else columns(sw))
+    cols = [c for c in (structure_columns(sw) if sw.kind == "structure" else
+                        settings_report.columns(sw) if settings else columns(sw))
             if c not in UNPUBLISHED]
     with open(out / "rows.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
         w.writeheader()
         w.writerows(shown)
-    summary = (settings_report.report(sw, shown, out) if settings else render(sw, shown))
+    summary = (render_structure(sw, shown) if sw.kind == "structure" else
+               settings_report.report(sw, shown, out) if settings else render(sw, shown))
     if name == "rm-nfsim":
         summary += nf_method_section(shown, out)
     records = crecs + trecs
@@ -538,3 +579,60 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                                          encoding="utf-8")
     (out / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
     return out
+
+
+# --------------------------------------------------------------------------- #
+# The structure sweeps' own rows
+# --------------------------------------------------------------------------- #
+def structure_columns(sw) -> list[str]:
+    return ["model", "class", "outcome", "error", "species", "reactions",
+            *structure_fields(sw), "jacobian_source", "current"]
+
+
+def structure_rows(name: str, load, args) -> list[dict[str, Any]]:
+    from . import sweeps
+    from .results import fingerprints_now
+
+    sw = sweeps.SWEEPS[name]
+    args.names = [name]
+    probs, js = load(args)
+    pmap = {p.id: p for p in probs}
+    fp = fingerprints_now()[CORRECTNESS]
+    rows = []
+    for j in js:
+        rec = read_result(args.results, j)
+        st = ((rec or {}).get("measurements") or {}).get("structure") or {}
+        p = pmap[j.problem]
+        rows.append({"model": p.id, "class": p.verification.get("class"),
+                     "outcome": (rec or {}).get("outcome", "missing"),
+                     "error": (rec or {}).get("error") or (rec or {}).get("bngsim_error"),
+                     "species": st.get("species", (p.size or {}).get("species")),
+                     "reactions": st.get("reactions", (p.size or {}).get("reactions")),
+                     **{f: st.get(f) for f in structure_fields(sw)},
+                     "jacobian_source": st.get("jacobian_source"),
+                     "current": bool(rec and rec.get("key") == freshness_key(j, fp))})
+    return rows
+
+
+def render_structure(sw, rows: list[dict[str, Any]]) -> list[str]:
+    ran = [r for r in rows if r["outcome"] == "PASS"]
+    out = [f"## {sw.name}: {sw.title}", "",
+           f"{len(ran)} of {len(rows)} models measured."]
+
+    def q(field):
+        v = [r[field] for r in ran if isinstance(r.get(field), (int, float))]
+        if not v:
+            return "none"
+        a = np.asarray(v, float)
+        return (f"median {np.median(a):.3g} (5-95%: {np.percentile(a, 5):.3g}-"
+                f"{np.percentile(a, 95):.3g}; {a.size} models)")
+    for f in ("species", "reactions", *structure_fields(sw)):
+        out.append(f"- {f}: {q(f)}")
+    return out + [""]
+
+
+def _write_rows(path: Path, rows: list[dict[str, Any]], cols: list[str]) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)

@@ -180,7 +180,10 @@ the pre-sim ratio with its 95% CI. A row holds
   from the start-up a fresh NFsim process pays inside its wall time), `backend`,
   `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
-  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does.
+  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does;
+- the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
+  fill, conservation laws, the stiffness indicator; for a network-free model its
+  molecule types, rules and seed species.
 
 `bench sweep publish` writes a sweep's published section,
 `published/sweeps/<sweep>/bngsim-<version>-<build>/`: the same rows (`rows.csv`), the
@@ -315,3 +318,28 @@ ratio to it; and the summary says on how many models the default is the fastest,
 the fastest or within 10% of it, each alternative's geometric-mean ratio with its 95%
 CI, where an alternative changed the answer or failed, and lists the models where the
 default is not within 10% of the fastest, with the fastest alternative and its ratio.
+
+## 8. Each model's structure
+
+How two engines compare on a model depends on what kind of model it is, so every row
+carries the model's structure, computed once per model by the structure sweeps
+(`structure-biomodels`, `structure-bngl-ode`, `structure-bngl-nf`;
+`bench.capabilities.structure`): one job per corpus model, on any node, no timing.
+Each reads the model as the other sweeps do (the SBML file; the network its own
+`generate_network` builds) and records, from BNGsim's model of it:
+
+| Field | What it is |
+|---|---|
+| `species`, `reactions` | the state and reaction counts as BNGsim loads the model (an SBML model's rule-set species included) |
+| `jacobian_nnz`, `jacobian_density` | the structural nonzeros of the ODE Jacobian df/dx, and their fraction of species², from the sparsity pattern BNGsim derives for its linear solver; with BNGsim's estimate of the LU factor's fill (`lu_fill_estimate`) |
+| `conservation_laws` | the number of independent linear conservation laws of the stoichiometry |
+| `stiffness_span` | the stiffness indicator: max \|Re λ\| × (t_end − t_start), over the eigenvalues λ of the Jacobian at the initial state, dense, for up to 2500 species. It counts the time constants of the fastest decaying mode in the protocol's horizon, about the steps an explicit method would need to stay stable, so a value far above the number of output points means the time course is stiff on that horizon |
+| `stiffness_ratio` | the classic stiffness ratio, max \|Re λ\| / min \|Re λ\| over the decaying modes (Re λ < −1e-9 max \|λ\|, so the conservation laws' zero modes are left out); recorded beside the span, and less robust (a nearly conserved slow mode makes it large) |
+
+Both stiffness numbers are taken at t0: they indicate, they do not measure the run (the
+solver counters in the timing records do that). A network-free model whose network is
+not finite has no Jacobian: its job records the BNG-XML's `molecule_types`,
+`reaction_rules` and `seed_species`, and, where the corpus names a `generate_network`
+(57 models), the finite network's fields as well. Every other sweep's rows show these
+as `structure_<field>`, read from the structure job of the model's corpus; a release
+run queues the structure sweeps first (`tools/sweeps_run.py`).

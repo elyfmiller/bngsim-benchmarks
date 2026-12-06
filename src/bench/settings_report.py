@@ -49,7 +49,10 @@ def _variants(sw) -> tuple[list[str], dict[str, list[str]]]:
 
 def columns(sw) -> list[str]:
     vs, settings = _variants(sw)
-    out = ["model", "class", "species", "reactions", "outcome", "finding", "timing",
+    from .sweep_report import structure_fields
+
+    out = ["model", "class", "species", "reactions",
+           *(f"structure_{f}" for f in structure_fields(sw)), "outcome", "finding", "timing",
            "counted"]
     for v in vs:
         out += [f"{v}_{f}" for f in VARIANT_FIELDS]
@@ -68,6 +71,7 @@ def _max_err(verdict: dict[str, Any] | None) -> Any:
 
 def row(sw, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
     from .publish import solver_columns
+    from .sweep_report import structure_cells
 
     vs, _ = _variants(sw)
     crec = read_result(results_dir, job_c)
@@ -84,6 +88,7 @@ def row(sw, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
         "species": net.get("species"), "reactions": net.get("reactions"),
         "outcome": (crec or {}).get("outcome", "missing"),
         "finding": _finding(crec),
+        **structure_cells(sw, problem, results_dir),
         "timing": ("withheld: " + unmet[1]) if unmet else (
             "missing" if trec is None else trec.get("outcome")),
     }
