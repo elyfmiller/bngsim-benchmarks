@@ -572,7 +572,9 @@ def submit(
               for j in todo if j.est_seconds != spec_est[j.id]}
     packing = pack(todo, cfg, done_parts)
     if packing.long and not skip_long:
-        names = "\n".join(f"  {u[0].requires or u[0].id}" for u in packing.long)
+        # Each unit by its task ids (a timing unit's own, not the correctness job it
+        # waits on), as plan.json's ``long`` lists them; tools/release_run.py reads them.
+        names = "\n".join(f"  {' + '.join(j.task_id for j in u)}" for u in packing.long)
         raise SubmitError(
             f"{len(packing.long)} problems are estimated to take longer than one "
             f"allocation ({cfg.capacity_seconds:g} s of {cfg.time_limit}):\n{names}\n"

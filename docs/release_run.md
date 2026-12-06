@@ -90,9 +90,12 @@ again picks up where it stopped:
 4. without `--merge-on-green`, stops there and says so: review and merge the PR, then
    run `go VERSION` again. With it, polls the PR's checks (`gh pr checks`, every minute,
    for at most two hours: `--ci-poll`, `--ci-timeout`); when one fails it stops and names
-   it (exit 3); when every check has passed on two looks in a row, it merges the PR
-   (`gh pr merge --merge`) and pulls main in the checkout, when that is on main with no
-   local changes;
+   it (exit 3); when every check has passed or been skipped, and at least one passed, on
+   two looks in a row at the same head commit, it merges that commit (`gh pr merge
+   --merge --match-head-commit`, so a push after the last look is not merged untested).
+   When every check was skipped (nothing ran), it stops (exit 3) for a person to merge.
+   It fetches main but does not pull it into the checkout: the checkout's environment is
+   shared with what runs from it, and launch runs `origin/main` in its own worktree;
 5. once `origin/main` pins VERSION: `launch VERSION`, with `--mail-user` from `git config
    user.email` (`--mail-user`, `--no-mail`, `--timing-pool` and `--history` are passed on);
 6. once the suites' arrays are submitted, the sweeps: `tools/sweeps_run.py launch VERSION`
@@ -107,8 +110,11 @@ again picks up where it stopped:
 The suites' launch and the sweeps' each plan how many nodes they hold at once (below),
 and print it.
 
-A pull request closed without being merged stops go, as does a bump worktree with no
-commit (an interrupted bump: remove it and its branch). go pushes the bump only when it
+go's pull request is the newest one from `bump-bngsim-VERSION` of this repository; a
+fork's branch of the same name never counts. One closed without being merged stops go
+while the bump worktree is at its head; once that worktree is removed (and the branch
+deleted here and on origin), go bumps again and opens a new one. A bump worktree with no
+commit (an interrupted bump: remove it and its branch) stops go too. go pushes the bump only when it
 is ahead of the pull request; a PR a reviewer has added commits to is used as it is.
 A launch that wrote RUN.json but submitted nothing is retried (`launch --resume`, which
 installs the environment if it was never ready); a dry run at the run's path stops go,
@@ -330,9 +336,13 @@ crashed task, or a timing job that now may run because a disagreement was attrib
 A job an earlier round submitted, in an array that has ended, that still has no current
 result (cut at the deadline, `CUT` in its array log, or missing after its task ended) goes
 to the long config, whatever its estimate (RUN.json's `sent_long` says why). When every
-unit left is too long for the normal config, they all go to the long one. `--resume`
-refuses while any of the run's jobs is still pending or running (it would submit their
-jobs again); `--allow-running` submits alongside them anyway. This is the case of a correctness job
+unit left is too long for the normal config, they all go to the long one; a unit too
+long for the long config as well is recorded in RUN.json's `cannot_fit` and the report,
+by name. `--resume` refuses while any of the run's jobs is still pending or running (it
+would submit their jobs again), and when `sacct` fails, since it then cannot tell;
+`--allow-running` submits alongside jobs still running anyway (but not past a failed
+`sacct`). It also refuses to resume a dry run as a
+real one, or a real run as a dry one. This is the case of a correctness job
 estimated at 7.7 h that ran past 10 h and was cut: the next round runs it on the long
 QOS, with no hand-made submission.
 
