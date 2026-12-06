@@ -654,7 +654,12 @@ class BngsimPetab:
         self.method = sensitivity_method
         self.params = list(prep["params"]) if sensitivity_method else []
         t0 = time.perf_counter()
-        self.model = bngsim.Model.from_sbml(str(prep["files"]["sbml"]))
+        # A model given as Antimony (the AMICI sweep of the ssys corpus) is read from its
+        # text; every other engine reads libantimony's SBML of it (``files["sbml"]``).
+        ant = prep["files"].get("ant")
+        self.input = "antimony (Model.from_antimony)" if ant else "sbml (Model.from_sbml)"
+        self.model = (bngsim.Model.from_antimony(str(ant)) if ant else
+                      bngsim.Model.from_sbml(str(prep["files"]["sbml"])))
         self.load_seconds = time.perf_counter() - t0
         t1 = time.perf_counter()
         kw = ({"sensitivity_params": self.params, "sensitivity_method": sensitivity_method}
@@ -894,7 +899,7 @@ class BngsimPetab:
 
         code = self.stats.get("linear_solver")
         out = {
-            "input": "sbml (Model.from_sbml)",
+            "input": self.input,
             "sensitivity_method": self.method,
             "codegen_backend": getattr(self.sim, "codegen_backend", None),
             "load_seconds": self.load_seconds,

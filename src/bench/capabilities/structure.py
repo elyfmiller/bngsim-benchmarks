@@ -3,10 +3,11 @@
 A sweep's row says how two engines compare on a model; what kind of model it is --
 how large, how sparse its Jacobian, how many conservation laws it holds, how stiff
 it is -- explains much of why. The structure sweeps (``structure-biomodels``,
-``structure-bngl-ode``, ``structure-bngl-nf``; ``bench.sweeps``) run one job per
-corpus model that reads it as the sweeps read it (the SBML file, or the network its
-own ``generate_network`` builds; a network-free model's BNG-XML) and records, with
-BNGsim's model of it:
+``structure-bngl-ode``, ``structure-bngl-nf``, ``structure-ssys``; ``bench.sweeps``)
+run one job per corpus model that reads it as the sweeps read it (the SBML file, the
+network its own ``generate_network`` builds, an Antimony model's text as the pairwise
+sweeps hand it to BNGsim; a network-free model's BNG-XML) and records, with BNGsim's
+model of it:
 
 - ``species``, ``reactions``: the model's state and reaction counts as BNGsim loads
   it (an SBML model's rule-set species and a ``.net``'s every species included);
@@ -101,11 +102,13 @@ def stiffness(J: np.ndarray, span: float) -> dict[str, Any]:
 
 
 def model_structure(path: Path, fmt: str, t0: float, span: float) -> dict[str, Any]:
-    """The structure of one model file as BNGsim loads it (``fmt`` "sbml" or "net")."""
+    """The structure of one model file as BNGsim loads it (``fmt`` "sbml", "antimony"
+    or "net")."""
     import bngsim
 
-    model = bngsim.Model.from_sbml(str(path)) if fmt == "sbml" else bngsim.Model.from_net(
-        str(path))
+    load = {"sbml": bngsim.Model.from_sbml, "antimony": bngsim.Model.from_antimony}.get(
+        fmt, bngsim.Model.from_net)
+    model = load(str(path))
     out: dict[str, Any] = {"species": int(model.n_species), "reactions": int(model.n_reactions)}
     js = getattr(model._core, "jacobian_sparsity", None)
     if isinstance(js, dict):
@@ -156,6 +159,11 @@ def run(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any
         if fmt == "sbml":
             prep = pair_ode.prepare(problem, ctx)
             path, kind = prep["sbml"], "sbml"
+            t0, span = _span(proto)
+        elif fmt == "antimony":  # the text the pairwise sweeps hand BNGsim
+            prep = pair_ode.prepare(problem, ctx)
+            path, kind = prep["ant"], "antimony"
+            info["antimony"] = prep["info"]["antimony"]
             t0, span = _span(proto)
         elif "actions" in proto:  # network-free: its XML, and a finite network if named
             from . import nf
