@@ -59,6 +59,10 @@ SENS_CELL_BUDGET = None
 NF_REPLICATES = {"original": 100, "fast": 100, "slow": 50, "glacial": 20}
 NF_TIMING_REPLICATES = 5
 NF_SEED = 1
+# The exact-SSA sweep: its corpus entries carry their ensemble sizes, set by the
+# subset's probe (tools/build_ssa_subset.py); every ensemble starts from this seed's
+# block of each engine (``ssa.seed_for``).
+SSA_SEED = 1
 # The most wall time one engine gets for its cold build and solve in a sweep's
 # correctness job: 20 minutes, so a corpus of a thousand models finishes in hours
 # however many engines stall, and an engine over it is a recorded TIMEOUT.
@@ -70,7 +74,7 @@ class Sweep:
     name: str
     title: str
     corpus: str
-    kind: str  # the pair module: "ode", "sens" or "nf"
+    kind: str  # the pair module: "ode", "sens", "ssa" or "nf"
     pair: str  # the other engine
     # Engines run only to arbitrate a DIFF, in the order tried.
     arbiters: tuple[str, ...] = ()
@@ -79,22 +83,27 @@ class Sweep:
     cross_checks: tuple[str, ...] = ()
     # Optional per-sweep notes for the report.
     notes: tuple[str, ...] = field(default_factory=tuple)
+    # BNGsim's side, as the sweep's records name it: "bngsim", or in a network-free
+    # sweep the BNGsim method under test (``nf_exact``, ``nf_reject``).
+    system: str = "bngsim"
 
     @property
     def engines(self) -> str:
-        return "bngsim-settings" if self.kind == "settings" else f"bngsim-vs-{self.pair}"
+        if self.kind == "settings":
+            return "bngsim-settings"
+        return f"{self.system}-vs-{self.pair}"
 
     @property
     def solve(self) -> str:
-        """What the sweep's protocol solves: "ode", "sens" or "nf"."""
+        """What the sweep's protocol solves: "ode", "sens", "ssa" or "nf"."""
         return self.pair if self.kind == "settings" else self.kind
 
     @property
     def timing_names(self) -> tuple[str, str]:
         """The two engines of the sweep's pair of timings, as its timing records name
-        them: BNGsim's and the other engine's (for the network-free sweep, BNGsim's
-        RuleMonkey and its NFsim)."""
-        return ("nf_exact", "nf_reject") if self.kind == "nf" else ("bngsim", self.pair)
+        them: BNGsim's and the other engine's (for rm-nfsim, BNGsim's RuleMonkey and
+        its NFsim; for bngsim-nfsim, BNGsim's NFsim and standalone NFsim)."""
+        return (self.system, self.pair)
 
 
 SWEEPS: dict[str, Sweep] = {s.name: s for s in (
@@ -115,7 +124,17 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "
           "nf_reject), standalone NFsim the tiebreaker and timed beside them", "bngl-nf",
           "nf", "nf_reject", arbiters=("nfsim", "run_network"),
-          cross_checks=("rulemonkey",)),
+          cross_checks=("rulemonkey",), system="nf_exact"),
+    # BNGsim against BioNetGen's own simulators, on BioNetGen's own inputs.
+    Sweep("bngsim-runnetwork", "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
+          "bngl-ode", "ode", "run_network", arbiters=("roadrunner", "copasi")),
+    Sweep("bngsim-runnetwork-ssa", "BNGsim vs BioNetGen's run_network: exact SSA on the BNG "
+          ".net networks small enough for an ensemble", "bngl-ssa", "ssa", "run_network",
+          arbiters=("copasi", "roadrunner")),
+    Sweep("bngsim-nfsim", "BNGsim's NFsim (nf_reject) vs standalone NFsim, as BioNetGen runs "
+          "it: network-free on BNG-XML", "bngl-nf", "nf", "nfsim",
+          arbiters=("rulemonkey", "run_network"), cross_checks=("nf_exact",),
+          system="nf_reject"),
     # BNGsim against itself, one setting changed at a time (bngsim_settings): the
     # pair names the kind of solve. The network-free method's setting is rm-nfsim's.
     Sweep("settings-ode-sbml", "BNGsim's ODE settings against its defaults on BioModels SBML",
@@ -129,7 +148,7 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
 )}
 # Each corpus model's structure, computed once (bench.capabilities.structure) and
 # shown in every sweep's rows on that corpus.
-for _corpus in ("biomodels", "bngl-ode", "bngl-nf", "ssys"):
+for _corpus in ("biomodels", "bngl-ode", "bngl-nf", "bngl-ssa", "ssys"):
     SWEEPS[f"structure-{_corpus}"] = Sweep(
         f"structure-{_corpus}", f"Each {_corpus} model's structure (size, Jacobian sparsity, "
         "conservation laws, stiffness at t0)", _corpus, "structure", "")
@@ -152,6 +171,8 @@ def module(sweep: Sweep):
         from .capabilities import pair_sens as mod
     elif sweep.kind == "nf":
         from .capabilities import pair_nf as mod
+    elif sweep.kind == "ssa":
+        from .capabilities import pair_ssa as mod
     elif sweep.kind == "settings":
         from .capabilities import bngsim_settings as mod
     elif sweep.kind == "structure":
@@ -193,6 +214,8 @@ def _protocol(sweep: Sweep, entry: dict[str, Any]) -> dict[str, Any]:
     elif sweep.kind == "structure":
         if entry.get("netgen"):
             p["netgen"] = entry["netgen"]
+    elif sweep.solve == "ssa":
+        p.setdefault("seed", SSA_SEED)
     elif sweep.solve == "nf":
         p.update({"replicates": NF_REPLICATES.get(entry.get("tier", ""), 50),
                   "timing_replicates": NF_TIMING_REPLICATES, "seed": NF_SEED})
