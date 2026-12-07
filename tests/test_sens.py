@@ -928,17 +928,37 @@ class _FakeModel:
         self.calls.append(("ic", d))
 
 
-def _bngsim_protocol(proto, calls, refuse_after_reset=False):
+# bngsim's refusals to carry sensitivities across a species reset, as each version
+# words them: 0.19.0's SimulationError, and the UsageError of later versions
+# (bngsim #2194), which refuses the carried run before it starts.
+NO_SEED_0_19 = ("Simulation failed: carry_sensitivities=True, but no matching "
+                "forward-sensitivity seed from a prior phase is available.")
+ROW_UNKNOWN = (
+    "carry_sensitivities=True, but the carried dx/d\u03b8 row of 'S()' is not known (NaN), as "
+    "set_concentration() leaves the row of a species it writes after a sensitivity run. The "
+    "value written is a number: a dose has the row 0, but a value computed from a parameter "
+    "or from the carried state, such as an increment, has another, and the write cannot tell "
+    "them apart. Use Model.add_concentration() for an increment, which keeps the carried row. "
+    "Otherwise give the row after the write, with Model.declare_ic_sensitivity({'S()': {}}) "
+    "for a dose, or with the value's derivatives for one computed from a differentiated "
+    "parameter.")
+
+
+class UsageError(ValueError):
+    """Stands for bngsim's UsageError (a ValueError), which the refusal now is."""
+
+
+def _bngsim_protocol(proto, calls, refuse_after_reset=False, refusal=None):
     st = netfile.structure(GATED_NET)
     sched = sens.schedule(st, proto)
     sens.reset_values(GATED_NET, sched, ["k0", "A0"], np.array([0.2, 10.0]))
+    refusal = refusal or RuntimeError(NO_SEED_0_19)
 
     def run(**kw):
         carried = kw.get("carry_sensitivities", False)
         calls.append(("run", kw["t_span"], carried))
         if refuse_after_reset and carried and any(c[0] == "conc" for c in calls):
-            raise RuntimeError("Simulation failed: carry_sensitivities=True, but no matching "
-                               "forward-sensitivity seed from a prior phase is available.")
+            raise refusal
         return types.SimpleNamespace(species=np.array([[1.0, 0.0], [0.6, 0.4], [0.5, 0.5]]))
 
     engine = sens._BngsimProtocol()
@@ -969,16 +989,65 @@ def test_a_first_phase_reset_is_an_initial_condition_bngsim_is_told_the_derivati
                          ("ic", {"A()": {"k0": 0.0, "A0": pytest.approx(2.0)}})]
 
 
-def test_bngsim_refusing_to_carry_across_a_later_reset_is_unsupported_in_its_own_words():
+@pytest.mark.parametrize("refusal, words", [
+    (RuntimeError(NO_SEED_0_19), "no matching"),
+    (UsageError(ROW_UNKNOWN), r"row of 'S\(\)' is not known \(NaN\)"),
+], ids=["0.19.0", "row-unknown"])
+def test_bngsim_refusing_to_carry_across_a_later_reset_is_unsupported_in_its_own_words(
+        refusal, words):
     calls = []
-    engine = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True)
-    with pytest.raises(RuntimeError, match=r"^UNSUPPORTED: .*phase 2 of 3: .*no matching"):
+    engine = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True, refusal=refusal)
+    with pytest.raises(RuntimeError, match=rf"^UNSUPPORTED: .*phase 2 of 3: .*{words}") as err:
         engine._protocol(carry=True)
+    assert err.value.__cause__ is refusal
     # Without sensitivities the reset is just a new state.
     calls.clear()
     plain = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True)
     plain._protocol(carry=False)
     assert ("conc", "A()", 20.0) in calls
+
+
+@pytest.mark.parametrize("error", [
+    UsageError("carry_sensitivities=True requires sensitivity_params on the Simulator"),
+    RuntimeError("CVODE error: the corrector convergence failed repeatedly"),
+    UsageError("the carried dx/dtheta row is not known"),  # neither refusal's words
+], ids=["other-usage", "solver", "near-miss"])
+def test_any_other_failure_after_a_later_reset_stays_bngsims_failure(error):
+    engine = _bngsim_protocol(RESET_PROTO, [], refuse_after_reset=True, refusal=error)
+    with pytest.raises(type(error)) as err:
+        engine._protocol(carry=True)
+    assert err.value is error
+
+
+def test_the_carry_refusal_is_only_unsupported_where_a_phase_resets_a_species():
+    # The same words from a phase with no reset are not the reset bngsim refuses.
+    calls = []
+    engine = _bngsim_protocol(TP_PROTO, calls)
+    refusal = UsageError(ROW_UNKNOWN)
+
+    def run(**kw):
+        calls.append(("run", kw["t_span"], kw.get("carry_sensitivities", False)))
+        if kw.get("carry_sensitivities"):
+            raise refusal
+        return types.SimpleNamespace(species=np.array([[1.0, 0.0], [0.6, 0.4], [0.5, 0.5]]))
+
+    engine.sim = types.SimpleNamespace(run=run)
+    with pytest.raises(UsageError) as err:
+        engine._protocol(carry=True)
+    assert err.value is refusal
+
+
+@pytest.mark.parametrize("text, refused", [
+    (NO_SEED_0_19, True),
+    (ROW_UNKNOWN, True),
+    (ROW_UNKNOWN.replace("'S()'", "'S()', 'R()'"), True),
+    ("UsageError: " + ROW_UNKNOWN, True),
+    ("carry_sensitivities=True is only supported for method='ode'", False),
+    ("the carried dx/dtheta row is not known", False),
+])
+def test_bngsim_will_not_carry_knows_each_versions_words(text, refused):
+    assert sens.bngsim_will_not_carry(text) is refused
+    assert sens.bngsim_will_not_carry(UsageError(text)) is refused
 
 
 def _gated_exact(text, t_end, n_steps):

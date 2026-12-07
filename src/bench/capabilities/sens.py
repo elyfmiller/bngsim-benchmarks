@@ -100,6 +100,7 @@ every condition of the problem applied (``bench.capabilities.sens_sbml``).
 
 from __future__ import annotations
 
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -557,8 +558,22 @@ def phases_info(sched: dict[str, Any], species: list[str]) -> list[dict[str, Any
     return out
 
 
-# bngsim's own words when it will not carry sensitivities across a species reset.
-_BNGSIM_NO_SEED = "no matching forward-sensitivity seed"
+# bngsim's own words when it will not carry sensitivities across a species reset:
+# 0.19.0 finds no seed for the run ("no matching forward-sensitivity seed", a
+# SimulationError); later versions mark the written species' carried row unknown
+# and refuse the run before it starts ("the carried dx/dθ row of 'S()' is not
+# known (NaN)", a UsageError, bngsim #2194). Neither has a type or code of its own
+# (the UsageError's is the generic ``usage.invalid_argument``), so its message is
+# what names the refusal.
+_BNGSIM_NO_SEED = (re.compile(r"no matching forward-sensitivity seed"),
+                   re.compile(r"carried dx/d\S+ row of .+ is not known \(NaN\)"))
+
+
+def bngsim_will_not_carry(exc: BaseException | str) -> bool:
+    """Whether ``exc`` is bngsim refusing to carry sensitivities across a species
+    reset (``_BNGSIM_NO_SEED``)."""
+    text = str(exc)
+    return any(p.search(text) for p in _BNGSIM_NO_SEED)
 
 
 def pack(S: np.ndarray, X: np.ndarray, *extra: np.ndarray) -> np.ndarray:
@@ -676,7 +691,7 @@ class _BngsimProtocol:
                                       n_points=(n + 1) if n is not None else 3, rtol=rtol,
                                       atol=self.atol, **extra)
             except Exception as exc:
-                if extra and ph.get("reset_values") and _BNGSIM_NO_SEED in str(exc):
+                if extra and ph.get("reset_values") and bngsim_will_not_carry(exc):
                     raise RuntimeError(
                         f"UNSUPPORTED: bngsim will not carry forward sensitivities across "
                         f"the species reset that starts phase {k + 1} of "
