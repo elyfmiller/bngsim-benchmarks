@@ -13,7 +13,8 @@ each one wrote its own result file.
 
 Memory bounds a phase's workers as well as cores (``bench.memory``): a job starts
 beside others only when the peaks expected of the jobs running and its own fit the
-node's memory budget and the node has that much available now. A job a node out of
+node's memory budget and the node has that much available now, and each capability's
+(each sweep's) correctness jobs are spread among the others' (``mixed``). A job a node out of
 memory broke (a harness failure) runs again once, alone, after the other jobs of its
 phase, and is never recorded as the model's outcome.
 """
@@ -373,6 +374,20 @@ def _run_phase(
 
 
 
+def mixed(jobs: list[Job]) -> list[Job]:
+    """``jobs`` with each capability's (each sweep's) spread evenly over the whole list,
+    each in its own order. A task lists a sweep's jobs together, and alike jobs often
+    need alike memory (one sweep's AMICI builds, its sensitivities of large models):
+    run side by side, dozens of them can fill a node's memory together, where spread
+    among the others' they rarely meet."""
+    groups: dict[str, list[Job]] = {}
+    for j in jobs:
+        groups.setdefault(j.capability, []).append(j)
+    keyed = [((i + 0.5) / len(js), g, i, j)
+             for g, js in enumerate(groups.values()) for i, j in enumerate(js)]
+    return [k[3] for k in sorted(keyed, key=lambda k: k[:3])]
+
+
 def run(
     jobs: list[Job],
     cfg: RunConfig,
@@ -419,7 +434,7 @@ def run(
     whole: dict[str, Job] = {}
     for j in parts:
         whole.setdefault(j.id, j.whole())
-    first = todo(CORRECTNESS)
+    first = mixed(todo(CORRECTNESS))
     total = len(todo_parts) + len(first) + len(whole) + sum(1 for j in jobs if j.kind == TIMING)
     # The parts start first: each is the longest piece of a job too long to run whole.
     _run_phase(todo_parts + first, cfg.workers, cfg, fingerprints, summary, launcher, clock,

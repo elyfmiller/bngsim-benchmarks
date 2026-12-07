@@ -255,13 +255,20 @@ def worker_job(tmp_path, spec_data, write_spec, monkeypatch):
     monkeypatch.setattr(CAPABILITIES[job.capability], "run", lambda job, problem, ctx: dict(body))
     monkeypatch.setattr(env, "fingerprint", lambda *, timing: {"bngsim": {"build_commit": "x"}})
     monkeypatch.setattr(env, "environment", lambda: {})
-    for k, v in env.SINGLE_THREAD_ENV.items():
+    # Every variable the worker writes is registered here, so it is restored.
+    for k, v in {**env.SINGLE_THREAD_ENV, **env.HARNESS_ENV}.items():
         monkeypatch.setenv(k, v)
     monkeypatch.setenv("BNGSIM_CODEGEN_CACHE_DIR", str(tmp_path / "unused"))
     monkeypatch.delenv("BENCH_CPU", raising=False)
     args = ["--job", job.id, "--problems", str(problems), "--results", str(tmp_path / "results"),
             "--cache", str(tmp_path / "cache")]
-    return worker, job, args, body, tmp_path / "results"
+    from bench import amici_cache
+
+    try:
+        yield worker, job, args, body, tmp_path / "results"
+    finally:  # the worker configures the AMICI build cache for its process
+        amici_cache.timing_build(False)
+        amici_cache.configure(None)
 
 
 def test_a_record_holds_the_jobs_peak_memory_beside_its_wall_time(worker_job):
@@ -304,3 +311,21 @@ def test_bench_run_takes_peaks_and_a_memory_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(sweep_cli, "load", lambda args: ([], []))
     assert cli.main(["sweep", "run", "--memory-gb", "0", "--peaks", str(peaks)]) == 0
     assert seen["cfg"].memory_bytes == 0 and seen["cfg"].peaks == {"a/correctness": 3e9}
+
+
+def test_a_sweeps_jobs_are_spread_among_the_others():
+    # A task lists each sweep's jobs together; run so, 30 of one memory-heavy sweep's
+    # jobs ran side by side. Spread, each sweep's share of any stretch is its share of all.
+    js = [jobs.Job(cap, f"m{i}", "e", "auto", CORRECTNESS)
+          for cap, n in (("settings-sens-sbml", 40), ("structure-biomodels", 40), ("rr-sbml", 8))
+          for i in range(n)]
+    out = runner.mixed(js)
+    assert sorted(j.id for j in out) == sorted(j.id for j in js)
+    for w in range(len(out) - 11):
+        window = [j.capability for j in out[w:w + 12]]
+        assert window.count("settings-sens-sbml") <= 7
+        assert window.count("rr-sbml") <= 2
+    # Each keeps its own order, and one capability alone is left as it is.
+    assert [j.problem for j in out if j.capability == "rr-sbml"] == [f"m{i}" for i in range(8)]
+    one = [j for j in js if j.capability == "rr-sbml"]
+    assert runner.mixed(one) == one

@@ -341,7 +341,10 @@ of the node's memory, and the node has that much available then with a tenth of 
 memory to spare (`bench.memory`; a job's own earlier record gives its peak too, and one
 never measured is taken at 1 GiB). A job that does not fit waits for running jobs to
 end, and the jobs behind it start only where they leave it room, so the jobs known to
-be heavy run with fewer neighbors. A job a node out of memory broke anyway is the
+be heavy run with fewer neighbors. A task's correctness jobs run with each suite's or
+sweep's spread evenly among the others' (a task lists them together, and one sweep's
+jobs often need alike memory: in the 0.19.0 sweeps, 28 of the 34 jobs running when the
+node ran out were `settings-sens-sbml`'s). A job a node out of memory broke anyway is the
 harness's failure, not the model's: a worker that could not map a shared library or
 import NumPy, or a job whose engines ran out of memory (`MemoryError`,
 `std::bad_alloc`, `Cannot allocate memory`), writes no record (`HARNESS-FAILURE` in the
