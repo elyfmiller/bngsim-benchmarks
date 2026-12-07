@@ -690,3 +690,5 @@ def test_a_resumed_round_splits_the_rest_and_keeps_the_left_jobs_long(tmp_path, 
     assert [s["config"] for s in real] == [rr.TIMING_CONFIG, rr.TIMING_LONG_CONFIG]
     assert left in real[1]["ids"] and left not in real[0]["ids"]
     assert sorted(real[0]["ids"] + real[1]["ids"]) == sorted(t[0] for t in fake.tasks["timing"])
+    # The rest is split too: the long array holds its share of 22 tasks, not the left one alone.
+    assert len(real[1]["ids"]) >= 7

@@ -12,9 +12,10 @@ The sweeps (docs/sweeps.md) run the way ``tools/release_run.py launch`` runs the
     launch    -> correctness arrays (slurm.correctness.yaml; units too long for it in
                  a second array on slurm.correctness-long.yaml)
               -> chain job, after the correctness arrays (afterany)
-    chain     -> timing arrays (slurm.yaml; slurm.timing-long.yaml for units too long),
-                 each packing only the timing jobs whose correctness result lets them
-                 run (for a pairwise sweep: a current PASS)
+    chain     -> timing arrays (slurm.yaml; slurm.timing-long.yaml for units too long,
+                 and for a share of the rest when its QOS adds nodes of the same CPU
+                 model), each packing only the timing jobs whose correctness result
+                 lets them run (for a pairwise sweep: a current PASS)
               -> collect job, after the timing arrays (afterany)
     collect   -> bench sweep gather (reports/sweeps/), bench sweep cost, and the sweeps'
                  report (sweeps-run/REPORT.md)
