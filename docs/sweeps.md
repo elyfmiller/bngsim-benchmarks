@@ -239,11 +239,14 @@ BNGsim's), and rr-sbml runs it on its own time course.
 **AMICI's compiled models.** AMICI's code generation and compile depend only on what
 it is given, and take from seconds to hours, so a sweep's AMICI build is stored and
 reused like every other job's (`bench.amici_cache`): the correctness job compiles a
-model once, and its timing job, and every later run with the same inputs and AMICI
-build, imports it (on the pilot's smallest models, a correctness job of 23 s became
-one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", the
-compile seconds measured when it was made, on that job's node), and the row keeps the
-source beside the pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
+model once, and every later correctness run with the same inputs and AMICI build
+imports it (on the pilot's smallest models, a correctness job of 23 s became one of
+3 s). The timing job compiles it again, on the timing node, so its pre-sim is that
+node's, unless the stored compile took over 600 s (five of the 0.19.0 sweeps' builds,
+718-1,167 s) or fails there, and then imports it. A reused
+build's config says so (`codegen_seconds_source` "cache", the compile seconds measured
+when it was made, on that job's node), and the row keeps the source beside the
+pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
 `other_codegen_built_on`, the CPU it was built on), so a compile time read from the
 store is never taken for one measured on the timing node: the summary's pre-sim ratio
 leaves such rows out, and says how many it left out.

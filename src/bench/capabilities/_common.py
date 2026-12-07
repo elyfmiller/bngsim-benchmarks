@@ -330,6 +330,12 @@ def run_isolated(fn, budget: float, workdir: Path, *, poll: float = 0.2) -> dict
             def stage(text: str) -> None:
                 stage_file.write_text(text, encoding="utf-8")
 
+            # Where a library the child calls can name its own stage too: the store of
+            # compiled AMICI models, while it waits for another job's build.
+            from .. import amici_cache
+
+            os.environ[amici_cache.STAGE_ENV_VAR] = str(stage_file)
+
             trajectory, config = fn(stage)
             np.save(traj_file, np.asarray(trajectory))
             rec_file.write_text(json.dumps({"config": config}, default=str), encoding="utf-8")

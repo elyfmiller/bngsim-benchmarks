@@ -346,6 +346,33 @@ def read_estimates(path: Path | str) -> dict[str, float]:
     return out
 
 
+def with_amici_recompile(jobs: list[Job], results_dir: Path | str) -> list[Job]:
+    """``jobs``, each timing job planned with the AMICI compile it will repeat on the
+    timing node (``bench.amici_cache.timing_build``), as its correctness job's record
+    gives it (``amici_cache.timing_compile_seconds``): a spec's estimate does not hold
+    it. Apply it before ``with_estimates``, so a history estimate (an earlier run's wall
+    time, the recompile in it where that run made one) is not added to."""
+    from . import amici_cache
+    from .results import read_result
+
+    out = []
+    for j in jobs:
+        extra = 0.0
+        if j.kind == TIMING and j.requires:
+            extra = amici_cache.timing_compile_seconds(read_result(results_dir, j.requires))
+        out.append(dataclasses.replace(j, est_seconds=j.est_seconds + extra) if extra else j)
+    return out
+
+
+def planned(jobs: list[Job], results_dir: Path | str,
+            estimates: dict[str, float] | None) -> list[Job]:
+    """``jobs`` as ``submit`` plans them: each timing job with the AMICI compile it
+    will repeat (``with_amici_recompile``), then each at the larger of that and an
+    earlier run's estimate (``with_estimates``), whose wall time already holds the
+    recompile where that run made one, so it is not added twice."""
+    return with_estimates(with_amici_recompile(jobs, results_dir), estimates)
+
+
 def with_estimates(jobs: list[Job], estimates: dict[str, float] | None) -> list[Job]:
     """``jobs``, each planned at the larger of its own estimate and ``estimates``'
     (by job id). A job with parts keeps their shares: each part is scaled by as much
@@ -567,7 +594,7 @@ def submit(
     done_parts = {j.id: {p for p in j.parts if part_fresh(results_dir, j, p, fingerprints[j.kind])}
                   for j in todo if j.parts}
     spec_est = {j.id: j.est_seconds for j in todo}
-    todo = with_estimates(todo, estimates)
+    todo = planned(todo, results_dir, estimates)
     raised = {j.id: {"spec": round(spec_est[j.id], 1), "planned": round(j.est_seconds, 1)}
               for j in todo if j.est_seconds != spec_est[j.id]}
     packing = pack(todo, cfg, done_parts)

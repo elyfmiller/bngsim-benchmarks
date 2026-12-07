@@ -122,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
     else:
         problem = next(p for p in problems if p.id == job.problem)
     fp = env.fingerprint(timing=job.kind == jobs.TIMING)
+    # A timing job's timed AMICI build compiles on this node, so its pre-sim is this
+    # node's, unless the stored compile is too long to repeat (bench.amici_cache).
+    amici_cache.timing_build(job.kind == jobs.TIMING)
     ctx = {
         "cache_dir": args.cache,
         "results_dir": args.results,
