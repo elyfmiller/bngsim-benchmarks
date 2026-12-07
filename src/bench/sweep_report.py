@@ -30,7 +30,7 @@ import numpy as np
 from . import arbitration as attr
 from . import attribution as reviewed
 from .jobs import CORRECTNESS, TIMING
-from .results import freshness_key, read_result, unmet_requirement
+from .results import _changed, freshness_key, key_parts, read_result, unmet_requirement
 
 # Each sweep's timed engines and the column prefix each one's times go under, and the
 # ratios a summary reports (numerator, denominator: prefixes), the headline first.
@@ -63,6 +63,28 @@ def timed(sw) -> tuple[tuple[str, str], ...]:
     return TIMED[sw.kind](sw)[0]
 
 
+def fresh_process(engine: str) -> bool:
+    """Whether an engine is timed as a fresh process per solve or trajectory, its
+    start-up inside every timed unit (run_network; standalone NFsim through BNG2.pl),
+    by the roles the timing records give it."""
+    from .capabilities import nf
+    from .capabilities._common import FRESH_SUBPROCESS, engine_role
+
+    return FRESH_SUBPROCESS in (engine_role(engine), nf.ROLES.get(engine))
+
+
+def ratio_label(sw, num: str, den: str) -> str:
+    """What a ratio of two timed engines' solves compares: warm solves, or, where an
+    engine is a fresh process each time, its time per process (start-up included)
+    against the other's."""
+    engines = {prefix: engine for engine, prefix in timed(sw)}
+    fresh = [engines[p] for p in (num, den) if fresh_process(engines.get(p, p))]
+    if not fresh:
+        return "warm solve"
+    unit = "trajectory" if sw.kind in PER_TRAJECTORY else "solve"
+    return (f"per {unit}, {' and '.join(fresh)} a fresh process each (start-up included)")
+
+
 def ratios(sw) -> tuple[tuple[str, str], ...]:
     return TIMED[sw.kind](sw)[1]
 
@@ -82,6 +104,8 @@ def columns(sw) -> list[str]:
     for _, prefix in timed(sw):
         out += [f"{prefix}_{f}" for f in ENGINE_FIELDS]
     out += [ratio_column(n, d) for n, d in ratios(sw)]
+    if launches_run_network(sw):
+        out.append(LAUNCH_COLUMN)
     return out + ["current", "outcome_now", "correctness_job", "correctness_wall_s",
                   "timing_wall_s"]
 
@@ -90,6 +114,45 @@ def _num(x) -> str:
     """A number as a short cell (`` <x>``), or nothing where there is none: an error
     over the peak of a species that is zero throughout is recorded as null."""
     return f" {x:.2g}" if isinstance(x, (int, float)) and not isinstance(x, bool) else ""
+
+
+# Where a sweep's timing job launched run_network (``env.run_network_staged``): a copy
+# on its node-local scratch, or, where the copy failed, the repository's .cache.
+LAUNCH_COLUMN = "run_network_launched_from"
+FROM_CACHE = "repository .cache"
+
+
+def launches_run_network(sw) -> bool:
+    """Whether a sweep times run_network (whose timing job runs it from a copy)."""
+    return any(engine == "run_network" for engine, _ in timed(sw))
+
+
+def launched_from(trec: dict[str, Any] | None) -> tuple[str | None, str | None]:
+    """Where a timing record's run_network ran, as a cell, and why it did not run
+    from a scratch copy (None when it did, or the record says nothing)."""
+    where = ((trec or {}).get("measurements") or {}).get("run_network_launch")
+    if not isinstance(where, dict):
+        return None, None
+    if where.get("copied_to_scratch"):
+        return f"scratch copy ({where.get('filesystem')})", None
+    why = str(where.get("error") or "no copy")
+    return f"{FROM_CACHE} ({where.get('source_filesystem')})", why
+
+
+def from_cache(row: dict[str, Any]) -> bool:
+    """Whether a row's run_network was timed from the repository's .cache, not a
+    scratch copy (``launched_from``)."""
+    return str(row.get(LAUNCH_COLUMN) or "").startswith(FROM_CACHE)
+
+
+def _one_line(text: Any, n: int = 120) -> str:
+    """An error as one line of at most ``n`` characters, for a row's cell."""
+    return " ".join(str(text).split())[:n]
+
+
+def _md(text: Any) -> str:
+    """A cell for a markdown table: a ``|`` would end it."""
+    return str(text).replace("|", "\\|")
 
 
 def _worst(rec: dict[str, Any]) -> str:
@@ -134,7 +197,7 @@ def _finding(rec: dict[str, Any] | None, pair: str) -> str:
         return f"{out}: {attr.label(a)}"
     errs = [k[: -len("_error")] for k in rec if k.endswith("_error") and rec[k]]
     if errs and out != "PASS":
-        return f"{out} ({', '.join(errs)}: {str(rec[errs[0] + '_error'])[:120]})"
+        return f"{out} ({', '.join(errs)}: {_one_line(rec[errs[0] + '_error'])})"
     return out
 
 
@@ -318,6 +381,19 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
     timing = ("withheld: " + unmet[1]) if unmet else (
         "missing" if trec is None else trec.get("outcome"))
     shown = trec if (unmet is None and trec is not None) else None
+    # A timed engine the timing job could not time (it failed to build or run, or
+    # failed in the correctness job) is named beside the timing's outcome, with why.
+    untimed = [(e, str(shown[f"{e}_error"])) for e, _ in timed(sweep)
+               if shown is not None and shown.get(f"{e}_error")]
+    if untimed:
+        timing = f"{timing} ({untimed[0][0]} not timed: {_one_line(untimed[0][1])})"
+    # A run_network the timing job could not launch from its scratch copy ran from the
+    # repository's .cache instead (network storage, about 1.5 ms more a process): its
+    # timing is shown, and not counted.
+    where, not_copied = launched_from(shown) if launches_run_network(sweep) else (None, None)
+    if not_copied:
+        timing = f"{timing} (run_network not launched from a scratch copy: " \
+                 f"{_one_line(not_copied)})"
     a = (crec or {}).get("attribution") or {}
     if sweep.kind == "sens":
         compared = ("trajectories" if ((crec or {}).get("sensitivity") or {}).get("applicable")
@@ -326,7 +402,12 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         compared = "ensembles" if sweep.kind in PER_TRAJECTORY else "trajectories"
     current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
     if shown is not None:
-        current = current and shown.get("key") == freshness_key(job_t, fps[TIMING])
+        timing_current = shown.get("key") == freshness_key(job_t, fps[TIMING])
+        current = current and timing_current
+        if not timing_current:
+            # Shown, with its times, but not counted: say what moved since it ran.
+            changed = _changed(shown.get("key_parts"), key_parts(job_t, fps[TIMING]))
+            timing = f"{timing} (not current: {', '.join(changed)} changed; not counted)"
     out = {
         "model": problem.id, "class": problem.verification.get("class"),
         "species": net.get("species"), "reactions": net.get("reactions"),
@@ -352,11 +433,19 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
                                 per_traj))
     # A timing counts where both engines agreed, both engines of the headline ratio were
     # timed, and every timed repetition reproduced the first run: the same answer, at
-    # two costs. A timing job whose other engine failed to build or run is not counted.
+    # two costs. A timing job whose other engine failed to build or run is not counted,
+    # nor one that is not current (it measured what the harness no longer does), nor
+    # one whose run_network did not run from its scratch copy.
+    # A record written before the current outcome rule may carry another label for the
+    # same stored errors: it is not current (publish refuses it) until it runs again.
+    now = outcome_now(sweep, crec)
+    if now is not None and now != out["outcome"]:
+        current = False
     agreed = bool(shown is not None and out["outcome"] == "PASS"
                   and shown.get("outcome") == "PASS")
     num, den = ratios(sweep)[0]
-    out["counted"] = bool(agreed and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
+    out["counted"] = bool(agreed and current and not not_copied
+                          and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
     if sweep.kind == "sens":
         # The plain solves timed beside the sensitivity solves: whether the timing job
         # checked them against those solves (pair_sens._plain_check; None for a record
@@ -370,11 +459,8 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         if sweep.kind == "sens" and (num, den) == ("other_ode", "bngsim_ode"):
             ok = ok and out["plain_checked"] is True
         out[ratio_column(num, den)] = (a_ / b_) if (ok and a_ and b_) else None
-    # A record written before the current outcome rule may carry another label for the
-    # same stored errors: it is not current (publish refuses it) until it runs again.
-    now = outcome_now(sweep, crec)
-    if now is not None and now != out["outcome"]:
-        current = False
+    if launches_run_network(sweep):
+        out[LAUNCH_COLUMN] = where
     out.update({"current": current, "correctness_wall_s": (crec or {}).get("wall_seconds"),
                 "timing_wall_s": (trec or {}).get("wall_seconds"),
                 "outcome_now": now if now != out["outcome"] else None,
@@ -491,8 +577,9 @@ def rows_for(name: str, load, args, fps) -> tuple[list[dict[str, Any]], list[Any
         trec = read_result(args.results, t) if t is not None else None
         # Every timing a row shows, counted or not (a trajectories-only row's plain
         # times, a timing whose other engine failed), is published, so publish's
-        # one-build, one-node-type check must see it.
-        if trec is not None and not str(r["timing"]).startswith("withheld"):
+        # one-build, one-node-type check and the provenance must see it.
+        if (trec is not None and not str(r["timing"]).startswith("withheld")
+                and unmet_requirement(t, args.results, fps, by_id) is None):
             trecs.append(trec)
     return rows, crecs, trecs
 
@@ -599,17 +686,21 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
         # Each mean says how many ratios it holds: a ratio's engines need not both have
         # been timed on every counted model (NFsim in rm-nfsim), nor its plain solves
         # checked (an AMICI sweep's plain ratio, ``plain_checked``).
+        label = ratio_label(sw, num, den)
         vals = _ratios_of([r[ratio_column(num, den)] for r in counted])
         g = _geomean_ci(vals)
-        if g:
-            out.append(f"- {num}/{den} warm solve, geometric mean {g[0]:.3g} "
-                       f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(vals)} models)")
-        own = _ratios_of([r[f"{num}_own_solve_s"] / r[f"{den}_own_solve_s"] for r in counted
-                          if r.get(f"{num}_own_solve_s") and r.get(f"{den}_own_solve_s")])
-        go = _geomean_ci(own)
-        if go:
-            out.append(f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
-                       f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g}; {len(own)} models)")
+        wall = (f"- {num}/{den} {label}, geometric mean {g[0]:.3g} "
+                f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(vals)} models)") if g else None
+        own_vals = _ratios_of([r[f"{num}_own_solve_s"] / r[f"{den}_own_solve_s"] for r in counted
+                               if r.get(f"{num}_own_solve_s") and r.get(f"{den}_own_solve_s")])
+        go = _geomean_ci(own_vals)
+        own = (f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
+               f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g}; {len(own_vals)} models)"
+               ) if go else None
+        # Where a fresh process's start-up is in its time, each engine's own account of
+        # its solve is the comparison of the solvers, so it leads.
+        lead_own = label != "warm solve"
+        out += [x for x in ((own, wall) if lead_own else (wall, own)) if x]
         # An AMICI sweep's plain solves share their engines' builds with the
         # sensitivity solves, so only the headline pair has a pre-sim of its own.
         if i == 0 or sw.kind in PER_TRAJECTORY:
@@ -621,8 +712,8 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
     for r in rows:
         cells = " | ".join(f"{_fmt(r.get(p + '_presim_s'))} | {_fmt(r.get(p + '_solve_s'))}"
                            for _, p in pre[:3])
-        out.append(f"| {r['model']} | {r['species'] or ''} | {r['finding']} | {cells} | "
-                   f"{r['timing']} |")
+        out.append(f"| {r['model']} | {r['species'] or ''} | {_md(r['finding'])} | {cells} | "
+                   f"{_md(r['timing'])} |")
     return out + [""]
 
 
@@ -736,6 +827,9 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     nodes = {(r.get("environment") or {}).get("node_type") for r in trecs}
     stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
     missing = [r["model"] for r in rows if r["outcome"] == "missing"]
+    # A timing whose run_network ran from .cache (its copy failed) is current, so
+    # nothing re-runs it, and it is not counted: a section is not whole with it.
+    uncopied = [r["model"] for r in rows if from_cache(r)]
     # A row whose timing could run (its correctness lets it) but has no record: the
     # section is incomplete until it runs, as it is for a missing correctness result.
     untimed = [r["model"] for r in rows if r["outcome"] != "missing"
@@ -748,6 +842,11 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
                            f"{len(untimed)} without the timing their correctness allows and "
                            f"{len(stale)} not current (e.g. {(missing + untimed + stale)[:3]}); "
                            "run them, or pass --allow-partial for a pilot")
+    if uncopied and not allow_partial:
+        raise PublishError(f"{name}: {len(uncopied)} timed with run_network launched from the "
+                           f"repository's .cache, not a scratch copy (e.g. {uncopied[:3]}), "
+                           "which are not counted; re-run their timing jobs (--force), or "
+                           "pass --allow-partial for a pilot")
     builds.discard(None)
     versions.discard(None)
     nodes.discard(None)
@@ -788,7 +887,7 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
             "rows": len(shown), "timed": sum(bool(r.get("counted")) for r in shown),
             "untimed": len(untimed),
             **({} if sw.kind == "structure" else {"structure_not_shown": no_structure}),
-            "partial": bool(missing or stale or untimed or sampled),
+            "partial": bool(missing or stale or untimed or sampled or uncopied),
             "bngsim": {"version": version, "build_commit": build, **build_features(records)},
             "engines": engine_versions(records),
             "node_type": next(iter(nodes)) if nodes else None,

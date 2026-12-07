@@ -642,15 +642,22 @@ def run_network_command(net: Path, proto: dict[str, Any], out_prefix: Path) -> l
     return cmd
 
 
-def _run_network(cmd: list[str], out_prefix: Path, *, timeout: float):
+def _launch_run_network(cmd: list[str], out_prefix: Path, *, timeout: float) -> Path:
+    """One run_network process; the ``.cdat`` it wrote (a file left by an earlier
+    run is removed first, so it cannot stand in for this one's)."""
+    cdat = Path(f"{out_prefix}.cdat")
+    cdat.unlink(missing_ok=True)
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=False)
     if proc.returncode != 0:
         tail = (proc.stderr.strip() or proc.stdout.strip()).splitlines()
         raise RuntimeError(f"run_network failed: {(tail[-1] if tail else '')[:300]}")
-    cdat = Path(f"{out_prefix}.cdat")
     if not cdat.exists():
         raise RuntimeError("run_network produced no .cdat")
-    return read_dat(cdat)
+    return cdat
+
+
+def _run_network(cmd: list[str], out_prefix: Path, *, timeout: float):
+    return read_dat(_launch_run_network(cmd, out_prefix, timeout=timeout))
 
 
 class RunNetworkODE:
@@ -674,11 +681,22 @@ class RunNetworkODE:
         self.timeout = timeout
         self.sparse = sparse
 
-    def run(self) -> np.ndarray:
-        _, values, _ = _run_network(self.cmd, self.out_prefix, timeout=self.timeout)
-        return values
+    def launch(self) -> Path:
+        """One run_network process, its output left on disk: what a sweep's timing
+        job times (``pair_ode``), reading the output after the timed call."""
+        return _launch_run_network(self.cmd, self.out_prefix, timeout=self.timeout)
 
-    # A fresh process each time; there is no cheaper warm run to distinguish.
+    @staticmethod
+    def read(cdat: Path) -> np.ndarray:
+        """The species trajectory ``launch`` wrote."""
+        return read_dat(cdat)[1]
+
+    def run(self) -> np.ndarray:
+        return self.read(self.launch())
+
+    # A fresh process each time; there is no cheaper warm run to distinguish. (The
+    # ode suites time this, the read of its output included; the sweeps time
+    # ``launch`` alone.)
     warm = run
 
     @staticmethod

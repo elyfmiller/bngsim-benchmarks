@@ -738,14 +738,6 @@ def _check_amici_loads(env) -> bool:
     return False
 
 
-_LOAD_FAILURES = (
-    "error while loading shared libraries",
-    "not found (required by",
-    "symbol lookup error",
-    "undefined symbol",
-)
-
-
 def _check_nfsim_loads(env) -> bool:
     """Whether the standalone NFsim (bundled with BioNetGen) launches here, under
     the same loader as run_network, and which version it reports.
@@ -754,6 +746,8 @@ def _check_nfsim_loads(env) -> bool:
     exits. The network-free capability runs it through BNG2.pl, whose ``bin/NFsim``
     the harness wraps with this launch prefix (``env.bng_launch_tree``).
     """
+    from .env import LOAD_FAILURES  # the loader's messages, as run_network's staging reads them
+
     ident = env.nfsim_identity()
     if not ident.get("path"):
         print(f"FAIL NFsim: {ident.get('error')}")
@@ -766,7 +760,7 @@ def _check_nfsim_loads(env) -> bool:
         return False
     out = proc.stdout + proc.stderr
     m = re.search(r"starting NFsim v([0-9][0-9.]*[0-9])", out)
-    if m and not any(s in out for s in _LOAD_FAILURES):
+    if m and not any(s in out for s in LOAD_FAILURES):
         want = ident.get("version")
         if want and m.group(1) != want:
             print(f"FAIL NFsim reports v{m.group(1)}, but {ident.get('bundled_with')} "

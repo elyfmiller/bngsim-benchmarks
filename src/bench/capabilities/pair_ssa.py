@@ -57,6 +57,10 @@ from ._common import COUNT_ROUNDING, correctness_failures, engine_role, first_so
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 HARNESS_VERSION = "1"
+# A timing-only part of the key (as pair_ode's): 2, run_network is timed on its
+# processes alone, each trajectory's output read after the timed call, and launched
+# from a copy on the job's node-local scratch (``env.run_network_staged``).
+FRESH_PROCESS_TIMING = {"run_network": 2}
 # A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
 TIMED_AFTER = ("PASS",)
 TIMING_PROTOCOL = dict(ssa.TIMING_PROTOCOL)
@@ -125,9 +129,12 @@ def jobs(problem: Problem, sweep) -> list[Job]:
                                     "arbiter_versions": _versions(sweep.arbiters)}},
         est_seconds=est_c, timeout_seconds=max(1800.0, 4.0 * est_c, 8 * _budget({})),
     )
+    fresh = ({"timed_unit": {sweep.pair: FRESH_PROCESS_TIMING[sweep.pair]}}
+             if sweep.pair in FRESH_PROCESS_TIMING else {})
     timing = Job(
         sweep.name, problem.id, sweep.engines, "auto", TIMING,
-        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": ssa.REPRO_CHECK_VERSION},
+        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": ssa.REPRO_CHECK_VERSION,
+                    **fresh},
         est_seconds=est_t, timeout_seconds=max(1800.0, 4.0 * est_t), requires=correctness.id,
         requires_outcomes=TIMED_AFTER,
     )
@@ -284,7 +291,30 @@ def arbitrate(prep: dict[str, Any], stacks: dict[str, np.ndarray], sweep, isolat
 # --------------------------------------------------------------------------- #
 # Timing
 # --------------------------------------------------------------------------- #
+def timed_ensemble(engine, k: int, seed: int):
+    """What a timing job times of an engine's ensemble of ``k``, and the capture of
+    its summary after each timed call: run_network's ``k`` processes alone
+    (``launch_ensemble``), their output read outside the timed region; any other
+    engine's ensemble as it draws it."""
+    if hasattr(engine, "launch_ensemble"):
+        return (lambda: engine.launch_ensemble(k, seed),
+                lambda out: ssa._summary(engine.read_ensemble(out)))
+    return (lambda: engine.ensemble(k, seed)), ssa._summary
+
+
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
+    if sweep.pair not in FRESH_PROCESS_TIMING:
+        return _run_timing(job, problem, ctx, sweep)
+    # run_network is launched from a copy on the job's node-local scratch, and the
+    # record says where it ran (as in pair_ode).
+    with env.run_network_staged(Path(ctx["workdir"]) / "launch") as where:
+        rec = _run_timing(job, problem, ctx, sweep)
+    if isinstance(rec.get("measurements"), dict):
+        rec["measurements"]["run_network_launch"] = where
+    return rec
+
+
+def _run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
     try:
         prep = ssa._prepare(_ssa_problem(problem), ctx)
     except Exception as exc:  # noqa: BLE001
@@ -329,9 +359,10 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
                 rec[f"{pair}_error"] = f"{type(exc).__name__}: {exc}"[:400]
 
     _tag(f"interleaved timing of {', '.join(engines)}, {k} trajectories per ensemble")
-    runs = {name: (lambda e=eng, s=ssa.seed_for(name, seed): e.ensemble(k, s))
-            for name, eng in engines.items()}
-    reps = round_robin_interleaved(runs, captures={n: ssa._summary for n in engines},
+    units = {name: timed_ensemble(eng, k, ssa.seed_for(name, seed))
+             for name, eng in engines.items()}
+    runs = {n: u[0] for n, u in units.items()}
+    reps = round_robin_interleaved(runs, captures={n: u[1] for n, u in units.items()},
                                    **job.definition["timing"])
     outputs = {n: reps["engines"][n].pop("outputs") for n in runs}
     repro = {"bngsim": reproducibility(anchor, outputs["bngsim"], REPRO_TOL)}
