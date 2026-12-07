@@ -159,9 +159,15 @@ apply it does, as in the ode-sbml suite (`ode.SEDML_KISAO`); an engine that cann
 cap its step (run_network) is not asked to run that model. A run that ignores its
 SED-ML's settings can disagree for the harness's reasons, not the engines'
 (docs/evidence/winter2017_maxstep.md). 415 of the 992 SED-MLs set at least one: one
-caps the step (Winter 2017), 415 set `max_steps` and 413 `reduced_model`. The AMICI
-sweeps' sensitivity path takes none of them yet, and its records say so
-(`sedml_not_applied`).
+caps the step (Winter 2017), 415 set `max_steps` and 413 `reduced_model`. AMICI
+counts its `max_steps` over the whole run, not per output interval, so wherever it
+runs it gets the SED-ML's count times the run's output intervals; on a model whose
+SED-ML sets none it runs on its own default, 10,000 steps for the whole run, and a
+run that uses that up fails as AMICI's own, with the limit named in its error. The
+AMICI sweeps' sensitivity path takes `max_steps` that way for AMICI
+(`sedml_max_steps` in the record) and none of the others yet, and its records say so
+(`sedml_not_applied`); BNGsim's sensitivity path keeps its own default there, a
+batch of steps per output interval that it retries while the run advances.
 
 Each sweep sets its own tolerances: `rtol` 1e-9 and `atol` 1e-12 for every
 deterministic sweep, the tolerances lanl/bngsim's `rr_parity` forces on both engines,

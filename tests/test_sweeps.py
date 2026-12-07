@@ -1044,3 +1044,78 @@ def test_bngsim_runnetwork_ssa_bngsim_out_of_budget_beside_run_network_is_a_time
                                    {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
                                    sweeps.SWEEPS["bngsim-runnetwork-ssa"])
     assert rec["outcome"] == "TIMEOUT" and rec["run_network_error"] == out
+
+
+# --------------------------------------------------------------------------- #
+# AMICI's step budget: the SED-ML's max_steps over the whole run (_common)
+# --------------------------------------------------------------------------- #
+def test_only_rows_whose_sedml_sets_a_step_count_are_keyed_by_amicis_budget(tmp_path):
+    from bench.capabilities._common import AMICI_STEP_BUDGET
+
+    capped = _sbml_entry(2)
+    capped["protocol"] = {**capped["protocol"], "max_steps": 10000}
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), capped])
+    # The correctness jobs only: a row is timed after a PASS, whose AMICI solve
+    # finished within any budget (and AMICI only arbitrates rr-sbml).
+    for name, kinds in (("amici-sbml", ("correctness",)), ("rr-sbml", ("correctness",))):
+        _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
+        keyed = {(j.problem, j.kind) for j in js
+                 if j.definition.get("amici_step_budget") == AMICI_STEP_BUDGET}
+        assert keyed == {("biomd0000000002", k) for k in kinds}, name
+
+
+def test_the_sensitivity_path_hands_amici_the_sedml_step_count():
+    from bench.capabilities import pair_sens
+
+    info: dict = {}
+    proto = {"t_start": 0, "t_end": 10.0, "n_steps": 100, "rtol": 1e-9, "atol": 1e-12,
+             "fd_step": 1e-3, "fd_rtol": 1e-12, "fd_atol": 1e-14, "max_steps": 10000}
+    assert pair_sens._sens_proto(proto, info)["max_steps"] == 10000
+    del proto["max_steps"]
+    assert "max_steps" not in pair_sens._sens_proto(proto, info)
+
+
+def test_amicis_plain_time_course_takes_the_budget_and_names_it():
+    # pair_sens's sensitivity-free solve (a timing's warm solve) gets the same budget
+    # as the sensitivity solve, and a run that used it up says so.
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    class Solver:
+        def __init__(self):
+            self.max_steps, self.set = 10000, []
+
+        def set_max_steps(self, n):
+            self.max_steps = n
+            self.set.append(n)
+
+        def get_max_steps(self):
+            return self.max_steps
+
+        def __getattr__(self, name):
+            return lambda *a: None
+
+    solvers: list = []
+
+    def solver():
+        solvers.append(Solver())
+        return solvers[-1]
+
+    model = SimpleNamespace(t0=lambda: 0.0, get_timepoints=lambda: list(np.linspace(0, 10, 11)),
+                            create_solver=solver)
+    rdata = SimpleNamespace(status=-1, t_last=6.25, x=np.zeros((11, 2)))
+    engine = SimpleNamespace(
+        model=model, idx=[0], proto={"rtol": 1e-8, "atol": 1e-8, "max_steps": 500},
+        _ss=SimpleNamespace(SensitivityOrder=SimpleNamespace(none=0),
+                            run_simulation=lambda m, s: rdata))
+    with pytest.raises(RuntimeError, match=(
+            r"^AMICI simulation failed with status -1 \(too much work: it used up its step "
+            r"budget for the whole run, 5000 steps \(the protocol's max_steps of 500 per output "
+            r"interval times its 10 output intervals\), before t = 6\.25\)$")):
+        pair_sens._AmiciPlain(engine).run()
+    assert solvers[0].set == [5000]
+    del engine.proto["max_steps"]
+    rdata.status = 0
+    pair_sens._AmiciPlain(engine).run()
+    assert solvers[1].set == []
