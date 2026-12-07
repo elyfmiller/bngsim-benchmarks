@@ -137,7 +137,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     fmt = problem.source.get("format")
     if fmt not in ("bngl", "sbml", "antimony"):
         return []
-    from ..sweeps import SWEEP_HARNESS_VERSION
+    from ..sweeps import SWEEP_HARNESS_VERSION, timing_protocol
     from .pair_ode import antimony_input
 
     proto = protocol(problem)
@@ -159,7 +159,8 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
-        definition={**base, **amici, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
+        definition={**base, **amici, **net_reader_key(fmt),
+                    "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters), "tight": TIGHT,
                                     "arbiter_versions": {
@@ -168,11 +169,21 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     )
     timing = Job(
         sweep.name, problem.id, sweep.engines, "auto", TIMING,
-        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": sens.REPRO_CHECK_VERSION},
+        definition={**base, "timing": timing_protocol(sweep, TIMING_PROTOCOL),
+                    "timing_check": sens.REPRO_CHECK_VERSION},
         est_seconds=est_t, timeout_seconds=max(1800.0, 4.0 * est_t), requires=correctness.id,
         requires_outcomes=TIMED_AFTER,
     )
     return [correctness, timing]
+
+
+def net_reader_key(fmt: str) -> dict[str, Any]:
+    """A .net correctness job's key of how the reader takes a fixed species: the
+    species check (``sens._prepare``) compares the reader's names with BNGsim's, so
+    the five bngl-ode models with a fixed species in a compartment (``@cell::$X``)
+    were BAD_TEST before the reader took one (``netfile.FIXED_SPECIES`` 2). Timing
+    runs only after a PASS, and the SBML and Antimony paths never read a .net."""
+    return {"fixed_species": netfile.FIXED_SPECIES} if fmt == "bngl" else {}
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:

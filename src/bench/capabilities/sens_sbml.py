@@ -89,10 +89,10 @@ steady state from its initial state:
 - BNGsim: ``Simulator.steady_state`` with the sensitivity set, which returns
   ``dY_ss/dp = -J^-1 df/dp`` (one factorization and a back-solve per parameter, no
   sensitivity integration);
-- AMICI: its PEtab simulation at t = inf, its steady-state check tightened and its
-  sensitivities by its Newton solve (``AMICI_STEADY_STATE``: by default it stops
-  0.3-0.65% short of Froehlich's steady state, and integrating the sensitivities costs
-  400 times as much), both modes recorded;
+- AMICI: its PEtab simulation at t = inf, the state and its sensitivities integrated
+  to the steady state together, as AMICI's defaults do, never by its Newton solve
+  alone, and its steady-state check tightened (``AMICI_STEADY_STATE``: by default it
+  stops 0.3% short of Froehlich's steady state), both modes recorded;
 - libRoadRunner: integration to ``preeq_max_time``, its residual recorded, so the
   finite differences difference a steady state too.
 
@@ -132,8 +132,10 @@ conditions times the sensitivity set. An engine whose planned time passes
 the verdict's first, so each part gets an even share of the costly ones.
 Where the spec plans steady states at which BNGsim's steady_state refuses the
 sensitivities (``size.steady_state_sensitivities_refused``) and the time course that
-then gives them is long, each of BNGsim's parts gets at most one steady state solved
+then gives them is long, each of BNGsim's parts gets at most one condition solved
 with them, since which ones it refuses is not known before the run (``part_counts``).
+So does each of AMICI's parts where its integration of a steady state's sensitivities
+is long (on Froehlich some 800-950 s, at some 3 GiB a process).
 Each part runs as a process of its own under the engine budget, repeats its engine's
 build, and stores what it computed beside the job's record. The run that scores the
 job reads the parts, so its result is the same whether or not the job was split.
@@ -149,7 +151,10 @@ the steady state is timed once per engine, BNGsim's in its cold run, and not in 
 round (``TIMED_ONCE``, the record's ``timed_once``). On Froehlich such a condition takes
 some 30 min, so a round of the sample would take some 6 h. Each engine's time adds
 those seconds to each of its rounds, which repeat the other timed conditions. The
-reproducibility check and the intervals cover those rounds only.
+reproducibility check and the intervals cover those rounds only. AMICI's trial runs
+first, in a forked child under the engine budget: on Froehlich it integrates the 38
+other sampled steady states' sensitivities, some 10 h, so it is stopped at the budget
+and AMICI is not timed there (recorded as such; the plan holds the trial at the budget).
 """
 
 from __future__ import annotations
@@ -325,6 +330,16 @@ def steady_state_course_seconds(problem: Problem) -> float:
     return 0.8 * (1 + n_p) * _course_seconds(rxn) / 5
 
 
+def amici_steady_state_seconds(problem: Problem) -> float:
+    """Planned seconds for AMICI's steady state with the sensitivities, which it
+    integrates to the steady state with the state (``AMICI_STEADY_STATE``), planned as
+    BNGsim's time course there is (``steady_state_course_seconds``). On Froehlich, on
+    one CPU: 797 s at SHP77 with AMICI 1.2.0, and 801-936 s at SHP77 and three other
+    sampled conditions with AMICI 1.1.0 (issue #67); planned at 957 s."""
+    rxn, n_p, _, _ = _shape(problem)
+    return 0.42 * (1 + n_p) * _course_seconds(rxn) / 5
+
+
 def _conditions(problem: Problem, timed: bool = False) -> dict[str, float]:
     """How many conditions an evaluation solves, of each kind. Every condition is
     solved with the sensitivities, unless the gradient checks cover the sample
@@ -357,22 +372,24 @@ def _refused_share(problem: Problem) -> float:
 
 
 def _steady_seconds(problem: Problem) -> dict[str, float]:
-    """One steady state's planned seconds: a solve, then a factorization and a back-solve
-    per parameter. On Froehlich (2,686 reactions), 0.5 s, and with its 4,088 parameters
-    9 s (BNGsim, with the analytic right-hand side) or 2.7 s (AMICI's Newton
-    sensitivities). Where BNGsim's steady_state refuses them, the time course to the
-    steady state gives them (``steady_state_course_seconds``)."""
+    """One steady state's planned seconds. Without the sensitivities, a solve: on
+    Froehlich (2,686 reactions), 0.5 s. BNGsim's with them: the solve, then a
+    factorization and a back-solve per parameter, 9 s with Froehlich's 4,088 parameters
+    and the analytic right-hand side; where its steady_state refuses them, the time
+    course to the steady state gives them (``steady_state_course_seconds``). AMICI's
+    with them: its integration of the state and the sensitivities to the steady state
+    (``amici_steady_state_seconds``)."""
     rxn, n_p, _, _ = _shape(problem)
     solve = _course_seconds(rxn) / 5
     return {"plain": solve, "bngsim": solve + 0.8e-6 * n_p * rxn,
             "bngsim_course": steady_state_course_seconds(problem),
-            "amici": solve + 0.2e-6 * n_p * rxn}
+            "amici": amici_steady_state_seconds(problem)}
 
 
 def refused_seconds(problem: Problem, timed: bool = False) -> dict[str, float]:
     """The part of each engine's ``engine_seconds`` spent on the steady states where
     BNGsim's steady_state is planned to refuse the sensitivities (``_refused_share``):
-    BNGsim's time courses there, and AMICI's steady states at the same conditions."""
+    BNGsim's time courses there, and AMICI's integrations at the same conditions."""
     n = _conditions(problem, timed)["steady_sens"] * _refused_share(problem)
     ss = _steady_seconds(problem)
     return {"bngsim": n * ss["bngsim_course"], "bngsim_simultaneous": n * ss["bngsim_course"],
@@ -421,16 +438,26 @@ def part_counts(problem: Problem) -> dict[str, int]:
     not listed, so a problem that needs no parts has an empty dict."""
     per = engine_seconds(problem)
     counts = {name: math.ceil(per[name] / PART_SECONDS) for name in engine_names(problem)}
-    # Where the spec plans refusals (_refused_share), which steady states BNGsim's
-    # steady_state refuses the sensitivities at is not known before the run. If the time
-    # course that then gives them takes more than half of PART_SECONDS, a part holding
-    # two could pass the engine budget, so BNGsim's steady states with the sensitivities
-    # are dealt one to a part (the deal puts the verdict's conditions first: engine_chunks).
-    if _refused_share(problem) > 0 and steady_state_course_seconds(problem) > PART_SECONDS / 2:
-        one_each = math.ceil(_conditions(problem)["steady_sens"])
-        for name in CONFIGURATIONS:
-            if name in counts:
-                counts[name] = max(counts[name], one_each)
+    # An engine whose steady state with the sensitivities can take more than half of
+    # PART_SECONDS has the conditions it solves with them dealt one to a part (the deal
+    # puts the verdict's conditions first: engine_chunks), since a part holding two such
+    # steady states could pass the engine budget, its build repeated. Every one of those
+    # conditions, time courses too: the deal does not sort them by kind.
+    # - BNGsim, where the spec plans refusals (_refused_share): which steady states its
+    #   steady_state refuses the sensitivities at is not known before the run, and the
+    #   time course that then gives them is long;
+    # - AMICI, which integrates the sensitivities at every one (AMICI_STEADY_STATE). On
+    #   Froehlich each of its parts also peaks at some 3 GiB (issue #67: a process that
+    #   integrated three conditions, one at a time, 2.97 GiB); a Job has no field for a
+    #   part's memory to plan from (issue #126).
+    slow = {"amici": amici_steady_state_seconds(problem)}
+    if _refused_share(problem) > 0:
+        slow.update(dict.fromkeys(CONFIGURATIONS, steady_state_course_seconds(problem)))
+    n = _conditions(problem)
+    one_each = round(n["course_sens"] + n["steady_sens"])
+    for name, seconds in slow.items():
+        if name in counts and n["steady_sens"] and seconds > PART_SECONDS / 2:
+            counts[name] = max(counts[name], one_each)
     return {name: k for name, k in counts.items() if k > 1}
 
 
@@ -460,15 +487,24 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
         # None left for the rounds: they repeat every timed condition.
         once = dict.fromkeys(once, 0.0)
     timed_names = [name for name in names if name != "fd_roadrunner"]
+    # AMICI's trial runs first in a forked child under the engine budget (isolated_trial):
+    # one more build, and one more run of the repeated conditions. A trial planned past
+    # the budget is stopped there, and AMICI is then not timed (on Froehlich, whose
+    # repeated steady states AMICI integrates): the plan holds the trial, cut at the
+    # budget, and none of AMICI's runs.
+    trial = timed["amici"] - once["amici"]
+    cut = "amici" in timed_names and trial > engine_budget_seconds(problem)
+    if cut:
+        timed_names.remove("amici")
     builds = sum(build[name] for name in timed_names)
     once_all = sum(once[name] for name in timed_names)
     runs = sum(timed[name] - build[name] - once[name] for name in timed_names)
     timing = (60.0 + builds + once_all + (1 + TIMING_PROTOCOL["warmup_rounds"]) * runs
               + max(TIMING_PROTOCOL["min_rounds"] * runs, TIMING_PROTOCOL["budget_seconds"]))
-    # AMICI's trial runs first in a forked child (isolated_trial): one more build, and one
-    # more run of the repeated conditions.
     if "amici" in timed_names:
-        timing += timed["amici"] - once["amici"]
+        timing += trial
+    elif cut:
+        timing += engine_budget_seconds(problem)
     return correctness, timing
 
 
@@ -1025,19 +1061,27 @@ def _unscale(sx: np.ndarray, values: np.ndarray, scales: list[str]) -> np.ndarra
     return sx * factor
 
 
-# AMICI at a steady state (a problem with t = inf measurements). AMICI's own
-# steady-state check is a rate test with tolerances 100 times the run's
-# (steady_state_tolerance_factor 100). On Froehlich_CellSystems2018 its states at that
-# check are short of the steady state (at HT144 they are up to 0.3% from BNGsim's root;
-# at MELHO its Newton-mode states are up to 0.65% from its integration-mode ones),
-# which a column verdict at 1e-3 would read as a difference. At a factor of 1e-3 its
-# states are 3e-8 from BNGsim's root at HT144, and its Newton sensitivities give the
-# gradient of its integrated ones to 1e-9, at 2.7 s a condition, where integrating the
-# 4,088 sensitivities to the steady state takes 900-1,300 s (Slurm pilots). So the
-# harness tightens the check, and takes the sensitivities by AMICI's Newton solve,
-# integrating them only where that fails.
+# AMICI at a steady state (a problem with t = inf measurements). AMICI integrates the
+# state and its sensitivities to the steady state together (steady-state computation
+# and sensitivity modes integrationOnly: AMICI's defaults, set here so that the record
+# names them and a change of default does not move them), and never runs its Newton
+# solver: Newton's method alone can converge on a non-physical steady state. Nor does
+# it take the sensitivities from the linear system at the steady state alone: on
+# Froehlich_CellSystems2018 at SHP77 that left three columns up to 4.4 times the
+# column tolerance from BNGsim's, where AMICI's integrated ones agree with BNGsim's to
+# 5.6e-7 (issue #67). The integration costs some 800-950 s a condition there, against
+# 2.7 s for the linear system (amici_steady_state_seconds plans it). With these modes,
+# AMICI's adjoint (timing only) integrates at the steady state too.
+# AMICI's steady-state check is a rate test with tolerances 100 times the run's
+# (steady_state_tolerance_factor 100). On Froehlich its states at that check are short
+# of the steady state (at HT144 they are up to 0.3% from BNGsim's root), which a column
+# verdict at 1e-3 would read as a difference. At a factor of 1e-3 its states are 3e-8
+# from BNGsim's root at HT144. So the harness tightens the state's check. The
+# sensitivities' check keeps AMICI's default factor (100 times the run's tolerances),
+# recorded beside it.
 AMICI_STEADY_STATE = {"tolerance_factor": 1e-3,
-                      "sensitivity_mode": "integrateIfNewtonFails"}
+                      "computation_mode": "integrationOnly",
+                      "sensitivity_mode": "integrationOnly"}
 
 
 def _amici_enum(ss, enum: str, member: str):
@@ -1048,6 +1092,15 @@ def _amici_enum(ss, enum: str, member: str):
     import amici
 
     return getattr(amici._installation.amici, f"{enum}_{member}")
+
+
+def _set_amici_steady_state(model, ss) -> None:
+    """``AMICI_STEADY_STATE``'s modes, on an AMICI model (its tolerance factor goes on
+    each solver: ``AmiciPetab._solver``)."""
+    model.set_steady_state_computation_mode(_amici_enum(
+        ss, "SteadyStateComputationMode", AMICI_STEADY_STATE["computation_mode"]))
+    model.set_steady_state_sensitivity_mode(_amici_enum(
+        ss, "SteadyStateSensitivityMode", AMICI_STEADY_STATE["sensitivity_mode"]))
 
 
 # What AMICI's PEtab importer is given to compile a problem (the keywords
@@ -1152,11 +1205,11 @@ class AmiciPetab:
         self.obs_ids = list(self.model.get_observable_ids())
         self.steady: list[dict[str, Any]] = []
         # Conditions measured at t = inf: AMICI_STEADY_STATE (a problem without them,
-        # pre-equilibrated ones included, keeps AMICI's defaults).
+        # pre-equilibrated ones included, keeps AMICI's defaults: the same modes, at
+        # AMICI's own tolerance factor).
         self.steady_state = any(prep.get("steady") or [])
         if self.steady_state:
-            self.model.set_steady_state_sensitivity_mode(_amici_enum(
-                ss, "SteadyStateSensitivityMode", AMICI_STEADY_STATE["sensitivity_mode"]))
+            _set_amici_steady_state(self.model, ss)
 
     def _solver(self, method, full: bool = True, sensitivities: bool = True):
         ss = self._ss
@@ -1340,6 +1393,8 @@ class AmiciPetab:
         return out
 
     def config(self) -> dict[str, Any]:
+        solver = self._solver(self._ss.SensitivityMethod.adjoint if self.adjoint
+                              else self._ss.SensitivityMethod.forward)
         out = {
             "importer": "amici.importers.petab.v1 (petab " + str(_petab_identity()) + ")",
             "version": env.amici_version(),
@@ -1351,9 +1406,7 @@ class AmiciPetab:
             # The compile (measured here, or when the stored build was made) and
             # whether it came from the store: ``bench.amici_cache``.
             **self.build.fields(),
-            "integrator_settings": amici_solver_settings(self._solver(
-                self._ss.SensitivityMethod.adjoint if self.adjoint
-                else self._ss.SensitivityMethod.forward)),
+            "integrator_settings": amici_solver_settings(solver),
             # Summed over the evaluations ``add_stats`` was given: the forward
             # problems', and apart from those the integrations to a steady state.
             "solver_stats": getattr(self, "solver_stats", None),
@@ -1362,6 +1415,9 @@ class AmiciPetab:
         if self.steady:
             out["steady_state_modes"] = self.steady_modes()
             out["steady_state_tolerance_factor"] = AMICI_STEADY_STATE["tolerance_factor"]
+            # The sensitivities' check at the steady state: AMICI's default, as it reads.
+            out["steady_state_sensi_tolerance_factor"] = float(
+                solver.get_steady_state_sensi_tolerance_factor())
             out["steady_state_conditions"] = self.steady
         return out
 

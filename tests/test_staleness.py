@@ -31,10 +31,10 @@ def _environment():
             "harness": json.loads(json.dumps(env.harness_identity()))}
 
 
-def published(tmp_path, spec_data, write_spec, edit=None):
+def published(tmp_path, spec_data, write_spec, edit=None, *, allow_partial=False):
     """A published ode-net snapshot whose records are keyed as a real run's are:
     ``(problems, jobs, snapshot directory)``. ``edit(jobs, results)`` may change the
-    results before they are published."""
+    results before they are published (``allow_partial``: remove some)."""
     for i in range(1, specs.SUITE_SIZE + 1):
         write_spec(_member(spec_data, i))
     problems = specs.load_all(tmp_path / "problems")
@@ -44,7 +44,7 @@ def published(tmp_path, spec_data, write_spec, edit=None):
     if edit:
         edit(jobs, results)
     dest = publish("ode-net", problems, jobs, results, tmp_path / "published", FPS,
-                   root=tmp_path, now=NOW)
+                   root=tmp_path, now=NOW, allow_partial=allow_partial)
     by_id = {j.id: j for j in jobs}
     for path in (dest / "jobs").rglob("*.json"):
         rec = json.loads(path.read_text())

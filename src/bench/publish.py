@@ -22,7 +22,11 @@ A snapshot is all or nothing. Every job of the suite must have a current result
 mixes BNGsim builds or misses a model. The one exception is a timing its member's
 correctness result does not let run (DIFF, EXCEPTION, BAD_TEST, TIMEOUT, ...): it is
 not demanded, and the snapshot withholds it -- one timing.csv row with the reason,
-no numbers and no record -- even where an earlier run left one. Records are scrubbed of where they ran --
+no numbers and no record -- even where an earlier run left one. A suite published
+before its last jobs finish (``allow_partial``, ``bench publish --allow-partial``) is
+marked partial, and each job with no result yet is listed as PENDING, the same way:
+one row with the reason, no numbers and no record; a stale result is still refused.
+Records are scrubbed of where they ran --
 host names, scheduler job ids, local paths -- and publishing refuses outright if
 any of that survives the scrub, rather than leak it. The column meanings are in
 docs/published_format.md.
@@ -43,7 +47,8 @@ from pathlib import Path
 from typing import Any
 
 from . import attribution, specs
-from .gather import (FD_SUFFIX, SENSITIVITY, STEADY, STOCHASTIC, WITHHELD, _errored_engines,
+from .gather import (FD_SUFFIX, PENDING, SENSITIVITY, STEADY, STOCHASTIC, WITHHELD,
+                     _errored_engines,
                      _presim, _presim_total, _sens_presim, _why, codegen_from, failed_check,
                      reference_agreement, refuters, timing_quantity)
 from .jobs import CORRECTNESS, TIMING, Job
@@ -60,7 +65,8 @@ _DROP = (
 )
 
 CORRECTNESS_COLUMNS = [
-    "suite", "position", "problem", "setting", "species", "reactions", "outcome", "agreement",
+    "suite", "position", "problem", "setting", "job_id", "species", "reactions", "outcome",
+    "agreement",
     "engine", "engine_version", "integrator", "status", "passed", "failed_check", "refuted_by",
     "max_err_over_peak", "max_rel", "n_cells", "cold_seconds", "codegen_from", "trajectories",
     "reference_trajectories", "points", "parameters", "k_fit", "error",
@@ -141,11 +147,14 @@ class PublishError(RuntimeError):
 # --------------------------------------------------------------------------- #
 # Scrubbing
 # --------------------------------------------------------------------------- #
-def _replacements(root: Path) -> list[tuple[re.Pattern[str], str]]:
-    """Local path prefixes and what each becomes, longest first."""
+def _replacements(root: Path, *more: Path) -> list[tuple[re.Pattern[str], str]]:
+    """Local path prefixes and what each becomes, longest first: the repository
+    (``root``) and any other checkout the results were made in (``more``) become
+    ``.``, home ``~``, the job's scratch directory ``$TMPDIR``."""
     user = re.escape(getpass.getuser())
+    checkouts = sorted({str(p.resolve()) for p in (root, *more)}, key=len, reverse=True)
     subs = [
-        (re.compile(re.escape(str(root.resolve()))), "."),
+        *((re.compile(re.escape(c)), ".") for c in checkouts),
         (re.compile(re.escape(str(Path.home().resolve()))), "~"),
         (re.compile(re.escape(str(Path.home()))), "~"),
         (re.compile(rf"(?:/ram)?/tmp/{user}(?=/|$)"), "$TMPDIR"),
@@ -166,10 +175,11 @@ def _sweep(obj: Any, subs: list[tuple[re.Pattern[str], str]]) -> Any:
     return obj
 
 
-def scrub(rec: dict[str, Any], root: Path) -> dict[str, Any]:
+def scrub(rec: dict[str, Any], root: Path, *more: Path) -> dict[str, Any]:
     """A copy of ``rec`` without the fields that say where it ran, and with local
-    paths rewritten relative to the repository (``.``), home (``~``) or the job's
-    scratch directory (``$TMPDIR``)."""
+    paths rewritten relative to the repository (``.``; ``more``: other checkouts the
+    results were made in, the same), home (``~``) or the job's scratch directory
+    (``$TMPDIR``)."""
     rec = json.loads(json.dumps(rec, default=str))
     for path in _DROP:
         d: Any = rec
@@ -177,7 +187,35 @@ def scrub(rec: dict[str, Any], root: Path) -> dict[str, Any]:
             d = d.get(k) if isinstance(d, dict) else None
         if isinstance(d, dict):
             d.pop(path[-1], None)
-    return _sweep(rec, _replacements(root))
+    return _sweep(rec, _replacements(root, *more))
+
+
+def results_checkout(results_dir: Path) -> list[Path]:
+    """The checkout of this repository whose ``results/`` ``results_dir`` is, when it
+    is another one than the publishing checkout's (a release run's worktree): its
+    paths in the records are rewritten to ``.`` too, as publishing from it would.
+    Empty for any other directory."""
+    parent = Path(results_dir).resolve().parent
+    if Path(results_dir).name == "results" and (parent / "src" / "bench").is_dir() \
+            and (parent / "problems").is_dir():
+        return [parent]
+    return []
+
+
+# A path under home that the scrub left home-relative (``~/...``): it still says where
+# the job ran, so publishing refuses it.
+_HOME_RELATIVE = re.compile(r"(?<![\w$~])~/")
+
+
+def home_paths(obj: Any, where: str = "") -> list[str]:
+    """Every string in ``obj`` that holds a home-relative path (``~/...``)."""
+    if isinstance(obj, str):
+        return [f"{where}: home-relative path {obj[:120]!r}"] if _HOME_RELATIVE.search(obj) else []
+    if isinstance(obj, dict):
+        return [x for k, v in obj.items() for x in home_paths(v, f"{where}.{k}")]
+    if isinstance(obj, list):
+        return [x for i, v in enumerate(obj) for x in home_paths(v, f"{where}[{i}]")]
+    return []
 
 
 def forbidden_tokens(raw_records: list[dict[str, Any]], slurm_config: Path | None) -> list[str]:
@@ -339,7 +377,8 @@ def _points(rec: dict[str, Any]) -> int | None:
 
 def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      setting: str | None = None,
-                     notes: attribution.Notes | None = None) -> list[dict]:
+                     notes: attribution.Notes | None = None,
+                     job_id: str | None = None) -> list[dict]:
     """One row per reference engine: its verdict, or why it has none -- including a
     reference that does not apply to the model, so no engine is left out. ``setting``
     is the job's (a member may have a job per setting: network-free ``nf_exact`` and
@@ -350,7 +389,7 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     refs = (rec.get("measurements") or {}).get("references") or {}
     species, reactions = _size(rec, problem)
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
-            "setting": setting or rec.get("setting"),
+            "setting": setting or rec.get("setting"), "job_id": job_id or rec.get("job_id"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
             "agreement": reference_agreement(rec),
             # What an attribution scoped to BNGsim versions is matched on (no column).
@@ -539,6 +578,22 @@ def withheld_timing_row(suite: str, problem: specs.Problem, correctness: dict[st
             "setting": setting or correctness.get("setting"), "species": species,
             "reactions": reactions, "outcome": WITHHELD,
             "engine": None, "status": "withheld", "error": reason}
+
+
+# Why a partial snapshot's job has no row of numbers (``pending_row``).
+NO_RESULT_YET = "no result yet when this snapshot was published"
+
+
+def pending_row(suite: str, problem: specs.Problem, setting: str | None, job_id: str,
+                reason: str = NO_RESULT_YET) -> dict:
+    """The one row of a job a partial snapshot lists with no result: the member, its
+    setting, the job and the member's size (from its spec), outcome PENDING, status
+    ``pending`` and the reason in ``error``; no engine, no numbers. The same in
+    correctness.csv and timing.csv."""
+    species, reactions = _size({}, problem)
+    return {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
+            "setting": setting, "job_id": job_id, "species": species, "reactions": reactions,
+            "outcome": PENDING, "engine": None, "status": "pending", "error": reason}
 
 
 def _job_base(suite: str, problem: specs.Problem, rec: dict[str, Any],
@@ -759,6 +814,11 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
     for entry in manifest.get("jobs") or []:
         parts = entry["job_id"].split("/")
         problem, setting = members[entry["problem"]], parts[3]
+        if entry.get("outcome") == PENDING:
+            row = pending_row(suite, problem, setting, entry["job_id"],
+                              entry.get("pending") or NO_RESULT_YET)
+            (corr_rows if entry["kind"] == CORRECTNESS else time_rows).append(row)
+            continue
         if entry.get("withheld"):
             requires = "/".join([*parts[:-1], CORRECTNESS])
             rec = json.loads((path / "jobs" / f"{requires}.json").read_text(encoding="utf-8"))
@@ -767,7 +827,7 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
             continue
         rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
         if entry["kind"] == CORRECTNESS:
-            corr_rows += correctness_rows(suite, problem, rec, setting, notes)
+            corr_rows += correctness_rows(suite, problem, rec, setting, notes, entry["job_id"])
         else:
             time_rows += timing_rows(suite, problem, rec, setting)
     return corr_rows, time_rows
@@ -786,7 +846,7 @@ def snapshot_extra_tables(path: Path) -> dict[str, list[dict]]:
                for m in manifest.get("members") or []}
     out: dict[str, list[dict]] = {name: [] for name in names}
     for entry in manifest.get("jobs") or []:
-        if entry.get("withheld") or not names:
+        if entry.get("withheld") or entry.get("outcome") == PENDING or not names:
             continue
         rec = json.loads((path / entry["file"]).read_text(encoding="utf-8"))
         problem, setting = members[entry["problem"]], entry["job_id"].split("/")[3]
@@ -895,8 +955,11 @@ def publish(
     root: Path,
     slurm_config: Path | None = None,
     now: dt.datetime | None = None,
+    allow_partial: bool = False,
 ) -> Path:
-    """Write the snapshot for ``suite`` and return its directory."""
+    """Write the snapshot for ``suite`` and return its directory. With
+    ``allow_partial``, a job with no result yet does not refuse it: the snapshot is
+    marked partial and lists the job as PENDING (a stale result still refuses it)."""
     members = specs.suite_members(problems).get(suite)
     if not members:
         raise PublishError(f"no suite {suite!r}; known: {', '.join(specs.suite_members(problems))}")
@@ -933,14 +996,23 @@ def publish(
 
     raw: dict[str, dict[str, Any]] = {}
     missing: list[str] = []
+    pending: set[str] = set()
     for job in suite_jobs:
         if job.id in withheld:
             continue
         rec = read_result(results_dir, job)
-        if rec is None:
+        if rec is None and allow_partial:
+            pending.add(job.id)
+        elif rec is None:
             missing.append(f"{job.id}: no result")
         else:
             raw[job.id] = rec
+    # A timing is shown only beside its member's correctness result: while that is
+    # pending, so is the timing, whatever an earlier run left.
+    for job in suite_jobs:
+        if job.kind == TIMING and job.requires in pending:
+            raw.pop(job.id, None)
+            pending.add(job.id)
     # A timing is current on the node type it was measured on: judge it there.
     # (A timing beside an attributed DIFF is not demanded, so it does not decide it.)
     node_types = sorted({r.get("environment", {}).get("node_type") for j, r in raw.items()
@@ -963,6 +1035,8 @@ def publish(
     if missing:
         raise PublishError(f"suite {suite!r} is not complete and current:\n  "
                            + "\n  ".join(missing))
+    if not raw:
+        raise PublishError(f"suite {suite!r} has no result to publish")
 
     # Stored trajectories: in the snapshot when the suite's total is small enough,
     # each checked against the sha256 its record names; otherwise named, not shipped.
@@ -994,7 +1068,8 @@ def publish(
     dest = out_dir / suite / label
 
     tokens = forbidden_tokens(records, slurm_config)
-    scrubbed = {jid: scrub(rec, root) for jid, rec in raw.items()}
+    made_in = results_checkout(results_dir)
+    scrubbed = {jid: scrub(rec, root, *made_in) for jid, rec in raw.items()}
     for jid in stored:
         meta = scrubbed[jid]["trajectories"]
         meta["in_snapshot"] = ship
@@ -1004,7 +1079,7 @@ def publish(
                             "bytes and sha256 identify the file")
     found: list[str] = []
     for jid, rec in scrubbed.items():
-        found += leaks(rec, tokens, jid)
+        found += leaks(rec, tokens, jid) + home_paths(rec, jid)
 
     corr_rows: list[dict] = []
     time_rows: list[dict] = []
@@ -1013,6 +1088,12 @@ def publish(
     job_entries = []
     for job in sorted(suite_jobs, key=lambda j: (by_problem[j.problem].suites[suite], j.kind)):
         p = by_problem[job.problem]
+        if job.id in pending:
+            row = pending_row(suite, p, job.setting, job.id)
+            (corr_rows if job.kind == CORRECTNESS else time_rows).append(row)
+            job_entries.append({"job_id": job.id, "problem": job.problem, "kind": job.kind,
+                                "outcome": PENDING, "pending": NO_RESULT_YET})
+            continue
         if job.id in withheld:
             time_rows.append(withheld_timing_row(suite, p, scrubbed[job.requires],
                                                  withheld[job.id], job.setting))
@@ -1021,7 +1102,7 @@ def publish(
             continue
         rec = scrubbed[job.id]
         if job.kind == CORRECTNESS:
-            corr_rows += correctness_rows(suite, p, rec, job.setting, notes)
+            corr_rows += correctness_rows(suite, p, rec, job.setting, notes, job.id)
         else:
             time_rows += timing_rows(suite, p, rec, job.setting)
         for name in extras:
@@ -1042,6 +1123,8 @@ def publish(
         "bngsim": {**bngsim, **build_features(records)},
         "engines": engine_versions(records),
         "node_type": node_types[0] if node_types else None,
+        # Published before every job had a result: the PENDING jobs below.
+        "partial": bool(pending),
         "harness": {
             "bench": _distinct(records, "environment", "harness", "bench"),
             "parity_core": _distinct(records, "environment", "harness", "parity_core"),
@@ -1059,7 +1142,8 @@ def publish(
                   **{name.removesuffix(".csv"): name for name in extras},
                   "columns": "docs/published_format.md"},
     }
-    found += leaks(_sweep(manifest, _replacements(root)), tokens, "manifest")
+    found += leaks(_sweep(manifest, _replacements(root, *made_in)), tokens, "manifest")
+    found += home_paths(_sweep(manifest, _replacements(root, *made_in)), "manifest")
     if found:
         raise PublishError("refusing to publish: local details survived the scrub:\n  "
                            + "\n  ".join(found[:40]))
@@ -1068,7 +1152,7 @@ def publish(
         shutil.rmtree(dest)
     (dest / "jobs").mkdir(parents=True)
     for job in suite_jobs:
-        if job.id in withheld:
+        if job.id in withheld or job.id in pending:
             continue
         path = result_path(dest / "jobs", job)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1081,7 +1165,8 @@ def publish(
     for name in extras:
         _write_csv(dest / name, EXTRA_TABLES[name][0], extra_rows[name])
     (dest / "manifest.json").write_text(
-        json.dumps(_sweep(manifest, _replacements(root)), indent=1) + "\n", encoding="utf-8")
+        json.dumps(_sweep(manifest, _replacements(root, *made_in)), indent=1) + "\n",
+        encoding="utf-8")
     # The snapshot's summary for people, from the three files just written (bench.summary).
     from .summary import README, read_snapshot, snapshot_readme
 

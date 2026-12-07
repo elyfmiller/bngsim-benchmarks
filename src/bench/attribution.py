@@ -24,7 +24,9 @@ findings, and ``bench publish --index`` applies them to every committed snapshot
   text.
 - ``harness``: a reference's failure our own harness caused (it ran the engine wrongly),
   matched the same way. It is not the engine's: it is kept off the reference-failure
-  ledger and named as ours.
+  ledger and named as ours. An entry may also name one of the harness's own checks of
+  BNGsim (``HARNESS_CHECKS``: the steady state's engine-free checks), for a DIFF that
+  check scored wrongly: the check is our code, so its error is ours, not BNGsim's.
 - ``screening``: reference-engine failures found while screening candidate members
   that were then left out, so the published suites, which avoid models the references
   fail on, do not hide them. Each names the model, the engine and version, what failed,
@@ -58,6 +60,10 @@ FAMILIES = {"run_network_fd": "run_network", "fd_roadrunner": "roadrunner",
             "amici_adjoint": "amici", "roadrunner_central_fd": "roadrunner",
             "run_network_central_fd": "run_network"}
 BNGSIM_OWN = ("exact", "engine_free")
+# The harness's own checks of BNGsim's answer, computed by our code with no engine: a
+# ``harness`` entry may name one, for a DIFF the check got wrong (``harness_for``). A
+# row of one is matched by its own name, not its family (BNGsim's).
+HARNESS_CHECKS = ("engine_free",)
 # References of BNGsim's own code lineage: rm_driver is RuleMonkey's own driver, and
 # RuleMonkey is BNGsim's nf_exact engine. A reference in the verdict's sense (a
 # same-lineage cross-check), but not another tool: its failures are BNGsim's own.
@@ -147,7 +153,8 @@ class Match:
     error: str = ""
 
     def matches(self, row: dict[str, Any]) -> bool:
-        if self.engine and family(row.get("engine")) != self.engine:
+        if self.engine and (_check(row.get("engine")) if self.engine in HARNESS_CHECKS
+                            else family(row.get("engine"))) != self.engine:
             return False
         if self.suites and row.get("suite") not in self.suites:
             return False
@@ -323,8 +330,15 @@ def parse(data: Any, where: str = FILE) -> Notes:
     for at, e in entries("harness"):
         h = Harness(reason=_text(e, "reason", at),
                     evidence=_text(e, "evidence", at, required=False), match=_match(e, at))
-        if not h.match.engine or not is_reference(h.match.engine):
-            raise AttributionError(f"{at}: name the reference engine the harness ran wrongly")
+        if not h.match.engine or not (is_reference(h.match.engine)
+                                      or h.match.engine in HARNESS_CHECKS):
+            raise AttributionError(f"{at}: name the reference engine the harness ran wrongly, "
+                                   f"or the harness's own check ({', '.join(HARNESS_CHECKS)})")
+        if h.match.engine in HARNESS_CHECKS and not h.match.versions:
+            # The check's rows are BNGsim's: an entry for any version would set aside a
+            # later BNGsim's DIFF there whatever it returned (as ``Diff.bngsim``).
+            raise AttributionError(f"{at}: name the BNGsim versions (`versions`) the "
+                                   f"{h.match.engine} entry was established on")
         harness.append(h)
     screening = []
     for at, e in entries("screening"):
@@ -431,10 +445,18 @@ def bngsim_issues_for(notes: Notes, row: dict[str, Any]) -> list[Issue]:
     return [i for i in notes.issues if i.about == "bngsim" and i.match.matches(row)]
 
 
+def _check(engine: str | None) -> str:
+    """A row's engine name without its variant (``engine_free``)."""
+    return str(engine or "").split("@", 1)[0]
+
+
 def harness_for(notes: Notes, row: dict[str, Any]) -> Harness | None:
-    """Our harness's part in a reference's failure, if a reviewed entry says so."""
-    if row.get("status") in (None, "", "ok", "not_applicable") or not is_reference(
-            row.get("engine")):
+    """Our harness's part in a reference's failure, or in a DIFF one of its own checks
+    of BNGsim scored (``HARNESS_CHECKS``), if a reviewed entry says so."""
+    if row.get("status") in (None, "", "ok", "not_applicable"):
+        return None
+    if not is_reference(row.get("engine")) and not (
+            _check(row.get("engine")) in HARNESS_CHECKS and row.get("status") == "DIFF"):
         return None
     return next((h for h in notes.harness if h.match.matches(row)), None)
 

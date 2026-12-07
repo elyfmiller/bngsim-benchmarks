@@ -48,7 +48,8 @@ def _packing_options(ap: argparse.ArgumentParser) -> None:
                          "instead of filling few tasks to the allocation")
     ap.add_argument("--task-seconds", type=float, metavar="S",
                     help="fill each task to an estimated S seconds at most (a unit longer "
-                         "than that has a task of its own); 1 gives every unit its own task")
+                         "than that has a task of its own); 1 gives every unit its own task. "
+                         "With --spread, the spread's tasks are no longer than S either")
     ap.add_argument("--set-aside-seconds", type=float, metavar="S",
                     help="leave out every unit estimated longer than S seconds, and name "
                          "them (for an array of their own)")
@@ -395,7 +396,8 @@ def cmd_publish(args) -> int:
         try:
             dest = publish(args.suite, problems, jobs, args.results, args.out,
                            fingerprints_now(), root=ROOT,
-                           slurm_config=default_slurm_config(ROOT))
+                           slurm_config=default_slurm_config(ROOT),
+                           allow_partial=args.allow_partial)
         except PublishError as exc:
             print(exc, file=sys.stderr)
             return 1
@@ -1028,6 +1030,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--offline", action="store_true",
                    help="judge the snapshots by the bngsim release index.json records "
                         "instead of looking up PyPI")
+    p.add_argument("--allow-partial", action="store_true",
+                   help="publish the suite before its last jobs finish: the snapshot is "
+                        "marked partial and lists each job with no result yet as PENDING "
+                        "(a stale result is still refused)")
     p.set_defaults(fn=cmd_publish, patterns=None)
 
     p = sub.add_parser("staleness",

@@ -494,7 +494,7 @@ def schedule(structure: netfile.Structure, proto: dict[str, Any]) -> dict[str, A
     index = {name: i for i, name in enumerate(structure.species)}
     for ph in phases:
         for name, expr in ph["reset"].items():
-            if name.lstrip("$") not in index:
+            if netfile.unfixed(name) not in index:
                 bad.append(f"a reset of {name}, which is not a species of the network")
             elif isinstance(expr, str):
                 unknown = sorted(netfile.names_in(expr) - set(structure.expressions))
@@ -510,7 +510,7 @@ def schedule(structure: netfile.Structure, proto: dict[str, Any]) -> dict[str, A
     for ph in phases:
         values = {**values, **{p: float(v) for p, v in ph["set"].items()}}
         ph["values"] = dict(values)
-        ph["resets"] = [(index[name.lstrip("$")],
+        ph["resets"] = [(index[netfile.unfixed(name)],
                          expr if isinstance(expr, str) else repr(float(expr)))
                         for name, expr in ph["reset"].items()]
     plain = len(phases) == 1 and not phases[0]["set"] and not phases[0]["resets"]
@@ -1464,7 +1464,9 @@ def _prepare(problem: Problem, ctx: dict[str, Any], setting: str = DEFAULT_SETTI
     proto = protocol(problem, setting)
     prep = prepare_network(problem, ctx, proto["netgen"])
     structure = netfile.read_structure(prep["net"])
-    if structure.species != [n.lstrip("$") for n in prep["species_names"]]:
+    # By the reader's names: BNGsim drops a $ after a compartment prefix and keeps
+    # one after a species' name or label.
+    if structure.species != [netfile.unfixed(n) for n in prep["species_names"]]:
         raise RuntimeError("the .net's species and BNGsim's species_names disagree")
     scales = proto.get("parameter_scales") or {}
     sched = schedule(structure, proto)

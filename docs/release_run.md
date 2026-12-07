@@ -499,8 +499,10 @@ makes `<home>/publish-bngsim-VERSION`, a new branch of that name at the run's co
 and runs, from the run worktree (whose results and code made the snapshots), `bench
 publish SUITE --out <publish worktree>/published` for every suite, then `bench publish
 --index`. `bench publish` refuses a suite that is not complete and current, so a suite
-still incomplete is listed in the commit and the PR body, never published. It commits
-the snapshots.
+still incomplete is listed in the commit and the PR body, never published (to publish
+one before its last jobs finish, run `bench publish SUITE --allow-partial` from the run
+worktree: the snapshot is marked partial and lists each job with no result yet as
+pending; a stale result still refuses it). It commits the snapshots.
 
 Then the sweeps, in a second commit: each sweep the run launched that is complete
 (`bench sweep plan` shows none of its jobs missing, stale or waiting) is published with
@@ -521,6 +523,12 @@ local branch for the next one (it stops when main has not merged it). `--no-swee
 publishes the suites alone; `--sweeps a,b` names some sweeps. If main has moved past the
 run's commit and the PR conflicts in `published/`, rebase it and run `bench publish
 --index` again.
+
+A release whose results stand in only until a later run replaces them (one measured by
+a rehearsal of this process) is listed, with why, in
+`published/provisional-releases.json`; `bench publish --index` marks its snapshots
+provisional in `index.json` and the READMEs. A partial snapshot is out of date until it
+is published again, complete, and `check` names it, and each provisional release.
 
 Keep the run worktree: its `results/` holds every raw record and stored trajectory (a
 snapshot commits a scrubbed copy of the records, and the trajectories only under its size
@@ -562,7 +570,20 @@ Then, as for the suites:
 3. **the chain job**, after the correctness arrays: `bench sweep submit --kind timing`
    with `slurm.yaml` (and `slurm.timing-long.yaml`), which packs only the timing jobs
    whose correctness result lets them run -- for a pairwise sweep, a current PASS; for
-   a settings sweep, any outcome where BNGsim's default ran -- then the collect job;
+   a settings sweep, any outcome where BNGsim's default ran -- then the collect job.
+   When `slurm.timing-long.yaml` names another QOS than `slurm.yaml`, the sweeps have a
+   share of both, and the two run on one CPU model (the same partition, constraint and
+   node type, as the run's timing pool sets them, and the same node use, set-up and
+   harness command), the timing
+   jobs are split between an array on each so both end about together: the units too
+   long for the normal config and the jobs an earlier round left without a result go to
+   the long one, then the rest, in tasks of an hour, each to the array whose node is
+   free first. The long array's tasks are no longer than 3 hours (but a unit longer than
+   that, alone), so it packs around its long units, runs in waves, and the hand-over's
+   raised throttle shortens it (`SWEEPS.json`'s
+   `long_qos_split` records each split; the launch plan shows both arrays, and beside
+   them the timing without the split). Otherwise the long config takes only the units
+   too long for the normal one;
 4. **the collect job**: `bench sweep gather` (into `reports/sweeps/`, timing judged on
    `slurm.yaml`'s node type), `bench sweep cost`, and `sweeps-run/REPORT.md`, mailed
    like the release run's. The report lists what needs a person, unless a reviewed

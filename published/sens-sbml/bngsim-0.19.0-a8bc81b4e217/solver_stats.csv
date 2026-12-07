@@ -1,0 +1,91 @@
+suite,position,problem,setting,kind,engine,engine_version,integrator,linear_solver,jacobian,backend,solves,n_steps,n_rhs_evals,n_jac_evals,n_jac_rhs_evals,n_jac_formations,n_err_test_fails,n_nonlin_iters,n_nonlin_conv_fails,n_sens_err_test_fails,n_sens_nonlin_conv_fails,n_roundoff_steps,n_dense_blas_factorizations,n_steps_backward,n_rhs_evals_backward,n_err_test_fails_backward,n_nonlin_conv_fails_backward,steady_solves,steady_n_steps,steady_n_rhs_evals,steady_n_newton_steps,note
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,2,617,1265,70,0,12,0,637,0,5,0,0,0,,,,,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,2,546,625,,,,9,,0,,,,,,,,,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,timing,bngsim,0.19.0,,dense,analytical,cc,2,617,1265,70,0,12,0,637,0,5,0,0,0,,,,,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,2,451,563,77,0,9,17,557,0,0,0,0,0,,,,,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,2,611,682,69,0,12,5,676,0,0,0,0,0,,,,,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,2,546,625,,,,9,,0,,,,,,,,,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,2,456,584,,,,21,,0,,,,,943,1076,13,0,,,,,
+sens-sbml,1,sphingolipid_rheostat_apoptosis_armistead2024,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,1,527,1094,67,0,10,2,558,0,6,0,0,0,,,,,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,1,502,590,,,,11,,0,,,,,,,,,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,timing,bngsim,0.19.0,,dense,analytical,cc,1,527,1094,67,0,10,2,558,0,6,0,0,0,,,,,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,1,441,509,63,0,8,9,506,0,0,0,0,0,,,,,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,1,549,611,63,0,10,4,608,0,0,0,0,0,,,,,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,1,502,590,,,,11,,0,,,,,,,,,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,1,455,566,,,,18,,0,,,,,2995,3663,90,0,,,,,
+sens-sbml,2,stat5_dimerization_isoforms_boehm2014,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,9,3671,7666,442,0,68,13,3915,0,53,0,0,0,,,,,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,9,4642,5355,,,,86,,0,,,,,,,,,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,timing,bngsim,0.19.0,,dense,analytical,cc,9,3671,7666,442,0,68,13,3915,0,53,0,0,0,,,,,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,9,3079,3478,394,0,57,46,3451,0,0,0,0,0,,,,,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,9,3669,4134,418,0,67,47,4107,0,0,0,0,0,,,,,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,9,4642,5355,,,,86,,0,,,,,,,,,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,9,3112,3731,,,,79,,0,,,,,25999,31504,647,0,,,,,
+sens-sbml,3,ip3_receptor_type2_dynamics_sneyd2002,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,6,4294,9005,559,0,77,5,4588,0,117,0,0,0,,,,,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,6,6860,10142,,,,540,,164,,,,,,,,,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,timing,bngsim,0.19.0,,dense,analytical,cc,6,4294,9005,559,0,77,5,4588,0,117,0,0,0,,,,,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,6,2877,3294,424,0,56,72,3288,0,0,0,0,0,,,,,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,6,4755,5806,686,0,86,197,5800,0,0,0,0,0,,,,,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,6,6860,10142,,,,540,,164,,,,,,,,,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,6,2899,3407,,,,84,,0,,,,,9818,11100,124,0,,,,,
+sens-sbml,4,akt_pathway_low_pass_filter_fujita2010,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,4,3035,7094,492,0,57,17,3855,2,192,1,0,0,,,,,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,4,4529,6183,,,,240,,15,,,,,,,,,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,timing,bngsim,0.19.0,,dense,analytical,cc,4,3035,7094,492,0,57,17,3855,2,192,1,0,0,,,,,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,4,2167,3204,326,0,43,118,3192,11,0,0,0,0,,,,,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,4,3043,4347,473,0,58,196,4335,6,0,0,0,0,,,,,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,4,4529,6183,,,,240,,15,,,,,,,,,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,4,2467,3604,,,,161,,11,,,,,9504,11853,316,3,,,,,
+sens-sbml,5,il13_signaling_lymphoma_raia2011,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,1,253,560,86,0,12,0,267,0,7,0,0,0,,,,,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,1,362,468,,,,9,,0,,,,,,,,,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,timing,bngsim,0.19.0,,dense,analytical,cc,1,253,560,86,0,12,0,267,0,7,0,0,0,,,,,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,1,239,411,113,0,8,39,393,2,0,0,0,0,,,,,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,1,245,338,84,0,11,6,305,0,0,0,0,0,,,,,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,1,362,468,,,,9,,0,,,,,,,,,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,1,255,334,,,,7,,0,,,,,1093,1747,73,0,,,,,
+sens-sbml,6,covid19_italy_interventions_giordano2020,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,2,784,1608,105,0,15,1,812,0,8,0,0,0,,,,,,,,,its counters include its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,1,324,369,,,,4,,0,,,,,,,,,,,,,its counters leave out its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,timing,bngsim,0.19.0,,dense,analytical,cc,2,784,1608,105,0,15,1,812,0,8,0,0,0,,,,,,,,,its counters include its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,2,571,686,93,0,11,14,680,0,0,0,0,0,,,,,,,,,its counters include its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,2,761,883,100,0,14,12,879,0,0,0,0,0,,,,,,,,,its counters include its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,1,324,369,,,,4,,0,,,,,,,,,,,,,its counters leave out its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,1,228,278,,,,5,,0,,,,,1386,1578,20,0,,,,,its counters leave out its pre-equilibrations (recorded before the solves to a steady state were counted apart)
+sens-sbml,7,histone_h3_k27_k36_methylation_zheng2012,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,36,17110,35079,1768,0,311,4,17624,0,239,11,0,0,,,,,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,36,21808,24070,,,,219,,4,,,,,,,,,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,timing,bngsim,0.19.0,,dense,analytical,cc,36,17110,35079,1768,0,311,4,17624,0,239,11,0,0,,,,,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,36,12561,13567,1318,0,231,62,13461,4,0,0,0,0,,,,,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,36,18524,25775,1980,0,353,335,25669,26,0,0,0,0,,,,,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,36,21808,24070,,,,219,,4,,,,,,,,,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,36,12605,13753,,,,80,,1,,,,,30645,35292,543,0,,,,,
+sens-sbml,8,jak2_stat5_dual_feedback_bachmann2011,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,correctness,bngsim,0.19.0,,KLU,analytical,cc,35,42951,93142,8258,0,810,447,47786,1,3673,3,0,0,,,,,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,35,38586,46325,,,,1184,,9,,,,,,,,,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,timing,bngsim,0.19.0,,KLU,analytical,cc,35,42951,93142,8258,0,810,447,47786,1,3673,3,0,0,,,,,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,timing,bngsim_ode,0.19.0,,KLU,analytical,exprtk,35,29759,34962,4452,0,577,654,34723,15,0,0,0,0,,,,,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,timing,bngsim_simultaneous,0.19.0,,KLU,analytical,cc,35,43905,55081,8336,0,842,2523,54861,42,0,0,0,0,,,,,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,35,38586,46325,,,,1184,,9,,,,,,,,,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,35,24088,28927,,,,554,,12,,,,,4364,4841,45,0,,,,,
+sens-sbml,9,insulin_signalling_oxidative_stress_smith2013_petab,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,correctness,bngsim,0.19.0,,dense,analytical,cc,16,6631,13689,661,0,124,1,6865,0,145,0,0,0,,,,,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,16,8594,10116,,,,207,,4,,,,,,,,,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,correctness,fd_roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,timing,bngsim,0.19.0,,dense,analytical,cc,16,6631,13689,661,0,124,1,6865,0,145,0,0,0,,,,,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,timing,bngsim_ode,0.19.0,,dense,analytical,exprtk,16,4695,6124,614,0,91,173,6076,0,0,0,0,0,,,,,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,timing,bngsim_simultaneous,0.19.0,,dense,analytical,cc,16,6837,8087,661,0,127,143,8039,0,0,0,0,0,,,,,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)","CVODES BDF, forward sensitivities",KLU,,,16,8594,10116,,,,207,,4,,,,,,,,,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,timing,amici_adjoint,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",,,,,16,4794,6179,,,,169,,0,,,,,26413,29102,283,0,,,,,
+sens-sbml,10,smad_complex_gene_expression_lucarelli2018,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters

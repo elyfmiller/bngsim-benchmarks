@@ -1119,3 +1119,106 @@ def test_amicis_plain_time_course_takes_the_budget_and_names_it():
     rdata.status = 0
     pair_sens._AmiciPlain(engine).run()
     assert solvers[1].set == []
+
+
+@pytest.mark.parametrize("name", [n for n in sweeps.SWEEPS if n not in sweeps.STRUCTURE])
+def test_a_sweep_timing_stops_on_the_ratios_its_rows_report(name):
+    # Every sweep's timing job carries the early stop and the ratios it watches: the
+    # ones its rows report, the headline first, in its records' engine names (each
+    # settings variant against the default). It keeps the suites' own rule beside it.
+    from bench import sweep_report
+    from bench.capabilities import bngsim_settings
+
+    sw = sweeps.SWEEPS[name]
+    probs = sweeps.problems(sw, REPO / "sweeps")
+    _, js = sweeps.jobs(sw, REPO / "sweeps", only=probs[:1])
+    t = next(j for j in js if j.kind == "timing").definition["timing"]
+    assert t["ci_half_width"] == sweeps.TIMING_STOP["ci_half_width"] == 0.02
+    # Never before the suites' own minimum: each engine's interval rests on 5 rounds.
+    assert t["ci_min_rounds"] == sweeps.TIMING_STOP["ci_min_rounds"] == t["min_rounds"] == 5
+    assert (t["warmup_rounds"], t["min_rounds"], t["max_rounds"], t["budget_seconds"]) == \
+        (1, 5, 20, 120.0)
+    if sw.kind == "settings":
+        names = [v for v in bngsim_settings.variants(sw.pair) if v != bngsim_settings.DEFAULT]
+        assert t["ratios"] == [[v, bngsim_settings.DEFAULT] for v in names]
+    else:
+        engine = {prefix: e for e, prefix in sweep_report.timed(sw)}
+        assert t["ratios"] == [[engine[a], engine[b]] for a, b in sweep_report.ratios(sw)]
+        assert t["ratios"][0] == [sw.pair if sw.kind != "nf" or sw.system != "nf_exact"
+                                  else "nf_reject", sw.system]
+
+
+def test_a_suite_timing_keeps_its_rule():
+    from bench.capabilities import nf, ode, sens, ssa
+
+    for mod in (ode, nf, sens, ssa):
+        assert "ci_half_width" not in mod.TIMING_PROTOCOL
+
+
+def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    t = np.linspace(0, 1, 6)
+    X = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    S = np.zeros((6, 2, 1))
+    prep = {"format": "bngl", "info": {}, "proto": {"atol": 1e-12}, "params": ["k"],
+            "species": ["A", "B"], "grid": t}
+
+    class Engine:
+        def run(self):
+            return "raw"
+
+        def tensors(self, raw):
+            return S, X
+
+        def trajectory(self, raw):
+            return X
+
+        def config(self):
+            return {}
+
+    monkeypatch.setattr(pair_sens, "prepare", lambda p, ctx: prep)
+    monkeypatch.setattr(pair_sens, "_bngsim", lambda prep, method="staggered": Engine())
+    monkeypatch.setattr(pair_sens, "_amici", lambda prep, w: Engine())
+    monkeypatch.setattr(pair_sens, "_AmiciPlain", lambda am: SimpleNamespace(run=lambda: X))
+    sw = sweeps.SWEEPS["amici-net"]
+    # The rule a job carries, with an interval no timing can miss: it stops at round 5.
+    timing = {**sweeps.timing_protocol(sw, pair_sens.TIMING_PROTOCOL), "ci_half_width": 1e9}
+    job = SimpleNamespace(kind="timing", requires=None, definition={"timing": timing})
+    rec = pair_sens.run_timing(job, None, {"workdir": str(tmp_path)}, sw)
+    reps = rec["measurements"]["repetitions"]
+    assert reps["rounds"] == 5
+    assert reps["stop"]["reason"] == "ci_half_width" and reps["stop"]["rounds"] == 5
+    assert set(reps["stop"]["ratios"]) == {"amici/bngsim", "amici_ode/bngsim_ode"}
+    assert all(len(e["seconds"]) == 5 for e in reps["engines"].values())
+
+
+def test_a_row_says_how_many_rounds_its_timing_ran_and_why_it_stopped(tmp_path):
+    from bench import settings_report, sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    by_id = {j.id: j for j in js}
+    results, fps = tmp_path / "r", _fps()
+    _write(results, c, "PASS", fps)
+    m = _timing_record({"bngsim": 0.5, "roadrunner": 1.0})
+    m["repetitions"] = {"rounds": 3, "stop": {"reason": "ci_half_width", "rounds": 3}}
+    _write(results, t, "PASS", fps, measurements=m)
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert (r["timing_rounds"], r["timing_stop"]) == (3, "ci_half_width")
+    assert {"timing_rounds", "timing_stop"} <= set(sweep_report.columns(sw))
+    assert "timing_rounds" not in sweep_report.UNPUBLISHED  # published, as the suites' rounds
+    # A record from before the early stop gives its rounds and no stop; none shown, neither.
+    m["repetitions"] = {"rounds": 20}
+    _write(results, t, "PASS", fps, measurements=m)
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert (r["timing_rounds"], r["timing_stop"]) == (20, None)
+    _write(results, c, "DIFF", fps)
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert (r["timing_rounds"], r["timing_stop"]) == (None, None)
+    assert {"timing_rounds", "timing_stop"} <= set(
+        settings_report.columns(sweeps.SWEEPS["settings-ode-sbml"]))

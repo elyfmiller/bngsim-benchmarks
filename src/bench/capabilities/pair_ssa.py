@@ -104,7 +104,7 @@ def _versions(names) -> dict[str, Any]:
 def jobs(problem: Problem, sweep) -> list[Job]:
     if problem.source.get("format") != "bngl":
         return []
-    from ..sweeps import SWEEP_HARNESS_VERSION
+    from ..sweeps import SWEEP_HARNESS_VERSION, timing_protocol
 
     proto = protocol(problem)
     base = {
@@ -133,7 +133,8 @@ def jobs(problem: Problem, sweep) -> list[Job]:
              if sweep.pair in FRESH_PROCESS_TIMING else {})
     timing = Job(
         sweep.name, problem.id, sweep.engines, "auto", TIMING,
-        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": ssa.REPRO_CHECK_VERSION,
+        definition={**base, "timing": timing_protocol(sweep, TIMING_PROTOCOL),
+                    "timing_check": ssa.REPRO_CHECK_VERSION,
                     **fresh},
         est_seconds=est_t, timeout_seconds=max(1800.0, 4.0 * est_t), requires=correctness.id,
         requires_outcomes=TIMED_AFTER,

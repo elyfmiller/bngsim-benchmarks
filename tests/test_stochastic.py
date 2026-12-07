@@ -101,6 +101,32 @@ def test_linear_moments_match_immigration_death_in_closed_form():
     np.testing.assert_allclose(var[:, 0], 20 * e * (1 - e) + 10 * (1 - e), rtol=1e-11, atol=1e-12)
 
 
+# A fixed source in a compartment, as BNG2.pl writes one (a bngl-ssa corpus model's
+# constant_source): the $ after the compartment prefix, the source a reactant.
+COMPARTMENT_SOURCE = """begin parameters
+    1 k1                   2  # Constant
+end parameters
+begin species
+    1 @EC::$Source() 3
+    2 @EC::B() 0
+end species
+begin reactions
+    1 1 2 k1 #_R3
+end reactions
+"""
+
+
+def test_linear_moments_hold_a_fixed_species_in_a_compartment_at_its_amount():
+    # The source stays at 3, so B(t) is Poisson(k1 * 3 * t); read as a species the
+    # reaction consumes, B would end at 3 (Binomial(3, 1 - e^-2t)).
+    mean, var = st.linear_moments(netfile.parse(COMPARTMENT_SOURCE), 5.0, 10)
+    t = np.linspace(0, 5, 11)
+    np.testing.assert_allclose(mean[:, 0], 3.0, rtol=0, atol=0)
+    np.testing.assert_allclose(var[:, 0], 0.0, rtol=0, atol=0)
+    np.testing.assert_allclose(mean[:, 1], 6 * t, rtol=1e-10, atol=1e-12)
+    np.testing.assert_allclose(var[:, 1], 6 * t, rtol=1e-10, atol=1e-12)
+
+
 def test_linear_moments_match_the_dsmts_birth_death_model():
     # DSMTS 001-01: X -> 2X at 0.1, X -> 0 at 0.11, X(0) = 100; its published mean
     # and SD at t = 50 are 60.6531 and 22.3868.

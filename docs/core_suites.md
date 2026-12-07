@@ -637,9 +637,9 @@ otherwise it is the verification's.
   replayed by `run_bngl`, and steady-state sensitivities. The capability solves each
   point from the seed only; these are settings to add.
 - **Reference failures (2026-11-25): the suite keeps its ten.** Only the kinetic
-  proofreading model and the lac operon run cleanly on every reference; Imoto 2026's
-  correctness job is still running. BNGsim passes both engine-free checks and agrees
-  with run_network's settled integration on every member, and with every reference that
+  proofreading model and the lac operon run cleanly on every reference; on Imoto 2026
+  every reference fails (below). On the other nine BNGsim passes both engine-free checks
+  and agrees with run_network's settled integration, and with every reference that
   answered. The failures, recorded and not worked around:
   - libRoadRunner's `steadyState` and COPASI's steady-state task land on a root the
     integration from the seed does not reach on the two switches: the saddle on Gardner
@@ -651,6 +651,15 @@ otherwise it is the verification's.
     Dushek 2011 and Barua 2013.
   - AMICI's simulation to steady state stops early on Barua 2007 (a net rate 1.6e-4 of a
     species' gross flux against the checks' 1e-4).
+  - Imoto 2026 (the bngsim 0.19.0 run, a 23-h correctness job): AMICI, COPASI and
+    libRoadRunner run out of their 6-h budgets, and run_network has not settled at
+    RAFi1_0 = 50, so no reference judges BNGsim. Its DIFF is our harness's: the
+    conservation check read the three `$`-clamped drugs (`@cell::$RAFi1(raf)` in the
+    `.net`, the `$` after the compartment prefix) as consumed species and took a drug's
+    total, free and bound, for a conserved law, which a clamp breaks by what is bound.
+    Read as fixed, BNGsim's 20 states pass both checks (conservation under 1e-12,
+    residual 5e-12), and run_network's state failed the check by the same amount as BNGsim's
+    ([evidence](evidence/imoto2026_clamped_drug.md)). Counted not judged (our harness).
 
   No verified alternative meets the admission rule (proposal §2.3): Fröhlich 2023
   `_preeq` has one steady state, not a published dose-response; the Ste5 `molar_1ps`
@@ -1138,12 +1147,17 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
     converged, whose refusal names no time course (for example, at a steady state on a
     rate law's branch point, which has no derivative), or whose time course is not steady
     at `preeq_max_time`, is BNGsim's refusal: the job is UNSUPPORTED, with the count.
-  - AMICI: its PEtab simulation at t = inf, its steady-state check at 1e-3 of the run's
-    tolerances rather than 100 times them, and its sensitivities from its Newton solve,
-    integrated only where that fails (`AMICI_STEADY_STATE`, recorded). With its defaults its
+  - AMICI: its PEtab simulation at t = inf, the state and its sensitivities integrated to
+    the steady state together (steady-state computation and sensitivity modes
+    `integrationOnly`, AMICI's defaults), and its steady-state check at 1e-3 of the run's
+    tolerances rather than 100 times them (`AMICI_STEADY_STATE`, recorded). It never runs
+    its Newton solver, since Newton's method alone can converge on a non-physical steady
+    state, and never takes the sensitivities from the linear system at the steady state
+    alone: on Froehlich at SHP77 that left three columns up to 4.4 times the column
+    tolerance from BNGsim's, where AMICI's integrated ones agree with BNGsim's (#67). The
+    integration costs some 800-950 s a condition there. With the default check AMICI's
     states stop short of Froehlich's steady state (at HT144 they are up to 0.3% from
-    BNGsim's root; at MELHO its Newton-mode states are up to 0.65% from its
-    integration-mode ones), and integrating the sensitivities takes some 400 times as long.
+    BNGsim's root).
   - libRoadRunner: integration to `preeq_max_time`, its residual recorded, so the finite
     differences difference a steady state too.
   - BNGsim's Simulator is built with its ∂f/∂p derivation budget lifted
@@ -1164,8 +1178,11 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   has its conditions dealt round-robin into parts (`Job.parts`), the verdict's first, so
   each part gets an even share of the costly ones. Where the spec plans refused steady
   states (`size.steady_state_sensitivities_refused`), each of BNGsim's parts gets at most
-  one steady state solved with the sensitivities, since which ones BNGsim refuses is not
-  known before the run. Each part runs as a process of its own under the engine budget,
+  one condition solved with the sensitivities, since which ones BNGsim refuses is not
+  known before the run. So does each of AMICI's parts where its integration of a steady
+  state's sensitivities takes more than half of `PART_SECONDS` (on Froehlich, every one:
+  50 parts of one integration each, at some 3 GiB a process; the plan has no memory
+  field, #126). Each part runs as a process of its own under the engine budget,
   repeats its engine's build, and stores what it computed beside the job's record. The run
   that scores the job reads the parts, so its result is the same whether or not the job
   was split.
@@ -1182,15 +1199,22 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
     would take some 6 h. Each engine's time adds those once-timed seconds to each of its
     rounds, which repeat the other timed conditions. The reproducibility check and the
     confidence intervals cover those rounds only.
+  - AMICI's trial runs first, in a forked child under the engine budget. On Froehlich it
+    integrates the sensitivities of the 38 other sampled steady states, some 10 h, so it
+    stops at the budget and AMICI is not timed there (its record names the timeout). The
+    plan holds the trial at the budget and none of AMICI's rounds.
 - **Planning** (`bench plan`, never part of a freshness key) reads two `size` keys beside
   the others: `steady_state_conditions`, the conditions measured at t = inf, and
   `steady_state_sensitivities_refused`, the number of sampled conditions (of all conditions,
   where none are sampled) at which BNGsim refused the steady-state sensitivities in a pilot.
-  Each of those is planned at its time course's cost. The finite differences' integration
-  to the steady state is planned at 4.2 times a plain time course's seconds, from a pilot
-  of libRoadRunner at Froehlich's 50 sampled conditions (11.6 s on average); a
-  finite-difference time course stays at 3 times. libRoadRunner's load grows with the
-  model (45 s on Froehlich).
+  Each of those is planned at its time course's cost. AMICI's steady state with the
+  sensitivities is planned as its integration: 0.42 times a plain steady-state solve per
+  sensitivity column and the state, some 957 s on Froehlich (measured on one CPU: 797 s at
+  SHP77 with AMICI 1.2.0, 801-936 s at four conditions with 1.1.0; #67). The finite
+  differences' integration to the steady state is planned at 4.2 times a plain time
+  course's seconds, from a pilot of libRoadRunner at Froehlich's 50 sampled conditions
+  (11.6 s on average); a finite-difference time course stays at 3 times. libRoadRunner's
+  load grows with the model (45 s on Froehlich).
 
 ### What the suite spans (DESIGN §3.2, sensitivities)
 

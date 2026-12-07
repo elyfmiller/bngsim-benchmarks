@@ -78,7 +78,10 @@ REFERENCE_SETTINGS = {
 # absolute law tolerance and the law coefficient floor were found here and are the
 # .net path's too since its verdict 2; leaving out the species a rate rule moves is
 # this path's alone (a .net has no rate rules). Spelled out, so it stays this dict.
-VERDICT = {**steady.VERDICT,
+# The .net verdict's 3 (``fixed_species``) is not this path's: the derived networks
+# write a boundary species as ``@comp1::$X``, but in no member does a derived reaction
+# change one, so reading it as fixed changed no SBML result.
+VERDICT = {**{k: v for k, v in steady.VERDICT.items() if k != "fixed_species"},
            "residual_floor_of": "max_j g_j at the state and at the point's initial state",
            "residual_leaves_out": "species a rate rule moves",
            "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",

@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bench import fetch, gather, jobs as jobs_mod, specs
+from bench import fetch, gather, jobs as jobs_mod, slurm, specs
 from bench.capabilities import sens, sens_sbml
 from bench.petab_problem import PetabError, PetabProblem, state_species
 
@@ -436,9 +436,11 @@ def _steady_problem(petab_spec, write_spec, conditions=9169, steady=9169, n_p=40
     return specs.load(write_spec(petab_spec))
 
 
-# A plain steady-state solve and one with the 4,088 sensitivities, on 2,686 reactions.
+# A plain steady-state solve and one with the 4,088 sensitivities, on 2,686 reactions:
+# BNGsim's, and AMICI's integration of the state and the sensitivities.
 _SS_SOLVE = (0.003 + 2e-5 * 2686 ** 1.5) / 5
 _SS_SENS = _SS_SOLVE + 0.8e-6 * 4088 * 2686
+_AMICI_SS_SENS = 0.42 * 4089 * _SS_SOLVE
 
 
 def test_a_large_steady_state_problem_is_split_into_parts_of_each_engine(petab_spec,
@@ -449,8 +451,11 @@ def test_a_large_steady_state_problem_is_split_into_parts_of_each_engine(petab_s
     counts = sens_sbml.part_counts(problem)
     per = sens_sbml.engine_seconds(problem)
     assert set(counts) == {"bngsim", "amici", "fd_roadrunner"}
-    for name, k in counts.items():
+    for name in ("bngsim", "fd_roadrunner"):
+        k = counts[name]
         assert per[name] / k <= sens_sbml.PART_SECONDS < per[name] / (k - 1)
+    # AMICI integrates each steady state's sensitivities, some 16 min apiece: one to a part.
+    assert counts["amici"] == 9169
     # About 9 s a condition for BNGsim at 4,088 parameters with the analytic
     # right-hand side, as the pilot measured.
     assert 8 * 9169 < per["bngsim"] < 11 * 9169
@@ -481,8 +486,8 @@ def test_where_the_gradient_covers_the_sample_only_its_conditions_get_sensitivit
     per, build = sens_sbml.engine_seconds(problem), sens_sbml.engine_build_seconds(problem)
     # The sample's 50 conditions with the sensitivities, the other 9,119 without.
     assert per["bngsim"] - build["bngsim"] == pytest.approx(50 * _SS_SENS + 9119 * _SS_SOLVE)
-    amici_sens = _SS_SOLVE + 0.2e-6 * 4088 * 2686
-    assert per["amici"] - build["amici"] == pytest.approx(50 * amici_sens + 9119 * _SS_SOLVE)
+    assert per["amici"] - build["amici"] == pytest.approx(50 * _AMICI_SS_SENS
+                                                          + 9119 * _SS_SOLVE)
     assert per["fd_roadrunner"] == whole["fd_roadrunner"]
     assert per["bngsim"] < whole["bngsim"] / 10
     # The timing job solves the sample's alone, all with the sensitivities.
@@ -520,9 +525,11 @@ def test_planned_refusals_take_the_time_course_and_are_dealt_one_to_a_part(petab
 
 
 def test_the_timing_plan_repeats_the_timed_conditions_in_every_round(petab_spec, write_spec):
-    problem = _steady_problem(petab_spec, write_spec, gradient="sample")
+    # 40 parameters: AMICI's integrations of the 50 timed steady states fit its trial's budget.
+    problem = _steady_problem(petab_spec, write_spec, gradient="sample", n_p=40)
     build = sens_sbml.engine_build_seconds(problem)
     timed = sens_sbml.engine_seconds(problem, timed=True)
+    assert timed["amici"] < sens_sbml.engine_budget_seconds(problem)
     runs = sum(timed[n] - build[n] for n in ("bngsim", "amici"))
     p = sens_sbml.TIMING_PROTOCOL
     _, timing = sens_sbml.planning_seconds(problem)
@@ -540,28 +547,32 @@ def test_the_timing_plan_runs_the_planned_time_courses_once(petab_spec, write_sp
     timed = sens_sbml.engine_seconds(problem, timed=True)
     once = sens_sbml.refused_seconds(problem, timed=True)
     course = sens_sbml.steady_state_course_seconds(problem)
-    amici_sens = _SS_SOLVE + 0.2e-6 * 4088 * 2686
-    # BNGsim's 12 time courses, some 6 h, and AMICI's steady states at those conditions.
+    # BNGsim's 12 time courses, some 6 h, and AMICI's integrations at those conditions.
     assert once["bngsim"] == pytest.approx(12 * course)
     assert 5.5 * 3600 < once["bngsim"] < 6.5 * 3600
-    assert once["amici"] == pytest.approx(12 * amici_sens)
+    assert once["amici"] == pytest.approx(12 * _AMICI_SS_SENS)
     # The rounds repeat the other 38 sampled conditions.
-    runs = sum(timed[n] - build[n] - once[n] for n in ("bngsim", "amici"))
-    assert runs == pytest.approx(38 * (_SS_SENS + amici_sens))
+    runs = timed["bngsim"] - build["bngsim"] - once["bngsim"]
+    assert runs == pytest.approx(38 * _SS_SENS)
+    # AMICI's trial, its build and its integrations of those 38 (some 10 h), runs under the
+    # engine budget and is stopped there, so AMICI is not timed: the plan holds the trial
+    # at the budget, and none of AMICI's runs.
+    trial = timed["amici"] - once["amici"]
+    assert 38 * 800 < trial - build["amici"] < 38 * 1000
+    budget = sens_sbml.engine_budget_seconds(problem)
+    assert trial > budget
     p = sens_sbml.TIMING_PROTOCOL
+    rounds = 1 + p["warmup_rounds"] + p["min_rounds"]
     _, timing = sens_sbml.planning_seconds(problem)
-    assert timing == pytest.approx(60.0 + build["bngsim"] + build["amici"] + once["bngsim"]
-                                   + once["amici"]
-                                   + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs
-                                   + timed["amici"] - once["amici"])
+    assert timing == pytest.approx(60.0 + build["bngsim"] + once["bngsim"] + rounds * runs
+                                   + budget)
     assert timing < 8 * 3600
     # Where every timed condition is planned on the time course, the rounds repeat them all.
     every = _steady_problem(petab_spec, write_spec, gradient="sample", refused=50)
     timed = sens_sbml.engine_seconds(every, timed=True)
-    runs = sum(timed[n] - build[n] for n in ("bngsim", "amici"))
+    assert timed["amici"] > budget
     assert sens_sbml.planning_seconds(every)[1] == pytest.approx(
-        60.0 + build["bngsim"] + build["amici"]
-        + (1 + p["warmup_rounds"] + p["min_rounds"]) * runs + timed["amici"])
+        60.0 + build["bngsim"] + rounds * (timed["bngsim"] - build["bngsim"]) + budget)
 
 
 def test_froehlich_deals_its_sampled_conditions_one_to_a_bngsim_part():
@@ -571,6 +582,105 @@ def test_froehlich_deals_its_sampled_conditions_one_to_a_bngsim_part():
     assert sample["gradient"] == "sample"
     assert problem.size["steady_state_sensitivities_refused"] > 0
     assert sens_sbml.part_counts(problem)["bngsim"] >= sample["conditions"]
+
+
+def _froehlich():
+    return specs.load(REPO / "problems" / "core" / "pan_cancer_drug_response_froehlich2018.yaml")
+
+
+def test_froehlichs_amici_steady_states_are_planned_at_their_integration():
+    problem = _froehlich()
+    # Issue #67's pilots on one CPU: 797 s at SHP77 with AMICI 1.2.0, and 801-936 s at four
+    # conditions with 1.1.0 (the linear system at the steady state took some 2.7 s).
+    integration = sens_sbml.amici_steady_state_seconds(problem)
+    assert 936 < integration < 1000
+    steady = sens_sbml._steady_seconds(problem)
+    assert steady["amici"] == integration
+    # The correctness job integrates the 50 sampled conditions and solves the other 9,119
+    # without the sensitivities.
+    per, build = sens_sbml.engine_seconds(problem), sens_sbml.engine_build_seconds(problem)
+    assert per["amici"] - build["amici"] == pytest.approx(50 * integration
+                                                          + 9119 * steady["plain"])
+    # AMICI's share at the 12 conditions where BNGsim's time course is planned.
+    assert sens_sbml.refused_seconds(problem)["amici"] == pytest.approx(12 * integration)
+
+
+def test_froehlichs_amici_parts_hold_one_integration_each_and_fit_the_engine_budget():
+    problem = _froehlich()
+    counts, per = sens_sbml.part_counts(problem), sens_sbml.engine_seconds(problem)
+    # Split by time alone, AMICI's 50 integrations would go into 31 parts, most with two.
+    assert math.ceil(per["amici"] / sens_sbml.PART_SECONDS) < 50 == counts["amici"]
+    budget = sens_sbml.engine_budget_seconds(problem)
+    assert budget == sens.ENGINE_BUDGET_CAP_SECONDS
+    ours = [v for k, v in sens_sbml.part_seconds(problem).items() if k.startswith("amici-")]
+    assert len(ours) == 50 and max(ours) < budget
+    # A part: AMICI's build (416-461 s in the pilots; the plan's is longer), one
+    # integration and 182-183 solves without the sensitivities. It fits the budget with the
+    # plan's build even at 1.5 times the slowest integration measured.
+    build = sens_sbml.engine_build_seconds(problem)["amici"]
+    assert build + 1.5 * 936 + 183 * sens_sbml._steady_seconds(problem)["plain"] < budget
+    # The deal: one of the sample's conditions in each part.
+    verdict = list(range(0, 9169, 183))[:50]
+    prep = {"verdict": verdict, "petab": types.SimpleNamespace(conditions=[None] * 9169)}
+    chunks = sens_sbml.engine_chunks(prep, "amici", counts["amici"])
+    assert [len(set(c) & set(verdict)) for c in chunks] == [1] * 50
+    assert {len(c) for c in chunks} == {183, 184}
+    # The split is in the correctness job's key, so parts stored under the old one are stale.
+    assert sens_sbml.jobs(problem)[0].definition["parts"]["amici"] == 50
+
+
+def test_slow_steady_states_put_each_condition_with_sensitivities_in_a_part_of_its_own(
+        petab_spec, write_spec, monkeypatch):
+    # 1,000 of 9,169 conditions at t = inf: some 5 of the 50 sampled. The deal does not know
+    # which, so AMICI gets one part for each of the 50 it solves with the sensitivities.
+    problem = _steady_problem(petab_spec, write_spec, steady=1000, gradient="sample")
+    assert sens_sbml.amici_steady_state_seconds(problem) > sens_sbml.PART_SECONDS / 2
+    # Engines short enough that time alone would not split them.
+    monkeypatch.setattr(sens_sbml, "engine_seconds",
+                        lambda problem, timed=False: dict.fromkeys(
+                            ["bngsim", "bngsim_simultaneous", "amici", "fd_roadrunner"], 100.0))
+    assert sens_sbml.part_counts(problem) == {"amici": 50}
+    # Without a steady state AMICI integrates none, and stays whole.
+    assert sens_sbml.part_counts(_steady_problem(petab_spec, write_spec, steady=0,
+                                                 gradient="sample")) == {}
+
+
+@pytest.mark.parametrize("time_limit", ["10:00:00", "2-00:00:00"])
+def test_froehlichs_parts_and_timing_job_all_go_into_tasks(time_limit):
+    # The timing job goes into a unit with the longest part (slurm.split_unit), AMICI's
+    # now: planned with every AMICI round, it would be too long for any allocation, and
+    # that part would never run. AMICI's trial is planned cut at the engine budget instead.
+    corr, timing = sens_sbml.jobs(_froehlich())
+    assert timing.est_seconds < 8 * 3600
+    packing = slurm.pack([corr, timing], slurm.validate_config(
+        {"time_limit": time_limit, "cpus_per_task": 36}))
+    assert not packing.long
+    packed = {j.task_id for t in packing.tasks for j in t.jobs}
+    assert packed == {corr.as_part(p).task_id for p in corr.parts} | {timing.id}
+
+
+def test_amici_integrates_its_steady_states_by_its_defaults_with_no_newton_solve():
+    ss = pytest.importorskip("amici.sim.sundials")
+    assert sens_sbml.AMICI_STEADY_STATE == {"tolerance_factor": 1e-3,
+                                            "computation_mode": "integrationOnly",
+                                            "sensitivity_mode": "integrationOnly"}
+    got = {}
+    model = types.SimpleNamespace(
+        set_steady_state_computation_mode=lambda m: got.__setitem__("computation", m),
+        set_steady_state_sensitivity_mode=lambda m: got.__setitem__("sensitivity", m),
+        create_solver=ss.CVodeSolver)
+    sens_sbml._set_amici_steady_state(model, ss)
+    assert got == {"computation": ss.SteadyStateComputationMode.integrationOnly,
+                   "sensitivity": ss.SteadyStateSensitivityMode.integrationOnly}
+    # Each solver: the state's check at 1e-3 of the run's tolerances, the sensitivities'
+    # at AMICI's default factor, and no Newton steps.
+    eng = sens_sbml.AmiciPetab.__new__(sens_sbml.AmiciPetab)
+    eng._ss, eng.model, eng.steady_state = ss, model, True
+    eng.proto = {"rtol": 1e-8, "atol": 1e-10}
+    solver = eng._solver(ss.SensitivityMethod.forward)
+    assert solver.get_steady_state_tolerance_factor() == 1e-3
+    assert solver.get_steady_state_sensi_tolerance_factor() == 100.0
+    assert solver.get_newton_max_steps() == 0
 
 
 def test_a_small_problem_has_no_parts_and_an_unchanged_definition(petab_spec, write_spec):
@@ -1402,7 +1512,15 @@ def test_a_problem_with_steady_states_passes_against_amici_and_the_finite_differ
     for name in ("bngsim", "amici"):
         s = m["steady_state"][name]
         assert (s["conditions"], s["solved"], s["refused"]) == (2, 2, 0), name
-    assert m["references"]["amici"]["steady_state_modes"]
+    amici = m["references"]["amici"]
+    # AMICI integrated both steady states, the state and the sensitivities, with no Newton
+    # solve: its modes are integrationOnly, and each steady state's statuses name only its
+    # integration.
+    assert amici["steady_state_modes"] == {"computation": "integrationOnly",
+                                           "sensitivity": "integrationOnly"}
+    assert amici["steady_state_tolerance_factor"] == 1e-3
+    assert amici["steady_state_sensi_tolerance_factor"] == 100.0
+    assert m["steady_state"]["amici"]["method_used"] == {"integration": 2}
     assert m["references"]["fd_roadrunner"]["steady_state_max_scaled_rate"] < 1e-6
     # The counters cover the same work for both (#106): one time course, and the two
     # solves to a steady state apart (BNGsim's steady_state integrates by default).
@@ -1414,6 +1532,21 @@ def test_a_problem_with_steady_states_passes_against_amici_and_the_finite_differ
     assert checks["llh_vs_amici"]["passed"] and checks["gradient_vs_amici"]["passed"]
     assert checks["llh_vs_fd_roadrunner_nominal"]["passed"]
     json.dumps(rec, allow_nan=False, default=str)
+
+
+@pytest.mark.integration
+def test_amici_takes_its_steady_state_settings_from_the_harness(steady_problem, tmp_path,
+                                                                monkeypatch):
+    # Settings other than AMICI's defaults come back from AMICI's model and solver as set.
+    prep = sens_sbml.prepare(steady_problem, {"workdir": str(tmp_path)})
+    monkeypatch.setattr(sens_sbml, "AMICI_STEADY_STATE", {
+        "tolerance_factor": 1e-2, "computation_mode": "integrateIfNewtonFails",
+        "sensitivity_mode": "newtonOnly"})
+    eng = sens_sbml.AmiciPetab(prep, tmp_path / "amici")
+    assert eng.steady_modes() == {"computation": "integrateIfNewtonFails",
+                                  "sensitivity": "newtonOnly"}
+    solver = eng._solver(eng._ss.SensitivityMethod.forward)
+    assert solver.get_steady_state_tolerance_factor() == 1e-2
 
 
 @pytest.mark.integration
