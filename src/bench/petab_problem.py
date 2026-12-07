@@ -23,7 +23,8 @@ What a simulation condition is, as every engine runs it (PEtab v1 semantics):
   condition or the table sets, so an engine reused across conditions leaves none
   of one condition's values in force in the next.
 - **Species.** The SBML's initial value -- initial assignments evaluated at the
-  condition's parameter values -- unless the condition table gives one. With a
+  condition's parameter values -- unless the condition table gives one (a number,
+  or a parameter-table id, whose parameter the species then moves with). With a
   pre-equilibration, the model is run to its steady state under the
   pre-equilibration condition first, then the simulation condition's parameters
   take effect and the state carries over, except for a species the simulation
@@ -105,6 +106,10 @@ class Condition:
     species: dict[str, float]  # simulation-condition initial values (SBML units)
     preeq_species: dict[str, float]
     rows: list[int] = field(default_factory=list)  # measurement rows, table order
+    # The parameter-table id each species' cell names, where it names one rather than
+    # a number: the species starts at that parameter's value, so it moves with it.
+    species_parameters: dict[str, str] = field(default_factory=dict)
+    preeq_species_parameters: dict[str, str] = field(default_factory=dict)
 
     @property
     def id(self) -> str:
@@ -229,6 +234,14 @@ class PetabProblem:
             out[c] = self.resolve(cell, f"condition {cid}, {c}")
         return out
 
+    def species_parameters(self, cid: str) -> dict[str, str]:
+        """The species whose cell in condition ``cid`` names a parameter-table id
+        rather than a number, each with that id."""
+        row = self._conditions[cid]
+        cells = {c: row.get(c, "") for c, k in self.condition_kinds.items() if k == "species"}
+        return {c: v for c, v in cells.items()
+                if v not in ("", "nan", "NaN") and _number(v) is None}
+
     def _build_conditions(self) -> list[Condition]:
         mdf = self.measurement_df
         has_pre = "preequilibrationConditionId" in mdf.columns
@@ -245,7 +258,9 @@ class PetabProblem:
                     parameters=self.values(sim),
                     preeq_parameters=self.values(pre) if pre else None,
                     species=self.species_overrides(sim),
-                    preeq_species=self.species_overrides(pre) if pre else {}))
+                    preeq_species=self.species_overrides(pre) if pre else {},
+                    species_parameters=self.species_parameters(sim),
+                    preeq_species_parameters=self.species_parameters(pre) if pre else {}))
             out[index[key]].rows.append(int(i))
         for c in out:
             t = np.array([float(mdf.loc[i, "time"]) for i in c.rows])
@@ -329,8 +344,8 @@ class PetabProblem:
 def read_sbml(sbml: Path) -> dict[str, Any]:
     """What the harness reads from the SBML with libsbml: global parameters and
     their values, species (compartment, hasOnlySubstanceUnits, constant/boundary),
-    compartments and their sizes, assignment rules (target -> formula) and the
-    targets of every rule."""
+    compartments and their sizes, assignment rules (target -> formula), the
+    targets of every rule and of every initial assignment."""
     import libsbml
 
     doc = libsbml.readSBMLFromFile(str(sbml))
@@ -358,9 +373,10 @@ def read_sbml(sbml: Path) -> dict[str, Any]:
         args = [math_.getChild(i).getName() for i in range(math_.getNumChildren() - 1)]
         functions[f.getId()] = (args, libsbml.formulaToL3String(math_.getChild(
             math_.getNumChildren() - 1)))
+    initial = {a.getSymbol() for a in model.getListOfInitialAssignments()}
     return {"parameters": params, "species": species, "compartments": comps,
             "assignment_rules": assignment, "rule_targets": targets, "functions": functions,
-            "events": model.getNumEvents()}
+            "initial_assignment_targets": initial, "events": model.getNumEvents()}
 
 
 def state_species(model_info: dict[str, Any]) -> list[str]:

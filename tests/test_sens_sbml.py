@@ -7,6 +7,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import math
+import re
 import types
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import pytest
 
 from bench import fetch, gather, jobs as jobs_mod, slurm, specs
 from bench.capabilities import sens, sens_sbml
-from bench.petab_problem import PetabError, PetabProblem, state_species
+from bench.petab_problem import Condition, PetabError, PetabProblem, state_species
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -129,6 +130,21 @@ def test_conditions_are_the_measurement_tables_pairs_with_their_overrides(toy):
     assert c1.times.tolist() == [1.0, 2.0]
     assert pre.preeq == "c1" and pre.preeq_parameters["f"] == 1.0 and pre.parameters["f"] == 3.0
     assert [r.time_index for r in toy.rows[:3]] == [1, 0, 0]
+
+
+def test_a_species_cell_that_names_a_parameter_is_recorded_with_it(tmp_path, toy):
+    # B starts at k2's nominal value in c2, so it moves with k2; a number moves with none.
+    c = tmp_path / "conditions_named.tsv"
+    c.write_text("conditionId\tconditionName\tf\tB\tN\nc1\t\t1\t\t2\nc2\t\tA0\tk2\t\n",
+                 encoding="utf-8")
+    pp = PetabProblem(toy.sbml, c, tmp_path / "measurements.tsv", tmp_path / "observables.tsv",
+                      tmp_path / "parameters.tsv")
+    c1, c2, pre = pp.conditions
+    assert (c1.species, c1.species_parameters) == ({"N": 2.0}, {})
+    assert (c2.species, c2.species_parameters) == ({"B": 0.2}, {"B": "k2"})
+    # A pre-equilibration's species are recorded apart from the simulation condition's.
+    assert (pre.preeq_species, pre.preeq_species_parameters) == ({"N": 2.0}, {})
+    assert pre.species_parameters == {"B": "k2"}
 
 
 def test_observables_and_the_likelihood_follow_petab(toy):
@@ -405,6 +421,41 @@ def test_a_steady_state_after_a_pre_equilibration_is_refused(toy_prep):
     with pytest.raises(PetabError, match=r"1 condition\(s\) measured at t = inf after a "
                                          r"pre-equilibration \(e.g. c1:c2\)"):
         toy_prep(measurements=rows)
+
+
+def test_an_amount_set_in_a_compartment_an_initial_assignment_sizes_is_refused(
+        tmp_path, petab_spec, write_spec, monkeypatch):
+    # BNGsim is given an amount-only species as its amount over the compartment's SBML
+    # size, with the size held in its sensitivity row: a size an initial assignment
+    # sets is neither that size nor held.
+    def prepare(sbml=SBML, conditions=CONDITIONS):
+        d = tmp_path / "sized"
+        d.mkdir(exist_ok=True)
+        files = {}
+        for role, name, text in (("sbml", "model.xml", sbml),
+                                 ("parameters", "parameters.tsv", PARAMETERS),
+                                 ("conditions", "conditions.tsv", conditions),
+                                 ("measurements", "measurements.tsv", MEASUREMENTS),
+                                 ("observables", "observables.tsv", OBSERVABLES)):
+            files[role] = d / name
+            files[role].write_text(text, encoding="utf-8")
+        monkeypatch.setattr(sens_sbml, "_fetch_petab", lambda *_: files)
+        return sens_sbml.prepare(specs.load(write_spec(petab_spec)), {"workdir": str(tmp_path)})
+
+    sized = SBML.replace("<listOfInitialAssignments>", """<listOfInitialAssignments>
+      <initialAssignment symbol="cell">
+        <math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><cn>2</cn><ci>f</ci></apply>
+        </math>
+      </initialAssignment>""")
+    amount = "conditionId\tconditionName\tf\tN\nc1\t\t1\t\nc2\t\tA0\t3\n"
+    with pytest.raises(PetabError, match=r"amount-only species \['N'\] in a compartment "
+                                         r"whose size an SBML rule or initial assignment"):
+        prepare(sbml=sized, conditions=amount)
+    # A concentration needs no size, and an amount in a compartment of constant size
+    # is converted by it.
+    prepare(sbml=sized)
+    prepare(conditions=amount)
 
 
 def test_a_worst_column_at_a_steady_state_is_labelled_inf(toy_prep):
@@ -1099,6 +1150,124 @@ def test_a_steady_state_outside_the_sample_is_solved_without_sensitivities():
     assert eng.steady[0]["sensitivities"] == "none"
 
 
+# --------------------------------------------------------------------------- #
+# The species a condition writes: their sensitivity rows
+# --------------------------------------------------------------------------- #
+# bngsim 0.19.0's refusal to carry sensitivities across a species written after a run,
+# and the error later bngsim raises where a written species' row is not given
+# (lanl/bngsim#1950).
+NO_SEED_0_19 = ("Simulation failed: carry_sensitivities=True, but no matching "
+                "forward-sensitivity seed from a prior phase is available.")
+ROW_UNKNOWN = ("run(carry_sensitivities=True), but the carried dx/d\u03b8 row of 'N' is not "
+               "known (NaN), as set_concentration() leaves the row of a species it writes "
+               "after a sensitivity run.")
+# A species in concentration and one in amount, in a compartment of size 2.
+WRITTEN_MODEL = {"species": {"A": {"compartment": "cell", "hosu": False},
+                             "N": {"compartment": "cell", "hosu": True}},
+                 "compartments": {"cell": {"size": 2.0}}}
+
+
+class _UsageError(Exception):
+    pass
+
+
+def _writing_bngsim(refusal=None, params=("k1", "k2")):
+    """A BngsimPetab on a made-up model and simulator that record what the harness
+    asks of them, in order; a carried run raises ``refusal`` where one is given."""
+    calls = []
+
+    class Model:
+        def set_param(self, p, v):
+            calls.append(("set_param", p, v))
+
+        def reset(self):
+            calls.append(("reset",))
+
+        def set_concentration(self, name, value):
+            calls.append(("conc", name, value))
+
+        def declare_ic_sensitivity(self, rows):
+            calls.append(("ic", rows))
+
+    class Sim:
+        def run(self, **kw):
+            steady, carried = bool(kw.get("steady_state")), bool(kw.get("carry_sensitivities"))
+            calls.append(("run", steady, carried))
+            if carried and refusal is not None:
+                raise refusal
+            t = [0.0, 1e6] if steady else list(kw["sample_times"])
+            return types.SimpleNamespace(
+                time=np.array(t), species=np.ones((len(t), 2)),
+                sensitivities=np.zeros((len(t), 2, len(params))),
+                sensitivity_params=list(params), solver_stats={"steady_state_reached": 1})
+
+    eng = sens_sbml.BngsimPetab.__new__(sens_sbml.BngsimPetab)
+    eng.__dict__.update(
+        prep={"petab": types.SimpleNamespace(model=WRITTEN_MODEL)},
+        proto={"preeq_max_time": 1e6}, params=list(params), model=Model(), sim=Sim(),
+        rtol=1e-8, atol=1e-10, columns=[0, 1], factor=np.array([1.0, 2.0]), stats={},
+        preeq=[], steady=[], run_stats=[], steady_stats=[], _refusal=_Refusal,
+        _no_sensitivities=None)
+    return eng, calls
+
+
+# After a pre-equilibration, c2 sets A to a number and N (an amount) to k2's value.
+RESET = Condition(sim="c2", preeq="c1", times=np.array([1.0, 2.0]), parameters={"k1": 3.0},
+                  preeq_parameters={"k1": 1.0}, species={"A": 3.0, "N": 0.5},
+                  preeq_species={}, species_parameters={"N": "k2"})
+
+
+def test_a_species_reset_after_a_pre_equilibration_gets_its_row_before_the_carried_run():
+    eng, calls = _writing_bngsim()
+    eng._condition(RESET)
+    i = calls.index(("run", True, False))  # the pre-equilibration
+    # The simulation condition's parameters, its species, each written species' new row
+    # (a number's zero, and 1 over the compartment's size for an amount set to k2:
+    # bngsim's state is its concentration), then the run carried from the
+    # pre-equilibration.
+    assert calls[i + 1:] == [("set_param", "k1", 3.0), ("conc", "A", 3.0), ("conc", "N", 0.25),
+                             ("ic", {"A": {}, "N": {"k2": 0.5}}), ("run", False, True)]
+
+
+def test_a_species_set_after_reset_gets_its_initial_row():
+    # Without a pre-equilibration the row is the written species' initial condition:
+    # bngsim reads a value set by hand as a number, whatever parameter it came from.
+    eng, calls = _writing_bngsim()
+    fresh = dataclasses.replace(RESET, preeq=None, preeq_parameters=None,
+                                species={"A": 0.5, "N": 4.0},
+                                species_parameters={"A": "k2", "N": "A0"})
+    eng._condition(fresh)
+    # A parameter outside the sensitivity set (A0) is no column: its row is zero.
+    assert calls == [("set_param", "k1", 3.0), ("reset",), ("conc", "A", 0.5), ("conc", "N", 2.0),
+                     ("ic", {"A": {"k2": 1.0}, "N": {}}), ("run", False, False)]
+    # A plain solve has no row to give.
+    eng, calls = _writing_bngsim(params=())
+    eng._condition(fresh)
+    assert not [c for c in calls if c[0] == "ic"]
+
+
+def test_bngsim_0_19_refusing_to_carry_across_a_reset_is_unsupported_in_its_own_words():
+    eng, calls = _writing_bngsim(refusal=_Refusal(NO_SEED_0_19))
+    with pytest.raises(RuntimeError) as err:
+        eng._condition(RESET)
+    assert str(err.value) == (
+        f"UNSUPPORTED: bngsim will not carry forward sensitivities across the species reset "
+        f"of the simulation condition 'c2' (['A', 'N']) after its pre-equilibration 'c1': "
+        f"{NO_SEED_0_19}")
+    assert isinstance(err.value.__cause__, _Refusal)
+    assert ("ic", {"A": {}, "N": {"k2": 0.5}}) in calls
+
+
+@pytest.mark.parametrize("refusal", [_UsageError(ROW_UNKNOWN), _Refusal("the run failed")])
+def test_any_other_failure_of_the_carried_run_is_not_unsupported(refusal):
+    # Later bngsim raises ROW_UNKNOWN only where the harness gave no row: a harness
+    # mistake, which must not be published as a BNGsim gap.
+    eng, _ = _writing_bngsim(refusal=refusal)
+    with pytest.raises(type(refusal)) as err:
+        eng._condition(RESET)
+    assert err.value is refusal
+
+
 def test_a_steady_state_summary_counts_refusals_and_sensitivities():
     notes = [{"condition": "a", "sensitivities": "steady_state", "converged": True},
              {"condition": "b", "sensitivities": "steady_state",
@@ -1640,6 +1809,172 @@ def test_a_sampled_gradient_passes_against_amici(steady_problem, tmp_path):
     assert checks["gradient_vs_amici"]["of"] == "the sampled conditions' measurements"
     assert m["bngsim"]["gradient_of"] == m["references"]["amici"]["gradient_of"]
     assert m["steady_state"]["bngsim"]["sensitivities"] == {"steady_state": 1, "none": 1}
+
+
+# --------------------------------------------------------------------------- #
+# A species reset after a pre-equilibration, with the real engines
+# --------------------------------------------------------------------------- #
+# Production of A (scaled by the condition's dose), A -> B, B -> nothing, B an amount in
+# a compartment of size 2: the pre-equilibration at dose 1 ends at A* = k0 / k1 and
+# B* = 2 k0 / k2. Then dose 0, and B is set to k0 or to 1.5; A carries over. "fresh" has
+# no pre-equilibration: dose 0 and A set to k1.
+RESET_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level2/version4" level="2" version="4">
+  <model id="reset">
+    <listOfCompartments><compartment id="cell" size="2"/></listOfCompartments>
+    <listOfSpecies>
+      <species id="A" compartment="cell" initialConcentration="0"/>
+      <species id="B" compartment="cell" initialAmount="0" hasOnlySubstanceUnits="true"/>
+    </listOfSpecies>
+    <listOfParameters>
+      <parameter id="k0" value="1"/>
+      <parameter id="k1" value="1"/>
+      <parameter id="k2" value="1"/>
+      <parameter id="dose" value="1"/>
+    </listOfParameters>
+    <listOfReactions>
+      <reaction id="r0" reversible="false">
+        <listOfProducts><speciesReference species="A"/></listOfProducts>
+        <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><ci>cell</ci><ci>dose</ci><ci>k0</ci></apply>
+        </math></kineticLaw>
+      </reaction>
+      <reaction id="r1" reversible="false">
+        <listOfReactants><speciesReference species="A"/></listOfReactants>
+        <listOfProducts><speciesReference species="B"/></listOfProducts>
+        <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><ci>cell</ci><ci>k1</ci><ci>A</ci></apply>
+        </math></kineticLaw>
+      </reaction>
+      <reaction id="r2" reversible="false">
+        <listOfReactants><speciesReference species="B"/></listOfReactants>
+        <kineticLaw><math xmlns="http://www.w3.org/1998/Math/MathML">
+          <apply><times/><ci>k2</ci><ci>B</ci></apply>
+        </math></kineticLaw>
+      </reaction>
+    </listOfReactions>
+  </model>
+</sbml>
+"""
+RESET_TABLES = {
+    "parameters": "parameterId\tparameterScale\tlowerBound\tupperBound\tnominalValue\testimate\n"
+                  "k0\tlog10\t0.01\t100\t2\t1\nk1\tlog10\t0.01\t100\t0.5\t1\n"
+                  "k2\tlog10\t0.01\t100\t0.25\t1\nsd\tlin\t0.01\t10\t0.5\t0\n",
+    "conditions": "conditionId\tdose\tA\tB\npre\t1\t\t\npulse_k0\t0\t\tk0\n"
+                  "pulse\t0\t\t1.5\nfresh\t0\tk1\t\n",
+    "measurements": "observableId\tpreequilibrationConditionId\tsimulationConditionId\t"
+                    "measurement\ttime\tnoiseParameters\n"
+                    "obs_A\t\tfresh\t0.3\t1\tsd\nobs_B\t\tfresh\t0.1\t2\tsd\n"
+                    "obs_A\tpre\tpulse_k0\t3\t0.5\tsd\nobs_B\tpre\tpulse_k0\t10\t1\tsd\n"
+                    "obs_B\tpre\tpulse_k0\t8\t4\tsd\nobs_A\tpre\tpulse\t3\t0.5\tsd\n"
+                    "obs_B\tpre\tpulse\t9\t2\tsd\n",
+    "observables": "observableId\tobservableFormula\tnoiseFormula\n"
+                   "obs_A\tA\tnoiseParameter1_obs_A\nobs_B\tB\tnoiseParameter1_obs_B\n",
+}
+
+
+@pytest.fixture
+def reset_problem(tmp_path, spec_data, write_spec, monkeypatch):
+    """The problem of RESET_TABLES, or of its measurement rows that ``keep`` accepts
+    and the ``conditions`` table given."""
+    spec_data["layer"] = "core"
+    spec_data["source"] = dict(spec_data["source"], path="Benchmark-Models/R/model.xml",
+                               format="sbml")
+    spec_data["petab"] = {role: {"path": f"Benchmark-Models/R/{role}.tsv", "sha256": "c" * 64}
+                          for role in RESET_TABLES}
+    spec_data["verification"] = {"kind": "author_file", "evidence": "closed form"}
+    spec_data["capabilities"] = ["sens"]
+    spec_data["protocol"] = {"sens": {"rtol": 1e-10, "atol": 1e-12,
+                                      "parameters": ["k0", "k1", "k2"]}}
+
+    def make(keep=lambda row: True, conditions=RESET_TABLES["conditions"]):
+        d = tmp_path / "reset"
+        d.mkdir(exist_ok=True)
+        head, *rows = RESET_TABLES["measurements"].splitlines()
+        rows = [r for r in rows if keep(r)]
+        tables = {**RESET_TABLES, "measurements": "\n".join([head] + rows) + "\n",
+                  "conditions": conditions}
+        files = {"sbml": d / "model.xml"}
+        files["sbml"].write_text(RESET_SBML, encoding="utf-8")
+        for role, text in tables.items():
+            files[role] = d / f"{role}.tsv"
+            files[role].write_text(text, encoding="utf-8")
+        monkeypatch.setattr(sens_sbml, "_fetch_petab", lambda *_: files)
+        n_conditions = len({tuple(r.split("\t")[1:3]) for r in rows})
+        spec_data["size"] = {"species": 2, "reactions": 3, "conditions": n_conditions}
+        return specs.load(write_spec(spec_data))
+    return make
+
+
+def _reset_exact(cid: str, t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """RESET_SBML's states (A a concentration, B an amount) and their sensitivities to
+    k0, k1, k2 at times ``t`` of condition ``cid``, in closed form."""
+    k0, k1, k2, size = 2.0, 0.5, 0.25, 2.0
+    e1, e2 = np.exp(-k1 * t), np.exp(-k2 * t)
+    d = k2 - k1
+    g = (e1 - e2) / d  # B's response to a unit pulse of A
+    g1, g2 = (g - t * e1) / d, (t * e2 - g) / d  # its derivatives in k1 and k2
+    zero = np.zeros_like(t)
+    if cid == "fresh":  # A(0) = k1, B(0) = 0
+        a, b = k1 * e1, size * k1 ** 2 * g
+        da = [zero, e1 * (1 - k1 * t), zero]
+        db = [zero, size * (2 * k1 * g + k1 ** 2 * g1), size * k1 ** 2 * g2]
+    else:  # A(0) = A* = k0 / k1 carried; B(0) = B0, its row 1 in k0 where it is k0
+        b0, db0 = (k0, 1.0) if cid == "pre:pulse_k0" else (1.5, 0.0)
+        a = k0 / k1 * e1
+        # B's inflow is size k1 A = size k0 e1, whatever k1.
+        b = b0 * e2 + size * k0 * g
+        da = [e1 / k1, -a * (1 / k1 + t), zero]
+        db = [db0 * e2 + size * g, size * k0 * g1, -t * b0 * e2 + size * k0 * g2]
+    return np.stack([a, b], axis=1), np.stack([np.stack(da, 1), np.stack(db, 1)], axis=1)
+
+
+@pytest.mark.integration
+def test_bngsim_carries_the_sensitivities_across_a_species_reset_after_a_pre_equilibration(
+        reset_problem, tmp_path):
+    pytest.importorskip("bngsim")
+    prep = sens_sbml.prepare(reset_problem(), {"workdir": str(tmp_path)})
+    ids = [c.id for c in prep["petab"].conditions]
+    assert ids == ["fresh", "pre:pulse_k0", "pre:pulse"]
+    eng = sens_sbml.BngsimPetab(prep)
+    for k, cid in enumerate(ids):
+        try:
+            (x,), (s,) = eng.tensors(eng.run([k]))
+        except RuntimeError as exc:
+            # A bngsim without lanl/bngsim#1950 (0.19.0) refuses the reset in its own
+            # words. Any other failure, such as later bngsim's error for a row the
+            # harness did not give, fails the test, and so does a refusal of "fresh".
+            if not (cid != "fresh" and re.match(
+                    rf"UNSUPPORTED: bngsim will not carry .* {cid.split(':')[1]!r} .*"
+                    r"no matching forward-sensitivity seed", str(exc), re.S)):
+                raise
+            continue
+        want_x, want_s = _reset_exact(cid, prep["times"][k])
+        np.testing.assert_allclose(x, want_x, rtol=1e-7, err_msg=cid)
+        np.testing.assert_allclose(s, want_s, rtol=1e-6, atol=1e-8, err_msg=cid)
+
+
+@pytest.mark.integration
+def test_a_species_reset_after_a_pre_equilibration_is_judged_against_the_references(
+        reset_problem, tmp_path):
+    # B set to a number after the pre-equilibration. AMICI's importer refuses the other
+    # two conditions with it: a condition table with an estimated initial value (B := k0)
+    # and a pre-equilibration, and a measurement table that mixes rows with a
+    # pre-equilibration and rows without one ("fresh"), which it reads as
+    # time-point-specific noise parameters.
+    problem = reset_problem(keep=lambda row: "\tpre\tpulse\t" in row,
+                            conditions="conditionId\tdose\tB\npre\t1\t\npulse\t0\t1.5\n")
+    corr = sens_sbml.jobs(problem)[0]
+    rec = sens_sbml.run(corr, problem, {"workdir": str(tmp_path), "engine_budget_seconds": 900})
+    if "no matching forward-sensitivity seed" in rec.get("bngsim_error", ""):
+        # bngsim 0.19.0's refusal: BNGsim's result. The references still ran, and agree.
+        assert rec["outcome"] == "UNSUPPORTED", json.dumps(rec, default=str)[:3000]
+        assert rec["bngsim_error"].count("UNSUPPORTED:") == 1
+        agreement = rec["measurements"]["references_agreement"]
+        assert agreement["amici_vs_fd_roadrunner"]["passed"], agreement
+    else:
+        assert rec["outcome"] == "PASS", json.dumps(rec, default=str)[:3000]
+    assert not [k for k in rec if k.endswith("_error") and k != "bngsim_error"]
 
 
 # --------------------------------------------------------------------------- #

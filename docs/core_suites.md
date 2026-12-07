@@ -1081,8 +1081,11 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   initial values; the condition's measurement times from t = 0. A pre-equilibration
   runs the pre-equilibration condition to steady state on the same model, then the
   simulation condition's parameters take effect and the state, with its
-  sensitivities, carries over. The harness reads the tables itself (`bench.petab_problem`,
-  no `petab` library); AMICI reads them through `petab` 0.10.0, an independent application.
+  sensitivities, carries over, except a species the simulation condition sets, which
+  starts again at that value with that value's derivative as its sensitivity row (zero
+  for a number). No member sets one after a pre-equilibration. The harness reads the
+  tables itself (`bench.petab_problem`, no `petab` library); AMICI reads them through
+  `petab` 0.10.0, an independent application.
 - **Sensitivity set:** the estimated parameters that are the model's own SBML parameters,
   in parameter-table order: not a noise, scaling or offset parameter (those never reach the
   state), not a condition-table column (the experiment's). The spec writes the set down; the
