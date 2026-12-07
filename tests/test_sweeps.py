@@ -617,16 +617,28 @@ def test_a_reviewed_attribution_reaches_a_sweep_row(tmp_path):
     sw = sweeps.SWEEPS["rr-sbml"]
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
     probs, _ = sweeps.jobs(sw, root)
-    notes = attribution.parse({"schema": 1, "diffs": [{
-        "suite": "rr-sbml", "problem": "biomd0000000001", "setting": "auto",
-        "engine": "roadrunner", "version": "2.11.0", "wrong": "reference",
-        "reason": "it steps over the stimulus", "evidence": "https://example.org/e"}]})
-    crec = {"outcome": "DIFF", "environment": {"roadrunner": {"version": "2.11.0"}}}
+    entry = {"suite": "rr-sbml", "problem": "biomd0000000001", "setting": "auto",
+             "engine": "roadrunner", "version": "2.11.0", "wrong": "reference",
+             "reason": "it steps over the stimulus", "evidence": "https://example.org/e"}
+    # A sweep compares BNGsim with one engine, so the attribution is the row's only
+    # evidence: it holds for the BNGsim versions the entry names.
+    notes = attribution.parse({"schema": 1, "diffs": [{**entry, "bngsim": ["0.19.0"]}]})
+    crec = {"outcome": "DIFF", "environment": {"roadrunner": {"version": "2.11.0"},
+                                               "bngsim": {"version": "0.19.0"}}}
     cells = sweep_report.reviewed_cells(sw, probs[0], crec, notes)
     assert cells["reviewed_attribution"] == "reference"
     assert cells["evidence"] == "https://example.org/e"
     crec["environment"]["roadrunner"]["version"] = "2.12.0"
     assert sweep_report.reviewed_cells(sw, probs[0], crec, notes)["reviewed_attribution"] is None
+    crec["environment"]["roadrunner"]["version"] = "2.11.0"
+    crec["environment"]["bngsim"]["version"] = "0.20.0"
+    cells = sweep_report.reviewed_cells(sw, probs[0], crec, notes)
+    assert cells["reviewed_attribution"] is None and cells["reviewed_reason"] is None
+    # An entry that names no BNGsim never stands for one.
+    unscoped = attribution.parse({"schema": 1, "diffs": [entry]})
+    crec["environment"]["bngsim"]["version"] = "0.19.0"
+    assert sweep_report.reviewed_cells(sw, probs[0], crec, unscoped)[
+        "reviewed_attribution"] is None
 
 
 def test_a_sweeps_batch_script_runs_bench_sweep_run(tmp_path):

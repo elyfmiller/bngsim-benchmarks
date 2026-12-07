@@ -202,10 +202,13 @@ def reviewed_cells(sw, problem, crec: dict[str, Any] | None, notes) -> dict[str,
               "refuted" if _refuted_by(crec) else
               "failed" if crec.get(f"{pair}_error") else "ok")
     row = {"suite": sw.name, "problem": problem.id, "setting": "auto", "engine": pair,
-           "engine_version": reviewed.engine_version(crec, pair), "status": status,
+           "engine_version": reviewed.engine_version(crec, pair),
+           "bngsim_version": reviewed.bngsim_version(crec), "status": status,
            "error": crec.get(f"{pair}_error") or crec.get("bngsim_error"),
            "refuted_by": " ".join(_refuted_by(crec)) or None}
-    a = reviewed.annotate(notes, row)
+    # A sweep compares BNGsim with one engine: an attribution of its DIFF is the row's
+    # only evidence, so it holds for the BNGsim versions its entry names.
+    (a,) = reviewed.sole_evidence(notes, [reviewed.annotate(notes, row)])
     return {"reviewed_attribution": a.get("attributed_to"),
             "reviewed_reason": a.get("attribution"), "evidence": a.get("evidence"),
             "issue": a.get("issue"), "bngsim_issue": a.get("bngsim_issue")}
