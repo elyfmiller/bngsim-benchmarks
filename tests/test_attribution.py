@@ -100,6 +100,31 @@ def test_a_failure_the_harness_caused_is_named_as_ours():
         _notes(harness=[{"problems": ["rohrs"], "reason": "r"}])
 
 
+def test_a_diff_the_harness_check_scored_wrongly_is_named_as_ours():
+    # The steady state's engine-free checks are our code: an entry may name them, for
+    # a DIFF they scored, at the BNGsim version (the row's engine_version) it was
+    # established on. A row of BNGsim itself, or a check that passed, is not matched.
+    notes = _notes(harness=[{"engine": "engine_free", "suites": ["ss-net"],
+                             "problems": ["imoto"], "versions": ["0.19.0"],
+                             "reason": "the reader missed the clamp"}])
+    row = _row(suite="ss-net", problem="imoto", setting="newton", engine="engine_free",
+               engine_version="0.19.0", status="DIFF")
+    out = a.annotate(notes, row)
+    assert (out["attributed_to"], out["attribution"]) == ("harness", "the reader missed the clamp")
+    for other in ({"engine_version": "0.20.0"}, {"status": "ok"}, {"engine": "bngsim"},
+                  {"problem": "gardner"}):
+        assert "attributed_to" not in a.annotate(notes, {**row, **other})
+    # Its rows are BNGsim's, so an entry names the BNGsim versions it holds for.
+    with pytest.raises(a.AttributionError, match="BNGsim versions"):
+        _notes(harness=[{"engine": "engine_free", "problems": ["imoto"], "reason": "r"}])
+    # It names the check, not BNGsim's family: an entry for "bngsim" is refused.
+    with pytest.raises(a.AttributionError, match="harness's own check"):
+        _notes(harness=[{"engine": "bngsim", "problems": ["imoto"], "reason": "r"}])
+    # A reference entry still matches by family, not by the check's name.
+    ref = _notes(harness=[{"engine": "roadrunner", "problems": ["imoto"], "reason": "r"}])
+    assert "attributed_to" not in a.annotate(ref, row)
+
+
 def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
     assert a.family("run_network@nc=10") == "run_network" == a.family("run_network_fd")
     assert a.family("fd_roadrunner") == "roadrunner"

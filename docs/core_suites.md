@@ -637,9 +637,9 @@ otherwise it is the verification's.
   replayed by `run_bngl`, and steady-state sensitivities. The capability solves each
   point from the seed only; these are settings to add.
 - **Reference failures (2026-11-25): the suite keeps its ten.** Only the kinetic
-  proofreading model and the lac operon run cleanly on every reference; Imoto 2026's
-  correctness job is still running. BNGsim passes both engine-free checks and agrees
-  with run_network's settled integration on every member, and with every reference that
+  proofreading model and the lac operon run cleanly on every reference; on Imoto 2026
+  every reference fails (below). On the other nine BNGsim passes both engine-free checks
+  and agrees with run_network's settled integration, and with every reference that
   answered. The failures, recorded and not worked around:
   - libRoadRunner's `steadyState` and COPASI's steady-state task land on a root the
     integration from the seed does not reach on the two switches: the saddle on Gardner
@@ -651,6 +651,15 @@ otherwise it is the verification's.
     Dushek 2011 and Barua 2013.
   - AMICI's simulation to steady state stops early on Barua 2007 (a net rate 1.6e-4 of a
     species' gross flux against the checks' 1e-4).
+  - Imoto 2026 (the bngsim 0.19.0 run, a 23-h correctness job): AMICI, COPASI and
+    libRoadRunner run out of their 6-h budgets, and run_network has not settled at
+    RAFi1_0 = 50, so no reference judges BNGsim. Its DIFF is our harness's: the
+    conservation check read the three `$`-clamped drugs (`@cell::$RAFi1(raf)` in the
+    `.net`, the `$` after the compartment prefix) as consumed species and took a drug's
+    total, free and bound, for a conserved law, which a clamp breaks by what is bound.
+    Read as fixed, BNGsim's 20 states pass both checks (conservation under 1e-12,
+    residual 5e-12), and run_network's state failed the check by the same amount as BNGsim's
+    ([evidence](evidence/imoto2026_clamped_drug.md)). Counted not judged (our harness).
 
   No verified alternative meets the admission rule (proposal §2.3): Fröhlich 2023
   `_preeq` has one steady state, not a published dose-response; the Ste5 `molar_1ps`

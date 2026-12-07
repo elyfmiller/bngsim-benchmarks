@@ -55,17 +55,21 @@ def _published_entries(published: Path, snaps: dict[Path, Any], *, own: bool = F
         rel = path.relative_to(published).as_posix()
         sources = {m.get("problem"): m.get("source") or {}
                    for m in snap.manifest.get("members") or []}
-        files = {}
+        files, by_job = {}, {}
         for j in snap.manifest.get("jobs") or []:
             parts = j.get("job_id", "").split("/")
             if j.get("kind") == "correctness" and len(parts) > 3 and j.get("file"):
                 files.setdefault((j["problem"], parts[3]), j["file"])
+                by_job[j["job_id"]] = j["file"]
         for f in collapse(reference_failures(snap.correctness, own=own)):
             src = sources.get(f["problem"]) or {}
             model = (f"https://github.com/{src['repo']}/blob/{src['commit']}/{src['path']}"
                      if src.get("repo") and src.get("commit") and src.get("path") else "")
-            records = [f"{rel}/{files[(f['problem'], s)]}" for s in f["settings"]
-                       if (f["problem"], s) in files]
+            # The records of the jobs the failure is in (a member may have two jobs in a
+            # setting), else of the member's job in each of its settings.
+            records = ([f"{rel}/{by_job[j]}" for j in f.get("job_ids") or [] if j in by_job]
+                       or [f"{rel}/{files[(f['problem'], s)]}" for s in f["settings"]
+                           if (f["problem"], s) in files])
             evidence = [*records, *([f["evidence"]] if f.get("evidence") else [])]
             out.append({
                 "source": "published", "snapshot": rel, "suite": f["suite"],

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from conftest import BNGSIM, REPO
@@ -178,6 +179,132 @@ def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, wr
     assert entry["notes"] == [f"bngsim {NEXT} skipped: {why}"]
     assert idx["skipped_releases"] == {NEXT: why}
     assert f"| CURRENT (bngsim {NEXT} skipped: {why}) |" in summary.index_readme(idx)
+
+
+def _pending_model_07(jobs, results):
+    corr, _ = _member_jobs(jobs, "model_07")
+    (results / f"{corr.id}.json").unlink()
+
+
+def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec, tmp_path):
+    from bench.publish import NO_RESULT_YET
+
+    problems, jobs, dest = published(tmp_path, spec_data, write_spec, _pending_model_07,
+                                     allow_partial=True)
+    text = (dest / "README.md").read_text()
+    # Pending, not wrong, and in no total; the snapshot says it is partial.
+    assert "- **BNGsim correct: 9 of 9** (9 with every reference agreeing)" in text
+    assert "- **BNGsim wrong: 0**" in text and "Not judged" not in text
+    assert ("- Pending: 1 (a partial snapshot: no result yet, counted in no total above):\n"
+            f"  - #7 model_07: `{NO_RESULT_YET}`\n") in text
+    assert ("- **Partial**: published before every job had a result; 2 jobs are pending (1 "
+            "correctness, 1 timing): no result, no numbers, in no total, and marked pending in "
+            "the tables below") in text
+    assert "The outcome codes are in correctness.csv: 9 PASS, 1 PENDING." in text
+    assert ("| 7 | [model_07](https://github.com/owner/models/blob/" + "a" * 40
+            + "/models/m7/m7.bngl) | 9 / 14 | pending |  |  |") in text
+    assert f"| 7 | model_07 |  |  | – |  | pending: {NO_RESULT_YET} |  |" in text
+    assert "timing failed" not in text and "Timing jobs that failed" not in text
+    idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert (entry["partial"], entry["provisional"]) == (True, False)
+    assert entry["pending"] == {"correctness": 1, "timing": 1}
+    # Out of date until it is published again, complete (and so for the weekly check).
+    assert entry["status"] == staleness.OUT_OF_DATE
+    assert entry["reasons"] == ["partial: no result yet for model_07"]
+    assert entry["correctness"] == {"jobs": 10, "outcomes": {"PASS": 9, "PENDING": 1}}
+    t = entry["bngsim_result"]
+    assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
+    text = summary.index_readme(idx)
+    assert (f"| 10 | bngsim {PIN}, 2026-11-23, **partial** (2 jobs pending) | [correct 9 of 9; "
+            "wrong 0; pending 1]") in text
+    assert "**OUT OF DATE**: partial: no result yet for model_07 |" in text
+    assert "- Pending: 1 (jobs of a partial snapshot with no result yet" in text
+
+
+def test_a_partial_snapshot_with_only_a_timing_pending_is_counted_too(spec_data, write_spec,
+                                                                      tmp_path):
+    def edit(jobs, results):
+        _, tim = _member_jobs(jobs, "model_03")
+        (results / f"{tim.id}.json").unlink()
+
+    problems, jobs, dest = published(tmp_path, spec_data, write_spec, edit, allow_partial=True)
+    idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert entry["pending"] == {"correctness": 0, "timing": 1}
+    assert entry["bngsim_result"]["jobs"] == 10 and entry["bngsim_result"]["pending"] == 0
+    assert entry["reasons"] == ["partial: no result yet for model_03"]
+    text = (dest / "README.md").read_text()
+    assert "1 job is pending (0 correctness, 1 timing)" in text and "- Pending:" not in text
+    assert "**partial** (1 job pending)" in summary.index_readme(idx)
+
+
+def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data, write_spec,
+                                                                      tmp_path):
+    problems, jobs, dest = published(tmp_path, spec_data, write_spec)
+    out = tmp_path / "published"
+    why = "produced by a full rehearsal of the release process; to be replaced"
+    (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({PIN: why + "."}))
+    files = summary.generated(out, problems, jobs, release=None, root=REPO)
+    idx = json.loads(files[out / summary.INDEX_JSON])
+    assert idx["provisional_releases"] == {PIN: why + "."}
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert (entry["provisional"], entry["partial"]) == (True, False)
+    assert entry["status"] == staleness.CURRENT
+    readme = files[out / summary.README]
+    assert (f"**Provisional: the results of bngsim {PIN} are provisional**: {why}. "
+            f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE});") in readme
+    assert f"| 10 | bngsim {PIN}, 2026-11-23, **provisional** | [correct 10 of 10;" in readme
+    assert f"- **Provisional**: {why}." in files[dest / summary.README].splitlines()
+    # Another release's results being provisional marks nothing here.
+    (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({NEXT: why}))
+    files = summary.generated(out, problems, jobs, release=None, root=REPO)
+    entry = next(e for e in json.loads(files[out / summary.INDEX_JSON])["suites"]
+                 if e["suite"] == "ode-net")
+    assert entry["provisional"] is False
+    assert "**Provisional**" not in files[dest / summary.README]
+    assert f"bngsim {NEXT} are provisional" in files[out / summary.README]
+
+
+@pytest.mark.parametrize("data", [{"0.19.0rc1": "rehearsal"}, {"0.19.0": " "}, ["0.19.0"]])
+def test_the_provisional_file_maps_final_releases_to_why(tmp_path, data):
+    assert staleness.provisional_releases(tmp_path) == {}
+    (tmp_path / staleness.PROVISIONAL_FILE).write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="reason each is provisional"):
+        staleness.provisional_releases(tmp_path)
+
+
+def test_two_correctness_jobs_of_a_member_in_one_setting_are_judged_apart(tmp_path):
+    """ode-antimony runs two correctness jobs per member in one setting, each with its
+    own references: BNGsim's result, the tally and the record links are per job."""
+    from bench import ledger
+
+    a = "ode/m_antimony/bngsim-vs-bngsim_net/auto/correctness"
+    b = "ode/m_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness"
+    manifest = {"suite": "ode-antimony", "capabilities": ["ode"],
+                "members": [{"position": 1, "problem": "m_antimony"}],
+                "jobs": [{"job_id": j, "problem": "m_antimony", "kind": "correctness",
+                          "outcome": o, "file": f"jobs/{j}.json"}
+                         for j, o in ((a, "PASS"), (b, "DIFF"))]}
+    row = {"suite": "ode-antimony", "position": "1", "problem": "m_antimony",
+           "setting": "auto"}
+    corr = [{**row, "job_id": a, "outcome": "PASS", "engine": "bngsim_net", "status": "ok"},
+            {**row, "job_id": b, "outcome": "DIFF", "engine": "roadrunner", "status": "DIFF",
+             "max_err_over_peak": "0.25"},
+            {**row, "job_id": b, "outcome": "DIFF", "engine": "copasi", "status": "crash",
+             "error": "RuntimeError: boom"}]
+    snap = summary.Snapshot(tmp_path / "ode-antimony" / "s", manifest, corr, [])
+    groups = summary._groups(snap.correctness)
+    assert [k for k, _ in groups] == [(1, "auto"), (1, "auto")]
+    t = summary.bngsim_tally(groups, ["ode"])
+    assert (t["jobs"], t["correct"], t["wrong"]) == (2, 1, 1)
+    text = summary.snapshot_readme(snap)
+    assert "- **BNGsim correct: 1 of 2**" in text
+    assert ("  - #1 m_antimony (bngsim-vs-roadrunner-copasi-amici): disagrees with roadrunner "
+            f"(max error / peak 0.25) ([record](jobs/{b}.json))") in text
+    # The reference's own failure links the record of the job it is in.
+    (entry,) = ledger._published_entries(tmp_path, {snap.path: snap})
+    assert entry["engine"] == "copasi" and entry["evidence"] == [f"ode-antimony/s/jobs/{b}.json"]
 
 
 def test_no_committed_snapshot_is_out_of_date_for_a_skipped_release():
@@ -395,15 +522,16 @@ def test_the_guard_fails_on_the_tables_as_first_published():
     import dataclasses
 
     for suite in ("sens-net", "sens-sbml"):
-        [p] = summary.snapshots(PUBLISHED)[suite]
-        snap = summary.read_snapshot(p)
-        blank = dataclasses.replace(snap, timing=[{**r, "quantity": ""} for r in snap.timing])
-        [bad] = _mixed(summary.snapshot_readme(blank), _quantities(snap))
-        assert "'llh_gradient', 'plain_solve', 'sensitivities'" in bad
+        for p in summary.snapshots(PUBLISHED)[suite]:
+            snap = summary.read_snapshot(p)
+            blank = dataclasses.replace(snap, timing=[{**r, "quantity": ""}
+                                                      for r in snap.timing])
+            [bad] = _mixed(summary.snapshot_readme(blank), _quantities(snap))
+            assert "'llh_gradient', 'plain_solve', 'sensitivities'" in bad, p
 
 
-def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_plain_solve():
-    [p] = summary.snapshots(PUBLISHED)["sens-sbml"]
+@pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["sens-sbml"], ids=lambda p: p.name)
+def test_the_sens_readme_divides_bngsims_sensitivities_by_the_fd_gradient_not_a_plain_solve(p):
     readme = (p / "README.md").read_text()
     sections = {h: (e, r) for h, e, r in _timing_sections(readme)}
     engines, ratios = sections["### Forward sensitivities"]
@@ -428,10 +556,10 @@ def test_an_fd_row_of_an_nc_plain_solve_keeps_its_suffix_and_quantity():
     assert rows["run_network_central_fd@nc=10"]["quantity"] == "sensitivities"
 
 
-def test_a_snapshot_with_no_bngsim_row_has_no_empty_section_or_derived_base():
+@pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["sens-sbml"], ids=lambda p: p.name)
+def test_a_snapshot_with_no_bngsim_row_has_no_empty_section_or_derived_base(p):
     import dataclasses
 
-    [p] = summary.snapshots(PUBLISHED)["sens-sbml"]
     snap = summary.read_snapshot(p)
     snap = dataclasses.replace(snap, timing=[r for r in snap.timing if r["engine"] != "bngsim"])
     readme = summary.snapshot_readme(snap)
@@ -465,9 +593,20 @@ def _r(outcome, engine="roadrunner", status="ok", **kw):
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici", "crash")],
      ["ode"], ("not judged", "harness")),
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici")],
-     ["ode"], ("correct", "attributed")),
+     ["ode"], ("correct", "harness_agreed")),
+    # Agreeing counts only from another tool: BNGsim's own engine-free checks passing
+    # do not make a harness-caused DIFF's job correct.
+    ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici", "timeout"),
+      _r("DIFF", "engine_free")], ["steady_state"], ("not judged", "harness")),
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
+    # So is a DIFF our harness's own check of BNGsim scored wrongly (the steady state's
+    # engine-free checks), where every reference failed.
+    ([_r("DIFF", "engine_free", "DIFF", attributed_to="harness"),
+      _r("DIFF", "amici", "timeout"), _r("DIFF", "run_network", "crash")],
+     ["steady_state"], ("not judged", "harness")),
+    ([_r("DIFF", "engine_free", "DIFF", attributed_to="harness"), _r("DIFF", "amici")],
+     ["steady_state"], ("correct", "harness_agreed")),
     # One attributed and one standing: wrong.
     ([_r("DIFF", status="DIFF", attributed_to="reference"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
@@ -560,13 +699,66 @@ def test_a_diff_our_harness_caused_is_not_judged_and_named_ours(
     assert "| libRoadRunner 2.11.0 | 2 | model_02 |" not in text
 
 
+def test_a_diff_our_harness_check_scored_is_named_as_the_checks():
+    # A job whose only DIFF is the engine-free checks', attributed to our harness, every
+    # reference failed: not judged, said to be the check's, and not listed among the
+    # references our harness ran wrongly.
+    base = {"suite": "ss-net", "position": "10", "problem": "imoto", "setting": "newton",
+            "job_id": "steady_state/imoto/x/newton/correctness", "outcome": "DIFF"}
+    rows = [{**base, "engine": "engine_free", "engine_version": "0.19.0", "status": "DIFF",
+             "attributed_to": "harness", "attribution": "the reader missed the clamp",
+             "evidence": "https://example.org/clamp"},
+            {**base, "engine": "amici", "engine_version": "1.2.0", "status": "timeout",
+             "error": "TIMEOUT: no result"}]
+    snap = summary.Snapshot(Path("ss-net/bngsim-0.19.0-x"),
+                            {"suite": "ss-net", "capabilities": ["steady_state"]}, rows, [])
+    text = "\n".join(summary._headline(snap))
+    assert ("- Not judged: 1 (1 where our harness's own check of BNGsim's answer scored a "
+            "DIFF wrongly, so the DIFF is not BNGsim's):") in text
+    assert ("  - #10 imoto, our harness's engine-free checks of BNGsim 0.19.0: the reader "
+            "missed the clamp ([evidence](https://example.org/clamp))") in text
+    assert "ran a reference wrongly" not in text
+    assert summary.harness_failures(rows) == []
+
+
+def test_a_diff_our_harness_caused_where_another_reference_agrees_is_said_to_be_ours():
+    # Correct, since another tool agrees; counted and listed as our harness's, not as a
+    # disagreement attributed to the reference. Both ways our harness can cause one.
+    def job(pos, problem, harness_row):
+        base = {"suite": "ss-net", "position": str(pos), "problem": problem,
+                "setting": "newton", "job_id": f"steady_state/{problem}/x/newton/correctness",
+                "outcome": "DIFF"}
+        return [{**base, **harness_row, "status": "DIFF", "attributed_to": "harness",
+                 "evidence": "https://example.org/e"},
+                {**base, "engine": "amici", "engine_version": "1.2.0", "status": "ok"}]
+    rows = (job(1, "m1", {"engine": "engine_free", "engine_version": "0.19.0",
+                          "attribution": "check misread"})
+            + job(2, "m2", {"engine": "roadrunner", "engine_version": "2.11.0",
+                            "attribution": "ran it wrongly"}))
+    snap = summary.Snapshot(Path("ss-net/bngsim-0.19.0-x"),
+                            {"suite": "ss-net", "capabilities": ["steady_state"]}, rows, [])
+    text = "\n".join(summary._headline(snap))
+    assert ("- **BNGsim correct: 2 of 2** (2 where another reference agrees and a "
+            "disagreement is our harness's, by a reviewed attribution (below))") in text
+    assert "the reference's, or a convention's" not in text
+    assert "Disagreements where another reference agrees with BNGsim and one was our " in text
+    assert ("- #1 m1, our harness's engine-free checks of BNGsim 0.19.0 (our harness): check "
+            "misread ([evidence](https://example.org/e))") in text
+    assert ("- #2 m2, libRoadRunner 2.11.0 (our harness): ran it wrongly "
+            "([evidence](https://example.org/e))") in text
+    assert summary.bngsim_tally(summary._groups(rows), ["steady_state"])["harness_agreed"] == 2
+
+
 def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
     for e in idx["suites"]:
         if not e["snapshot"]:
             continue
         t = e["bngsim_result"]
-        assert t["jobs"] == e["correctness"]["jobs"]
+        # A partial snapshot's pending jobs are in no count but their own.
+        assert t["jobs"] + t["pending"] == e["correctness"]["jobs"]
+        assert t["pending"] == e["correctness"]["outcomes"].get("PENDING", 0)
+        assert t["pending"] == 0 or e["partial"]
         assert t["correct"] + t["wrong"] + t["declines"] + t["not_judged"] == t["jobs"]
         assert t["pass"] + t["reference_failed"] + t["attributed"] == t["correct"]
         assert t["pass"] == e["correctness"]["outcomes"].get("PASS", 0)
@@ -577,8 +769,9 @@ def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
         assert f"- **BNGsim correct: {t['correct']} of {t['jobs']}**" in text
 
 
-def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver():
-    [p] = summary.snapshots(PUBLISHED)["nf-xml-signaling"]
+@pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["nf-xml-signaling"],
+                         ids=lambda p: p.name)
+def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver(p):
     readme = (p / "README.md").read_text()
     speed = readme.split("### Speedup (derived)", 1)[1]
     assert ("| # | model | setting | NFsim (standalone) | RuleMonkey vs NFsim (both in BNGsim) |"

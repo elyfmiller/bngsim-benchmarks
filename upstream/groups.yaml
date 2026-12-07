@@ -210,6 +210,115 @@ groups:
       engine: "amici"
       suites: ["sens-net"]
       problems: ["car_cd3zeta_phosphorylation_rohrs2018"]
+  # First published by the bngsim 0.19.0 run (a rehearsal of the release process, its
+  # results published as provisional): ss-net's first snapshot, and a new ode-net member.
+  # Not yet reproduced with the engine alone.
+  - id: "roadrunner/ss-net-newton-other-state"
+    title: "the steady state it returns is one the integration from the initial state does not reach"
+    repo: "sys-bio/roadrunner"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Gardner 2000, Lipniacki 2008); not yet checked with libRoadRunner alone, so whether it shares roadrunner/newton-other-root's cause (NLEQ2 makes no stability claim) is open"
+    match:
+      engine: "roadrunner"
+      suites: ["ss-net"]
+      error: "OTHER_STATE"
+  - id: "roadrunner/ss-net-not-a-steady-state"
+    title: "the steady state it returns has a species whose net rate is 0.96 of its gross flux"
+    repo: "sys-bio/roadrunner"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Dushek 2011); not yet checked with libRoadRunner alone"
+    match:
+      engine: "roadrunner"
+      suites: ["ss-net"]
+      error: "NOT_A_STEADY_STATE"
+  - id: "roadrunner/ss-net-off-manifold"
+    title: "the steady state it returns moves a conservation law's total"
+    repo: "sys-bio/roadrunner"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Michalski 2012, PP1 variant); not yet checked with libRoadRunner alone"
+    match:
+      engine: "roadrunner"
+      suites: ["ss-net"]
+      error: "OFF_MANIFOLD"
+  - id: "roadrunner/ss-net-nleq-singular-jacobian"
+    title: "steadyState() fails: Jacobian matrix singular in NLEQ"
+    repo: "sys-bio/roadrunner"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Barua 2013, 409 species); not yet checked with libRoadRunner alone"
+    match:
+      engine: "roadrunner"
+      suites: ["ss-net"]
+      error: "Jacobian matrix singular in NLEQ"
+  - id: "copasi/ss-net-newton-other-state"
+    title: "the steady-state task returns an unstable steady state the integration from the initial state does not reach"
+    repo: "tracker.copasi.org"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Gardner 2000); not yet checked with COPASI alone, so whether it shares copasi/newton-unstable-root's cause is open"
+    match:
+      engine: "copasi"
+      suites: ["ss-net"]
+      error: "OTHER_STATE"
+  - id: "copasi/ss-net-steady-state-not-found"
+    title: "the steady-state task finds no steady state"
+    repo: "tracker.copasi.org"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on four ss-net models (Lipniacki 2008, Kocieniewski 2012, Dushek 2011, Barua 2013); not yet checked with COPASI alone"
+    match:
+      engine: "copasi"
+      suites: ["ss-net"]
+      error: "steady state not found"
+  - id: "copasi/large-network-first-solve-timeout"
+    title: "the first time course of a 2709-species, 27457-reaction network does not finish in 3600 s"
+    repo: "tracker.copasi.org"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ode-net (Imoto 2026); not yet timed with COPASI alone, so whether it is COPASI's cost or our harness's setup is open"
+    match:
+      engine: "copasi"
+      suites: ["ode-net"]
+      problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
+      kinds: ["timeout"]
+  - id: "amici/ss-net-not-a-steady-state"
+    title: "the steady state it returns has a species whose net rate is 1.6e-4 of its gross flux"
+    repo: "AMICI-dev/AMICI"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Barua 2007); not yet checked with AMICI alone, so whether it is amici/steady-state-wrms-criterion's documented stopping rule is open"
+    match:
+      engine: "amici"
+      suites: ["ss-net"]
+      error: "NOT_A_STEADY_STATE"
+  # The bngsim 0.19.0 run, ss-net's Imoto 2026 (2709 species, 27457 reactions, 20 doses,
+  # each engine given 6 h): its correctness job finished after the snapshot was first
+  # published partial.
+  - id: "roadrunner/large-network-load-timeout"
+    title: "loading a 2709-species, 27457-reaction SBML model (LLVM JIT and moiety analysis) does not finish in 6 h"
+    repo: "sys-bio/roadrunner"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Imoto 2026); not yet timed with libRoadRunner alone, so whether it is libRoadRunner's cost or our harness's setup is open"
+    match:
+      engine: "roadrunner"
+      suites: ["ss-net"]
+      problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
+      kinds: ["timeout"]
+  - id: "copasi/large-network-steady-state-timeout"
+    title: "the steady-state task does not finish 20 points of a 2709-species, 27457-reaction network in 6 h"
+    repo: "tracker.copasi.org"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Imoto 2026); not yet timed with COPASI alone, so whether it is COPASI's cost or our harness's setup is open"
+    match:
+      engine: "copasi"
+      suites: ["ss-net"]
+      problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
+      kinds: ["timeout"]
+  - id: "run_network/ss-net-not-settled"
+    title: "the integration to t = 20000 has not settled at the highest dose of a 2709-species network"
+    repo: "RuleWorld/bionetgen"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.19.0 run on ss-net (Imoto 2026, RAFi1_0 = 50: still moving by 0.61 of the agreement tolerance over the horizon's second half); the protocol's horizon, not run_network, may be what is short there, which a longer horizon would show"
+    match:
+      engine: "run_network"
+      suites: ["ss-net"]
+      problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
+      error: "NOT_SETTLED"
   - id: "amici/parallel-import-pow-derivative"
     title: "AMICI_IMPORT_NPROCS > 1 builds a different model: the import pool's workers don't have the Pow derivative patch"
     repo: "AMICI-dev/AMICI"

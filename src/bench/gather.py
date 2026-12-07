@@ -315,6 +315,9 @@ def gather(
 # The outcome a gathered (or published) timing row reads when its numbers are
 # withheld: not a job outcome, but the report's refusal to show one.
 WITHHELD = "WITHHELD"
+# The outcome of a published job that has no result yet: a partial snapshot
+# (``bench publish --allow-partial``) lists it, with no numbers and no record.
+PENDING = "PENDING"
 
 
 def withheld_row(job: Job, rec: dict[str, Any] | None, unmet: tuple[str, str],

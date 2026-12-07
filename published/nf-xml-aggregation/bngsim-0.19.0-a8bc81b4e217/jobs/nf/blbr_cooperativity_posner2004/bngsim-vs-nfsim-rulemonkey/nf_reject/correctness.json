@@ -1,0 +1,490 @@
+{
+ "capability": "nf",
+ "engines": "bngsim-vs-nfsim-rulemonkey",
+ "environment": {
+  "amici": {
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "patched": true,
+   "source": {
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist",
+    "tag": "v1.2.0-bench.2",
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git"
+   },
+   "version": "1.2.0"
+  },
+  "bionetgen": {
+   "fetched": true,
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "version": "2.9.5"
+  },
+  "bngsim": {
+   "build_commit": "a8bc81b4e217",
+   "codegen_compiler": {
+    "command": "x86_64-conda-linux-gnu-gcc",
+    "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+   },
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": true,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "stale": false,
+   "version": "0.19.0"
+  },
+  "copasi": {
+   "basico": "0.93",
+   "version": "4.49.312"
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "forced_env": {
+    "BNGSIM_CODEGEN_JIT": "cc",
+    "BNGSIM_CODEGEN_STRICT": "1"
+   },
+   "parity_core": {
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+    "ref": "v0.19.0",
+    "upstream": "lanl/bngsim"
+   }
+  },
+  "harness_source": {
+   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "dirty": false,
+   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+  },
+  "host": {
+   "boost": null,
+   "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+   "governor": "performance",
+   "logical_cpus": 72,
+   "machine": "x86_64",
+   "microcode": "0xb000038",
+   "no_turbo": "0",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "system": "Linux",
+   "usable_cpus": 1
+  },
+  "loader": {
+   "glibc_version": "2.34",
+   "libstdcxx_version": "3.4.29",
+   "rpms": [
+    "9049801a0f9865ffbdb16835c2345c46c00b671582377ae7f7cf1a9a8798bfb5",
+    "c2396f89268ca7d21f0571bfd38ad33657b4a845e446d8662d41c432f1c194de"
+   ],
+   "swapped": true,
+   "tag": "rocky-9.5"
+  },
+  "nfsim": {
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "./.cache/bionetgen/BioNetGen-2.9.5/bin/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c",
+   "version": "2.0.1"
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "rulemonkey": {
+   "built": true,
+   "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+   "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+   "path": "./.cache/rulemonkey/RuleMonkey-3.13.0/bin/rm_driver",
+   "sha256": "9b96fa6b2a9ac4812243bbf9d87b19edc2545de1f9a9896dfe40de7730ace7bf",
+   "version": "3.13.0"
+  },
+  "text_encoding": "utf-8"
+ },
+ "job_id": "nf/blbr_cooperativity_posner2004/bngsim-vs-nfsim-rulemonkey/nf_reject/correctness",
+ "key": "f2f9eea6289e0d16cc306900daa5bc2a84bfe92a250ccad672e942d0d2184cf8",
+ "key_parts": {
+  "environment": {
+   "bionetgen": {
+    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "version": "2.9.5"
+   },
+   "bngsim": {
+    "build_commit": "a8bc81b4e217",
+    "version": "0.19.0"
+   },
+   "harness": {
+    "bench": "0.1.0",
+    "forced_env": {
+     "BNGSIM_CODEGEN_JIT": "cc",
+     "BNGSIM_CODEGEN_STRICT": "1"
+    },
+    "parity_core": {
+     "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+     "ref": "v0.19.0",
+     "upstream": "lanl/bngsim"
+    }
+   }
+  },
+  "job": {
+   "definition": {
+    "harness": "nf/bngsim-vs-nfsim-rulemonkey/3",
+    "model_preparation": "every non-integer initial count rounded half up to a whole number, for every engine/2",
+    "protocol": {
+     "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>10,n_steps=>50,complex=>1,gml=>1000000})\n",
+     "replicates": 1000,
+     "seed": 1,
+     "timing_replicates": 20
+    },
+    "reference_versions": {
+     "rulemonkey": {
+      "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+      "version": "3.13.0"
+     }
+    },
+    "setting": {
+     "method": "nf_reject",
+     "session": "NfsimSession"
+    },
+    "source_sha256": "a3daf10b388a1ab40fb10d05845c02417c0e8b8a2d983589be40e61bb4d5314a",
+    "verdict": {
+     "alpha": 0.001,
+     "analytic": "Bonferroni z on means and log-variances/1",
+     "bngsim_refusal_rule": 1,
+     "independent_reference_rule": 1,
+     "outcome_rule": 2,
+     "permutations": 1999,
+     "stop_exceedances": 20,
+     "two_sample": "permutation max-T on means and variances/1"
+    }
+   },
+   "id": "nf/blbr_cooperativity_posner2004/bngsim-vs-nfsim-rulemonkey/nf_reject/correctness"
+  }
+ },
+ "kind": "correctness",
+ "measurements": {
+  "bngsim": {
+   "cold_seconds": 1190.3199110999703,
+   "ensemble_seconds": 1190.2248235100415,
+   "first_seed": 1,
+   "initialize_seconds": 41.831492859870195,
+   "load_seconds": 0.0945512771140784,
+   "method": "nf_reject",
+   "options": {
+    "block_same_complex_binding": true,
+    "molecule_limit": 1000000
+   },
+   "session": "NfsimSession",
+   "simulate_seconds": 1148.311143807834
+  },
+  "cross_setting": {
+   "config": {
+    "cold_seconds": 1514.9827374950983,
+    "ensemble_seconds": 1514.9321795969736,
+    "first_seed": 10000001,
+    "initialize_seconds": 17.13161949417554,
+    "load_seconds": 0.050046015065163374,
+    "method": "nf_exact",
+    "options": {
+     "block_same_complex_binding": true,
+     "molecule_limit": 1000000
+    },
+    "session": "RuleMonkeySession",
+    "simulate_seconds": 1497.7117049286608
+   },
+   "setting": "nf_exact",
+   "verdict": {
+    "alpha": 0.001,
+    "n_cells": 204,
+    "n_tested": {
+     "mean": 150,
+     "variance": 150
+    },
+    "p_value": 0.16806722689075632,
+    "parity_core": {
+     "frac_pass": 1.0,
+     "k": 30.0,
+     "max_z": 3.470576219071925,
+     "passed": true
+    },
+    "passed": true,
+    "permutations": 119,
+    "replicates": [
+     1000,
+     1000
+    ],
+    "seed": 1355455352,
+    "stopped_early": true,
+    "test": "permutation max-T on per-cell means and variances (Westfall-Young)",
+    "worst": {
+     "species": "Obs_R_l2_bound",
+     "species_index": 2,
+     "statistic": "mean",
+     "time": 3.2,
+     "time_index": 16,
+     "z": 3.461027933010225
+    },
+    "z_max": 3.461027933010225,
+    "z_max_mean": 3.461027933010225,
+    "z_max_variance": 2.276022560689493
+   }
+  },
+  "engine_budget_seconds": 9600.000000000002,
+  "ensembles": {
+   "bngsim": {
+    "final_mean": {
+     "Obs_L_tot": 1807.0,
+     "Obs_R_free": 476.751,
+     "Obs_R_l1_bound": 227.35,
+     "Obs_R_l2_bound": 227.102
+    },
+    "final_variance": {
+     "Obs_L_tot": 0.0,
+     "Obs_R_free": 258.8398388388385,
+     "Obs_R_l1_bound": 179.08858858858818,
+     "Obs_R_l2_bound": 186.03963563563616
+    },
+    "replicates": 1000
+   },
+   "nf_exact": {
+    "final_mean": {
+     "Obs_L_tot": 1807.0,
+     "Obs_R_free": 476.305,
+     "Obs_R_l1_bound": 227.456,
+     "Obs_R_l2_bound": 227.324
+    },
+    "final_variance": {
+     "Obs_L_tot": 0.0,
+     "Obs_R_free": 244.9749499499498,
+     "Obs_R_l1_bound": 195.0050690690693,
+     "Obs_R_l2_bound": 175.82084484484503
+    },
+    "replicates": 1000
+   },
+   "nfsim": {
+    "final_mean": {
+     "Obs_L_tot": 1807.0,
+     "Obs_R_free": 477.294,
+     "Obs_R_l1_bound": 226.843,
+     "Obs_R_l2_bound": 227.433
+    },
+    "final_variance": {
+     "Obs_L_tot": 0.0,
+     "Obs_R_free": 269.07664064064016,
+     "Obs_R_l1_bound": 196.8431941941941,
+     "Obs_R_l2_bound": 186.02153253253294
+    },
+    "replicates": 1000
+   },
+   "rulemonkey": {
+    "final_mean": {
+     "Obs_L_tot": 1807.0,
+     "Obs_R_free": 476.528,
+     "Obs_R_l1_bound": 227.644,
+     "Obs_R_l2_bound": 227.281
+    },
+    "final_variance": {
+     "Obs_L_tot": 0.0,
+     "Obs_R_free": 282.28550150150136,
+     "Obs_R_l1_bound": 200.17543943944065,
+     "Obs_R_l2_bound": 183.10914814814805
+    },
+    "replicates": 1000
+   }
+  },
+  "model_preparation": {
+   "rounded": [
+    {
+     "from": 1806.6422,
+     "index": 1,
+     "species": "L(r1,r2)",
+     "to": 1807
+    }
+   ],
+   "rule": "every non-integer initial count rounded half up to a whole number, for every engine/2"
+  },
+  "observables": [
+   "Obs_L_tot",
+   "Obs_R_l1_bound",
+   "Obs_R_l2_bound",
+   "Obs_R_free"
+  ],
+  "protocol": {
+   "complex": true,
+   "dropped": [],
+   "gml": 1000000,
+   "phases": [
+    {
+     "duration": 10.0,
+     "get_final_state": true,
+     "n_steps": 50,
+     "sets": []
+    }
+   ],
+   "utl": null
+  },
+  "references": {
+   "nfsim": {
+    "cold_seconds": 1358.120960618835,
+    "driver": "BNG2.pl, running the protocol's actions",
+    "ensemble_seconds": 1358.11787981214,
+    "first_seed": 20000001,
+    "nfsim_command": "NFsim -xml model_nfp0.xml -o model_nfp0.gdat -sim 10 -oSteps 50 -gml 1000000 -seed <seed> -cb",
+    "nfsim_simulate_cpu_seconds": 940.0460920000003,
+    "nfsim_total_cpu_seconds": 962.9092229999994,
+    "reactions": 90378604,
+    "seeds": "first_seed + i for trajectory i (+ 10**6 per later step)",
+    "version": "2.0.1",
+    "xml_matches_harness": true
+   },
+   "rulemonkey": {
+    "cold_seconds": 1471.8591029969975,
+    "command": [
+     "rm_driver",
+     "model.xml",
+     "10.0",
+     "50",
+     "<seed>"
+    ],
+    "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+    "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+    "ensemble_seconds": 1471.8555082441308,
+    "first_seed": 30000001,
+    "lineage": "same code lineage as bngsim's embedded nf_exact engine (RuleMonkey v3.13.0; bngsim 0.17.2, 0.18.0 and 0.19.0 embed v3.13.0-5-gdb7d1df): a cost comparator and secondary reference, not an algorithmically independent answer",
+    "rm_simulate_seconds": 1462.4919900000002,
+    "version": "3.13.0"
+   }
+  },
+  "rulemonkey_lineage": "same code lineage as bngsim's embedded nf_exact engine (RuleMonkey v3.13.0; bngsim 0.17.2, 0.18.0 and 0.19.0 embed v3.13.0-5-gdb7d1df): a cost comparator and secondary reference, not an algorithmically independent answer",
+  "same_seed": {
+   "engine": "nfsim",
+   "identical": 0,
+   "max_abs_difference": 69.0,
+   "trajectories": 5,
+   "v1143_compat": false
+  },
+  "xml_seconds": 0.9585796201135963,
+  "xml_sha256": "0f17bfbae070d253dc1538521a0e52b53a0adb62ff2b6618d12443885b8c06cf"
+ },
+ "outcome": "PASS",
+ "pinned_cpu": 26,
+ "problem": "blbr_cooperativity_posner2004",
+ "schema": 1,
+ "setting": "nf_reject",
+ "started": "2026-12-05T04:08:15.144455+00:00",
+ "trajectories": {
+  "arrays": [
+   "bngsim",
+   "cross_setting",
+   "nfsim",
+   "observables",
+   "rulemonkey",
+   "times"
+  ],
+  "bytes": 930608,
+  "file": "correctness.npz",
+  "in_snapshot": false,
+  "note": "not in this snapshot: the suite's stored trajectories total 51676422 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "sha256": "0eb56c5eca7b49b542eb9f8be5817cd63874924a6edf8a95728267764e269d0e"
+ },
+ "verdict_basis": {
+  "independent": [
+   "nfsim"
+  ],
+  "same_lineage": [
+   "rulemonkey"
+  ]
+ },
+ "verdicts": {
+  "nfsim": {
+   "alpha": 0.001,
+   "n_cells": 204,
+   "n_tested": {
+    "mean": 150,
+    "variance": 150
+   },
+   "p_value": 0.09615384615384616,
+   "parity_core": {
+    "frac_pass": 1.0,
+    "k": 30.0,
+    "max_z": 3.1836553914068126,
+    "passed": true
+   },
+   "passed": true,
+   "permutations": 208,
+   "replicates": [
+    1000,
+    1000
+   ],
+   "seed": 1468060454,
+   "stopped_early": true,
+   "test": "permutation max-T on per-cell means and variances (Westfall-Young)",
+   "worst": {
+    "species": "Obs_R_l2_bound",
+    "species_index": 2,
+    "statistic": "variance",
+    "time": 5.800000000000001,
+    "time_index": 29,
+    "z": 3.590193407926197
+   },
+   "z_max": 3.590193407926197,
+   "z_max_mean": 3.176405394921502,
+   "z_max_variance": 3.590193407926197
+  },
+  "rulemonkey": {
+   "alpha": 0.001,
+   "n_cells": 204,
+   "n_tested": {
+    "mean": 150,
+    "variance": 150
+   },
+   "p_value": 0.5714285714285714,
+   "parity_core": {
+    "frac_pass": 1.0,
+    "k": 30.0,
+    "max_z": 2.3003259837391643,
+    "passed": true
+   },
+   "passed": true,
+   "permutations": 35,
+   "replicates": [
+    1000,
+    1000
+   ],
+   "same_lineage": true,
+   "seed": 706327611,
+   "stopped_early": true,
+   "test": "permutation max-T on per-cell means and variances (Westfall-Young)",
+   "worst": {
+    "species": "Obs_R_l1_bound",
+    "species_index": 1,
+    "statistic": "variance",
+    "time": 3.4000000000000004,
+    "time_index": 17,
+    "z": 3.0775139755085497
+   },
+   "z_max": 3.0775139755085497,
+   "z_max_mean": 2.297860755710187,
+   "z_max_variance": 3.0775139755085497
+  }
+ },
+ "wall_seconds": 5544.757570307003
+}

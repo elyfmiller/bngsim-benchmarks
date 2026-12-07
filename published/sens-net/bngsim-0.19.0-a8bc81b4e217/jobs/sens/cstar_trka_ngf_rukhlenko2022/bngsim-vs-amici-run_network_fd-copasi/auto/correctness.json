@@ -1,0 +1,738 @@
+{
+ "bngsim_error": "RuntimeError: UNSUPPORTED: bngsim will not carry forward sensitivities across the species reset that starts phase 2 of 3: Simulation failed: carry_sensitivities=True, but no matching forward-sensitivity seed from a prior phase is available. Run the equilibration phase on the same Simulator with the same sensitivity_params (and no reset between phases) before the measurement phase; a run between th",
+ "capability": "sens",
+ "engines": "bngsim-vs-amici-run_network_fd-copasi",
+ "environment": {
+  "amici": {
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "patched": true,
+   "source": {
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist",
+    "tag": "v1.2.0-bench.2",
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git"
+   },
+   "version": "1.2.0"
+  },
+  "bionetgen": {
+   "fetched": true,
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "version": "2.9.5"
+  },
+  "bngsim": {
+   "build_commit": "a8bc81b4e217",
+   "codegen_compiler": {
+    "command": "x86_64-conda-linux-gnu-gcc",
+    "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+   },
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": true,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "stale": false,
+   "version": "0.19.0"
+  },
+  "copasi": {
+   "basico": "0.93",
+   "version": "4.49.312"
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "forced_env": {
+    "BNGSIM_CODEGEN_JIT": "cc",
+    "BNGSIM_CODEGEN_STRICT": "1"
+   },
+   "parity_core": {
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+    "ref": "v0.19.0",
+    "upstream": "lanl/bngsim"
+   }
+  },
+  "harness_source": {
+   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "dirty": false,
+   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+  },
+  "host": {
+   "boost": null,
+   "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+   "governor": "performance",
+   "logical_cpus": 72,
+   "machine": "x86_64",
+   "microcode": "0xb000038",
+   "no_turbo": "0",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "system": "Linux",
+   "usable_cpus": 1
+  },
+  "loader": {
+   "glibc_version": "2.34",
+   "libstdcxx_version": "3.4.29",
+   "rpms": [
+    "9049801a0f9865ffbdb16835c2345c46c00b671582377ae7f7cf1a9a8798bfb5",
+    "c2396f89268ca7d21f0571bfd38ad33657b4a845e446d8662d41c432f1c194de"
+   ],
+   "swapped": true,
+   "tag": "rocky-9.5"
+  },
+  "nfsim": {
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "./.cache/bionetgen/BioNetGen-2.9.5/bin/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c",
+   "version": "2.0.1"
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "rulemonkey": {
+   "built": true,
+   "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+   "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+   "path": "./.cache/rulemonkey/RuleMonkey-3.13.0/bin/rm_driver",
+   "sha256": "9b96fa6b2a9ac4812243bbf9d87b19edc2545de1f9a9896dfe40de7730ace7bf",
+   "version": "3.13.0"
+  },
+  "text_encoding": "utf-8"
+ },
+ "job_id": "sens/cstar_trka_ngf_rukhlenko2022/bngsim-vs-amici-run_network_fd-copasi/auto/correctness",
+ "key": "3f50343f37a90471a4ff7659d918c9bebacbf88f9e54999870979b9c11213eec",
+ "key_parts": {
+  "environment": {
+   "bionetgen": {
+    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "version": "2.9.5"
+   },
+   "bngsim": {
+    "build_commit": "a8bc81b4e217",
+    "version": "0.19.0"
+   },
+   "harness": {
+    "bench": "0.1.0",
+    "forced_env": {
+     "BNGSIM_CODEGEN_JIT": "cc",
+     "BNGSIM_CODEGEN_STRICT": "1"
+    },
+    "parity_core": {
+     "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+     "ref": "v0.19.0",
+     "upstream": "lanl/bngsim"
+    }
+   }
+  },
+  "job": {
+   "definition": {
+    "harness": "sens/bngsim-vs-amici-run_network_fd-copasi/2",
+    "protocol": {
+     "atol": 1e-12,
+     "fd_atol": 1e-14,
+     "fd_rtol": 1e-12,
+     "fd_step": 0.001,
+     "fitted": [
+      "vpTRK",
+      "vpRTK",
+      "g_A_TRKERK",
+      "vpERK",
+      "g_A_TRKAKT",
+      "vpAKT",
+      "kpRSKA",
+      "g_A_AKTS6K"
+     ],
+     "netgen": "generate_network({overwrite=>1})",
+     "parameters": "independent",
+     "phases": [
+      {
+       "duration": 50000,
+       "set": {
+        "Lig_on": 0
+       }
+      },
+      {
+       "duration": 50000,
+       "reset": {
+        "S()": "2*S0"
+       }
+      },
+      {
+       "duration": 2700,
+       "n_steps": 270,
+       "set": {
+        "Lig_on": 1
+       }
+      }
+     ],
+     "rtol": 1e-10
+    },
+    "reference_versions": {
+     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "copasi": "4.49.312"
+    },
+    "setting": {
+     "codegen": "auto",
+     "configurations": {
+      "bngsim": {
+       "sensitivity_method": "staggered"
+      },
+      "bngsim_simultaneous": {
+       "sensitivity_method": "simultaneous"
+      }
+     },
+     "linear_solver": "auto"
+    },
+    "source_sha256": "1f5d6fbbba78a165a6068f3b2e0f1fa8066697856fd8be7f71fd1c550ef59def",
+    "verdict": {
+     "fd_resolved": 0.1,
+     "floor_atol": 100.0,
+     "floor_rel": 0.001,
+     "metric": "semi-scaled column error/1",
+     "tol": 0.001
+    }
+   },
+   "id": "sens/cstar_trka_ngf_rukhlenko2022/bngsim-vs-amici-run_network_fd-copasi/auto/correctness"
+  }
+ },
+ "kind": "correctness",
+ "measurements": {
+  "bngsim": {},
+  "engine_budget_seconds": 1974.539917377966,
+  "netgen_seconds": 1.9042020640335977,
+  "network": {
+   "observables": 36,
+   "reactions": 405,
+   "species": 82
+  },
+  "parameters": {
+   "convention": "independent",
+   "excluded": {
+    "I_AKT_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "I_AdRTK_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "I_ERK_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "I_JNK_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "I_RSK_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "I_S6K_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "I_TRK_conc": "zero value: no relative step (give it a parameter_scales entry)",
+    "Lig_on": "set by the protocol",
+    "vDegRTKDim0": "zero value: no relative step (give it a parameter_scales entry)",
+    "vDegTRKDim0": "zero value: no relative step (give it a parameter_scales entry)"
+   },
+   "k_fit": 8,
+   "n": 88,
+   "names": [
+    "TRK_total",
+    "AdRTK_total",
+    "JNK_total",
+    "ERK_total",
+    "AKT_total",
+    "RSK_total",
+    "S6K_total",
+    "TRKl_conc",
+    "time_scale_dim",
+    "time_scale_JNK",
+    "time_scale_S6K",
+    "vSynTRK",
+    "vDegTRK",
+    "vDegTRKp",
+    "kpTRKl",
+    "KTRKl",
+    "f",
+    "KTRKdimall",
+    "vpTRK",
+    "vnTRK",
+    "vSynRTK",
+    "vDegRTK",
+    "vDegRTKp",
+    "KRTKdimall",
+    "vpRTK",
+    "vnRTK",
+    "factor",
+    "KpJNK",
+    "KnJNK",
+    "vpERK",
+    "KpERK",
+    "vnERK",
+    "KnERK",
+    "vpAKT",
+    "KpAKT",
+    "vnAKT",
+    "KnAKT",
+    "KpS6K",
+    "KnS6K",
+    "vpRSKbasal",
+    "kpRSKA",
+    "KpRSKA",
+    "vnRSK",
+    "KnRSK",
+    "g_A_S6KRTK",
+    "K_A_S6KRTK",
+    "g_A_ERKRTK",
+    "K_A_ERKRTK",
+    "g_A_ERKJNK",
+    "K_A_ERKJNK",
+    "g_A_RTKERK",
+    "K_A_RTKERK",
+    "g_A_TRKERK",
+    "K_A_TRKERK",
+    "g_A_S6KERK",
+    "K_A_S6KERK",
+    "g_A_AKTERK",
+    "K_A_AKTERK",
+    "g_A_JNKERK",
+    "K_A_JNKERK",
+    "g_A_RSKERK",
+    "K_A_RSKERK",
+    "g_A_RTKAKT",
+    "K_A_RTKAKT",
+    "g_A_TRKAKT",
+    "K_A_TRKAKT",
+    "g_A_S6KAKT",
+    "K_A_S6KAKT",
+    "g_A_RSKAKT",
+    "K_A_RSKAKT",
+    "g_A_JNKAKT",
+    "K_A_JNKAKT",
+    "g_A_ERKAKT",
+    "K_A_ERKAKT",
+    "g_A_AKTS6K",
+    "K_A_AKTS6K",
+    "kpinh",
+    "Kinh",
+    "beta_A_ERK",
+    "beta_A_JNK",
+    "beta_A_RSK",
+    "beta_A_S6K",
+    "alpha0",
+    "alphad",
+    "alphap",
+    "S0",
+    "Sd",
+    "Sp"
+   ],
+   "scales": {},
+   "selection": "independent"
+  },
+  "protocol_phases": [
+   {
+    "duration": 50000.0,
+    "n_steps": null,
+    "start": -100000.0,
+    "values": {
+     "Lig_on": 0.0
+    }
+   },
+   {
+    "duration": 50000.0,
+    "n_steps": null,
+    "resets": [
+     {
+      "expression": "2*S0",
+      "species": "S()",
+      "value": -8.727261739403005
+     }
+    ],
+    "start": -50000.0,
+    "values": {
+     "Lig_on": 0.0
+    }
+   },
+   {
+    "duration": 2700.0,
+    "n_steps": 270,
+    "start": 0.0,
+    "values": {
+     "Lig_on": 1.0
+    }
+   }
+  ],
+  "references": {
+   "amici": {
+    "codegen_seconds": 117.07763578486629,
+    "cold_seconds": 125.92905258201063,
+    "conservation_laws": false,
+    "covered": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "integrator": "CVODES BDF, forward sensitivities",
+    "integrator_settings": {
+     "linear_multistep_method": "BDF",
+     "linear_solver": "KLU",
+     "max_steps": 10000,
+     "nonlinear_solver_iteration": "newton"
+    },
+    "internal_sensitivity_method": "AMICI default (simultaneous)",
+    "load_seconds": 0.00196273997426033,
+    "not_differentiated": {},
+    "parameter_scale": "linear",
+    "phases": "chained",
+    "solve_seconds": 6.307112246984616,
+    "solver_stats": {
+     "n_err_test_fails": 63,
+     "n_nonlin_conv_fails": 0,
+     "n_rhs_evals": 5578,
+     "n_steps": 4976,
+     "solves": 3
+    },
+    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   },
+   "run_network_fd": {
+    "atol": 1e-14,
+    "cold_seconds": 146.09977208008058,
+    "command": [
+     "-o",
+     "<out>",
+     "-p",
+     "cvode",
+     "-a",
+     "1e-14",
+     "-r",
+     "1e-12",
+     "--cdat",
+     "1",
+     "--fdat",
+     "0",
+     "-g",
+     "<perturbed>.net",
+     "<perturbed>.net",
+     "10.0",
+     "270"
+    ],
+    "covered": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "engine": "run_network (fresh process per solve)",
+    "method": "central differences at steps h and h/2 (relative to each parameter's scale)",
+    "phases": {
+     "drift_last_half_of_unmeasured": [
+      0.008110051050110001,
+      0.001430445225999999
+     ],
+     "n": 3,
+     "processes_per_solve": 3
+    },
+    "rtol": 1e-12,
+    "solve_seconds": 146.09186225919984,
+    "solves": 1059,
+    "step": 0.001
+   }
+  },
+  "references_agreement": {
+   "amici_vs_run_network_fd": {
+    "max_error": 0.00016761687840528952,
+    "max_error_observables": 0.00016761687840528952,
+    "max_error_species": 0.00016761687840528952,
+    "n_columns": 10384,
+    "n_failed": 0,
+    "n_floored": 8205,
+    "n_judged": 10330,
+    "params_judged": [
+     "AKT_total",
+     "AdRTK_total",
+     "ERK_total",
+     "JNK_total",
+     "KRTKdimall",
+     "KTRKdimall",
+     "KTRKl",
+     "K_A_AKTERK",
+     "K_A_AKTS6K",
+     "K_A_ERKAKT",
+     "K_A_ERKJNK",
+     "K_A_ERKRTK",
+     "K_A_JNKAKT",
+     "K_A_JNKERK",
+     "K_A_RSKAKT",
+     "K_A_RSKERK",
+     "K_A_RTKAKT",
+     "K_A_RTKERK",
+     "K_A_S6KAKT",
+     "K_A_S6KERK",
+     "K_A_S6KRTK",
+     "K_A_TRKAKT",
+     "K_A_TRKERK",
+     "Kinh",
+     "KnAKT",
+     "KnERK",
+     "KnJNK",
+     "KnRSK",
+     "KnS6K",
+     "KpAKT",
+     "KpERK",
+     "KpJNK",
+     "KpRSKA",
+     "KpS6K",
+     "RSK_total",
+     "S0",
+     "S6K_total",
+     "Sd",
+     "Sp",
+     "TRK_total",
+     "TRKl_conc",
+     "alpha0",
+     "alphad",
+     "alphap",
+     "beta_A_ERK",
+     "beta_A_JNK",
+     "beta_A_RSK",
+     "beta_A_S6K",
+     "f",
+     "factor",
+     "g_A_AKTERK",
+     "g_A_AKTS6K",
+     "g_A_ERKAKT",
+     "g_A_ERKJNK",
+     "g_A_ERKRTK",
+     "g_A_JNKAKT",
+     "g_A_JNKERK",
+     "g_A_RSKAKT",
+     "g_A_RSKERK",
+     "g_A_RTKAKT",
+     "g_A_RTKERK",
+     "g_A_S6KAKT",
+     "g_A_S6KERK",
+     "g_A_S6KRTK",
+     "g_A_TRKAKT",
+     "g_A_TRKERK",
+     "kpRSKA",
+     "kpTRKl",
+     "kpinh",
+     "time_scale_JNK",
+     "time_scale_S6K",
+     "time_scale_dim",
+     "vDegRTK",
+     "vDegRTKp",
+     "vDegTRK",
+     "vDegTRKp",
+     "vSynRTK",
+     "vSynTRK",
+     "vnAKT",
+     "vnERK",
+     "vnRSK",
+     "vnRTK",
+     "vnTRK",
+     "vpAKT",
+     "vpERK",
+     "vpRSKbasal",
+     "vpRTK",
+     "vpTRK"
+    ],
+    "passed": true,
+    "tol": 0.001,
+    "trajectory_max_err_over_peak": 4.740807501258303e-09,
+    "worst": {
+     "error": 0.00016761687840528952,
+     "floored": false,
+     "output": "S()",
+     "parameter": "factor",
+     "time": 590.0
+    }
+   }
+  }
+ },
+ "not_applicable": {
+  "copasi": "a multi-phase protocol: COPASI's time-course sensitivities task cannot carry one phase's sensitivities into the next"
+ },
+ "outcome": "UNSUPPORTED",
+ "pinned_cpu": 31,
+ "problem": "cstar_trka_ngf_rukhlenko2022",
+ "schema": 1,
+ "setting": "auto",
+ "started": "2026-12-05T01:53:39.033682+00:00",
+ "wall_seconds": 298.86377419694327
+}

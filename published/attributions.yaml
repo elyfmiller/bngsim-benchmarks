@@ -254,8 +254,25 @@ issues: []
 
 # A reference's failure our own harness caused: it ran the engine in a way the engine
 # does not support. Kept off the reference-failure ledger and its counts, and named as
-# ours.
+# ours. An entry naming engine_free is a DIFF the harness's own engine-free checks of
+# BNGsim's steady state scored wrongly, at the BNGsim versions it names.
 harness:
+  # The bngsim 0.19.0 run, ss-net member 10. BioNetGen writes a compartment's fixed
+  # species with the $ after the compartment prefix (@cell::$RAFi1(raf)); bench.netfile
+  # took a species as fixed only when its name starts with $.
+  - engine: engine_free
+    suites: [ss-net]
+    problems: [ksr1_raf_mek_inhibitor_response_imoto2026]
+    versions: ["0.19.0"]
+    reason: >-
+      the conservation check read the three clamped drugs (written @cell::$RAFi1(raf) in
+      the .net) as consumed species, so it took a drug's total, free and bound, for a
+      conserved law, which the clamp breaks by what is bound (20 nM bound at a 0.2 nM
+      dose); run_network's state failed the check by the same amount. Read as fixed,
+      BNGsim's 20 states pass it (under 1e-12) and the residual (5e-12). Every reference failed
+      (three timeouts; run_network not settled at the last dose), so no engine judges
+      BNGsim here
+    evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/imoto2026_clamped_drug.md
   # The model's own SED-ML (final/BIOMD0000000627/BIOMD0000000627.sedml at the pinned
   # commit) sets KISAO:0000467 "Max Internal Step Size" = 1, which the harness did not
   # pass until ode SBML harness version 2 (2026-12-04).
