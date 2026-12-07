@@ -54,15 +54,22 @@ def _packing_options(ap: argparse.ArgumentParser) -> None:
                          "them (for an array of their own)")
 
 
+def _gib(text: str) -> float:
+    v = float(text)
+    if v < 0:
+        raise argparse.ArgumentTypeError("give 0 (no limit) or more GiB")
+    return v
+
+
 def _memory_options(ap: argparse.ArgumentParser) -> None:
     """How ``bench run`` (and ``bench sweep run``) bounds its workers by memory."""
     ap.add_argument("--peaks", type=Path, metavar="FILE",
                     help="each job's expected peak memory, a JSON object of job id to bytes "
                          "(`bench submit` writes one beside an array's tasks); a job's own "
                          "earlier record gives it otherwise")
-    ap.add_argument("--memory-gb", type=float, metavar="GB",
-                    help="the memory the jobs running at once may take, by their expected "
-                         "peaks (default: 80%% of the node's); 0 for no limit")
+    ap.add_argument("--memory-gb", type=_gib, metavar="GIB",
+                    help="the memory, in GiB, the jobs running at once may take by their "
+                         "expected peaks (default: 80%% of the node's); 0 for no limit")
 
 
 def memory_config(args) -> dict:
@@ -75,12 +82,16 @@ def memory_config(args) -> dict:
 
 
 def print_harness(s) -> None:
-    """The jobs a harness failure broke, each run again alone."""
+    """The jobs a harness failure broke, each to run again alone, and what came of it."""
     if s.harness:
-        print(f"{len(s.harness)} jobs met a harness failure (the node out of memory) and ran "
-              "again, alone:")
+        print(f"{len(s.harness)} jobs met a harness failure (the node out of memory) and were "
+              "to run again, alone:")
         for jid, why in s.harness.items():
-            print(f"  {jid}: {why}" + (" (failed again)" if jid in s.failed else ""))
+            then = ("failed again" if jid in s.failed else
+                    s.outcomes[jid] if jid in s.outcomes else
+                    "not run again before the deadline" if jid in s.deferred else
+                    "not run again")
+            print(f"  {jid}: {why} ({then})")
 
 
 def _common(ap: argparse.ArgumentParser) -> None:

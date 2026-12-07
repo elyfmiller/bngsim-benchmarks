@@ -72,8 +72,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sweeps", action="store_true",
                     help="--problems is a sweeps root (bench.sweeps) and the job a sweep's")
     ap.add_argument("--alone", action="store_true",
-                    help="the job runs alone on the node, again after a harness failure: "
-                         "record its result whatever it says")
+                    help="the job runs with no other job of its run beside it (a phase of "
+                         "one worker, or again after a harness failure): record its result "
+                         "whatever it says")
     args = ap.parse_args(argv)
 
     # Before anything imports numpy or bngsim: one thread per job.
@@ -94,8 +95,8 @@ def main(argv: list[str] | None = None) -> int:
     env.capture_harness_source()
     from . import jobs, specs
     from .capabilities import CAPABILITIES
-    from .results import (drop_trajectories, freshness_key, key_parts, write_result,
-                          write_trajectories)
+    from .results import (drop_trajectories, freshness_key, key_parts, parts_dir,
+                          write_result, write_trajectories)
 
     _load_harness()
     # Compiled AMICI models are kept beside the downloads and reused by every later
@@ -163,12 +164,24 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         scratch_bytes = memory.tree_bytes(scratch)
         shutil.rmtree(scratch, ignore_errors=True)
-    if job.part is None and not args.alone:
+    if not args.alone:
         # The node ran out of memory under the job: the harness's failure, not the
-        # model's. Nothing is recorded; the runner runs the job again, alone.
+        # model's. Nothing is recorded; the runner runs the job again, alone. A part
+        # stored its output already (results.write_part), so what it stored is read,
+        # and removed, or the run that scores the job would record it.
         broke = memory.harness_failure({k: v for k, v in body.items() if k != "_trajectories"})
+        if job.part is not None:
+            stored = parts_dir(args.results, job) / f"{job.part}.json"
+            try:
+                text = stored.read_text(encoding="utf-8")
+            except OSError:
+                text = ""
+            broke = broke or memory.harness_failure(text)
+            if broke:
+                stored.unlink(missing_ok=True)
+                (parts_dir(args.results, job) / f"{job.part}.npz").unlink(missing_ok=True)
         if broke:
-            print(f"HARNESS-FAILURE {job.id}: {broke}")
+            print(f"HARNESS-FAILURE {job.task_id}: {broke}")
             return memory.HARNESS_EXIT
     if job.part is not None:
         # A part stored its own output (results.write_part); the job's record is

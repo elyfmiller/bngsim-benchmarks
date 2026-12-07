@@ -736,7 +736,7 @@ def test_peaks_go_beside_the_tasks_and_every_task_reads_them(setup, tmp_path):
     est = tmp_path / "e.json"
     est.write_text(json.dumps({"a": {"seconds": 3, "peak_bytes": 5e9}, "b": {"seconds": 4},
                                "c": 7e8}))
-    assert slurm.read_peaks(est) == {"a": 5e9, "c": 7e8}
+    assert slurm.read_peaks(est) == {"a": 5e9}  # a bare number is seconds, not memory
     assert slurm.read_estimates(est) == {"a": 3.0, "b": 4.0, "c": 7e8}
 
 

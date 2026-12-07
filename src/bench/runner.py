@@ -180,14 +180,16 @@ class Memory:
     expect: Callable[[Job], float]
     available: Callable[[], float | None]
 
-    def admit(self, pending: list[Job], held: float, running: int, scan: int = 200
-              ) -> int | None:
+    def admit(self, pending: list[Job], held: float, running: int, scan: int = 200,
+              window: float | None = None) -> int | None:
         """The index in ``pending`` of the job to start now beside ``running`` jobs that
         are expected to hold ``held`` bytes, or None to wait for one to end. Alone, the
         first job always starts. Otherwise the first job starts if it fits (the budget,
-        and the memory available now less the floor); if it does not, a later one starts
-        only where it fits beside the room the first one needs, so a heavy job is not
-        passed over for good."""
+        and the memory available now less the floor). If it does not, a later one
+        starts where it fits beside the room the first one needs, so a heavy job is not
+        passed over for good; or where it fits now and is planned to end within
+        ``window`` (when the first running job is planned to end), before the first job
+        could start anyway."""
         if self.budget is None or not running or not pending:
             return 0 if pending else None
         room = self.budget - held
@@ -201,7 +203,9 @@ class Memory:
         if fits(head):
             return 0
         for i in range(1, min(len(pending), scan)):
-            if fits(self.expect(pending[i]), head):
+            n = self.expect(pending[i])
+            if fits(n, head) or (window is not None and pending[i].est_seconds <= window
+                                 and fits(n)):
                 return i
         return None
 
@@ -253,9 +257,14 @@ def _run_phase(
     free = list(slots)
     running: dict[Future, tuple[Job, float, int | None]] = {}
     held: dict[Future, float] = {}
+    ends: dict[Future, float] = {}  # when each running job is planned to end
     mem = mem or phase_memory(cfg)
     waited: set[str] = set()
     again: list[Job] = []  # broken by a harness failure: run again, alone, after the phase
+    if workers == 1 and not cfg.alone:
+        # One worker: each job runs with no other beside it, so what it meets is its own.
+        cfg = dataclasses.replace(cfg, alone=True)
+    in_a_row = 0  # harness failures in a row, alone
 
     def log(msg: str) -> None:
         if not cfg.quiet:
@@ -267,7 +276,16 @@ def _run_phase(
                 if cfg.limit is not None and len(summary.launched) >= cfg.limit:
                     pending.clear()
                     break
-                i = mem.admit(pending, sum(held.values()), len(running))
+                if cfg.until is not None:
+                    # A job that would overrun the deadline is set aside first, so it
+                    # holds no memory back from the jobs that can still run.
+                    remaining = cfg.until - clock() - cfg.margin_seconds
+                    while pending and remaining < pending[0].est_seconds:
+                        summary.deferred.append(pending.pop(0).task_id)
+                    if not pending:
+                        break
+                window = (min(ends.values()) - clock()) if ends else None
+                i = mem.admit(pending, sum(held.values()), len(running), window=window)
                 if i is None:
                     head = pending[0]
                     if head.id not in waited:
@@ -290,12 +308,16 @@ def _run_phase(
                 fut = pool.submit(launcher, job, timeout, cpu, cfg)
                 running[fut] = (job, timeout, cpu)
                 held[fut] = mem.expect(job)
+                ends[fut] = clock() + job.est_seconds
             if not running:
                 break
             done, _ = wait(list(running), return_when=FIRST_COMPLETED)
+            from .results import read_result
+
             for fut in done:
                 job, timeout, cpu = running.pop(fut)
                 held.pop(fut, None)
+                ends.pop(fut, None)
                 free.append(cpu)
                 summary.done += 1
                 n = summary.done
@@ -311,6 +333,27 @@ def _run_phase(
                     summary.cut.append(job.task_id)
                     log(f"[{n}/{of}] CUT {job.task_id} ({launch.seconds:.1f}s)")
                     continue
+                broke = _harness(launch)
+                if broke and not cfg.alone:
+                    summary.harness[job.task_id] = broke
+                    again.append(job)
+                    log(f"[{n}/{of}] HARNESS-FAILURE {job.task_id} ({launch.seconds:.1f}s): "
+                        f"{broke}; it runs again, alone, after this phase")
+                    continue
+                if broke:  # alone too: a worker that cannot run here at all
+                    in_a_row += 1
+                    summary.failed[job.task_id] = f"harness failure, again when run alone: {broke}"
+                    log(f"[{n}/{of}] HARNESS-FAILED {job.task_id}: {summary.failed[job.task_id]}")
+                    if in_a_row >= ALONE_IN_A_ROW and pending:
+                        # Not memory, then, but the environment: the rest would fail alike.
+                        for j in pending:
+                            summary.failed[j.task_id] = (f"not run again: {in_a_row} jobs in a "
+                                                         f"row failed alone too ({broke})")
+                        log(f"{len(pending)} jobs not run again: {in_a_row} in a row failed "
+                            "alone too, so the environment is broken, not the node's memory full")
+                        pending.clear()
+                    continue
+                in_a_row = 0
                 if job.part is not None:
                     if launch.returncode != 0:
                         tail = launch.output.strip().splitlines()[-5:]
@@ -338,26 +381,7 @@ def _run_phase(
                         log(f"[{n}/{of}] TIMEOUT {job.id} ({launch.seconds:.1f}s)"
                             + (f" -- last: {last[0]}" if last else ""))
                     continue
-                from .results import read_result
-
                 rec = read_result(cfg.results_dir, job)
-                broke = None
-                if launch.returncode != 0:
-                    # The node out of memory under the job, or under its worker before
-                    # the job began: the harness's failure, never the model's outcome.
-                    broke = memory.harness_failure(launch.output) or (
-                        "the worker reported a harness failure"
-                        if launch.returncode == memory.HARNESS_EXIT else None)
-                if broke and not cfg.alone:
-                    summary.harness[job.id] = broke
-                    again.append(job)
-                    log(f"[{n}/{of}] HARNESS-FAILURE {job.id} ({launch.seconds:.1f}s): "
-                        f"{broke}; it runs again, alone, after this phase")
-                    continue
-                if broke:
-                    summary.failed[job.id] = f"harness failure, again when run alone: {broke}"
-                    log(f"[{n}/{of}] HARNESS-FAILED {job.id}: {summary.failed[job.id]}")
-                    continue
                 if launch.returncode != 0 or rec is None:
                     tail = launch.output.strip().splitlines()[-5:]
                     summary.failed[job.id] = f"worker exit {launch.returncode}: " + " | ".join(tail)
@@ -373,17 +397,41 @@ def _run_phase(
                    launcher, clock, total, mem)
 
 
+# Jobs in a row that fail alone too before the rest of a phase's reruns are given up: a
+# whole environment that cannot load its libraries is not a node out of memory.
+ALONE_IN_A_ROW = 3
+
+
+def _harness(launch: Launch) -> str | None:
+    """Why a worker's job met a harness failure, or None: the worker said so (it wrote no
+    record, ``memory.HARNESS_EXIT``), or it died with an out-of-memory signature in its
+    output (before its job began, or in it), or the kernel killed it (SIGKILL, which
+    the runner sends only at a timeout, so the kernel's out-of-memory killer)."""
+    from . import memory
+
+    if launch.timed_out or launch.returncode in (0, None):
+        return None
+    if launch.returncode == -signal.SIGKILL:
+        return "killed by SIGKILL, not at its timeout: the kernel's out-of-memory killer"
+    return memory.harness_failure(launch.output) or (
+        "the worker reported a harness failure"
+        if launch.returncode == memory.HARNESS_EXIT else None)
+
+
 
 def mixed(jobs: list[Job]) -> list[Job]:
     """``jobs`` with each capability's (each sweep's) spread evenly over the whole list,
-    each in its own order. A task lists a sweep's jobs together, and alike jobs often
-    need alike memory (one sweep's AMICI builds, its sensitivities of large models):
-    run side by side, dozens of them can fill a node's memory together, where spread
-    among the others' they rarely meet."""
+    each in its own order from a point of its own. A task lists a sweep's jobs together,
+    and alike jobs often need alike memory (one sweep's AMICI builds, its sensitivities
+    of large models): run side by side, dozens of them can fill a node's memory, where
+    spread among the others' they rarely meet. Each capability starts at its own point
+    of the list (the g-th of G at g/G of it, wrapping around), so the sweeps of one
+    corpus, whose models come in one order, do not run one model's jobs side by side."""
     groups: dict[str, list[Job]] = {}
     for j in jobs:
         groups.setdefault(j.capability, []).append(j)
-    keyed = [((i + 0.5) / len(js), g, i, j)
+    count = len(groups)
+    keyed = [(((i + 0.5) / len(js) + g / count) % 1.0, g, i, j)
              for g, js in enumerate(groups.values()) for i, j in enumerate(js)]
     return [k[3] for k in sorted(keyed, key=lambda k: k[:3])]
 

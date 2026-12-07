@@ -8,17 +8,19 @@ memory, where TMPDIR is a RAM file system).
 The runner (``bench.runner``) starts a job beside others only when the peaks expected of
 the jobs running and its own fit the node's memory budget (``MEMORY_FRACTION`` of the
 node's memory), and the node has that much available now with ``FLOOR_FRACTION`` to
-spare. A job's expected peak is what its own earlier record measured, or what ``--peaks``
+spare. A job's expected peak (``expected_peak``: the worker's and its largest child's
+together, and its scratch) is what its own earlier record measured, or what ``--peaks``
 gives (``bench submit`` writes it from the history the release driver reads), else
-``DEFAULT_PEAK_BYTES``. A job that does not fit waits for running jobs to end, and the
-jobs behind it start beside the others only where they leave it room, so the jobs known
-to be heavy run with fewer neighbors.
+``DEFAULT_PEAK_BYTES``. A job that does not fit waits for running jobs to end; the jobs
+behind it start where they leave it room, or where they end before it could start
+anyway, so the jobs known to be heavy run with fewer neighbors.
 
 A job broken by a node out of memory -- a worker that could not map a shared library or
-import NumPy, or an engine that ran out of memory beside other jobs -- is the harness's
-failure, not the model's (``harness_failure``). Its worker writes no record and exits
-with ``HARNESS_EXIT``; the runner runs it again once, alone, after the other jobs of its
-phase. What a job alone on the node records is its own, memory errors included.
+import NumPy, one the kernel killed, or an engine that ran out of memory beside other
+jobs -- is the harness's failure, not the model's (``harness_failure``). Its worker
+writes no record (a part removes what it stored) and exits with ``HARNESS_EXIT``; the
+runner runs it again once, alone, after the other jobs of its phase. What a job with no
+other beside it records is its own, memory errors included.
 """
 
 from __future__ import annotations
@@ -112,15 +114,20 @@ def job_memory(scratch_bytes: int | None = None) -> dict[str, Any]:
     return out
 
 
+def _bytes(v: Any) -> float:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else 0.0
+
+
 def expected_peak(record: dict[str, Any] | None) -> float | None:
-    """A job's peak as its record measured it (resident set and scratch), or None."""
-    if not isinstance(record, dict):
+    """The memory a job's record says it may hold at once, or None: the worker's peak
+    and its largest child's together (a compiler or an engine's child can run while the
+    worker holds its own), and its scratch; ``peak_rss_bytes`` and the scratch where
+    the parts are not recorded."""
+    if not isinstance(record, dict) or not _bytes(record.get("peak_rss_bytes")):
         return None
-    rss = record.get("peak_rss_bytes")
-    if isinstance(rss, bool) or not isinstance(rss, (int, float)) or rss <= 0:
-        return None
-    scratch = (record.get("memory") or {}).get("scratch_bytes") or 0
-    return float(rss) + (float(scratch) if isinstance(scratch, (int, float)) else 0.0)
+    m = record.get("memory") if isinstance(record.get("memory"), dict) else {}
+    both = _bytes(m.get("rss_self_bytes")) + _bytes(m.get("rss_children_bytes"))
+    return (both or _bytes(record.get("peak_rss_bytes"))) + _bytes(m.get("scratch_bytes"))
 
 
 def meminfo(path: str = "/proc/meminfo") -> dict[str, int]:

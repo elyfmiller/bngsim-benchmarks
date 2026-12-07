@@ -1524,15 +1524,19 @@ def history_dirs(args: argparse.Namespace, own_results: Path, repo: Path) -> lis
 
 
 def record_peak(rec: dict[str, Any]) -> float | None:
-    """A record's peak memory in bytes: its peak resident set and what its scratch
-    directory held (``bench.memory.expected_peak``); None for a record without it."""
-    rss = rec.get("peak_rss_bytes")
-    if isinstance(rss, bool) or not isinstance(rss, (int, float)) or rss <= 0:
+    """A record's peak memory in bytes (``bench.memory.expected_peak``): the worker's
+    peak resident set and its largest child's together, and what its scratch directory
+    held; ``peak_rss_bytes`` and the scratch where the parts are not recorded. None for
+    a record without it."""
+    def num(v: Any) -> float:
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) \
+            and v > 0 else 0.0
+
+    if not num(rec.get("peak_rss_bytes")):
         return None
-    scratch = (rec.get("memory") or {}).get("scratch_bytes") if isinstance(
-        rec.get("memory"), dict) else 0
-    return float(rss) + (float(scratch) if isinstance(scratch, (int, float))
-                         and not isinstance(scratch, bool) else 0.0)
+    m = rec.get("memory") if isinstance(rec.get("memory"), dict) else {}
+    both = num(m.get("rss_self_bytes")) + num(m.get("rss_children_bytes"))
+    return (both or num(rec.get("peak_rss_bytes"))) + num(m.get("scratch_bytes"))
 
 
 def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:

@@ -334,14 +334,17 @@ def waiting_timing(jobs: list[Job], results_dir: Path | str,
 
 
 def read_peaks(path: Path | str) -> dict[str, float]:
-    """An ``--estimates`` file's peak memory: job id to bytes, where an entry has its
-    ``peak_bytes`` (tools/release_run.py writes it from an earlier run's records)."""
-    from . import memory
-
+    """An ``--estimates`` file's peak memory: job id to bytes, where an entry is an
+    object with its ``peak_bytes`` (tools/release_run.py writes it from an earlier run's
+    records). A bare number is seconds, not memory, and gives none."""
     try:
-        return memory.read_peaks(path)
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise SubmitError(f"could not read the peaks in {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SubmitError(f"{path}: not an object of job id to seconds")
+    return {jid: float(v["peak_bytes"]) for jid, v in data.items()
+            if isinstance(v, dict) and _number(v.get("peak_bytes")) and v["peak_bytes"] > 0}
 
 
 def read_estimates(path: Path | str) -> dict[str, float]:

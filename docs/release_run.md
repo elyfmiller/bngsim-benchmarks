@@ -332,26 +332,37 @@ unit does.
 
 **Workers by memory as well as cores.** Every result records its job's peak memory
 beside its wall time (`peak_rss_bytes`: the largest resident set of the worker or of
-any process it waited for; `memory.scratch_bytes`: what its scratch directory held,
-node memory where `TMPDIR` is a RAM file system). The planning estimates carry 1.25
-times the newest peak a record measured (`peak_bytes`), `bench submit` writes them
-beside an array's tasks (`peaks.json`), and each task's `bench run --peaks` starts a
-job beside others only when the expected peaks of the jobs running and its own fit 80%
-of the node's memory, and the node has that much available then with a tenth of its
-memory to spare (`bench.memory`; a job's own earlier record gives its peak too, and one
-never measured is taken at 1 GiB). A job that does not fit waits for running jobs to
-end, and the jobs behind it start only where they leave it room, so the jobs known to
-be heavy run with fewer neighbors. A task's correctness jobs run with each suite's or
-sweep's spread evenly among the others' (a task lists them together, and one sweep's
+any process it waited for; under `memory`, the worker's own and its largest child's,
+and `scratch_bytes`, what its scratch directory held, node memory where `TMPDIR` is a
+RAM file system). A job is expected to hold the worker's peak and its child's together
+(a compiler or an engine's child can run while the worker holds its own) and its
+scratch. The planning estimates carry 1.25 times the newest peak a record measured
+(`peak_bytes`), `bench submit` writes them beside an array's tasks (`peaks.json`), and
+each task's `bench run --peaks` starts a job beside others only when the expected peaks
+of the jobs running and its own fit 80% of the node's memory, and the node has that much
+available then with a tenth of its memory to spare (`bench.memory`; a job's own earlier
+record gives its peak too, and one never measured is taken at 1 GiB). A job that does
+not fit waits for running jobs to end. A job behind it starts where it fits beside the
+room the waiting one needs, or where it fits now and is planned to end before the first
+running job is, so the jobs known to be heavy run with fewer neighbors and are never
+passed over for good; a job that would overrun the deadline is set aside first and holds
+no room. A task's correctness jobs run with each suite's or sweep's spread evenly among
+the others', each from a point of its own (a task lists them together, and one sweep's
 jobs often need alike memory: in the 0.19.0 sweeps, 28 of the 34 jobs running when the
-node ran out were `settings-sens-sbml`'s). A job a node out of memory broke anyway is the
-harness's failure, not the model's: a worker that could not map a shared library or
-import NumPy, or a job whose engines ran out of memory (`MemoryError`,
-`std::bad_alloc`, `Cannot allocate memory`), writes no record (`HARNESS-FAILURE` in the
-array log), and runs again once, alone, after the other jobs of its phase. What it
-records then is its own, a memory error included (`memory.ran_alone`); a worker that
-fails alone too leaves no result (`HARNESS-FAILED`), so a later round runs it again.
-`bench run --memory-gb` sets the budget by hand (0: none).
+node ran out were `settings-sens-sbml`'s; and the sweeps of one corpus list its models
+in one order, so one model's jobs would otherwise meet). A job a node out of memory
+broke anyway is the harness's failure, not the model's: a worker that could not map a
+shared library or import NumPy, one the kernel killed, or a job whose engines ran out
+of memory (`MemoryError`, `std::bad_alloc`, `Cannot allocate memory`) writes no record
+(a part of a split job removes what it stored), says `HARNESS-FAILURE` in the array log,
+and runs again once, alone, after the other jobs of its phase. A job that ran with no
+other beside it (then, or in a phase of one worker, as timing jobs are) records what it
+met, a memory error included (`memory.ran_alone`); a worker that fails alone too leaves
+no result (`HARNESS-FAILED`), so a later round runs it again, and after three such in a
+row the phase's other reruns are given up (a broken environment, not a full node).
+`bench run --memory-gb` sets the budget by hand, in GiB (0: none). Records written
+before this, which the node's memory broke, are current still: run them again with
+`--force` and fewer workers.
 
 **Short arrays, slow models on their own, and a plan up front.** A run is planned to end
 in hours, not days:

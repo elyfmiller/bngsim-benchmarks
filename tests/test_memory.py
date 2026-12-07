@@ -67,14 +67,18 @@ def test_a_records_strings_are_read_beside_large_arrays():
 
 
 def test_peak_memory_counts_the_largest_child():
-    subprocess.run([sys.executable, "-c", "b = bytearray(300 << 20); b[::4096] = b'x' * len(b[::4096])"],
-                   check=True)
+    touch = "b = bytearray(300 << 20); b[::4096] = b'x' * len(b[::4096])"
+    subprocess.run([sys.executable, "-c", touch], check=True)
     got = memory.job_memory(scratch_bytes=12345)
     assert got["memory"]["rss_children_bytes"] >= 300 << 20
     assert got["peak_rss_bytes"] >= got["memory"]["rss_children_bytes"]
     assert got["memory"]["scratch_bytes"] == 12345
     rec = {"peak_rss_bytes": 1000, "memory": {"scratch_bytes": 24}}
     assert memory.expected_peak(rec) == 1024.0
+    # A child (a compiler, an engine's) can run while the worker holds its own: both count.
+    rec = {"peak_rss_bytes": 600, "memory": {"rss_self_bytes": 600, "rss_children_bytes": 500,
+                                             "scratch_bytes": 24}}
+    assert memory.expected_peak(rec) == 1124.0
     assert memory.expected_peak({"wall_seconds": 3.0}) is None
 
 
@@ -131,6 +135,73 @@ def test_the_running_jobs_expected_peaks_stay_within_the_budget(tmp_path, spec_d
     # The heavy job ran with no neighbor; the others four at a time at most.
     assert fake.beside[heavy] == 0
     assert max(fake.beside.values()) == 3
+
+
+class Timed(Tracker):
+    """A Tracker whose jobs take their own seconds (``durations``, else ``seconds``)."""
+
+    def __init__(self, peaks, durations, seconds=0.05):
+        super().__init__(peaks, seconds)
+        self.durations = durations
+
+    def __call__(self, job, timeout, cpu, cfg):
+        with self.lock:
+            self.live[job.id] = self.peaks.get(job.id, memory.DEFAULT_PEAK_BYTES)
+            self.worst = max(self.worst, sum(self.live.values()))
+            self.order.append(job.id)
+            self.beside[job.id] = len(self.live) - 1
+        time.sleep(self.durations.get(job.id, self.seconds))
+        _write(cfg, job)
+        with self.lock:
+            self.live.pop(job.id)
+        return Launch(0, False, self.seconds, "")
+
+
+def test_small_jobs_behind_a_heavy_one_do_not_keep_it_out(tmp_path, spec_data, write_spec,
+                                                         monkeypatch):
+    # Four 1 GiB jobs run; the 6 GiB job behind them needs half of them gone. The small
+    # jobs behind it start only where they leave it room, so it starts once two have
+    # ended, not after all twenty behind it (which plain first fit would do).
+    js = _jobs(tmp_path, spec_data, write_spec, 25)
+    heavy = js[4].id
+    peaks = {j.id: 1 * GIB for j in js} | {heavy: 6 * GIB}
+    monkeypatch.setattr(memory, "available", lambda: None)
+    fake = Timed(peaks, {j.id: 0.3 for j in js[:4]}, seconds=0.05)
+    run(js, _cfg(tmp_path, workers=4, memory_bytes=8 * GIB, peaks=peaks), fingerprints=FPS,
+        launcher=fake)
+    assert fake.order.index(heavy) <= 6
+    assert fake.worst <= 8 * GIB
+
+
+def test_a_job_past_the_deadline_holds_no_room(tmp_path, spec_data, write_spec, monkeypatch):
+    # The heavy job at the head cannot finish before the deadline: it is set aside at
+    # once, and the small jobs behind it start beside the running one, not after it.
+    import dataclasses
+
+    js = _jobs(tmp_path, spec_data, write_spec, 5)
+    heavy = dataclasses.replace(js[1], est_seconds=10_000.0)
+    js = [js[0], heavy, *js[2:]]
+    peaks = {j.id: 1 * GIB for j in js} | {heavy.id: 7.5 * GIB}  # no room beside js[0]
+    monkeypatch.setattr(memory, "available", lambda: None)
+    fake = Timed(peaks, {js[0].id: 0.5}, seconds=0.05)
+    s = run(js, _cfg(tmp_path, workers=4, memory_bytes=8 * GIB, peaks=peaks,
+                     until=time.time() + 3600, margin_seconds=0.0), fingerprints=FPS,
+            launcher=fake)
+    assert heavy.task_id in s.deferred and heavy.id not in fake.order
+    assert fake.order[:4] == [js[0].id, *[j.id for j in js[2:]]]
+    assert all(fake.beside[j.id] >= 1 for j in js[2:4])  # beside js[0], not after it
+
+
+def test_a_short_job_may_start_where_it_ends_before_the_heavy_one_could():
+    job = lambda i, est: jobs.Job("ode", f"m{i}", "e", "auto", CORRECTNESS,  # noqa: E731
+                                  est_seconds=est)
+    mem = Memory(budget=8 * GIB, floor=None, available=lambda: None,
+                 expect=lambda j: 6 * GIB if j.problem == "m0" else 1 * GIB)
+    pending = [job(0, 100.0), job(1, 500.0), job(2, 50.0)]
+    # 4 GiB held: the heavy job waits; beside its room nothing fits.
+    assert mem.admit(pending, held=4 * GIB, running=4) is None
+    # The running jobs are planned to end in 60 s: the 50 s job may start, not the 500 s.
+    assert mem.admit(pending, held=4 * GIB, running=4, window=60.0) == 2
 
 
 def test_a_heavy_job_is_not_passed_over_for_good(tmp_path, spec_data, write_spec,
@@ -227,6 +298,44 @@ def test_a_second_harness_failure_alone_leaves_no_result(tmp_path, spec_data, wr
     assert [c for c in fake.calls if c[0] == js[0].id] == [(js[0].id, False), (js[0].id, True)]
 
 
+def test_one_worker_means_alone_and_no_rerun(tmp_path, spec_data, write_spec):
+    js = _jobs(tmp_path, spec_data, write_spec, 2)
+    fake = Breaking([js[0].id], how="startup")
+    s = run(js, _cfg(tmp_path, workers=1), fingerprints=FPS, launcher=fake)
+    # The job ran with nothing beside it: no second try, and the worker was told so.
+    assert [c for c in fake.calls if c[0] == js[0].id] == [(js[0].id, True)]
+    assert "harness failure, again when run alone" in s.failed[js[0].id] and not s.harness
+
+
+def test_a_broken_environment_is_not_rerun_job_by_job(tmp_path, spec_data, write_spec):
+    js = _jobs(tmp_path, spec_data, write_spec, 6)
+    fake = Breaking([j.id for j in js], how="startup", times=2)
+    s = run(js, _cfg(tmp_path, workers=3), fingerprints=FPS, launcher=fake)
+    alone = [c for c in fake.calls if c[1]]
+    assert len(alone) == runner.ALONE_IN_A_ROW
+    assert len(s.failed) == 6 and not s.outcomes
+    assert sum("not run again" in v for v in s.failed.values()) == 6 - runner.ALONE_IN_A_ROW
+
+
+def test_the_kernels_kill_is_a_harness_failure_and_our_timeout_is_not(tmp_path, spec_data,
+                                                                      write_spec):
+    import signal as sig
+
+    js = _jobs(tmp_path, spec_data, write_spec, 2)
+    calls = []
+
+    def oom(job, timeout, cpu, cfg):
+        calls.append((job.id, cfg.alone))
+        if job.id == js[0].id and not cfg.alone:
+            return Launch(-sig.SIGKILL, False, 1.0, "")
+        _write(cfg, job)
+        return Launch(0, False, 1.0, "")
+
+    s = run(js, _cfg(tmp_path, workers=2), fingerprints=FPS, launcher=oom)
+    assert "SIGKILL" in s.harness[js[0].id] and s.outcomes[js[0].id] == "PASS"
+    assert runner._harness(Launch(-sig.SIGKILL, True, 1.0, "")) is None  # our own timeout
+
+
 def test_an_ordinary_worker_crash_is_not_run_again(tmp_path, spec_data, write_spec):
     js = _jobs(tmp_path, spec_data, write_spec, 2)
     calls = []
@@ -279,6 +388,29 @@ def test_a_record_holds_the_jobs_peak_memory_beside_its_wall_time(worker_job):
     assert set(rec["memory"]) == {"rss_self_bytes", "rss_children_bytes", "scratch_bytes"}
 
 
+def test_a_part_the_node_ran_out_of_memory_under_is_not_stored(worker_job, monkeypatch, capsys):
+    import dataclasses
+
+    from bench.capabilities import CAPABILITIES
+
+    worker, job, args, _, res = worker_job
+    split = dataclasses.replace(job, parts={"a": 10.0, "b": 10.0})
+    monkeypatch.setattr(jobs, "jobs_for", lambda problems: [split])
+
+    def run_part(job, problem, ctx):
+        results.write_part(ctx["results_dir"], job, ctx["part"], ctx["key"],
+                           {"error": "MemoryError: std::bad_alloc"})
+        return {"outcome": "PART_STORED"}
+
+    monkeypatch.setattr(CAPABILITIES[job.capability], "run", run_part)
+    stored = results.parts_dir(res, job) / "a.json"
+    assert worker.main([*args, "--part", "a"]) == memory.HARNESS_EXIT
+    assert not stored.exists()  # the run that scores the job will not read it
+    assert f"HARNESS-FAILURE {split.as_part('a').task_id}" in capsys.readouterr().out
+    assert worker.main([*args, "--part", "a", "--alone"]) == 0  # alone, it is its own
+    assert stored.exists()
+
+
 def test_a_job_the_node_ran_out_of_memory_under_is_not_recorded(worker_job, capsys):
     worker, job, args, body, res = worker_job
     body.update(outcome="EXCEPTION", bngsim_error="MemoryError: std::bad_alloc")
@@ -313,6 +445,20 @@ def test_bench_run_takes_peaks_and_a_memory_budget(tmp_path, monkeypatch):
     assert seen["cfg"].memory_bytes == 0 and seen["cfg"].peaks == {"a/correctness": 3e9}
 
 
+def test_one_models_jobs_of_several_sweeps_do_not_run_side_by_side():
+    # Five sweeps of one corpus list its models in one order: spread from one point,
+    # model i of each would land side by side. Each sweep starts at its own point.
+    js = [jobs.Job(cap, f"biomd{i:04d}", "e", "auto", CORRECTNESS)
+          for cap in ("amici-sbml", "rr-sbml", "settings-ode-sbml", "settings-sens-sbml",
+                      "structure-biomodels") for i in range(200)]
+    out = runner.mixed(js)
+    where: dict[str, list[int]] = {}
+    for k, j in enumerate(out):
+        where.setdefault(j.problem, []).append(k)
+    gap = min(min(b - a for a, b in zip(sorted(v), sorted(v)[1:])) for v in where.values())
+    assert gap >= 100  # a fifth of the list apart, far more than a node's 36 workers
+
+
 def test_a_sweeps_jobs_are_spread_among_the_others():
     # A task lists each sweep's jobs together; run so, 30 of one memory-heavy sweep's
     # jobs ran side by side. Spread, each sweep's share of any stretch is its share of all.
@@ -325,7 +471,10 @@ def test_a_sweeps_jobs_are_spread_among_the_others():
         window = [j.capability for j in out[w:w + 12]]
         assert window.count("settings-sens-sbml") <= 7
         assert window.count("rr-sbml") <= 2
-    # Each keeps its own order, and one capability alone is left as it is.
-    assert [j.problem for j in out if j.capability == "rr-sbml"] == [f"m{i}" for i in range(8)]
+    # Each keeps its own order, from a point of its own, and one capability alone is
+    # left as it is.
+    order = [int(j.problem[1:]) for j in out if j.capability == "rr-sbml"]
+    k = order.index(0)
+    assert order[k:] + order[:k] == list(range(8))
     one = [j for j in js if j.capability == "rr-sbml"]
     assert runner.mixed(one) == one
