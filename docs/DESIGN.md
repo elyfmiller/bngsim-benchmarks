@@ -1095,8 +1095,8 @@ with `bench rescore`, from the trajectories it stored (§6.1).
      common-mode drift of §7.6 cancels out of every comparison.
    - Warm-up repetitions are discarded, and every remaining repetition is kept.
      Measuring stops at 20 rounds, or once 5 rounds and 120 s of measuring are done; a
-     sweep's timing also stops once every ratio it reports has a 95% confidence
-     interval within 1% of the ratio, from its third round on (docs/sweeps.md §3).
+     sweep's timing also stops once every ratio it reports has a 95% bootstrap interval
+     within 2% of the ratio, from its fifth round on (docs/sweeps.md §3).
    - **Every kept repetition must reproduce the first run.** A kept repetition's full
      trajectory is compared with the first run's (for BNGsim, its cold first run; for a
      subprocess comparator, its own first kept repetition), and the job is

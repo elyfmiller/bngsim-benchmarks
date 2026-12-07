@@ -499,7 +499,8 @@ def pack_spread(jobs: list[Job], cfg: SlurmConfig, nodes: int,
     cap = min(cfg.capacity_seconds, task_seconds) if task_seconds else cfg.capacity_seconds
 
     def at(seconds: float | None) -> Packing:
-        return pack(jobs, cfg, done_parts, task_seconds=cap if seconds is None else seconds,
+        return pack(jobs, cfg, done_parts,
+                    task_seconds=cap if seconds is None else min(seconds, cap),
                     set_aside_seconds=set_aside_seconds)
 
     def least(lo: float, hi: float, tasks: int) -> Packing:
@@ -525,7 +526,8 @@ def pack_spread(jobs: list[Job], cfg: SlurmConfig, nodes: int,
     full = at(None)
     if nodes <= 1 or not full.tasks:
         return full
-    lo = max(t.bound(cfg) for t in at(1e-9).tasks)  # the longest unit, alone
+    # The longest unit, alone (one longer than the cap has a task of its own at any fill).
+    lo = min(max(t.bound(cfg) for t in at(1e-9).tasks), cap)
     hi = cap
     if len(full.tasks) < nodes:
         return least(lo, hi, nodes)
@@ -727,6 +729,8 @@ def submit(
         "tasks": [{"index": i, "est_seconds": round(t.bound(cfg), 1),
                    "jobs": [j.task_id for j in t.jobs]} for i, t in enumerate(packing.tasks)],
         "long": [[j.task_id for j in u] for u in packing.long],
+        # Each of those units' estimated length, in the same order.
+        "long_seconds": [round(Task().bound_with(u, cfg), 1) for u in packing.long],
         # Units longer than --set-aside-seconds, left out (each with its bound), and the
         # most a task was filled to when less than the capacity (--spread, --task-seconds).
         "set_aside": [{"jobs": [j.task_id for j in u],

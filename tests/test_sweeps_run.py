@@ -629,6 +629,9 @@ def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_p
     plan = sw["plans"][-1]
     assert plan["timing"]["qos"] == "normal" and plan["timing_long"]["qos"] == "long"
     assert plan["timing_hours"] == max(plan["timing"]["hours"], plan["timing_long"]["hours"])
+    # And, for comparison, the same timing on the normal QOS alone, as before the split.
+    alone = plan["timing_normal_alone"]
+    assert alone["qos"] == "normal" and alone["tasks"] == 44
     n = len(fake.submits)
     assert sr.main(["chain", "--run", str(run)]) == 0
     real = [s for s in fake.submits[n:] if not s["dry"]]
@@ -658,8 +661,26 @@ def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_p
             for c in calls] == [None, "35400"]
 
 
+def test_the_split_counts_the_work_bound_for_the_long_config_already():
+    # A resumed round: 88 equal 3 h tasks, 20 holding jobs an earlier round left without a
+    # result, on 15 + 7 nodes. The long array takes those 20 and only as many more as end
+    # both arrays about together (264 h over 22 nodes: 12 h, 28 tasks on the long one).
+    tasks = [{"index": i, "est_seconds": 3 * 3600.0, "jobs": [f"m{i}/t"]} for i in range(88)]
+    forced = {f"m{i}/t" for i in range(20)}
+    to_long = set(sr.split_tasks(tasks, (15, 7), fixed=forced))
+    assert forced <= to_long and len(to_long) == 28
+    # Units too long for the normal config count too: 21 h of them (285 h over 22 nodes,
+    # 13 h) leave room for 3 more tasks beside the 20, not 8.
+    assert len(sr.split_tasks(tasks, (15, 7), fixed=forced, preload=21 * 3600.0)) == 23
+    plan = {"tasks": tasks, "long": [["big/t"]], "long_seconds": [21 * 3600.0]}
+    share = sr.long_share(plan, (15, 7), forced)
+    assert "big/t" in share and forced <= set(share) and len(share) == 24
+
+
 @pytest.mark.parametrize("over", [{"constraint": "cpu_model:Other"}, {"partition": "other"},
-                                  {"node_type": "CPU Y | x86_64 | Linux"}, {"qos": "normal"}])
+                                  {"node_type": "CPU Y | x86_64 | Linux"}, {"qos": "normal"},
+                                  {"exclusive": False}, {"timing_workers": 2},
+                                  {"cpus_per_task": 12}])
 def test_no_split_onto_another_cpu_model_or_the_same_qos(tmp_path, monkeypatch, over):
     run = release_worktree(tmp_path)
     _long_timing(run, **over)
@@ -696,5 +717,5 @@ def test_a_resumed_round_splits_the_rest_and_keeps_the_left_jobs_long(tmp_path, 
     assert [s["config"] for s in real] == [rr.TIMING_CONFIG, rr.TIMING_LONG_CONFIG]
     assert left in real[1]["ids"] and left not in real[0]["ids"]
     assert sorted(real[0]["ids"] + real[1]["ids"]) == sorted(t[0] for t in fake.tasks["timing"])
-    # The rest is split too: the long array holds its share of 22 tasks, not the left one alone.
-    assert len(real[1]["ids"]) >= 7
+    # The rest is split too, the left job counted: 22 equal tasks over 15 + 7 nodes.
+    assert len(real[1]["ids"]) == 7

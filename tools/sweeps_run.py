@@ -297,18 +297,23 @@ def _ids_file(run: SweepRun, name: str, ids: list[str]) -> Path:
 SPLIT_GRAIN = 4
 
 
+# What two timing configs must share for their arrays to time a run's models alike: one
+# CPU model (partition, constraint, node type, as the run's timing pool sets them), and
+# the same node use (whole nodes, timing jobs at once, CPUs a task).
+SAME_TIMING = ("partition", "constraint", "node_type", "exclusive", "timing_workers",
+               "cpus_per_task")
+
+
 def long_split_nodes(config: Path | None, long_config: Path | None) -> tuple[int, int] | None:
     """The nodes at once of the timing arrays on ``config`` and on ``long_config``, when
     both may run side by side and add up: the long config names another QOS than the
-    normal one, both have a share of nodes (their max_concurrent), and both run on one
-    CPU model (the same partition, constraint and node type, as the run's timing pool
-    sets them). None otherwise: then the long config takes only the units too long for
-    the normal one."""
+    normal one, both have a share of nodes (their max_concurrent), and both time alike
+    (``SAME_TIMING``). None otherwise: then the long config takes only the units too
+    long for the normal one."""
     if config is None or long_config is None:
         return None
     a, b = rr.load_yaml(config), rr.load_yaml(long_config)
-    if not a.get("node_type") or any(a.get(k) != b.get(k)
-                                     for k in ("partition", "constraint", "node_type")):
+    if not a.get("node_type") or any(a.get(k) != b.get(k) for k in SAME_TIMING):
         return None
     if not b.get("qos") or a.get("qos") == b.get("qos"):
         return None
@@ -326,21 +331,49 @@ def wave_argv(run: SweepRun, plan: dict[str, Any]) -> list[str]:
             if cap and rr._bench_takes(run.path, "--task-seconds") else [])
 
 
-def split_tasks(tasks: list[dict[str, Any]], nodes: tuple[int, int]) -> list[str]:
+def split_tasks(tasks: list[dict[str, Any]], nodes: tuple[int, int], *,
+                fixed: set[str] = frozenset(), preload: float = 0.0) -> list[str]:
     """The job ids of plan.json ``tasks`` that go to the long config's array, so the two
-    arrays end about together: whole tasks, longest first, each to the array it would
-    end sooner in (its estimated work over its nodes; a tie stays on the normal one)."""
+    arrays end about together: the tasks that hold a job of ``fixed`` (bound for the long
+    config already), then whole tasks, longest first, each to the array it would end
+    sooner in (its estimated work over its nodes; a tie stays on the normal one), the long
+    array starting at ``preload`` seconds of work it has already (the units too long for
+    the normal config)."""
     n, m = nodes
-    load = [0.0, 0.0]
+    load = [0.0, float(preload)]
     out: list[str] = []
-    for t in sorted(tasks, key=lambda t: (-float(t["est_seconds"]), t.get("index", 0))):
+
+    def ids(t: dict[str, Any]) -> list[str]:
+        return [j.split("#", 1)[0] for j in t["jobs"]]
+
+    rest = []
+    for t in tasks:
+        if fixed and set(ids(t)) & set(fixed):
+            load[1] += float(t["est_seconds"])
+            out += ids(t)
+        else:
+            rest.append(t)
+    for t in sorted(rest, key=lambda t: (-float(t["est_seconds"]), t.get("index", 0))):
         e = float(t["est_seconds"])
         if (load[1] + e) / m < (load[0] + e) / n:
             load[1] += e
-            out += [j.split("#", 1)[0] for j in t["jobs"]]
+            out += ids(t)
         else:
             load[0] += e
     return out
+
+
+def long_share(plan: dict[str, Any], split: tuple[int, int], forced: list[str] | set[str]
+               ) -> list[str]:
+    """The job ids of a dry plan that run on the long config when the timing is split:
+    its units too long for the normal config, the tasks holding a job an earlier round
+    left without a result (``forced``), and as many more whole tasks as end the two
+    arrays about together (``split_tasks``)."""
+    long_units = plan.get("long") or []
+    preload = sum(float(x) for x in plan.get("long_seconds") or [])
+    ids = {t.split("#", 1)[0] for u in long_units for t in u}
+    return sorted(ids | set(split_tasks(plan.get("tasks") or [], split, fixed=set(forced),
+                                        preload=preload)))
 
 
 def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
@@ -423,11 +456,13 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
                   + (f"; and {len(forced) - 20} more" if len(forced) > 20 else ""))
     moved: list[str] = []
     if split:
-        moved = sorted(set(split_tasks(plan["tasks"], split)) - set(long_ids))
-        long_ids = sorted(set(long_ids) | set(moved))
-        total = sum(float(t["est_seconds"]) for t in plan["tasks"])
-        on_long = sum(float(t["est_seconds"]) for t in plan["tasks"]
-                      if {j.split("#", 1)[0] for j in t["jobs"]} & set(long_ids))
+        share = long_share(plan, split, forced)
+        moved = sorted(set(share) - set(long_ids))
+        long_ids = sorted(set(long_ids) | set(share))
+        too_long = sum(float(x) for x in plan.get("long_seconds") or [])
+        total = sum(float(t["est_seconds"]) for t in plan["tasks"]) + too_long
+        on_long = too_long + sum(float(t["est_seconds"]) for t in plan["tasks"]
+                                 if {j.split("#", 1)[0] for j in t["jobs"]} & set(long_ids))
         run.manifest.setdefault("long_qos_split", []).append(
             {"role": role, "round": run.round, "nodes": {"normal": split[0], "long": split[1]},
              "jobs_long": len(moved), "jobs": len(planned),
@@ -728,7 +763,7 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
     (``release_run.array_plan``)."""
     mine = [e for e in run.manifest.get("submissions") or [] if e.get("round") == run.round]
     corr = [a for a in (rr.array_plan(run, e) for e in mine) if a]
-    timing = timing_long = None
+    timing = timing_long = timing_alone = None
     tcfg = run.config(rr.TIMING_CONFIG)
     if tcfg is not None and rr._bench_takes(run.path, "--spread"):
         est = estimates_file(run, "sweeps-timing", "timing")
@@ -752,9 +787,16 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
         if got["directory"] and split:
             whole = rr.read_json(Path(got["directory"]) / "plan.json") or {}
             tasks = whole.get("tasks") or []
-            to_long = set(split_tasks(tasks, split))
             ids = sorted({j.split("#", 1)[0] for t in tasks for j in t["jobs"]})
+            again = rr.ran_before(run, "sweeps-timing") if run.round > 1 else {}
+            to_long = set(long_share(whole, split, [j for j in ids if j in again]))
             normal = [j for j in ids if j not in to_long]
+            # For comparison: the same timing on the normal QOS alone, as before the split.
+            g = assumed(tcfg, "-normal-alone", rr.spread_argv(run, tcfg))
+            if g["directory"]:
+                timing_alone = rr.array_plan(run, {
+                    "role": "sweeps-timing on the normal QOS alone (for comparison)",
+                    "dir": g["directory"]})
             got = (assumed(tcfg, "-normal", rr.spread_argv(run, tcfg), normal) if normal
                    else {"directory": None})
             if to_long:
@@ -771,8 +813,8 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
     arrays = [a for a in (timing, timing_long) if a]
     t_hours = max(a["hours"] for a in arrays) if arrays else None
     plan = {"round": run.round, "made": now(), "correctness": corr, "timing": timing,
-            "timing_long": timing_long, "correctness_hours": c_hours,
-            "timing_hours": t_hours,
+            "timing_long": timing_long, "timing_normal_alone": timing_alone,
+            "correctness_hours": c_hours, "timing_hours": t_hours,
             "sweeps_hours": round(c_hours + t_hours, 2) if t_hours is not None else None,
             "how": "as release_run.py's plan (release_run.launch_plan)"}
     say("")
@@ -787,6 +829,10 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
                                              "model)"))
     if t_hours is not None:
         say(f"  the sweeps: about {plan['sweeps_hours']:.1f} h to their report")
+    if timing_alone and t_hours is not None:
+        say(f"  (on the normal QOS alone, the timing would take about "
+            f"{timing_alone['hours']:.1f} h, the sweeps about "
+            f"{c_hours + timing_alone['hours']:.1f} h)")
     return plan
 
 

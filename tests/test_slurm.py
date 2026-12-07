@@ -269,10 +269,13 @@ def test_a_spread_on_a_long_allocation_keeps_its_tasks_to_a_cap():
     assert len(slurm.pack_spread(js, cfg, 4, task_seconds=cap).tasks) == 4
     six = slurm.pack_spread(js, cfg, 6, task_seconds=cap)
     assert len(six.tasks) == 6 and max(t.bound(cfg) for t in six.tasks) <= 5.5 * 3600
-    # A unit longer than the cap has a task of its own; without a cap nothing changes.
-    big = make_jobs([(12 * 3600.0, None)] + [(1800.0, None)] * 10)
-    assert any(len(t.jobs) == 1 and t.bound(cfg) > cap
-               for t in slurm.pack_spread(big, cfg, 2, task_seconds=cap).tasks)
+    # A unit longer than the cap has a task of its own, and every other task keeps to the
+    # cap still; without a cap nothing changes.
+    big = make_jobs([(20 * 3600.0, None)] + [(3600.0, None)] * 40)
+    for nodes in (2, 4, 7):
+        tasks = slurm.pack_spread(big, cfg, nodes, task_seconds=cap).tasks
+        assert sorted(len(t.jobs) for t in tasks if t.bound(cfg) > cap) == [1]
+        assert sorted(j.id for t in tasks for j in t.jobs) == sorted(j.id for j in big)
     assert [len(t.jobs) for t in slurm.pack_spread(js, cfg, 3).tasks] == \
         [len(t.jobs) for t in slurm.pack_spread(js, cfg, 3, task_seconds=None).tasks]
 

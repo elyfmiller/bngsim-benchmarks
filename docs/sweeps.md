@@ -223,15 +223,19 @@ unchanged:
   warm, every kept repetition checked against the first run; the AMICI sweeps
   interleave each side's plain solve beside its sensitivity solve. Measuring stops
   early once the ratios the sweep's rows report are known closely enough: from the
-  third measured round on, as soon as the 95% confidence interval of every such ratio
-  (a bootstrap over whole rounds, the same rounds for both engines) has a half-width of
-  at most 1% of the ratio (`sweeps.TIMING_STOP`; in a settings sweep, every setting's
-  ratio to the default). Otherwise the suites' rule stops it: at 20 rounds, or once 5
-  rounds and 120 s of measuring are done. The record's `repetitions.stop` says which
-  rule stopped it, after how many rounds, and each ratio's last interval. Replayed on
-  the recorded repetitions of 129 pilot timings, the early stop ran 18% less wall time;
-  it moved 95% of the ratios by at most 0.65% from what all their rounds gave, and
-  none by more than 4.4%. An engine that is
+  fifth measured round on (the suites' minimum, so each engine's interval in the rows
+  rests on as many rounds as before), as soon as the 95% bootstrap interval of every
+  such ratio (whole rounds resampled, the same rounds for both engines, as each
+  engine's own interval is) has a half-width of at most 2% of the ratio
+  (`sweeps.TIMING_STOP`; in a settings sweep, every setting's ratio to the default).
+  Otherwise the suites' rule stops it: at 20 rounds, or once 5 rounds and 120 s of
+  measuring are done. The record's `repetitions.stop` says which rule stopped it,
+  after how many rounds, and each ratio's last interval. Replayed on the recorded
+  repetitions of 129 pilot timings, the early stop ran 8% less wall time. It stopped
+  71 of them early; their ratios moved by 0.5% (median), 2.6% (95th percentile) and
+  4.3% (most) from what all their rounds gave, and in 56 of the 71 the all-rounds
+  ratio lay inside the interval it stopped on (an interval from few rounds of a
+  drifting machine is narrower than it should be). An engine that is
   a fresh process per solve or trajectory (run_network, standalone NFsim through
   BNG2.pl) has no warm solve: its timed unit is the whole process, start-up and the
   model's read included, so a ratio against it says as much about the process as

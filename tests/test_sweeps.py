@@ -1133,8 +1133,9 @@ def test_a_sweep_timing_stops_on_the_ratios_its_rows_report(name):
     probs = sweeps.problems(sw, REPO / "sweeps")
     _, js = sweeps.jobs(sw, REPO / "sweeps", only=probs[:1])
     t = next(j for j in js if j.kind == "timing").definition["timing"]
-    assert t["ci_half_width"] == sweeps.TIMING_STOP["ci_half_width"] == 0.01
-    assert t["ci_min_rounds"] == sweeps.TIMING_STOP["ci_min_rounds"] == 3
+    assert t["ci_half_width"] == sweeps.TIMING_STOP["ci_half_width"] == 0.02
+    # Never before the suites' own minimum: each engine's interval rests on 5 rounds.
+    assert t["ci_min_rounds"] == sweeps.TIMING_STOP["ci_min_rounds"] == t["min_rounds"] == 5
     assert (t["warmup_rounds"], t["min_rounds"], t["max_rounds"], t["budget_seconds"]) == \
         (1, 5, 20, 120.0)
     if sw.kind == "settings":
@@ -1183,15 +1184,15 @@ def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp
     monkeypatch.setattr(pair_sens, "_amici", lambda prep, w: Engine())
     monkeypatch.setattr(pair_sens, "_AmiciPlain", lambda am: SimpleNamespace(run=lambda: X))
     sw = sweeps.SWEEPS["amici-net"]
-    # The rule a job carries, with an interval no timing can miss: it stops at round 3.
+    # The rule a job carries, with an interval no timing can miss: it stops at round 5.
     timing = {**sweeps.timing_protocol(sw, pair_sens.TIMING_PROTOCOL), "ci_half_width": 1e9}
     job = SimpleNamespace(kind="timing", requires=None, definition={"timing": timing})
     rec = pair_sens.run_timing(job, None, {"workdir": str(tmp_path)}, sw)
     reps = rec["measurements"]["repetitions"]
-    assert reps["rounds"] == 3
-    assert reps["stop"]["reason"] == "ci_half_width" and reps["stop"]["rounds"] == 3
+    assert reps["rounds"] == 5
+    assert reps["stop"]["reason"] == "ci_half_width" and reps["stop"]["rounds"] == 5
     assert set(reps["stop"]["ratios"]) == {"amici/bngsim", "amici_ode/bngsim_ode"}
-    assert all(len(e["seconds"]) == 3 for e in reps["engines"].values())
+    assert all(len(e["seconds"]) == 5 for e in reps["engines"].values())
 
 
 def test_a_row_says_how_many_rounds_its_timing_ran_and_why_it_stopped(tmp_path):

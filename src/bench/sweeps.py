@@ -68,13 +68,15 @@ SSA_SEED = 1
 # however many engines stall, and an engine over it is a recorded TIMEOUT.
 ENGINE_BUDGET_SECONDS = 1200.0
 # A sweep's timing stops measuring a model early once the ratios its rows report are
-# known closely enough: from the third measured round on, as soon as the 95% confidence
-# interval of every such ratio has a half-width of at most 1% of the ratio
-# (``bench.timing.round_robin_interleaved``). Otherwise the capability's rule stops it, as
-# in the suites: at 20 rounds, or once 5 rounds and 120 s of measuring are done. Replayed
-# on the recorded repetitions of 129 pilot timings, this rule ran 18% less wall time, and
-# moved 95% of the ratios by at most 0.65% (docs/sweeps.md section 3).
-TIMING_STOP = {"ci_half_width": 0.01, "ci_min_rounds": 3}
+# known closely enough: from the fifth measured round on (the suites' own minimum, so
+# each engine's interval in the rows rests on as many rounds as before), as soon as the
+# 95% bootstrap interval of every such ratio has a half-width of at most 2% of the ratio
+# (``bench.timing.round_robin_interleaved``). Otherwise the capability's rule stops it,
+# as in the suites: at 20 rounds, or once 5 rounds and 120 s of measuring are done.
+# Replayed on the recorded repetitions of 129 pilot timings, this rule ran 8% less wall
+# time; the 71 timings it stopped early moved their ratios by 0.5% (median) and 2.6%
+# (95th percentile) from all their rounds' (docs/sweeps.md section 3).
+TIMING_STOP = {"ci_half_width": 0.02, "ci_min_rounds": 5}
 
 
 def timing_ratios(sweep: "Sweep") -> list[list[str]]:
