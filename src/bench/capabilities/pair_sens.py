@@ -94,7 +94,10 @@ from ._common import amici_budget_key, amici_failure, correctness_timeouts, engi
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
 #    after a PASS. The SBML path's one condition is a petab_problem.Condition, as
 #    sens_sbml's engines now read one (its steady_state).
-HARNESS_VERSION = "2"
+# 3: a fixed species in a compartment (``@cell::$X``) is read without its ``$``
+#    (bench.netfile.structure), as BNGsim names it, so a .net with one passes
+#    sens's species check (five bngl-ode models failed it before, unsimulated).
+HARNESS_VERSION = "3"
 # A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
 TIMED_AFTER = ("PASS",)
 TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)

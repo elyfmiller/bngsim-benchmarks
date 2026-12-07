@@ -56,7 +56,10 @@ from ._common import COUNT_ROUNDING, correctness_failures, engine_role, first_so
     isolated_trial, pair_outcome, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+# 2: a fixed species in a compartment (``@cell::$X``) is read as fixed (bench.netfile),
+#    so the exact moments an arbitration compares with hold it at its amount (two
+#    bngl-ssa models, whose sources were read as species the reactions consume).
+HARNESS_VERSION = "2"
 # A timing-only part of the key (as pair_ode's): 2, run_network is timed on its
 # processes alone, each trajectory's output read after the timed call, and launched
 # from a copy on the job's node-local scratch (``env.run_network_staged``).
