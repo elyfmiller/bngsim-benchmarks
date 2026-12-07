@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import heapq
 import json
 import re
 import shlex
@@ -282,6 +283,11 @@ def _bound(c_sum: float, c_max: float, t_sum: float, t_max: float, cfg: SlurmCon
 class Packing:
     tasks: list[Task]
     long: list[list[Job]]  # units too long for one allocation, not packed
+    # Units longer than ``set_aside_seconds``, not packed: they go to an array of their own.
+    set_aside: list[list[Job]] = field(default_factory=list)
+    # The most a task's bound was filled to: the allocation's capacity, or less
+    # (``task_seconds``, ``spread``).
+    task_seconds: float | None = None
 
 
 def to_run(jobs: list[Job], results_dir: Path | str,
@@ -420,45 +426,107 @@ def split_unit(unit: list[Job], done_parts: dict[str, set[str]] | None = None
 
 
 def pack(jobs: list[Job], cfg: SlurmConfig,
-         done_parts: dict[str, set[str]] | None = None) -> Packing:
+         done_parts: dict[str, set[str]] | None = None, *,
+         task_seconds: float | None = None,
+         set_aside_seconds: float | None = None) -> Packing:
     """Pack ``jobs`` (all to be run) into array tasks by first-fit decreasing.
 
     A unit is a correctness job and the timing jobs that require it (or such a
     timing job alone, when its correctness result is already current). Each
-    task's bound on its run time stays within ``cfg.capacity_seconds``. A unit
-    longer than ``SPLIT_FRACTION`` of that whose correctness job has parts is
-    split into one unit per part still to run (``split_unit``; ``done_parts``
-    names the parts already stored, by job id). A unit that is still too long cannot be run in one
-    allocation: it is returned in ``long`` and not packed.
+    task's bound on its run time stays within ``cfg.capacity_seconds``, and within
+    ``task_seconds`` when that is less: a unit longer than ``task_seconds`` then
+    has a task (a node) of its own, and the tasks are shorter, so more of them run
+    at once (``pack_spread``). A unit longer than ``SPLIT_FRACTION`` of the
+    capacity whose correctness job has parts is split into one unit per part still
+    to run (``split_unit``; ``done_parts`` names the parts already stored, by job
+    id). A unit that is still too long cannot be run in one allocation: it is
+    returned in ``long`` and not packed. A unit longer than ``set_aside_seconds``
+    (but not too long) is returned in ``set_aside`` and not packed.
     """
     grouped: dict[str, list[Job]] = {}
     for j in jobs:
         grouped.setdefault(j.requires or j.id, []).append(j)
     cap = cfg.capacity_seconds
+    fill = min(cap, task_seconds) if task_seconds else cap
     units: list[list[Job]] = []
     for unit in grouped.values():
         split = (split_unit(unit, done_parts)
                  if Task().bound_with(unit, cfg) > SPLIT_FRACTION * cap else None)
         units.extend(split or [unit])
-    ordered = sorted(units, key=lambda u: (-Task().bound_with(u, cfg), u[0].task_id))
+    bounds = {id(u): Task().bound_with(u, cfg) for u in units}
+    ordered = sorted(units, key=lambda u: (-bounds[id(u)], u[0].task_id))
     tasks: list[Task] = []
     long: list[list[Job]] = []
+    aside: list[list[Job]] = []
     for unit in ordered:
-        if Task().bound_with(unit, cfg) > cap:
+        b = bounds[id(unit)]
+        if b > cap:
             long.append(unit)
             continue
-        for task in tasks:
-            if task.bound_with(unit, cfg) <= cap:
-                task.add(unit)
-                break
+        if set_aside_seconds is not None and b > set_aside_seconds:
+            aside.append(unit)
+            continue
+        if b <= fill:  # one longer than ``fill`` joins no task: it has one of its own
+            for task in tasks:
+                if task.bound_with(unit, cfg) <= fill:
+                    task.add(unit)
+                    break
+            else:
+                tasks.append(Task())
+                tasks[-1].add(unit)
         else:
-            t = Task()
-            t.add(unit)
-            tasks.append(t)
+            tasks.append(Task())
+            tasks[-1].add(unit)
     order = {j.id: i for i, j in enumerate(jobs)}
     for t in tasks:
         t.jobs.sort(key=lambda j: order[j.id])
-    return Packing(tasks, long)
+    return Packing(tasks, long, aside, fill if fill < cap else None)
+
+
+def pack_spread(jobs: list[Job], cfg: SlurmConfig, nodes: int,
+                done_parts: dict[str, set[str]] | None = None, *,
+                set_aside_seconds: float | None = None) -> Packing:
+    """``pack``, spread over ``nodes`` tasks at once: each task filled to the least
+    bound (no less than the longest unit's) that still packs the jobs into at most
+    ``nodes`` tasks, so they all run at once and end about together, instead of
+    filling few tasks to the allocation. When the allocation's capacity already
+    takes ``nodes`` tasks or more, the packing is ``pack``'s."""
+    def at(seconds: float | None) -> Packing:
+        return pack(jobs, cfg, done_parts, task_seconds=seconds,
+                    set_aside_seconds=set_aside_seconds)
+
+    def least(lo: float, hi: float, tasks: int) -> Packing:
+        """The packing at the least fill in [lo, hi] that takes at most ``tasks``."""
+        if len(at(lo).tasks) <= tasks:
+            return at(lo)
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if len(at(mid).tasks) <= tasks:
+                hi = mid
+            else:
+                lo = mid
+            if hi - lo < 60:
+                break
+        return at(hi)
+
+    def makespan(p: Packing) -> float:
+        free = [0.0] * nodes
+        for t in p.tasks:  # in index order, each on the first node free
+            heapq.heappush(free, heapq.heappop(free) + t.bound(cfg))
+        return max(free)
+
+    full = at(None)
+    if nodes <= 1 or not full.tasks:
+        return full
+    lo = max(t.bound(cfg) for t in at(1e-9).tasks)  # the longest unit, alone
+    hi = cfg.capacity_seconds
+    if len(full.tasks) < nodes:
+        return least(lo, hi, nodes)
+    # More work than one task a node holds: run it in whole waves of ``nodes`` tasks, as
+    # few and as short as it takes (a last wave of a few tasks wastes the rest).
+    waves = -(-len(full.tasks) // nodes)
+    tries = [full] + [least(lo, hi, k * nodes) for k in range(waves, waves + 3)]
+    return min(tries, key=lambda p: (makespan(p), len(p.tasks)))
 
 
 # --- The submission directory ---------------------------------------------
@@ -570,6 +638,9 @@ def submit(
     skip_long: bool = False,
     kind: str | None = None,
     estimates: dict[str, float] | None = None,
+    spread: int | None = None,
+    task_seconds: float | None = None,
+    set_aside_seconds: float | None = None,
     now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     sbatch: Callable[[Path], str] | None = None,
     check: Callable[[list[Problem], Path], None] | None = None,
@@ -578,7 +649,11 @@ def submit(
     """Pack the jobs that need running, write a submission directory, and submit
     it (unless ``dry_run``). Nothing is written when nothing needs running.
     ``kind`` submits one kind of job only (``to_run``). ``estimates`` (job id to
-    seconds) plans a job at more than its spec's estimate (``with_estimates``)."""
+    seconds) plans a job at more than its spec's estimate (``with_estimates``).
+    ``spread`` packs into at most that many tasks, each as short as it can be
+    (``pack_spread``); ``task_seconds`` fills each task to at most that bound
+    (``pack``); ``set_aside_seconds`` leaves the units longer than that out
+    (``Packing.set_aside``, listed in plan.json)."""
     if cfg.node_type:
         # Judge timing results against the compute nodes' type, not this node's.
         fingerprints = {**fingerprints,
@@ -597,7 +672,11 @@ def submit(
     todo = planned(todo, results_dir, estimates)
     raised = {j.id: {"spec": round(spec_est[j.id], 1), "planned": round(j.est_seconds, 1)}
               for j in todo if j.est_seconds != spec_est[j.id]}
-    packing = pack(todo, cfg, done_parts)
+    if spread:
+        packing = pack_spread(todo, cfg, spread, done_parts, set_aside_seconds=set_aside_seconds)
+    else:
+        packing = pack(todo, cfg, done_parts, task_seconds=task_seconds,
+                       set_aside_seconds=set_aside_seconds)
     if packing.long and not skip_long:
         # Each unit by its task ids (a timing unit's own, not the correctness job it
         # waits on), as plan.json's ``long`` lists them; tools/release_run.py reads them.
@@ -640,6 +719,13 @@ def submit(
         "tasks": [{"index": i, "est_seconds": round(t.bound(cfg), 1),
                    "jobs": [j.task_id for j in t.jobs]} for i, t in enumerate(packing.tasks)],
         "long": [[j.task_id for j in u] for u in packing.long],
+        # Units longer than --set-aside-seconds, left out (each with its bound), and the
+        # most a task was filled to when less than the capacity (--spread, --task-seconds).
+        "set_aside": [{"jobs": [j.task_id for j in u],
+                       "est_seconds": round(Task().bound_with(u, cfg), 1)}
+                      for u in packing.set_aside],
+        "task_seconds": round(packing.task_seconds, 1) if packing.task_seconds else None,
+        "spread": spread,
         "kind": kind,
         "waiting": waiting,
         # The jobs planned at more than their spec's estimate (--estimates), in seconds.

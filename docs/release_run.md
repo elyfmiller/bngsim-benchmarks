@@ -330,6 +330,41 @@ submit --estimates`; each submission's `plan.json` lists the jobs they raised. A
 planned past one allocation of the normal config goes to the long config, as any long
 unit does.
 
+**Short arrays, slow models on their own, and a plan up front.** A run is planned to end
+in hours, not days:
+- *Spread.* Every array is packed over the nodes it may hold at once (`bench submit
+  --spread N`, N its share): each task is filled to the least estimated length that still
+  fits the jobs into N tasks (no less than the longest unit), instead of filling few tasks
+  to the allocation's limit. The tasks all run at once and end about together; each keeps
+  the allocation's time limit, so one that runs past its estimate is not cut early. Tasks
+  start longest first.
+- *A node of its own.* A model whose correctness is planned past the per-model budget
+  (`--model-budget HOURS`, 6 by default; 0 turns it off), one too long for the normal
+  allocation, or one an earlier round left without a result, gets a node of its own: an
+  array on the timing configs (one model a task, with no throttle; the long timing config
+  for one too long for the normal one) whose task runs the model's correctness and then,
+  on the same node, its timing (`bench submit --set-aside-seconds`, `--task-seconds 1`).
+  RUN.json's `own_node` lists them and why. The chain job does not wait for these arrays,
+  so a slow model cannot hold the run: the run report comes when the other models are
+  timed, with these among the jobs without a current result (resume once their arrays
+  end); a second collect job (`collect-own`) writes the report again then. The chain's
+  timing leaves them out. A model with a job split into parts keeps the old way (its parts
+  side by side, the long config whole), so no part runs twice; one an earlier round ran
+  without a result goes to the long timing config. These arrays hold one node a model,
+  beside the track's share; the other track's plan sets them aside too (Slurm's per-user
+  limit still holds: past it, a task waits).
+- *The plan.* launch prints what the round will occupy and roughly how long it takes, and
+  records it (RUN.json's and SWEEPS.json's `plans`): each array's tasks, nodes at once,
+  estimated node-hours and hours (its tasks in index order on its nodes, from the planning
+  estimates; no wait for a node is counted), the models with a node of their own, and the
+  timing as if every correctness job passed (`bench submit --assume-pass`). go prints the
+  suites' plan and the sweeps'.
+- *Handing nodes over.* When a track's main jobs end (its collect job, with none of its
+  other jobs pending or running but the models with a node of their own), the other
+  track's arrays that are waiting may take its nodes: their throttles are raised, never
+  lowered, to the share planned again then from the worktree's configs (`scontrol update
+  JobId=... ArrayTaskThrottle=N`).
+
 `launch VERSION --resume` submits what is left of the run as a new round (correctness
 jobs without a current result, then a new chain): for jobs a task's deadline cut, a
 crashed task, or a timing job that now may run because a disagreement was attributed.
