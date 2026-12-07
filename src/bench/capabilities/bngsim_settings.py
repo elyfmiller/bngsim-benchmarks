@@ -195,7 +195,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     fmt = problem.source.get("format")
     if fmt not in ("bngl", "sbml"):
         return []
-    from ..sweeps import SWEEP_HARNESS_VERSION
+    from ..sweeps import SWEEP_HARNESS_VERSION, timing_protocol
 
     kind = sweep.pair  # "ode" or "sens"
     mod = _pair(kind)
@@ -221,7 +221,9 @@ def jobs(problem: Problem, sweep) -> list[Job]:
                       est_seconds=est_c,
                       timeout_seconds=max(1800.0, 4.0 * est_c, (len(vs) + 1) * _budget({})))
     timing = Job(sweep.name, problem.id, engines, "auto", TIMING,
-                 definition={**base, "timing": TIMING_PROTOCOL,
+                 definition={**base,
+                             "timing": timing_protocol(sweep, TIMING_PROTOCOL,
+                                                       [[v, DEFAULT] for v in vs if v != DEFAULT]),
                              "timing_check": ode.REPRO_CHECK_VERSION},
                  est_seconds=est_t, timeout_seconds=max(1800.0, 4.0 * est_t),
                  requires=correctness.id, requires_outcomes=TIMED_AFTER)

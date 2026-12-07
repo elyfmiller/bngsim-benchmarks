@@ -34,6 +34,9 @@ def round_robin_interleaved(
     budget_seconds: float = 120.0,
     clock: Callable[[], float] = time.perf_counter,
     captures: dict[str, Callable[[Any], Any]] | None = None,
+    ratios: list[tuple[str, str]] | list[list[str]] | None = None,
+    ci_half_width: float | None = None,
+    ci_min_rounds: int | None = None,
 ) -> dict[str, Any]:
     """Time every engine in ``runs`` round-robin and return every repetition.
 
@@ -44,6 +47,15 @@ def round_robin_interleaved(
     ``max_rounds`` are measured, or until at least ``min_rounds`` are measured and
     the time spent measuring has passed ``budget_seconds``.
 
+    With ``ci_half_width`` (the sweeps), measuring also stops early, once at least
+    ``ci_min_rounds`` rounds (``min_rounds`` if not given) are measured and the 95%
+    confidence interval of every ratio in ``ratios`` -- a ``(numerator, denominator)``
+    pair of engine names, the ratio of their median times -- has a half-width of at
+    most ``ci_half_width`` of the ratio (``ratio_interval``, after each round, outside
+    the timed region). A ratio with an engine not in ``runs`` is left out; with none
+    left, only the rules above apply. Which rule stopped the run, and the intervals
+    it ended with, are returned under ``stop``.
+
     ``captures``, when given, maps an engine name to a function called on that
     engine's return value for every *kept* repetition (never a warm-up); the
     results are returned under that engine's ``outputs``, aligned with its
@@ -52,17 +64,27 @@ def round_robin_interleaved(
     business (this module knows nothing of trajectories).
 
     Returns ``{"rounds": n, "warmup_rounds": w, "order": "A B C",
-    "engines": {name: {"seconds": [...], "warmup_seconds": [...], "outputs"?: [...]}}}``.
-    Every engine has exactly ``rounds`` measurements, so the arrays line up round by
-    round; ``warmup_seconds`` holds its ``w`` discarded warm-up times, recorded only.
+    "engines": {name: {"seconds": [...], "warmup_seconds": [...], "outputs"?: [...]}},
+    "stop": {...}}``. Every engine has exactly ``rounds`` measurements, so the arrays
+    line up round by round; ``warmup_seconds`` holds its ``w`` discarded warm-up
+    times, recorded only. ``stop`` (only with ``ci_half_width``) says why measuring
+    stopped (``reason``: ``ci_half_width``, ``budget`` or ``max_rounds``), the rule,
+    and each watched ratio's last interval.
     """
     if not runs:
         raise ValueError("need at least one engine to time")
     if min_rounds < 1 or max_rounds < min_rounds:
         raise ValueError("need 1 <= min_rounds <= max_rounds")
+    if ci_half_width is not None:
+        if not ci_half_width > 0:
+            raise ValueError("ci_half_width must be positive")
+        ci_min_rounds = min_rounds if ci_min_rounds is None else ci_min_rounds
+        if not 2 <= ci_min_rounds <= max_rounds:
+            raise ValueError("need 2 <= ci_min_rounds <= max_rounds")
     names = list(runs)
     n = len(names)
     captures = captures or {}
+    watched = [(str(a), str(b)) for a, b in (ratios or []) if a in runs and b in runs and a != b]
 
     def once(fn: Callable[[], Any]) -> tuple[float, Any]:
         t0 = clock()
@@ -84,8 +106,11 @@ def round_robin_interleaved(
     outputs: dict[str, list[Any]] = {name: [] for name in names}
     spent = 0.0
     rounds = 0
+    reason = "max_rounds"
+    intervals: dict[str, dict[str, float]] = {}
     while rounds < max_rounds:
         if rounds >= min_rounds and spent >= budget_seconds:
+            reason = "budget"
             break
         start = rounds % n
         for j in range(n):
@@ -96,6 +121,11 @@ def round_robin_interleaved(
             if name in captures:
                 outputs[name].append(captures[name](value))
         rounds += 1
+        if ci_half_width is not None and watched and rounds >= ci_min_rounds:
+            intervals = {f"{a}/{b}": ratio_interval(seconds[a], seconds[b]) for a, b in watched}
+            if all(v["half_width"] <= ci_half_width for v in intervals.values()):
+                reason = "ci_half_width"
+                break
 
     engines: dict[str, Any] = {}
     for name in names:
@@ -103,12 +133,41 @@ def round_robin_interleaved(
         if name in captures:
             entry["outputs"] = outputs[name]
         engines[name] = entry
-    return {
+    out = {
         "rounds": rounds,
         "warmup_rounds": warmup_rounds,
         "order": " ".join(names),
         "engines": engines,
     }
+    if ci_half_width is not None:
+        if watched and reason != "ci_half_width":
+            intervals = {f"{a}/{b}": ratio_interval(seconds[a], seconds[b]) for a, b in watched}
+        out["stop"] = {"reason": reason, "rounds": rounds, "ci_half_width": ci_half_width,
+                       "ci_min_rounds": ci_min_rounds, "min_rounds": min_rounds,
+                       "max_rounds": max_rounds, "budget_seconds": budget_seconds,
+                       "ratios": intervals}
+    return out
+
+
+def ratio_interval(num: list[float], den: list[float], *, n_boot: int = 2000,
+                   confidence: float = 0.95, seed: int = 0) -> dict[str, float]:
+    """The ratio of two engines' median times, with a bootstrap confidence interval:
+    whole rounds resampled, the same indices for both engines (as
+    ``absolute_time_stats`` resamples them), and the half-width of the interval
+    relative to the ratio (``half_width``: (high - low) / 2 / ratio). The seed is
+    fixed, so the same repetitions always give the same interval."""
+    a, b = np.asarray(num, dtype=float), np.asarray(den, dtype=float)
+    if a.size != b.size or a.size == 0:
+        raise ValueError("both engines need the same, non-zero number of rounds")
+    ratio = float(np.median(a) / np.median(b))
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, a.size, size=(n_boot, a.size))
+    boot = np.median(a[idx], axis=1) / np.median(b[idx], axis=1)
+    lo_q, hi_q = (1 - confidence) / 2, 1 - (1 - confidence) / 2
+    lo, hi = (float(x) for x in np.quantile(boot, [lo_q, hi_q]))
+    half = (hi - lo) / 2 / ratio if ratio > 0 else float("inf")
+    return {"ratio": ratio, "ci_low": lo, "ci_high": hi, "half_width": float(half),
+            "confidence": confidence}
 
 
 def absolute_time_stats(
