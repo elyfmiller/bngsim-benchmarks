@@ -1011,8 +1011,8 @@ def _sens_correctness_table(rows: list[dict[str, Any]]) -> list[str]:
               "*refuted*: the reference disagreed with BNGsim, and on every column it failed "
               "another reference agreed with BNGsim and not with it. *n/a*: the reference "
               "does not apply to the problem's protocol (COPASI to a multi-phase one). "
-              "*UNSUPPORTED*: BNGsim refused the protocol in its own words (it will not "
-              "carry sensitivities across a species reset); the references' agreement "
+              "*UNSUPPORTED*: BNGsim refused the protocol in its own words (bngsim 0.19.0 "
+              "will not carry sensitivities across a species reset); the references' agreement "
               "with each other is in the JSON row. "
               "*configurations*: each further BNGsim configuration against the default one. "
               "A problem's *[fitted]* row differentiates its fitted set only."]

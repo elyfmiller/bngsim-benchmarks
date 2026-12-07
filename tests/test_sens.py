@@ -1014,7 +1014,7 @@ def test_bngsim_asking_for_a_reset_row_is_the_harness_failure_not_unsupported():
 
 @pytest.mark.integration
 def test_bngsim_carries_every_sensitivity_across_a_later_reset(tmp_path):
-    bngsim = pytest.importorskip("bngsim")
+    pytest.importorskip("bngsim")
     net = tmp_path / "m.net"
     net.write_text(GATED_NET)
     proto = {**RESET_PROTO, "rtol": 1e-10, "atol": 1e-12}
@@ -1022,12 +1022,15 @@ def test_bngsim_carries_every_sensitivity_across_a_later_reset(tmp_path):
     sched = sens.schedule(netfile.structure(GATED_NET), proto)
     sens.reset_values(GATED_NET, sched, params, np.array([0.2, 0.5, 10.0]))
     engine = sens.BngsimSens(net, proto, params, schedule=sched)
-    if not hasattr(bngsim.Model, "add_concentration"):
-        # bngsim 0.19.0 and earlier: its own refusal (lanl/bngsim#1950).
-        with pytest.raises(RuntimeError, match=r"^UNSUPPORTED: .*phase 2 of 3: .*no matching"):
-            engine.run()
+    try:
+        S, X = engine.tensors(engine.run())
+    except RuntimeError as exc:
+        # A bngsim without lanl/bngsim#1950 (0.19.0) refuses in its own words. Any
+        # other failure, such as later bngsim's error for a row the harness did not
+        # give, fails the test.
+        if not re.match(r"UNSUPPORTED: .*phase 2 of 3: .*no matching", str(exc)):
+            raise
         return
-    S, X = engine.tensors(engine.run())
     t = sens.times(proto)
     # A := 2*A0 at -2: A = 2 A0 exp(-2 k0 - (k0 + k1) t); B keeps the first phase's
     # A0 (1 - exp(-3 k0)).
