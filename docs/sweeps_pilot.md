@@ -502,10 +502,15 @@ table is the sample of the committed corpus.
 | `bngsim-runnetwork-ssa` | 10 | PASS 10 | 10 | other/bngsim 9.96 (4.74-20.93) |
 | `bngsim-nfsim` | 10 | PASS 10 | 10 | nfsim/nf_reject 8.51 (1.94-37.26)<br>own solve (start-up left out): nfsim/nf_reject 1.27 (0.79-2.02) |
 
-A ratio is the other engine's warm solve over BNGsim's on the models where both agreed
-(geometric mean, 95% CI); above 1, BNGsim is faster. For `bngsim-nfsim` the first line
+A ratio is the other engine's time over BNGsim's warm solve on the models where both
+agreed (geometric mean, 95% CI); above 1, BNGsim is faster. run_network and
+standalone NFsim are a fresh process per solve or trajectory, so their time holds the
+process's start-up and its read of the model: for `bngsim-nfsim` the first line
 compares wall times per trajectory, which hold standalone NFsim's start-up (a fresh
 BNG2.pl process per trajectory), the second each engine's own account of its solve.
+These pilot timings of run_network also hold the read of its output and a launch from
+the repository's `.cache` on network storage (about 0.5-5 ms and 1.8 ms a process);
+the sweeps now time its process alone, launched from node-local scratch.
 Every sampled model passed, so no arbitration ran; the unit tests run each sweep's
 arbitration on synthetic results.
 

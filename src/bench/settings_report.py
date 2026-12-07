@@ -33,7 +33,7 @@ from typing import Any
 import numpy as np
 
 from .jobs import CORRECTNESS, TIMING
-from .results import freshness_key, read_result, unmet_requirement
+from .results import _changed, freshness_key, key_parts, read_result, unmet_requirement
 
 DEFAULT = "default"
 # Within this factor of the fastest variant, the default counts as right.
@@ -118,16 +118,23 @@ def row(sw, job_c, job_t, results_dir, fps, by_id, problem) -> dict[str, Any]:
             f"{v}_backend": solver["backend"], f"{v}_linear_solver": solver["linear_solver"],
             f"{v}_jacobian": solver["jacobian"], f"{v}_n_steps": stats.get("n_steps"),
         })
-    out["counted"] = bool(shown is not None and shown.get("outcome") == "PASS"
+    current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
+    if shown is not None:
+        timing_current = shown.get("key") == freshness_key(job_t, fps[TIMING])
+        current = current and timing_current
+        if not timing_current:
+            changed = _changed(shown.get("key_parts"), key_parts(job_t, fps[TIMING]))
+            out["timing"] = (f"{out['timing']} (not current: {', '.join(changed)} changed; "
+                             "not counted)")
+    # As in the pairwise sweeps (sweep_report.row): a timing that is not current
+    # measured what the harness no longer does, and is shown but not counted.
+    out["counted"] = bool(shown is not None and current and shown.get("outcome") == "PASS"
                           and out.get(f"{DEFAULT}_solve_s"))
     base = out.get(f"{DEFAULT}_solve_s")
     for v in vs:
         if v != DEFAULT:
             a = out.get(f"{v}_solve_s")
             out[f"ratio_{v}"] = (a / base) if (out["counted"] and a and base) else None
-    current = bool(crec and crec.get("key") == freshness_key(job_c, fps[CORRECTNESS]))
-    if shown is not None:
-        current = current and shown.get("key") == freshness_key(job_t, fps[TIMING])
     out.update({"current": current, "correctness_wall_s": (crec or {}).get("wall_seconds"),
                 "timing_wall_s": (trec or {}).get("wall_seconds")})
     return out
@@ -169,7 +176,8 @@ def rows_for(name: str, load, args, fps) -> tuple[list[dict[str, Any]], list[Any
         if crec is not None:
             crecs.append(crec)
         trec = read_result(args.results, t) if t is not None else None
-        if trec is not None and r["counted"]:
+        # Every timing a row shows, counted or not (sweep_report.rows_for).
+        if trec is not None and unmet_requirement(t, args.results, fps, by_id) is None:
             trecs.append(trec)
     return rows, crecs, trecs
 

@@ -487,7 +487,18 @@ class RunNetworkSSA:
         return self._replies
 
     def trajectory(self, seed: int) -> np.ndarray:
-        cmd = run_network_command(self.net, self.proto, self.out_prefix, seed, self.METHOD_ARGS)
+        return self.read(self.launch(seed))
+
+    def launch(self, seed: int, out_prefix: Path | None = None) -> Path:
+        """One trajectory's run_network process, its output left on disk (beside
+        ``out_prefix``, by default the engine's): what a sweep's timing job times
+        (``launch_ensemble``), reading the output after the timed call."""
+        prefix = self.out_prefix if out_prefix is None else out_prefix
+        cmd = run_network_command(self.net, self.proto, prefix, seed, self.METHOD_ARGS)
+        # A file an earlier launch left (a warm-up round's, never read) must not stand
+        # in for this one's.
+        cdat = Path(f"{prefix}.cdat")
+        cdat.unlink(missing_ok=True)
         # Run in the job's scratch directory, so a crash's core file stays there.
         try:
             proc = subprocess.run(cmd, input=self.replies(), capture_output=True, text=True,
@@ -505,9 +516,12 @@ class RunNetworkSSA:
                    else f"exit {proc.returncode}")
             raise RuntimeError(f"run_network failed at seed {int(seed)} ({how}): "
                                f"{(tail[-1] if tail else '')[:300]}")
-        cdat = Path(f"{self.out_prefix}.cdat")
         if not cdat.exists():
             raise RuntimeError("run_network produced no .cdat")
+        return cdat
+
+    def read(self, cdat: Path) -> np.ndarray:
+        """The trajectory ``launch`` wrote, on the protocol's grid; the file is removed."""
         _, values, _ = read_dat(cdat)
         cdat.unlink()
         if values.shape[0] != _grid(self.proto)[1] + 1:
@@ -517,6 +531,15 @@ class RunNetworkSSA:
 
     def ensemble(self, n: int, seed: int) -> np.ndarray:
         return np.stack([self.trajectory(int(seed) + i) for i in range(int(n))])
+
+    def launch_ensemble(self, n: int, seed: int) -> list[Path]:
+        """``n`` trajectories' processes, each writing beside a prefix of its own, read
+        by ``read_ensemble`` after the timed call."""
+        p = self.out_prefix
+        return [self.launch(int(seed) + i, p.with_name(f"{p.name}{i}")) for i in range(int(n))]
+
+    def read_ensemble(self, cdats: list[Path]) -> np.ndarray:
+        return np.stack([self.read(c) for c in cdats])
 
     def config(self) -> dict[str, Any]:
         # The flags, with the job's scratch paths and the per-trajectory seed as

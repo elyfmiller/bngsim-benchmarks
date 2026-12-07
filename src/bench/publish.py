@@ -352,7 +352,9 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
             "setting": setting or rec.get("setting"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
-            "agreement": reference_agreement(rec)}
+            "agreement": reference_agreement(rec),
+            # What an attribution scoped to BNGsim versions is matched on (no column).
+            "bngsim_version": attribution.bngsim_version(rec)}
     m = rec.get("measurements") or {}
     capability = specs.SUITES[suite][0]
     if capability in SENSITIVITY:
@@ -400,7 +402,7 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
                      "error": rec.get("error") or rec.get("bngsim_error")})
     notes = notes or attribution.Notes()
-    return [attribution.annotate(notes, r) for r in rows]
+    return attribution.sole_evidence(notes, [attribution.annotate(notes, r) for r in rows])
 
 
 def _quantity(capability: str, engine: str) -> str:

@@ -23,7 +23,7 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | `rr-antimony` | BNGsim vs libRoadRunner | `ssys` (117) | the Antimony text (`Model.from_antimony`) | libantimony's SBML of the same text | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
-| `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | warm solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
+| `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | BNGsim's warm solve against a fresh run_network process per solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
 | `bngsim-runnetwork-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
 | `bngsim-nfsim` | BNGsim's NFsim (`nf_reject`) vs standalone NFsim 2.0.1 (driven by BNG2.pl) | `bngl-nf` (227) | BNG-XML | BNG-XML (through BNG2.pl) | ensembles of the observables | time per trajectory of `nf_reject` and NFsim |
 
@@ -111,9 +111,20 @@ decides: for each candidate, `tools/build_ssa_subset.py` generates the network, 
 its initial counts half up (as every SSA engine then reads it) and draws ONE trajectory with run_network `-p ssa`
 from seed 1. A model is a member when (1) its time course starts at 0; (2) its network
 has at most 2000 species; (3) the probe finishes within 10 s, so 100 such trajectories
-fit the 20-minute engine budget; and (4) it fires between 1 and 10^6 events
-(run_network's `TOTAL STEPS`). The probe shares no code with BNGsim, so the subset
-cannot leave a model out because BNGsim would be slow or wrong on it. Each member
+can fit the 20-minute engine budget; and (4) it fires between 1 and 10^6 events
+(run_network's `TOTAL STEPS`). A rebuild adds (5): the ensemble the probe plans
+(its replicates times its seconds) is at most half the engine budget, a margin for a
+one-trajectory probe and a busier node (basal_egfr_signaling_hela_s3's run_network
+ensemble took 661 s in the bngsim 0.19.0 sweeps, against the 534 s its probe plans);
+the committed manifest predates it, and its one member past the bound is
+`rulehub.tutorials.nativetutorials.fceriji.fceri_ji` (819 s planned). A rebuild that
+applies it to the committed members must drop the member from the manifest by
+hand, or reuse their probes (`--probes` takes a scratch file, not committed, which
+can be written from the manifest's `probe` and `size` entries): probing
+again moves every member whose new probe crosses an ensemble-size threshold (0.1 s,
+1 s), or rule 3 or 5, and each such move restales that member's jobs. The probe
+shares no code with BNGsim, so the subset cannot leave a model out because BNGsim
+would be slow or wrong on it. Each member
 draws 1000 trajectories per engine where the probe took at most 0.1 s, else 100, and
 its timing ensembles are 100, 20 or 5 trajectories by the same probe. Of the 585
 `bngl-ode` models, 332 are members; 137 are slower than 10 s a trajectory, 47 past
@@ -187,10 +198,21 @@ unchanged:
   variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50 for a
   model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
   minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
-  subset's ensemble sizes (§2). The outcome vocabulary is the suites'; in
-  `bngsim-nfsim` the `bngsim` side is `nf_reject` (EXCEPTION means BNGsim's NFsim
-  failed, REFERENCE_FAILED standalone NFsim), and in both network-free sweeps
-  BNGsim's refusal of a protocol is UNSUPPORTED, as in the nf suites.
+  subset's ensemble sizes (§2). The outcome vocabulary is the suites', with one
+  reference: a BNGsim that ran out of its budget is TIMEOUT whatever the other engine
+  did (one other engine failing beside it is no evidence that the model is at fault;
+  BAD_TEST is left for a BNGsim error beside the other engine's, and for a model the
+  harness cannot prepare). In the AMICI and network-free sweeps BNGsim's refusal of a
+  protocol in its own words is UNSUPPORTED, also whatever the other engine did, as in
+  the nf suites (a model the AMICI sweeps compare on its trajectories alone takes the
+  ODE sweeps' rule, which has no such refusal). In `bngsim-nfsim` the `bngsim` side is
+  `nf_reject` (EXCEPTION means BNGsim's NFsim failed, REFERENCE_FAILED standalone
+  NFsim); in `rm-nfsim` both sides are BNGsim's, so a failure of either is BNGsim's
+  (TIMEOUT, UNSUPPORTED or EXCEPTION, never BAD_TEST or REFERENCE_FAILED). A record
+  written before this rule (2026-12-06) can carry another label for the same stored
+  errors: `bench sweep gather` lists such correctness jobs in `relabel.txt` beside its
+  reports (re-run them with `bench sweep run --jobs-from <reports>/relabel.txt
+  --correctness-only --force`), and publish counts them as not current.
   The trajectories (ensembles, tensors) are stored beside the record, arbiters'
   included.
 - **timing** runs only after a current correctness PASS: a timing compares two
@@ -199,7 +221,25 @@ unchanged:
   why it is withheld). The engines are interleaved round-robin on one pinned core
   (DESIGN §7), each built once cold first, its first solve timed apart, then timed
   warm, every kept repetition checked against the first run; the AMICI sweeps
-  interleave each side's plain solve beside its sensitivity solve. Network
+  interleave each side's plain solve beside its sensitivity solve. An engine that is
+  a fresh process per solve or trajectory (run_network, standalone NFsim through
+  BNG2.pl) has no warm solve: its timed unit is the whole process, start-up and the
+  model's read included, so a ratio against it says as much about the process as
+  about the integrator, and the summary labels it so ("per solve, run_network a
+  fresh process each") and leads with the engines' own account of their solve where
+  there is one. run_network is timed on its process alone, its output read after the
+  timed call, and launched from a copy on the job's node-local scratch, not from the
+  repository's `.cache`, which may be network storage (the record's
+  `run_network_launch` says where it ran, and so does the row's
+  `run_network_launched_from`; a timing whose copy failed or did not launch ran
+  from `.cache`, and is shown but not counted, and `bench sweep publish` refuses
+  the section until that timing is re-run with `--force`, or `--allow-partial` says
+  it is a pilot). A timing whose other engine could
+  not be timed says which and why in its row's `timing` cell, and is not counted
+  where that engine is in the headline ratio (in `rm-nfsim`, an untimed standalone
+  NFsim leaves `nf_reject/nf_exact` counted). Nor is a timing that is not current
+  counted (in the settings sweeps too): its row shows its times, and its `timing`
+  cell says what changed since it ran. Network
   generation and the SBML export are model preparation, charged to neither side
   (recorded). Each engine's version, integrator, linear solver, Jacobian,
   code-generation backend and solver counters (steps, right-hand-side and Jacobian
@@ -234,13 +274,17 @@ BNGsim's), and rr-sbml runs it on its own time course.
 **AMICI's compiled models.** AMICI's code generation and compile depend only on what
 it is given, and take from seconds to hours, so a sweep's AMICI build is stored and
 reused like every other job's (`bench.amici_cache`): the correctness job compiles a
-model once, and its timing job, and every later run with the same inputs and AMICI
-build, imports it (on the pilot's smallest models, a correctness job of 23 s became
-one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", the
-compile seconds measured when it was made, on that job's node), and the row keeps the
-source beside the pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
+model once, and every later correctness run with the same inputs and AMICI build
+imports it (on the pilot's smallest models, a correctness job of 23 s became one of
+3 s). The timing job compiles it again, on the timing node, so its pre-sim is that
+node's, unless the stored compile took over 600 s (five of the 0.19.0 sweeps' builds,
+718-1,167 s) or fails there, and then imports it. A reused
+build's config says so (`codegen_seconds_source` "cache", the compile seconds measured
+when it was made, on that job's node), and the row keeps the source beside the
+pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
 `other_codegen_built_on`, the CPU it was built on), so a compile time read from the
-store is never taken for one measured on the timing node.
+store is never taken for one measured on the timing node: the summary's pre-sim ratio
+leaves such rows out, and says how many it left out.
 
 Results go to `results/sweeps/` (`bench sweep run --results`), reports to
 `reports/sweeps/` (`bench sweep gather`): per sweep a CSV and a JSON of one row per
@@ -264,7 +308,18 @@ the pre-sim ratio with its 95% CI. A row holds
   from the start-up a fresh NFsim process pays inside its wall time), `backend`,
   `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
-  reproduced), and the derived ratios (`ratio_<a>_over_<b>`) where it does;
+  reproduced, both engines of the headline ratio timed, the timing current, and,
+  in the run_network sweeps, run_network launched from its scratch copy), and the
+  derived ratios (`ratio_<a>_over_<b>`) where it does. In the
+  AMICI sweeps the plain solves timed beside the sensitivity solves are checked in
+  the timing job against them (finite, the same trajectory by the ODE gate, every
+  repetition reproducing the first): `plain_checked`, and `ratio_other_ode_over_bngsim_ode`
+  only where it is true (a record from before the check, or one whose AMICI was not
+  timed, leaves it empty). A model compared on its trajectories alone (no sensitivity
+  set) is timed on its plain ODE solves, which its row holds under `bngsim_ode_` and
+  `other_ode_`, never under `bngsim_` and `other_`; it gives no ratio and is not
+  counted (its AMICI build has no sensitivity code, unlike the plain solves the plain
+  ratio compares);
 - the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
   fill, conservation laws, the stiffness indicator; for a network-free model its
   molecule types, rules and seed species. `structure_outcome` is the structure job's
@@ -275,9 +330,12 @@ the pre-sim ratio with its 95% CI. A row holds
 `bench sweep publish` writes a sweep's published section,
 `published/sweeps/<sweep>/bngsim-<version>-<build>/`: the same rows (`rows.csv`), the
 summary and the provenance (the corpus pin, the bngsim build and its features, every
-engine's versions, the timing node type), from one build on one node type, all read
-from the records. The core suites' `published/<suite>/` and their summary tables
-never include a sweep.
+engine's versions, the timing node type), from one build on one node type, all read from
+the records. A section is complete only when every model has a current correctness
+result and every timing that result allows has run; otherwise publish refuses, unless a
+pilot passes `--allow-partial`, and the provenance says `partial` (with `untimed`, the
+rows whose timing is missing). The core suites' `published/<suite>/` and their summary
+tables never include a sweep.
 
 ## 4. Attribution of a DIFF
 
@@ -335,7 +393,7 @@ bench sweep run rr-sbml --sample 10 --kind correctness --workers 8   # a pilot
 bench sweep submit rr-sbml --config <correctness config> --kind correctness
 bench sweep submit rr-sbml --config <timing config> --kind timing    # timing node only
 bench sweep plan --slurm-config <timing config>   # what is left (timing judged on its node type)
-bench sweep gather                    # reports/sweeps/
+bench sweep gather --slurm-config <timing config>   # reports/sweeps/ (timings current on its node type)
 bench sweep cost                      # node-hours of the full sweeps, from measured results
 bench sweep publish rr-sbml           # published/sweeps/rr-sbml/<build>/
 ```

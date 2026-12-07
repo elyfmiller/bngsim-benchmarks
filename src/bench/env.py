@@ -18,6 +18,7 @@ import re
 import shutil
 import socket
 import subprocess
+from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -444,6 +445,8 @@ def bng2_pl() -> Path:
 
 
 def run_network_bin() -> Path:
+    if _staged is not None:
+        return _staged["bin"]
     root = bngpath()
     if root is None:
         raise RuntimeError("BNGPATH is not set; run `pixi run fetch-bionetgen` and use `pixi run`")
@@ -469,8 +472,9 @@ def glibc_root() -> Path | None:
     return root if (root / GLIBC_MARKER).exists() else None
 
 
-def _glibc_launch() -> tuple[list[str], dict[str, Any]] | None:
-    """The swapped-loader launch prefix and the marker it came from, or ``None``.
+def _glibc_launch(root: Path | None = None) -> tuple[list[str], dict[str, Any]] | None:
+    """The swapped-loader launch prefix and the marker it came from, or ``None``
+    (of the tree at ``root``; by default the configured one, ``glibc_root``).
 
     The single source of truth for "is a usable loader swap configured": both the
     launch prefix (``run_network_launch``) and the recorded identity
@@ -479,7 +483,7 @@ def _glibc_launch() -> tuple[list[str], dict[str, Any]] | None:
     unreadable/incomplete marker, or a loader file that no longer exists -- every
     case in which no prefix can be built and the native loader is used.
     """
-    root = glibc_root()
+    root = glibc_root() if root is None else root
     if root is None:
         return None
     try:
@@ -513,7 +517,6 @@ def glibc_identity() -> dict[str, Any]:
     }
 
 
-@lru_cache(maxsize=1)
 def run_network_launch() -> list[str]:
     """Argv prefix that runs run_network under the fetched loader, or ``[]``.
 
@@ -522,9 +525,116 @@ def run_network_launch() -> list[str]:
     ``[<ld.so>, "--library-path", <dirs>]``, which is identical and constant for
     every call, so it does not bias the paired timing (it is a real part of
     launching a fresh run_network process, which is what the reference measures).
+    While ``run_network_staged`` is open, the copy's.
     """
+    if _staged is not None:
+        return list(_staged["launch"])
+    return list(_configured_launch())
+
+
+@lru_cache(maxsize=1)
+def _configured_launch() -> tuple[str, ...]:
     launch = _glibc_launch()
-    return launch[0] if launch is not None else []
+    return tuple(launch[0]) if launch is not None else ()
+
+
+# The prefix of the configured tree is cached; clear it as before.
+run_network_launch.cache_clear = _configured_launch.cache_clear  # type: ignore[attr-defined]
+
+
+# run_network launched from a copy on node-local scratch (``run_network_staged``): its
+# binary and launch prefix while a timing job's context is open, else None.
+_staged: dict[str, Any] | None = None
+
+
+def filesystem_type(path: Path | str) -> str | None:
+    """The type of the file system ``path`` is on (``nfs``, ``tmpfs``, ``ext4``, ...),
+    from ``/proc/mounts``; None where that cannot be read (macOS, say)."""
+    try:
+        mounts = Path("/proc/mounts").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return None
+    target = os.path.realpath(str(path))
+    best, kind = "", None
+    for line in mounts:
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        point = parts[1].replace("\\040", " ")
+        inside = target == point or target.startswith(point.rstrip("/") + "/")
+        if inside and len(point) >= len(best):
+            best, kind = point, parts[2]
+    return kind
+
+
+# The dynamic loader's ways of saying a binary did not load (as `bench doctor` reads them).
+LOAD_FAILURES = ("error while loading shared libraries", "not found (required by",
+                 "symbol lookup error", "undefined symbol")
+
+
+def _launch_failure(cmd: list[str]) -> str | None:
+    """Why ``cmd`` (run_network with no arguments, which prints its version,
+    "run_network 3.0", and exits 1) does not load, or None when it does: a loader's
+    message, a signal, or no version line."""
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"{type(exc).__name__}: {exc}"
+    out = (proc.stdout + proc.stderr).strip()
+    last = out.splitlines()[-1][:200] if out else ""
+    hit = next((s for s in LOAD_FAILURES if s in out), None)
+    if hit:
+        return last or hit
+    if proc.returncode < 0:
+        return f"killed by signal {-proc.returncode}"
+    if "run_network" not in out:
+        return f"exit status {proc.returncode} without run_network's version line" + (
+            f": {last}" if last else ", and no output")
+    return None
+
+
+@contextmanager
+def run_network_staged(dest: Path):
+    """Launch run_network from a copy in ``dest`` while the context is open: its
+    binary, and the glibc loader tree it runs under where one is in use (8.6 MB for
+    rocky-9.5). A timing job passes its node-local scratch, so a fresh run_network
+    process is not launched from the repository's ``.cache``, which may sit on
+    network storage: on the cluster's compute nodes, a launch from the NFS copy took
+    about 1.8 ms longer per process than from a local one. Yields what a timing
+    record keeps of where run_network ran (``run_network_launch``): whether it ran
+    from a copy, and the file system of the copy and of its source. A copy that
+    fails, or does not launch (a scratch mounted noexec, say), leaves run_network
+    where it is, and says why; the sweeps' reports do not count such a timing."""
+    global _staged
+    loader = _glibc_launch()
+    where: dict[str, Any] = {"copied_to_scratch": False}
+    staged = None
+    try:
+        src = run_network_bin()
+        where["source_filesystem"] = filesystem_type(src)
+        (dest / "bin").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dest / "bin" / src.name)
+        prefix: list[str] = []
+        if loader is not None:
+            tree = glibc_root()
+            shutil.copytree(tree, dest / "glibc" / tree.name, symlinks=True)
+            copied = _glibc_launch(dest / "glibc" / tree.name)
+            if copied is None:
+                raise OSError("the copied glibc loader tree is incomplete")
+            prefix = copied[0]
+        failed = _launch_failure([*prefix, str(dest / "bin" / src.name)])
+        if failed:
+            raise OSError(f"the copy does not launch: {failed}")
+        staged = {"bin": dest / "bin" / src.name, "launch": prefix}
+        where.update(copied_to_scratch=True, filesystem=filesystem_type(dest),
+                     glibc_loader=loader is not None)
+    except (OSError, RuntimeError) as exc:  # no copy: run_network runs where it is
+        where["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    previous, _staged = _staged, (staged or _staged)
+    try:
+        yield where
+    finally:
+        _staged = previous
 
 
 # --------------------------------------------------------------------------- #
