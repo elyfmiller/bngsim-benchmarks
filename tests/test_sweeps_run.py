@@ -105,8 +105,10 @@ class Fake:
         (out / "logs").mkdir()
         for i, t in enumerate(tasks):
             (out / "tasks" / f"{i:04d}.txt").write_text("".join(f"{x}\n" for x in t))
+        cfg_file = Path(opts["--config"])
         (out / "plan.json").write_text(json.dumps({
-            "config": TIMING if kind == "timing" else CORR,
+            "config": (yaml.safe_load(cfg_file.read_text()) if cfg_file.is_file()
+                       else TIMING if kind == "timing" else CORR),
             "tasks": [{"index": i, "est_seconds": 3600.0, "jobs": t} for i, t in enumerate(tasks)],
             "long": long_units}))
         text = f"{sum(map(len, tasks))} jobs in {len(tasks)} array tasks\nwrote {out}\n"
@@ -588,3 +590,103 @@ def test_a_dry_run_in_the_sweeps_own_worktree_says_to_remove_the_worktree(tmp_pa
     (run / sr.MANIFEST).write_text(json.dumps(m))
     assert launch(tmp_path) == sr.ERROR
     assert f"`git worktree remove --force {run}`" in capsys.readouterr().err
+
+
+def _long_timing(run: Path, **over) -> None:
+    (run / rr.TIMING_LONG_CONFIG).write_text(yaml.safe_dump(
+        {**TIMING, "qos": "long", "time_limit": "2-00:00:00", **over}))
+    # A harness that spreads its arrays, so the launch plans the timing too.
+    (run / "src" / "bench").mkdir(parents=True, exist_ok=True)
+    (run / "src" / "bench" / "cli.py").write_text('"--spread" "--assume-pass"\n')
+
+
+def test_split_tasks_ends_both_arrays_about_together():
+    tasks = [{"index": i, "est_seconds": s, "jobs": [f"m{i}/t"]}
+             for i, s in enumerate([9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1] * 4)]
+    to_long = set(sr.split_tasks(tasks, (15, 7)))
+    work = {False: 0.0, True: 0.0}
+    for t in tasks:
+        work[t["jobs"][0] in to_long] += t["est_seconds"]
+    total = sum(work.values())
+    # Each array's share of the work follows its nodes, so both end about together.
+    assert work[True] / 7 == pytest.approx(total / 22, rel=0.1)
+    assert work[False] / 15 == pytest.approx(total / 22, rel=0.1)
+    assert sr.split_tasks(tasks, (15, 7)) == sr.split_tasks(tasks, (15, 7))
+    assert sr.split_tasks([{"index": 0, "est_seconds": 5.0, "jobs": ["a/t#1"]}], (3, 1)) == []
+
+
+def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_path,
+                                                                           monkeypatch):
+    run = release_worktree(tmp_path)
+    _long_timing(run)
+    timing = [[f"m{i}/t"] for i in range(44)]
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]], "timing": timing})
+    fake.answers = {"sacctmgr": "normal|node=16|\nlong|node=8|\n"}
+    assert launch(tmp_path) == 0
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    assert {q: e["nodes"] for q, e in sw["nodes"].items()} == {"normal": 15, "long": 7}
+    # The plan up front shows both timing arrays, and the longer of the two.
+    plan = sw["plans"][-1]
+    assert plan["timing"]["qos"] == "normal" and plan["timing_long"]["qos"] == "long"
+    assert plan["timing_hours"] == max(plan["timing"]["hours"], plan["timing_long"]["hours"])
+    n = len(fake.submits)
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    real = [s for s in fake.submits[n:] if not s["dry"]]
+    assert [s["config"] for s in real] == [rr.TIMING_CONFIG, rr.TIMING_LONG_CONFIG]
+    normal, long = real[0]["ids"], real[1]["ids"]
+    assert sorted(normal + long) == sorted(t[0] for t in timing) and not set(normal) & set(long)
+    assert len(long) == 14  # 44 equal tasks over 15 + 7 nodes: 30 and 14
+    # The dry plan that splits them packs the work finely: SPLIT_GRAIN tasks a node.
+    plan_call = [c for c in fake.called(["fakebench", "sweep", "submit"])
+                 if "timing" in c and "--dry-run" in c and "--assume-pass" not in c][-1]
+    assert plan_call[plan_call.index("--spread") + 1] == str(sr.SPLIT_GRAIN * 22)
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    split = sw["long_qos_split"][-1]
+    assert split["nodes"] == {"normal": 15, "long": 7} and split["jobs_long"] == 14
+    roles = [s["role"] for s in sw["submissions"] if s["round"] == 1]
+    assert roles[-3:] == ["sweeps-timing", "sweeps-timing-long", "collect"]
+    collect = fake.called(["sbatch", "--parsable"])[-1]
+    a, b = [s["job_id"] for s in sw["submissions"] if s["role"].startswith("sweeps-timing")]
+    assert collect[2] == f"--dependency=afterany:{a}:{b}"
+    assert any("14 of 44 timing jobs go to slurm.timing-long.yaml" in e["what"]
+               for e in sw["events"])
+
+
+@pytest.mark.parametrize("over", [{"constraint": "cpu_model:Other"}, {"partition": "other"},
+                                  {"node_type": "CPU Y | x86_64 | Linux"}, {"qos": "normal"}])
+def test_no_split_onto_another_cpu_model_or_the_same_qos(tmp_path, monkeypatch, over):
+    run = release_worktree(tmp_path)
+    _long_timing(run, **over)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]],
+                                    "timing": [[f"m{i}/t"] for i in range(10)]})
+    fake.answers = {"sacctmgr": "normal|node=16|\nlong|node=8|\n"}
+    assert launch(tmp_path) == 0
+    assert json.loads((run / sr.MANIFEST).read_text())["plans"][-1]["timing_long"] is None
+    n = len(fake.submits)
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    real = [s for s in fake.submits[n:] if not s["dry"]]
+    assert [s["config"] for s in real] == [rr.TIMING_CONFIG]
+    assert "long_qos_split" not in json.loads((run / sr.MANIFEST).read_text())
+
+
+def test_a_resumed_round_splits_the_rest_and_keeps_the_left_jobs_long(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    _long_timing(run)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]],
+                                    "timing": [[f"m{i}/t"] for i in range(22)]})
+    fake.answers = {"sacctmgr": "normal|node=16|\nlong|node=8|\n"}
+    assert launch(tmp_path) == 0
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    first_normal = [s for s in sw["submissions"] if s["role"] == "sweeps-timing"][0]
+    left = (run / first_normal["dir"] / "tasks" / "0000.txt").read_text().split()[0]
+    fake.answers["sacct"] = "".join(f"{s['job_id']}|x|COMPLETED|0:0|01:00:00\n"
+                                    for s in sw["submissions"] if s.get("job_id"))
+    fake.tasks["timing"] = [[left]] + [[f"n{i}/t"] for i in range(21)]
+    assert launch(tmp_path, "--resume") == 0
+    n = len(fake.submits)
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    real = [s for s in fake.submits[n:] if not s["dry"]]
+    assert [s["config"] for s in real] == [rr.TIMING_CONFIG, rr.TIMING_LONG_CONFIG]
+    assert left in real[1]["ids"] and left not in real[0]["ids"]
+    assert sorted(real[0]["ids"] + real[1]["ids"]) == sorted(t[0] for t in fake.tasks["timing"])

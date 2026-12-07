@@ -289,6 +289,48 @@ def _ids_file(run: SweepRun, name: str, ids: list[str]) -> Path:
     return path
 
 
+# The sweeps' timing runs on the long QOS's nodes too, beside the normal QOS's: the dry
+# plan that splits the work between the two arrays packs it into this many tasks a node,
+# so whole tasks can be moved in even steps.
+SPLIT_GRAIN = 4
+
+
+def long_split_nodes(config: Path | None, long_config: Path | None) -> tuple[int, int] | None:
+    """The nodes at once of the timing arrays on ``config`` and on ``long_config``, when
+    both may run side by side and add up: the long config names another QOS than the
+    normal one, both have a share of nodes (their max_concurrent), and both run on one
+    CPU model (the same partition, constraint and node type, as the run's timing pool
+    sets them). None otherwise: then the long config takes only the units too long for
+    the normal one."""
+    if config is None or long_config is None:
+        return None
+    a, b = rr.load_yaml(config), rr.load_yaml(long_config)
+    if not a.get("node_type") or any(a.get(k) != b.get(k)
+                                     for k in ("partition", "constraint", "node_type")):
+        return None
+    if not b.get("qos") or a.get("qos") == b.get("qos"):
+        return None
+    n, m = rr.share_of(config), rr.share_of(long_config)
+    return (n, m) if n and m else None
+
+
+def split_tasks(tasks: list[dict[str, Any]], nodes: tuple[int, int]) -> list[str]:
+    """The job ids of plan.json ``tasks`` that go to the long config's array, so the two
+    arrays end about together: whole tasks, longest first, each to the array it would
+    end sooner in (its estimated work over its nodes; a tie stays on the normal one)."""
+    n, m = nodes
+    load = [0.0, 0.0]
+    out: list[str] = []
+    for t in sorted(tasks, key=lambda t: (-float(t["est_seconds"]), t.get("index", 0))):
+        e = float(t["est_seconds"])
+        if (load[1] + e) / m < (load[0] + e) / n:
+            load[1] += e
+            out += [j.split("#", 1)[0] for j in t["jobs"]]
+        else:
+            load[0] += e
+    return out
+
+
 def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
                  long_config: Path | None) -> list[dict[str, Any]]:
     """One kind of job for every sweep: an array on ``config``, and the units too long
@@ -297,11 +339,16 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
     is all that is left, and goes to ``long_config``. On a resumed round, a job an
     earlier round ran that still has no current result (cut at the deadline, or its task
     ended without it) goes to ``long_config`` too, whatever its estimate, as
-    ``release_run.py`` does. Each submission is saved in the manifest as it is made."""
+    ``release_run.py`` does. The timing jobs also go to ``long_config`` when its QOS adds
+    nodes on the same CPU model (``long_split_nodes``): split between the two arrays by
+    their nodes at once, so both end about together (``split_tasks``). Each submission is
+    saved in the manifest as it is made."""
     plan_out = run.path / "slurm" / "plan" / role
     est = estimates_file(run, role, kind)
+    split = long_split_nodes(config, long_config) if kind == "timing" else None
+    grain = ["--spread", str(SPLIT_GRAIN * sum(split))] if split else []
     done = run.sweep(["submit", "--kind", kind, "--dry-run", "--skip-long", "--config",
-                      str(config), "--out", str(plan_out), *run.sweeps,
+                      str(config), "--out", str(plan_out), *grain, *run.sweeps,
                       *(["--estimates", str(est)] if est else [])],
                      log=f"plan-{role}-r{run.round}.txt")
     got = rr.parse_submit(done.out)
@@ -362,6 +409,23 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
                   f"a result go to {long_config.name}: " + "; ".join(
                       f"{j} ({again[j]})" for j in forced[:20])
                   + (f"; and {len(forced) - 20} more" if len(forced) > 20 else ""))
+    moved: list[str] = []
+    if split:
+        moved = sorted(set(split_tasks(plan["tasks"], split)) - set(long_ids))
+        long_ids = sorted(set(long_ids) | set(moved))
+        total = sum(float(t["est_seconds"]) for t in plan["tasks"])
+        on_long = sum(float(t["est_seconds"]) for t in plan["tasks"]
+                      if {j.split("#", 1)[0] for j in t["jobs"]} & set(long_ids))
+        run.manifest.setdefault("long_qos_split", []).append(
+            {"role": role, "round": run.round, "nodes": {"normal": split[0], "long": split[1]},
+             "jobs_long": len(moved), "jobs": len(planned),
+             "est_seconds_long": round(on_long, 1), "est_seconds": round(total, 1)})
+        run.event(f"{role} (round {run.round}): {len(moved)} of {len(planned)} timing jobs go to "
+                  f"{long_config.name}, on {split[1]} nodes of QOS "
+                  f"{rr.load_yaml(long_config).get('qos')} beside {split[0]} of QOS "
+                  f"{rr.load_yaml(config).get('qos')}, the same CPU model (est "
+                  f"{on_long / 3600:.1f} of {total / 3600:.1f} node-h)")
+    if forced or moved:
         normal = [j for j in planned if j not in set(long_ids)]
         if normal:
             add(_submit(run, kind=kind, role=role, config=config, estimates=est,
@@ -645,29 +709,56 @@ def cmd_launch(args: argparse.Namespace) -> int:
 def launch_plan(run: SweepRun) -> dict[str, Any]:
     """What this round of the sweeps will occupy and roughly how long it takes, printed
     and recorded (SWEEPS.json ``plans``): each correctness array, and the timing as if
-    every correctness job passed (a dry ``bench sweep submit --assume-pass``), from the
-    planning estimates, with no wait for a node counted (``release_run.array_plan``)."""
+    every correctness job passed (a dry ``bench sweep submit --assume-pass``), split
+    between the normal and the long timing config as the chain job splits it
+    (``long_split_nodes``), from the planning estimates, with no wait for a node counted
+    (``release_run.array_plan``)."""
     mine = [e for e in run.manifest.get("submissions") or [] if e.get("round") == run.round]
     corr = [a for a in (rr.array_plan(run, e) for e in mine) if a]
-    timing = None
+    timing = timing_long = None
     tcfg = run.config(rr.TIMING_CONFIG)
     if tcfg is not None and rr._bench_takes(run.path, "--spread"):
         est = estimates_file(run, "sweeps-timing", "timing")
-        done = run.sweep(["submit", "--kind", "timing", "--dry-run", "--assume-pass",
-                          "--skip-long", "--config", str(tcfg), "--out",
-                          str(run.path / "slurm" / "plan" / f"sweeps-timing-assumed-r{run.round}"),
-                          *rr.spread_argv(run, tcfg), *run.sweeps,
-                          *(["--estimates", str(est)] if est else [])],
-                         check=False, log=f"plan-sweeps-timing-assumed-r{run.round}.txt")
-        got = rr.parse_submit(done.out)
+        lcfg = run.config(rr.TIMING_LONG_CONFIG)
+        split = long_split_nodes(tcfg, lcfg)
+
+        def assumed(cfg: Path, tag: str, spread: list[str],
+                    ids: list[str] | None = None) -> dict[str, Any]:
+            sel = (["--jobs-from", str(_ids_file(run, f"plan-sweeps-timing{tag}", ids))]
+                   if ids is not None else run.sweeps)
+            done = run.sweep(["submit", "--kind", "timing", "--dry-run", "--assume-pass",
+                              "--skip-long", "--config", str(cfg), "--out",
+                              str(run.path / "slurm" / "plan"
+                                  / f"sweeps-timing-assumed-r{run.round}{tag}"),
+                              *spread, *sel, *(["--estimates", str(est)] if est else [])],
+                             check=False, log=f"plan-sweeps-timing-assumed-r{run.round}{tag}.txt")
+            return rr.parse_submit(done.out)
+
+        got = assumed(tcfg, "", ["--spread", str(SPLIT_GRAIN * sum(split))] if split
+                      else rr.spread_argv(run, tcfg))
+        if got["directory"] and split:
+            tasks = (rr.read_json(Path(got["directory"]) / "plan.json") or {}).get("tasks") or []
+            to_long = set(split_tasks(tasks, split))
+            ids = sorted({j.split("#", 1)[0] for t in tasks for j in t["jobs"]})
+            normal = [j for j in ids if j not in to_long]
+            got = (assumed(tcfg, "-normal", rr.spread_argv(run, tcfg), normal) if normal
+                   else {"directory": None})
+            if to_long:
+                g = assumed(lcfg, "-long", rr.spread_argv(run, lcfg), sorted(to_long))
+                if g["directory"]:
+                    timing_long = rr.array_plan(run, {
+                        "role": "sweeps-timing-long (if every correctness job passed)",
+                        "dir": g["directory"]})
         if got["directory"]:
             timing = rr.array_plan(run, {"role": "sweeps-timing (if every correctness job "
                                                  "passed)", "dir": got["directory"]})
     c_hours = max([a["hours"] for a in corr] or [0.0])
+    arrays = [a for a in (timing, timing_long) if a]
+    t_hours = max(a["hours"] for a in arrays) if arrays else None
     plan = {"round": run.round, "made": now(), "correctness": corr, "timing": timing,
-            "correctness_hours": c_hours,
-            "timing_hours": timing["hours"] if timing else None,
-            "sweeps_hours": round(c_hours + timing["hours"], 2) if timing else None,
+            "timing_long": timing_long, "correctness_hours": c_hours,
+            "timing_hours": t_hours,
+            "sweeps_hours": round(c_hours + t_hours, 2) if t_hours is not None else None,
             "how": "as release_run.py's plan (release_run.launch_plan)"}
     say("")
     say(f"plan of the sweeps (round {run.round}; estimates, no wait for a node counted):")
@@ -676,6 +767,10 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
     if timing:
         say("  " + rr.plan_line(timing, "timing, if every correctness job passed (nodes as "
                                         "now; planned again when the chain job runs)"))
+    if timing_long:
+        say("  " + rr.plan_line(timing_long, "  and beside it, on the long QOS (the same CPU "
+                                             "model)"))
+    if t_hours is not None:
         say(f"  the sweeps: about {plan['sweeps_hours']:.1f} h to their report")
     return plan
 
