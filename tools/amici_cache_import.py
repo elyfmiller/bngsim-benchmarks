@@ -26,7 +26,12 @@ versions and the build environment (``bench.amici_cache.TOOLS``, ``BUILD_ENV``),
 BUILD.json gives them (``tools``, ``build_env``), are taken from the environment this
 runs in, and the stored BUILD.json lists them under ``assumed_from_import_environment``.
 How the compile ran in parallel is BUILD.json's ``parallelism``, else what
-``--parallelism`` states, else unknown. The store is the one jobs use: ``--cache``'s
+``--parallelism`` states, else unknown. A build whose BUILD.json, or ``--parallelism``,
+says its import ran in parallel (``AMICI_IMPORT_NPROCS`` above 1), as does a long
+compile's ``result.json`` beside it, is refused: that is another model than the serial
+import every job makes (``bench.amici_cache.IMPORT_NPROCS``); so is one for which
+nothing says how its import ran.
+The store is the one jobs use: ``--cache``'s
 ``amici-builds/``, or ``$BENCH_AMICI_BUILDS``. The source directory is only read: the
 store gets a copy of the model's package (what importing it needs), written to a
 temporary directory and renamed in. ``--dry-run`` checks without copying.
@@ -129,6 +134,27 @@ def source_parts(src: Path, record: dict) -> tuple[dict, str]:
 ASSUMED = ("tools", "build_env")
 
 
+def import_nprocs(src: Path, record: dict, stated: dict | None) -> list[tuple[str, object]]:
+    """Every statement of ``AMICI_IMPORT_NPROCS`` for the build, with where it is made:
+    BUILD.json's ``parallelism.amici_import_nprocs`` or ``settings``, ``--parallelism``,
+    and the ``settings`` of a long compile's ``result.json`` in BUILD_DIR or beside it."""
+    out: list[tuple[str, object]] = []
+    for where, d, key in (("BUILD.json parallelism", record.get("parallelism"),
+                           "amici_import_nprocs"),
+                          ("BUILD.json settings", record.get("settings"), "AMICI_IMPORT_NPROCS"),
+                          ("--parallelism", stated, "amici_import_nprocs")):
+        if isinstance(d, dict) and d.get(key) is not None:
+            out.append((where, d[key]))
+    for res in (src / "result.json", src.parent / "result.json"):
+        try:
+            settings = (json.loads(res.read_text(encoding="utf-8")) or {}).get("settings")
+        except (OSError, ValueError, AttributeError):
+            continue
+        if isinstance(settings, dict) and settings.get("AMICI_IMPORT_NPROCS") is not None:
+            out.append((str(res.name), settings["AMICI_IMPORT_NPROCS"]))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="amici_cache_import.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -162,6 +188,16 @@ def main(argv: list[str] | None = None) -> int:
         if problem is None:
             raise ImportRefused(f"no problem {args.problem!r} under {args.problems}")
         have, module = source_parts(src, record)
+        said = import_nprocs(src, record, args.parallelism)
+        parallel = [f"{where}: {v}" for where, v in said if amici_cache.parallel_import(v)]
+        if parallel:
+            raise ImportRefused(f"its import ran in parallel (AMICI_IMPORT_NPROCS from "
+                                f"{'; '.join(parallel)}), which makes another model than a "
+                                "job's serial import (bench.amici_cache.IMPORT_NPROCS)")
+        if not said:
+            raise ImportRefused("nothing says how its import ran: state it, e.g. --parallelism "
+                                "'{\"amici_import_nprocs\": \"1\", ...}' (a parallel import "
+                                "makes another model; bench.amici_cache.IMPORT_NPROCS)")
         with tempfile.TemporaryDirectory(prefix="amici-import-") as work:
             ctx = {"cache_dir": str(args.cache), "workdir": work, "subprocess_timeout": 7200.0}
             print(f"preparing {problem.id} as the {args.capability} capability does ...",

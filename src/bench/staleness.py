@@ -70,6 +70,7 @@ LABELS = {
     "timing_check": "timing check",
     "input": "input conversion",
     "accuracy": "accuracy check",
+    "amici_step_budget": "AMICI step budget",
 }
 # Members named in one reason before the rest are counted.
 NAMED = 4

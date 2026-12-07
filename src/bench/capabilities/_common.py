@@ -437,6 +437,156 @@ def require_finite_amici(what: str, values, *, times=None, where: str = "") -> N
     raise AmiciNonFiniteOutput(f"{AMICI_NONFINITE}: {detail}{where}")
 
 
+# AMICI's step budget. AMICI's ``max_steps`` counts over the whole run, not per output
+# interval: before each output time, ``Solver::run`` gives CVODES what is left of it
+# (``apply_max_num_steps``: mxstep = max_steps - steps taken so far; AMICI 1.1.0 and
+# 1.2.0), and it is 10,000 by default. A SED-ML's ``max_steps`` (KISAO:0000415) counts
+# per output interval, as BNGsim's, libRoadRunner's and COPASI's do. So where a
+# protocol sets it, AMICI gets its whole-run equivalent, the per-interval count times
+# the run's output intervals; where none does, AMICI keeps its own default, as its
+# users run it, and a run that uses that up fails with AMICI's limit named
+# (``amici_failure``), never hidden. ``AMICI_STEP_BUDGET`` names that rule in the
+# definition of a job whose protocol sets ``max_steps`` (``amici_budget_key``), so only
+# those jobs' results go stale with it.
+AMICI_TOO_MUCH_WORK = -1
+AMICI_ERROR = -99
+AMICI_STEP_BUDGET = "1: the protocol's max_steps per output interval x the output intervals"
+
+
+def amici_output_intervals(model) -> int:
+    """The output intervals of an AMICI run as its model is set up: the output times
+    after its start (``t0``), each the end of one CVODES call."""
+    t0 = float(model.t0())
+    return sum(1 for t in model.get_timepoints() if float(t) > t0)
+
+
+def amici_budget_key(proto: dict[str, Any]) -> dict[str, Any]:
+    """The part of a job's definition that says how AMICI's step budget follows from
+    its protocol: present only where the protocol sets ``max_steps``."""
+    return {"amici_step_budget": AMICI_STEP_BUDGET} if proto.get("max_steps") is not None \
+        else {}
+
+
+def _amici_max_steps(solver) -> int | str:
+    """The solver's step budget, as AMICI reports it ("?" from one that does not)."""
+    fn = getattr(solver, "get_max_steps", None)
+    return int(fn()) if fn is not None else "?"
+
+
+def set_amici_max_steps(solver, model, proto: dict[str, Any]) -> str:
+    """Give ``solver`` its step budget for ``model``'s run under ``proto``: the
+    protocol's ``max_steps`` per output interval times the output intervals, or
+    AMICI's default where the protocol sets none. Returns the budget and where it
+    comes from, for the record (``sedml_settings``) and a failure's message."""
+    if proto.get("max_steps") is None:
+        return f"AMICI's default of {_amici_max_steps(solver)} steps"
+    per, n = int(proto["max_steps"]), max(1, amici_output_intervals(model))
+    solver.set_max_steps(per * n)
+    return (f"{per * n} steps (the protocol's max_steps of {per} per output interval "
+            f"times its {n} output intervals)")
+
+
+def _amici_log(rdata) -> list[tuple[str, str]]:
+    """AMICI's log of a run (``ReturnData.messages``): (identifier, message) pairs."""
+    return [(str(getattr(m, "identifier", "")), str(getattr(m, "message", "")))
+            for m in (getattr(rdata, "messages", None) or ())]
+
+
+def _amici_counts(rdata, name: str) -> np.ndarray:
+    """One of a run's counters (``numsteps``, ``posteq_status``, ...), flat."""
+    v = getattr(rdata, name, None)
+    return np.asarray(v if v is not None else [], dtype=float).ravel()
+
+
+def amici_budget_used(rdata, solver) -> str:
+    """Which of its step budgets a failed AMICI run used up: "forward", "backward"
+    (an adjoint's backward pass), "steady state" (the simulation to a steady state at
+    t = inf) or "" (none: another failure, or a success).
+
+    AMICI reports a used-up budget two ways (1.1.0 and 1.2.0). CVODES stops inside an
+    output interval with too much work, status -1 (``AMICI_TOO_MUCH_WORK``), forward
+    or backward (its log then has ``BACKWARD_FAILURE``). AMICI's own check before an
+    output time (``Solver::apply_max_num_steps``: "Reached maximum number of steps"),
+    and the simulation to a steady state (``ForwardProblem``: "exceeded maximum
+    number of integration steps", ``posteq_status`` -2), throw instead, which AMICI
+    returns as status -99 (``AMICI_ERROR``), the status of any other exception too:
+    so a -99 is the budget only where the log or the run's step counters say so."""
+    status = int(rdata.status)
+    if status not in (AMICI_TOO_MUCH_WORK, AMICI_ERROR):
+        return ""
+    log = _amici_log(rdata)
+    text = " ".join(m for _, m in log)
+    if status == AMICI_TOO_MUCH_WORK:
+        backward = any(i == "BACKWARD_FAILURE" or ":CVodeB:" in i for i, _ in log)
+        return "backward" if backward else "forward"
+    if "Reached maximum number of steps" in text:
+        return "backward" if "in backward problem" in text else "forward"
+    if "exceeded maximum number of integration steps" in text:
+        return "steady state"
+    # Without a log (a stand-in, or another AMICI): the run's own counters. A log
+    # that names neither is another failure (a Newton step on a singular Jacobian
+    # after a run that happened to take its whole budget, say).
+    most = _amici_max_steps(solver)
+    if log or not isinstance(most, int):
+        return ""
+    for phase in ("posteq", "preeq"):
+        # The second entry is the simulation's (Newton, simulation, Newton again);
+        # -2 is its failed convergence.
+        st, n = _amici_counts(rdata, f"{phase}_status"), _amici_counts(rdata, f"{phase}_numsteps")
+        if st.size > 1 and n.size > 1 and st[1] == -2 and n[1] >= most:
+            return "steady state"
+    steps = _amici_counts(rdata, "numsteps")
+    steps = steps[np.isfinite(steps)]
+    return "forward" if steps.size and steps.max() >= most else ""
+
+
+def _amici_backward_budget(solver) -> str:
+    """The adjoint's backward step budget: AMICI's default is 100 times the forward
+    budget (``Solver::apply_max_num_steps_B``, where it is left at 0)."""
+    get = getattr(solver, "get_max_steps_backward_problem", None)
+    own = int(get()) if get is not None else 0
+    if own:
+        return f"{own} steps"
+    forward = _amici_max_steps(solver)
+    if not isinstance(forward, int):
+        return "AMICI's default, 100 times the forward budget"
+    return f"AMICI's default of {100 * forward} steps (100 times the forward budget)"
+
+
+def amici_budget_note(rdata, solver, budget: str | None = None) -> str:
+    """On a run that used up a step budget (``amici_budget_used``), what it used up:
+    the budget and where that comes from (``set_amici_max_steps``); empty on any other
+    failure. With AMICI's default, the failure is AMICI's own limit as its users meet
+    it, and the record says so."""
+    used = amici_budget_used(rdata, solver)
+    if not used:
+        return ""
+    budget = budget or f"{_amici_max_steps(solver)} steps"
+    t = getattr(rdata, "t_last", None)
+    t = float(t) if t is not None else float("nan")
+    if used == "backward":
+        at = f", at t = {t:.6g}" if np.isfinite(t) else ""
+        return ("too much work in the adjoint's backward pass: it used up the backward "
+                f"step budget, {_amici_backward_budget(solver)}{at}")
+    if used == "steady state":
+        at = f", at t = {t:.6g}" if np.isfinite(t) else ""
+        return ("too much work: the simulation to a steady state used up its step budget, "
+                f"{budget}{at}")
+    # CVODES stops inside an interval (-1); AMICI's own check stops at the output time
+    # it reached (-99).
+    word = "at" if int(rdata.status) == AMICI_ERROR else "before"
+    at = f", {word} t = {t:.6g}" if np.isfinite(t) else ""
+    return f"too much work: it used up its step budget for the whole run, {budget}{at}"
+
+
+def amici_failure(rdata, solver, budget: str | None = None, what: str = "simulation") -> str:
+    """The message of an AMICI run that ended with a status other than success,
+    with ``amici_budget_note`` where the run used up a step budget."""
+    msg = f"AMICI {what} failed with status {int(rdata.status)}"
+    note = amici_budget_note(rdata, solver, budget)
+    return f"{msg} ({note})" if note else msg
+
+
 # --------------------------------------------------------------------------- #
 # Closeness, reproducibility and outcome
 # --------------------------------------------------------------------------- #

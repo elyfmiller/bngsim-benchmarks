@@ -55,7 +55,7 @@ import numpy as np
 from .. import env, fetch, netfile
 from ..specs import Problem
 from . import ode, steady
-from ._common import require_finite_amici, run_isolated
+from ._common import amici_budget_note, require_finite_amici, run_isolated, set_amici_max_steps
 
 # The SBML path's own version, a key only SBML jobs carry.
 SBML_HARNESS_VERSION = "1"
@@ -597,11 +597,15 @@ class AmiciSteadySBML(steady.AmiciSteady):
                 for name, value in species.items():
                     x0[self.state_idx[name]] = value
                 self.model.set_initial_state(x0.tolist())
-            rdata = run_simulation(self.model, self._solver())
+            solver = self._solver()
+            budget = set_amici_max_steps(solver, self.model, self.proto)
+            rdata = run_simulation(self.model, solver)
             if rdata.status != 0:
+                note = amici_budget_note(rdata, solver, budget)
                 raise RuntimeError(f"AMICI steady state failed at point {i} with status "
                                    f"{rdata.status} (posteq_status "
-                                   f"{[int(s) for s in rdata.posteq_status]})")
+                                   f"{[int(s) for s in rdata.posteq_status]})"
+                                   + (f"; {note}" if note else ""))
             require_finite_amici("rdata.x", rdata.x, where=f" at point {i}")
             out.append(np.asarray(rdata.x, dtype=float)[-1][self.idx])
         return np.array(out)
