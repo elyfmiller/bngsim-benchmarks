@@ -6,6 +6,11 @@ The runners start one worker process per job, so a crash, a hang or a leak in
 one job cannot touch another, and a timeout can always be enforced by killing
 the process. A worker that is killed writes nothing; the job simply has no
 current result and runs again next time.
+
+Each record holds the job's peak memory beside its wall time (``bench.memory``).
+A job whose result shows the node ran out of memory under it (``memory.
+harness_failure``) is not recorded: the worker exits with ``memory.HARNESS_EXIT``
+and the runner runs it again alone (``--alone``), when what it records is its own.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ import time
 import traceback
 from pathlib import Path
 
+from . import memory
 from .env import HARNESS_ENV, SINGLE_THREAD_ENV
 
 
@@ -65,6 +71,9 @@ def main(argv: list[str] | None = None) -> int:
                     "capability stores it beside the job's result, and no result is written")
     ap.add_argument("--sweeps", action="store_true",
                     help="--problems is a sweeps root (bench.sweeps) and the job a sweep's")
+    ap.add_argument("--alone", action="store_true",
+                    help="the job runs alone on the node, again after a harness failure: "
+                         "record its result whatever it says")
     args = ap.parse_args(argv)
 
     # Before anything imports numpy or bngsim: one thread per job.
@@ -152,7 +161,15 @@ def main(argv: list[str] | None = None) -> int:
             "traceback": traceback.format_exc()[-4000:],
         }
     finally:
+        scratch_bytes = memory.tree_bytes(scratch)
         shutil.rmtree(scratch, ignore_errors=True)
+    if job.part is None and not args.alone:
+        # The node ran out of memory under the job: the harness's failure, not the
+        # model's. Nothing is recorded; the runner runs the job again, alone.
+        broke = memory.harness_failure({k: v for k, v in body.items() if k != "_trajectories"})
+        if broke:
+            print(f"HARNESS-FAILURE {job.id}: {broke}")
+            return memory.HARNESS_EXIT
     if job.part is not None:
         # A part stored its own output (results.write_part); the job's record is
         # written by the run that scores it.
@@ -186,7 +203,10 @@ def main(argv: list[str] | None = None) -> int:
         "pinned_cpu": pinned,
         "started": started.isoformat(),
         "wall_seconds": time.perf_counter() - t0,
+        **memory.job_memory(scratch_bytes),
     }
+    if args.alone:
+        record["memory"]["ran_alone"] = True
     write_result(args.results, job, record)
     print(f"{record['outcome']:<16} {job.id}")
     return 0

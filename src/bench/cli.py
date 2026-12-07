@@ -54,6 +54,35 @@ def _packing_options(ap: argparse.ArgumentParser) -> None:
                          "them (for an array of their own)")
 
 
+def _memory_options(ap: argparse.ArgumentParser) -> None:
+    """How ``bench run`` (and ``bench sweep run``) bounds its workers by memory."""
+    ap.add_argument("--peaks", type=Path, metavar="FILE",
+                    help="each job's expected peak memory, a JSON object of job id to bytes "
+                         "(`bench submit` writes one beside an array's tasks); a job's own "
+                         "earlier record gives it otherwise")
+    ap.add_argument("--memory-gb", type=float, metavar="GB",
+                    help="the memory the jobs running at once may take, by their expected "
+                         "peaks (default: 80%% of the node's); 0 for no limit")
+
+
+def memory_config(args) -> dict:
+    """RunConfig's memory settings from ``_memory_options``."""
+    from . import memory
+
+    peaks = memory.read_peaks(args.peaks) if getattr(args, "peaks", None) else {}
+    gb = getattr(args, "memory_gb", None)
+    return {"peaks": peaks, "memory_bytes": None if gb is None else gb * (1 << 30)}
+
+
+def print_harness(s) -> None:
+    """The jobs a harness failure broke, each run again alone."""
+    if s.harness:
+        print(f"{len(s.harness)} jobs met a harness failure (the node out of memory) and ran "
+              "again, alone:")
+        for jid, why in s.harness.items():
+            print(f"  {jid}: {why}" + (" (failed again)" if jid in s.failed else ""))
+
+
 def _common(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--problems", type=Path, default=ROOT / "problems",
                     help="problem specs (default: ./problems)")
@@ -198,7 +227,7 @@ def cmd_run(args) -> int:
         problems_dir=args.problems.resolve(), results_dir=args.results.resolve(),
         cache_dir=args.cache.resolve(), workers=args.workers,
         timing_workers=args.timing_workers, until=until, margin_seconds=args.margin,
-        limit=args.next, force=args.force,
+        limit=args.next, force=args.force, **memory_config(args),
     )
     jobs = _load_jobs(args)
     if until is not None:
@@ -211,6 +240,7 @@ def cmd_run(args) -> int:
         print(f"deferred {len(s.deferred)} jobs that would not finish before the deadline")
     if s.cut:
         print(f"stopped {len(s.cut)} jobs at the deadline; they run again next time")
+    print_harness(s)
     if s.failed:
         print(f"{len(s.failed)} workers failed without a result:")
         for jid, why in s.failed.items():
@@ -244,12 +274,14 @@ def cmd_submit(args) -> int:
                 if j.kind == jobs_mod.TIMING]
     try:
         estimates = slurm.read_estimates(args.estimates) if args.estimates else None
+        peaks = slurm.read_peaks(args.estimates) if args.estimates else None
         sub = slurm.submit(
             jobs, problems, cfg, root=ROOT, problems_dir=args.problems,
             results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
             fingerprints=fingerprints_now(), dry_run=args.dry_run, skip_long=args.skip_long,
             kind=args.kind, estimates=estimates, spread=args.spread,
             task_seconds=args.task_seconds, set_aside_seconds=args.set_aside_seconds,
+            peaks=peaks,
         )
     except slurm.SubmitError as exc:
         print(f"bench submit: {exc}", file=sys.stderr)
@@ -931,6 +963,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--force", action="store_true", help="re-run jobs with a current result")
     p.add_argument("--jobs-from", type=Path,
                    help="run exactly the job ids in this file, one per line (as `bench submit` writes)")
+    _memory_options(p)
     p.set_defaults(fn=cmd_run)
 
     p = sub.add_parser("submit", help="submit jobs as a Slurm job array")

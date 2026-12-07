@@ -333,6 +333,17 @@ def waiting_timing(jobs: list[Job], results_dir: Path | str,
                        attributions=attributions).state == "waiting"]
 
 
+def read_peaks(path: Path | str) -> dict[str, float]:
+    """An ``--estimates`` file's peak memory: job id to bytes, where an entry has its
+    ``peak_bytes`` (tools/release_run.py writes it from an earlier run's records)."""
+    from . import memory
+
+    try:
+        return memory.read_peaks(path)
+    except (OSError, ValueError) as exc:
+        raise SubmitError(f"could not read the peaks in {path}: {exc}") from exc
+
+
 def read_estimates(path: Path | str) -> dict[str, float]:
     """A ``--estimates`` file: a JSON object of job id to seconds (or to an object whose
     ``seconds`` is that), the least each job is planned at."""
@@ -534,7 +545,7 @@ def pack_spread(jobs: list[Job], cfg: SlurmConfig, nodes: int,
 
 def batch_script(cfg: SlurmConfig, *, n_tasks: int, sub_dir: Path, root: Path,
                  problems_dir: Path, results_dir: Path, cache_dir: Path,
-                 created: str, run_command: str = "run") -> str:
+                 created: str, run_command: str = "run", peaks: bool = False) -> str:
     for name, p in (("submission directory", sub_dir), ("repository", root)):
         if not _PLAIN_PATH.match(str(p)):
             raise SubmitError(f"the {name} path {str(p)!r} has characters a #SBATCH line "
@@ -573,7 +584,8 @@ def batch_script(cfg: SlurmConfig, *, n_tasks: int, sub_dir: Path, root: Path,
         (f"    --problems {q(str(problems_dir))} --results {q(str(results_dir))} "
          f"--cache {q(str(cache_dir))} \\"),
         (f"    --workers {cfg.cpus_per_task} --timing-workers {cfg.timing_workers} "
-         f"--budget \"$LEFT\" --margin {cfg.margin_seconds:g}"),
+         f"--budget \"$LEFT\" --margin {cfg.margin_seconds:g}"
+         + (f" --peaks {q(str(sub_dir / 'peaks.json'))}" if peaks else "")),
         "",
     ]
     return "\n".join(lines)
@@ -641,6 +653,7 @@ def submit(
     spread: int | None = None,
     task_seconds: float | None = None,
     set_aside_seconds: float | None = None,
+    peaks: dict[str, float] | None = None,
     now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     sbatch: Callable[[Path], str] | None = None,
     check: Callable[[list[Problem], Path], None] | None = None,
@@ -653,7 +666,10 @@ def submit(
     ``spread`` packs into at most that many tasks, each as short as it can be
     (``pack_spread``); ``task_seconds`` fills each task to at most that bound
     (``pack``); ``set_aside_seconds`` leaves the units longer than that out
-    (``Packing.set_aside``, listed in plan.json)."""
+    (``Packing.set_aside``, listed in plan.json). ``peaks``
+    (job id to bytes, the peak memory an earlier run measured) goes beside the tasks,
+    ``peaks.json``, which every task's ``bench run --peaks`` reads to bound its workers
+    by memory (``bench.memory``)."""
     if cfg.node_type:
         # Judge timing results against the compute nodes' type, not this node's.
         fingerprints = {**fingerprints,
@@ -705,12 +721,16 @@ def submit(
     for i, t in enumerate(packing.tasks):
         (sub_dir / "tasks" / f"{i:04d}.txt").write_text(
             "".join(f"{j.task_id}\n" for j in t.jobs), encoding="utf-8")
+    mine = {j.id: peaks[j.id] for t in packing.tasks for j in t.jobs if j.id in (peaks or {})}
+    if mine:
+        (sub_dir / "peaks.json").write_text(json.dumps(mine, indent=1, sort_keys=True) + "\n",
+                                            encoding="utf-8")
     script = sub_dir / "submit.sbatch"
     script.write_text(batch_script(
         cfg, n_tasks=len(packing.tasks), sub_dir=sub_dir, root=root.resolve(),
         problems_dir=problems_dir.resolve(), results_dir=results_dir.resolve(),
         cache_dir=cache_dir.resolve(), created=created.isoformat(timespec="seconds"),
-        run_command=run_command),
+        run_command=run_command, peaks=bool(mine)),
         encoding="utf-8")
     plan = {
         "created": created.isoformat(timespec="seconds"),
