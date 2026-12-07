@@ -84,9 +84,14 @@ SOLVER_COUNTERS = [
     "n_steps_backward",
     "n_rhs_evals_backward", "n_err_test_fails_backward", "n_nonlin_conv_fails_backward",
 ]
+# The integrations to a steady state, counted apart (``steady_solver_stats``): a PEtab
+# pre-equilibration, a condition measured at t = inf. BNGsim's are CVODE counters as
+# above; AMICI's are its preeq/posteq steps, CVODES's and Newton's.
+STEADY_COUNTERS = ["n_steps", "n_rhs_evals", "n_newton_steps"]
 SOLVER_STATS_COLUMNS = [
     "suite", "position", "problem", "setting", "kind", "engine", "engine_version", "integrator",
-    "linear_solver", "jacobian", "backend", "solves", *SOLVER_COUNTERS, "note",
+    "linear_solver", "jacobian", "backend", "solves", *SOLVER_COUNTERS,
+    "steady_solves", *(f"steady_{k}" for k in STEADY_COUNTERS), "note",
 ]
 PSA_COLUMNS = [
     "suite", "position", "problem", "setting", "kind", "engine", "poplevel", "trajectories",
@@ -106,6 +111,17 @@ NO_COUNTERS = {"roadrunner": "libRoadRunner exposes no solver counters",
                "copasi": "COPASI exposes no solver counters",
                "run_network": "run_network's counters are not read"}
 NOT_RECORDED = "not recorded"
+# On a record from before the solves to a steady state were counted apart (#106), of a
+# problem that had them, what each family's counters hold: by the problem's
+# pre-equilibrations and its conditions at t = inf (``_steady_not_apart``).
+STEADY_NOT_APART = {
+    ("bngsim", "preeq"): "include its pre-equilibrations",
+    ("bngsim", "inf"): "leave out its steady states at t = inf, but for a time course run "
+                       "to one",
+    ("amici", "preeq"): "leave out its pre-equilibrations",
+    ("amici", "inf"): "leave out its post-equilibrations, and its solves count the t = inf "
+                      "conditions"}
+STEADY_RECORDED_BEFORE = "recorded before the solves to a steady state were counted apart"
 
 
 # A suite's stored correctness trajectories go into its snapshot when they total at
@@ -336,7 +352,9 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
     base = {"suite": suite, "position": problem.suites[suite], "problem": problem.id,
             "setting": setting or rec.get("setting"),
             "species": species, "reactions": reactions, "outcome": rec.get("outcome"),
-            "agreement": reference_agreement(rec)}
+            "agreement": reference_agreement(rec),
+            # What an attribution scoped to BNGsim versions is matched on (no column).
+            "bngsim_version": attribution.bngsim_version(rec)}
     m = rec.get("measurements") or {}
     capability = specs.SUITES[suite][0]
     if capability in SENSITIVITY:
@@ -384,7 +402,7 @@ def correctness_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
         rows.append({**base, "engine": None, "status": rec.get("outcome"),
                      "error": rec.get("error") or rec.get("bngsim_error")})
     notes = notes or attribution.Notes()
-    return [attribution.annotate(notes, r) for r in rows]
+    return attribution.sole_evidence(notes, [attribution.annotate(notes, r) for r in rows])
 
 
 def _quantity(capability: str, engine: str) -> str:
@@ -460,6 +478,7 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
         unit["points_timed"] = m.get("n_points")
         unit["points"] = _points(rec) if _points(rec) is not None else m.get("n_points")
     first = m.get("first_solve") or {}
+    roles = m.get("engine_roles") or {}
     rows = []
     for engine, t in times.items():
         p = presim.get(engine) or {}
@@ -471,7 +490,8 @@ def timing_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                      "linear_solver": solver["linear_solver"], "jacobian": solver["jacobian"],
                      "integrator": solver["integrator"],
                      "first_solve_seconds": (first.get(engine) or {}).get("seconds"),
-                     "first_solve_from": (first.get(engine) or {}).get("source"),
+                     "first_solve_from": _first_solve_from(first.get(engine),
+                                                           roles.get(engine)),
                      **unit,
                      # The engine's own code generation + load; the shared input
                      # step (netgen, network-free xml) beside it, in no engine's.
@@ -542,6 +562,21 @@ def _stats_engines(rec: dict[str, Any]) -> list[str]:
     return names
 
 
+# ``_common.first_solves``'s sources: a record from before it named every fresh-process
+# engine's source so (#106) calls run_network's trial on an SBML model AFTER_BUILD.
+AFTER_BUILD, FRESH_SUBPROCESS = "after build", "fresh subprocess"
+
+
+def _first_solve_from(first: dict[str, Any] | None, role: str | None) -> str | None:
+    """Where an engine's first solve came from (``first_solve_from``): as recorded,
+    except that an engine timed as a fresh subprocess is ``fresh subprocess`` whatever
+    an older record calls its explicitly timed trial."""
+    source = (first or {}).get("source")
+    if source == AFTER_BUILD and str(role or "").startswith(FRESH_SUBPROCESS):
+        return FRESH_SUBPROCESS
+    return source
+
+
 def solver_stats_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
                       setting: str | None = None, kind: str | None = None) -> list[dict]:
     """One row per engine of a job that has a config (``_stats_engines``): its
@@ -566,10 +601,30 @@ def solver_stats_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],
             row["solves"] = stats.get("solves")
             if stats.get("solves") is None:
                 row["note"] = "the last measured phase only (recorded before every phase was)"
+            elif "steady_solver_stats" not in cfg:
+                row["note"] = _steady_not_apart(rec, attribution.family(engine))
         else:
             row["note"] = NO_COUNTERS.get(attribution.family(engine), NOT_RECORDED)
+        steady = cfg.get("steady_solver_stats")
+        if isinstance(steady, dict):
+            row["steady_solves"] = steady.get("solves")
+            row.update({f"steady_{k}": steady.get(k) for k in STEADY_COUNTERS if k in steady})
         rows.append(row)
     return rows
+
+
+def _steady_not_apart(rec: dict[str, Any], family: str) -> str | None:
+    """On a record from before the solves to a steady state were counted apart, what a
+    BNGsim or AMICI row's counters hold, by what the problem has (BNGsim-independent:
+    its PEtab pre-equilibrations, ``measurements.petab``, and its conditions at
+    t = inf, ``measurements.steady_state_conditions``); None where it has neither."""
+    m = rec.get("measurements") or {}
+    kinds = [k for k, n in (("preeq", (m.get("petab") or {}).get("with_preequilibration")),
+                            ("inf", m.get("steady_state_conditions"))) if n]
+    parts = [STEADY_NOT_APART[(family, k)] for k in kinds if (family, k) in STEADY_NOT_APART]
+    if not parts:
+        return None
+    return f"its counters {' and '.join(parts)} ({STEADY_RECORDED_BEFORE})"
 
 
 def psa_rows(suite: str, problem: specs.Problem, rec: dict[str, Any],

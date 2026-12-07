@@ -1404,6 +1404,12 @@ def test_a_problem_with_steady_states_passes_against_amici_and_the_finite_differ
         assert (s["conditions"], s["solved"], s["refused"]) == (2, 2, 0), name
     assert m["references"]["amici"]["steady_state_modes"]
     assert m["references"]["fd_roadrunner"]["steady_state_max_scaled_rate"] < 1e-6
+    # The counters cover the same work for both (#106): one time course, and the two
+    # solves to a steady state apart (BNGsim's steady_state integrates by default).
+    b, a = m["bngsim"], m["references"]["amici"]
+    assert b["solver_stats"]["solves"] == a["solver_stats"]["solves"] == 1
+    assert b["steady_solver_stats"]["solves"] == a["steady_solver_stats"]["solves"] == 2
+    assert b["steady_solver_stats"]["n_steps"] > 0 and a["steady_solver_stats"]["n_steps"] > 0
     checks = m["problem_checks"]
     assert checks["llh_vs_amici"]["passed"] and checks["gradient_vs_amici"]["passed"]
     assert checks["llh_vs_fd_roadrunner_nominal"]["passed"]
@@ -1501,3 +1507,122 @@ def test_a_sampled_gradient_passes_against_amici(steady_problem, tmp_path):
     assert checks["gradient_vs_amici"]["of"] == "the sampled conditions' measurements"
     assert m["bngsim"]["gradient_of"] == m["references"]["amici"]["gradient_of"]
     assert m["steady_state"]["bngsim"]["sensitivities"] == {"steady_state": 1, "none": 1}
+
+
+# --------------------------------------------------------------------------- #
+# Solver counters (solver_stats.csv): the same work counted for every engine
+# --------------------------------------------------------------------------- #
+def _counting_bngsim():
+    """A BngsimPetab on a made-up simulator whose runs report solver counters: 300
+    steps for an integration to a steady state, 100 for a time course."""
+    class Model:
+        def set_param(self, p, v):
+            pass
+
+        def reset(self):
+            pass
+
+    class Sim:
+        has_analytic_sens_rhs, sens_rhs_decline_reason = True, None
+
+        def run(self, **kw):
+            steady = bool(kw.get("steady_state"))
+            n = 300 if steady else 100
+            t = [0.0, 1e6] if steady else list(kw["sample_times"])
+            return types.SimpleNamespace(
+                time=np.array(t), species=np.ones((len(t), 3)),
+                sensitivities=np.zeros((len(t), 3, 2)), sensitivity_params=["k1", "k2"],
+                solver_stats={"n_steps": n, "n_rhs_evals": 2 * n, "linear_solver": 0,
+                              "steady_state_reached": int(steady)})
+
+    eng = sens_sbml.BngsimPetab.__new__(sens_sbml.BngsimPetab)
+    eng.__dict__.update(
+        prep={"petab": types.SimpleNamespace(model={}, conditions=[])},
+        proto={"preeq_max_time": 1e6}, params=["k1", "k2"], model=Model(), sim=Sim(),
+        rtol=1e-8, atol=1e-10, columns=[0, 1, 2], factor=np.ones(3), stats={}, preeq=[],
+        steady=[], _refusal=_Refusal, _no_sensitivities=None, input="sbml",
+        method="staggered", load_seconds=0.0, codegen_seconds=0.0)
+    return eng
+
+
+def test_bngsims_pre_equilibration_is_counted_apart_from_its_time_course():
+    # AMICI counts a PEtab pre-equilibration apart from the time course
+    # (_common.amici_steady_stats), so BNGsim's is kept apart too (#106).
+    eng = _counting_bngsim()
+    pre = types.SimpleNamespace(id="c1", steady_state=False, times=np.array([1.0, 2.0]),
+                                preeq="c0", preeq_parameters={"k1": 1.0}, preeq_species={},
+                                parameters={"k1": 3.0}, species={})
+    plain = types.SimpleNamespace(id="c2", steady_state=False, times=np.array([1.0, 2.0]),
+                                  preeq=None, parameters={}, species={})
+    eng.prep["petab"].conditions = [pre, plain]
+    eng.run()
+    cfg = eng.config()
+    assert (cfg["solver_stats"]["n_steps"], cfg["solver_stats"]["solves"]) == (200, 2)
+    assert cfg["steady_solver_stats"]["n_steps"] == 300
+    assert cfg["steady_solver_stats"]["solves"] == 1
+    assert cfg["preequilibration"][0]["condition"] == "c1"
+    # A problem without one has none to count.
+    eng.prep["petab"].conditions = [plain]
+    eng.run()
+    assert eng.config()["steady_solver_stats"] is None
+
+
+def test_bngsims_time_course_to_a_steady_state_is_counted_with_the_steady_states():
+    eng, cond, _ = _fake_bngsim()
+    eng.sim.run = lambda **kw: types.SimpleNamespace(
+        time=np.array([0.0, 1e6]), species=np.array([[0.0] * 3, [1.0, 2.0, 3.0]]),
+        sensitivities=np.arange(12.0).reshape(2, 3, 2), sensitivity_params=["k1", "k2"],
+        solver_stats={"n_steps": 300, "steady_state_reached": 1})
+    eng.run_stats, eng.steady_stats = [], []
+    eng._condition(cond)
+    assert eng.run_stats == [] and eng.steady_stats[0]["n_steps"] == 300
+
+
+def test_a_split_engines_counters_cover_every_part():
+    # An engine split into parts (Froehlich 2018's 50 BNGsim parts): its counters are
+    # every part's, summed, as an unsplit engine's cover every condition.
+    configs = [{"solve_seconds": 1.0, "solver_stats": {"n_steps": n, "n_rhs_evals": 2 * n,
+                                                       "linear_solver": 1, "solves": 10}}
+               for n in (100, 200, 300)]
+    configs[1]["steady_solver_stats"] = {"n_steps": 40, "solves": 1}
+    configs[1]["preequilibration"] = [{"condition": "c4"}]
+    configs[2]["preequilibration"] = [{"condition": "c9"}]
+    out = sens_sbml._first_config(configs)
+    assert out["solver_stats"] == {"n_steps": 600, "n_rhs_evals": 1200, "linear_solver": 1,
+                                   "solves": 30}
+    assert out["steady_solver_stats"] == {"n_steps": 40, "solves": 1}
+    assert [p["condition"] for p in out["preequilibration"]] == ["c4", "c9"]
+    assert out["parts"] == 3 and out["solve_seconds"] == 3.0
+    # A config with no counters at all keeps none.
+    assert "solver_stats" not in sens_sbml._first_config([{"solve_seconds": 1.0}] * 2)
+
+
+@pytest.mark.parametrize("method, key", [("integration", "n_steps"), ("newton", "n_newton_steps")])
+def test_bngsims_steady_state_at_t_inf_is_counted_with_the_steady_states(method, key):
+    # bngsim's steady_state integrates by default; its steps count as AMICI's
+    # post-equilibration does (a Newton solve's as Newton steps).
+    eng, cond, _ = _fake_bngsim()
+    eng.sim.steady_state = lambda **kw: types.SimpleNamespace(
+        converged=True, residual=1e-16, concentrations=np.array([1.0, 2.0, 3.0]),
+        method_used=method, n_steps=257, n_rhs_evals=301)
+    eng.run_stats, eng.steady_stats = [], []
+    eng._steady_state(cond, sens=False)
+    eng._steady_state(cond, sens=False)
+    assert eng.run_stats == []
+    total = sens_sbml.solver_stats(eng.steady_stats)
+    assert (total[key], total["n_rhs_evals"], total["solves"]) == (514, 602, 2)
+
+
+def test_amicis_counters_sum_over_its_evaluations_with_its_steady_states_apart():
+    eng = sens_sbml.AmiciPetab.__new__(sens_sbml.AmiciPetab)
+    eng.adjoint = False
+
+    def rd(steps, preeq, t):
+        return types.SimpleNamespace(
+            ts=np.asarray(t), numsteps=[0, steps], num_rhs_evals=[0, 2 * steps],
+            preeq_numsteps=[0, preeq, 0], preeq_status=[0, int(preeq > 0), 0],
+            posteq_numsteps=[0, 0, 0], posteq_status=[0, 0, 0])
+    eng.add_stats({"rdatas": [rd(100, 400, [1.0, 2.0]), rd(50, 0, [1.0])]})
+    eng.add_stats({"rdatas": [rd(100, 400, [1.0, 2.0])]})
+    assert (eng.solver_stats["n_steps"], eng.solver_stats["solves"]) == (250, 3)
+    assert eng.steady_solver_stats == {"n_steps": 800, "n_newton_steps": 0, "solves": 2}

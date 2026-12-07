@@ -299,6 +299,7 @@ class FakeBench:
         self.sweep_tasks = sweep_tasks if sweep_tasks is not None else {
             "correctness": [[SC.format(1)]]}
         self.next_id = 7000
+        self.too_long_everywhere: dict = {}  # kind -> job ids too long for a long config too
         self.submits: list[dict] = []
         self.sweep_submits: list[dict] = []
         self.sweep_plan = ""
@@ -372,9 +373,20 @@ class FakeBench:
         long_units = [[t for t in u if chosen(t)] for u in self.long.get(kind, [])]
         long_units = [u for u in long_units if u]
         tasks = [[t for t in task if chosen(t)] for task in self.tasks.get(kind, [])]
-        if is_long:
-            tasks, long_units = [[t for u in long_units for t in u]] if long_units else [], []
+        if is_long:  # the units too long for the normal config, and the jobs sent here
+            worst = set(self.too_long_everywhere.get(kind, []))
+            packed = [t for u in long_units + tasks for t in u if t.split("#")[0] not in worst]
+            tasks = [packed] if packed else []
+            long_units = [u for u in long_units if any(t.split("#")[0] in worst for t in u)]
         tasks = [t for t in tasks if t]
+        if long_units and "--skip-long" not in opts:  # as bench submit refuses them
+            cfg = yaml.safe_load(Path(opts["--config"]).read_text())
+            return rr.Done(2, "", f"bench submit: {len(long_units)} problems are estimated to "
+                                  "take longer than one allocation (1 s of "
+                                  f"{cfg['time_limit']}):\n"
+                           + "".join(f"  {' + '.join(u)}\n" for u in long_units)
+                           + "Run them on a checked-out node with `bench run`, or pass "
+                             "--skip-long to submit the rest.\n")
         est = (json.loads(Path(opts["--estimates"]).read_text())
                if "--estimates" in opts else None)
         self.submits.append({"kind": kind, "config": config, "patterns": pats,
@@ -1122,35 +1134,52 @@ def with_origin(repo: Path, tmp_path: Path) -> Path:
 
 
 class FakeGitHub:
-    """gh pr list/create/checks/merge on lanl/bngsim-benchmarks: one pull request at
-    most; ``checks`` is what each look at its checks answers, in turn (the last
-    repeats); a merge pushes the branch to the bare origin's main."""
+    """gh pr list/create/view/checks/merge on lanl/bngsim-benchmarks: go's pull request
+    (``pr``, one at most), and ``others`` listed beside it under the same head name (a
+    fork's, a closed one); ``checks`` is what each look at its checks answers, in turn
+    (the last repeats), and ``on_look`` runs before each look. The head is the bare
+    origin's branch, as pushed. A merge pushes the head to the bare origin's main, and
+    refuses when ``--match-head-commit`` is not the head."""
 
     def __init__(self, shell: FakeShell, bare: Path, checks: list | None = None):
         self.pr: dict | None = None
+        self.others: list[dict] = []
         self.bare = bare
         self.checks = checks or [[{"name": "tests", "state": "SUCCESS", "bucket": "pass",
                                    "link": "u"}]]
         self.looks = 0
+        self.on_look = None
+        self.merges: list[list[str]] = []
         shell.on(lambda a: a[:2] == ["gh", "pr"], self)
+
+    def head(self) -> str:
+        if self.pr and self.pr["state"] == "OPEN":  # the branch's head, as pushed
+            self.pr["headRefOid"] = subprocess.run(
+                ["git", "-C", str(self.bare), "rev-parse", self.pr["branch"]],
+                capture_output=True, text=True, check=True).stdout.strip()
+        return self.pr["headRefOid"]
 
     def __call__(self, argv, kw):
         cmd = argv[2]
         if cmd == "list":
-            if self.pr and self.pr["state"] == "OPEN":  # the branch's head, as pushed
-                self.pr["headRefOid"] = subprocess.run(
-                    ["git", "-C", str(self.bare), "rev-parse", self.pr["branch"]],
-                    capture_output=True, text=True, check=True).stdout.strip()
-            return rr.Done(0, json.dumps([self.pr] if self.pr else []))
+            if self.pr:
+                self.head()
+            return rr.Done(0, json.dumps(self.others + ([self.pr] if self.pr else [])))
         if cmd == "create":
             branch = argv[argv.index("--head") + 1]
             sha = subprocess.run(["git", "-C", str(self.bare), "rev-parse", branch],
                                  capture_output=True, text=True, check=True).stdout.strip()
             self.pr = {"number": 90, "state": "OPEN", "headRefOid": sha,
+                       "isCrossRepository": False,
                        "url": "https://github.com/lanl/bngsim-benchmarks/pull/90",
                        "branch": branch, "title": argv[argv.index("--title") + 1]}
             return rr.Done(0, self.pr["url"] + "\n")
+        if cmd == "view":
+            assert argv[3] == "90"
+            return rr.Done(0, json.dumps({"headRefOid": self.head()}))
         if cmd == "checks":
+            if self.on_look:
+                self.on_look(self.looks)
             answer = self.checks[min(self.looks, len(self.checks) - 1)]
             self.looks += 1
             if answer is None:
@@ -1158,8 +1187,13 @@ class FakeGitHub:
             return rr.Done(0, json.dumps(answer))
         if cmd == "merge":
             assert argv[3] == "90" and "--merge" in argv
-            subprocess.run(["git", "-C", str(self.bare), "update-ref", "refs/heads/main",
-                            self.pr["headRefOid"]], check=True)
+            self.merges.append(argv)
+            sha = self.head()
+            if "--match-head-commit" in argv and argv[argv.index("--match-head-commit") + 1] != sha:
+                return rr.Done(1, "", "GraphQL: Head branch was modified. Review and try the "
+                                      "merge again.")
+            subprocess.run(["git", "-C", str(self.bare), "update-ref", "refs/heads/main", sha],
+                           check=True)
             self.pr["state"] = "MERGED"
             return rr.Done(0, "merged\n")
         raise AssertionError(argv)
@@ -1224,11 +1258,14 @@ def test_go_merge_on_green_waits_for_ci_merges_and_launches(tmp_path, go_world, 
     gh.checks = [None, [{**ok, "bucket": "pending"}], [ok], [ok]]
     assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
     assert gh.pr["state"] == "MERGED" and gh.looks == 4
+    assert gh.merges[-1][-2:] == ["--match-head-commit", gh.pr["headRefOid"]]
     out = capsys.readouterr().out
-    assert "CI passed: tests" in out and "pulled main" in out
+    assert f"CI passed at {gh.pr['headRefOid'][:12]}: tests" in out
+    # The checkout is not pulled: its environment is shared with what runs from it, and
+    # launch runs origin/main in a worktree of its own.
     head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
                           text=True, check=True).stdout.strip()
-    assert head == gh.pr["headRefOid"]  # the checkout's main came along
+    assert head != gh.pr["headRefOid"] and "is not pulled" in out
     m = json.loads((tmp_path / "home" / "run-bngsim-0.19.0" / "RUN.json").read_text())
     assert m["version"] == "0.19.0" and m["submissions"][-1]["role"] == "chain"
 
@@ -1266,11 +1303,12 @@ def test_waiting_for_checks_needs_two_green_looks_and_gives_up_in_time(monkeypat
     looks = iter([[ok], [ok, {"name": "b", "bucket": "pending"}], [ok, {**ok, "name": "b"}],
                   [ok, {**ok, "name": "b"}]])
     monkeypatch.setattr(rr, "pr_checks", lambda n: next(looks))
-    assert rr.wait_for_checks(1, poll=0, sleep=lambda s: None)[0] == "pass"
+    monkeypatch.setattr(rr, "pr_head_commit", lambda n: "abc")
+    assert rr.wait_for_checks(1, poll=0, sleep=lambda s: None)[:3:2] == ("pass", "abc")
     clock = iter(range(0, 10_000, 600))
     monkeypatch.setattr(rr, "pr_checks", lambda n: [{"name": "a", "bucket": "pending"}])
-    verdict, checks = rr.wait_for_checks(1, timeout=3600, sleep=lambda s: None,
-                                         clock=lambda: next(clock))
+    verdict, checks, _ = rr.wait_for_checks(1, timeout=3600, sleep=lambda s: None,
+                                            clock=lambda: next(clock))
     assert verdict == "timeout" and checks[0]["bucket"] == "pending"
 
 
@@ -2201,3 +2239,209 @@ def test_a_job_cut_in_a_timing_task_ran_from_when_the_jobs_before_it_ended(tmp_p
                    f"[3/3] CUT (deadline) {T.format(3)} -- last: ...\n")
     assert rr.job_walls(log, 10000, serial=True)[T.format(3)] == 2000
     assert rr.job_walls(log, 10000)[T.format(3)] == 10000  # side by side: from the start
+
+
+# --- go and launch: the right pull request, and no job that drops out or runs twice ----
+
+
+def test_go_never_takes_a_forks_pull_request_or_a_closed_one_whose_branch_is_gone(
+        tmp_path, go_world, shell, capsys):
+    repo, bare, bench, gh = go_world
+    fork = {"number": 69, "state": "OPEN", "headRefOid": "f" * 40, "isCrossRepository": True,
+            "url": "https://github.com/lanl/bngsim-benchmarks/pull/69"}
+    closed = {"number": 83, "state": "CLOSED", "headRefOid": "c" * 40,
+              "isCrossRepository": False,
+              "url": "https://github.com/lanl/bngsim-benchmarks/pull/83"}
+    gh.others = [fork, closed]
+    # A fork's open PR from a branch of the same name, and a closed PR of ours whose
+    # branch was deleted: go bumps and opens its own, merges that one, and launches.
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
+    assert [c for c in shell.calls if c[:3] == ["gh", "pr", "create"]]
+    assert gh.pr["state"] == "MERGED" and fork["state"] == "OPEN"
+    assert all(m[3] == "90" for m in gh.merges)
+    assert (tmp_path / "home" / "run-bngsim-0.19.0" / "RUN.json").exists()
+
+
+def test_a_closed_pull_request_stops_go_only_while_the_bump_is_at_its_head(tmp_path, go_world,
+                                                                          shell, capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0  # bump, push, PR
+    gh.pr["state"] = "CLOSED"
+    assert rr.main(go_args(repo, tmp_path)) == rr.ERROR
+    assert "was closed without being merged" in capsys.readouterr().err
+    # As the message says: the worktree and the branch go, here and on origin. GitHub
+    # still lists the closed PR under the branch's name; it no longer stops go.
+    wt = tmp_path / "home" / "bump-bngsim-0.19.0"
+    subprocess.run(["git", "-C", str(repo), "worktree", "remove", "--force", str(wt)], check=True)
+    subprocess.run(["git", "-C", str(repo), "branch", "-q", "-D", "bump-bngsim-0.19.0"], check=True)
+    subprocess.run(["git", "-C", str(bare), "branch", "-q", "-D", "bump-bngsim-0.19.0"], check=True)
+    gh.others, gh.pr = [gh.pr], None
+    assert rr.main(go_args(repo, tmp_path)) == 0
+    assert gh.pr["state"] == "OPEN" and wt.is_dir()
+    assert "go: stopped at the pull request" in capsys.readouterr().out
+
+
+def test_find_pr_reads_only_this_repositorys_branch(shell):
+    prs = [{"number": 69, "state": "MERGED", "headRefOid": "a", "isCrossRepository": True},
+           {"number": 83, "state": "CLOSED", "headRefOid": "b", "isCrossRepository": False},
+           {"number": 12, "state": "MERGED", "headRefOid": "c", "isCrossRepository": False}]
+    shell.on(lambda a: a[:3] == ["gh", "pr", "list"], lambda a, kw: rr.Done(0, json.dumps(prs)))
+    assert rr.find_pr("bump-bngsim-0.18.0")["number"] == 12
+    assert rr.find_pr("bump-bngsim-0.18.0", "b")["number"] == 83  # the bump is at its head
+    assert "isCrossRepository" in shell.calls[-1][shell.calls[-1].index("--json") + 1]
+
+
+def test_go_merges_only_the_head_whose_checks_passed(tmp_path, go_world, shell, capsys):
+    repo, bare, bench, gh = go_world
+    ok = {"name": "tests", "state": "SUCCESS", "bucket": "pass", "link": "u"}
+    assert rr.main(go_args(repo, tmp_path)) == 0  # bump, push, PR
+    first = gh.pr["headRefOid"]
+    # A reviewer pushes to the PR between go's two green looks.
+    other = tmp_path / "reviewer"
+    subprocess.run(["git", "clone", "-q", "-b", "bump-bngsim-0.19.0", str(bare), str(other)],
+                   check=True)
+
+    def push(look):
+        if look == 1:
+            subprocess.run(["git", "-C", str(other), "commit", "-q", "--allow-empty", "-m", "r"],
+                           check=True)
+            subprocess.run(["git", "-C", str(other), "push", "-q", "origin", "HEAD"], check=True)
+    gh.on_look, gh.checks, gh.looks = push, [[ok]], 0
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == 0
+    new = gh.pr["headRefOid"]
+    assert new != first and gh.pr["state"] == "MERGED"
+    # Two looks at the first head would have been "green twice"; the push resets it.
+    assert gh.looks == 4 and gh.merges[-1][-2:] == ["--match-head-commit", new]
+
+
+def test_checks_that_were_all_skipped_are_not_a_pass(monkeypatch, shell):
+    skipped = [{"name": "a", "bucket": "skipping"}]
+    monkeypatch.setattr(rr, "pr_checks", lambda n: skipped)
+    monkeypatch.setattr(rr, "pr_head_commit", lambda n: "abc")
+    clock = iter(range(0, 10_000, 600))
+    # Two steady looks at one head, every check skipped: nothing ran, so go stops.
+    assert rr.wait_for_checks(1, timeout=3600, sleep=lambda s: None,
+                              clock=lambda: next(clock)) == ("skipped", skipped, "abc")
+    # Each look reads the head before and after the checks. A head that moves, during a
+    # look or between two, gives no two green looks at one head.
+    heads = iter(["a", "b", "c", "c", "d", "d", "d", "d"])
+    monkeypatch.setattr(rr, "pr_checks", lambda n: [{"name": "a", "bucket": "pass"}])
+    monkeypatch.setattr(rr, "pr_head_commit", lambda n: next(heads))
+    assert rr.wait_for_checks(1, poll=0, sleep=lambda s: None) == (
+        "pass", [{"name": "a", "bucket": "pass"}], "d")
+
+
+def test_go_stops_when_github_does_not_show_its_push(tmp_path, go_world, shell, monkeypatch,
+                                                     capsys):
+    repo, bare, bench, gh = go_world
+    assert rr.main(go_args(repo, tmp_path)) == 0  # bump, push, PR
+    wt = tmp_path / "home" / "bump-bngsim-0.19.0"
+    subprocess.run(["git", "-C", str(wt), "commit", "-q", "--allow-empty", "-m", "fix"],
+                   check=True)
+    stale = dict(gh.pr)
+    monkeypatch.setattr(rr, "wait_for_head", lambda branch, sha: stale)
+    assert rr.main(go_args(repo, tmp_path, "--merge-on-green")) == rr.ERROR
+    assert "still shows" in capsys.readouterr().err and gh.merges == []
+
+
+def test_a_unit_too_long_for_the_long_config_is_recorded_by_name(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    huge = C.format(9)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]]},
+                      long={"correctness": [[huge]]})
+    bench.too_long_everywhere = {"correctness": [huge]}
+    assert rr.main(launch_args(repo, configs, tmp_path / "home")) == 0
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    assert [s["role"] for s in m["submissions"]] == ["correctness", "correctness-long", "chain"]
+    assert m["submissions"][1]["nothing"] and m["submissions"][1]["too_long"] == 1
+    why = f"longer than one allocation of {rr.CORRECTNESS_LONG_CONFIG}"
+    assert m["cannot_fit"] == [{"role": "correctness", "round": 1, "units": [[huge]],
+                                "why": why}]
+    # A round in which that unit is all that is left: it is recorded again, not dropped.
+    bench.tasks = {"correctness": []}
+    fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
+    assert rr.main(launch_args(repo, configs, tmp_path / "home", "--resume")) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    assert [c["units"] for c in m["cannot_fit"] if c["round"] == 2] == [[[huge]]]
+    report = rr.report_markdown({**{k: [] for k in (
+        "needs_human", "bngsim_wrong", "bngsim_declines", "new_reference_failures", "timeouts",
+        "slurm", "logs")}, "version": "0.19.0", "commit": "c", "generated": "g", "results": "r",
+        "suites": {}, "complete": 0, "cannot_fit": m["cannot_fit"]})
+    assert f"- correctness: {huge} (longer than one allocation of" in report
+
+
+def test_a_failed_sacct_stops_a_resume_instead_of_running_jobs_twice(tmp_path, shell, capsys):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1), C.format(2)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    shell.on(lambda a: a[0] == "sacct",
+             lambda a, kw: rr.Done(1, "", "sacct: error: Problem talking to the database"))
+    n = len(bench.submits)
+    for extra in ((), ("--allow-running",)):
+        assert rr.main(launch_args(repo, configs, home, "--resume", *extra)) == rr.ERROR
+        assert "sacct failed (1)" in capsys.readouterr().err
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert m["round"] == 1 and len(bench.submits) == n and not m.get("sent_long")
+    # status says so, rather than showing every job as ended.
+    shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, ""))
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    assert "WARNING: sacct failed (1)" in capsys.readouterr().out
+
+
+def test_resume_never_turns_a_dry_run_into_a_real_one(tmp_path, shell, monkeypatch, capsys):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    fake_sacct(shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home, "--dry-run")) == 0
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == rr.ERROR
+    assert "holds a dry run" in capsys.readouterr().err
+    assert shell.called(["sbatch", "--parsable"]) == []
+    assert rr.main(launch_args(repo, configs, home, "--resume", "--dry-run")) == 0
+    # Nor a real run into a dry one: that would move its round under its jobs.
+    real = tmp_path / "real"
+    assert rr.main(launch_args(repo, configs, real)) == 0
+    assert rr.main(launch_args(repo, configs, real, "--resume", "--dry-run")) == rr.ERROR
+    assert "holds a real run" in capsys.readouterr().err
+    assert json.loads((real / "run-bngsim-0.19.0" / "RUN.json").read_text())["round"] == 1
+
+
+def test_a_resumed_rounds_chain_submits_timing_although_sacct_fails(tmp_path, shell):
+    """Which config a job goes to is all a resumed round asks sacct for once it is
+    launched: a failure there must not drop the round's timing."""
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs = make_configs(tmp_path)
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    fake_sacct(shell, "7001_0|bngsim-corr|COMPLETED|0:0|01:00:00\n")
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct",
+                              lambda a, kw: rr.Done(1, "", "sacct: error: slurmdbd down")))
+    shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, ""))
+    n = len([s for s in bench.submits if s["kind"] == "timing" and not s["dry"]])
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    assert len([s for s in bench.submits if s["kind"] == "timing" and not s["dry"]]) == n + 1
+    r2 = [s for s in m["submissions"] if s["round"] == 2]
+    assert r2[-2]["role"].startswith("timing") and r2[-2]["job_id"] and r2[-1]["role"] == "collect"
+    assert any("taken for ended" in e["what"] for e in m["events"])
+
+
+def test_a_unit_too_long_is_named_by_its_own_task_ids(tmp_path, shell):
+    run = rr.Run(tmp_path, manifest={"bench": "fakebench", "round": 1})
+    shell.on(lambda a: a[:2] == ["fakebench", "submit"], lambda a, kw: rr.Done(
+        2, "", "bench submit: 2 problems are estimated to take longer than one allocation "
+               "(30 s of 0:40):\n  ode/m9/x/auto/timing\n  ode/m8/y/auto/correctness#a + "
+               "ode/m8/y/auto/correctness#b\nRun them on a checked-out node with `bench "
+               "run`, or pass --skip-long to submit the rest.\n"))
+    assert rr.too_long_units(run, kind="timing", role="timing", config=tmp_path / "c.yaml",
+                             patterns=["ode-net"]) == [
+        ["ode/m9/x/auto/timing"], ["ode/m8/y/auto/correctness#a", "ode/m8/y/auto/correctness#b"]]

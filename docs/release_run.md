@@ -90,9 +90,12 @@ again picks up where it stopped:
 4. without `--merge-on-green`, stops there and says so: review and merge the PR, then
    run `go VERSION` again. With it, polls the PR's checks (`gh pr checks`, every minute,
    for at most two hours: `--ci-poll`, `--ci-timeout`); when one fails it stops and names
-   it (exit 3); when every check has passed on two looks in a row, it merges the PR
-   (`gh pr merge --merge`) and pulls main in the checkout, when that is on main with no
-   local changes;
+   it (exit 3); when every check has passed or been skipped, and at least one passed, on
+   two looks in a row at the same head commit, it merges that commit (`gh pr merge
+   --merge --match-head-commit`, so a push after the last look is not merged untested).
+   When every check was skipped (nothing ran), it stops (exit 3) for a person to merge.
+   It fetches main but does not pull it into the checkout: the checkout's environment is
+   shared with what runs from it, and launch runs `origin/main` in its own worktree;
 5. once `origin/main` pins VERSION: `launch VERSION`, with `--mail-user` from `git config
    user.email` (`--mail-user`, `--no-mail`, `--timing-pool` and `--history` are passed on);
 6. once the suites' arrays are submitted, the sweeps: `tools/sweeps_run.py launch VERSION`
@@ -107,8 +110,11 @@ again picks up where it stopped:
 The suites' launch and the sweeps' each plan how many nodes they hold at once (below),
 and print it.
 
-A pull request closed without being merged stops go, as does a bump worktree with no
-commit (an interrupted bump: remove it and its branch). go pushes the bump only when it
+go's pull request is the newest one from `bump-bngsim-VERSION` of this repository; a
+fork's branch of the same name never counts. One closed without being merged stops go
+while the bump worktree is at its head; once that worktree is removed (and the branch
+deleted here and on origin), go bumps again and opens a new one. A bump worktree with no
+commit (an interrupted bump: remove it and its branch) stops go too. go pushes the bump only when it
 is ahead of the pull request; a PR a reviewer has added commits to is used as it is.
 A launch that wrote RUN.json but submitted nothing is retried (`launch --resume`, which
 installs the environment if it was never ready); a dry run at the run's path stops go,
@@ -330,9 +336,13 @@ crashed task, or a timing job that now may run because a disagreement was attrib
 A job an earlier round submitted, in an array that has ended, that still has no current
 result (cut at the deadline, `CUT` in its array log, or missing after its task ended) goes
 to the long config, whatever its estimate (RUN.json's `sent_long` says why). When every
-unit left is too long for the normal config, they all go to the long one. `--resume`
-refuses while any of the run's jobs is still pending or running (it would submit their
-jobs again); `--allow-running` submits alongside them anyway. This is the case of a correctness job
+unit left is too long for the normal config, they all go to the long one; a unit too
+long for the long config as well is recorded in RUN.json's `cannot_fit` and the report,
+by name. `--resume` refuses while any of the run's jobs is still pending or running (it
+would submit their jobs again), and when `sacct` fails, since it then cannot tell;
+`--allow-running` submits alongside jobs still running anyway (but not past a failed
+`sacct`). It also refuses to resume a dry run as a
+real one, or a real run as a dry one. This is the case of a correctness job
 estimated at 7.7 h that ran past 10 h and was cut: the next round runs it on the long
 QOS, with no hand-made submission.
 
@@ -455,7 +465,7 @@ driver of their own:
 | estimate | `tools/sweeps_run.py estimate` | nothing; the planned tasks and node-hours of every sweep |
 | run | `tools/release_run.py go 0.19.0` launches them; by hand, `tools/sweeps_run.py launch 0.19.0` (after the release run's `launch`) | nothing; it mails its report |
 | watch | `tools/release_run.py status 0.19.0` (or `tools/sweeps_run.py status 0.19.0`, the sweeps alone) | nothing |
-| review | `sweeps-run/REPORT.md` in the run worktree | each DIFF no check attributed, each new failure |
+| review | `sweeps-run/REPORT.md` in the run worktree | each DIFF no review explains (attributed by the sweep's checks or not), each BNGsim failure |
 | publish | `tools/release_run.py publish 0.19.0` (section 6), or `--sweeps-only` once the suites are published | the results PR |
 
 `launch` joins the release run: it finds `<home>/run-bngsim-VERSION` (`--run` names
@@ -481,18 +491,38 @@ Then, as for the suites:
    a settings sweep, any outcome where BNGsim's default ran -- then the collect job;
 4. **the collect job**: `bench sweep gather` (into `reports/sweeps/`, timing judged on
    `slurm.yaml`'s node type), `bench sweep cost`, and `sweeps-run/REPORT.md`, mailed
-   like the release run's.
+   like the release run's. The report lists what needs a person, unless a reviewed
+   attribution in `published/attributions.yaml` explains it: each DIFF no check
+   attributed; each DIFF the sweep's own checks attributed, by the engine they blame
+   (one blamed on BNGsim's side -- `bngsim`, its network-free engines `nf_exact` and
+   `nf_reject`, `both`, or any side of a settings sweep -- is a release bug until
+   BNGsim-independent evidence says otherwise; one blamed on a reference gets an
+   upstream issue); and each model BNGsim
+   failed on (EXCEPTION, TIMEOUT). When `bench sweep gather` fails, the report says so
+   instead of a list, and the collect job exits non-zero.
 
 Each submission is planned as the suites' are, from measured wall times: every job at
 1.25 times its newest wall time in any run's `results/sweeps/` in the runs home (and
 `--history DIR`), where that is more than its own estimate (`bench sweep submit
 --estimates`), so a unit an earlier run measured past one allocation goes to the long
-config.
+config. When nothing fits the normal config, whatever is too long for it is all that is
+left, and goes to the long config; a unit too long for that as well is recorded in
+`SWEEPS.json`'s `cannot_fit` and the report, by name.
 
 `--sweeps a,b` runs a subset (a name that is not a sweep stops the launch), `--sample N`
 N models of each (a pilot), `--dry-run` writes every submission and script and submits
 nothing (`--test-only` asks sbatch about each), and `--resume` submits what is left as a
-new round. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
+new round. As the release run's does, `--resume` refuses while a job of the sweeps is
+pending or running (`--allow-running` submits alongside them), or when the worktree is
+no longer at the sweeps' commit; it sends a job an earlier round
+ran that still has no result to the long config (`SWEEPS.json`'s `sent_long` says why);
+and a chain or collect job of a round a later `--resume` replaced does nothing (a launch
+passes it its round when the worktree's own copy of the driver takes one). With
+`--allow-running`, the new round's chain job waits for the earlier rounds' correctness
+arrays still running too, and a chain or collect job that is running holds the resume
+off, since it rewrites `SWEEPS.json`. A dry run's `SWEEPS.json` is never resumed as a
+real run: remove it and `sweeps-run/` (or, in a sweeps worktree of their own, the
+worktree), then launch. `--nodes QOS=N` sets the sweeps' share of the nodes (section 0, "Nodes at
 once"); by default they take what is free (the QOS's per-user limit less the user's
 other jobs, one node kept free, and the release run's share while it runs), planned
 again when their chain job submits the timing arrays. `status` shows the sweeps' Slurm

@@ -38,9 +38,15 @@ What the non-PASS rows are -- none is a wrong answer of BNGsim's:
   bngsim's 600 s code-generation limit, and AMICI refuses the model ("features that are
   currently not supported by the AMICI SBML importer"). BIOMD0000000572 (112
   parameters): REFERENCE_FAILED, AMICI's forward-sensitivity solve stops with status -1
-  (too much work) at rtol 1e-9 and atol 1e-12, which BNGsim solved.
+  (too much work) at rtol 1e-9 and atol 1e-12, which BNGsim solved. That was our
+  harness's: it left AMICI on its default budget of 10,000 steps for the whole run,
+  where the model's SED-ML allows 10,000 per output interval. Given the SED-ML's count
+  over its 1000 intervals (as the harness now gives it), AMICI finishes in 15,095 steps
+  and the row passes (sensitivities to 3.8e-6; re-run 2026-12-06).
 - `amici-net` rassosgdp_v3_copy_fit11: REFERENCE_FAILED, AMICI status -1 (too much work)
-  where BNGsim took 1659 steps. fceri_fyn (1281 species, 27 parameters): REFERENCE_FAILED,
+  where BNGsim took 1659 steps: AMICI's own default budget of 10,000 steps for the whole
+  run, which a `.net` protocol leaves it (given 1,000,000, AMICI finishes in 10,173 steps
+  and agrees with BNGsim to 1.7e-8). fceri_fyn (1281 species, 27 parameters): REFERENCE_FAILED,
   AMICI's code generation and compile did not finish within 20 minutes; BNGsim's cold
   forward-sensitivity run took 287 s.
 - `rm-nfsim` mtorc1_assembly_v3b: TIMEOUT, BNGsim's `nf_exact` did not draw its 100
@@ -187,7 +193,11 @@ largest networks is the least certain part.
 ## The settings sweeps
 
 The settings sweeps' pilot ran the same way: 10 models of each, bngsim 0.19.0, the same
-timing node type. Every alternative of every setting agreed with the default's answer
+timing node type. The per-setting lines below are the report as it was then: each
+alternative's geometric mean and the "fastest" counts include the models where the
+alternative ran the default's own configuration ("ran as the default on N"), whose
+ratio is noise around 1. The report now leaves those out (lanl/bngsim-benchmarks#105),
+so a release run's numbers are not comparable with these where N is not 0. Every alternative of every setting agreed with the default's answer
 on every sampled model where both ran: no setting changed an answer. The rows that are
 not PASS are BNGsim's and the harness's: on BIOMD0000000470 (786 species, 2797
 parameters) BNGsim's compiled forward-sensitivity right-hand side did not compile
@@ -492,10 +502,15 @@ table is the sample of the committed corpus.
 | `bngsim-runnetwork-ssa` | 10 | PASS 10 | 10 | other/bngsim 9.96 (4.74-20.93) |
 | `bngsim-nfsim` | 10 | PASS 10 | 10 | nfsim/nf_reject 8.51 (1.94-37.26)<br>own solve (start-up left out): nfsim/nf_reject 1.27 (0.79-2.02) |
 
-A ratio is the other engine's warm solve over BNGsim's on the models where both agreed
-(geometric mean, 95% CI); above 1, BNGsim is faster. For `bngsim-nfsim` the first line
+A ratio is the other engine's time over BNGsim's warm solve on the models where both
+agreed (geometric mean, 95% CI); above 1, BNGsim is faster. run_network and
+standalone NFsim are a fresh process per solve or trajectory, so their time holds the
+process's start-up and its read of the model: for `bngsim-nfsim` the first line
 compares wall times per trajectory, which hold standalone NFsim's start-up (a fresh
 BNG2.pl process per trajectory), the second each engine's own account of its solve.
+These pilot timings of run_network also hold the read of its output and a launch from
+the repository's `.cache` on network storage (about 0.5-5 ms and 1.8 ms a process);
+the sweeps now time its process alone, launched from node-local scratch.
 Every sampled model passed, so no arbitration ran; the unit tests run each sweep's
 arbitration on synthetic results.
 

@@ -633,6 +633,164 @@ def test_export_sbml_round_trips_bngsim_species_order(tmp_path):
     assert len(set(name_to_id[n] for n in species_names)) == len(species_names)
 
 
+# A predator-prey oscillator whose AMICI run takes about 17,000 CVODES steps over
+# 0-300 at rtol = atol = 1e-10: under 10,000 in every one of its 10 output intervals,
+# over AMICI's default budget of 10,000 for the whole run.
+LOTKA_VOLTERRA_NET = """begin parameters
+    1 k1    1  # Constant
+    2 k2    0.01  # Constant
+    3 k3    1  # Constant
+end parameters
+begin species
+    1 X() 100
+    2 Y() 50
+end species
+begin reactions
+    1 1 1,1 k1 #birth
+    2 1,2 2,2 k2 #predation
+    3 2 0 k3 #death
+end reactions
+"""
+
+
+@pytest.mark.integration
+def test_amicis_step_budget_is_for_the_whole_run(tmp_path, monkeypatch):
+    # A SED-ML's max_steps counts per output interval; AMICI's counts over the whole
+    # run, so the harness gives AMICI the count times the intervals. With AMICI's own
+    # default the run stops partway, and the failure names that limit.
+    pytest.importorskip("amici")
+    pytest.importorskip("bngsim")
+    from bench import amici_cache
+    from bench.capabilities._common import run_isolated
+
+    monkeypatch.setenv(amici_cache.ENV_VAR, "off")  # compiled here, stored nowhere
+    net = tmp_path / "lv.net"
+    net.write_text(LOTKA_VOLTERRA_NET)
+    sbml, names, name_to_id = ode.export_sbml(net, tmp_path / "lv.xml")
+    proto = {"t_start": 0, "t_end": 300.0, "n_steps": 10, "rtol": 1e-10, "atol": 1e-10}
+
+    def both(stage):
+        out = {}
+        for key, p in (("default", proto), ("sedml", {**proto, "max_steps": 10000})):
+            eng = ode.AmiciODE(sbml, names, name_to_id, p)
+            try:
+                eng.run()
+                rdata, solver = eng._last
+                out[key] = {"steps": int(np.asarray(rdata.numsteps)[-1]),
+                            "budget": int(solver.get_max_steps())}
+            except RuntimeError as exc:
+                out[key] = {"error": str(exc)}
+        return np.zeros(1), out
+
+    res = run_isolated(both, 1800.0, tmp_path / "amici_child")
+    assert "error" not in res, res.get("error")
+    out = res["config"]
+    assert out["default"]["error"].startswith(
+        "AMICI simulation failed with status -1 (too much work: it used up its step budget "
+        "for the whole run, AMICI's default of 10000 steps, before t = ")
+    assert out["sedml"]["budget"] == 100000
+    assert 10000 < out["sedml"]["steps"] < 100000
+
+
+# A -> B at 1, B -> A at 0.5: smooth, so it soon settles to about one step per output
+# interval, and a small budget runs out at AMICI's own check before an output time.
+_REVERSIBLE_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">
+ <model id="rev"><listOfCompartments><compartment id="c" size="1" constant="true"/>
+ </listOfCompartments><listOfSpecies>
+ <species id="A" compartment="c" initialAmount="100" hasOnlySubstanceUnits="true"
+  boundaryCondition="false" constant="false"/>
+ <species id="B" compartment="c" initialAmount="0" hasOnlySubstanceUnits="true"
+  boundaryCondition="false" constant="false"/></listOfSpecies>
+ <listOfParameters><parameter id="k" value="1" constant="true"/>
+ <parameter id="kb" value="0.5" constant="true"/></listOfParameters><listOfReactions>
+ <reaction id="r1" reversible="false"><listOfReactants><speciesReference species="A"
+  stoichiometry="1" constant="true"/></listOfReactants><listOfProducts><speciesReference
+  species="B" stoichiometry="1" constant="true"/></listOfProducts><kineticLaw><math
+  xmlns="http://www.w3.org/1998/Math/MathML"><apply><times/><ci>k</ci><ci>A</ci></apply>
+ </math></kineticLaw></reaction>
+ <reaction id="r2" reversible="false"><listOfReactants><speciesReference species="B"
+  stoichiometry="1" constant="true"/></listOfReactants><listOfProducts><speciesReference
+  species="A" stoichiometry="1" constant="true"/></listOfProducts><kineticLaw><math
+  xmlns="http://www.w3.org/1998/Math/MathML"><apply><times/><ci>kb</ci><ci>B</ci></apply>
+ </math></kineticLaw></reaction></listOfReactions></model></sbml>
+"""
+
+
+@pytest.mark.integration
+def test_amici_names_every_way_it_reports_a_used_up_budget(tmp_path):
+    # With the real AMICI: a forward run whose budget runs out at an output time
+    # (status -99), an adjoint's backward pass, and a simulation to a steady state
+    # (-99, posteq_status -2) each name the budget they used up.
+    pytest.importorskip("amici")
+    from bench.capabilities._common import amici_failure, run_isolated
+
+    xml = tmp_path / "rev.xml"
+    xml.write_text(_REVERSIBLE_SBML)
+
+    def runs(stage):
+        import amici
+        from amici.sim import sundials as ss
+
+        amici.SbmlImporter(str(xml)).sbml2amici("rev", str(tmp_path / "rev"), verbose=False)
+        model = amici.import_model_module("rev", str(tmp_path / "rev")).get_model()
+        out = {}
+
+        def solver(max_steps, adjoint=False, backward=0):
+            s = model.create_solver()
+            s.set_relative_tolerance(1e-6)
+            s.set_absolute_tolerance(1e-6)
+            s.set_max_steps(max_steps)
+            if backward:
+                s.set_max_steps_backward_problem(backward)
+            if adjoint:
+                s.set_sensitivity_order(ss.SensitivityOrder.first)
+                s.set_sensitivity_method(ss.SensitivityMethod.adjoint)
+            return s
+
+        model.set_timepoints(np.linspace(0, 100, 1001).tolist())
+        out["forward"] = []
+        for budget in range(40, 200, 10):
+            s = solver(budget)
+            r = ss.run_simulation(model, s)
+            out["forward"].append((budget, int(r.status), amici_failure(r, s)))
+        edata = ss.ExpData(model)
+        edata.set_measurements(np.ones(1001 * model.ny).tolist())
+        edata.set_noise_scales(np.ones(1001 * model.ny).tolist())
+        s = solver(100000, adjoint=True, backward=30)
+        r = ss.run_simulation(model, s, edata)
+        out["backward"] = (int(r.status), amici_failure(r, s, None, "adjoint simulation"))
+        model.set_timepoints([np.inf])
+        model.set_steady_state_computation_mode(ss.SteadyStateComputationMode_integrationOnly)
+        s = solver(5)
+        r = ss.run_simulation(model, s)
+        out["steady"] = (int(r.status), amici_failure(r, s),
+                         [int(v) for v in np.asarray(r.posteq_status).ravel()])
+        return np.zeros(1), out
+
+    res = run_isolated(runs, 1800.0, tmp_path / "amici_child")
+    assert "error" not in res, res.get("error")
+    out = res["config"]
+    # Whether a budget runs out inside an interval (-1) or at an output time (-99)
+    # depends on where its last step lands; here, with few steps per interval, -99.
+    assert -99 in {status for _, status, _ in out["forward"]}, out["forward"]
+    for budget, status, msg in out["forward"]:
+        word = "at" if status == -99 else "before"
+        assert msg.startswith(f"AMICI simulation failed with status {status} (too much work: it "
+                              f"used up its step budget for the whole run, {budget} steps, "
+                              f"{word} t = "), msg
+    status, msg = out["backward"]
+    assert status in (-1, -99), out
+    assert (f"AMICI adjoint simulation failed with status {status} (too much work in the "
+            "adjoint's backward pass: it used up the backward step budget, 30 steps, at t = "
+            ) in msg, msg
+    status, msg, posteq = out["steady"]
+    assert (status, posteq[1]) == (-99, -2), out
+    assert msg.startswith("AMICI simulation failed with status -99 (too much work: the "
+                          "simulation to a steady state used up its step budget, 5 steps, "
+                          "at t = "), msg
+
+
 # --------------------------------------------------------------------------- #
 # sparse_check: run_network's authors' setting, judged against its dense run
 # --------------------------------------------------------------------------- #
