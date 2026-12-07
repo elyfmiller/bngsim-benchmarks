@@ -264,6 +264,40 @@ def test_an_explicit_list_is_kept_in_network_order_and_checked():
         sens.select_parameters(st, ["kon"])
 
 
+def test_a_fixed_species_in_a_compartment_passes_the_species_check(sens_spec, write_spec,
+                                                                    monkeypatch, tmp_path):
+    # BNGsim names @cell::$D(r) as @cell::D(r); the .net's structure must read it the
+    # same way, or _prepare refuses the network (five bngl-ode models did).
+    from test_netfile import CLAMPED
+
+    net = tmp_path / "model.net"
+    net.write_text(CLAMPED)
+    names = ["@cell::R(d)", "@cell::D(r)", "@cell::D(r!1).R(d!1)"]
+    monkeypatch.setattr(sens, "prepare_network", lambda problem, ctx, netgen: {
+        "net": net, "sbml": None, "species_names": list(names), "name_to_id": {},
+        "info": {"network": {"species": 3, "reactions": 2}}})
+    problem = specs.load(write_spec(sens_spec))
+    prep = sens._prepare(problem, {"workdir": str(tmp_path)})
+    assert prep["structure"].species == names
+    assert prep["params"] == ["kon", "koff"]
+    # A name BNGsim gives with its $ (as it does after a species' name or label) is
+    # the same species.
+    names[1] = "@cell::$D(r)"
+    assert sens._prepare(problem, {"workdir": str(tmp_path)})["structure"].species[1] \
+        == "@cell::D(r)"
+
+
+def test_a_reset_names_a_fixed_species_with_or_without_its_dollar():
+    from test_netfile import CLAMPED
+
+    st = netfile.structure(CLAMPED)
+    for name in ("@cell::$D(r)", "@cell::D(r)"):
+        proto = {"phases": [{"duration": 1.0, "n_steps": 1},
+                            {"duration": 1.0, "n_steps": 1, "reset": {name: 3.0}}]}
+        sched = sens.schedule(st, proto)
+        assert sched["phases"][1]["resets"] == [(1, "3.0")]
+
+
 # --------------------------------------------------------------------------- #
 # The finite-difference reference
 # --------------------------------------------------------------------------- #

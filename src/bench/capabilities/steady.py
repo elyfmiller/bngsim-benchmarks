@@ -162,6 +162,11 @@ VERDICT = {
     "residual_floor_of": "max_j g_j at the state and at the point's initial state",
     "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",
     "law_coeff_floor": 1e-12,
+    # Verdict 3: a fixed species in a compartment (``@cell::$X``, the $ after the
+    # prefix) is read as fixed (bench.netfile), so its row of the stoichiometry is
+    # zero and a clamped species' total, free and bound, is no law (ss-net's Imoto
+    # 2026 failed conservation on its clamped drugs before).
+    "fixed_species": netfile.FIXED_SPECIES,
 }
 # A law's coefficient below this is round-off of the SVD, not part of the law.
 LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]

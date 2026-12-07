@@ -9,7 +9,9 @@ correctness record (published/ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_stat
 ksr1_raf_mek_inhibitor_response_imoto2026/.../newton/correctness.json), which holds
 BNGsim's steady states at the 20 points. The checks are the harness's own
 (bench.capabilities.steady.network_checks and engine_free), run on those states twice:
-as the harness reads the .net, and with every `@compartment::$Species` read as fixed.
+as the harness read the .net in the run (a `$` only at the start of a name marked a
+species fixed), and as the reader reads it now, with every `@compartment::$Species`
+fixed (issue #131).
 """
 import json
 import os
@@ -36,9 +38,9 @@ names = m["states"]["bngsim"]["species"]
 states = np.asarray(m["states"]["bngsim"]["values"], dtype=float)
 atol = 1e-8  # the protocol's
 print(f"{len(pts)} points, {len(names)} species")
-print("fixed species in the .net:",
-      [line.split()[1] for line in text.split("begin species")[1].split("end species")[0]
-       .strip().splitlines() if "$" in line.split()[1]])
+written = [line.split()[1] for line in text.split("begin species")[1].split("end species")[0]
+           .strip().splitlines()]
+print("fixed species in the .net:", [s for s in written if "$" in s])
 
 
 def check(label):
@@ -57,21 +59,23 @@ def check(label):
     print(f"  residual: worst {r['max']:.2g}: {'PASS' if r['passed'] else 'FAIL'}")
 
 
-check("as the harness reads the .net")
 read = netfile.parse
 
 
-def parse_clamped(text, overrides=None):
-    """netfile.parse, with a `$` after a compartment prefix read as fixed."""
+def parse_as_run(text, overrides=None):
+    """netfile.parse as the run read a .net: a species was fixed only where a `$`
+    starts its name, so `@compartment::$Species` was read as a free one."""
     n = read(text) if overrides is None else read(text, overrides)
-    for i, s in enumerate(n.species):
-        if "::$" in s:
-            n.species[i], n.fixed[i] = s.replace("::$", "::", 1), True
+    for i, s in enumerate(written):
+        if n.fixed[i] and not s.startswith("$"):
+            n.species[i], n.fixed[i] = s, False
     return n
 
 
-netfile.parse = parse_clamped
-check("with @compartment::$Species read as fixed")
+netfile.parse = parse_as_run
+check("as the harness read the .net in the run")
+netfile.parse = read
+check("as the reader reads it now: @compartment::$Species fixed")
 
 # The law the first reading adds: the drug's total, free and bound. Clamped, the free
 # drug stays at RAFi1_0, so the total grows by what is bound.

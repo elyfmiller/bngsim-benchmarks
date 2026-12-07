@@ -362,6 +362,28 @@ def subspaces_of(s: np.ndarray, rank_tol: float = 1e-10) -> tuple[np.ndarray, np
     return basis[rank:].copy(), basis[:rank].T.copy()
 
 
+# A ``$``-fixed species, as BioNetGen writes it: ``$A()``, or, after a header of the
+# species' name, ``%`` label or ``@`` compartment, with the ``$`` after the header's
+# ``::`` (``@cell::$RAFi1(raf)``, ``Lig@EC::$L(r)``, ``%x::$A()``).
+_FIXED = re.compile(r"^([\w%@]+::)?\$")
+# How the reader takes a fixed species. In the definitions whose recorded results it
+# changed (the steady state's verdict, the .net sens sweeps' correctness), so a change
+# restales them. 2: also with the $ after a header (before, only at the start).
+FIXED_SPECIES = "$ at the start of a species name or after its header's ::/2"
+
+
+def _fixed_name(name: str) -> tuple[str, bool]:
+    """A species name without its ``$``, and whether it had one (a fixed species)."""
+    m = _FIXED.match(name)
+    return (m.group(1) or "") + name[m.end():] if m else name, bool(m)
+
+
+def unfixed(name: str) -> str:
+    """A species name without the ``$`` that marks it fixed, wherever BioNetGen (or an
+    engine naming the species) puts it: the reader's own name for the species."""
+    return _fixed_name(name)[0]
+
+
 def parse(text: str, overrides: Mapping[str, float] | None = None) -> Network:
     """Read a ``.net`` file's parameters, species, reactions, functions and
     observables.
@@ -399,8 +421,8 @@ def parse(text: str, overrides: Mapping[str, float] | None = None) -> Network:
         if len(parts) < 3:
             raise NetFileError(f"bad species line {line!r}")
         _, name, init = parts
-        fixed = name.startswith("$")
-        net.species.append(name[1:] if fixed else name)
+        name, fixed = _fixed_name(name)
+        net.species.append(name)
         net.fixed.append(fixed)
         net.initial.append(evaluate(init, net.parameters))
     raw = blocks.get("reactions", [])
@@ -619,7 +641,7 @@ def structure(text: str) -> Structure:
         parts = line.split(None, 2)
         if len(parts) < 3:
             raise NetFileError(f"bad species line {line!r}")
-        st.species.append(parts[1][1:] if parts[1].startswith("$") else parts[1])
+        st.species.append(_fixed_name(parts[1])[0])
         st.initial.append(parts[2].strip())
     for line in blocks.get("reactions", []):
         parts = line.split(None, 3)

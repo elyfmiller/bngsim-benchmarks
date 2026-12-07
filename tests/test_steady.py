@@ -12,9 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from test_netfile import BINDING, TOGGLE
+from test_netfile import BINDING, CLAMPED, TOGGLE
 
-from bench import specs
+from bench import netfile, specs
 from bench.capabilities import ode, steady
 
 PROTOCOL = {"netgen": "generate_network({overwrite=>1})", "t_end": 100, "rtol": 1.0e-8,
@@ -263,7 +263,10 @@ def test_the_net_verdict_carries_the_sbml_paths_refinements():
     for key in ("residual_floor_of", "conservation_atol", "law_coeff_floor"):
         assert steady.VERDICT[key] == steady_sbml.VERDICT[key]
     assert {k: v for k, v in steady_sbml.VERDICT.items() if k != "residual_leaves_out"} \
-        == steady.VERDICT
+        == {k: v for k, v in steady.VERDICT.items() if k != "fixed_species"}
+    # Verdict 3, the reader's fixed species, changed no SBML result: not this path's.
+    assert steady.VERDICT["fixed_species"] == netfile.FIXED_SPECIES
+    assert "fixed_species" not in steady_sbml.VERDICT
     laws = steady._clean_laws(np.array([[1.0, 3e-17, -1.0]]))
     assert laws.tolist() == [[1.0, 0.0, -1.0]]
 
@@ -324,6 +327,26 @@ def test_a_root_off_the_initial_states_laws_fails_conservation():
     assert check["residual"]["passed"] and not check["conservation"]["passed"]
     assert check["conservation"]["worst_point"] == 0
     assert steady._engine_free_error(check, prep).startswith("OFF_MANIFOLD: at point 0 (A0=4)")
+
+
+def test_a_clamped_drug_in_a_compartment_passes_conservation_at_every_dose():
+    # ss-net's Imoto 2026 in small: a fixed drug in a compartment (@cell::$D(r)) binds
+    # R, scanned over its dose. The clamp holds the free drug at D0 and supplies what
+    # binds, so the drug's total, free and bound, is no law. Read as a species the
+    # reactions consume, that total was a law and the exact steady states below
+    # failed conservation, by nothing at D0 = 0 and by more with each dose.
+    names = ["@cell::R(d)", "@cell::D(r)", "@cell::D(r!1).R(d!1)"]
+    pts = [{"D0": d} for d in (0.0, 0.2, 1.0, 5.0, 50.0)]
+    prep = {"species_names": names, "points": pts, "info": {}, "residual_floor_initial": True,
+            "conservation_atol": steady.VERDICT["atol_factor"] * 1e-8,
+            **steady.network_checks(CLAMPED, pts, names)}
+    # kon = koff = 1, R starts at 1: R = 1 / (1 + D0), RD = D0 / (1 + D0), D = D0.
+    states = np.array([[1 / (1 + p["D0"]), p["D0"], p["D0"] / (1 + p["D0"])] for p in pts])
+    check = steady.engine_free(states, prep)
+    assert check["residual"]["passed"] and check["residual"]["max"] < 1e-12
+    assert check["conservation"]["n_laws"] == 2
+    assert check["conservation"]["passed"] and check["conservation"]["max"] < 1e-12
+    assert check["passed"]
 
 
 def test_a_rate_law_the_reader_cannot_evaluate_leaves_only_the_residual_out():

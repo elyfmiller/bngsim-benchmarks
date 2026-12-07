@@ -210,14 +210,16 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         "protocol": proto,
         "variants": _definition_variants(vs),
     }
+    reader: dict[str, Any] = {}
     if kind == "sens":
-        from .pair_sens import PARAMETER_RULE_VERSION
+        from .pair_sens import PARAMETER_RULE_VERSION, net_reader_key
 
         base["parameter_rule"] = PARAMETER_RULE_VERSION[fmt]
+        reader = net_reader_key(fmt)
     est_c, est_t = planning_seconds(problem, kind, len(vs))
     engines = "bngsim-settings"
     correctness = Job(sweep.name, problem.id, engines, "auto", CORRECTNESS,
-                      definition={**base, "verdict": _verdict_version(kind)},
+                      definition={**base, **reader, "verdict": _verdict_version(kind)},
                       est_seconds=est_c,
                       timeout_seconds=max(1800.0, 4.0 * est_c, (len(vs) + 1) * _budget({})))
     timing = Job(sweep.name, problem.id, engines, "auto", TIMING,
