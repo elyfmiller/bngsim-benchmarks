@@ -549,6 +549,86 @@ def test_chain_submits_timing_then_collect_after_it(tmp_path, shell):
     assert f"fakepython tools/release_run.py collect --run {run}" in script
 
 
+def test_an_engine_that_passes_now_puts_an_earlier_timing_out_of_date():
+    history = {"job_id": T.format(1), "wall_seconds": 7874.0, "bngsim_error": "",
+               "copasi_error": "TIMEOUT in the correctness job, so not timed (...)",
+               "amici_error": "TIMEOUT in the correctness job, so not timed (...)",
+               "roadrunner_error": "crashed in its trial", "nfsim_error": "crashed"}
+    current = {"verdicts": {"copasi": {"passed": True}, "roadrunner": {"passed": False,
+                                                                       "refuted_by": ["x"]},
+                            "run_network": {"passed": True}},
+               "amici_error": "TIMEOUT: no result within the 3600 s per-engine budget"}
+    # COPASI passed: new. AMICI failed again, libRoadRunner was refuted, NFsim has no
+    # verdict; run_network was timed before. None of those is new.
+    assert rr.newly_timed(history, current) == ["copasi"]
+    assert rr.newly_timed(history, {**current, "copasi_error": "crashed"}) == []
+    assert rr.newly_timed({"job_id": T.format(1)}, current) == []
+    assert rr.cold_seconds({"measurements": {"references": {"copasi": {"cold_seconds": 3454.5}}},
+                            "wall_seconds": 9190.0}, "copasi") == 3454.5
+    assert rr.cold_seconds({"wall_seconds": 9190.0}, "copasi") == 9190.0  # holds it
+
+
+def write_imoto_like(history: Path | None, results: Path | None, n: int = 1) -> None:
+    """A timing record that left COPASI out (it timed out in that run's correctness
+    job), and this run's correctness record, in which COPASI passed."""
+    if history is not None:
+        write_record(history, T.format(n), 7874.0, "2026-12-05T11:49:13+00:00",
+                     copasi_error="TIMEOUT in the correctness job, so not timed (TIMEOUT: ...)")
+    if results is None:
+        return
+    write_record(results, C.format(n), 9190.0, "2026-12-07T04:29:40+00:00",
+                 verdicts={"copasi": {"passed": True}, "run_network": {"passed": True}},
+                 measurements={"references": {"copasi": {"cold_seconds": 3454.0}}})
+
+
+def test_a_timing_job_whose_estimate_is_out_of_date_goes_to_the_long_config(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs, home = make_configs(tmp_path), tmp_path / "home"
+    old = home / "run-bngsim-0.18.0" / "results"
+    write_record(old, T.format(2), 60.0, "2026-12-05T00:00:00+00:00")
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1), C.format(2)]],
+                                    "timing": [[T.format(1), T.format(2)]]})
+    write_imoto_like(old, None)
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    # The correctness arrays ran: COPASI passed on m1 this time.
+    write_imoto_like(None, run / "results")
+    write_record(run / "results", C.format(2), 30.0, "2026-12-07T00:00:00+00:00",
+                 verdicts={"run_network": {"passed": True}})
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    timing = [s for s in bench.submits if s["kind"] == "timing" and not s["dry"]]
+    assert [(s["config"], s["patterns"]) for s in timing] == [
+        (rr.TIMING_CONFIG, [T.format(2)]), (rr.TIMING_LONG_CONFIG, [T.format(1)])]
+    est = timing[1]["estimates"]
+    # 1.25 x its earlier 7874 s, and 1.25 x 8 x COPASI's 3454 s cold run: 12.3 h.
+    assert est[T.format(1)]["seconds"] == round(1.25 * 7874.0 + 1.25 * 8 * 3454.0, 1)
+    assert est[T.format(1)]["out_of_date"] == {"engines": ["copasi"],
+                                               "cold_seconds": {"copasi": 3454.0}}
+    assert "out_of_date" not in est[T.format(2)] and est[T.format(2)]["seconds"] == 75.0
+    why = {e["job"]: e["why"] for e in m["sent_long"]}
+    assert why == {T.format(1): "copasi passed this run's correctness job but was not timed "
+                                "in the run its estimate is from (cold copasi 3454 s)"}
+    assert any("1 jobs whose estimate is out of date go to slurm.timing-long.yaml" in e["what"]
+               for e in m["events"])
+
+
+def test_an_out_of_date_estimate_without_a_long_config_stays_on_the_normal_one(
+        tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    home = tmp_path / "home"
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    write_imoto_like(home / "run-bngsim-0.18.0" / "results", None)
+    assert rr.main(launch_args(repo, make_configs(tmp_path, long=False), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    write_imoto_like(None, run / "results")
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [s for s in bench.submits if s["kind"] == "timing" and not s["dry"]]
+    assert [s["config"] for s in timing] == [rr.TIMING_CONFIG]
+    assert timing[0]["estimates"][T.format(1)]["out_of_date"]["engines"] == ["copasi"]
+    assert not json.loads((run / "RUN.json").read_text()).get("sent_long")
+
+
 def test_a_failed_timing_submission_still_ends_in_a_report(tmp_path, shell):
     repo = make_repo(tmp_path, pin="0.19.0")
     FakeBench(shell, tasks={"correctness": [[C.format(1)]]})

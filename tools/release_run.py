@@ -127,6 +127,18 @@ NODE_TYPES = "node-types.json"  # in the runs home: each CPU model's node type, 
 PROBE_MINUTES = 5
 # A job is planned at no less than this many times the newest wall time measured for it.
 HISTORY_FACTOR = 1.25
+# A timing job's earlier wall time is out of date when this run's correctness job lets it
+# time an engine the record of that time did not (``newly_timed``): the record holds none
+# of that engine's time, which can be most of the job's. COPASI on Imoto 2026 is the
+# case: it timed out in bngsim 0.19.0's correctness job, so that run timed the model
+# without it, in 2.2 h; once it passes, it takes about an hour a solve, and the job no
+# longer fits a 10 h allocation. Such a job goes to the long timing config, whatever its
+# estimate. It is planned there at its earlier estimate plus HISTORY_FACTOR times this
+# many of each new engine's cold build and first solve in this run's correctness job:
+# the timing's trial, its timed build, a warm-up round and five measured rounds (the
+# suites' timing protocol), each at about that cold run. That figure only packs the long
+# array: a warm solve is not always quicker than a cold one (COPASI's on Imoto is not).
+NEW_ENGINE_RUNS = 8
 # A model whose correctness is planned longer than this (hours) gets a node of its own,
 # in an array the run's chain job does not wait for, so it cannot hold the run (go
 # --model-budget); 0 turns it off.
@@ -1607,6 +1619,65 @@ def planning_estimates(measured: dict[str, dict[str, Any]]) -> dict[str, dict[st
             for jid, m in sorted(measured.items())}
 
 
+def newly_timed(history: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    """The engines a timing job will time that ``history``, the timing record its
+    estimate is from, did not: each one that record left out (``<name>_error``: it failed
+    in that run's correctness job, or in the timing's own trial) whose verdict in
+    ``current``, this run's record of the timing job's correctness job, passed with no
+    error beside it."""
+    verdicts = current.get("verdicts")
+    verdicts = verdicts if isinstance(verdicts, dict) else {}
+    left = {k[:-len("_error")] for k, v in history.items()
+            if k.endswith("_error") and k != "bngsim_error" and v}
+    return sorted(e for e in left if isinstance(verdicts.get(e), dict)
+                  and verdicts[e].get("passed") is True and not current.get(f"{e}_error"))
+
+
+def _seconds_of(v: Any) -> float | None:
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 \
+        else None
+
+
+def cold_seconds(current: dict[str, Any], engine: str) -> float:
+    """An engine's cold build and first solve in a correctness record
+    (``measurements.references``), or, where the record has none for it, the whole job's
+    wall time, which holds it."""
+    m = current.get("measurements")
+    refs = m.get("references") if isinstance(m, dict) else None
+    ref = refs.get(engine) if isinstance(refs, dict) else None
+    return (_seconds_of(ref.get("cold_seconds")) if isinstance(ref, dict) else None) \
+        or _seconds_of(current.get("wall_seconds")) or 0.0
+
+
+def out_of_date(est: dict[str, dict[str, Any]], results: Path) -> dict[str, dict[str, Any]]:
+    """The timing jobs among ``est`` (``planning_estimates``) whose estimate is out of
+    date by this run's correctness records, in ``results``: each with the engines it will
+    time that the record of its estimate did not (``newly_timed``), their cold seconds in
+    this run's correctness job, and the seconds it is planned at instead
+    (``NEW_ENGINE_RUNS``)."""
+    out: dict[str, dict[str, Any]] = {}
+    for jid, e in est.items():
+        if not jid.endswith("/timing") or not e.get("record"):
+            continue
+        history = read_json(Path(e["record"]))
+        current = read_json(results / f"{jid[:-len('timing')]}correctness.json")
+        new = newly_timed(history, current) if history and current else []
+        if new:
+            cold = {n: round(cold_seconds(current, n), 1) for n in new}
+            out[jid] = {"engines": new, "cold_seconds": cold, "seconds": round(
+                float(e["seconds"]) + HISTORY_FACTOR * NEW_ENGINE_RUNS * sum(cold.values()), 1)}
+    return out
+
+
+def stale_why(entry: dict[str, Any]) -> str:
+    """Why an estimate is out of date, from its ``out_of_date`` entry."""
+    names = entry.get("engines") or []
+    cold = entry.get("cold_seconds") or {}
+    return (f"{' and '.join(names)} passed this run's correctness job but "
+            f"{'were' if len(names) > 1 else 'was'} not timed in the run its estimate is "
+            "from (cold " + ", ".join(f"{n} {cold.get(n, 0):g} s" for n in names) + ")")
+
+
 def _bench_reads_estimates(root: Path) -> bool:
     """Whether the harness at ``root`` has ``bench submit --estimates`` (a run frozen at a
     commit from before it does not)."""
@@ -1675,6 +1746,11 @@ def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
            if kind is None or j.endswith("/" + kind)}
     if not est:
         return None
+    # A timing estimate this run's correctness results put out of date: planned at more,
+    # and marked, so that the job goes to the long config (``submit_phase``).
+    for jid, why in out_of_date(est, run.results or run.path / "results").items():
+        est[jid] = {**est[jid], "seconds": why["seconds"],
+                    "out_of_date": {k: why[k] for k in ("engines", "cold_seconds")}}
     path = run.state / f"estimates-{role}-r{run.round}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(est, indent=1) + "\n", encoding="utf-8")
@@ -1942,6 +2018,19 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
                   "a result go to " + ("a node of their own on the long timing config"
                                        if own_on else long_config.name) + ": " + "; ".join(
                       f"{j} ({again[j]})" for j in forced))
+    # A timing job whose estimate this run's correctness results put out of date
+    # (``out_of_date``) goes to the long config too, whatever its estimate says.
+    stale = {j: e["out_of_date"] for j, e in (read_json(est) or {}).items()
+             if e.get("out_of_date") and j in planned and j not in again} \
+        if est and long_config is not None else {}
+    if stale:
+        long_ids = sorted(set(long_ids) | set(stale))
+        why = {j: stale_why(w) for j, w in stale.items()}
+        run.manifest.setdefault("sent_long", []).extend(
+            {"role": role, "round": run.round, "job": j, "why": why[j]} for j in sorted(stale))
+        run.event(f"{role} (round {run.round}): {len(stale)} jobs whose estimate is out of "
+                  f"date go to {long_config.name}: "
+                  + "; ".join(f"{j} ({why[j]})" for j in sorted(stale)))
     if own_on and (aside or long_ids):
         # The models planned past the budget, too long for the normal config, or left
         # without a result: each with a node of its own (correctness, then timing). A
