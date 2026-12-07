@@ -73,7 +73,7 @@ ENGINE_BUDGET_SECONDS = 1200.0
 # (``bench.timing.round_robin_interleaved``). Otherwise the capability's rule stops it, as
 # in the suites: at 20 rounds, or once 5 rounds and 120 s of measuring are done. Replayed
 # on the recorded repetitions of 129 pilot timings, this rule ran 18% less wall time, and
-# moved a ratio by 0.65% at the 95th percentile (docs/sweeps.md section 3).
+# moved 95% of the ratios by at most 0.65% (docs/sweeps.md section 3).
 TIMING_STOP = {"ci_half_width": 0.01, "ci_min_rounds": 3}
 
 

@@ -85,6 +85,19 @@ def ratio_label(sw, num: str, den: str) -> str:
     return (f"per {unit}, {' and '.join(fresh)} a fresh process each (start-up included)")
 
 
+# How many rounds a timing measured, and which rule stopped it (bench.timing: the
+# sweeps' early stop, ``ci_half_width``, or ``budget``, ``max_rounds``).
+STOP_COLUMNS = ("timing_rounds", "timing_stop")
+
+
+def stop_cells(shown: dict[str, Any] | None) -> dict[str, Any]:
+    """A timing record's rounds and the rule that stopped them (its ``repetitions``;
+    ``timing_stop`` is empty for a record from before the early stop)."""
+    reps = ((shown or {}).get("measurements") or {}).get("repetitions") or {}
+    return {"timing_rounds": reps.get("rounds") if shown is not None else None,
+            "timing_stop": (reps.get("stop") or {}).get("reason")}
+
+
 def ratios(sw) -> tuple[tuple[str, str], ...]:
     return TIMED[sw.kind](sw)[1]
 
@@ -98,7 +111,8 @@ def columns(sw) -> list[str]:
     out = ["model", "class", "species", "reactions", *structure_cell_columns(sw),
            "outcome", "compared", "finding",
            "worst", "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
-           "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted"]
+           "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted",
+           *STOP_COLUMNS]
     if sw.kind == "sens":
         out.append("plain_checked")
     for _, prefix in timed(sw):
@@ -418,7 +432,7 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         "refuted_by": " ".join(_refuted_by(crec)) or "",
         **reviewed_cells(sweep, problem, crec, notes),
         **structure_cells(sweep, problem, results_dir, fps[CORRECTNESS]),
-        "timing": timing,
+        "timing": timing, **stop_cells(shown),
     }
     per_traj = sweep.kind in PER_TRAJECTORY
     # An AMICI sweep's model with no sensitivity set is compared, and timed, on its

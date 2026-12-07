@@ -1192,3 +1192,32 @@ def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp
     assert reps["stop"]["reason"] == "ci_half_width" and reps["stop"]["rounds"] == 3
     assert set(reps["stop"]["ratios"]) == {"amici/bngsim", "amici_ode/bngsim_ode"}
     assert all(len(e["seconds"]) == 3 for e in reps["engines"].values())
+
+
+def test_a_row_says_how_many_rounds_its_timing_ran_and_why_it_stopped(tmp_path):
+    from bench import settings_report, sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    by_id = {j.id: j for j in js}
+    results, fps = tmp_path / "r", _fps()
+    _write(results, c, "PASS", fps)
+    m = _timing_record({"bngsim": 0.5, "roadrunner": 1.0})
+    m["repetitions"] = {"rounds": 3, "stop": {"reason": "ci_half_width", "rounds": 3}}
+    _write(results, t, "PASS", fps, measurements=m)
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert (r["timing_rounds"], r["timing_stop"]) == (3, "ci_half_width")
+    assert {"timing_rounds", "timing_stop"} <= set(sweep_report.columns(sw))
+    assert "timing_rounds" not in sweep_report.UNPUBLISHED  # published, as the suites' rounds
+    # A record from before the early stop gives its rounds and no stop; none shown, neither.
+    m["repetitions"] = {"rounds": 20}
+    _write(results, t, "PASS", fps, measurements=m)
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert (r["timing_rounds"], r["timing_stop"]) == (20, None)
+    _write(results, c, "DIFF", fps)
+    r = sweep_report.row(sw, c, t, results, fps, by_id, probs[0])
+    assert (r["timing_rounds"], r["timing_stop"]) == (None, None)
+    assert {"timing_rounds", "timing_stop"} <= set(
+        settings_report.columns(sweeps.SWEEPS["settings-ode-sbml"]))
