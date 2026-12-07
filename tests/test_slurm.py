@@ -255,6 +255,28 @@ def test_spreading_over_more_nodes_shortens_the_longest_task():
     assert len(slurm.pack_spread(js, cfg, 1).tasks) == len(full.tasks)
 
 
+def test_a_spread_on_a_long_allocation_keeps_its_tasks_to_a_cap():
+    # A 2-day allocation spread over one node would pack 30 h of work into one task; capped
+    # at a 10-hour allocation's fill, it comes in waves, so a raised throttle helps.
+    cfg = cfg_with(time_limit="2-00:00:00", cpus_per_task=1)
+    js = make_jobs([(1800.0, None)] * 60)  # 30 h of 30-minute timing units
+    assert len(slurm.pack_spread(js, cfg, 1).tasks) == 1
+    cap = 9.8 * 3600
+    capped = slurm.pack_spread(js, cfg, 1, task_seconds=cap)
+    assert len(capped.tasks) == 4 and all(t.bound(cfg) <= cap for t in capped.tasks)
+    assert sorted(j.id for t in capped.tasks for j in t.jobs) == sorted(j.id for j in js)
+    # Over 4 nodes, one wave of four tasks; over 6, the least fill that takes 6 tasks.
+    assert len(slurm.pack_spread(js, cfg, 4, task_seconds=cap).tasks) == 4
+    six = slurm.pack_spread(js, cfg, 6, task_seconds=cap)
+    assert len(six.tasks) == 6 and max(t.bound(cfg) for t in six.tasks) <= 5.5 * 3600
+    # A unit longer than the cap has a task of its own; without a cap nothing changes.
+    big = make_jobs([(12 * 3600.0, None)] + [(1800.0, None)] * 10)
+    assert any(len(t.jobs) == 1 and t.bound(cfg) > cap
+               for t in slurm.pack_spread(big, cfg, 2, task_seconds=cap).tasks)
+    assert [len(t.jobs) for t in slurm.pack_spread(js, cfg, 3).tasks] == \
+        [len(t.jobs) for t in slurm.pack_spread(js, cfg, 3, task_seconds=None).tasks]
+
+
 def test_more_work_than_the_nodes_hold_at_once_runs_in_whole_waves():
     # 25 full tasks' worth on 12 nodes: three waves at the allocation's fill leave the
     # last wave one task; filled less, three whole waves end sooner.

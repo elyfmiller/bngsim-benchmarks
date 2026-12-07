@@ -229,13 +229,14 @@ def estimates_file(run: SweepRun, role: str, kind: str) -> Path | None:
 
 
 def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[str] | None = None,
-            ids_file: Path | None = None, estimates: Path | None = None) -> dict[str, Any]:
+            ids_file: Path | None = None, estimates: Path | None = None,
+            extra: list[str] | None = None) -> dict[str, Any]:
     """One array on ``config``: the jobs of the sweeps ``names``, or the jobs listed in
     ``ids_file``, that have no current result (``--skip-long``: units too long for one
-    allocation are left out, and listed in the plan)."""
+    allocation are left out, and listed in the plan); ``extra``, more options."""
     out = run.path / "slurm" / role
     argv = ["submit", "--kind", kind, "--skip-long", "--config", str(config), "--out", str(out),
-            *rr.spread_argv(run, config), *(names or []),
+            *rr.spread_argv(run, config), *(extra or []), *(names or []),
             *(["--jobs-from", str(ids_file)] if ids_file is not None else [])]
     if estimates is not None:
         argv += ["--estimates", str(estimates)]
@@ -313,6 +314,16 @@ def long_split_nodes(config: Path | None, long_config: Path | None) -> tuple[int
         return None
     n, m = rr.share_of(config), rr.share_of(long_config)
     return (n, m) if n and m else None
+
+
+def wave_argv(run: SweepRun, plan: dict[str, Any]) -> list[str]:
+    """``--task-seconds`` for the long config's share of a split: no task longer than one
+    allocation of the normal config (``plan``'s capacity), so the long array comes in
+    waves as the normal one does, and a throttle raised later (the hand-over) shortens
+    it, instead of a few long tasks planned for the nodes held at the split."""
+    cap = plan.get("capacity_seconds")
+    return (["--task-seconds", str(int(cap))]
+            if cap and rr._bench_takes(run.path, "--task-seconds") else [])
 
 
 def split_tasks(tasks: list[dict[str, Any]], nodes: tuple[int, int]) -> list[str]:
@@ -436,7 +447,8 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
     if long_ids and long_config is not None:
         ids_file = _ids_file(run, f"{role}-long", long_ids)
         e = add(_submit(run, kind=kind, role=f"{role}-long", config=long_config,
-                        ids_file=ids_file, estimates=est))
+                        ids_file=ids_file, estimates=est,
+                        extra=wave_argv(run, plan) if moved else None))
         long_left(e, ids_file=ids_file)
     elif long_units:
         cannot_fit(long_units, config)
@@ -738,14 +750,16 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
         got = assumed(tcfg, "", ["--spread", str(SPLIT_GRAIN * sum(split))] if split
                       else rr.spread_argv(run, tcfg))
         if got["directory"] and split:
-            tasks = (rr.read_json(Path(got["directory"]) / "plan.json") or {}).get("tasks") or []
+            whole = rr.read_json(Path(got["directory"]) / "plan.json") or {}
+            tasks = whole.get("tasks") or []
             to_long = set(split_tasks(tasks, split))
             ids = sorted({j.split("#", 1)[0] for t in tasks for j in t["jobs"]})
             normal = [j for j in ids if j not in to_long]
             got = (assumed(tcfg, "-normal", rr.spread_argv(run, tcfg), normal) if normal
                    else {"directory": None})
             if to_long:
-                g = assumed(lcfg, "-long", rr.spread_argv(run, lcfg), sorted(to_long))
+                g = assumed(lcfg, "-long", rr.spread_argv(run, lcfg) + wave_argv(run, whole),
+                            sorted(to_long))
                 if g["directory"]:
                     timing_long = rr.array_plan(run, {
                         "role": "sweeps-timing-long (if every correctness job passed)",

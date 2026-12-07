@@ -110,7 +110,7 @@ class Fake:
             "config": (yaml.safe_load(cfg_file.read_text()) if cfg_file.is_file()
                        else TIMING if kind == "timing" else CORR),
             "tasks": [{"index": i, "est_seconds": 3600.0, "jobs": t} for i, t in enumerate(tasks)],
-            "long": long_units}))
+            "capacity_seconds": 35400.0, "long": long_units}))
         text = f"{sum(map(len, tasks))} jobs in {len(tasks)} array tasks\nwrote {out}\n"
         if "--dry-run" not in opts:
             self.next_id += 1
@@ -597,7 +597,7 @@ def _long_timing(run: Path, **over) -> None:
         {**TIMING, "qos": "long", "time_limit": "2-00:00:00", **over}))
     # A harness that spreads its arrays, so the launch plans the timing too.
     (run / "src" / "bench").mkdir(parents=True, exist_ok=True)
-    (run / "src" / "bench" / "cli.py").write_text('"--spread" "--assume-pass"\n')
+    (run / "src" / "bench" / "cli.py").write_text('"--spread" "--assume-pass" "--task-seconds"\n')
 
 
 def test_split_tasks_ends_both_arrays_about_together():
@@ -650,6 +650,12 @@ def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_p
     assert collect[2] == f"--dependency=afterany:{a}:{b}"
     assert any("14 of 44 timing jobs go to slurm.timing-long.yaml" in e["what"]
                for e in sw["events"])
+    # The long array's tasks are no longer than one normal allocation's, so it runs in
+    # waves that a throttle raised later (the hand-over) shortens; the normal one is as before.
+    calls = [c for c in fake.called(["fakebench", "sweep", "submit"])
+             if "timing" in c and "--dry-run" not in c]
+    assert [c[c.index("--task-seconds") + 1] if "--task-seconds" in c else None
+            for c in calls] == [None, "35400"]
 
 
 @pytest.mark.parametrize("over", [{"constraint": "cpu_model:Other"}, {"partition": "other"},

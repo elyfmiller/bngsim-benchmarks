@@ -48,7 +48,8 @@ def _packing_options(ap: argparse.ArgumentParser) -> None:
                          "instead of filling few tasks to the allocation")
     ap.add_argument("--task-seconds", type=float, metavar="S",
                     help="fill each task to an estimated S seconds at most (a unit longer "
-                         "than that has a task of its own); 1 gives every unit its own task")
+                         "than that has a task of its own); 1 gives every unit its own task. "
+                         "With --spread, the spread's tasks are no longer than S either")
     ap.add_argument("--set-aside-seconds", type=float, metavar="S",
                     help="leave out every unit estimated longer than S seconds, and name "
                          "them (for an array of their own)")
