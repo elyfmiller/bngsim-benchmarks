@@ -158,6 +158,39 @@ def test_a_fixed_species_in_a_compartment_is_fixed():
     assert netfile.structure(CLAMPED).species == net.species
 
 
+@pytest.mark.parametrize("written, name, fixed", [
+    ("$A()", "A()", True),
+    ("@cell::$A()", "@cell::A()", True),
+    ("Lig@EC::$L(r)", "Lig@EC::L(r)", True),  # a named seed species
+    ("%x@CP::$A()", "%x@CP::A()", True),  # a labelled one
+    ("Lig::$L(r)", "Lig::L(r)", True),
+    ("@cell::$L(r!1)@EC.R(l!1)", "@cell::L(r!1)@EC.R(l!1)", True),
+    ("@cell::A()", "@cell::A()", False),
+    ("Lig@EC::L(r)", "Lig@EC::L(r)", False),
+    ("A(b!1).B(a!1)", "A(b!1).B(a!1)", False),
+])
+def test_a_fixed_species_is_read_wherever_bionetgen_writes_its_dollar(written, name, fixed):
+    # BNG2.pl writes a species' header (name, %label, @compartment) then :: then the $.
+    text = f"begin species\n 1 {written} 1\nend species\n"
+    net = netfile.parse(text)
+    assert (net.species, net.fixed) == ([name], [fixed])
+    assert netfile.structure(text).species == [name] and netfile.unfixed(written) == name
+
+
+@pytest.mark.integration
+def test_bngsim_names_every_fixed_species_as_the_reader_does_but_for_its_dollar(tmp_path):
+    # BNGsim drops a $ after a compartment prefix and keeps one after a name or label;
+    # without the $, its names are the reader's (sens's species check compares them so).
+    bngsim = pytest.importorskip("bngsim")
+    named = CLAMPED.replace("@cell::R(d) 1.0", "Rec@cell::R(d) 1.0").replace(
+        "end species", " 4 %x@cell::$A() 3\nend species")
+    for text in (CLAMPED, named):
+        net = tmp_path / "m.net"
+        net.write_text(text)
+        names = list(bngsim.Model.from_net(str(net)).species_names)
+        assert [netfile.unfixed(n) for n in names] == netfile.structure(text).species
+
+
 @pytest.mark.parametrize("rate", ["MM kcat Km", "Sat kcat Km", "0.5*Hill k K n"])
 def test_rate_laws_the_reader_does_not_evaluate_fail_only_when_asked(rate):
     net = netfile.parse(f"""begin parameters

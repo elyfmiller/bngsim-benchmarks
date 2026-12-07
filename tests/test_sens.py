@@ -280,6 +280,22 @@ def test_a_fixed_species_in_a_compartment_passes_the_species_check(sens_spec, wr
     prep = sens._prepare(problem, {"workdir": str(tmp_path)})
     assert prep["structure"].species == names
     assert prep["params"] == ["kon", "koff"]
+    # A name BNGsim gives with its $ (as it does after a species' name or label) is
+    # the same species.
+    names[1] = "@cell::$D(r)"
+    assert sens._prepare(problem, {"workdir": str(tmp_path)})["structure"].species[1] \
+        == "@cell::D(r)"
+
+
+def test_a_reset_names_a_fixed_species_with_or_without_its_dollar():
+    from test_netfile import CLAMPED
+
+    st = netfile.structure(CLAMPED)
+    for name in ("@cell::$D(r)", "@cell::D(r)"):
+        proto = {"phases": [{"duration": 1.0, "n_steps": 1},
+                            {"duration": 1.0, "n_steps": 1, "reset": {name: 3.0}}]}
+        sched = sens.schedule(st, proto)
+        assert sched["phases"][1]["resets"] == [(1, "3.0")]
 
 
 # --------------------------------------------------------------------------- #

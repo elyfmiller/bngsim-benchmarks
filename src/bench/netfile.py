@@ -362,15 +362,26 @@ def subspaces_of(s: np.ndarray, rank_tol: float = 1e-10) -> tuple[np.ndarray, np
     return basis[rank:].copy(), basis[:rank].T.copy()
 
 
-# A ``$``-fixed species, as BioNetGen writes it: ``$A()``, or, in a compartment, with
-# the ``$`` after the compartment prefix (``@cell::$RAFi1(raf)``).
-_FIXED = re.compile(r"^(@[^:\s]+::)?\$")
+# A ``$``-fixed species, as BioNetGen writes it: ``$A()``, or, after a header of the
+# species' name, ``%`` label or ``@`` compartment, with the ``$`` after the header's
+# ``::`` (``@cell::$RAFi1(raf)``, ``Lig@EC::$L(r)``, ``%x::$A()``).
+_FIXED = re.compile(r"^([\w%@]+::)?\$")
+# How the reader takes a fixed species. In the definitions whose recorded results it
+# changed (the steady state's verdict, the .net sens sweeps' correctness), so a change
+# restales them. 2: also with the $ after a header (before, only at the start).
+FIXED_SPECIES = "$ at the start of a species name or after its header's ::/2"
 
 
 def _fixed_name(name: str) -> tuple[str, bool]:
     """A species name without its ``$``, and whether it had one (a fixed species)."""
     m = _FIXED.match(name)
     return (m.group(1) or "") + name[m.end():] if m else name, bool(m)
+
+
+def unfixed(name: str) -> str:
+    """A species name without the ``$`` that marks it fixed, wherever BioNetGen (or an
+    engine naming the species) puts it: the reader's own name for the species."""
+    return _fixed_name(name)[0]
 
 
 def parse(text: str, overrides: Mapping[str, float] | None = None) -> Network:
