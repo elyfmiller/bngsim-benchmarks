@@ -146,6 +146,8 @@ from . import copasi_fixed
 # other capabilities; they keep their names here, where they were first written.
 from ._common import (  # noqa: F401 - re-exported under their ode names
     all_passed,
+    amici_budget_key,
+    amici_failure,
     amici_solver_settings,
     amici_solver_stats,
     copasi_settings,
@@ -165,6 +167,7 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     require_finite_amici,
     roadrunner_settings,
     run_isolated,
+    set_amici_max_steps,
     solver_stats,
 )
 from ._common import engine_role as _engine_role
@@ -229,9 +232,12 @@ LINEAR_SOLVER_NAMES = {0: "dense", 1: "KLU", 2: "LAPACK-dense"}
 #   uncapped (run_network has no such option). Winter 2017's SED-ML sets it to 1;
 #   uncapped, libRoadRunner and COPASI step over its stimulus.
 # - max_steps (KISAO:0000415, maximum number of internal steps) is CVODE's and
-#   LSODA's count per output interval; it is applied where an engine's count means
-#   that (BNGsim, libRoadRunner, COPASI) and recorded as not applied, with the
-#   reason, where it does not (AMICI and run_network count over the whole run).
+#   LSODA's count per output interval; it is applied as that where an engine's count
+#   means that (BNGsim, libRoadRunner, COPASI). AMICI counts over the whole run, so it
+#   gets the count times the output intervals (``set_amici_max_steps``). run_network's
+#   -M is over the whole run too, and run_network raises CVODE's per-interval count
+#   itself, so for it the setting is recorded as not applied, with the reason.
+#   BNGsim's max_steps is a batch it retries while the run advances, not a hard cap.
 # - reduced_model (KISAO:0000216, integrate the model reduced by its conservation
 #   laws): false in every SED-ML here. AMICI, which reduces on import by default,
 #   imports without the reduction (compute_conservation_laws=False); COPASI's LSODA
@@ -239,8 +245,6 @@ LINEAR_SOLVER_NAMES = {0: "dense", 1: "KLU", 2: "LAPACK-dense"}
 #   follows it; BNGsim's and run_network's time courses integrate the full model.
 SEDML_KISAO = {"max_step": "KISAO:0000467", "max_steps": "KISAO:0000415",
                "reduced_model": "KISAO:0000216"}
-AMICI_NO_MAX_STEPS = ("not applied: AMICI's max_steps is a budget over the whole run, not "
-                      "the per-output-interval count the SED-ML sets")
 RUN_NETWORK_NO_MAX_STEPS = ("not applied: run_network's -M is a budget over the whole run, "
                             "and it raises CVODE's per-interval count itself when it runs out")
 RUN_NETWORK_NO_MAX_STEP = ("UNSUPPORTED: the SED-ML caps the integrator's step "
@@ -297,12 +301,15 @@ RR_SEDML = {"max_step": "CVODE maximum_time_step",
             "max_steps": "CVODE maximum_num_steps (per output interval)",
             "reduced_model": "conservedMoietyAnalysis"}
 BNGSIM_SEDML = {"max_step": "Simulator.run(max_step=)",
-                "max_steps": "Simulator.run(max_steps=) (per output interval)",
+                "max_steps": ("Simulator.run(max_steps=) (a batch per output interval, which "
+                              "BNGsim retries while the run advances: not a hard cap)"),
                 "reduced_model": "full model (BNGsim's time course takes no reduction)"}
 COPASI_SEDML = {"max_step": "LSODA Max Internal Step Size",
                 "max_steps": "LSODA Max Internal Steps (per output interval)",
                 "reduced_model": "LSODA Integrate Reduced Model"}
-AMICI_SEDML = {"max_step": "CVODES set_max_step_size", "max_steps": AMICI_NO_MAX_STEPS,
+# AMICI's max_steps entry is the budget the run was given (``set_amici_max_steps``).
+AMICI_SEDML = {"max_step": "CVODES set_max_step_size",
+               "max_steps": "CVODES set_max_steps (the count times the output intervals)",
                "reduced_model": "sbml2amici compute_conservation_laws"}
 RUN_NETWORK_SEDML = {"max_step": "n/a (not run)", "max_steps": RUN_NETWORK_NO_MAX_STEPS,
                      "reduced_model": "full network (run_network takes no reduction)"}
@@ -457,6 +464,9 @@ def jobs(problem: Problem) -> list[Job]:
     if fmt == "sbml":
         # Only an SBML job carries this, so a .net job's definition is unchanged.
         base["input"] = {"format": "sbml", "harness": SBML_HARNESS_VERSION}
+    # How AMICI's whole-run step budget follows from a protocol's max_steps: only a
+    # job whose protocol sets one carries it (a .net protocol cannot).
+    base.update(amici_budget_key(proto))
     est_c, est_t = planning_seconds(problem)
     # The per-engine budgets bound the engines; the job timeout is the backstop for
     # what they do not cover (netgen, export, the sparse check), so it leaves room
@@ -890,11 +900,12 @@ class AmiciODE:
         solver.set_linear_multistep_method(LinearMultistepMethod.BDF)
         if p.get("max_step") is not None:
             solver.set_max_step_size(float(p["max_step"]))
+        self._budget = set_amici_max_steps(solver, self.model, p)
         rdata = run_simulation(self.model, solver)
         # Kept for its counters (``config``), read outside any timed region.
         self._last = (rdata, solver)
         if rdata.status != 0:
-            raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
+            raise RuntimeError(amici_failure(rdata, solver, self._budget))
         x = np.asarray(rdata.x)
         # A success status does not by itself guarantee finite output
         # (AMICI-dev/AMICI#3513, open: NaN with status 0), and a silent NaN would
@@ -929,7 +940,9 @@ class AmiciODE:
             # them (``amici_solver_stats``).
             "integrator_settings": amici_solver_settings(solver) if solver is not None else {},
             "solver_stats": amici_solver_stats([rdata]) if rdata is not None else None,
-            **sedml_settings(self.proto, AMICI_SEDML),
+            **sedml_settings(self.proto, {**AMICI_SEDML, "max_steps": (
+                f"CVODES set_max_steps: {self._budget}" if getattr(self, "_budget", None)
+                else AMICI_SEDML["max_steps"])}),
         }
 
 
@@ -1887,6 +1900,7 @@ def antimony_jobs(problem: Problem) -> list[Job]:
             "amici": env.amici_version(),
         },
         "input": conversion,
+        **amici_budget_key(proto),
     }
     est_c, est_t = planning_seconds(problem)
     budget = engine_budget_seconds(problem)
