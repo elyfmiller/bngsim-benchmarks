@@ -485,14 +485,22 @@ def pack(jobs: list[Job], cfg: SlurmConfig,
 
 def pack_spread(jobs: list[Job], cfg: SlurmConfig, nodes: int,
                 done_parts: dict[str, set[str]] | None = None, *,
-                set_aside_seconds: float | None = None) -> Packing:
+                set_aside_seconds: float | None = None,
+                task_seconds: float | None = None) -> Packing:
     """``pack``, spread over ``nodes`` tasks at once: each task filled to the least
     bound (no less than the longest unit's) that still packs the jobs into at most
     ``nodes`` tasks, so they all run at once and end about together, instead of
     filling few tasks to the allocation. When the allocation's capacity already
-    takes ``nodes`` tasks or more, the packing is ``pack``'s."""
+    takes ``nodes`` tasks or more, the packing is ``pack``'s. ``task_seconds`` fills
+    no task past that bound (a unit longer than it has a task of its own), as if it
+    were the capacity: an array on a long allocation then still comes in waves of
+    tasks no longer than a shorter allocation's, so more nodes given to it later
+    (a raised throttle) shorten it."""
+    cap = min(cfg.capacity_seconds, task_seconds) if task_seconds else cfg.capacity_seconds
+
     def at(seconds: float | None) -> Packing:
-        return pack(jobs, cfg, done_parts, task_seconds=seconds,
+        return pack(jobs, cfg, done_parts,
+                    task_seconds=cap if seconds is None else min(seconds, cap),
                     set_aside_seconds=set_aside_seconds)
 
     def least(lo: float, hi: float, tasks: int) -> Packing:
@@ -518,8 +526,9 @@ def pack_spread(jobs: list[Job], cfg: SlurmConfig, nodes: int,
     full = at(None)
     if nodes <= 1 or not full.tasks:
         return full
-    lo = max(t.bound(cfg) for t in at(1e-9).tasks)  # the longest unit, alone
-    hi = cfg.capacity_seconds
+    # The longest unit, alone (one longer than the cap has a task of its own at any fill).
+    lo = min(max(t.bound(cfg) for t in at(1e-9).tasks), cap)
+    hi = cap
     if len(full.tasks) < nodes:
         return least(lo, hi, nodes)
     # More work than one task a node holds: run it in whole waves of ``nodes`` tasks, as
@@ -652,8 +661,8 @@ def submit(
     seconds) plans a job at more than its spec's estimate (``with_estimates``).
     ``spread`` packs into at most that many tasks, each as short as it can be
     (``pack_spread``); ``task_seconds`` fills each task to at most that bound
-    (``pack``); ``set_aside_seconds`` leaves the units longer than that out
-    (``Packing.set_aside``, listed in plan.json)."""
+    (``pack``, and with ``spread`` too); ``set_aside_seconds`` leaves the units longer
+    than that out (``Packing.set_aside``, listed in plan.json)."""
     if cfg.node_type:
         # Judge timing results against the compute nodes' type, not this node's.
         fingerprints = {**fingerprints,
@@ -673,7 +682,8 @@ def submit(
     raised = {j.id: {"spec": round(spec_est[j.id], 1), "planned": round(j.est_seconds, 1)}
               for j in todo if j.est_seconds != spec_est[j.id]}
     if spread:
-        packing = pack_spread(todo, cfg, spread, done_parts, set_aside_seconds=set_aside_seconds)
+        packing = pack_spread(todo, cfg, spread, done_parts, set_aside_seconds=set_aside_seconds,
+                              task_seconds=task_seconds)
     else:
         packing = pack(todo, cfg, done_parts, task_seconds=task_seconds,
                        set_aside_seconds=set_aside_seconds)
@@ -719,6 +729,8 @@ def submit(
         "tasks": [{"index": i, "est_seconds": round(t.bound(cfg), 1),
                    "jobs": [j.task_id for j in t.jobs]} for i, t in enumerate(packing.tasks)],
         "long": [[j.task_id for j in u] for u in packing.long],
+        # Each of those units' estimated length, in the same order.
+        "long_seconds": [round(Task().bound_with(u, cfg), 1) for u in packing.long],
         # Units longer than --set-aside-seconds, left out (each with its bound), and the
         # most a task was filled to when less than the capacity (--spread, --task-seconds).
         "set_aside": [{"jobs": [j.task_id for j in u],

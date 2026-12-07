@@ -221,7 +221,21 @@ unchanged:
   why it is withheld). The engines are interleaved round-robin on one pinned core
   (DESIGN §7), each built once cold first, its first solve timed apart, then timed
   warm, every kept repetition checked against the first run; the AMICI sweeps
-  interleave each side's plain solve beside its sensitivity solve. An engine that is
+  interleave each side's plain solve beside its sensitivity solve. Measuring stops
+  early once the ratios the sweep's rows report are known closely enough: from the
+  fifth measured round on (the suites' minimum, so each engine's interval in the rows
+  rests on as many rounds as before), as soon as the 95% bootstrap interval of every
+  such ratio (whole rounds resampled, the same rounds for both engines, as each
+  engine's own interval is) has a half-width of at most 2% of the ratio
+  (`sweeps.TIMING_STOP`; in a settings sweep, every setting's ratio to the default).
+  Otherwise the suites' rule stops it: at 20 rounds, or once 5 rounds and 120 s of
+  measuring are done. The record's `repetitions.stop` says which rule stopped it,
+  after how many rounds, and each ratio's last interval. Replayed on the recorded
+  repetitions of 129 pilot timings, the early stop ran 8% less wall time. It stopped
+  71 of them early; their ratios moved by 0.5% (median), 2.6% (95th percentile) and
+  4.3% (most) from what all their rounds gave, and in 56 of the 71 the all-rounds
+  ratio lay inside the interval it stopped on (an interval from few rounds of a
+  drifting machine is narrower than it should be). An engine that is
   a fresh process per solve or trajectory (run_network, standalone NFsim through
   BNG2.pl) has no warm solve: its timed unit is the whole process, start-up and the
   model's read included, so a ratio against it says as much about the process as
@@ -307,6 +321,9 @@ the pre-sim ratio with its 95% CI. A row holds
   trajectory -- BNGsim's simulate calls, NFsim's reported simulation time -- apart
   from the start-up a fresh NFsim process pays inside its wall time), `backend`,
   `linear_solver`, `jacobian`, `n_steps`, `n_rhs_evals`, `n_jac_evals`;
+- `timing_rounds` and `timing_stop`: how many rounds the timing measured, and which
+  rule stopped it (`ci_half_width`, the early stop of §3; `budget`; `max_rounds`; empty
+  for a timing recorded before the early stop);
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
   reproduced, both engines of the headline ratio timed, the timing current, and,
   in the run_network sweeps, run_network launched from its scratch copy), and the

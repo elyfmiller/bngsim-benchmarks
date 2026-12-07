@@ -67,6 +67,35 @@ SSA_SEED = 1
 # correctness job: 20 minutes, so a corpus of a thousand models finishes in hours
 # however many engines stall, and an engine over it is a recorded TIMEOUT.
 ENGINE_BUDGET_SECONDS = 1200.0
+# A sweep's timing stops measuring a model early once the ratios its rows report are
+# known closely enough: from the fifth measured round on (the suites' own minimum, so
+# each engine's interval in the rows rests on as many rounds as before), as soon as the
+# 95% bootstrap interval of every such ratio has a half-width of at most 2% of the ratio
+# (``bench.timing.round_robin_interleaved``). Otherwise the capability's rule stops it,
+# as in the suites: at 20 rounds, or once 5 rounds and 120 s of measuring are done.
+# Replayed on the recorded repetitions of 129 pilot timings, this rule ran 8% less wall
+# time; the 71 timings it stopped early moved their ratios by 0.5% (median) and 2.6%
+# (95th percentile) from all their rounds' (docs/sweeps.md section 3).
+TIMING_STOP = {"ci_half_width": 0.02, "ci_min_rounds": 5}
+
+
+def timing_ratios(sweep: "Sweep") -> list[list[str]]:
+    """The ratios a sweep's rows report (``bench.sweep_report``), as pairs of the engine
+    names its timing records use (numerator, denominator), the headline first."""
+    from .sweep_report import TIMED
+
+    timed, ratios = TIMED[sweep.kind](sweep)
+    engine = {prefix: name for name, prefix in timed}
+    return [[engine[a], engine[b]] for a, b in ratios]
+
+
+def timing_protocol(sweep: "Sweep", base: dict[str, Any],
+                    ratios: list[list[str]] | None = None) -> dict[str, Any]:
+    """A sweep timing job's interleave settings (part of its definition): the
+    capability's ``base``, the early stop (``TIMING_STOP``) and the ratios it watches
+    (``timing_ratios``, unless given)."""
+    return {**base, **TIMING_STOP,
+            "ratios": [list(r) for r in (timing_ratios(sweep) if ratios is None else ratios)]}
 
 
 @dataclass(frozen=True)
