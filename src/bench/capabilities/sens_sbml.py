@@ -132,7 +132,7 @@ conditions times the sensitivity set. An engine whose planned time passes
 the verdict's first, so each part gets an even share of the costly ones.
 Where the spec plans steady states at which BNGsim's steady_state refuses the
 sensitivities (``size.steady_state_sensitivities_refused``) and the time course that
-then gives them is long, each of BNGsim's parts gets at most one steady state solved
+then gives them is long, each of BNGsim's parts gets at most one condition solved
 with them, since which ones it refuses is not known before the run (``part_counts``).
 So does each of AMICI's parts where its integration of a steady state's sensitivities
 is long (on Froehlich some 800-950 s, at some 3 GiB a process).
@@ -151,7 +151,10 @@ the steady state is timed once per engine, BNGsim's in its cold run, and not in 
 round (``TIMED_ONCE``, the record's ``timed_once``). On Froehlich such a condition takes
 some 30 min, so a round of the sample would take some 6 h. Each engine's time adds
 those seconds to each of its rounds, which repeat the other timed conditions. The
-reproducibility check and the intervals cover those rounds only.
+reproducibility check and the intervals cover those rounds only. AMICI's trial runs
+first, in a forked child under the engine budget: on Froehlich it integrates the 38
+other sampled steady states' sensitivities, some 10 h, so it is stopped at the budget
+and AMICI is not timed there (recorded as such; the plan holds the trial at the budget).
 """
 
 from __future__ import annotations
@@ -436,9 +439,10 @@ def part_counts(problem: Problem) -> dict[str, int]:
     per = engine_seconds(problem)
     counts = {name: math.ceil(per[name] / PART_SECONDS) for name in engine_names(problem)}
     # An engine whose steady state with the sensitivities can take more than half of
-    # PART_SECONDS has those steady states dealt one to a part (the deal puts the
-    # verdict's conditions first: engine_chunks), since a part holding two could pass
-    # the engine budget, its build repeated:
+    # PART_SECONDS has the conditions it solves with them dealt one to a part (the deal
+    # puts the verdict's conditions first: engine_chunks), since a part holding two such
+    # steady states could pass the engine budget, its build repeated. Every one of those
+    # conditions, time courses too: the deal does not sort them by kind.
     # - BNGsim, where the spec plans refusals (_refused_share): which steady states its
     #   steady_state refuses the sensitivities at is not known before the run, and the
     #   time course that then gives them is long;
@@ -449,9 +453,10 @@ def part_counts(problem: Problem) -> dict[str, int]:
     slow = {"amici": amici_steady_state_seconds(problem)}
     if _refused_share(problem) > 0:
         slow.update(dict.fromkeys(CONFIGURATIONS, steady_state_course_seconds(problem)))
-    one_each = math.ceil(_conditions(problem)["steady_sens"])
+    n = _conditions(problem)
+    one_each = round(n["course_sens"] + n["steady_sens"])
     for name, seconds in slow.items():
-        if name in counts and seconds > PART_SECONDS / 2:
+        if name in counts and n["steady_sens"] and seconds > PART_SECONDS / 2:
             counts[name] = max(counts[name], one_each)
     return {name: k for name, k in counts.items() if k > 1}
 
@@ -482,15 +487,24 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
         # None left for the rounds: they repeat every timed condition.
         once = dict.fromkeys(once, 0.0)
     timed_names = [name for name in names if name != "fd_roadrunner"]
+    # AMICI's trial runs first in a forked child under the engine budget (isolated_trial):
+    # one more build, and one more run of the repeated conditions. A trial planned past
+    # the budget is stopped there, and AMICI is then not timed (on Froehlich, whose
+    # repeated steady states AMICI integrates): the plan holds the trial, cut at the
+    # budget, and none of AMICI's runs.
+    trial = timed["amici"] - once["amici"]
+    cut = "amici" in timed_names and trial > engine_budget_seconds(problem)
+    if cut:
+        timed_names.remove("amici")
     builds = sum(build[name] for name in timed_names)
     once_all = sum(once[name] for name in timed_names)
     runs = sum(timed[name] - build[name] - once[name] for name in timed_names)
     timing = (60.0 + builds + once_all + (1 + TIMING_PROTOCOL["warmup_rounds"]) * runs
               + max(TIMING_PROTOCOL["min_rounds"] * runs, TIMING_PROTOCOL["budget_seconds"]))
-    # AMICI's trial runs first in a forked child (isolated_trial): one more build, and one
-    # more run of the repeated conditions.
     if "amici" in timed_names:
-        timing += timed["amici"] - once["amici"]
+        timing += trial
+    elif cut:
+        timing += engine_budget_seconds(problem)
     return correctness, timing
 
 

@@ -1178,7 +1178,7 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
   has its conditions dealt round-robin into parts (`Job.parts`), the verdict's first, so
   each part gets an even share of the costly ones. Where the spec plans refused steady
   states (`size.steady_state_sensitivities_refused`), each of BNGsim's parts gets at most
-  one steady state solved with the sensitivities, since which ones BNGsim refuses is not
+  one condition solved with the sensitivities, since which ones BNGsim refuses is not
   known before the run. So does each of AMICI's parts where its integration of a steady
   state's sensitivities takes more than half of `PART_SECONDS` (on Froehlich, every one:
   50 parts of one integration each, at some 3 GiB a process; the plan has no memory
@@ -1199,6 +1199,10 @@ log-likelihood at nominal against a stored value, which the specs copy as `llh_r
     would take some 6 h. Each engine's time adds those once-timed seconds to each of its
     rounds, which repeat the other timed conditions. The reproducibility check and the
     confidence intervals cover those rounds only.
+  - AMICI's trial runs first, in a forked child under the engine budget. On Froehlich it
+    integrates the sensitivities of the 38 other sampled steady states, some 10 h, so it
+    stops at the budget and AMICI is not timed there (its record names the timeout). The
+    plan holds the trial at the budget and none of AMICI's rounds.
 - **Planning** (`bench plan`, never part of a freshness key) reads two `size` keys beside
   the others: `steady_state_conditions`, the conditions measured at t = inf, and
   `steady_state_sensitivities_refused`, the number of sampled conditions (of all conditions,
