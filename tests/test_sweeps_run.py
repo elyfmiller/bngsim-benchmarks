@@ -654,12 +654,13 @@ def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_p
     assert collect[2] == f"--dependency=afterany:{a}:{b}"
     assert any("14 of 44 timing jobs go to slurm.timing-long.yaml" in e["what"]
                for e in sw["events"])
-    # The long array's tasks are no longer than one normal allocation's, so it runs in
-    # waves that a throttle raised later (the hand-over) shortens; the normal one is as before.
+    # The long array's tasks are no longer than 3 h, so it runs in waves that a throttle
+    # raised later (the hand-over) shortens, and packs around its long units; the normal
+    # one is as before.
     calls = [c for c in fake.called(["fakebench", "sweep", "submit"])
              if "timing" in c and "--dry-run" not in c]
     assert [c[c.index("--task-seconds") + 1] if "--task-seconds" in c else None
-            for c in calls] == [None, "35400"]
+            for c in calls] == [None, str(sr.LONG_TASK_SECONDS)]
 
 
 def _ends(seconds, nodes):

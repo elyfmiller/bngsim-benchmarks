@@ -322,14 +322,21 @@ def long_split_nodes(config: Path | None, long_config: Path | None) -> tuple[int
     return (n, m) if n and m else None
 
 
+# The longest task of the long config's share of a split (but a unit longer than that,
+# alone): short enough to pack around the units too long for the normal config, which
+# the share often holds, and to come in waves a throttle raised later shortens.
+LONG_TASK_SECONDS = 3 * 3600
+
+
 def wave_argv(run: SweepRun, plan: dict[str, Any]) -> list[str]:
-    """``--task-seconds`` for the long config's share of a split: no task longer than one
-    allocation of the normal config (``plan``'s capacity), so the long array comes in
-    waves as the normal one does, and a throttle raised later (the hand-over) shortens
-    it, instead of a few long tasks planned for the nodes held at the split."""
-    cap = plan.get("capacity_seconds")
+    """``--task-seconds`` for the long config's share of a split: no task longer than
+    LONG_TASK_SECONDS, nor than one allocation of the normal config (``plan``'s
+    capacity), so the long array comes in waves, packs around its long units, and a
+    throttle raised later (the hand-over) shortens it, instead of a few long tasks
+    planned for the nodes held at the split."""
+    cap = min(float(plan.get("capacity_seconds") or LONG_TASK_SECONDS), LONG_TASK_SECONDS)
     return (["--task-seconds", str(int(cap))]
-            if cap and rr._bench_takes(run.path, "--task-seconds") else [])
+            if rr._bench_takes(run.path, "--task-seconds") else [])
 
 
 def split_tasks(tasks: list[dict[str, Any]], nodes: tuple[int, int], *,

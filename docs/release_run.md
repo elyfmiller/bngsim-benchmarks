@@ -530,8 +530,9 @@ Then, as for the suites:
    jobs are split between an array on each so both end about together: the units too
    long for the normal config and the jobs an earlier round left without a result go to
    the long one, then the rest, in tasks of an hour, each to the array whose node is
-   free first. The long array's tasks are no longer than one normal allocation, so it
-   runs in waves, and the hand-over's raised throttle shortens it (`SWEEPS.json`'s
+   free first. The long array's tasks are no longer than 3 hours (but a unit longer than
+   that, alone), so it packs around its long units, runs in waves, and the hand-over's
+   raised throttle shortens it (`SWEEPS.json`'s
    `long_qos_split` records each split; the launch plan shows both arrays, and the
    timing on the normal QOS alone beside them). Otherwise the long config takes only
    the units too long for the normal one;
