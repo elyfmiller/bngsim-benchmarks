@@ -94,10 +94,7 @@ from ._common import amici_budget_key, amici_failure, correctness_timeouts, engi
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
 #    after a PASS. The SBML path's one condition is a petab_problem.Condition, as
 #    sens_sbml's engines now read one (its steady_state).
-# 3: a fixed species in a compartment (``@cell::$X``) is read without its ``$``
-#    (bench.netfile.structure), as BNGsim names it, so a .net with one passes
-#    sens's species check (five bngl-ode models failed it before, unsimulated).
-HARNESS_VERSION = "3"
+HARNESS_VERSION = "2"
 # A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
 TIMED_AFTER = ("PASS",)
 TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)
@@ -162,7 +159,8 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
-        definition={**base, **amici, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
+        definition={**base, **amici, **net_reader_key(fmt),
+                    "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters), "tight": TIGHT,
                                     "arbiter_versions": {
@@ -176,6 +174,15 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         requires_outcomes=TIMED_AFTER,
     )
     return [correctness, timing]
+
+
+def net_reader_key(fmt: str) -> dict[str, Any]:
+    """A .net correctness job's key of how the reader takes a fixed species: the
+    species check (``sens._prepare``) compares the reader's names with BNGsim's, so
+    the five bngl-ode models with a fixed species in a compartment (``@cell::$X``)
+    were BAD_TEST before the reader took one (``netfile.FIXED_SPECIES`` 2). Timing
+    runs only after a PASS, and the SBML and Antimony paths never read a .net."""
+    return {"fixed_species": netfile.FIXED_SPECIES} if fmt == "bngl" else {}
 
 
 def planning_seconds(problem: Problem) -> tuple[float, float]:

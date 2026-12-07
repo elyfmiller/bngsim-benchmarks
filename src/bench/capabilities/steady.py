@@ -166,7 +166,7 @@ VERDICT = {
     # prefix) is read as fixed (bench.netfile), so its row of the stoichiometry is
     # zero and a clamped species' total, free and bound, is no law (ss-net's Imoto
     # 2026 failed conservation on its clamped drugs before).
-    "fixed_species": "$ at the start of a species name or after its compartment prefix",
+    "fixed_species": netfile.FIXED_SPECIES,
 }
 # A law's coefficient below this is round-off of the SVD, not part of the law.
 LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]

@@ -928,3 +928,21 @@ def test_an_error_in_a_timing_cell_is_one_line_and_does_not_break_the_table(tmp_
     assert r["timing"] == "PASS (run_network not timed: RuntimeError: run_network failed | exit 1)"
     (line,) = [ln for ln in sweep_report.render(sw, [r]) if ln.startswith("| m1 |")]
     assert "failed \\| exit 1" in line and line.count(" | ") == 7
+
+
+def test_the_readers_fixed_species_rule_keys_only_a_net_sens_correctness_job(tmp_path):
+    # Its sens species check is the only sweep result the rule changed (five bngl-ode
+    # models); the SBML and Antimony paths never read a .net, and a timing runs only
+    # after a PASS.
+    from bench import netfile
+
+    root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_end=1.0, n_steps=2)])
+    for name in ("amici-net", "settings-sens-net"):
+        _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
+        by_kind = {j.kind: j for j in js}
+        assert by_kind["correctness"].definition["fixed_species"] == netfile.FIXED_SPECIES
+        assert "fixed_species" not in by_kind["timing"].definition
+    _, js = sweeps.jobs(sweeps.SWEEPS["bngsim-runnetwork-ssa"],
+                        _corpus(tmp_path / "ssa", "bngl-ssa",
+                                [_bngl_entry(2, t_end=1.0, n_steps=2, replicates=10)]))
+    assert not any("fixed_species" in j.definition for j in js)
