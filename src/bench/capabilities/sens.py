@@ -43,9 +43,10 @@ it ``reset``s -- to a number or an expression of the parameters (``S = 2*S0``). 
 state and its sensitivities are carried from one phase into the next; a reset
 species starts its phase with its new value and, as its sensitivity row, that
 value's derivative. BNGsim runs the phases on one Simulator, its sensitivities
-carried across each boundary (``carry_sensitivities=True``); it will not carry them
-across a species reset, and that refusal is BNGsim's result (UNSUPPORTED, in its own
-words). AMICI runs an equilibration then a measured phase by its own pre-simulation
+carried across each boundary (``carry_sensitivities=True``), and is told each reset
+species' new row (``declare_ic_sensitivity``). bngsim 0.19.0 will not carry them across
+a species reset after the first phase, and that refusal is BNGsim's result
+(UNSUPPORTED, in its own words); later bngsim carries them (lanl/bngsim#1950). AMICI runs an equilibration then a measured phase by its own pre-simulation
 (``t_presim``, the set parameters compiled as its fixed parameters), and any other
 protocol as a chain of simulations, each started from the last one's state and state
 sensitivities; the finite differences by a fresh run_network per phase, each started
@@ -100,7 +101,6 @@ every condition of the problem applied (``bench.capabilities.sens_sbml``).
 
 from __future__ import annotations
 
-import re
 import subprocess
 import time
 from pathlib import Path
@@ -558,22 +558,10 @@ def phases_info(sched: dict[str, Any], species: list[str]) -> list[dict[str, Any
     return out
 
 
-# bngsim's own words when it will not carry sensitivities across a species reset:
-# 0.19.0 finds no seed for the run ("no matching forward-sensitivity seed", a
-# SimulationError); later versions mark the written species' carried row unknown
-# and refuse the run before it starts ("the carried dx/dθ row of 'S()' is not
-# known (NaN)", a UsageError, bngsim #2194). Neither has a type or code of its own
-# (the UsageError's is the generic ``usage.invalid_argument``), so its message is
-# what names the refusal.
-_BNGSIM_NO_SEED = (re.compile(r"no matching forward-sensitivity seed"),
-                   re.compile(r"carried dx/d\S+ row of .+ is not known \(NaN\)"))
-
-
-def bngsim_will_not_carry(exc: BaseException | str) -> bool:
-    """Whether ``exc`` is bngsim refusing to carry sensitivities across a species
-    reset (``_BNGSIM_NO_SEED``)."""
-    text = str(exc)
-    return any(p.search(text) for p in _BNGSIM_NO_SEED)
+# bngsim 0.19.0's own words when it will not carry sensitivities across a species
+# reset after the first phase. Later bngsim carries them once told the reset row; if
+# it is not told, it raises a UsageError, which is the harness's mistake (EXCEPTION).
+_BNGSIM_NO_SEED = "no matching forward-sensitivity seed"
 
 
 def pack(S: np.ndarray, X: np.ndarray, *extra: np.ndarray) -> np.ndarray:
@@ -663,10 +651,12 @@ class _BngsimProtocol:
     species it resets (``model.set_concentration``), then ``run`` over its span, the
     first from the network's initial state after ``model.reset()``, every later one
     continuing from where the last ended, its sensitivities carried across the
-    boundary (``carry_sensitivities=True``) when the Simulator has them. A reset in
-    the first phase is an initial condition whose derivative bngsim is told
-    (``declare_ic_sensitivity``); bngsim refuses to carry sensitivities across a
-    reset in a later phase, and that refusal is BNGsim's result."""
+    boundary (``carry_sensitivities=True``) when the Simulator has them. Every reset
+    species' new sensitivity row, the derivative of its value, is given to bngsim
+    after the write (``declare_ic_sensitivity``): in the first phase it is an initial
+    condition; in a later one it replaces the row the last run left
+    (lanl/bngsim#1950). bngsim 0.19.0 refuses to carry sensitivities across a reset
+    in a later phase, and that refusal is BNGsim's result."""
 
     def _protocol(self, carry: bool) -> Measured:
         rtol = float(self.proto["rtol"])
@@ -681,7 +671,7 @@ class _BngsimProtocol:
             for i, value, grad in ph.get("reset_values", []):
                 name = self.species_names[i]
                 self.model.set_concentration(name, value)
-                if k == 0 and carry:
+                if carry:
                     self.model.declare_ic_sensitivity(
                         {name: dict(zip(self.params, map(float, grad)))})
             n = ph["n_steps"]
@@ -691,7 +681,7 @@ class _BngsimProtocol:
                                       n_points=(n + 1) if n is not None else 3, rtol=rtol,
                                       atol=self.atol, **extra)
             except Exception as exc:
-                if extra and ph.get("reset_values") and bngsim_will_not_carry(exc):
+                if extra and ph.get("reset_values") and _BNGSIM_NO_SEED in str(exc):
                     raise RuntimeError(
                         f"UNSUPPORTED: bngsim will not carry forward sensitivities across "
                         f"the species reset that starts phase {k + 1} of "

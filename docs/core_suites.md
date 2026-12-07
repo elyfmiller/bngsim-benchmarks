@@ -1009,9 +1009,10 @@ differentiated and the fitted set is a job setting of its own (D3c).
   1e-12 / 1e-14: BioNetGen's defaults err up to 1.45e-2 of a species' peak on TrkB
   (upstream check).
 - **Expected references that do not apply:** COPASI's time-course sensitivities cannot
-  start from an earlier phase's, so it is `not_applicable` on 3, 5, 7 and 8. BNGsim 0.17.2
-  refuses to carry sensitivities across a species reset (7, 8), which is BNGsim's result
-  to record.
+  start from an earlier phase's, so it is `not_applicable` on 3, 5, 7 and 8. BNGsim through
+  0.19.0 refuses to carry sensitivities across a species reset (7, 8), which is BNGsim's
+  result to record. Later bngsim carries them (lanl/bngsim#1950) once the harness gives it
+  the reset species' row, which it does after every reset.
 - **Reference failures (2026-11-25): the suite keeps its ten.** Only Kirsch 2020 and
   SK-MEL-133 (3, 5) run cleanly on every reference that applies. The others:
   - COPASI's time-course sensitivities are refuted by AMICI and the finite differences on
@@ -1025,7 +1026,9 @@ differentiated and the fitted set is a job setting of its own (D3c).
     its users run it.
   - BNGsim refuses TrkA and TrkB (7, 8): it does not carry sensitivities across the
     S := 2·S0 reset (AMICI's chain and the finite differences agree with each other there,
-    to 2.4e-5–1.7e-4). That is BNGsim's gap, a bug to fix, so they stay.
+    to 2.4e-5–1.7e-4). That is BNGsim's gap, a bug to fix, so they stay. It was fixed
+    after 0.19.0 (lanl/bngsim#1950): given the row of S after the reset, bngsim main
+    passes all four TrkA and TrkB jobs against AMICI and the finite differences.
 
   The accepted fallbacks of §2.1 (D3) were screened, and none is cleaner: AMICI stops
   (status -1) on Miller 2026 `_kocieniewski2013` (TrkA's), Barua 2013 (TrkB's) and Vilar

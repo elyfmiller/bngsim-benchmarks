@@ -928,24 +928,13 @@ class _FakeModel:
         self.calls.append(("ic", d))
 
 
-# bngsim's refusals to carry sensitivities across a species reset, as each version
-# words them: 0.19.0's SimulationError, and the UsageError of later versions
-# (bngsim #2194), which refuses the carried run before it starts.
+# bngsim 0.19.0's refusal to carry sensitivities across a later species reset, and the
+# error later bngsim raises when a written species' row is not given (lanl/bngsim#1950).
 NO_SEED_0_19 = ("Simulation failed: carry_sensitivities=True, but no matching "
                 "forward-sensitivity seed from a prior phase is available.")
-ROW_UNKNOWN = (
-    "carry_sensitivities=True, but the carried dx/d\u03b8 row of 'S()' is not known (NaN), as "
-    "set_concentration() leaves the row of a species it writes after a sensitivity run. The "
-    "value written is a number: a dose has the row 0, but a value computed from a parameter "
-    "or from the carried state, such as an increment, has another, and the write cannot tell "
-    "them apart. Use Model.add_concentration() for an increment, which keeps the carried row. "
-    "Otherwise give the row after the write, with Model.declare_ic_sensitivity({'S()': {}}) "
-    "for a dose, or with the value's derivatives for one computed from a differentiated "
-    "parameter.")
-
-
-class UsageError(ValueError):
-    """Stands for bngsim's UsageError (a ValueError), which the refusal now is."""
+ROW_UNKNOWN = ("carry_sensitivities=True, but the carried dx/d\u03b8 row of 'A()' is not known "
+               "(NaN), as set_concentration() leaves the row of a species it writes after a "
+               "sensitivity run.")
 
 
 def _bngsim_protocol(proto, calls, refuse_after_reset=False, refusal=None):
@@ -989,17 +978,11 @@ def test_a_first_phase_reset_is_an_initial_condition_bngsim_is_told_the_derivati
                          ("ic", {"A()": {"k0": 0.0, "A0": pytest.approx(2.0)}})]
 
 
-@pytest.mark.parametrize("refusal, words", [
-    (RuntimeError(NO_SEED_0_19), "no matching"),
-    (UsageError(ROW_UNKNOWN), r"row of 'S\(\)' is not known \(NaN\)"),
-], ids=["0.19.0", "row-unknown"])
-def test_bngsim_refusing_to_carry_across_a_later_reset_is_unsupported_in_its_own_words(
-        refusal, words):
+def test_bngsim_refusing_to_carry_across_a_later_reset_is_unsupported_in_its_own_words():
     calls = []
-    engine = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True, refusal=refusal)
-    with pytest.raises(RuntimeError, match=rf"^UNSUPPORTED: .*phase 2 of 3: .*{words}") as err:
+    engine = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True)
+    with pytest.raises(RuntimeError, match=r"^UNSUPPORTED: .*phase 2 of 3: .*no matching"):
         engine._protocol(carry=True)
-    assert err.value.__cause__ is refusal
     # Without sensitivities the reset is just a new state.
     calls.clear()
     plain = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True)
@@ -1007,47 +990,54 @@ def test_bngsim_refusing_to_carry_across_a_later_reset_is_unsupported_in_its_own
     assert ("conc", "A()", 20.0) in calls
 
 
-@pytest.mark.parametrize("error", [
-    UsageError("carry_sensitivities=True requires sensitivity_params on the Simulator"),
-    RuntimeError("CVODE error: the corrector convergence failed repeatedly"),
-    UsageError("the carried dx/dtheta row is not known"),  # neither refusal's words
-], ids=["other-usage", "solver", "near-miss"])
-def test_any_other_failure_after_a_later_reset_stays_bngsims_failure(error):
-    engine = _bngsim_protocol(RESET_PROTO, [], refuse_after_reset=True, refusal=error)
-    with pytest.raises(type(error)) as err:
-        engine._protocol(carry=True)
-    assert err.value is error
-
-
-def test_the_carry_refusal_is_only_unsupported_where_a_phase_resets_a_species():
-    # The same words from a phase with no reset are not the reset bngsim refuses.
+def test_a_later_reset_tells_bngsim_the_written_species_row_before_the_carried_run():
     calls = []
-    engine = _bngsim_protocol(TP_PROTO, calls)
-    refusal = UsageError(ROW_UNKNOWN)
+    _bngsim_protocol(RESET_PROTO, calls)._protocol(carry=True)
+    i = calls.index(("conc", "A()", 20.0))
+    assert calls[i + 1:i + 3] == [("ic", {"A()": {"k0": 0.0, "A0": pytest.approx(2.0)}}),
+                                  ("run", (-2.0, 0.0), True)]
+    # A plain solve has no sensitivity row to give.
+    calls.clear()
+    _bngsim_protocol(RESET_PROTO, calls)._protocol(carry=False)
+    assert not [c for c in calls if c[0] == "ic"]
 
-    def run(**kw):
-        calls.append(("run", kw["t_span"], kw.get("carry_sensitivities", False)))
-        if kw.get("carry_sensitivities"):
-            raise refusal
-        return types.SimpleNamespace(species=np.array([[1.0, 0.0], [0.6, 0.4], [0.5, 0.5]]))
 
-    engine.sim = types.SimpleNamespace(run=run)
-    with pytest.raises(UsageError) as err:
+def test_bngsim_asking_for_a_reset_row_is_the_harness_failure_not_unsupported():
+    # Later bngsim raises this only when the harness did not give the row: a harness
+    # mistake, which must not be published as a BNGsim gap.
+    refusal = ValueError(ROW_UNKNOWN)
+    engine = _bngsim_protocol(RESET_PROTO, [], refuse_after_reset=True, refusal=refusal)
+    with pytest.raises(ValueError) as err:
         engine._protocol(carry=True)
     assert err.value is refusal
 
 
-@pytest.mark.parametrize("text, refused", [
-    (NO_SEED_0_19, True),
-    (ROW_UNKNOWN, True),
-    (ROW_UNKNOWN.replace("'S()'", "'S()', 'R()'"), True),
-    ("UsageError: " + ROW_UNKNOWN, True),
-    ("carry_sensitivities=True is only supported for method='ode'", False),
-    ("the carried dx/dtheta row is not known", False),
-])
-def test_bngsim_will_not_carry_knows_each_versions_words(text, refused):
-    assert sens.bngsim_will_not_carry(text) is refused
-    assert sens.bngsim_will_not_carry(UsageError(text)) is refused
+@pytest.mark.integration
+def test_bngsim_carries_every_sensitivity_across_a_later_reset(tmp_path):
+    bngsim = pytest.importorskip("bngsim")
+    net = tmp_path / "m.net"
+    net.write_text(GATED_NET)
+    proto = {**RESET_PROTO, "rtol": 1e-10, "atol": 1e-12}
+    params = ["k0", "k1", "A0"]
+    sched = sens.schedule(netfile.structure(GATED_NET), proto)
+    sens.reset_values(GATED_NET, sched, params, np.array([0.2, 0.5, 10.0]))
+    engine = sens.BngsimSens(net, proto, params, schedule=sched)
+    if not hasattr(bngsim.Model, "add_concentration"):
+        # bngsim 0.19.0 and earlier: its own refusal (lanl/bngsim#1950).
+        with pytest.raises(RuntimeError, match=r"^UNSUPPORTED: .*phase 2 of 3: .*no matching"):
+            engine.run()
+        return
+    S, X = engine.tensors(engine.run())
+    t = sens.times(proto)
+    # A := 2*A0 at -2: A = 2 A0 exp(-2 k0 - (k0 + k1) t); B keeps the first phase's
+    # A0 (1 - exp(-3 k0)).
+    a = 20.0 * np.exp(-0.4 - 0.7 * t)
+    dA = np.stack([-(2.0 + t) * a, -t * a, a / 10.0], axis=1)
+    dB = np.stack([30.0 * np.exp(-0.6) + (2.0 + t) * a, t * a,
+                   (1.0 - np.exp(-0.6)) + 2.0 - a / 10.0], axis=1)
+    np.testing.assert_allclose(X[:, 0], a, rtol=1e-7)
+    np.testing.assert_allclose(S[:, 0, :], dA, rtol=1e-6, atol=1e-8)
+    np.testing.assert_allclose(S[:, 1, :], dB, rtol=1e-6, atol=1e-8)
 
 
 def _gated_exact(text, t_end, n_steps):
