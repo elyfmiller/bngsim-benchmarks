@@ -192,10 +192,21 @@ unchanged:
   variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50 for a
   model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
   minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
-  subset's ensemble sizes (§2). The outcome vocabulary is the suites'; in
-  `bngsim-nfsim` the `bngsim` side is `nf_reject` (EXCEPTION means BNGsim's NFsim
-  failed, REFERENCE_FAILED standalone NFsim), and in both network-free sweeps
-  BNGsim's refusal of a protocol is UNSUPPORTED, as in the nf suites.
+  subset's ensemble sizes (§2). The outcome vocabulary is the suites', with one
+  reference: a BNGsim that ran out of its budget is TIMEOUT whatever the other engine
+  did (one other engine failing beside it is no evidence that the model is at fault;
+  BAD_TEST is left for a BNGsim error beside the other engine's, and for a model the
+  harness cannot prepare). In the AMICI and network-free sweeps BNGsim's refusal of a
+  protocol in its own words is UNSUPPORTED, also whatever the other engine did, as in
+  the nf suites (a model the AMICI sweeps compare on its trajectories alone takes the
+  ODE sweeps' rule, which has no such refusal). In `bngsim-nfsim` the `bngsim` side is
+  `nf_reject` (EXCEPTION means BNGsim's NFsim failed, REFERENCE_FAILED standalone
+  NFsim); in `rm-nfsim` both sides are BNGsim's, so a failure of either is BNGsim's
+  (TIMEOUT, UNSUPPORTED or EXCEPTION, never BAD_TEST or REFERENCE_FAILED). A record
+  written before this rule (2026-12-06) can carry another label for the same stored
+  errors: `bench sweep gather` lists such correctness jobs in `relabel.txt` beside its
+  reports (re-run them with `bench sweep run --jobs-from <reports>/relabel.txt
+  --correctness-only --force`), and publish counts them as not current.
   The trajectories (ensembles, tensors) are stored beside the record, arbiters'
   included.
 - **timing** runs only after a current correctness PASS: a timing compares two
@@ -257,13 +268,17 @@ BNGsim's), and rr-sbml runs it on its own time course.
 **AMICI's compiled models.** AMICI's code generation and compile depend only on what
 it is given, and take from seconds to hours, so a sweep's AMICI build is stored and
 reused like every other job's (`bench.amici_cache`): the correctness job compiles a
-model once, and its timing job, and every later run with the same inputs and AMICI
-build, imports it (on the pilot's smallest models, a correctness job of 23 s became
-one of 3 s). A reused build's config says so (`codegen_seconds_source` "cache", the
-compile seconds measured when it was made, on that job's node), and the row keeps the
-source beside the pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
+model once, and every later correctness run with the same inputs and AMICI build
+imports it (on the pilot's smallest models, a correctness job of 23 s became one of
+3 s). The timing job compiles it again, on the timing node, so its pre-sim is that
+node's, unless the stored compile took over 600 s (five of the 0.19.0 sweeps' builds,
+718-1,167 s) or fails there, and then imports it. A reused
+build's config says so (`codegen_seconds_source` "cache", the compile seconds measured
+when it was made, on that job's node), and the row keeps the source beside the
+pre-sim (`other_codegen_from`, `compiled` or `stored build`, and
 `other_codegen_built_on`, the CPU it was built on), so a compile time read from the
-store is never taken for one measured on the timing node.
+store is never taken for one measured on the timing node: the summary's pre-sim ratio
+leaves such rows out, and says how many it left out.
 
 Results go to `results/sweeps/` (`bench sweep run --results`), reports to
 `reports/sweeps/` (`bench sweep gather`): per sweep a CSV and a JSON of one row per
@@ -289,7 +304,16 @@ the pre-sim ratio with its 95% CI. A row holds
 - `counted`: whether the row's timing counts (both engines agreed, every repetition
   reproduced, both engines of the headline ratio timed, the timing current, and,
   in the run_network sweeps, run_network launched from its scratch copy), and the
-  derived ratios (`ratio_<a>_over_<b>`) where it does;
+  derived ratios (`ratio_<a>_over_<b>`) where it does. In the
+  AMICI sweeps the plain solves timed beside the sensitivity solves are checked in
+  the timing job against them (finite, the same trajectory by the ODE gate, every
+  repetition reproducing the first): `plain_checked`, and `ratio_other_ode_over_bngsim_ode`
+  only where it is true (a record from before the check, or one whose AMICI was not
+  timed, leaves it empty). A model compared on its trajectories alone (no sensitivity
+  set) is timed on its plain ODE solves, which its row holds under `bngsim_ode_` and
+  `other_ode_`, never under `bngsim_` and `other_`; it gives no ratio and is not
+  counted (its AMICI build has no sensitivity code, unlike the plain solves the plain
+  ratio compares);
 - the model's structure (`structure_<field>`, §8): Jacobian nonzeros and density, LU
   fill, conservation laws, the stiffness indicator; for a network-free model its
   molecule types, rules and seed species. `structure_outcome` is the structure job's
@@ -300,9 +324,12 @@ the pre-sim ratio with its 95% CI. A row holds
 `bench sweep publish` writes a sweep's published section,
 `published/sweeps/<sweep>/bngsim-<version>-<build>/`: the same rows (`rows.csv`), the
 summary and the provenance (the corpus pin, the bngsim build and its features, every
-engine's versions, the timing node type), from one build on one node type, all read
-from the records. The core suites' `published/<suite>/` and their summary tables
-never include a sweep.
+engine's versions, the timing node type), from one build on one node type, all read from
+the records. A section is complete only when every model has a current correctness
+result and every timing that result allows has run; otherwise publish refuses, unless a
+pilot passes `--allow-partial`, and the provenance says `partial` (with `untimed`, the
+rows whose timing is missing). The core suites' `published/<suite>/` and their summary
+tables never include a sweep.
 
 ## 4. Attribution of a DIFF
 

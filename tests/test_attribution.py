@@ -161,3 +161,133 @@ def test_the_committed_issues_match_what_they_name():
     data = yaml.safe_load((REPO / "published" / a.FILE).read_text())
     assert {i["about"] for i in data["issues"]} <= {"bngsim", "amici", "copasi", "run_network",
                                                     "nfsim", "roadrunner", "rulemonkey"}
+
+
+# --------------------------------------------------------------------------- #
+# An attribution that is a job's only evidence holds for the BNGsim it was
+# established on (sole_evidence), as ssa-sbml #9 (Proctor 2007) is: both references
+# that run there are blamed, and run_network does not apply.
+# --------------------------------------------------------------------------- #
+PROCTOR2007 = "telomere_uncapping_checkpoint_proctor2007"
+PROCTOR2017 = "mirna_positive_feedback_osteoarthritis_proctor2017"
+
+
+def _job_rows(problem, statuses, bngsim_version):
+    base = {"suite": "ssa-sbml", "position": 9, "problem": problem, "setting": "auto",
+            "outcome": "DIFF", "bngsim_version": bngsim_version}
+    versions = {"run_network": "2.9.5", "roadrunner": "2.11.0",
+                "copasi": "4.49.312 (BASICO 0.93)"}
+    return [dict(base, engine=e, engine_version=versions[e], status=s)
+            for e, s in statuses.items()]
+
+
+def _result(notes, rows):
+    from bench import summary
+
+    rows = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+    return summary.bngsim_result(rows, ["ssa"]), rows
+
+
+def test_member_9_is_correct_by_attribution_only_on_the_bngsim_it_was_checked_on():
+    notes = a.load(REPO / "published")
+    both = {"run_network": "n/a", "roadrunner": "DIFF", "copasi": "DIFF"}
+    result, _ = _result(notes, _job_rows(PROCTOR2007, both, "0.19.0"))
+    assert result == ("correct", "attributed")
+    # A later BNGsim (say one that fired every event at t = 0) disagreeing with both
+    # references is no longer counted correct: the DIFFs stand until someone looks again.
+    result, rows = _result(notes, _job_rows(PROCTOR2007, both, "0.20.0"))
+    assert result == ("wrong", "DIFF")
+    assert not any(r.get("attributed_to") for r in rows)
+    # A record that does not say which BNGsim ran is not that BNGsim either.
+    assert _result(notes, _job_rows(PROCTOR2007, both, None))[0] == ("wrong", "DIFF")
+
+
+def test_member_4s_attribution_needs_no_bngsim_version_while_copasi_agrees():
+    notes = a.load(REPO / "published")
+    for v in ("0.19.0", "0.20.0"):
+        result, rows = _result(notes, _job_rows(
+            PROCTOR2017, {"roadrunner": "DIFF", "copasi": "ok"}, v))
+        assert result == ("correct", "attributed")
+        assert rows[0]["attributed_to"] == "reference"
+        # A wrong BNGsim that COPASI disagrees with too reads wrong, attributed or not.
+        assert _result(notes, _job_rows(
+            PROCTOR2017, {"roadrunner": "DIFF", "copasi": "DIFF"}, v))[0] == ("wrong", "DIFF")
+
+
+def test_an_entry_without_a_bngsim_version_is_never_a_jobs_only_evidence():
+    notes = _notes(diffs=[_diff()])
+    rows = [_row(bngsim_version="0.19.0"), _row(engine="copasi", status="crash")]
+    out = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+    assert out[0]["attributed_to"] is None and out[0]["attribution"] is None
+    # Beside a reference that agrees, it applies as before.
+    rows = [_row(bngsim_version="0.19.0"), _row(engine="copasi", status="ok")]
+    out = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+    assert out[0]["attributed_to"] == "reference"
+    # Named, it holds for those versions only.
+    named = _notes(diffs=[_diff(bngsim=["0.19.0", "0.19.1"])])
+    assert named.diffs[0].bngsim == ("0.19.0", "0.19.1")
+    for v, expect in (("0.19.1", "reference"), ("0.20.0", None)):
+        out = a.sole_evidence(named, [a.annotate(named, _row(bngsim_version=v))])
+        assert out[0]["attributed_to"] == expect
+
+
+@pytest.mark.parametrize("own", ["bngsim_ssa", "exact@nc=100", "engine_free", "rulemonkey"])
+def test_bngsims_own_agreement_does_not_stand_in_for_another_tools(own):
+    # BNGsim agreeing with its own SSA, its own exact PSA check, the engine-free
+    # steady-state checks, or rm_driver (BNGsim's own nf_exact code) checks nothing
+    # BNGsim did not: the scoped entry is still the job's only evidence.
+    notes = _notes(diffs=[_diff(bngsim=["0.19.0"])])
+    from bench import summary
+
+    for v, expect in (("0.19.0", ("correct", "attributed")), ("0.20.0", ("wrong", "DIFF"))):
+        rows = [dict(_row(bngsim_version=v), outcome="DIFF"),
+                dict(_row(engine=own, engine_version=None, status="ok", bngsim_version=v),
+                     outcome="DIFF")]
+        rows = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+        assert summary.bngsim_result(rows, ["ode"]) == expect, (own, v)
+    # Another tool agreeing does stand: the entry applies on any BNGsim.
+    rows = [_row(bngsim_version="0.20.0"), _row(engine="copasi", status="ok")]
+    assert a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])[0][
+        "attributed_to"] == "reference"
+
+
+def test_rohrs_2018_beside_its_own_ssa_holds_only_for_the_bngsim_it_was_checked_on():
+    # nf-xml-signaling's Rohrs 2018: BNGsim agrees with its own SSA; NFsim and rm_driver
+    # DIFF, attributed. With NFsim giving no verdict on a later BNGsim, rm_driver 3.13.0
+    # (still pinned) is all that is left, and its entry is BNGsim's own lineage.
+    from bench import summary
+
+    notes = a.load(REPO / "published")
+    for setting in ("nf_exact", "nf_reject"):
+        for v, rest, expect in (
+                ("0.17.2", {"nfsim": ("1.14.3", "DIFF")}, ("correct", "attributed")),
+                ("0.20.0", {"nfsim": ("2.0.1", "timeout")}, ("wrong", "DIFF"))):
+            base = {"suite": "nf-xml-signaling", "problem": "car_cd3zeta_phosphorylation_rohrs2018",
+                    "setting": setting, "outcome": "DIFF", "bngsim_version": v}
+            engines = {"bngsim_ssa": (None, "ok"), "rulemonkey": ("3.13.0", "DIFF"),
+                       "run_network": ("2.9.5", "crash"), **rest}
+            rows = [dict(base, engine=e, engine_version=ev, status=st)
+                    for e, (ev, st) in engines.items()]
+            rows = a.sole_evidence(notes, [a.annotate(notes, r) for r in rows])
+            assert summary.bngsim_result(rows, ["nf"]) == expect, (setting, v)
+
+
+def test_every_committed_entry_that_is_its_jobs_only_evidence_names_its_bngsim():
+    # The committed snapshots read the same with the rule as without it: each entry
+    # that is a job's only evidence there names the BNGsim the snapshot ran.
+    import csv
+
+    notes = a.load(REPO / "published")
+    for path in sorted((REPO / "published").glob("*/bngsim-*/correctness.csv")):
+        with open(path, encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        version = path.parent.name.split("-")[1]
+        jobs: dict = {}
+        for r in rows:
+            jobs.setdefault((r["problem"], r["setting"]), []).append(
+                {**r, "bngsim_version": version, "attributed_to": None})
+        for key, job in jobs.items():
+            annotated = [a.annotate(notes, r) for r in job]
+            kept = a.sole_evidence(notes, annotated)
+            assert [r.get("attributed_to") for r in kept] == \
+                [r.get("attributed_to") for r in annotated], (path.parent.parent.name, key)
