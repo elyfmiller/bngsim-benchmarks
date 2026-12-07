@@ -195,10 +195,12 @@ def main(argv: list[str] | None = None) -> int:
                     "stated at import"} if par else {"known": False})
             with amici_cache.locked(store_dir / f"{key}.lock"):
                 if amici_cache.read_build(dest) is None:
+                    # An entry there now is incomplete (no BUILD.json or package): it
+                    # is moved aside, or it would refuse the store.
                     amici_cache.store(
                         store_dir, key, want, src / "amici_model", src / "model.xml",
                         module=module, compile_seconds=float(record["compile_seconds"]),
-                        label=f"{problem.id} ({args.capability})",
+                        label=f"{problem.id} ({args.capability})", replace=dest.exists(),
                         record={"cpu_model": record.get("host_cpu") or record.get("cpu_model"),
                                 "built": record.get("built"), "parallelism": par,
                                 "imported_from": record,

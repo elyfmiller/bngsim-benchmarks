@@ -23,9 +23,10 @@ capability's engines, model preparation, per-engine isolation and verdict unchan
 **Correctness.** Each side builds and solves cold in its own forked child under the
 sweep's per-engine wall budget. The verdict is the ODE gate (bngsim's vendored
 deterministic verdict AND the per-species check, ``ode._verdict``). The outcome
-follows ``_common.outcome`` with one reference: PASS, DIFF, EXCEPTION (BNGsim
-failed), REFERENCE_FAILED (the other engine failed), BAD_TEST (both failed, or the
-model could not be prepared), TIMEOUT (BNGsim ran out of its budget).
+follows ``_common.pair_outcome``: PASS, DIFF, EXCEPTION (BNGsim failed),
+REFERENCE_FAILED (the other engine failed), BAD_TEST (BNGsim failed beside the other
+engine, not out of time, or the model could not be prepared), TIMEOUT (BNGsim ran out
+of its budget, whatever the other engine did).
 
 **Arbitration.** A DIFF is followed, in the same job, by the checks of
 ``bench.arbitration``: each arbiter engine of the sweep at the protocol's settings
@@ -74,13 +75,20 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode
 from ._common import correctness_failures, engine_role, first_solves, isolated_trial, \
-    outcome, prepare_network, progress, reproducibility, run_isolated, threads
+    pair_outcome, prepare_network, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 # 2: refutation of the other engine by two arbiters (``ode.refute``); the timing
 #    isolates the other engine's trial, records each engine's first solve, and runs
 #    only after a PASS.
 HARNESS_VERSION = "2"
+# A timing-only part of the key, for a sweep whose other engine is a fresh process
+# per solve (run_network), so the in-process sweeps' timings are left as they are.
+# 2: run_network is timed on its process alone, its output read after the timed
+#    call, and launched from a copy on the job's node-local scratch
+#    (``env.run_network_staged``); a timing from before the trial's output directory
+#    was made (BNGsim timed alone) goes stale with it.
+FRESH_PROCESS_TIMING = {"run_network": 2}
 # What the harness does to a native Antimony model before any engine reads it
 # (``declare_states``): part of every Antimony job's definition.
 ANTIMONY_PREP_VERSION = "1"
@@ -159,9 +167,12 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         est_seconds=est_c,
         timeout_seconds=max(1800.0, 4.0 * est_c, 8 * _budget({})),
     )
+    fresh = ({"timed_unit": {sweep.pair: FRESH_PROCESS_TIMING[sweep.pair]}}
+             if sweep.pair in FRESH_PROCESS_TIMING else {})
     timing = Job(
         sweep.name, problem.id, sweep.engines, "auto", TIMING,
-        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": ode.REPRO_CHECK_VERSION},
+        definition={**base, "timing": TIMING_PROTOCOL, "timing_check": ode.REPRO_CHECK_VERSION,
+                    **fresh},
         est_seconds=est_t,
         timeout_seconds=max(1800.0, 4.0 * est_t),
         requires=correctness.id,
@@ -406,10 +417,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
     if bn is not None and ref is not None:
         verdicts[pair] = judge.verdict(bn, ref)
     passed = None if not verdicts else bool(verdicts[pair].get("passed"))
-    result = outcome(rec.get("bngsim_error"), {pair: rec[f"{pair}_error"]}
-                     if f"{pair}_error" in rec else {}, 1, passed)
-    if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
-        result = "TIMEOUT"
+    result = pair_outcome(rec.get("bngsim_error"), rec.get(f"{pair}_error"), passed)
     rec.update({"outcome": result, "measurements": info})
     if verdicts:
         rec["verdicts"] = verdicts
@@ -549,7 +557,30 @@ def _presim(name: str, config: dict[str, Any]) -> dict[str, Any]:
     return presim(config)
 
 
+def timed_unit(engine):
+    """What a timing job times of an engine, and the capture that reads its output
+    after each timed call: a fresh process per solve (run_network) is timed on its
+    process alone (``launch``), its output read outside the timed region (``read``);
+    any other engine on its warm solve."""
+    if hasattr(engine, "launch"):
+        return engine.launch, (lambda out: engine.trajectory(engine.read(out)))
+    return engine.warm, engine.trajectory
+
+
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
+    if sweep.pair not in FRESH_PROCESS_TIMING:
+        return _run_timing(job, problem, ctx, sweep)
+    # A fresh process per solve is launched from a copy on the job's node-local
+    # scratch, not from the repository's .cache (which may be network storage), and
+    # the record says where it ran.
+    with env.run_network_staged(Path(ctx["workdir"]) / "launch") as where:
+        rec = _run_timing(job, problem, ctx, sweep)
+    if isinstance(rec.get("measurements"), dict):
+        rec["measurements"]["run_network_launch"] = where
+    return rec
+
+
+def _run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any]:
     try:
         prep = prepare(problem, ctx)
     except Exception as exc:  # noqa: BLE001
@@ -596,9 +627,11 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
                 other = ode._build_reference(pair, prep, sparse=False,
                                              out_prefix=workdir / pair, timeout=timeout)
                 built = time.perf_counter() - t1
+                run_, _ = timed_unit(other)
                 t1 = time.perf_counter()
-                values = other.warm()
+                out = run_()
                 first_seconds[pair] = time.perf_counter() - t1
+                values = other.read(out) if hasattr(other, "launch") else out
                 ode._checked_trajectory(other, values, prep)
                 engines[pair] = other
                 info["references"] = {pair: {**other.config(), "build_seconds": built}}
@@ -606,8 +639,9 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
                 rec[f"{pair}_error"] = f"{type(exc).__name__}: {exc}"[:400]
 
     _tag(f"interleaved timing of {', '.join(engines)}")
-    reps = round_robin_interleaved({n: e.warm for n, e in engines.items()},
-                                   captures={n: e.trajectory for n, e in engines.items()},
+    units = {n: timed_unit(e) for n, e in engines.items()}
+    reps = round_robin_interleaved({n: u[0] for n, u in units.items()},
+                                   captures={n: u[1] for n, u in units.items()},
                                    **job.definition["timing"])
     outputs = {n: reps["engines"][n].pop("outputs") for n in engines}
     repro = {"bngsim": reproducibility(anchor, outputs["bngsim"], REPRO_TOL)}

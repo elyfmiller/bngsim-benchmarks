@@ -453,11 +453,14 @@ def test_preflight_sees_only_the_needed_problems_and_runs_before_writing(setup):
 def test_too_long_problems_stop_the_submission_unless_skipped(setup):
     # The toy jobs are estimated at about 30 s and 105 s; 30 s leaves no room.
     cfg = cfg_with(time_limit="0:40", margin_seconds=5, startup_seconds=5)
-    with pytest.raises(slurm.SubmitError, match="longer than one allocation"):
+    with pytest.raises(slurm.SubmitError, match="longer than one allocation") as refused:
         do_submit(setup, cfg)
     sub = do_submit(setup, cfg, skip_long=True)
     assert sub.directory is None  # nothing left that fits
     assert len(sub.packing.long) == 2
+    # Each unit is named by its own task ids, as plan.json lists it (release_run reads it).
+    for u in sub.packing.long:
+        assert f"  {' + '.join(j.task_id for j in u)}\n" in str(refused.value)
 
 
 def test_more_tasks_than_the_array_allows_are_refused(setup):

@@ -1,115 +1,115 @@
-suite,position,problem,setting,kind,engine,engine_version,integrator,linear_solver,jacobian,backend,solves,n_steps,n_rhs_evals,n_jac_evals,n_jac_rhs_evals,n_jac_formations,n_err_test_fails,n_nonlin_iters,n_nonlin_conv_fails,n_sens_err_test_fails,n_sens_nonlin_conv_fails,n_roundoff_steps,n_dense_blas_factorizations,n_steps_backward,n_rhs_evals_backward,n_err_test_fails_backward,n_nonlin_conv_fails_backward,note
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,bngsim,0.17.2,,dense,,cc,,1270,2632,,,,9,,,19,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,bngsim,0.17.2,,dense,,cc,,1270,2632,,,,9,,,19,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,1252,1421,,,,29,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,correctness,bngsim,0.17.2,,dense,,cc,,330,693,,,,0,,,14,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,bngsim,0.17.2,,dense,,cc,,227,476,,,,1,,,2,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,bngsim,0.17.2,,dense,,cc,,330,693,,,,0,,,14,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,328,396,,,,12,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,bngsim,0.17.2,,dense,,cc,,227,476,,,,1,,,2,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,221,273,,,,6,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,correctness,bngsim,0.17.2,,dense,,cc,,208,446,,,,0,,,1,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,correctness,bngsim,0.17.2,,dense,,cc,,203,438,,,,0,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,bngsim,0.17.2,,dense,,cc,,208,446,,,,0,,,1,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,238,304,,,,6,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,bngsim,0.17.2,,dense,,cc,,203,438,,,,0,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,216,269,,,,3,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,correctness,bngsim,0.17.2,,dense,,cc,,648,1317,,,,0,,,5,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,bngsim,0.17.2,,dense,,cc,,573,1175,,,,1,,,5,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,bngsim,0.17.2,,dense,,cc,,648,1317,,,,0,,,5,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,659,716,,,,3,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,bngsim,0.17.2,,dense,,cc,,573,1175,,,,1,,,5,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,588,632,,,,3,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
-sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,correctness,bngsim,0.17.2,,dense,,cc,,646,1310,,,,1,,,1,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,bngsim,0.17.2,,dense,,cc,,646,1310,,,,1,,,1,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,647,678,,,,2,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,6,shp2_regulation_and_function_barua2007,auto,correctness,bngsim,0.17.2,,KLU,,cc,,188,399,,,,1,,,1,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,6,shp2_regulation_and_function_barua2007,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,6,shp2_regulation_and_function_barua2007,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,bngsim,0.17.2,,KLU,,cc,,188,399,,,,1,,,1,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,bngsim_simultaneous,0.17.2,,KLU,,cc,,207,243,,,,0,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,7,cstar_trka_ngf_rukhlenko2022,auto,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,7,cstar_trka_ngf_rukhlenko2022,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,7,cstar_trka_ngf_rukhlenko2022,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,7,cstar_trka_ngf_rukhlenko2022,fitted,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,7,cstar_trka_ngf_rukhlenko2022,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,7,cstar_trka_ngf_rukhlenko2022,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,8,cstar_trkb_bdnf_rukhlenko2022,auto,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,8,cstar_trkb_bdnf_rukhlenko2022,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,8,cstar_trkb_bdnf_rukhlenko2022,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,8,cstar_trkb_bdnf_rukhlenko2022,fitted,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,8,cstar_trkb_bdnf_rukhlenko2022,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,8,cstar_trkb_bdnf_rukhlenko2022,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,9,cell_cycle_oscillator_lang2024,auto,correctness,bngsim,0.17.2,,dense,,cc,,11292,23810,,,,4,,,426,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,9,cell_cycle_oscillator_lang2024,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,bngsim,0.17.2,,dense,,cc,,11292,23810,,,,4,,,426,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,not recorded
-sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,11596,13977,,,,445,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,correctness,bngsim,0.17.2,,KLU,,cc,,1565,3173,,,,0,,,12,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim,0.17.2,,KLU,,cc,,1565,3173,,,,0,,,12,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim_ode,0.17.2,,,,cc,,,,,,,,,,,,,,,,,,not recorded
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim_simultaneous,0.17.2,,KLU,,cc,,1563,1670,,,,8,,,0,0,,,,,,,the last measured phase only (recorded before every phase was)
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,not recorded
-sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+suite,position,problem,setting,kind,engine,engine_version,integrator,linear_solver,jacobian,backend,solves,n_steps,n_rhs_evals,n_jac_evals,n_jac_rhs_evals,n_jac_formations,n_err_test_fails,n_nonlin_iters,n_nonlin_conv_fails,n_sens_err_test_fails,n_sens_nonlin_conv_fails,n_roundoff_steps,n_dense_blas_factorizations,n_steps_backward,n_rhs_evals_backward,n_err_test_fails_backward,n_nonlin_conv_fails_backward,steady_solves,steady_n_steps,steady_n_rhs_evals,steady_n_newton_steps,note
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,bngsim,0.17.2,,dense,,cc,,1270,2632,,,,9,,,19,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,bngsim,0.17.2,,dense,,cc,,1270,2632,,,,9,,,19,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,1252,1421,,,,29,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+sens-net,1,nfkb_reduced_onoff_jaruszewiczblonska2023,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,correctness,bngsim,0.17.2,,dense,,cc,,330,693,,,,0,,,14,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,bngsim,0.17.2,,dense,,cc,,227,476,,,,1,,,2,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,bngsim,0.17.2,,dense,,cc,,330,693,,,,0,,,14,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,328,396,,,,12,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,bngsim,0.17.2,,dense,,cc,,227,476,,,,1,,,2,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,221,273,,,,6,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+sens-net,2,igf1r_ligand_binding_erickson2019,fitted,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,correctness,bngsim,0.17.2,,dense,,cc,,208,446,,,,0,,,1,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,correctness,bngsim,0.17.2,,dense,,cc,,203,438,,,,0,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,bngsim,0.17.2,,dense,,cc,,208,446,,,,0,,,1,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,238,304,,,,6,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,bngsim,0.17.2,,dense,,cc,,203,438,,,,0,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,216,269,,,,3,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,3,atf2_phosphoswitch_kirsch2020,fitted,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,correctness,bngsim,0.17.2,,dense,,cc,,648,1317,,,,0,,,5,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,bngsim,0.17.2,,dense,,cc,,573,1175,,,,1,,,5,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,bngsim,0.17.2,,dense,,cc,,648,1317,,,,0,,,5,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,659,716,,,,3,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,bngsim,0.17.2,,dense,,cc,,573,1175,,,,1,,,5,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,588,632,,,,3,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,copasi,4.48.311 (BASICO 0.92),time-course sensitivities (LSODA Sensitivities),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
+sens-net,4,multisite_egfr_phosphorylation_salazarcavazos2020,fitted,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,correctness,bngsim,0.17.2,,dense,,cc,,646,1310,,,,1,,,1,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,bngsim,0.17.2,,dense,,cc,,646,1310,,,,1,,,1,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,647,678,,,,2,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,5,cstar_skmel133_melanoma_rukhlenko2022,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,6,shp2_regulation_and_function_barua2007,auto,correctness,bngsim,0.17.2,,KLU,,cc,,188,399,,,,1,,,1,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,6,shp2_regulation_and_function_barua2007,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,6,shp2_regulation_and_function_barua2007,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,bngsim,0.17.2,,KLU,,cc,,188,399,,,,1,,,1,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,bngsim_simultaneous,0.17.2,,KLU,,cc,,207,243,,,,0,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,6,shp2_regulation_and_function_barua2007,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,7,cstar_trka_ngf_rukhlenko2022,auto,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,7,cstar_trka_ngf_rukhlenko2022,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,7,cstar_trka_ngf_rukhlenko2022,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,7,cstar_trka_ngf_rukhlenko2022,fitted,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,7,cstar_trka_ngf_rukhlenko2022,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,7,cstar_trka_ngf_rukhlenko2022,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,8,cstar_trkb_bdnf_rukhlenko2022,auto,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,8,cstar_trkb_bdnf_rukhlenko2022,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,8,cstar_trkb_bdnf_rukhlenko2022,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,8,cstar_trkb_bdnf_rukhlenko2022,fitted,correctness,bngsim,0.17.2,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,8,cstar_trkb_bdnf_rukhlenko2022,fitted,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,8,cstar_trkb_bdnf_rukhlenko2022,fitted,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,9,cell_cycle_oscillator_lang2024,auto,correctness,bngsim,0.17.2,,dense,,cc,,11292,23810,,,,4,,,426,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,9,cell_cycle_oscillator_lang2024,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,bngsim,0.17.2,,dense,,cc,,11292,23810,,,,4,,,426,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,bngsim_ode,0.17.2,,,,exprtk,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,bngsim_simultaneous,0.17.2,,dense,,cc,,11596,13977,,,,445,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,9,cell_cycle_oscillator_lang2024,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,correctness,bngsim,0.17.2,,KLU,,cc,,1565,3173,,,,0,,,12,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,correctness,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,correctness,run_network_fd,2.9.3,central differences at steps h and h/2 (relative to each parameter's scale),,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim,0.17.2,,KLU,,cc,,1565,3173,,,,0,,,12,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim_ode,0.17.2,,,,cc,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,bngsim_simultaneous,0.17.2,,KLU,,cc,,1563,1670,,,,8,,,0,0,,,,,,,,,,,the last measured phase only (recorded before every phase was)
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,amici,1.1.0,"CVODES BDF, forward sensitivities",,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,amici_adjoint,1.1.0,,,,,,,,,,,,,,,,,,,,,,,,,,not recorded
+sens-net,10,combinatorial_egfr_signaling_blinov2006,auto,timing,run_network,2.9.3,,,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read

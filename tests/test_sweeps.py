@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from bench import arbitration as attr
@@ -617,16 +618,28 @@ def test_a_reviewed_attribution_reaches_a_sweep_row(tmp_path):
     sw = sweeps.SWEEPS["rr-sbml"]
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
     probs, _ = sweeps.jobs(sw, root)
-    notes = attribution.parse({"schema": 1, "diffs": [{
-        "suite": "rr-sbml", "problem": "biomd0000000001", "setting": "auto",
-        "engine": "roadrunner", "version": "2.11.0", "wrong": "reference",
-        "reason": "it steps over the stimulus", "evidence": "https://example.org/e"}]})
-    crec = {"outcome": "DIFF", "environment": {"roadrunner": {"version": "2.11.0"}}}
+    entry = {"suite": "rr-sbml", "problem": "biomd0000000001", "setting": "auto",
+             "engine": "roadrunner", "version": "2.11.0", "wrong": "reference",
+             "reason": "it steps over the stimulus", "evidence": "https://example.org/e"}
+    # A sweep compares BNGsim with one engine, so the attribution is the row's only
+    # evidence: it holds for the BNGsim versions the entry names.
+    notes = attribution.parse({"schema": 1, "diffs": [{**entry, "bngsim": ["0.19.0"]}]})
+    crec = {"outcome": "DIFF", "environment": {"roadrunner": {"version": "2.11.0"},
+                                               "bngsim": {"version": "0.19.0"}}}
     cells = sweep_report.reviewed_cells(sw, probs[0], crec, notes)
     assert cells["reviewed_attribution"] == "reference"
     assert cells["evidence"] == "https://example.org/e"
     crec["environment"]["roadrunner"]["version"] = "2.12.0"
     assert sweep_report.reviewed_cells(sw, probs[0], crec, notes)["reviewed_attribution"] is None
+    crec["environment"]["roadrunner"]["version"] = "2.11.0"
+    crec["environment"]["bngsim"]["version"] = "0.20.0"
+    cells = sweep_report.reviewed_cells(sw, probs[0], crec, notes)
+    assert cells["reviewed_attribution"] is None and cells["reviewed_reason"] is None
+    # An entry that names no BNGsim never stands for one.
+    unscoped = attribution.parse({"schema": 1, "diffs": [entry]})
+    crec["environment"]["bngsim"]["version"] = "0.19.0"
+    assert sweep_report.reviewed_cells(sw, probs[0], crec, unscoped)[
+        "reviewed_attribution"] is None
 
 
 def test_a_sweeps_batch_script_runs_bench_sweep_run(tmp_path):
@@ -669,3 +682,365 @@ def test_a_stored_amici_build_is_named_in_the_row():
     cells = sweep_report.engine_cells(rec, "amici", "other", False)
     assert cells["other_codegen_from"] == "stored build"
     assert cells["other_codegen_built_on"] == "CPU X"
+
+
+# --------------------------------------------------------------------------- #
+# What one other engine's failure says, and what a summary counts (#102)
+# --------------------------------------------------------------------------- #
+def test_one_other_engine_failing_beside_bngsim_never_puts_bngsims_failure_on_the_model():
+    from bench.capabilities._common import pair_outcome
+    from bench.capabilities.pair_sens import bngsim_refused
+
+    out_of_time = "TIMEOUT: no result within the 1200 s per-engine budget"
+    # BNGsim out of its budget is BNGsim's TIMEOUT, whatever the other engine did.
+    assert pair_outcome(out_of_time, "killed by signal 11", None) == "TIMEOUT"
+    assert pair_outcome(out_of_time, None, None) == "TIMEOUT"
+    # BNGsim's refusal is UNSUPPORTED, beside the other engine's failure or not.
+    refusal = "SensitivityUnsupportedError: uses unsupported construct: max()"
+    assert pair_outcome(refusal, "AMICI simulation failed with status -1", None,
+                        refused=bngsim_refused) == "UNSUPPORTED"
+    # A BNGsim error beside the other engine's is still BAD_TEST; alone, EXCEPTION.
+    assert pair_outcome("RuntimeError: CVODE failed", "SBMLException: delay", None) == "BAD_TEST"
+    assert pair_outcome("RuntimeError: CVODE failed", None, None) == "EXCEPTION"
+    assert pair_outcome(None, "killed by signal 11", None) == "REFERENCE_FAILED"
+    assert pair_outcome(None, None, True) == "PASS" and pair_outcome(None, None, False) == "DIFF"
+    # rm-nfsim: both sides are BNGsim's, so a failure of either is BNGsim's own.
+    for bn, other, want in ((out_of_time, out_of_time, "TIMEOUT"),
+                            (None, out_of_time, "TIMEOUT"),
+                            (None, "RuntimeError: rm failed", "EXCEPTION"),
+                            ("RuntimeError: x", "RuntimeError: y", "EXCEPTION")):
+        assert pair_outcome(bn, other, None, other_is_bngsim=True) == want, (bn, other)
+
+
+def test_rr_sbml_bngsim_out_of_budget_beside_a_crashed_reference_is_a_timeout(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import ode, pair_ode
+
+    monkeypatch.setattr(pair_ode, "prepare", lambda p, ctx: {"proto": {}, "info": {}})
+    monkeypatch.setattr(ode, "_cold_bngsim", lambda prep: "bngsim")
+    monkeypatch.setattr(ode, "_cold_reference", lambda name, prep, w, t: name)
+    errors = {"bngsim": "TIMEOUT: no result within the 1200 s per-engine budget",
+              "roadrunner": "killed by signal 11"}
+    monkeypatch.setattr(pair_ode, "run_isolated",
+                        lambda fn, budget, w: {"error": errors[fn], "seconds": 0.0})
+    monkeypatch.setattr(pair_ode, "_Judge", lambda prep: None)
+    monkeypatch.setattr(pair_ode, "_stored", lambda prep, arrays: {})
+    rec = pair_ode.run_correctness(SimpleNamespace(kind="correctness"), None,
+                                   {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                   sweeps.SWEEPS["rr-sbml"])
+    assert rec["outcome"] == "TIMEOUT"
+    assert rec["roadrunner_error"] == "killed by signal 11"
+
+
+def test_amici_sweep_bngsim_out_of_budget_beside_an_amici_failure_is_a_timeout(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    prep = {"info": {}, "proto": {"atol": 1e-12}, "grid": np.linspace(0, 1, 3),
+            "species": ["A"], "params": ["k"]}
+    monkeypatch.setattr(pair_sens, "prepare", lambda p, ctx: prep)
+    monkeypatch.setattr(pair_sens, "cold_bngsim", lambda prep: "bngsim")
+    monkeypatch.setattr(pair_sens, "cold_amici", lambda prep, w: "amici")
+    errors = {"bngsim": "TIMEOUT: no result within the 1200 s per-engine budget",
+              "amici": "RuntimeError: AMICI simulation failed with status -1"}
+    monkeypatch.setattr(pair_sens, "run_isolated",
+                        lambda fn, budget, w: {"error": errors[fn], "seconds": 0.0})
+    rec = pair_sens.run_correctness(SimpleNamespace(kind="correctness"), None,
+                                    {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                    sweeps.SWEEPS["amici-sbml"])
+    assert rec["outcome"] == "TIMEOUT" and rec["amici_error"].endswith("status -1")
+
+
+def _sens_rows(n=3, **extra):
+    rows = []
+    for i in range(n):
+        r = {"model": f"m{i}", "species": 3, "outcome": "PASS", "finding": "PASS",
+             "attribution": "", "attributed_wrong": "", "reviewed_attribution": None,
+             "timing": "PASS", "counted": True, "compared": "trajectories+sensitivities",
+             "bngsim_presim_s": 2.0, "other_presim_s": 30.0, "bngsim_solve_s": 1.0,
+             "other_solve_s": 4.0, "ratio_other_over_bngsim": 4.0,
+             "ratio_other_ode_over_bngsim_ode": None, "other_codegen_from": "stored build",
+             "other_codegen_built_on": "Another CPU"}
+        r.update(extra)
+        rows.append(r)
+    return rows
+
+
+def test_the_pre_sim_ratio_leaves_out_compiles_from_a_stored_build():
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    text = "\n".join(sweep_report.render(sw, _sens_rows()))
+    assert "pre-simulation, geometric mean" not in text
+    assert "not reported; every one of the 3 timed models' compiles came from a stored build" \
+        in text
+    rows = _sens_rows()
+    rows[0].update(other_codegen_from="compiled", other_presim_s=20.0)
+    text = "\n".join(sweep_report.render(sw, rows))
+    assert ("other/bngsim pre-simulation, geometric mean 10 (95% CI 10-10; 1 models; 2 left "
+            "out, whose compile came from a stored build") in text
+
+
+def test_each_mean_counts_the_ratios_it_holds():
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    rows = _sens_rows()
+    rows[0]["ratio_other_ode_over_bngsim_ode"] = 2.0  # a plain ratio on one model alone
+    text = "\n".join(sweep_report.render(sw, rows))
+    assert "other/bngsim warm solve, geometric mean 4 (95% CI 4-4; 3 models)" in text
+    assert "other_ode/bngsim_ode warm solve, geometric mean 2 (95% CI 2-2; 1 models)" in text
+
+
+def _sens_timing(plain_check=None, traj_only=False):
+    m = _timing_record({"bngsim": 1.0, "amici": 4.0, "bngsim_ode": 0.5, "amici_ode": 1.0})
+    if plain_check is not None:
+        m["plain_check"] = plain_check
+    return m
+
+
+@pytest.mark.parametrize("plain_check, checked", [
+    (None, None),
+    ({"bngsim_ode": {"passed": True}}, None),  # AMICI was not timed: nothing checked
+    ({"bngsim_ode": {"passed": True}, "amici_ode": {"passed": True}}, True),
+    ({"bngsim_ode": {"passed": True}, "amici_ode": {"passed": False}}, False)])
+def test_an_amici_sweeps_plain_ratio_counts_only_where_its_plain_solves_were_checked(
+        tmp_path, plain_check, checked):
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    results, fps = tmp_path / "r", _fps()
+    _write(results, c, "PASS", fps)
+    _write(results, t, "PASS", fps, measurements=_sens_timing(plain_check))
+    r = sweep_report.row(sw, c, t, results, fps, {j.id: j for j in js}, probs[0])
+    assert r["counted"] and r["ratio_other_over_bngsim"] == pytest.approx(4.0)
+    assert r["plain_checked"] is checked
+    assert r["ratio_other_ode_over_bngsim_ode"] == (pytest.approx(2.0) if checked else None)
+    assert "plain_checked" in sweep_report.columns(sw)
+
+
+def test_a_model_compared_on_trajectories_alone_puts_its_ode_times_in_the_plain_columns(
+        tmp_path):
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c, t = js
+    results, fps = tmp_path / "r", _fps()
+    # pair_sens._trajectories_only: pair_ode's records, BNGsim and AMICI plain ODE solves.
+    _write(results, c, "PASS", fps, sensitivity={"applicable": False, "reason": "none"})
+    _write(results, t, "PASS", fps, sensitivity={"applicable": False, "reason": "none"},
+           measurements=_timing_record({"bngsim": 0.5, "amici": 1.5}))
+    r = sweep_report.row(sw, c, t, results, fps, {j.id: j for j in js}, probs[0])
+    assert r["compared"] == "trajectories"
+    assert r["bngsim_solve_s"] is None and r["other_solve_s"] is None
+    assert r["bngsim_ode_solve_s"] == 0.5 and r["other_ode_solve_s"] == 1.5
+    # No ratio of it, given or counted: its AMICI build has no sensitivity code.
+    assert not r["counted"] and r["ratio_other_over_bngsim"] is None
+    assert r["ratio_other_ode_over_bngsim_ode"] is None and r["plain_checked"] is None
+
+
+def test_publish_refuses_a_section_whose_timings_have_not_all_run(tmp_path):
+    import argparse
+
+    from bench import sweep_cli, sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(i) for i in range(1, 5)])
+    _, js = sweeps.jobs(sw, root)
+    results, fps = tmp_path / "r", _fps()
+    env = {"bngsim": {"version": "0.19.0", "build_commit": "abc"}}
+    for j in js:
+        if j.kind == "correctness":
+            _write(results, j, "PASS", fps, environment=env)
+    first_timing = next(j for j in js if j.kind == "timing")
+    _write(results, first_timing, "PASS", fps, environment={**env, "node_type": "n"},
+           measurements=_timing_record({"bngsim": 0.5, "roadrunner": 1.0}))
+    args = argparse.Namespace(names=["rr-sbml"], root=root, results=results, sample=None,
+                              match=[], jobs_from=None, out=tmp_path / "pub")
+    with pytest.raises(sweep_report.PublishError, match="3 without the timing"):
+        sweep_report.publish("rr-sbml", sweep_cli.load, args, fps)
+    out = sweep_report.publish("rr-sbml", sweep_cli.load, args, fps, allow_partial=True)
+    prov = json.loads((out / "provenance.json").read_text(encoding="utf-8"))
+    assert prov["partial"] and prov["untimed"] == 3 and prov["timed"] == 1
+
+
+def test_a_plain_solve_is_checked_against_its_engines_sensitivity_solve():
+    from bench.capabilities import pair_sens
+
+    t = np.linspace(0, 1, 11)
+    x = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    prep = {"proto": {"atol": 1e-12}, "species": ["A", "B"], "grid": t}
+    j = pair_sens._Judge(prep)
+    ok = pair_sens._plain_check(j, x, x.copy(), "bngsim", [x.copy(), x.copy()])
+    assert ok["passed"] and ok["finite"] and ok["agrees"] and ok["reproducible"]
+    # Another trajectory: not the answer the sensitivity solve gave.
+    off = pair_sens._plain_check(j, 1.1 * x, x, "amici", [1.1 * x])
+    assert off["finite"] and not off["agrees"] and not off["passed"]
+    # A NaN with a success status (AMICI-dev/AMICI#3513), in a timed repetition.
+    bad = x.copy()
+    bad[3, 0] = np.nan
+    nan = pair_sens._plain_check(j, x, x, "amici", [bad])
+    assert not nan["finite"] and not nan["passed"]
+    # A repetition that solved something else.
+    rep = pair_sens._plain_check(j, x, x, "bngsim", [x, 2 * x])
+    assert not rep["reproducible"] and not rep["passed"]
+
+
+def test_the_amici_sweeps_timing_checks_its_plain_solves(monkeypatch, tmp_path):
+    # The plain solves are captured and judged against the same engine's sensitivity
+    # solve; a wrong plain answer withholds the plain ratio, not the headline.
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_sens
+
+    t = np.linspace(0, 1, 6)
+    X = np.stack([np.exp(-t), 1 - np.exp(-t)], axis=1)
+    S = np.zeros((6, 2, 1))
+    prep = {"format": "bngl", "info": {}, "proto": {"atol": 1e-12}, "params": ["k"],
+            "species": ["A", "B"], "grid": t}
+
+    class Engine:
+        def __init__(self, x):
+            self.x = x
+
+        def run(self):
+            return "raw"
+
+        def tensors(self, raw):
+            return S, X
+
+        def trajectory(self, raw):
+            return self.x
+
+        def config(self):
+            return {}
+
+    monkeypatch.setattr(pair_sens, "prepare", lambda p, ctx: prep)
+    monkeypatch.setattr(pair_sens, "_bngsim", lambda prep, method="staggered": Engine(X))
+    monkeypatch.setattr(pair_sens, "_amici", lambda prep, w: Engine(X))
+    monkeypatch.setattr(pair_sens, "_AmiciPlain",
+                        lambda am: SimpleNamespace(run=lambda: 1.1 * X))  # a wrong answer
+    job = SimpleNamespace(kind="timing", requires=None, definition={"timing": {
+        "warmup_rounds": 1, "min_rounds": 2, "max_rounds": 2, "budget_seconds": 0.0}})
+    rec = pair_sens.run_timing(job, None, {"workdir": str(tmp_path)},
+                               sweeps.SWEEPS["amici-net"])
+    pc = rec["measurements"]["plain_check"]
+    assert pc["bngsim_ode"]["passed"] and pc["bngsim_ode"]["reproducible"]
+    assert pc["amici_ode"]["agrees"] is False and not pc["amici_ode"]["passed"]
+    assert rec["outcome"] == "PASS"  # the sensitivity solves reproduced
+
+
+def test_the_worst_cell_takes_a_species_that_is_zero_throughout():
+    # Its error over its peak is recorded as null; gather must not stop on it.
+    from bench import sweep_report
+
+    rec = {"verdicts": {"amici": {
+        "trajectory": {"worst": {"err": 0.0, "err_over_peak": None, "species": "A()"}},
+        "sensitivity": {"worst": {"error": 0.0, "output": "A()", "parameter": "k"}},
+        "species_check": {"worst": {"err_over_peak": None, "species": "B()"}}}}}
+    assert sweep_report._worst(rec) == "amici: B(); amici trajectory: A(); amici sensitivity: " \
+                                       "dA()/dk 0"
+    rec["verdicts"]["amici"]["trajectory"]["worst"]["err_over_peak"] = 0.0123
+    assert "amici trajectory: A() 0.012" in sweep_report._worst(rec)
+
+
+def test_publish_checks_the_build_and_node_of_every_timing_it_shows(tmp_path):
+    # A trajectories-only row is not counted, but its plain times are published, so
+    # the one-build, one-node-type check must see its timing.
+    import argparse
+
+    from bench import sweep_cli, sweep_report
+
+    sw = sweeps.SWEEPS["amici-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), _sbml_entry(2)])
+    _, js = sweeps.jobs(sw, root)
+    results, fps = tmp_path / "r", _fps()
+    by_problem = {}
+    for j in js:
+        by_problem.setdefault(j.problem, {})[j.kind] = j
+    sens_row, traj_row = by_problem["biomd0000000001"], by_problem["biomd0000000002"]
+    env = {"bngsim": {"version": "0.19.0", "build_commit": "abc"}, "node_type": "A"}
+    _write(results, sens_row["correctness"], "PASS", fps, environment=env)
+    _write(results, sens_row["timing"], "PASS", fps, environment=env,
+           measurements=_sens_timing())
+    traj = {"sensitivity": {"applicable": False, "reason": "none"}}
+    other = {"bngsim": {"version": "0.19.0", "build_commit": "OTHER"}, "node_type": "B"}
+    _write(results, traj_row["correctness"], "PASS", fps, environment=other, **traj)
+    _write(results, traj_row["timing"], "PASS", fps, environment=other, **traj,
+           measurements=_timing_record({"bngsim": 0.5, "amici": 1.5}))
+    args = argparse.Namespace(names=["amici-sbml"], root=root, results=results, sample=None,
+                              match=[], jobs_from=None, out=tmp_path / "pub")
+    with pytest.raises(sweep_report.PublishError, match="2 builds and 2 node types"):
+        sweep_report.publish("amici-sbml", sweep_cli.load, args, fps)
+
+
+def test_a_record_labelled_before_the_current_rule_is_flagged_and_not_current(tmp_path):
+    import argparse
+
+    from bench import sweep_cli, sweep_report
+
+    sw = sweeps.SWEEPS["bngsim-nfsim"]
+    entry = {**_sbml_entry(1), "source": {**_sbml_entry(1)["source"], "format": "bngl"},
+             "protocol": {"t_end": 1.0, "n_steps": 2, "replicates": 4}}
+    root = _corpus(tmp_path, "bngl-nf", [entry])
+    probs, js = sweeps.jobs(sw, root)
+    c = next(j for j in js if j.kind == "correctness")
+    results, fps = tmp_path / "r", _fps()
+    # Both out of their budget, labelled BAD_TEST by the rule before pair_outcome.
+    out = "TIMEOUT: no result within the 1200 s per-engine budget"
+    _write(results, c, "BAD_TEST", fps, nf_reject_error=out, nfsim_error=out)
+    r = sweep_report.row(sw, c, None, results, fps, {j.id: j for j in js}, probs[0])
+    assert r["outcome"] == "BAD_TEST" and r["outcome_now"] == "TIMEOUT" and not r["current"]
+    assert {"outcome_now", "correctness_job"} <= set(sweep_report.UNPUBLISHED)
+    args = argparse.Namespace(names=["bngsim-nfsim"], root=root, results=results, sample=None,
+                              match=[], jobs_from=None, reports=tmp_path / "rep")
+    sweep_report.gather(["bngsim-nfsim"], sweep_cli.load, args, fps)
+    assert (tmp_path / "rep" / "relabel.txt").read_text(encoding="utf-8").split() == [c.id]
+    assert "BAD_TEST -> TIMEOUT 1" in (tmp_path / "rep" / "summary.md").read_text(
+        encoding="utf-8")
+    # Labelled as the rule labels it now: nothing to flag.
+    _write(results, c, "TIMEOUT", fps, nf_reject_error=out, nfsim_error=out)
+    r = sweep_report.row(sw, c, None, results, fps, {j.id: j for j in js}, probs[0])
+    assert r["outcome_now"] is None and r["current"]
+    sweep_report.gather(["bngsim-nfsim"], sweep_cli.load, args, fps)
+    assert not (tmp_path / "rep" / "relabel.txt").exists()
+
+
+def test_bngsims_refusal_subclasses_are_refusals():
+    from bench.capabilities.pair_sens import bngsim_refused
+
+    # bngsim 0.19.0: both subclass SensitivityUnsupportedError, named in their messages.
+    assert bngsim_refused("SensitivityRefusedForParametersError: Forward sensitivity: the "
+                          "column of parameter '_rateLaw1' moves the counter species")
+    assert bngsim_refused("SensitivityRefusedDuringRunError: Forward sensitivity: at t=34.5 "
+                          "the state is held within a few ulp of the surface")
+
+
+def test_bngsim_runnetwork_ssa_bngsim_out_of_budget_beside_run_network_is_a_timeout(
+        monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_ssa, ssa
+
+    prep = {"proto": {"replicates": 4, "seed": 1, "t_end": 1.0, "n_steps": 2},
+            "info": {}, "species_names": ["A"]}
+    monkeypatch.setattr(pair_ssa, "_ssa_problem", lambda p: p)
+    monkeypatch.setattr(ssa, "_prepare", lambda p, ctx: prep)
+    monkeypatch.setattr(ssa, "_cold_bngsim", lambda prep, n, seed: "bngsim")
+    monkeypatch.setattr(ssa, "_cold_reference", lambda name, prep, n, seed, w, t: name)
+    out = "TIMEOUT: no result within the 1200 s per-engine budget"
+    monkeypatch.setattr(pair_ssa, "run_isolated",
+                        lambda fn, budget, w: {"error": out, "seconds": 0.0})
+    rec = pair_ssa.run_correctness(SimpleNamespace(kind="correctness"), None,
+                                   {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                   sweeps.SWEEPS["bngsim-runnetwork-ssa"])
+    assert rec["outcome"] == "TIMEOUT" and rec["run_network_error"] == out

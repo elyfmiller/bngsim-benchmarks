@@ -284,9 +284,11 @@ def cmd_submit(args) -> int:
             return 2
         import dataclasses
 
-        # Planning only: each timing job without its requirement, so it packs as missing.
-        js = [dataclasses.replace(j, requires=None, requires_outcomes=None) for j in js
-              if j.kind == jobs_mod.TIMING]
+        # Planning only: each timing job without its requirement, so it packs as missing,
+        # with the AMICI compile it will repeat, read from its requirement's record first.
+        js = [dataclasses.replace(j, requires=None, requires_outcomes=None)
+              for j in slurm.with_amici_recompile(
+                  [j for j in js if j.kind == jobs_mod.TIMING], args.results)]
     try:
         estimates = slurm.read_estimates(args.estimates) if args.estimates else None
         sub = slurm.submit(js, probs, cfg, root=Path.cwd(), problems_dir=args.root,

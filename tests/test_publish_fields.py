@@ -73,6 +73,22 @@ def test_a_first_solve_is_the_timed_one_after_the_build_else_the_first_warmup():
     assert steady["roadrunner"]["source"] == _common.AFTER_BUILD
 
 
+def test_a_fresh_process_engines_first_solve_is_fresh_whether_or_not_timed_explicitly():
+    # run_network's first solve: its warm-up round on a .net, the timed trial on an
+    # SBML model (#106); both are a new process, and say so.
+    reps = {"engines": {"run_network": {"seconds": [3.0], "warmup_seconds": [3.5]},
+                        "amici": {"seconds": [2.0], "warmup_seconds": [2.2]}}}
+    roles = {"run_network": _common.engine_role("run_network"),
+             "amici": _common.engine_role("amici")}
+    net = _common.first_solves({}, reps, roles)
+    sbml = _common.first_solves({"run_network": 3.2, "amici": 2.4}, reps, roles)
+    assert net["run_network"]["source"] == sbml["run_network"]["source"] == \
+        _common.FRESH_SUBPROCESS
+    assert sbml["run_network"] == {"seconds": 3.2, "source": _common.FRESH_SUBPROCESS,
+                                   "warmup_round": False}
+    assert sbml["amici"]["source"] == _common.AFTER_BUILD
+
+
 def test_bngsims_counters_sum_over_solves_and_keep_the_linear_solver():
     a = {"n_steps": 10, "n_rhs_evals": 12, "linear_solver": 3, "steady_state_reached": 0}
     b = SimpleNamespace(solver_stats={"n_steps": 5, "n_rhs_evals": 6, "linear_solver": 3})
@@ -97,6 +113,30 @@ def test_amicis_counters_are_each_runs_last_output_time_summed_under_bngsims_nam
     merged = _common.merge_solver_stats(out, {"n_steps": 5, "solves": 1})
     assert (merged["n_steps"], merged["solves"]) == (120, 3)
     assert _common.merge_solver_stats(None, {"n_steps": 1}) == {"n_steps": 1}
+
+
+def test_amicis_integrations_to_a_steady_state_are_counted_apart_from_its_forward_problem():
+    # AMICI 1.2 on a pre-equilibrated condition: numsteps covers the time course only;
+    # the pre-equilibration's [Newton, simulation, Newton] steps are in preeq_numsteps
+    # (a t = inf condition's in posteq_numsteps), and a status of 0 is "not run".
+    pre = SimpleNamespace(numsteps=[0, 310], num_rhs_evals=[0, 400],
+                          preeq_numsteps=np.array([2, 474, 1]), preeq_status=[1, 1, 0],
+                          preeq_numsteps_b=30.0, posteq_numsteps=[0, 0, 0],
+                          posteq_status=[0, 0, 0])
+    inf = SimpleNamespace(numsteps=[0], preeq_numsteps=[0, 0, 0], preeq_status=[0, 0, 0],
+                          posteq_numsteps=[0, 200, 0], posteq_status=[0, 1, 0])
+    plain = SimpleNamespace(numsteps=[0, 50], preeq_numsteps=[0, 0, 0], preeq_status=[0, 0, 0],
+                            posteq_numsteps=[0, 0, 0], posteq_status=[0, 0, 0])
+    assert _common.amici_solver_stats([pre])["n_steps"] == 310
+    assert _common.amici_steady_stats([pre, inf, plain]) == {
+        "n_steps": 674, "n_newton_steps": 3, "solves": 2}
+    assert _common.amici_steady_stats([pre], backward=True)["n_steps_backward"] == 30
+    assert _common.amici_steady_stats([plain]) is None
+    assert _common.amici_steady_stats([SimpleNamespace(numsteps=[0, 5])]) is None
+    # A condition measured at t = inf alone has no time course: not a forward solve,
+    # as BNGsim counts none for it.
+    inf.ts, plain.ts = np.array([np.inf]), np.array([0.0, 1.0])
+    assert _common.amici_solver_stats([inf, plain])["solves"] == 1
 
 
 def test_amicis_solver_settings_are_read_by_name():
@@ -155,6 +195,22 @@ def test_an_ode_timing_row_has_its_version_solver_and_first_solve():
     assert rows["run_network"]["engine_version"] == "2.9.5"
     assert rows["run_network"]["first_solve_from"] == "fresh subprocess"
     assert rows["roadrunner"]["integrator"] == "cvode"
+
+
+def test_an_older_record_of_run_networks_explicit_trial_is_published_as_fresh():
+    # Recorded before first_solves named a fresh-process engine's explicit trial so
+    # (ode-sbml's run_network): published as the fresh-process solve it was.
+    m = {"times": _times("bngsim", "run_network", "copasi"),
+         "engine_roles": {"bngsim": _common.engine_role("bngsim"),
+                          "run_network": _common.engine_role("run_network"),
+                          "copasi": _common.engine_role("copasi")},
+         "first_solve": {"bngsim": {"seconds": 0.3, "source": "after build"},
+                         "run_network": {"seconds": 0.31, "source": "after build"},
+                         "copasi": {"seconds": 0.5, "source": "after build"}}}
+    rows = _by_engine(publish.timing_rows("ode-sbml", _member("ode-sbml"), _timing(m)))
+    assert rows["run_network"]["first_solve_from"] == "fresh subprocess"
+    assert rows["bngsim"]["first_solve_from"] == rows["copasi"]["first_solve_from"] == \
+        "after build"
 
 
 def test_a_stochastic_timing_row_has_its_ensemble_size():
@@ -297,6 +353,70 @@ def test_a_sensitivity_correctness_job_reads_its_configurations_configs_not_verd
     old = {"bngsim": {"solver_stats": {"n_steps": 3, "n_rhs_evals": 4}}}
     (row,) = publish.solver_stats_rows("sens-net", _member("sens-net"), _correctness({}, old))
     assert row["n_steps"] == 3 and row["solves"] is None and "last measured phase" in row["note"]
+
+
+def test_integrations_to_a_steady_state_have_columns_of_their_own():
+    m = {"bngsim": {"solver_stats": {"n_steps": 460, "n_rhs_evals": 900, "solves": 1},
+                    "steady_solver_stats": {"n_steps": 324, "n_rhs_evals": 700, "solves": 1},
+                    "preequilibration": [{"condition": "c0", "steady_state_reached": True}]},
+         "references": {"amici": {"solver_stats": {"n_steps": 324, "solves": 1},
+                                  "steady_solver_stats": {"n_steps": 474, "n_newton_steps": 3,
+                                                          "solves": 1}}}}
+    rows = _by_engine(publish.solver_stats_rows("sens-sbml", _member("sens-sbml"),
+                                                _correctness({}, m)))
+    b, a = rows["bngsim"], rows["amici"]
+    assert (b["n_steps"], b["steady_solves"], b["steady_n_steps"], b["steady_n_rhs_evals"]) \
+        == (460, 1, 324, 700)
+    assert (a["n_steps"], a["steady_n_steps"], a["steady_n_newton_steps"]) == (324, 474, 3)
+    assert b.get("note") is None and a.get("note") is None
+    text = publish.csv_text(publish.SOLVER_STATS_COLUMNS, list(rows.values()))
+    assert next(csv.DictReader(io.StringIO(text)))["steady_n_steps"] == "324"
+
+
+def test_an_older_record_with_a_pre_equilibration_says_its_counters_differ():
+    # Recorded before the solves to a steady state were counted apart: BNGsim's
+    # counters hold its pre-equilibration, AMICI's leave AMICI's out. Read off the
+    # problem (measurements.petab), not off BNGsim's config.
+    m = {"petab": {"conditions": 1, "with_preequilibration": 1},
+         "bngsim": {"solver_stats": {"n_steps": 784, "solves": 2}},
+         "references": {"amici": {"solver_stats": {"n_steps": 324, "solves": 1}},
+                        "fd_roadrunner": {}}}
+    rows = _by_engine(publish.solver_stats_rows("sens-sbml", _member("sens-sbml"),
+                                                _correctness({}, m)))
+    tail = f" ({publish.STEADY_RECORDED_BEFORE})"
+    assert rows["bngsim"]["note"] == "its counters include its pre-equilibrations" + tail
+    assert rows["amici"]["note"] == "its counters leave out its pre-equilibrations" + tail
+    assert rows["bngsim"].get("steady_n_steps") is None
+    # BNGsim with no config (it failed): AMICI's row still says so.
+    m["bngsim"] = {}
+    rows = _by_engine(publish.solver_stats_rows("sens-sbml", _member("sens-sbml"),
+                                                _correctness({}, m)))
+    assert rows["amici"]["note"] == "its counters leave out its pre-equilibrations" + tail
+    # Without a pre-equilibration or a steady-state condition, nothing differs.
+    m["petab"] = {"conditions": 1, "with_preequilibration": 0}
+    m["bngsim"] = {"solver_stats": {"n_steps": 784, "solves": 2}}
+    rows = _by_engine(publish.solver_stats_rows("sens-sbml", _member("sens-sbml"),
+                                                _correctness({}, m)))
+    assert rows["bngsim"].get("note") is None and rows["amici"].get("note") is None
+
+
+def test_an_older_record_with_steady_states_at_t_inf_says_what_its_counters_hold():
+    m = {"petab": {"conditions": 3, "with_preequilibration": 0}, "steady_state_conditions": 2,
+         "bngsim": {"solver_stats": {"n_steps": 100, "solves": 1}},
+         "references": {"amici": {"solver_stats": {"n_steps": 90, "solves": 3}}}}
+    rows = _by_engine(publish.solver_stats_rows("sens-sbml", _member("sens-sbml"),
+                                                _correctness({}, m)))
+    assert rows["bngsim"]["note"].startswith(
+        "its counters leave out its steady states at t = inf, but for a time course run to one")
+    assert rows["amici"]["note"].startswith(
+        "its counters leave out its post-equilibrations, and its solves count the t = inf")
+    # A new record (with its steady counters) needs no note.
+    m["bngsim"]["steady_solver_stats"] = {"n_steps": 514, "solves": 2}
+    m["references"]["amici"]["steady_solver_stats"] = {"n_steps": 791, "solves": 2}
+    rows = _by_engine(publish.solver_stats_rows("sens-sbml", _member("sens-sbml"),
+                                                _correctness({}, m)))
+    assert rows["bngsim"].get("note") is None and rows["amici"].get("note") is None
+    assert (rows["bngsim"]["steady_solves"], rows["amici"]["steady_solves"]) == (2, 2)
 
 
 def test_psa_rows_give_each_variants_diagnostics_by_poplevel():
