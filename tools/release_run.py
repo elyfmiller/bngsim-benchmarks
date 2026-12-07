@@ -325,6 +325,17 @@ def git_show(repo: Path, ref: str, path: str) -> str | None:
     return done.out if done.returncode == 0 else None
 
 
+def published_marks(index_json: str | None) -> tuple[list[str], dict[str, str]]:
+    """The suites whose latest snapshot is partial (some jobs pending), and the bngsim
+    releases whose published results are provisional, each with why, from
+    published/index.json."""
+    if not index_json:
+        return [], {}
+    idx = json.loads(index_json)
+    return ([e["suite"] for e in idx.get("suites") or [] if e.get("partial")],
+            dict(idx.get("provisional_releases") or {}))
+
+
 def published_versions(index_json: str | None) -> dict[str, str | None]:
     """Each suite's latest published bngsim version, from published/index.json
     (``<suite>/bngsim-<version>-<commit>``); None for a suite not published."""
@@ -1296,7 +1307,9 @@ def cmd_check(args: argparse.Namespace, releases=None, fetch=None) -> int:
                         f"`tools/release_run.py bump {target}` (docs/release_run.md)")
         code = RELEASE_WAITING
     else:
-        measured = published_versions(git_show(repo, ref, "published/index.json"))
+        index_json = git_show(repo, ref, "published/index.json")
+        measured = published_versions(index_json)
+        partial, provisional = published_marks(index_json)
         at_pin = sorted(s for s, v in measured.items() if v == pin)
         if pin is not None and not at_pin:
             lines.insert(0, f"main pins bngsim {pin}, but no published suite measured it. "
@@ -1309,6 +1322,11 @@ def cmd_check(args: argparse.Namespace, releases=None, fetch=None) -> int:
                          f"nothing to do: main pins bngsim {pin}; PyPI's newest is {found[-1]}")
             if behind:
                 lines.append(f"not published at {pin}: {', '.join(behind)}")
+            if partial:
+                lines.append(f"partial (jobs pending; publish again when they finish): "
+                             f"{', '.join(partial)}")
+            for version, why in provisional.items():
+                lines.append(f"bngsim {version}'s results are provisional: {why}")
             code = NOTHING_TO_DO
     late = [r for r in engines if r["behind"]]
     if late:

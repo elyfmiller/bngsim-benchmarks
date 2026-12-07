@@ -96,6 +96,7 @@ def test_a_complete_suite_publishes_manifest_csvs_and_scrubbed_jobs(suite, tmp_p
     assert manifest["suite"] == "ode-net" and manifest["published"] == "2026-11-23T12:00:00Z"
     assert [m["position"] for m in manifest["members"]] == list(range(1, 11))
     assert manifest["node_type"] == NODE
+    assert manifest["partial"] is False
     assert manifest["harness"]["source_commits"] == ["c" * 40]
     assert manifest["engines"]["roadrunner"] == ["2.11.0"]
     assert len(manifest["jobs"]) == 20
@@ -181,6 +182,32 @@ def test_a_host_name_that_survives_the_scrub_refuses_publishing(suite, tmp_path)
     path.write_text(json.dumps(rec))
     with pytest.raises(PublishError, match="cn123"):
         publish("ode-net", problems, jobs, results, tmp_path / "published", FPS, root=tmp_path)
+
+
+def test_the_checkout_the_results_were_made_in_is_scrubbed_as_the_repository(suite, tmp_path):
+    """Publishing a release run's results/ from another checkout rewrites the run's
+    paths to ``.``, as publishing from the run's worktree does; a home path the scrub
+    would leave home-relative (``~/...``) refuses publishing."""
+    problems, jobs = suite
+    run = Path.home() / "bench-scrub-test-run"  # never created: only its name is used
+    results = tmp_path / "run" / "results"
+    (tmp_path / "run" / "src" / "bench").mkdir(parents=True)
+    (tmp_path / "run" / "problems").mkdir()
+    _write_all(jobs, results)
+    job = next(j for j in jobs if j.kind == TIMING)
+    nfsim = f"{tmp_path / 'run'}/.cache/bionetgen/bin/NFsim"
+    _edit(results, job, environment={**_env(), "nfsim": {"path": nfsim}})
+    out = tmp_path / "published"
+    dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path / "code",
+                   now=NOW)
+    rec = json.loads((dest / "jobs" / f"{job.id}.json").read_text())
+    assert rec["environment"]["nfsim"]["path"] == "./.cache/bionetgen/bin/NFsim"
+    # Elsewhere under home, the path would read ~/...: refused, not published.
+    _edit(results, job, environment={**_env(), "nfsim": {"path": f"{run}/.cache/NFsim"}})
+    with pytest.raises(PublishError, match="home-relative path"):
+        publish("ode-net", problems, jobs, results, tmp_path / "out2", FPS,
+                root=tmp_path / "code", now=NOW)
+    assert publish_mod.results_checkout(tmp_path / "elsewhere" / "results") == []
 
 
 def test_scrub_rewrites_local_paths_and_leaks_finds_whole_words_only(tmp_path):
@@ -429,6 +456,92 @@ def test_a_diff_member_needs_no_timing_result_but_a_passing_one_does(suite, tmp_
     assert row["status"] == "withheld" and row["error"] == "correctness DIFF"
 
 
+# --------------------------------------------------------------------------- #
+# A partial snapshot: published before the suite's last jobs finish
+# --------------------------------------------------------------------------- #
+def _rows(path, problem):
+    with open(path, encoding="utf-8") as fh:
+        return [r for r in csv.DictReader(fh) if r["problem"] == problem]
+
+
+def test_a_partial_snapshot_lists_each_job_with_no_result_as_pending(suite, tmp_path):
+    problems, jobs = suite
+    results = tmp_path / "results"
+    corr, tim = _member_jobs(jobs, "model_07")
+    # The member's correctness has no result yet; a timing an earlier run left beside
+    # it is not shown either.
+    _write_all(jobs, results, skip=corr.id)
+    assert (results / f"{tim.id}.json").exists()
+    with pytest.raises(PublishError, match="no result"):
+        publish("ode-net", problems, jobs, results, tmp_path / "published", FPS, root=tmp_path)
+    dest = publish("ode-net", problems, jobs, results, tmp_path / "published", FPS,
+                   root=tmp_path, now=NOW, allow_partial=True)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["partial"] is True and len(manifest["jobs"]) == 20
+    entries = {e["job_id"]: e for e in manifest["jobs"]}
+    for job in (corr, tim):
+        assert entries[job.id] == {"job_id": job.id, "problem": "model_07", "kind": job.kind,
+                                   "outcome": "PENDING",
+                                   "pending": publish_mod.NO_RESULT_YET}
+        assert not (dest / "jobs" / f"{job.id}.json").exists()
+    assert len(list((dest / "jobs").rglob("*.json"))) == 18
+    # One row each, no engine and no numbers, sized from the member's spec.
+    for name in ("correctness.csv", "timing.csv"):
+        (row,) = _rows(dest / name, "model_07")
+        assert (row["outcome"], row["status"], row["engine"], row["error"]) == (
+            "PENDING", "pending", "", publish_mod.NO_RESULT_YET)
+        assert (row["position"], row["setting"], row["species"], row["reactions"]) == (
+            "7", "auto", "9", "14")
+    assert all(r["outcome"] == "PASS" for r in _rows(dest / "correctness.csv", "model_01"))
+    # The CSVs rebuild from the snapshot alone, pending rows too (bench publish --index).
+    corr_rows, time_rows = publish_mod.snapshot_tables(dest)
+    assert publish_mod.csv_text(publish_mod.CORRECTNESS_COLUMNS, corr_rows) == \
+        (dest / "correctness.csv").read_text()
+    assert publish_mod.csv_text(publish_mod.TIMING_COLUMNS, time_rows) == \
+        (dest / "timing.csv").read_text()
+    extra = publish_mod.snapshot_extra_tables(dest)[publish_mod.SOLVER_STATS_CSV]
+    assert "model_07" not in {r["problem"] for r in extra}
+
+
+def test_a_partial_snapshot_still_refuses_a_stale_result(suite, tmp_path):
+    problems, jobs = suite
+    results = tmp_path / "results"
+    corr, _ = _member_jobs(jobs, "model_07")
+    _write_all(jobs, results, skip=corr.id)
+    other, _ = _member_jobs(jobs, "model_02")
+    _edit(results, other, key="0" * 64)
+    with pytest.raises(PublishError, match="stale") as err:
+        publish("ode-net", problems, jobs, results, tmp_path / "published", FPS,
+                root=tmp_path, allow_partial=True)
+    assert other.id in str(err.value) and corr.id not in str(err.value)
+    assert not (tmp_path / "published").exists()
+
+
+def test_a_partial_snapshot_needs_one_result(suite, tmp_path):
+    problems, jobs = suite
+    with pytest.raises(PublishError, match="no result to publish"):
+        publish("ode-net", problems, jobs, tmp_path / "results", tmp_path / "published", FPS,
+                root=tmp_path, allow_partial=True)
+
+
+def test_bench_publish_allow_partial(suite, tmp_path, monkeypatch, capsys):
+    from bench import cli, results as results_mod
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    corr, _ = _member_jobs(jobs, "model_07")
+    _write_all(jobs, results, skip=corr.id)
+    monkeypatch.setattr(results_mod, "fingerprints_now", lambda: FPS)
+    argv = ["publish", "ode-net", "--offline", "--problems", str(tmp_path / "problems"),
+            "--results", str(results), "--out", str(tmp_path / "published")]
+    assert cli.main(argv) == 1
+    assert f"{corr.id}: no result" in capsys.readouterr().err
+    assert cli.main([*argv, "--allow-partial"]) == 0
+    dest = tmp_path / "published" / "ode-net" / BNGSIM.snapshot
+    assert json.loads((dest / "manifest.json").read_text())["partial"] is True
+    assert "- Pending: 1 " in (dest / "README.md").read_text()
+
+
 # The only reference with a verdict disagrees (COPASI timed out), so the entry names the
 # BNGsim it was established on (attribution.sole_evidence).
 ATTRIBUTED = ("schema: 1\n"
@@ -553,7 +666,8 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         m = json.loads(man.read_text())
         extra = set(m["engines"]) - {"bionetgen", "roadrunner", "copasi", "amici"}
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
-            {"petab"} if m["suite"] == "sens-sbml" else set()
+            {"petab"} if m["suite"] == "sens-sbml" else \
+            {"antimony"} if m["suite"] == "ode-antimony" else set()
         assert extra == want, m["suite"]
 
 
