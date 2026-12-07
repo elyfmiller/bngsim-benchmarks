@@ -10,7 +10,10 @@ sweeps hand it to BNGsim; a network-free model's BNG-XML) and records, with BNGs
 model of it:
 
 - ``species``, ``reactions``: the model's state and reaction counts as BNGsim loads
-  it (an SBML model's rule-set species and a ``.net``'s every species included);
+  it (an SBML model's rule-set species and a ``.net``'s every species included; a
+  reversible reaction BNGsim splits counts twice, and a rate rule counts as a
+  reaction). They can differ from the model's own counts, so the structure sweep's
+  rows show them as ``bngsim_species`` and ``bngsim_reactions``, beside the corpus's;
 - ``jacobian_nnz``, ``jacobian_density``: the structural nonzeros of the ODE
   Jacobian ``df/dx`` and their fraction of ``species**2``, from the sparsity
   pattern BNGsim derives for its linear solver (``Model._core.jacobian_sparsity``),

@@ -435,7 +435,11 @@ _IN_SIM = "in sim"
 
 
 def _presim_total(d: dict[str, Any] | None) -> float | None:
-    if not d:
+    """An engine's pre-sim, its code generation plus its load. None for a build taken
+    from the store of compiled models: its compile seconds were measured where and when
+    it was made, its load here, so their sum is no one measurement (the parts are still
+    reported, the compile labelled: ``codegen_from``, ``codegen_built_on``)."""
+    if not d or d.get("codegen_from") == STORED_BUILD:
         return None
     vals = [d.get(k) for k in _PRESIM_PARTS]
     vals = [v for v in vals if isinstance(v, (int, float))]
@@ -916,7 +920,8 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
               "engine's input comes from, is named beside bngsim's parts and is in no "
               "engine's pre-sim. A codegen marked *[stored build]* is AMICI's compile "
               "as measured when that build was made (on the CPU named), reused from the "
-              "store of compiled models; its load was measured here. *in sim*: "
+              "store of compiled models; its load was measured here, and no pre-sim "
+              "total is made of the two. *in sim*: "
               "the engine runs as a fresh subprocess per solve, so its load is inside "
               "every sim rep. *sim* is the warm-solve median over the rounds, with a "
               "bootstrap 95% CI; *crash*: the reference failed to run and was dropped "

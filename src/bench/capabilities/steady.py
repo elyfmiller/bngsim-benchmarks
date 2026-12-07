@@ -98,6 +98,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
     AFTER_BUILD,
+    amici_budget_note,
     engine_role,
     first_solves,
     isolated_trial,
@@ -109,6 +110,7 @@ from ._common import (
     reproducibility,
     require_finite_amici,
     run_isolated,
+    set_amici_max_steps,
     threads,
 )
 from .ode import run_network_command as _ode_run_network_command
@@ -927,11 +929,15 @@ class AmiciSteady:
             for name, value in point.items():
                 setter, pid = self.setters[name]
                 setter(pid, float(value))
-            rdata = run_simulation(self.model, self._solver())
+            solver = self._solver()
+            budget = set_amici_max_steps(solver, self.model, self.proto)
+            rdata = run_simulation(self.model, solver)
             if rdata.status != 0:
+                note = amici_budget_note(rdata, solver, budget)
                 raise RuntimeError(f"AMICI steady state failed at point {i} with status "
                                    f"{rdata.status} (posteq_status "
-                                   f"{[int(s) for s in rdata.posteq_status]})")
+                                   f"{[int(s) for s in rdata.posteq_status]})"
+                                   + (f"; {note}" if note else ""))
             # Every state AMICI returned, not only the compared ones, must be finite
             # (AMICI-dev/AMICI#3513: NaN with a success status).
             require_finite_amici("rdata.x", rdata.x, where=f" at point {i}")

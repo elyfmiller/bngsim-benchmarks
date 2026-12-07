@@ -173,10 +173,11 @@ from ..petab_problem import PetabError, PetabProblem, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
-from ._common import (amici_solver_settings, amici_solver_stats, correctness_failures,
-                      correctness_timeouts, engine_role, first_solves, isolated_trial,
-                      merge_solver_stats, reproducibility, require_finite_amici,
-                      roadrunner_settings, run_isolated, solver_stats, threads)
+from ._common import (amici_solver_settings, amici_solver_stats, amici_steady_stats,
+                      correctness_failures, correctness_timeouts, engine_role, first_solves,
+                      isolated_trial, merge_solver_stats, reproducibility,
+                      require_finite_amici, roadrunner_settings, run_isolated, solver_stats,
+                      threads)
 
 CAPABILITY = sens.CAPABILITY
 # The SBML path's own version, a key only SBML jobs carry.
@@ -681,9 +682,13 @@ class BngsimPetab:
         self.stats: dict[str, Any] = {}
         self.preeq: list[dict[str, Any]] = []
         self.steady: list[dict[str, Any]] = []
-        # The solver counters of every integration of the last evaluation, over its
-        # conditions (pre-equilibrations and time courses to a steady state included).
+        # The solver counters of the last evaluation, over its conditions: their time
+        # courses (``run_stats``), and apart from those their solves to a steady state
+        # (``steady_stats``: a pre-equilibration, a condition at t = inf by
+        # ``steady_state`` or by the time course its refusal names), as AMICI reports
+        # its own (``amici_steady_stats``).
         self.run_stats: list = []
+        self.steady_stats: list = []
         self._refusal = getattr(bngsim, "SimulationError", RuntimeError)
         self._no_sensitivities: np.ndarray | None = None
 
@@ -729,6 +734,9 @@ class BngsimPetab:
             note["steady_state_refused"] = reason
             return self._time_course_to_steady(cond, note)
         note.update(_steady_note(ss))
+        # Its work, with the other integrations to a steady state (bngsim's
+        # steady_state integrates by default), as AMICI's post-equilibration is counted.
+        self._note_stats(types.SimpleNamespace(solver_stats=_steady_counters(ss)), steady=True)
         if not ss.converged:
             note["refused"] = (f"not converged (residual {note.get('residual')}, "
                                f"continued_run_distance {note.get('continued_run_distance')})")
@@ -748,7 +756,7 @@ class BngsimPetab:
         try:
             r = self.sim.run(t_span=(0.0, float(self.proto["preeq_max_time"])), n_points=2,
                              steady_state=True, rtol=self.rtol, atol=self.atol)
-            self._note_stats(r)
+            self._note_stats(r, steady=True)
         except self._refusal as exc:
             note["refused"] = (f"{note['steady_state_refused']} -- and the time course to "
                                f"the steady state: {type(exc).__name__}: {exc}")
@@ -784,7 +792,7 @@ class BngsimPetab:
             self._set_species(cond.preeq_species)
             r = self.sim.run(t_span=(0.0, float(self.proto["preeq_max_time"])), n_points=2,
                              steady_state=True, rtol=self.rtol, atol=self.atol)
-            self._note_stats(r)
+            self._note_stats(r, steady=True)
             stats = dict(getattr(r, "solver_stats", None) or {})
             reached = bool(stats.get("steady_state_reached"))
             self.preeq.append({"condition": cond.id, "steady_state_reached": reached,
@@ -810,16 +818,18 @@ class BngsimPetab:
         self._note_stats(result)
         return result, lead
 
-    def _note_stats(self, result) -> None:
-        """Keep ``result``'s solver counters for ``config`` (an engine built without
-        ``__init__``, as a test may, starts its list here)."""
-        if not hasattr(self, "run_stats"):
-            self.run_stats = []
-        self.run_stats.append(getattr(result, "solver_stats", None))
+    def _note_stats(self, result, steady: bool = False) -> None:
+        """Keep ``result``'s solver counters for ``config``: a time course's, or with
+        ``steady`` an integration to a steady state's (an engine built without
+        ``__init__``, as a test may, starts its lists here)."""
+        name = "steady_stats" if steady else "run_stats"
+        if not hasattr(self, name):
+            setattr(self, name, [])
+        getattr(self, name).append(getattr(result, "solver_stats", None))
 
     def run(self, conditions: list[int] | None = None):
         """The raw results of some conditions (every one by default), in order."""
-        self.preeq, self.steady, self.run_stats = [], [], []
+        self.preeq, self.steady, self.run_stats, self.steady_stats = [], [], [], []
         conds = self.prep["petab"].conditions
         ks = range(len(conds)) if conditions is None else conditions
         return [self._condition(conds[k]) for k in ks]
@@ -828,7 +838,7 @@ class BngsimPetab:
         """``run`` of ``conditions``, with each one's seconds and whether its
         sensitivities were sought from the time course to the steady state
         (``steady_state`` refused them: ``_time_course_to_steady``)."""
-        self.preeq, self.steady, self.run_stats = [], [], []
+        self.preeq, self.steady, self.run_stats, self.steady_stats = [], [], [], []
         conds = self.prep["petab"].conditions
         out, seconds, course = [], [], []
         for k in conditions:
@@ -843,7 +853,7 @@ class BngsimPetab:
         """``(k, x, s)`` for each of ``conditions`` in turn: the condition's states and
         sensitivities as ``tensors`` gives them, one condition held at a time. With
         ``sens``, a steady state outside it is solved without sensitivities (NaN)."""
-        self.preeq, self.steady, self.run_stats = [], [], []
+        self.preeq, self.steady, self.run_stats, self.steady_stats = [], [], [], []
         conds = self.prep["petab"].conditions
         for k in conditions:
             x, s = self.tensor(self._condition(conds[k], sens is None or k in sens))
@@ -905,10 +915,12 @@ class BngsimPetab:
             "load_seconds": self.load_seconds,
             "codegen_seconds": self.codegen_seconds,
             "atol": "ExactAtol (scalar, held exactly)",
-            # The Jacobian, and CVODE's counters summed over every integration of the
-            # last evaluation (a steady state solved by Newton's method has none).
+            # The Jacobian, and the counters of the last evaluation: CVODE's summed
+            # over its conditions' time courses, and apart from those its solves to a
+            # steady state (None without any; a Newton solve's steps as Newton steps).
             "jacobian": getattr(self.sim, "jacobian_strategy", None),
             "solver_stats": solver_stats(getattr(self, "run_stats", None) or []),
+            "steady_solver_stats": solver_stats(getattr(self, "steady_stats", None) or []),
         }
         if "linear_solver" not in out and not self.params:
             code = (out["solver_stats"] or {}).get("linear_solver")
@@ -935,6 +947,20 @@ class SteadyRun:
 
     def __init__(self, result, refused: str | None, sens: bool = True):
         self.result, self.refused, self.sens = result, refused, sens
+
+
+def _steady_counters(ss) -> dict[str, int]:
+    """A BNGsim steady state's counters, as ``steady_stats`` keeps them: an
+    integration's CVODE steps and right-hand-side evaluations, a Newton solve's steps
+    as Newton steps (``SteadyStateResult.method_used``, ``n_steps``, ``n_rhs_evals``)."""
+    out: dict[str, int] = {}
+    n, rhs = getattr(ss, "n_steps", None), getattr(ss, "n_rhs_evals", None)
+    if n is not None:
+        newton = str(getattr(ss, "method_used", "") or "") == "newton"
+        out["n_newton_steps" if newton else "n_steps"] = int(n)
+    if rhs is not None:
+        out["n_rhs_evals"] = int(rhs)
+    return out
 
 
 def _steady_note(ss) -> dict[str, Any]:
@@ -1186,10 +1212,15 @@ class AmiciPetab:
 
     def add_stats(self, res) -> None:
         """Add the CVODES counters of ``res``'s ReturnDatas to this engine's
-        (``config``); called outside any timed region."""
+        (``config``): its forward problems' and, apart from those, its integrations to
+        a steady state (pre- and post-equilibrations, ``amici_steady_stats``); called
+        outside any timed region."""
         self.solver_stats = merge_solver_stats(
             getattr(self, "solver_stats", None),
             amici_solver_stats(res["rdatas"], backward=self.adjoint))
+        self.steady_solver_stats = merge_solver_stats(
+            getattr(self, "steady_solver_stats", None),
+            amici_steady_stats(res["rdatas"], backward=self.adjoint))
 
     def _require_finite_likelihood(self, res) -> None:
         """Raise unless every likelihood and gradient component AMICI reported in
@@ -1323,8 +1354,10 @@ class AmiciPetab:
             "integrator_settings": amici_solver_settings(self._solver(
                 self._ss.SensitivityMethod.adjoint if self.adjoint
                 else self._ss.SensitivityMethod.forward)),
-            # Summed over the evaluations ``add_stats`` was given.
+            # Summed over the evaluations ``add_stats`` was given: the forward
+            # problems', and apart from those the integrations to a steady state.
             "solver_stats": getattr(self, "solver_stats", None),
+            "steady_solver_stats": getattr(self, "steady_solver_stats", None),
         }
         if self.steady:
             out["steady_state_modes"] = self.steady_modes()
@@ -1852,13 +1885,28 @@ def _join_notes(configs: list[dict[str, Any]], key: str = "steady_state_conditio
     return [n for c in configs for n in c.get(key) or []]
 
 
+# A config's counters (``solver_stats``, ``steady_solver_stats``), summed over an
+# engine's chunks by ``_first_config``.
+COUNTER_KEYS = ("solver_stats", "steady_solver_stats")
+
+
 def _first_config(configs: list[dict[str, Any]]) -> dict[str, Any]:
     """An engine's config from its chunks' own: the first chunk's, its per-condition
-    lists dropped, and its seconds summed over the chunks."""
+    lists dropped (the pre-equilibrations joined), its seconds summed over the chunks,
+    and its solver counters too, so they cover every condition as an unsplit engine's
+    do (a chunk with none, no integration of that kind, adds nothing)."""
     out = {k: v for k, v in configs[0].items() if k != "steady_state_conditions"}
     for key in ("solve_seconds", "cold_seconds", "load_seconds", "codegen_seconds"):
         if all(key in c for c in configs):
             out[key] = float(sum(c[key] for c in configs))
+    for key in COUNTER_KEYS:
+        if any(key in c for c in configs):
+            total = None
+            for c in configs:
+                total = merge_solver_stats(total, c.get(key))
+            out[key] = total
+    if any(c.get("preequilibration") for c in configs):
+        out["preequilibration"] = _join_notes(configs, "preequilibration")
     if all("codegen_cache_hit" in c for c in configs):
         # Chunks of one build (AMICI's): a compile paid once, by the chunk that missed
         # the store of compiled models, is not counted again for the chunks that then
@@ -2459,6 +2507,9 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
                     references["amici_adjoint"] = {
                         "shared_build": "amici", "llh": float(g["llh"]),
                         "solver_stats": amici_solver_stats(
+                            (g.get("rdatas") if isinstance(g, dict) else None) or [],
+                            backward=True),
+                        "steady_solver_stats": amici_steady_stats(
                             (g.get("rdatas") if isinstance(g, dict) else None) or [],
                             backward=True)}
                 except Exception as exc:  # noqa: BLE001

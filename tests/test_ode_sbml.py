@@ -333,14 +333,20 @@ def test_copasi_leaving_out_a_species_not_shown_to_be_fixed_is_its_failure(fake_
 class _FakeAmiciModel:
     def __init__(self, state_ids):
         self._ids = state_ids
-        self.t0 = None
+        self._t0 = 0.0
         self.timepoints = None
 
     def set_t0(self, t):
-        self.t0 = t
+        self._t0 = t
+
+    def t0(self):
+        return self._t0
 
     def set_timepoints(self, ts):
         self.timepoints = list(ts)
+
+    def get_timepoints(self):
+        return list(self.timepoints)
 
     def get_state_ids(self):
         return list(self._ids)
@@ -358,7 +364,7 @@ def fake_amici_sbml(monkeypatch):
 
 def test_amici_starts_at_t_start_and_outputs_on_the_grid(fake_amici_sbml, monkeypatch):
     eng = ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(output_start=4, n_steps=3))
-    assert fake_amici_sbml.t0 == 0.0
+    assert fake_amici_sbml.t0() == 0.0
     assert fake_amici_sbml.timepoints == [4.0, 6.0, 8.0, 10.0]
     assert eng.idx == [1, 0]
     x = np.array([[2.0, 1.0]] * 4)
@@ -765,31 +771,177 @@ def test_roadrunner_caps_its_step_and_records_how(fake_rr):
     assert rec["max_steps"]["applied"].startswith("CVODE maximum_num_steps")
 
 
-def test_amici_caps_its_step_but_does_not_take_a_per_interval_step_count(
-        fake_amici_sbml, monkeypatch):
-    calls = {}
+def _fake_amici_run(model, monkeypatch, status=0, t_last=10.0):
+    """AMICI's solver and run_simulation, faked: the solver records what it is set
+    to (``calls``) and holds AMICI's default budget of 10,000 steps until set."""
+    calls: dict = {}
 
     class Solver:
+        max_steps = 10000
+
+        def set_max_steps(self, n):
+            calls["set_max_steps"] = (n,)
+            self.max_steps = n
+
+        def get_max_steps(self):
+            return self.max_steps
+
         def __getattr__(self, name):
             return lambda *a: calls.setdefault(name, a)
 
-    fake_amici_sbml.create_solver = lambda: Solver()
+    model.create_solver = lambda: Solver()
     sundials = types.ModuleType("amici.sim.sundials")
     sundials.LinearMultistepMethod = types.SimpleNamespace(BDF="BDF")
     sundials.SensitivityOrder = types.SimpleNamespace(none=0)
-    x = np.zeros((101, 2))
     sundials.run_simulation = lambda model, solver: types.SimpleNamespace(
-        status=0, x=x, ts=np.linspace(0, 10, 101))
+        status=status, x=np.zeros((len(model.timepoints), 2)),
+        ts=np.asarray(model.timepoints), t_last=t_last)
     monkeypatch.setitem(sys.modules, "amici.sim", types.ModuleType("amici.sim"))
     monkeypatch.setitem(sys.modules, "amici.sim.sundials", sundials)
     monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
+    return calls
+
+
+def test_amici_caps_its_step_and_takes_the_step_count_over_its_whole_run(
+        fake_amici_sbml, monkeypatch):
+    # AMICI's max_steps is a budget for the whole run; the SED-ML's counts per output
+    # interval, so AMICI gets the count times the output intervals.
+    calls = _fake_amici_run(fake_amici_sbml, monkeypatch)
     eng = ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(**CAPPED))
     eng.run()
     assert calls["set_max_step_size"] == (1.0,)
-    assert "set_max_steps" not in calls
+    assert calls["set_max_steps"] == (10000 * 100,)
     rec = eng.config()["sedml_settings"]
     assert rec["max_step"]["applied"] == "CVODES set_max_step_size"
-    assert rec["max_steps"]["applied"].startswith("not applied: AMICI's max_steps is a budget")
+    assert rec["max_steps"]["applied"] == (
+        "CVODES set_max_steps: 1000000 steps (the protocol's max_steps of 10000 per "
+        "output interval times its 100 output intervals)")
+    assert eng.config()["integrator_settings"]["max_steps"] == 1000000
+
+
+def test_amici_counts_the_lead_in_to_a_later_output_start_as_an_interval(
+        fake_amici_sbml, monkeypatch):
+    # Output from t = 4 in 3 steps after integrating from t = 0: four CVODES calls.
+    calls = _fake_amici_run(fake_amici_sbml, monkeypatch)
+    ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(**CAPPED, output_start=4, n_steps=3)).run()
+    assert calls["set_max_steps"] == (40000,)
+
+
+def test_amici_without_a_step_count_keeps_its_default_and_says_so_when_it_runs_out(
+        fake_amici_sbml, monkeypatch):
+    # A protocol that sets no max_steps leaves AMICI its own default, as its users run
+    # it, and a run that uses it up fails with that limit named, AMICI's own.
+    calls = _fake_amici_run(fake_amici_sbml, monkeypatch, status=-1, t_last=77.5385)
+    eng = ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto())
+    with pytest.raises(RuntimeError) as err:
+        eng.run()
+    assert "set_max_steps" not in calls
+    assert str(err.value) == (
+        "AMICI simulation failed with status -1 (too much work: it used up its step budget "
+        "for the whole run, AMICI's default of 10000 steps, before t = 77.5385)")
+
+
+def test_amici_names_the_protocols_budget_when_it_runs_out(fake_amici_sbml, monkeypatch):
+    _fake_amici_run(fake_amici_sbml, monkeypatch, status=-1, t_last=4.25)
+    with pytest.raises(RuntimeError, match=r"status -1 \(too much work: it used up its step "
+                       r"budget for the whole run, 1000000 steps \(the protocol's max_steps"):
+        ode.AmiciSBML(Path("w/m.xml"), ["A", "B"], _proto(max_steps=10000)).run()
+
+
+def test_amici_reports_another_failure_status_as_it_was():
+    rdata = types.SimpleNamespace(status=-3, t_last=1.0)
+    assert ode.amici_failure(rdata, None) == "AMICI simulation failed with status -3"
+
+
+class _BudgetSolver:
+    def __init__(self, max_steps=10000, backward=0):
+        self.max_steps, self.backward = max_steps, backward
+
+    def get_max_steps(self):
+        return self.max_steps
+
+    def get_max_steps_backward_problem(self):
+        return self.backward
+
+
+def _log(*entries):
+    return [types.SimpleNamespace(identifier=i, message=m) for i, m in entries]
+
+
+def test_amici_names_its_budget_when_it_runs_out_at_an_output_time():
+    # AMICI checks its budget before each output time and throws there, which it
+    # returns as status -99, not CVODES's -1.
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=139.0, numsteps=np.array([0.0, 6000, 10000, 0, 0]),
+        messages=_log(("OTHER", "AMICI simulation failed: Reached maximum number of steps "
+                                "10000 before reaching tout at t=139.")))
+    want = ("AMICI simulation failed with status -99 (too much work: it used up its step "
+            "budget for the whole run, AMICI's default of 10000 steps, at t = 139)")
+    assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == want
+    # Without AMICI's log, the run's own step count says it.
+    rdata.messages = []
+    assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == want
+
+
+def test_another_failure_with_status_minus_99_is_not_named_the_budget():
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=3.0, numsteps=np.array([0.0, 2027, 0]),
+        messages=_log(("OTHER", "AMICI simulation failed: Steady state computation failed.")))
+    assert ode.amici_failure(rdata, _BudgetSolver()) == "AMICI simulation failed with status -99"
+    # The step count reached the budget, but AMICI's log names another failure: not
+    # the budget (the counters stand in only where there is no log).
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=3.0, numsteps=np.array([0.0, 46, 46]),
+        posteq_status=np.array([-3, 0, 0]), posteq_numsteps=np.array([0, 0, 0]),
+        messages=_log(("OTHER", "AMICI simulation failed: Steady state computation failed. "
+                                "Newton solver failed.")))
+    assert ode.amici_failure(rdata, _BudgetSolver(46)) == "AMICI simulation failed with status -99"
+
+
+@pytest.mark.parametrize("status, log, backward, budget", [
+    # CVODES's too much work in the backward pass (its log says so) ...
+    (-1, [("cvodes:CVode:TOO_MUCH_WORK", "At t = 29.7750175944126, mxstep steps taken."),
+          ("cvodea:CVodeB:TOO_MUCH_WORK", "Error occurred while integrating backward problem"),
+          ("BACKWARD_FAILURE", "AMICI backward simulation failed when trying to solve until")],
+     0, "AMICI's default of 1000000 steps (100 times the forward budget)"),
+    # ... or AMICI's own check before a backward output time.
+    (-99, [("OTHER", "AMICI simulation failed: Reached maximum number of steps 30 before "
+                     "reaching tout at t=29.76 in backward problem 0.")], 30, "30 steps"),
+])
+def test_an_adjoints_backward_pass_names_its_own_budget(status, log, backward, budget):
+    rdata = types.SimpleNamespace(status=status, t_last=29.76, numsteps=np.array([0.0, 4122]),
+                                  messages=_log(*log))
+    assert ode.amici_failure(rdata, _BudgetSolver(backward=backward),
+                             "AMICI's default of 10000 steps", "adjoint simulation") == (
+        f"AMICI adjoint simulation failed with status {status} (too much work in the "
+        f"adjoint's backward pass: it used up the backward step budget, {budget}, at "
+        "t = 29.76)")
+
+
+@pytest.mark.parametrize("messages", [
+    _log(("EQUILIBRATION_FAILURE", "AMICI equilibration exceeded maximum number of "
+                                   "integration steps at t=5.23521e-09."),
+         ("OTHER", "AMICI simulation failed: Steady state computation failed.")),
+    [],  # without the log: posteq_status -2 after the whole budget
+])
+def test_a_simulation_to_steady_state_names_its_budget(messages):
+    rdata = types.SimpleNamespace(
+        status=-99, t_last=5.23521e-09, numsteps=np.zeros(1), messages=messages,
+        posteq_status=np.array([0, -2, 0]), posteq_numsteps=np.array([0, 10000, 0]))
+    assert ode.amici_failure(rdata, _BudgetSolver(), "AMICI's default of 10000 steps") == (
+        "AMICI simulation failed with status -99 (too much work: the simulation to a steady "
+        "state used up its step budget, AMICI's default of 10000 steps, at t = 5.23521e-09)")
+
+
+def test_only_a_job_whose_protocol_sets_a_step_count_is_keyed_by_amicis_budget(
+        sbml_spec, write_spec):
+    plain = specs.load(write_spec(sbml_spec))
+    assert all("amici_step_budget" not in j.definition for j in ode.jobs(plain))
+    spec = {**sbml_spec, "protocol": {"ode": {**sbml_spec["protocol"]["ode"],
+                                              "max_steps": 10000}}}
+    capped = specs.load(write_spec(spec))
+    assert all(j.definition["amici_step_budget"] == ode.amici_budget_key(
+        {"max_steps": 1})["amici_step_budget"] for j in ode.jobs(capped))
 
 
 def test_run_network_cannot_cap_its_step_so_it_does_not_apply(monkeypatch, tmp_path):

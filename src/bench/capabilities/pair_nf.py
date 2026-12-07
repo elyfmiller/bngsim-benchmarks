@@ -10,7 +10,10 @@ same law, and what each costs; standalone NFsim breaks a tie and is timed beside
 The protocol is the model's representative network-free ``simulate`` run from the
 seed species (``tools/build_sweep_corpora.py``). In this sweep's records the
 ``bngsim`` side of the outcome vocabulary is ``nf_exact`` and the other engine
-``nf_reject``: EXCEPTION means BNGsim's RuleMonkey failed, REFERENCE_FAILED its NFsim.
+``nf_reject``, and a failure of either is BNGsim's (``_common.pair_outcome``): TIMEOUT
+where one ran out of its budget, UNSUPPORTED where one refused the protocol, EXCEPTION
+otherwise, each with its error under the method's name; never BAD_TEST or
+REFERENCE_FAILED.
 A disagreement is never refuted into a reference failure here, since neither side is
 a reference: it stays DIFF, with the side the tiebreaker puts it on.
 
@@ -67,7 +70,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import nf
 from ._common import correctness_timeouts, first_solves, generate_network, network_size, \
-    outcome, progress, reproducibility, run_isolated, threads
+    pair_outcome, progress, reproducibility, run_isolated, threads
 
 # 2: standalone NFsim the tiebreaker, rm_driver a cross-check without a vote; the
 #    timing times NFsim always, not rm_driver, records first solves and the solve
@@ -240,13 +243,9 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
     if len(stacks) == 2:
         verdicts[other] = _verdict(stacks[system], stacks[other], seed, 0, prep)
     passed = None if not verdicts else bool(verdicts[other].get("passed"))
-    bn_error = rec.get(f"{system}_error")
-    result = outcome(bn_error, {other: rec[f"{other}_error"]} if f"{other}_error" in rec else {},
-                     1, passed)
-    if result in ("EXCEPTION", "BAD_TEST") and nf.bngsim_refused(bn_error):
-        result = "UNSUPPORTED"
-    elif result == "EXCEPTION" and str(bn_error or "").startswith("TIMEOUT"):
-        result = "TIMEOUT"
+    # In rm-nfsim both sides are BNGsim's methods, so a failure of either is BNGsim's.
+    result = pair_outcome(rec.get(f"{system}_error"), rec.get(f"{other}_error"), passed,
+                          refused=nf.bngsim_refused, other_is_bngsim=other in BNGSIM_METHODS)
     rec.update({"outcome": result, "measurements": info})
     if verdicts:
         rec["verdicts"] = verdicts

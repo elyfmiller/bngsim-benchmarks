@@ -64,6 +64,9 @@ def test_it_is_a_runtime_error_so_every_reference_handler_records_it():
 class _Solver:
     """Takes any setting; AMICI's own solver is configured by setters only."""
 
+    def get_max_steps(self):
+        return 10000
+
     def __getattr__(self, name):
         if name.startswith("set_"):
             return lambda *a, **k: None
@@ -143,6 +146,23 @@ def test_a_steady_state_with_a_nan_in_any_state_is_amicis_failure(amici_returnin
 def test_a_finite_steady_state_is_read(amici_returning, cls, extra):
     amici_returning(_rdata(x=np.array([[1.0, 2.0, 3.0]])))
     np.testing.assert_array_equal(_steady(cls, **extra).solve_all(), [[1.0, 2.0]])
+
+
+@pytest.mark.parametrize("cls, extra", [
+    (steady.AmiciSteady, {}),
+    (steady_sbml.AmiciSteadySBML, {"doses": {}, "state_idx": {}}),
+])
+def test_a_steady_state_that_used_up_amicis_budget_names_it(amici_returning, cls, extra):
+    # AMICI's simulation to a steady state stops at its whole budget with
+    # posteq_status -2 and throws: status -99, not -1.
+    amici_returning(types.SimpleNamespace(
+        status=-99, t_last=4.5, numsteps=np.zeros(1), messages=[],
+        posteq_status=np.array([0, -2, 0]), posteq_numsteps=np.array([0, 10000, 0])))
+    with pytest.raises(RuntimeError, match=(
+            r"^AMICI steady state failed at point 0 with status -99 \(posteq_status "
+            r"\[0, -2, 0\]\); too much work: the simulation to a steady state used up its "
+            r"step budget, AMICI's default of 10000 steps, at t = 4\.5$")):
+        _steady(cls, **extra).solve_all()
 
 
 # --------------------------------------------------------------------------- #

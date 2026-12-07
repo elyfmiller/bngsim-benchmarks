@@ -646,7 +646,7 @@ def test_an_attributed_diff_reads_correct_and_names_the_reference_and_the_eviden
         "diffs:\n"
         "  - {suite: ode-net, problem: model_02, setting: auto, engine: roadrunner,\n"
         "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
-        "     evidence: 'https://example.org/note'}\n")
+        f"     evidence: 'https://example.org/note', bngsim: ['{BNGSIM.version}']}}\n")
     _, _, dest = _snapshot(spec_data, write_spec, tmp_path, edit)
     text = (dest / "README.md").read_text()
     assert ("- **BNGsim correct: 10 of 10** (9 with every reference agreeing; 1 where every "

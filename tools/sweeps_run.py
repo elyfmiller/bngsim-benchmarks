@@ -31,6 +31,13 @@ sweeps' results go to the worktree's ``results/sweeps/``.
 ``--test-only`` asks sbatch about each. ``--sweeps`` names a subset; ``--sample N``
 runs N models of each (a pilot). ``chain`` and ``collect`` are the run's own jobs.
 
+The sweeps' arrays hold at most a share of each QOS's per-user node limit at once
+(``--nodes``; by default the limit less what the user's other jobs hold, one node kept
+free, and the release run's share while it runs, planned again when the chain job
+submits the timing arrays), as max_concurrent in the sweeps' own copies of the configs,
+in ``sweeps-run/``. ``tools/release_run.py go`` launches the sweeps right after the
+suites, which take half of what is free; its ``status`` and ``publish`` cover the sweeps.
+
 The driver needs Python 3.11 and PyYAML, as release_run.py does, and reads its
 helpers from it (the same shell, Slurm and git plumbing).
 """
@@ -78,6 +85,14 @@ REPORTS = Path("reports") / "sweeps"
 CHAIN_TIME = "1:00:00"
 COLLECT_TIME = "4:00:00"
 INSTALL_MINUTES = 120
+# The node-plan protocol this driver's chain job keeps (release_run.NODE_PLAN): it plans
+# the sweeps' share again before their timing arrays. release_run.py go launches the
+# sweeps only into a run worktree whose own copy of this file has it.
+NODE_PLAN = 1
+# The chain and collect jobs take --round (the round they were submitted for, so one a
+# later --resume replaced does nothing). They run the run worktree's own copy of this
+# file, so a launch passes --round only to a copy that declares this.
+ROUND_PIN = 1
 
 
 def sweep_names(root: Path, bench: list[str]) -> list[str]:
@@ -104,6 +119,9 @@ class SweepRun:
     manifest: dict[str, Any] = field(default_factory=dict)
     dry: bool = False
     test_only: bool = False
+    # Earlier rounds' jobs a --resume --allow-running submitted beside: this round's
+    # chain job waits for them too.
+    still_active: list[str] = field(default_factory=list)
 
     @property
     def state(self) -> Path:
@@ -122,8 +140,12 @@ class SweepRun:
         return shlex.split(self.manifest.get("python") or rr.DEFAULT_PYTHON)
 
     def config(self, name: str) -> Path | None:
-        p = self.path / name
-        return p if p.is_file() else None
+        """The sweeps' copy of a local config: theirs in sweeps-run/, which holds their
+        node limits, else the run worktree's."""
+        for p in (self.state / name, self.path / name):
+            if p.is_file():
+                return p
+        return None
 
     def load(self) -> "SweepRun":
         path = self.path / MANIFEST
@@ -154,18 +176,21 @@ class SweepRun:
 
 
 def home(args: argparse.Namespace) -> Path:
-    return Path(args.home or os.environ.get("BENCH_RELEASE_HOME")
-                or REPO.parent / "bngsim-release").expanduser().resolve()
+    return rr.runs_home(args)
 
 
 def run_path(args: argparse.Namespace, version: str) -> Path:
-    """The run worktree: ``--run``, else the release run's, else the sweeps' own."""
+    """The run worktree: ``--run``; else the one that holds the sweeps' manifest (the
+    release run's, else the sweeps' own); else, for a new launch, the release run's,
+    when there is one to join, or the sweeps' own."""
     if getattr(args, "run", None):
         return Path(args.run).resolve()
     release = home(args) / f"run-bngsim-{version}"
-    if (release / rr.MANIFEST).is_file() or (release / MANIFEST).is_file():
-        return release
-    return home(args) / f"sweeps-bngsim-{version}"
+    own = home(args) / f"sweeps-bngsim-{version}"
+    for p in (release, own):
+        if (p / MANIFEST).is_file():
+            return p
+    return release if (release / rr.MANIFEST).is_file() else own
 
 
 # --------------------------------------------------------------------------- #
@@ -173,10 +198,13 @@ def run_path(args: argparse.Namespace, version: str) -> Path:
 # --------------------------------------------------------------------------- #
 def history_dirs(run: SweepRun) -> list[Path]:
     """Where earlier sweeps' wall times are read: every run's results/sweeps in the
-    runs home (release runs' and the sweeps' own), this run's, and ``--history``."""
-    home = run.path.parent
-    dirs = sorted(home.glob("run-bngsim-*/results/sweeps")) + sorted(
-        home.glob("sweeps-bngsim-*/results/sweeps")) + [run.path / RESULTS]
+    runs homes launch recorded (the runs home, and the default one when that is
+    another; the chain job's own copy of this file could not tell the default), this
+    run's, and ``--history``."""
+    homes = [Path(h) for h in run.manifest.get("homes") or []] or rr.homes_read(run.path.parent)
+    dirs = [d for h in homes for pattern in (
+        "run-bngsim-*/results/sweeps", "sweeps-bngsim-*/results/sweeps")
+        for d in sorted(h.glob(pattern))] + [run.path / RESULTS]
     dirs += [Path(d) for d in run.manifest.get("history") or []]
     out: list[Path] = []
     for d in dirs:
@@ -199,11 +227,14 @@ def estimates_file(run: SweepRun, role: str, kind: str) -> Path | None:
     return path
 
 
-def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[str],
-            match: list[str] | None = None, estimates: Path | None = None) -> dict[str, Any]:
+def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[str] | None = None,
+            ids_file: Path | None = None, estimates: Path | None = None) -> dict[str, Any]:
+    """One array on ``config``: the jobs of the sweeps ``names``, or the jobs listed in
+    ``ids_file``, that have no current result (``--skip-long``: units too long for one
+    allocation are left out, and listed in the plan)."""
     out = run.path / "slurm" / role
     argv = ["submit", "--kind", kind, "--skip-long", "--config", str(config), "--out", str(out),
-            *names, *(f"--match={m}" for m in match or [])]
+            *(names or []), *(["--jobs-from", str(ids_file)] if ids_file is not None else [])]
     if estimates is not None:
         argv += ["--estimates", str(estimates)]
     if run.dry:
@@ -216,6 +247,8 @@ def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[st
                              "waiting": got["waiting"]}
     if got["directory"] is None:
         entry["nothing"] = True
+        if got["too_long"]:
+            entry["too_long"] = got["too_long"]  # every unit left was too long for it
         return entry
     sub_dir = Path(got["directory"])
     entry["dir"] = str(sub_dir.relative_to(run.path)) if sub_dir.is_relative_to(run.path) \
@@ -226,10 +259,44 @@ def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[st
     return entry
 
 
+_TOO_LONG = re.compile(r"problems are estimated to take longer than one allocation "
+                       r"\([^)]*\):\n((?:  \S.*\n?)+)")
+
+
+def too_long_units(run: SweepRun, *, kind: str, role: str, config: Path,
+                   names: list[str] | None = None, ids_file: Path | None = None,
+                   estimates: Path | None = None) -> list[list[str]]:
+    """The units too long for one allocation of ``config``, by name ([] when they cannot
+    be read): ``bench sweep submit`` without --skip-long refuses them and names each, and
+    a dry run writes nothing."""
+    done = run.sweep(["submit", "--kind", kind, "--dry-run", "--config", str(config),
+                      "--out", str(run.path / "slurm" / "plan" / f"{role}-too-long"),
+                      *(names or []),
+                      *(["--jobs-from", str(ids_file)] if ids_file is not None else []),
+                      *(["--estimates", str(estimates)] if estimates else [])],
+                     check=False, log=f"too-long-{role}-{config.stem}-r{run.round}.txt")
+    m = _TOO_LONG.search(done.err + done.out)
+    # A unit is named by its task ids (``a + b``), or, by a harness before that, by its
+    # first job, or for a timing unit by the correctness job it waits on.
+    return [ln.strip().split(" + ") for ln in m.group(1).splitlines() if ln.strip()] if m else []
+
+
+def _ids_file(run: SweepRun, name: str, ids: list[str]) -> Path:
+    path = run.state / f"{name}-r{run.round}.txt"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(ids) + "\n", encoding="utf-8")
+    return path
+
+
 def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
                  long_config: Path | None) -> list[dict[str, Any]]:
     """One kind of job for every sweep: an array on ``config``, and the units too long
-    for it in a second array on ``long_config``; what fits neither is recorded."""
+    for it in a second array on ``long_config``; what fits neither is recorded in
+    ``cannot_fit``, by name. When nothing fits ``config``, whatever is too long for it
+    is all that is left, and goes to ``long_config``. On a resumed round, a job an
+    earlier round ran that still has no current result (cut at the deadline, or its task
+    ended without it) goes to ``long_config`` too, whatever its estimate, as
+    ``release_run.py`` does. Each submission is saved in the manifest as it is made."""
     plan_out = run.path / "slurm" / "plan" / role
     est = estimates_file(run, role, kind)
     done = run.sweep(["submit", "--kind", kind, "--dry-run", "--skip-long", "--config",
@@ -238,59 +305,76 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
                      log=f"plan-{role}-r{run.round}.txt")
     got = rr.parse_submit(done.out)
     entries: list[dict[str, Any]] = []
-    if got["directory"] is None:
-        entries.append({"role": role, "round": run.round, "kind": kind, "config": config.name,
-                        "nothing": True, "waiting": got["waiting"], "submitted": now()})
-    else:
-        plan = json.loads((Path(got["directory"]) / "plan.json").read_text(encoding="utf-8"))
-        long_units = plan.get("long") or []
-        long_ids = sorted({t.split("#", 1)[0] for u in long_units for t in u})
-        entries.append(_submit(run, kind=kind, role=role, config=config, names=run.sweeps,
-                               estimates=est))
-        cannot = long_units
-        if long_ids and long_config is not None:
-            ids_file = run.state / f"{role}-long-r{run.round}.txt"
-            ids_file.parent.mkdir(parents=True, exist_ok=True)
-            ids_file.write_text("\n".join(long_ids) + "\n", encoding="utf-8")
-            e = _submit_ids(run, kind=kind, role=f"{role}-long", config=long_config,
-                            ids_file=ids_file, estimates=est)
-            entries.append(e)
-            cannot = e.get("long") or []
-        if cannot:
-            run.manifest.setdefault("cannot_fit", []).append(
-                {"role": role, "round": run.round, "units": cannot,
-                 "why": f"longer than one allocation of {(long_config or config).name}"})
-    run.manifest.setdefault("submissions", []).extend(entries)
-    for e in entries:
+
+    def add(e: dict[str, Any]) -> dict[str, Any]:
+        entries.append(e)
+        run.manifest.setdefault("submissions", []).append(e)
+        run.save()
         what = "nothing to run" if e.get("nothing") else (
             f"{e['jobs']} jobs in {e['tasks']} tasks, est {e['est_node_hours']} node-h "
             f"({e['partition']}, qos {e['qos']}), job {e['job_id'] or 'not submitted'}")
         run.event(f"{e['role']} (round {run.round}): {what}")
-    return entries
+        return e
 
+    def cannot_fit(units: list, cfg: Path) -> None:
+        run.manifest.setdefault("cannot_fit", []).append(
+            {"role": role, "round": run.round, "units": units,
+             "why": f"longer than one allocation of {cfg.name}"})
+        run.save()
 
-def _submit_ids(run: SweepRun, *, kind: str, role: str, config: Path,
-                ids_file: Path, estimates: Path | None = None) -> dict[str, Any]:
-    out = run.path / "slurm" / role
-    argv = ["submit", "--kind", kind, "--config", str(config), "--out", str(out),
-            "--jobs-from", str(ids_file), "--skip-long"]
-    if estimates is not None:
-        argv += ["--estimates", str(estimates)]
-    if run.dry:
-        argv.insert(1, "--dry-run")
-    done = run.sweep(argv, log=f"submit-{role}-r{run.round}.txt")
-    got = rr.parse_submit(done.out)
-    entry: dict[str, Any] = {"role": role, "round": run.round, "kind": kind,
-                             "config": config.name, "submitted": now(),
-                             "job_id": None if run.dry else got["job_id"]}
+    def too_long(n: int, cfg: Path, **sel: Any) -> None:
+        """``n`` units too long for ``cfg``, which packed none of them (bench sweep
+        submit then only counts them): named by a dry run without --skip-long."""
+        units = too_long_units(run, kind=kind, role=role, config=cfg, estimates=est, **sel)
+        cannot_fit(units or [[f"{n} unit{'s' if n != 1 else ''} (bench sweep submit names "
+                              "them without --skip-long)"]], cfg)
+
+    def long_left(e: dict[str, Any], **sel: Any) -> None:
+        if e.get("long"):
+            cannot_fit(e["long"], long_config)
+        elif e.get("nothing") and e.get("too_long"):
+            too_long(e["too_long"], long_config, **sel)
+
     if got["directory"] is None:
-        entry["nothing"] = True
-        return entry
-    sub_dir = Path(got["directory"])
-    entry["dir"] = str(sub_dir.relative_to(run.path)) if sub_dir.is_relative_to(run.path) \
-        else str(sub_dir)
-    entry.update(rr.summarize_plan(sub_dir))
-    return entry
+        if got["too_long"] and long_config is not None:
+            # Nothing fits the normal config: whatever is too long for it is all that is left.
+            e = add(_submit(run, kind=kind, role=f"{role}-long", config=long_config,
+                            names=run.sweeps, estimates=est))
+            long_left(e, names=run.sweeps)
+        else:
+            if got["too_long"]:
+                too_long(got["too_long"], config, names=run.sweeps)
+            add({"role": role, "round": run.round, "kind": kind, "config": config.name,
+                 "nothing": True, "waiting": got["waiting"], "submitted": now()})
+        return entries
+    plan = json.loads((Path(got["directory"]) / "plan.json").read_text(encoding="utf-8"))
+    long_units = plan.get("long") or []
+    long_ids = sorted({t.split("#", 1)[0] for u in long_units for t in u})
+    planned = sorted({t.split("#", 1)[0] for task in plan["tasks"] for t in task["jobs"]})
+    again = rr.ran_before(run, role) if run.round > 1 and long_config is not None else {}
+    forced = [j for j in planned if j in again]
+    if forced:
+        long_ids = sorted(set(long_ids) | set(forced))
+        run.manifest.setdefault("sent_long", []).extend(
+            {"role": role, "round": run.round, "job": j, "why": again[j]} for j in forced)
+        run.event(f"{role} (round {run.round}): {len(forced)} jobs an earlier round ran without "
+                  f"a result go to {long_config.name}: " + "; ".join(
+                      f"{j} ({again[j]})" for j in forced[:20])
+                  + (f"; and {len(forced) - 20} more" if len(forced) > 20 else ""))
+        normal = [j for j in planned if j not in set(long_ids)]
+        if normal:
+            add(_submit(run, kind=kind, role=role, config=config, estimates=est,
+                        ids_file=_ids_file(run, role, normal)))
+    else:
+        add(_submit(run, kind=kind, role=role, config=config, names=run.sweeps, estimates=est))
+    if long_ids and long_config is not None:
+        ids_file = _ids_file(run, f"{role}-long", long_ids)
+        e = add(_submit(run, kind=kind, role=f"{role}-long", config=long_config,
+                        ids_file=ids_file, estimates=est))
+        long_left(e, ids_file=ids_file)
+    elif long_units:
+        cannot_fit(long_units, config)
+    return entries
 
 
 def _ids(run: SweepRun, roles: tuple[str, ...]) -> list[str]:
@@ -327,8 +411,21 @@ def _sbatch(run: SweepRun, script: Path, depends: list[str], role: str) -> dict[
     return entry
 
 
+def frozen_marker(worktree: Path, name: str) -> int:
+    """A ``NAME = N`` marker of the run worktree's own copy of this file (0: none)."""
+    try:
+        text = (worktree / "tools" / "sweeps_run.py").read_text(encoding="utf-8")
+    except OSError:
+        return 0
+    m = re.search(rf"^{name} = (\d+)", text, re.M)
+    return int(m.group(1)) if m else 0
+
+
 def _driver(run: SweepRun, *argv: str) -> list[str]:
-    return [*run.python, "tools/sweeps_run.py", *argv, "--run", str(run.path)]
+    """How a chain or collect job runs the worktree's own copy of this file: with the
+    round it is for, when that copy takes it (``ROUND_PIN``)."""
+    pin = ["--round", str(run.round)] if frozen_marker(run.path, "ROUND_PIN") >= 1 else []
+    return [*run.python, "tools/sweeps_run.py", *argv, "--run", str(run.path), *pin]
 
 
 def job_script(path: Path, *, name: str, cfg: dict[str, Any], time_limit: str, log: Path,
@@ -392,6 +489,8 @@ def _new_worktree(args: argparse.Namespace, path: Path, version: str) -> str:
     pin = rr.pinned_bngsim(rr.git_show(repo, commit, "pixi.toml") or "")
     if pin != version and not args.any_pin:
         raise DriverError(f"{commit[:12]} pins bngsim {pin}, not {version} (give --commit)")
+    if rr.node_plan_of(rr.git_show(repo, commit, "tools/sweeps_run.py")) < NODE_PLAN:
+        raise DriverError(_too_old(path, commit))
     if path.exists():
         raise DriverError(f"{path} exists but holds no {MANIFEST}; move it away")
     rr.git(repo, "worktree", "add", "--quiet", "--detach", str(path), commit)
@@ -401,9 +500,49 @@ def _new_worktree(args: argparse.Namespace, path: Path, version: str) -> str:
     return commit
 
 
+def release_manifest(run: SweepRun) -> dict[str, Any] | None:
+    """The release run's manifest: in the sweeps' worktree, else in its own."""
+    return (rr.read_json(run.path / rr.MANIFEST)
+            or rr.read_json(run.path.parent / f"run-bngsim-{run.manifest['version']}"
+                            / rr.MANIFEST))
+
+
+def plan_nodes(run: SweepRun, args: argparse.Namespace, *, again: bool = False) -> None:
+    """The sweeps' nodes at once, by QOS (``release_run.plan_nodes``): ``--nodes``, else
+    what is free (the QOS's per-user limit less the user's other jobs, and less the
+    release run's share while it runs). ``again`` (a resumed launch) plans the shares
+    again the way they were first planned. The sweeps' copies of the configs, in
+    sweeps-run/, carry them as max_concurrent; the run worktree's, which the release run
+    reads, are left alone."""
+    paths = [run.path / n for n in rr.CONFIGS if (run.path / n).is_file()]
+    given = rr.parse_nodes(args.nodes, auto=again)
+    total = rr.parse_nodes(getattr(args, "total", None))
+    with rr.node_plan_lock(run.path.parent, run.manifest["version"]):
+        release = release_manifest(run)
+        plan = (rr.replan_nodes(run.manifest, release, paths, total=total or None,
+                                given=given) if again else None)
+        if plan is None:
+            if again and not any(given.values()):
+                return  # sweeps launched before node shares: as they were
+            plan = rr.track_nodes(run.manifest, release, paths, given=given, total=total)
+        written = rr.write_node_limits(run.path, run.state, rr.CONFIGS, plan,
+                                       writer="tools/sweeps_run.py launch")
+        run.manifest["nodes"] = plan
+        run.event(f"nodes at once for the sweeps' arrays: {rr.nodes_line(plan)}"
+                  + (f" (max_concurrent in {STATE}/)" if written else ""))
+        run.save()
+
+
+def _too_old(path: Path, commit: str) -> str:
+    return (f"the sweeps' chain job would run {path}/tools/sweeps_run.py at {commit[:12]}, "
+            "which predates their node plan (its timing arrays would not keep their share "
+            "of the nodes): launch them in a run of a newer commit")
+
+
 def cmd_launch(args: argparse.Namespace) -> int:
     version = rr._version(args.version)
     path = run_path(args, version)
+    rr.parse_nodes(args.nodes, auto=args.resume), rr.parse_nodes(args.total)  # stop here if bad
     if not rr.in_allocation() and not args.here:
         repo = Path(args.repo).resolve()
         cfg_dir = path if (path / rr.CORRECTNESS_CONFIG).is_file() else Path(
@@ -411,12 +550,39 @@ def cmd_launch(args: argparse.Namespace) -> int:
         return reexec_on_node(rr.load_yaml(cfg_dir / rr.CORRECTNESS_CONFIG), INSTALL_MINUTES)
     run = SweepRun(path, dry=args.dry_run, test_only=args.test_only)
     if (path / MANIFEST).exists():
+        run.load()
+        if run.manifest.get("dry_run") and not run.dry:
+            raise DriverError(
+                f"{path / MANIFEST} holds a dry run of the sweeps: remove it and {run.state}/, "
+                f"then launch {version}" if run.manifest.get("joined_release_run") else
+                f"{path} holds a dry run of the sweeps in a worktree of their own: `git "
+                f"worktree remove --force {path}`, then launch {version}")
         if not args.resume:
             raise DriverError(f"{path / MANIFEST} exists: `launch {version} --resume` submits "
                               "what is left of the sweeps")
-        run.load()
+        if run.dry and not run.manifest.get("dry_run"):
+            raise DriverError(f"{path / MANIFEST} holds a real run of the sweeps: a dry --resume "
+                              "would move its round under its jobs; `launch --dry-run --run DIR` "
+                              "makes a dry run elsewhere")
+        head = rr.git(path, "rev-parse", "HEAD")
+        if head != run.manifest["commit"]:
+            raise DriverError(f"{path} is at {head}, not the sweeps' {run.manifest['commit']}")
+        if not run.dry:
+            active = rr.active_ids(run.manifest)
+            if active and not args.allow_running:
+                raise DriverError(
+                    f"jobs of the sweeps are still pending or running ({', '.join(active)}): "
+                    "resume once they end (`status` shows them), or give --allow-running to "
+                    "submit what has no result yet alongside them (it may then run twice)")
+            busy = running_steps(run, active)
+            if busy:
+                raise DriverError(
+                    f"a chain or collect job of the sweeps is running ({', '.join(busy)}): it "
+                    "rewrites SWEEPS.json, so even --allow-running waits for it to end")
+            run.still_active = active
         run.manifest["round"] = run.round + 1
         run.event(f"resume: round {run.round}")
+        plan_nodes(run, args, again=True)
     else:
         if args.resume:
             raise DriverError(f"no sweeps to resume at {path}")
@@ -426,6 +592,8 @@ def cmd_launch(args: argparse.Namespace) -> int:
             commit = release["commit"]
             if release.get("version") != version:
                 raise DriverError(f"{path} is the run of bngsim {release.get('version')}")
+            if rr.frozen_node_plan(path, "sweeps_run.py") < NODE_PLAN:
+                raise DriverError(_too_old(path, commit))
             bench, python = release.get("bench"), release.get("python")
         else:
             commit = _new_worktree(args, path, version)
@@ -437,13 +605,20 @@ def cmd_launch(args: argparse.Namespace) -> int:
             "bench": bench or rr.DEFAULT_BENCH, "python": python or rr.DEFAULT_PYTHON,
             "mail": not args.no_mail, "mail_user": args.mail_user,
             "history": [str(Path(h).expanduser().resolve()) for h in args.history or []],
+            "homes": [str(h) for h in rr.homes_read(home(args))],
             "submissions": [], "cannot_fit": [], "events": []}
+        known = sweep_names(path, bench_cmd(run.manifest))
+        chosen = [n.strip() for n in (args.sweeps or "").split(",") if n.strip()] or known
+        bad = [n for n in chosen if n not in known]
+        if bad:
+            raise DriverError(f"no sweep {', '.join(bad)} (the sweeps: {', '.join(known)})")
         run.state.mkdir(parents=True, exist_ok=True)
-        run.manifest["sweeps"] = (args.sweeps.split(",") if args.sweeps
-                                  else sweep_names(path, bench_cmd(run.manifest)))
+        run.manifest["sweeps"] = chosen
         run.save()
         run.event(f"sweeps in {path} at {commit[:12]} (bngsim {version}"
                   + (", the release run's worktree)" if joined else ")"))
+        plan_nodes(run, args)
+        run.save()
         if not joined:
             _prepare_env(run, args)
     try:
@@ -454,7 +629,9 @@ def cmd_launch(args: argparse.Namespace) -> int:
                      long_config=run.config(rr.CORRECTNESS_LONG_CONFIG))
         _job(run, "chain", CHAIN_TIME, "FAIL",
              "After the sweeps' correctness arrays: submit their timing arrays, then collect.",
-             _ids(run, ("sweeps-correctness", "sweeps-correctness-long")))
+             _ids(run, ("sweeps-correctness", "sweeps-correctness-long")) + [
+                 j for j in run.still_active if j in _ids_any(run, ("sweeps-correctness",
+                                                                    "sweeps-correctness-long"))])
     finally:
         run.save()
     say("")
@@ -492,12 +669,48 @@ def _attach(args: argparse.Namespace) -> SweepRun:
     return run
 
 
+def superseded(run: SweepRun, args: argparse.Namespace, step: str) -> bool:
+    """Whether this chain or collect job is of a round a later ``--resume`` replaced
+    (its own chain and collect run that round): then it does nothing, so no round's
+    timing or report is made twice. A job of a round the manifest has not reached
+    means the manifest lost that round: an error, so the job fails and mails."""
+    mine = getattr(args, "round", None)
+    if mine is None or mine == run.round:
+        return False
+    if mine > run.round:
+        raise DriverError(f"{step} of round {mine}, but {run.path / MANIFEST} is at round "
+                          f"{run.round}: the manifest lost a round (was it rewritten?)")
+    run.event(f"{step} of round {mine}: round {run.round} has replaced it; nothing to do")
+    run.save()
+    return True
+
+
+def running_steps(run: SweepRun, active: list[str]) -> list[str]:
+    """The sweeps' chain and collect jobs among ``active`` that are running (each
+    rewrites SWEEPS.json as it goes)."""
+    steps = {e["job_id"] for e in run.manifest.get("submissions") or []
+             if e.get("role") in ("chain", "collect") and e.get("job_id")}
+    ids = [j for j in active if j in steps]
+    return sorted({r["id"].split("_", 1)[0] for r in rr._slurm_states(ids)
+                   if r["state"].split()[0] in ("RUNNING", "COMPLETING")})
+
+
+def _ids_any(run: SweepRun, roles: tuple[str, ...]) -> set[str]:
+    """The job ids of ``roles``' submissions in any round."""
+    return {e["job_id"] for e in run.manifest.get("submissions") or []
+            if e["role"] in roles and e.get("job_id")}
+
+
 def cmd_chain(args: argparse.Namespace) -> int:
     """After the correctness arrays: the timing arrays, then the collect job after them
     (submitted even when a step before it failed, so the sweeps end in a report)."""
     run = _attach(args)
+    if superseded(run, args, "chain"):
+        return 0
     ok = True
     try:
+        rr.replan_for_timing(run, other=lambda: release_manifest(run),
+                             writer="tools/sweeps_run.py chain", what="the sweeps' timing arrays")
         submit_phase(run, kind="timing", role="sweeps-timing",
                      config=run.config(rr.TIMING_CONFIG),
                      long_config=run.config(rr.TIMING_LONG_CONFIG))
@@ -514,9 +727,11 @@ def cmd_chain(args: argparse.Namespace) -> int:
 
 def cmd_collect(args: argparse.Namespace) -> int:
     run = _attach(args)
-    timing = str(run.path / rr.TIMING_CONFIG)
-    run.sweep(["gather", "--reports", str(run.path / REPORTS), "--slurm-config", timing,
-               *run.sweeps], log=f"gather-r{run.round}.txt", check=False)
+    if superseded(run, args, "collect"):
+        return 0
+    timing = str(run.config(rr.TIMING_CONFIG) or run.path / rr.TIMING_CONFIG)
+    gather = run.sweep(["gather", "--reports", str(run.path / REPORTS), "--slurm-config", timing,
+                        *run.sweeps], log=f"gather-r{run.round}.txt", check=False)
     cost = run.sweep(["cost", *run.sweeps], log=f"cost-r{run.round}.txt", check=False)
     summary = run.path / REPORTS / "summary.md"
     lines = [f"# Sweeps of bngsim {run.manifest['version']} (round {run.round})", "",
@@ -528,51 +743,139 @@ def cmd_collect(args: argparse.Namespace) -> int:
         lines += [f"- {c['role']}: " + "; ".join(" + ".join(u) for u in c["units"])
                   for c in run.manifest["cannot_fit"]]
         lines.append("")
-    lines += needs_a_person(run.path / REPORTS, run.sweeps)
-    if summary.is_file():
-        lines += [summary.read_text(encoding="utf-8")]
+    if gather.returncode != 0:
+        # The gathered rows (and summary) are not this round's: say so, read none.
+        tail = "\n".join((gather.out + gather.err).strip().splitlines()[-15:])
+        lines += ["## Disagreements that need a person", "",
+                  f"Not known: `bench sweep gather` failed (exit {gather.returncode}), so there "
+                  f"are no rows to read (`{run.state / 'logs' / f'gather-r{run.round}.txt'}`):",
+                  "", "```", tail, "```", ""]
+    else:
+        lines += needs_a_person(run.path / REPORTS, run.sweeps)
+        if summary.is_file():
+            lines += [summary.read_text(encoding="utf-8")]
     (run.state / "REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     run.manifest["collected"] = now()
-    run.event(f"collect (round {run.round}): report {run.state / 'REPORT.md'}")
+    run.event(f"collect (round {run.round}): report {run.state / 'REPORT.md'}"
+              + (f"; bench sweep gather FAILED (exit {gather.returncode})"
+                 if gather.returncode else ""))
     run.save()
     if run.manifest.get("mail") and not run.dry and shutil.which("mail"):
+        subject = f"bngsim {run.manifest['version']} sweeps: report" + (
+            " (gather FAILED)" if gather.returncode else "")
         with open(run.state / "REPORT.md", encoding="utf-8") as fh:
-            subprocess.run(["mail", "-s", f"bngsim {run.manifest['version']} sweeps: report",
+            subprocess.run(["mail", "-s", subject,
                             run.manifest.get("mail_user") or os.environ.get("USER", "")],
                            stdin=fh, check=False)
-    return 0
+    return 1 if gather.returncode else 0
+
+
+# The outcomes of a row BNGsim failed in: it raised, or ran out of time, on a model the
+# reference ran (bench.summary counts both as BNGsim wrong).
+BNGSIM_FAILED = ("EXCEPTION", "TIMEOUT")
+# The names an attribution gives BNGsim's side (bench.sweeps: a sweep's ``system``, which
+# is "bngsim" or one of its two network-free engines, nf_exact and nf_reject, both of
+# them in rm-nfsim), and "both" (each side off the re-runs' answer, BNGsim's included).
+# In a settings sweep both sides are BNGsim.
+BNGSIM_SIDES = ("bngsim", "nf_exact", "nf_reject", "both")
+
+
+def blames_bngsim(sweep: str, wrong: str) -> bool:
+    return sweep.startswith("settings-") or any(w in BNGSIM_SIDES for w in wrong.split("/"))
 
 
 def needs_a_person(reports: Path, names: list[str]) -> list[str]:
-    """Every DIFF the sweep's own checks did not attribute and no reviewed attribution
-    explains, from the gathered rows: each needs BNGsim-independent evidence, then an
-    entry in published/attributions.yaml or an issue."""
-    out = []
+    """Every row a person has to look at, from the gathered rows, unless a reviewed
+    attribution (published/attributions.yaml) explains it: each DIFF the sweep's own
+    checks did not attribute; each DIFF they did attribute, by the engine they blame (one
+    blamed on BNGsim is a release bug until BNGsim-independent evidence says otherwise,
+    and one blamed on a reference gets an upstream issue); and each row BNGsim failed in
+    (EXCEPTION, TIMEOUT)."""
+    open_, blamed, failed = [], {}, []
     for name in names:
         path = reports / f"{name}.json"
         if not path.is_file():
             continue
         for r in json.loads(path.read_text(encoding="utf-8")):
-            if r.get("outcome") == "DIFF" and r.get("attribution") != "attributed" \
-                    and not r.get("reviewed_attribution"):
-                out.append(f"- {name} {r['model']}: {r.get('finding')} ({r.get('worst')})")
-    if not out:
-        return ["## Disagreements that need a person", "", "None.", ""]
-    return ["## Disagreements that need a person", "", *out, ""]
+            if r.get("reviewed_attribution"):
+                continue
+            line = f"- {name} {r['model']}: {r.get('finding')}" + (
+                f" ({r['worst']})" if r.get("worst") else "")
+            if r.get("outcome") == "DIFF" and r.get("attribution") == "attributed":
+                wrong = r.get("attributed_wrong") or "an engine not named"
+                blamed.setdefault((blames_bngsim(name, wrong), wrong), []).append(line)
+            elif r.get("outcome") == "DIFF":
+                open_.append(line)
+            elif r.get("outcome") in BNGSIM_FAILED:
+                failed.append(line)
+    out = ["## Disagreements that need a person", ""]
+    if not (open_ or blamed or failed):
+        return out + ["None.", ""]
+    if open_:
+        out += ["DIFFs no check attributed (get BNGsim-independent evidence, then attribute "
+                "each in published/attributions.yaml or file it):", "", *open_, ""]
+    for ours, engine in sorted(blamed, key=lambda k: (not k[0], k[1])):
+        what = ("BNGsim's side: a BNGsim bug until BNGsim-independent evidence says otherwise; "
+                "confirm, then file it against lanl/bngsim" if ours else
+                "confirm, then file it upstream and attribute it in published/attributions.yaml")
+        out += [f"DIFFs the sweep's checks attributed to {engine} ({what}):", "",
+                *blamed[(ours, engine)], ""]
+    if failed:
+        out += ["BNGsim failed (EXCEPTION, TIMEOUT) where the reference ran:", "", *failed, ""]
+    return out
 
 
 # --------------------------------------------------------------------------- #
 # status and estimate
 # --------------------------------------------------------------------------- #
-def cmd_status(args: argparse.Namespace) -> int:
-    version = rr._version(args.version)
-    run = SweepRun(run_path(args, version)).load()
+# The states `bench sweep plan` gives a job without a current result that may still get
+# one; a sweep is complete when none of its jobs is in one (fresh and blocked are final).
+OPEN_STATES = ("missing", "stale", "waiting")
+PLAN_STATES = ("fresh", *OPEN_STATES, "blocked")
+
+
+def plan_argv(run: SweepRun, names: list[str] | None = None) -> list[str]:
+    """``bench sweep plan`` of the sweeps (every job, one a line), against their results
+    and their timing config's node type."""
+    timing = run.config(rr.TIMING_CONFIG)
+    return [*bench_cmd(run.manifest), "sweep", "plan", "--results", str(run.path / RESULTS),
+            *(["--sample", str(run.manifest["sample"])] if run.manifest.get("sample") else []),
+            *(["--slurm-config", str(timing)] if timing else []), *(names or run.sweeps)]
+
+
+def parse_plan(text: str) -> dict[str, dict[str, Any]]:
+    """Each sweep's jobs by state, from ``bench sweep plan``'s lines (``<state> <job id>``;
+    a job id starts with its sweep's name): ``{sweep: {jobs, states, open, complete}}``."""
+    out: dict[str, dict[str, Any]] = {}
+    for ln in text.splitlines():
+        parts = ln.split()
+        if len(parts) < 2 or parts[0] not in PLAN_STATES or "/" not in parts[1]:
+            continue
+        e = out.setdefault(parts[1].split("/", 1)[0], {"jobs": 0, "states": {}})
+        e["jobs"] += 1
+        e["states"][parts[0]] = e["states"].get(parts[0], 0) + 1
+    for e in out.values():
+        e["open"] = sum(e["states"].get(k, 0) for k in OPEN_STATES)
+        e["complete"] = e["jobs"] > 0 and e["open"] == 0
+    return out
+
+
+def print_jobs(run: SweepRun) -> None:
+    """The sweeps' manifest line, node shares and one table of their Slurm jobs."""
     m = run.manifest
     say(f"sweeps of bngsim {m['version']} at {m['commit'][:12]} in {run.path} "
-        f"(round {run.round}{', dry run' if m.get('dry_run') else ''})")
+        f"(round {run.round}{', dry run' if m.get('dry_run') else ''}"
+        + (f", a pilot of {m['sample']} models a sweep" if m.get("sample") else "") + ")")
+    if m.get("nodes"):
+        say(f"nodes at once for the sweeps' arrays: {rr.nodes_line(m['nodes'])}")
     ids = [e["job_id"] for e in m.get("submissions") or [] if e.get("job_id")]
     states: dict[str, dict[str, int]] = {}
-    for r in rr._slurm_states(ids):
+    try:
+        rows = rr._slurm_states(ids)
+    except DriverError as exc:
+        rows = []
+        say(f"WARNING: {exc}")
+    for r in rows:
         parent = r["id"].split("_", 1)[0].split(".", 1)[0]
         states.setdefault(parent, {})
         states[parent][r["state"]] = states[parent].get(r["state"], 0) + rr._array_size(r["id"])
@@ -581,15 +884,39 @@ def cmd_status(args: argparse.Namespace) -> int:
         jid = e.get("job_id") or "-"
         st = ", ".join(f"{k} {n}" for k, n in sorted(states.get(jid, {}).items())) or (
             "nothing to run" if e.get("nothing") else "not submitted" if jid == "-" else "?")
-        say(f"{e.get('round', 1):<6}{e['role']:<26}{jid:<10}{e.get('tasks', ''):>6}"
+        role = e["role"] if e["role"].startswith("sweeps-") else f"sweeps-{e['role']}"
+        say(f"{e.get('round', 1):<6}{role:<26}{jid:<10}{e.get('tasks', ''):>6}"
             f"{e.get('est_node_hours', ''):>12}  {st}")
+
+
+def print_states(run: SweepRun, done: Any) -> int:
+    """One row per sweep from ``bench sweep plan``'s output: its jobs by state and
+    whether it is complete (what ``release_run.py publish`` publishes)."""
+    states = parse_plan(done.out)
+    if not states:
+        say(f"\nbench sweep plan: could not read the sweeps' states:\n"
+            f"{(done.out + done.err)[-800:]}")
+        return 1
+    say("")
+    say(f"{'sweep':<24}{'jobs':>7}  " + "".join(f"{k:>9}" for k in PLAN_STATES) + "  complete")
+    pilot = bool(run.manifest.get("sample"))
+    for name in run.sweeps:
+        e = states.get(name, {"jobs": 0, "states": {}, "complete": False})
+        done = "yes" if e["complete"] else "no"
+        say(f"{name:<24}{e['jobs']:>7}  " + "".join(f"{e['states'].get(k, 0):>9}"
+                                                   for k in PLAN_STATES)
+            + f"  {done + ' (a pilot)' if pilot else done}")
+    return 0
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    version = rr._version(args.version)
+    run = SweepRun(run_path(args, version)).load()
+    print_jobs(run)
     if args.plan == "none":
         return 0
-    say("")
-    done = run.sweep(["plan", "--quiet", "--slurm-config", str(run.path / rr.TIMING_CONFIG),
-                      *run.sweeps], check=False)
-    say(done.out.strip() or done.err.strip())
-    return 0
+    return print_states(run, rr.SHELL.run(plan_argv(run), cwd=run.path, env=rr.clean_env(),
+                                          check=False))
 
 
 def cmd_estimate(args: argparse.Namespace) -> int:
@@ -674,18 +1001,30 @@ def main(argv: list[str] | None = None) -> int:
                    help="more sweeps results to plan from (repeatable; every run's "
                         "results/sweeps in the runs home is read anyway)")
     p.add_argument("--resume", action="store_true", help="submit what is left, as a new round")
+    p.add_argument("--allow-running", action="store_true",
+                   help="with --resume: submit even while some of the sweeps' jobs are still "
+                        "pending or running")
     p.add_argument("--dry-run", action="store_true", help="write everything, submit nothing")
     p.add_argument("--test-only", action="store_true", help="with --dry-run: sbatch --test-only")
     p.add_argument("--bench", help=f"how to run bench (default {rr.DEFAULT_BENCH!r})")
     p.add_argument("--python", help=f"how to run python (default {rr.DEFAULT_PYTHON!r})")
     p.add_argument("--mail-user")
     p.add_argument("--no-mail", action="store_true")
+    p.add_argument("--nodes", action="append", metavar="QOS=N",
+                   help="the most array tasks (one node each) the sweeps hold at once on QOS, "
+                        "for the whole run (repeatable, or QOS=N,QOS=M). Without it, each "
+                        "phase plans the share from what is free: the QOS's per-user limit "
+                        "(sacctmgr) less what your other jobs hold, one node kept free, and "
+                        "the release run's share while it runs")
+    # release_run.py go's: the run's total on a QOS.
+    p.add_argument("--total", action="append", help=argparse.SUPPRESS)
     p.add_argument("--here", action="store_true", help=argparse.SUPPRESS)
     p.set_defaults(fn=cmd_launch)
 
     for name, fn in (("chain", cmd_chain), ("collect", cmd_collect)):
         p = sub.add_parser(name, help=f"(internal) the sweeps' {name} job")
         p.add_argument("--run", required=True)
+        p.add_argument("--round", type=int, help="the round it was submitted for")
         p.add_argument("--dry-run", action="store_true")
         p.set_defaults(fn=fn)
 

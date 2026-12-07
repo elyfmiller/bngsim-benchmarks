@@ -113,6 +113,7 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import SENS_PARAMETER_CLASSES, Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    amici_failure,
     amici_solver_settings,
     amici_solver_stats,
     correctness_failures,
@@ -127,10 +128,11 @@ from ._common import (
     reproducibility,
     require_finite_amici,
     run_isolated,
+    set_amici_max_steps,
     solver_stats,
     threads,
 )
-from .ode import import_amici_module, sbml2amici
+from .ode import import_amici_module, sbml2amici, sedml_settings
 
 CAPABILITY = "sens"
 # Bump when this module's computation changes; every result it wrote goes stale.
@@ -966,6 +968,10 @@ class AmiciSens:
         solver.set_absolute_tolerance(float(self.proto["atol"]))
         solver.set_sensitivity_order(ss.SensitivityOrder.first)
         solver.set_sensitivity_method(method)
+        # AMICI's default budget, as its users run it, unless the protocol carries a
+        # SED-ML's max_steps (a sweep's SBML model: pair_sens), whose whole-run
+        # equivalent it then gets (_common.set_amici_max_steps).
+        self._budget = set_amici_max_steps(solver, self.model, self.proto)
         return solver
 
     def adjoint_problem(self, data: np.ndarray, sigma: np.ndarray):
@@ -985,12 +991,12 @@ class AmiciSens:
         """The gradient of the negative log-likelihood ``edata`` defines, by AMICI's
         adjoint sensitivities (one backward solve, whatever the number of
         parameters): ``(n_p,)``, NaN for a parameter AMICI does not differentiate."""
-        rdata = self._ss.run_simulation(self.model,
-                                        self._solver(self._ss.SensitivityMethod.adjoint), edata)
+        solver = self._solver(self._ss.SensitivityMethod.adjoint)
+        rdata = self._ss.run_simulation(self.model, solver, edata)
         # Kept for its counters, forward and backward (``AmiciAdjoint.config``).
         self._adjoint_run = rdata
         if rdata.status != 0:
-            raise RuntimeError(f"AMICI adjoint simulation failed with status {rdata.status}")
+            raise RuntimeError(amici_failure(rdata, solver, self._budget, "adjoint simulation"))
         # The gradient is compared on its finite entries only (gradient_agreement), so
         # a NaN with a success status (AMICI-dev/AMICI#3513) must fail here instead.
         require_finite_amici("llh", rdata.llh, where=" (adjoint)")
@@ -1000,12 +1006,12 @@ class AmiciSens:
         return grad
 
     def _simulate(self, edata=None):
-        rdata = self._ss.run_simulation(self.model,
-                                        self._solver(self._ss.SensitivityMethod.forward), edata)
+        solver = self._solver(self._ss.SensitivityMethod.forward)
+        rdata = self._ss.run_simulation(self.model, solver, edata)
         # Kept for its counters (``config``), read outside any timed region.
         self._runs.append(rdata)
         if rdata.status != 0:
-            raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
+            raise RuntimeError(amici_failure(rdata, solver, self._budget))
         # Every state and sensitivity AMICI returned, of every phase (a chained
         # protocol starts the next phase from this one's end), must be finite: a NaN
         # with a success status (AMICI-dev/AMICI#3513) is AMICI's failure.
@@ -1069,6 +1075,10 @@ class AmiciSens:
             "integrator_settings": amici_solver_settings(
                 self._solver(self._ss.SensitivityMethod.forward)),
             "solver_stats": amici_solver_stats(getattr(self, "_runs", None) or []),
+            # The SED-ML's max_steps, where the protocol carries it (pair_sens), as the
+            # whole-run budget AMICI was given.
+            **sedml_settings({"max_steps": self.proto.get("max_steps")},
+                             {"max_steps": f"CVODES set_max_steps: {self._budget}"}),
         }
 
 

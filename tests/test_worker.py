@@ -130,3 +130,36 @@ def test_the_source_digest_names_the_package_source():
     assert len(digest) == 64 and digest == env.source_digest()
     if src:  # in a git checkout
         assert src["source_sha256"] == digest and len(src["commit"]) == 40
+
+
+@pytest.mark.parametrize("kind", [jobs.CORRECTNESS, jobs.TIMING])
+def test_only_a_timing_job_compiles_amici_again_on_its_node(tmp_path, spec_data, write_spec,
+                                                           monkeypatch, kind):
+    # bench.amici_cache.timing_build: a timing job's timed AMICI build compiles on the
+    # timing node; a correctness job's imports the stored build.
+    from bench import amici_cache
+
+    problems = tmp_path / "problems"
+    problem = specs.load(write_spec(spec_data, directory=problems))
+    job = next(j for j in jobs.jobs_for([problem]) if j.kind == kind)
+    seen = {}
+
+    def run(job, problem, ctx):
+        seen["timed"] = amici_cache._timed_here()
+        return {"outcome": "PASS"}
+
+    monkeypatch.setattr(CAPABILITIES[job.capability], "run", run)
+    monkeypatch.setattr(env, "fingerprint", lambda *, timing: FP)
+    monkeypatch.setattr(env, "environment", lambda: {"harness": env.harness_identity()})
+    for k, v in env.SINGLE_THREAD_ENV.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setenv("BNGSIM_CODEGEN_CACHE_DIR", str(tmp_path / "unused"))
+    monkeypatch.delenv("BENCH_CPU", raising=False)
+    args = ["--job", job.id, "--problems", str(problems),
+            "--results", str(tmp_path / "results"), "--cache", str(tmp_path / "cache")]
+    try:
+        assert worker.main(args) == 0
+    finally:
+        amici_cache.timing_build(False)
+        amici_cache.configure(None)
+    assert seen == {"timed": kind == jobs.TIMING}

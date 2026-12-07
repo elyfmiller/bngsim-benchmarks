@@ -485,14 +485,52 @@ imports it instead:
   store and renames it to `<key>`; a reader sees no entry or a complete one.
   `<key>.lock` (`flock`, which the NFS client hands to the server's lock manager) is
   held from the check to the store, so a second job wanting the same build waits for
-  the first and then imports it. The wait is bounded: after
-  `$BENCH_AMICI_LOCK_WAIT` seconds (600 by default; a lock a dead node held may never
-  be released) the job builds without the lock, which is safe, since only one rename
-  wins. A builder killed mid-copy leaves a `.tmp-` directory that the next builder of
-  that key removes. A stored build that no longer imports (its extension's run path
-  names the environment it was built in, which may have been removed) is a miss: the
-  job builds it again and puts its build in the entry's place, moving the broken one
-  aside first (`codegen_build.broken_entry`, `replaced_broken_entry`).
+  the first and then imports it. While it holds the lock, a small process of the
+  holder's touches the lock file every 15 s (a process, not a thread: libsbml's
+  validation of Fröhlich 2023's SBML holds the holder's GIL for a minute), and a
+  waiter, which reads the file's time through a fresh open so that an NFS client's
+  attribute cache does not hide a touch, waits as long as the holder keeps touching it.
+  The waiting job's own per-engine budget bounds the wait (its stage then reads
+  "waiting for another job's build of this AMICI model", so a TIMEOUT there is named
+  as the wait). The wait ends when the holder's build does, so it takes no longer
+  than the waiter's own compile, unless the holder runs out of a shorter budget than
+  the waiter's first (a sweep job's 1200 s against a suite job's 3600 s, on one
+  model): the waiter then compiles after it, with that much less of its own budget
+  left. A lock its holder has not touched for 300 s (a dead node's, which may never
+  be released), or one held past `$BENCH_AMICI_LOCK_WAIT` seconds where that is set,
+  is given up on: the job builds without the lock, which is safe, since only one
+  rename wins (`codegen_build.lock`). A job running the harness from before the
+  heartbeat never touches its lock, so while such jobs share the store with newer
+  ones (a run launched from an older checkout, whose `.cache` is this one), a newer
+  job gives up on a live older holder after 300 s, not 600 s, and both compile; no
+  result changes. A builder killed mid-copy leaves a `.tmp-` directory that
+  the next builder of that key removes. A stored build that no longer imports (its
+  extension's run path names the environment it was built in, which may have been
+  removed) is a miss: the job builds it again and puts its build in the entry's place,
+  moving the broken one aside first (`codegen_build.broken_entry`,
+  `replaced_broken_entry`); a job that found the same broken entry imports that
+  rebuild once it has the lock (a new entry directory, whatever its `BUILD.json`
+  date), and its record then says `broken_entry_then_rebuilt`. So is an entry left
+  incomplete, without its
+  `BUILD.json` or its package (an interrupted copy or removal), which would otherwise
+  refuse every later store (`incomplete_entry`, `replaced_incomplete_entry`).
+- **Timing jobs compile on their own node.** A stored build's compile was measured
+  where and when it was made, on a correctness node under that node's load, so a
+  timing job's timed AMICI build compiles the model again, on the timing node, in a
+  forked child (so a crash in the compile cannot take the timing job with it) under
+  three times the stored compile's seconds (at least 120 s, at most 1200 s), and
+  imports it from the job's scratch, storing nothing
+  (`codegen_build.compiled_for_timing` names the entry it did not use). It does not
+  when the stored compile took over 600 s (`TIMING_RECOMPILE_SECONDS`, half the
+  sweeps' per-engine budget: in the 0.19.0 sweeps, five builds of 718-1,167 s, and
+  the day-long `.net` exports of the suites), nor when the compile here fails or
+  overruns (`timing_compile_failed`): the stored build is then imported, its compile
+  seconds stay in `codegen_seconds`, labelled `stored build`, and out of the
+  timing's published `presim_seconds`. The timing job's trial, in a forked child,
+  imports the stored build; where there was none, the trial compiles and stores it,
+  and the timed build takes that compile, made in this job on this node, as its own
+  (`compiled_in_this_job`). `bench submit` plans each timing job with the compile it
+  will repeat, read from its correctness record (`slurm.with_amici_recompile`).
 - **What a result says**: AMICI's `config` records `codegen_cache_hit`. On a hit,
   `codegen_seconds` is the cold compile's seconds from `BUILD.json`, with
   `codegen_seconds_source: "cache"` and `codegen_build` (the key, the CPU it was built
@@ -502,10 +540,12 @@ imports it instead:
   where it came from (`codegen_from`, `codegen_built_on`: docs/published_format.md).
   On a miss it is measured (`codegen_seconds_source: "measured"`) and
   `codegen_build.stored` says whether the build went into the store. What the store
-  cost the job (`codegen_build.lock_waited_seconds`, `store_seconds`, together with a
-  broken entry's failed import `harness_seconds`) is not AMICI's work and is not in
-  its `cold_seconds`. A correctness job's per-engine budget then covers what AMICI
-  ran: the import and the solves on a hit (and at most the bounded lock wait).
+  cost the job (`codegen_build.key_seconds`, computing the key, which runs SWIG's and
+  CMake's `--version` and hashes the inputs; `lock_waited_seconds`; `store_seconds`;
+  together with a broken entry's failed import, `harness_seconds`) is not AMICI's work
+  and is not in its `cold_seconds`. A correctness job's per-engine budget then covers
+  what AMICI ran: the import and the solves on a hit (and any wait for another job's
+  build of the same model).
 
 A compile too long for any job is run on its own, with no budget, as the adapter
 runs it, and then imported with `tools/amici_cache_import.py`. Its directory holds

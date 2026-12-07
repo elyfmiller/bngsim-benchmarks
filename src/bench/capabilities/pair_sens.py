@@ -57,7 +57,10 @@ needs to refute one, so it stays DIFF with its attribution.
 Interleaved round-robin: BNGsim's and AMICI's forward-sensitivity solves
 (the sweep's pair of timings), and beside them each one's plain solve of the same
 time course (BNGsim's own plain build; AMICI's compiled model with sensitivities
-off). Each engine's pre-simulation cost -- BNGsim's load and sensitivity code
+off). Each plain solve is checked against its engine's sensitivity solve
+(``plain_check``: finite, the same state trajectory by the ODE gate, every timed
+repetition reproducing the first), and its ratio is counted only where both pass.
+Each engine's pre-simulation cost -- BNGsim's load and sensitivity code
 generation, AMICI's code generation and C++ compile and load -- is measured once,
 cold, and each one's first solve after it apart (``first_solve``). AMICI's compile
 comes from the store of compiled models where the environment has one: its config
@@ -83,8 +86,9 @@ from ..petab_problem import Condition, read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import correctness_timeouts, engine_role, first_solves, outcome, \
-    prepare_network, progress, reproducibility, run_isolated, threads
+from ._common import amici_budget_key, amici_failure, correctness_timeouts, engine_role, \
+    first_solves, pair_outcome, prepare_network, progress, reproducibility, run_isolated, \
+    set_amici_max_steps, threads
 
 # 2: AMICI's sensitivity disagreement refuted by the finite differences
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
@@ -148,10 +152,14 @@ def jobs(problem: Problem, sweep) -> list[Job]:
                     "parameter_rule": PARAMETER_RULE_VERSION[fmt]},
         "reference_versions": {"amici": env.amici_identity().get("version")},
     }
+    # AMICI's whole-run step budget, where a SED-ML sets max_steps (_sens_proto): it
+    # keys the correctness job only. A row is timed only after a PASS, whose AMICI
+    # solve finished within any budget it was given, so its timing is unchanged.
+    amici = amici_budget_key(proto)
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
-        definition={**base, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
+        definition={**base, **amici, "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters), "tight": TIGHT,
                                     "arbiter_versions": {
@@ -330,10 +338,16 @@ def promote_local_parameters(sbml: Path, dest: Path) -> Path:
 # Preparation
 # --------------------------------------------------------------------------- #
 def _sens_proto(proto: dict[str, Any], info: dict[str, Any]) -> dict[str, Any]:
-    """The sens capability's single-phase protocol from t = 0."""
+    """The sens capability's single-phase protocol from t = 0, with the SED-ML's
+    max_steps where it sets one: AMICI takes it as a whole-run budget, the count times
+    the output intervals (``_common.set_amici_max_steps``). BNGsim's sensitivity
+    path keeps its own default, a batch of steps per output interval that it retries
+    while the run advances."""
     t0 = float(proto.get("t_start", 0))
     out = {k: proto[k] for k in ("rtol", "atol", "fd_step", "fd_rtol", "fd_atol")}
     out.update(t_end=float(proto["t_end"]) - t0, n_steps=int(proto["n_steps"]))
+    if proto.get("max_steps") is not None:
+        out["max_steps"] = int(proto["max_steps"])
     if t0:
         info["time_shift"] = t0
     if "output_start" in proto and float(proto["output_start"]) > t0:
@@ -406,8 +420,12 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
                                         "state_species": len(states),
                                         "events": model_info["events"]}, **extra}
     # The SED-ML's algorithm parameters (docs/sweeps.md §2): the sensitivity path's
-    # engines take none of them yet, so a record says which it ran without.
+    # engines take none of them but max_steps, which AMICI takes (_sens_proto; its
+    # config's sedml_settings) and BNGsim does not, so a record says which it ran
+    # without.
     sedml = {k: proto[k] for k in SEDML_KEYS if proto.get(k) is not None}
+    if "max_steps" in sedml:
+        info["sedml_max_steps"] = {"value": sedml.pop("max_steps"), "applied_by": ["amici"]}
     if sedml:
         info["sedml_not_applied"] = sedml
     sproto = _sens_proto(proto, info)
@@ -646,8 +664,10 @@ class NoParameters(ValueError):
 
 # BNGsim's own refusal to differentiate a model (a rate law its differentiator
 # declines, with no fallback): its result, UNSUPPORTED, as in the sens capability,
-# never an EXCEPTION.
-BNGSIM_REFUSALS = ("SensitivityUnsupportedError",)
+# never an EXCEPTION. bngsim 0.19.0's SensitivityRefusedForParametersError and
+# SensitivityRefusedDuringRunError are subclasses of SensitivityUnsupportedError, and
+# their messages name the subclass.
+BNGSIM_REFUSALS = ("SensitivityUnsupportedError", "SensitivityRefused")
 
 
 def bngsim_refused(error: str | None) -> bool:
@@ -718,12 +738,8 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
         verdicts["amici"] = {"passed": bool(xv.get("passed")) and bool(c.passed),
                              "trajectory": _x_summary(xv), "sensitivity": sv_json}
         passed = verdicts["amici"]["passed"]
-    result = outcome(rec.get("bngsim_error"),
-                     {"amici": rec["amici_error"]} if "amici_error" in rec else {}, 1, passed)
-    if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
-        result = "TIMEOUT"
-    elif result in ("EXCEPTION", "BAD_TEST") and bngsim_refused(rec.get("bngsim_error")):
-        result = "UNSUPPORTED"
+    result = pair_outcome(rec.get("bngsim_error"), rec.get("amici_error"), passed,
+                          refused=bngsim_refused)
     rec.update({"outcome": result, "measurements": info})
     if verdicts:
         rec["verdicts"] = verdicts
@@ -838,9 +854,10 @@ class _AmiciPlain:
         solver.set_relative_tolerance(float(self.engine.proto["rtol"]))
         solver.set_absolute_tolerance(float(self.engine.proto["atol"]))
         solver.set_sensitivity_order(ss.SensitivityOrder.none)
+        budget = set_amici_max_steps(solver, self.engine.model, self.engine.proto)
         rdata = ss.run_simulation(self.engine.model, solver)
         if rdata.status != 0:
-            raise RuntimeError(f"AMICI simulation failed with status {rdata.status}")
+            raise RuntimeError(amici_failure(rdata, solver, budget))
         return np.asarray(rdata.x, dtype=float)[:, self.engine.idx]
 
 
@@ -876,11 +893,15 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     anchor = capture(bngsim)(first)
     plain = _bngsim(prep, None)
     t1 = time.perf_counter()
-    plain.run()
+    plain_first = plain.run()
     first_seconds["bngsim_ode"] = time.perf_counter() - t1
     info["bngsim_ode"] = plain.config()
     runs = {"bngsim": bngsim.run, "bngsim_ode": plain.run}
-    caps = {"bngsim": capture(bngsim), "bngsim_ode": lambda raw: np.zeros(1)}
+    caps = {"bngsim": capture(bngsim), "bngsim_ode": lambda raw: _plain_x(prep, plain, raw)}
+    # Each plain solve's first answer, and the state trajectory of the same engine's
+    # sensitivity solve it must agree with (the one the correctness job compared).
+    plain_refs = {"bngsim_ode": (_plain_x(prep, plain, plain_first),
+                                 sens.unpack(anchor, len(prep["params"]))[1], "bngsim")}
     # AMICI out of its budget in the correctness job (a compile of hours) would only be
     # so again here, in-process and unbounded: record it and time BNGsim alone.
     timed_out = correctness_timeouts(job, ctx, ["amici"])
@@ -894,14 +915,15 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
         t1 = time.perf_counter()
         trial = am.run()  # the trial run, AMICI's first solve after its build
         first_seconds["amici"] = time.perf_counter() - t1
-        am.tensors(trial)
+        _, trial_x = am.tensors(trial)
         amp = _AmiciPlain(am)
         t1 = time.perf_counter()
-        amp.run()
+        amp_first = amp.run()
         first_seconds["amici_ode"] = time.perf_counter() - t1
         runs.update({"amici": am.run, "amici_ode": amp.run})
         caps.update({"amici": lambda raw: sens.pack(*am.tensors(raw)),
-                     "amici_ode": lambda raw: np.zeros(1)})
+                     "amici_ode": lambda raw: np.asarray(raw, dtype=float)})
+        plain_refs["amici_ode"] = (np.asarray(amp_first, dtype=float), trial_x, "amici")
         info["references"] = {"amici": {**am.config(), "build_seconds": built}}
     except TimeoutError as exc:
         rec["amici_error"] = str(exc)[:400]
@@ -915,6 +937,13 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
     if "amici" in runs:
         outs = [_flat(o) for o in outputs["amici"]]
         repro["amici"] = reproducibility(outs[0], outs[1:], REPRO_TOL)
+    # The plain solves are timed for the other_ode/bngsim_ode ratio: each must be the
+    # same answer as its engine's sensitivity solve, and reproduce its first run, or
+    # that ratio is not counted (sweep_report). The headline ratio, of the sensitivity
+    # solves, is judged by ``repro`` alone, as before.
+    j = _Judge(prep)
+    plain_check = {n: _plain_check(j, *plain_refs[n], outputs[n]) for n in plain_refs
+                   if n in outputs}
     times = absolute_time_stats({n: reps["engines"][n]["seconds"] for n in runs})
     presim = {"bngsim": _presim(info["bngsim"]), "bngsim_ode": _presim(info["bngsim_ode"])}
     if "amici" in runs:
@@ -925,10 +954,46 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[s
         "outcome": "PASS" if all(r["passed"] for r in repro.values()) else "NOT_REPRODUCIBLE",
         "measurements": {**info, "engine_roles": roles,
                          "first_solve": first_solves(first_seconds, reps, roles),
-                         "repetitions": reps, "reproducibility": repro, "times": times,
-                         "presim": presim},
+                         "repetitions": reps, "reproducibility": repro,
+                         "plain_check": plain_check, "times": times, "presim": presim},
     })
     return rec
+
+
+def _plain_x(prep: dict[str, Any], eng, raw) -> np.ndarray:
+    """BNGsim's plain solve's state trajectory, in the columns and units of its
+    sensitivity solve's (``_tensors``' X): BngsimPetab's on SBML, BngsimPlain's
+    species on a ``.net``."""
+    if prep["format"] == "sbml" or isinstance(eng, sens_sbml.BngsimPetab):
+        return np.asarray(_tensors(prep, eng, raw)[1], dtype=float)
+    return np.asarray(eng.trajectory(raw), dtype=float)
+
+
+def _plain_check(j: _Judge, first: np.ndarray, sens_x: np.ndarray, of: str,
+                 outputs: list) -> dict[str, Any]:
+    """Whether a timed plain solve is the answer its engine's sensitivity solve gave:
+    finite, agreeing with that solve's states by the sweep's ODE gate, and every timed
+    repetition reproducing its first run."""
+    first = np.asarray(first, dtype=float)
+    out: dict[str, Any] = {"against": f"{of}'s sensitivity solve, its state trajectory"}
+    out["finite"] = bool(np.isfinite(first).all()
+                         and all(np.isfinite(np.asarray(o, float)).all() for o in outputs))
+    if np.shape(first) != np.shape(sens_x):
+        out.update(agrees=False, reason=f"shape {np.shape(first)} against "
+                                        f"{np.shape(sens_x)}")
+    else:
+        v = j.trajectory(first, sens_x)
+        out.update(agrees=bool(v.get("passed")), worst=_x_summary(v).get("worst"))
+    rep = reproducibility(_flat2(first), [_flat2(o) for o in outputs], REPRO_TOL)
+    out.update(reproducible=bool(rep["passed"]), max_err_over_peak=rep["max_err_over_peak"])
+    out["passed"] = bool(out["finite"] and out["agrees"] and out["reproducible"])
+    return out
+
+
+def _flat2(x) -> np.ndarray:
+    """A state trajectory as a 2-D array (time by column)."""
+    a = np.asarray(x, dtype=float)
+    return a.reshape(a.shape[0], -1) if a.ndim else a.reshape(1, 1)
 
 
 def _flat(packed: np.ndarray) -> np.ndarray:

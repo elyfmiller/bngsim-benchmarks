@@ -368,12 +368,14 @@ def test_a_reviewed_attribution_reaches_the_csv_beside_the_raw_verdict(suite, tm
         "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
     out = tmp_path / "published"
     out.mkdir()
+    # No other reference agrees with BNGsim here, so the entry names the BNGsim it was
+    # established on (attribution.sole_evidence).
     (out / "attributions.yaml").write_text(
         "schema: 1\n"
         "diffs:\n"
         "  - {suite: ode-net, problem: model_01, setting: auto, engine: roadrunner,\n"
         "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
-        "     evidence: 'https://example.org/note'}\n"
+        f"     evidence: 'https://example.org/note', bngsim: ['{BNGSIM.version}']}}\n"
         "issues:\n"
         "  - {url: 'https://example.org/copasi/1', summary: s, about: copasi,\n"
         "     error: 'TIMEOUT'}\n")
@@ -540,11 +542,13 @@ def test_bench_publish_allow_partial(suite, tmp_path, monkeypatch, capsys):
     assert "- Pending: 1 " in (dest / "README.md").read_text()
 
 
+# The only reference with a verdict disagrees (COPASI timed out), so the entry names the
+# BNGsim it was established on (attribution.sole_evidence).
 ATTRIBUTED = ("schema: 1\n"
               "diffs:\n"
               "  - {suite: ode-net, problem: model_01, setting: auto, engine: roadrunner,\n"
               "     version: '2.11.0', wrong: reference, reason: steps over the stimulus,\n"
-              "     evidence: 'https://example.org/note'}\n")
+              f"     evidence: 'https://example.org/note', bngsim: ['{BNGSIM.version}']}}\n")
 
 
 def _attributed_diff(results, corr, tmp_path):
@@ -695,6 +699,29 @@ def test_an_attributed_diff_lets_its_timing_run(suite, tmp_path):
     _edit(results, other_corr, outcome="DIFF", verdicts={"roadrunner": {
         "passed": False, "max_err_over_peak": 0.13, "max_rel": 0.1, "n_cells": 10}})
     assert unmet_requirement(other_tim, results, FPS, by_id, attributions=notes) == (
+        "blocked", "correctness DIFF")
+
+
+def test_an_attribution_that_is_the_only_evidence_holds_for_its_bngsim_alone(suite, tmp_path):
+    # The DIFF is the only verdict (COPASI timed out), so the attribution is all that
+    # says BNGsim is right: it holds for the BNGsim it names and no other one.
+    from bench import attribution
+    from bench.results import unmet_requirement
+
+    problems, jobs = suite
+    results = tmp_path / "results"
+    _write_all(jobs, results)
+    corr, tim = _member_jobs(jobs)
+    _attributed_diff(results, corr, tmp_path)
+    by_id = {j.id: j for j in jobs}
+    notes = attribution.beside(tmp_path / "problems")
+    rec = json.loads((results / f"{corr.id}.json").read_text())
+    assert publish_mod.attributed_job(corr, rec, notes)
+    later = {**rec, "environment": {**rec["environment"], "bngsim": {
+        **rec["environment"]["bngsim"], "version": "99.0.0"}}}
+    assert not publish_mod.attributed_job(corr, later, notes)
+    (results / f"{corr.id}.json").write_text(json.dumps(later))
+    assert unmet_requirement(tim, results, FPS, by_id, attributions=notes) == (
         "blocked", "correctness DIFF")
 
 

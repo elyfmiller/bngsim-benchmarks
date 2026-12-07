@@ -142,17 +142,25 @@ holds for COPASI's direct method (ssa), which reads particle numbers.
   the exact file, the file's own ODE action as the protocol):
   - **Vilar 2002 → Lang 2024's mitotic oscillator** (the record's primary file, the
     G2/M + M/A oscillator of S1 Appendix Eqs. 16–26). AMICI 1.1.0 (the build then
-    pinned) cannot integrate Vilar 2002 at its protocol's tolerances (status -1, too
-    much work), as it cannot Kochanczyk 2017's oscillator (the one other small verified
-    oscillator); the Lang oscillator keeps the suite's small oscillator and agrees with
-    all four references to 1.0e-5. Its record's check (SciPy against BNG2.pl, 1.7e-6;
-    the publication's oscillation onset to 0.01%) printed its verdict without asserting it;
+    pinned) stops on Vilar 2002 at its protocol's tolerances (status -1, too much
+    work), as it does on Kochanczyk 2017's oscillator (the one other small verified
+    oscillator): on its own default budget of 10,000 steps for the whole run, which
+    AMICI counts over the run where the other engines count per output interval.
+    AMICI 1.2.0 with more steps finishes both and agrees with BNGsim (Vilar 2002 in
+    52,152 steps, to 2.2e-7 of a species' peak; Kochanczyk 2017 in 19,815, to 1.8e-5;
+    a re-run on 2026-12-06 given 1,000,000), so the failure is AMICI's default as its
+    users meet it, not its integrator's. The Lang oscillator keeps the suite's small
+    oscillator and agrees with all four references to 1.0e-5. Its record's check
+    (SciPy against BNG2.pl, 1.7e-6; the publication's oscillation onset to 0.01%)
+    printed its verdict without asserting it;
     the asserts are on BNGL-Models branch
     `verify-cell_cycle_oscillator_lang2024-asserts` (not merged yet; the `.bngl` is
     unchanged), recorded as pending in the spec.
   - **Lang 2024 `_fitted` → the MEK isoform network at Kocieniewski and Lipniacki
     2013's parameters** (`_kocieniewski2013`, its Fig. 4 WT curves asserted). `_fitted`
-    chokes AMICI (status -1); COPASI's recorded failure on it (no column for its
+    stops AMICI (status -1) at t = 134,995 of 136,472, on the same default budget: given
+    more, AMICI 1.2.0 finishes in 10,449 steps and agrees with BNGsim to 4.2e-8.
+    COPASI's recorded failure on it (no column for its
     constant CCND) was our harness's ([COPASI and fixed
     species](#copasi-and-fixed-species)). The
     replacement is not an oscillator, which is why the oscillator moved to position 1.
@@ -164,10 +172,10 @@ holds for COPASI's direct method (ssa), which reads particle numbers.
     species](#copasi-and-fixed-species)).
     Barua 2013 stays in ss-net.
 
-  Screened and not taken: Kochanczyk 2017 (AMICI -1), Salazar-Cavazos 2020 and the
-  reduced NF-κB model (clean, but their peak stiffness is below 10^3), Erickson 2019
-  (clean, but a 27-species relaxation beside Lipniacki 2008, where the vacated slot was
-  mid-size), Rohrs 2018, Cheemalavagu 2024 and CaMKII `_pp1`
+  Screened and not taken: Kochanczyk 2017 (AMICI -1, on its default budget, above),
+  Salazar-Cavazos 2020 and the reduced NF-κB model (clean, but their peak stiffness is
+  below 10^3), Erickson 2019 (clean, but a 27-species relaxation beside Lipniacki 2008,
+  where the vacated slot was mid-size), Rohrs 2018, Cheemalavagu 2024 and CaMKII `_pp1`
   (each has a species COPASI drops), Dushek 2011 (steady-state checks only).
 
 ## ode-sbml: ODE on published SBML, read as it is
@@ -238,9 +246,25 @@ curation reproduced and how it covers the pinned file.
   - `max_steps`, KISAO:0000415 (internal steps per output interval): 10000 in every
     member's SED-ML but von Dassow 2000's (100000) and Krohn 2011's (none). BNGsim,
     libRoadRunner (`maximum_num_steps`) and COPASI (`Max Internal Steps`) count per
-    output interval, as the SED-ML does, and take it; AMICI's count and run_network's
-    `-M` are over the whole run (and run_network raises CVODE's per-interval count
-    itself when it runs out), so for them it is recorded as not applied.
+    output interval, as the SED-ML does, and take it. BNGsim's is a batch it retries
+    while the run advances, not a hard cap, so a model that needs more steps in one
+    interval can stop libRoadRunner or COPASI and not BNGsim; no member does.
+    AMICI's `max_steps` is a budget over the whole run (before each output time it
+    gives CVODES what is left of it), so AMICI gets the SED-ML's count times the
+    run's output intervals (`set_max_steps`), and records that budget. run_network's
+    `-M` is over the whole run too, and run_network raises CVODE's per-interval count
+    itself when it runs out, so for it the setting is recorded as not applied.
+    Where a protocol sets no `max_steps` (every `.net` protocol), AMICI runs on its
+    own default, 10,000 steps for the whole run, as its users run it; a run that
+    uses that up fails as AMICI's own, and its record names the limit ("too much
+    work: it used up its step budget for the whole run, AMICI's default of 10000
+    steps"). AMICI reports it as status -1 where CVODES runs out inside an output
+    interval, and as status -99 where AMICI's own check before an output time finds
+    the budget gone (its log: "Reached maximum number of steps"); a -99 for any other
+    reason is not named so. An adjoint's backward pass (AMICI's default budget there:
+    100 times the forward one) and a simulation to a steady state at t = inf
+    (`posteq_status` -2) are named as theirs. Until 2026-12-06 the harness gave AMICI
+    that default on SBML protocols too.
   - `reduced_model`, KISAO:0000216 (integrate the model reduced by its conservation
     laws): false in every SED-ML that sets algorithm parameters. AMICI, which reduces on
     import by default, imports without the reduction (`compute_conservation_laws=False`);
@@ -296,10 +320,13 @@ curation reproduced and how it covers the pinned file.
   species that Verma 2016 wins on reactions.
 - **Pinning:** Giani 2019 is missing from lanl/bngsim's temp-biomodels manifest; its
   sha256 was checked against the file at the pinned commit.
-- **Clean members (2026-11-25).** Five of the ten choked a reference, four of them
-  seeds, and each is replaced by the next model down the same ranking that every
-  reference runs cleanly on (ranks 12, 19, 20, 22 and 23 of the tier). The suite's top end
-  falls from 148 species to 90: it keeps the criterion, and loses its largest models.
+- **Clean members (2026-11-25).** Five of the ten were replaced because a reference
+  failed on them as the harness then ran it, four of them seeds; each is replaced by
+  the next model down the same ranking that every reference runs cleanly on (ranks 12,
+  19, 20, 22 and 23 of the tier). The suite's top end falls from 148 species to 90: it
+  keeps the criterion, and loses its largest models. Three of the five failures
+  turned out to be our harness's (Winter 2017, Hornberg 2005 and Koo 2013, as below),
+  so a reference is known to fail on two of them, Smith 2013 and von Dassow 2000.
   Their specs stay, in no suite:
   - **Winter 2017 (BIOMD0000000627): published as a DIFF of libRoadRunner's and
     COPASI's; it was our harness's.** libRoadRunner was 0.13 of a capillary species'
@@ -982,14 +1009,22 @@ differentiated and the fitted set is a job setting of its own (D3c).
     the reduced NF-κB model (`k_3`, `k_deg`) and on the fitted sets of Erickson 2019 and
     Salazar-Cavazos 2020; fail on Erickson 2019's zero-valued parameter; and run past
     their budget (1800–3600 s) on Salazar-Cavazos 2020, Barua 2007, Lang 2024 and Blinov
-    2006. AMICI fails on Lang 2024 too.
+    2006. AMICI fails on Lang 2024 too (status -1): it uses up its default budget of
+    10,000 steps for the whole run at t = 71,324 of 136,472. Given 1,000,000 (a re-run
+    on 2026-12-06, AMICI 1.2.0), it finishes in 17,461 steps and agrees with BNGsim on
+    all 12,956 columns (1.1e-7 of a column's peak); the failure is AMICI's default, as
+    its users run it.
   - BNGsim refuses TrkA and TrkB (7, 8): it does not carry sensitivities across the
     S := 2·S0 reset (AMICI's chain and the finite differences agree with each other there,
     to 2.4e-5–1.7e-4). That is BNGsim's gap, a bug to fix, so they stay.
 
   The accepted fallbacks of §2.1 (D3) were screened, and none is cleaner: AMICI stops
   (status -1) on Miller 2026 `_kocieniewski2013` (TrkA's), Barua 2013 (TrkB's) and Vilar
-  2002 (the NF-κB model's), where COPASI also runs past its budget on the first two;
+  2002 (the NF-κB model's), where COPASI also runs past its budget on the first two.
+  Each time AMICI used up its default budget of 10,000 steps for the whole run; given
+  1,000,000 (re-run on 2026-12-06, AMICI 1.2.0) it finishes all three and agrees with
+  BNGsim on every column (11,766, 19,496 and 78,069 steps; to 9.8e-7, 5.9e-7 and
+  1.0e-7 of a column's peak). Beyond that,
   AMICI's sensitivity to the initial amount of a species no reaction changes (a
   catalyst) is wrong on Cheemalavagu 2024 (SK-MEL-133's; PTP1 and PTP3, where the finite
   differences agree with BNGsim) and on Rohrs 2018 (Erickson's; LCK), and COPASI is

@@ -437,8 +437,8 @@ class RunNetworkSSASBML(RunNetworkSSA):
         super().__init__(Path(derived["net"]), proto, out_prefix, timeout=timeout)
         self.columns = list(derived["columns"])
 
-    def trajectory(self, seed: int) -> np.ndarray:
-        return super().trajectory(seed)[:, self.columns]
+    def read(self, cdat: Path) -> np.ndarray:
+        return super().read(cdat)[:, self.columns]
 
     def config(self) -> dict[str, Any]:
         return {**super().config(),
