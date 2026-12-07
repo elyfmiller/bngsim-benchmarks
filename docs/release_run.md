@@ -526,10 +526,15 @@ Then, as for the suites:
    a settings sweep, any outcome where BNGsim's default ran -- then the collect job.
    When `slurm.timing-long.yaml` names another QOS than `slurm.yaml`, the sweeps have a
    share of both, and the two run on one CPU model (the same partition, constraint and
-   node type, as the run's timing pool sets them), the timing jobs are split between an
-   array on each, in proportion to their nodes at once, so both end about together
-   (`SWEEPS.json`'s `long_qos_split` records each split); otherwise the long config
-   takes only the units too long for the normal one;
+   node type, as the run's timing pool sets them, and the same node use), the timing
+   jobs are split between an array on each so both end about together: the units too
+   long for the normal config and the jobs an earlier round left without a result go to
+   the long one, then the rest, in tasks of an hour, each to the array whose node is
+   free first. The long array's tasks are no longer than one normal allocation, so it
+   runs in waves, and the hand-over's raised throttle shortens it (`SWEEPS.json`'s
+   `long_qos_split` records each split; the launch plan shows both arrays, and the
+   timing on the normal QOS alone beside them). Otherwise the long config takes only
+   the units too long for the normal one;
 4. **the collect job**: `bench sweep gather` (into `reports/sweeps/`, timing judged on
    `slurm.yaml`'s node type), `bench sweep cost`, and `sweeps-run/REPORT.md`, mailed
    like the release run's. The report lists what needs a person, unless a reviewed

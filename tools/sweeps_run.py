@@ -292,9 +292,10 @@ def _ids_file(run: SweepRun, name: str, ids: list[str]) -> Path:
 
 
 # The sweeps' timing runs on the long QOS's nodes too, beside the normal QOS's: the dry
-# plan that splits the work between the two arrays packs it into this many tasks a node,
-# so whole tasks can be moved in even steps.
-SPLIT_GRAIN = 4
+# plan that splits the work between the two arrays packs it into tasks of at most this
+# many seconds (a unit longer than that has one of its own), so whole tasks can be moved
+# in even steps.
+SPLIT_GRAIN_SECONDS = 3600
 
 
 # What two timing configs must share for their arrays to time a run's models alike: one
@@ -332,34 +333,43 @@ def wave_argv(run: SweepRun, plan: dict[str, Any]) -> list[str]:
 
 
 def split_tasks(tasks: list[dict[str, Any]], nodes: tuple[int, int], *,
-                fixed: set[str] = frozenset(), preload: float = 0.0) -> list[str]:
+                fixed: set[str] = frozenset(), preload: list[float] | float = ()) -> list[str]:
     """The job ids of plan.json ``tasks`` that go to the long config's array, so the two
-    arrays end about together: the tasks that hold a job of ``fixed`` (bound for the long
-    config already), then whole tasks, longest first, each to the array it would end
-    sooner in (its estimated work over its nodes; a tie stays on the normal one), the long
-    array starting at ``preload`` seconds of work it has already (the units too long for
-    the normal config)."""
+    arrays end about together. Both arrays' nodes are scheduled as one pool, each task
+    on the node free first: the long array's start with ``preload`` (the units too long
+    for the normal config, each a task of its own) and the tasks that hold a job of
+    ``fixed`` (bound for the long config already); then the other tasks, longest first,
+    each to the array whose node is free first (a tie stays on the normal one)."""
+    import heapq
+
     n, m = nodes
-    load = [0.0, float(preload)]
-    out: list[str] = []
+    ends = [[0.0] * max(1, n), [0.0] * max(1, m)]
+
+    def put(a: int, e: float) -> None:
+        heapq.heappush(ends[a], heapq.heappop(ends[a]) + e)
 
     def ids(t: dict[str, Any]) -> list[str]:
         return [j.split("#", 1)[0] for j in t["jobs"]]
 
+    out: list[str] = []
+    for e in sorted([preload] if isinstance(preload, (int, float)) else preload,
+                    reverse=True):
+        if e:
+            put(1, float(e))
     rest = []
-    for t in tasks:
+    for t in sorted(tasks, key=lambda t: (-float(t["est_seconds"]), t.get("index", 0))):
         if fixed and set(ids(t)) & set(fixed):
-            load[1] += float(t["est_seconds"])
+            put(1, float(t["est_seconds"]))
             out += ids(t)
         else:
             rest.append(t)
-    for t in sorted(rest, key=lambda t: (-float(t["est_seconds"]), t.get("index", 0))):
+    for t in rest:
         e = float(t["est_seconds"])
-        if (load[1] + e) / m < (load[0] + e) / n:
-            load[1] += e
+        if ends[1][0] < ends[0][0]:
+            put(1, e)
             out += ids(t)
         else:
-            load[0] += e
+            put(0, e)
     return out
 
 
@@ -370,7 +380,7 @@ def long_share(plan: dict[str, Any], split: tuple[int, int], forced: list[str] |
     left without a result (``forced``), and as many more whole tasks as end the two
     arrays about together (``split_tasks``)."""
     long_units = plan.get("long") or []
-    preload = sum(float(x) for x in plan.get("long_seconds") or [])
+    preload = [float(x) for x in plan.get("long_seconds") or []]
     ids = {t.split("#", 1)[0] for u in long_units for t in u}
     return sorted(ids | set(split_tasks(plan.get("tasks") or [], split, fixed=set(forced),
                                         preload=preload)))
@@ -391,7 +401,7 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
     plan_out = run.path / "slurm" / "plan" / role
     est = estimates_file(run, role, kind)
     split = long_split_nodes(config, long_config) if kind == "timing" else None
-    grain = ["--spread", str(SPLIT_GRAIN * sum(split))] if split else []
+    grain = ["--task-seconds", str(SPLIT_GRAIN_SECONDS)] if split else []
     done = run.sweep(["submit", "--kind", kind, "--dry-run", "--skip-long", "--config",
                       str(config), "--out", str(plan_out), *grain, *run.sweeps,
                       *(["--estimates", str(est)] if est else [])],
@@ -782,7 +792,7 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
                              check=False, log=f"plan-sweeps-timing-assumed-r{run.round}{tag}.txt")
             return rr.parse_submit(done.out)
 
-        got = assumed(tcfg, "", ["--spread", str(SPLIT_GRAIN * sum(split))] if split
+        got = assumed(tcfg, "", ["--task-seconds", str(SPLIT_GRAIN_SECONDS)] if split
                       else rr.spread_argv(run, tcfg))
         if got["directory"] and split:
             whole = rr.read_json(Path(got["directory"]) / "plan.json") or {}

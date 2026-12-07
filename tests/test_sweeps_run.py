@@ -639,10 +639,11 @@ def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_p
     normal, long = real[0]["ids"], real[1]["ids"]
     assert sorted(normal + long) == sorted(t[0] for t in timing) and not set(normal) & set(long)
     assert len(long) == 14  # 44 equal tasks over 15 + 7 nodes: 30 and 14
-    # The dry plan that splits them packs the work finely: SPLIT_GRAIN tasks a node.
+    # The dry plan that splits them packs the work finely: tasks of an hour at most.
     plan_call = [c for c in fake.called(["fakebench", "sweep", "submit"])
                  if "timing" in c and "--dry-run" in c and "--assume-pass" not in c][-1]
-    assert plan_call[plan_call.index("--spread") + 1] == str(sr.SPLIT_GRAIN * 22)
+    assert plan_call[plan_call.index("--task-seconds") + 1] == str(sr.SPLIT_GRAIN_SECONDS)
+    assert "--spread" not in plan_call
     sw = json.loads((run / sr.MANIFEST).read_text())
     split = sw["long_qos_split"][-1]
     assert split["nodes"] == {"normal": 15, "long": 7} and split["jobs_long"] == 14
@@ -661,20 +662,37 @@ def test_the_sweeps_timing_also_runs_on_the_long_qos_on_the_same_cpu_model(tmp_p
             for c in calls] == [None, "35400"]
 
 
+def _ends(seconds, nodes):
+    """When an array of tasks ends, each on the node free first, longest first."""
+    import heapq
+
+    free = [0.0] * nodes
+    for e in sorted(seconds, reverse=True):
+        heapq.heappush(free, heapq.heappop(free) + e)
+    return max(free)
+
+
 def test_the_split_counts_the_work_bound_for_the_long_config_already():
     # A resumed round: 88 equal 3 h tasks, 20 holding jobs an earlier round left without a
-    # result, on 15 + 7 nodes. The long array takes those 20 and only as many more as end
-    # both arrays about together (264 h over 22 nodes: 12 h, 28 tasks on the long one).
-    tasks = [{"index": i, "est_seconds": 3 * 3600.0, "jobs": [f"m{i}/t"]} for i in range(88)]
+    # result, on 15 + 7 nodes. The long array takes those 20, and only as many more as end
+    # both arrays about together.
+    h = 3600.0
+    tasks = [{"index": i, "est_seconds": 3 * h, "jobs": [f"m{i}/t"]} for i in range(88)]
     forced = {f"m{i}/t" for i in range(20)}
     to_long = set(sr.split_tasks(tasks, (15, 7), fixed=forced))
-    assert forced <= to_long and len(to_long) == 28
-    # Units too long for the normal config count too: 21 h of them (285 h over 22 nodes,
-    # 13 h) leave room for 3 more tasks beside the 20, not 8.
-    assert len(sr.split_tasks(tasks, (15, 7), fixed=forced, preload=21 * 3600.0)) == 23
-    plan = {"tasks": tasks, "long": [["big/t"]], "long_seconds": [21 * 3600.0]}
-    share = sr.long_share(plan, (15, 7), forced)
-    assert "big/t" in share and forced <= set(share) and len(share) == 24
+    assert forced <= to_long
+    normal, long = 3 * h * (88 - len(to_long)), 3 * h * len(to_long)
+    assert abs(_ends([3 * h] * (88 - len(to_long)), 15) - _ends([3 * h] * len(to_long), 7)) <= 3 * h
+    assert normal / 15 == pytest.approx(long / 7, rel=0.2)
+    # A unit too long for the normal config runs on a long node of its own; the others
+    # of the long array's nodes still take their share around it.
+    plan = {"tasks": tasks, "long": [["big/t"]], "long_seconds": [21 * h]}
+    share = set(sr.long_share(plan, (15, 7), forced))
+    assert "big/t" in share and forced <= share
+    rest = [3 * h] * (len(share) - 1)
+    assert _ends([21 * h] + rest, 7) == 21 * h  # the big unit sets the long array's end
+    assert _ends([3 * h] * (88 - len(rest)), 15) <= 21 * h
+    assert len(rest) > 20  # and the long array takes work beside it, not the forced alone
 
 
 @pytest.mark.parametrize("over", [{"constraint": "cpu_model:Other"}, {"partition": "other"},
