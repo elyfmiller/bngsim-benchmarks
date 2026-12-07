@@ -110,7 +110,8 @@ class Fake:
             "config": (yaml.safe_load(cfg_file.read_text()) if cfg_file.is_file()
                        else TIMING if kind == "timing" else CORR),
             "tasks": [{"index": i, "est_seconds": 3600.0, "jobs": t} for i, t in enumerate(tasks)],
-            "capacity_seconds": 35400.0, "long": long_units}))
+            "capacity_seconds": 35400.0, "long": long_units,
+            "long_seconds": [36000.0] * len(long_units)}))
         text = f"{sum(map(len, tasks))} jobs in {len(tasks)} array tasks\nwrote {out}\n"
         if "--dry-run" not in opts:
             self.next_id += 1
@@ -738,3 +739,37 @@ def test_a_resumed_round_splits_the_rest_and_keeps_the_left_jobs_long(tmp_path, 
     assert sorted(real[0]["ids"] + real[1]["ids"]) == sorted(t[0] for t in fake.tasks["timing"])
     # The rest is split too, the left job counted: 22 equal tasks over 15 + 7 nodes.
     assert len(real[1]["ids"]) == 7
+
+
+def test_a_unit_too_long_for_the_normal_config_counts_in_the_split(tmp_path, monkeypatch):
+    # A 10 h unit too long for the normal config holds one long node: with 22 one-hour
+    # tasks over 15 + 7 nodes, the long array takes 6 of them beside it, not 7.
+    run = release_worktree(tmp_path)
+    _long_timing(run)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]],
+                                    "timing": [[f"m{i}/t"] for i in range(22)]},
+                long={"timing": [["big/t"]]})
+    fake.answers = {"sacctmgr": "normal|node=16|\nlong|node=8|\n"}
+    assert launch(tmp_path) == 0
+    n = len(fake.submits)
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    real = [s for s in fake.submits[n:] if not s["dry"]]
+    assert [s["config"] for s in real] == [rr.TIMING_CONFIG, rr.TIMING_LONG_CONFIG]
+    assert "big/t" in real[1]["ids"] and len(real[1]["ids"]) == 1 + 6
+    split = json.loads((run / sr.MANIFEST).read_text())["long_qos_split"][-1]
+    assert split["jobs_long"] == 6 and split["est_seconds_long"] == 36000.0 + 6 * 3600.0
+
+
+def test_a_unit_too_long_for_both_configs_is_named_when_the_split_is_on(tmp_path, monkeypatch):
+    run = release_worktree(tmp_path)
+    _long_timing(run)
+    fake = Fake(monkeypatch, tasks={"correctness": [["a/c"]],
+                                    "timing": [[f"m{i}/t"] for i in range(3)]},
+                long={"timing": [["huge/t"]]})
+    fake.too_long_everywhere = {"timing": ["huge/t"]}
+    fake.answers = {"sacctmgr": "normal|node=16|\nlong|node=8|\n"}
+    assert launch(tmp_path) == 0
+    assert sr.main(["chain", "--run", str(run)]) == 0
+    sw = json.loads((run / sr.MANIFEST).read_text())
+    assert any(c["units"] == [["huge/t"]] for c in sw["cannot_fit"])
+    assert not any("TypeError" in e["what"] for e in sw["events"])

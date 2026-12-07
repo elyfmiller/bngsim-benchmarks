@@ -299,10 +299,12 @@ SPLIT_GRAIN_SECONDS = 3600
 
 
 # What two timing configs must share for their arrays to time a run's models alike: one
-# CPU model (partition, constraint, node type, as the run's timing pool sets them), and
-# the same node use (whole nodes, timing jobs at once, CPUs a task).
+# CPU model (partition, constraint, node type, as the run's timing pool sets them), the
+# same node use (whole nodes, timing jobs at once, CPUs a task) and the same set-up and
+# harness command. A key one config sets and the other leaves out counts as different,
+# so the split is off (the safe way).
 SAME_TIMING = ("partition", "constraint", "node_type", "exclusive", "timing_workers",
-               "cpus_per_task")
+               "cpus_per_task", "setup", "extra_sbatch", "bench")
 
 
 def long_split_nodes(config: Path | None, long_config: Path | None) -> tuple[int, int] | None:
@@ -476,10 +478,10 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
         share = long_share(plan, split, forced)
         moved = sorted(set(share) - set(long_ids))
         long_ids = sorted(set(long_ids) | set(share))
-        too_long = sum(float(x) for x in plan.get("long_seconds") or [])
-        total = sum(float(t["est_seconds"]) for t in plan["tasks"]) + too_long
-        on_long = too_long + sum(float(t["est_seconds"]) for t in plan["tasks"]
-                                 if {j.split("#", 1)[0] for j in t["jobs"]} & set(long_ids))
+        long_secs = sum(float(x) for x in plan.get("long_seconds") or [])
+        total = sum(float(t["est_seconds"]) for t in plan["tasks"]) + long_secs
+        on_long = long_secs + sum(float(t["est_seconds"]) for t in plan["tasks"]
+                                  if {j.split("#", 1)[0] for j in t["jobs"]} & set(long_ids))
         run.manifest.setdefault("long_qos_split", []).append(
             {"role": role, "round": run.round, "nodes": {"normal": split[0], "long": split[1]},
              "jobs_long": len(moved), "jobs": len(planned),
@@ -500,7 +502,7 @@ def submit_phase(run: SweepRun, *, kind: str, role: str, config: Path,
         ids_file = _ids_file(run, f"{role}-long", long_ids)
         e = add(_submit(run, kind=kind, role=f"{role}-long", config=long_config,
                         ids_file=ids_file, estimates=est,
-                        extra=wave_argv(run, plan) if moved else None))
+                        extra=wave_argv(run, plan) if split else None))
         long_left(e, ids_file=ids_file)
     elif long_units:
         cannot_fit(long_units, config)
@@ -808,12 +810,20 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
             again = rr.ran_before(run, "sweeps-timing") if run.round > 1 else {}
             to_long = set(long_share(whole, split, [j for j in ids if j in again]))
             normal = [j for j in ids if j not in to_long]
-            # For comparison: the same timing on the normal QOS alone, as before the split.
+            # For comparison: the timing without the split, as before it: the normal QOS
+            # takes everything but the units too long for it, which run on the long one.
             g = assumed(tcfg, "-normal-alone", rr.spread_argv(run, tcfg))
             if g["directory"]:
                 timing_alone = rr.array_plan(run, {
-                    "role": "sweeps-timing on the normal QOS alone (for comparison)",
+                    "role": "sweeps-timing without the split (for comparison)",
                     "dir": g["directory"]})
+                units = sorted((float(x) for x in whole.get("long_seconds") or []),
+                               reverse=True)
+                if units:
+                    timing_alone["long_units_hours"] = round(
+                        rr.array_wall(units, rr.share_of(lcfg)) / 3600, 2)
+                    timing_alone["hours"] = max(timing_alone["hours"],
+                                                timing_alone["long_units_hours"])
             got = (assumed(tcfg, "-normal", rr.spread_argv(run, tcfg), normal) if normal
                    else {"directory": None})
             if to_long:
@@ -847,9 +857,9 @@ def launch_plan(run: SweepRun) -> dict[str, Any]:
     if t_hours is not None:
         say(f"  the sweeps: about {plan['sweeps_hours']:.1f} h to their report")
     if timing_alone and t_hours is not None:
-        say(f"  (on the normal QOS alone, the timing would take about "
-            f"{timing_alone['hours']:.1f} h, the sweeps about "
-            f"{c_hours + timing_alone['hours']:.1f} h)")
+        say(f"  (without the split, the normal QOS taking all but the units too long for "
+            f"it, the timing would take about {timing_alone['hours']:.1f} h, the sweeps "
+            f"about {c_hours + timing_alone['hours']:.1f} h)")
     return plan
 
 
