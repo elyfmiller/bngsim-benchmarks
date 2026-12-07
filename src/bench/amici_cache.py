@@ -24,6 +24,13 @@ job with the same key imports it instead of building it again:
   ``--version``),
 - the Python ABI the extension is built for (its ``EXT_SUFFIX``).
 
+Every build here imports serially (``AMICI_IMPORT_NPROCS=1``, ``serial_import``),
+whatever the caller's environment sets. A parallel import is not the same build: AMICI
+patches sympy's derivative of a power in the importing process only, so its import
+pool's workers differentiate with sympy's own rule, which can divide by a base that
+is zero (docs/BUILD_NOTES.md). The setting is recorded in BUILD.json's
+``parallelism``; it is not a key part, since every build has it.
+
 A cached build is the same binary a fresh one would be, so a hit changes no
 trajectory and no verdict. It changes what a job spends before its first solve,
 which the result says: the AMICI ``config`` records ``codegen_cache_hit``, and on a
@@ -150,6 +157,14 @@ BUILD_ENV = ("AMICI_CXXFLAGS", "AMICI_LDFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS
 # derivatives, the SBML it reads); SWIG and CMake are named by their executables.
 PACKAGES = ("sympy", "python-libsbml")
 TOOLS = (*PACKAGES, "swig", "cmake")
+# How many processes AMICI's model import differentiates in (amici._symbolic.sympy_utils;
+# unset is 1). Every build here is serial: AMICI's import pool's workers do not apply its
+# patch of sympy's Pow derivative (``_monkeypatch_sympy`` patches the importing process
+# only), so a parallel import generates other code, which can divide by a base that is
+# zero: with 8 processes, one of three small models built different derivatives (dwdw)
+# and its simulation failed where the serial build's ran (docs/BUILD_NOTES.md).
+IMPORT_NPROCS_VAR = "AMICI_IMPORT_NPROCS"
+IMPORT_NPROCS = "1"
 
 _root: Path | None = None
 # The timing job this process belongs to (timing_build): the pid of the process whose
@@ -345,11 +360,41 @@ def diff_parts(a: dict[str, Any], b: dict[str, Any], prefix: str = "") -> list[s
 def parallelism() -> dict[str, Any]:
     """How a compile here runs in parallel, for BUILD.json: AMICI_PARALLEL_COMPILE
     (CMake's build jobs; empty means every hardware thread, unset one job), the
-    CPUs this process may use and the one the worker pinned it to, if any."""
+    processes AMICI's import differentiates in (always IMPORT_NPROCS here:
+    ``serial_import``), the CPUs this process may use and the one the worker pinned
+    it to, if any."""
     usable = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
     return {"amici_parallel_compile": os.environ.get("AMICI_PARALLEL_COMPILE"),
+            "amici_import_nprocs": IMPORT_NPROCS,
             "usable_cpus": usable, "logical_cpus": os.cpu_count(),
             "pinned_cpu": os.environ.get("BENCH_CPU")}
+
+
+@contextlib.contextmanager
+def serial_import():
+    """``AMICI_IMPORT_NPROCS`` set to IMPORT_NPROCS for the block (a build), and put
+    back after it: a parallel import makes another model (IMPORT_NPROCS)."""
+    before = os.environ.get(IMPORT_NPROCS_VAR)
+    os.environ[IMPORT_NPROCS_VAR] = IMPORT_NPROCS
+    try:
+        yield
+    finally:
+        if before is None:
+            os.environ.pop(IMPORT_NPROCS_VAR, None)
+        else:
+            os.environ[IMPORT_NPROCS_VAR] = before
+
+
+def parallel_import(nprocs: Any) -> bool:
+    """Whether a stated ``AMICI_IMPORT_NPROCS`` (a number, or its text) is a parallel
+    import; unset (None) is AMICI's default, serial. Text that is no number counts as
+    parallel, since it cannot be shown to be serial."""
+    if nprocs is None or str(nprocs).strip() == "":
+        return False
+    try:
+        return int(str(nprocs).strip()) != 1
+    except ValueError:
+        return True
 
 
 # --------------------------------------------------------------------------- #
@@ -684,7 +729,8 @@ def build(*, inputs: dict[str, str | Path], sbml: str | Path, options: dict[str,
 
     def compile_here(why: str | None) -> Build:
         t0 = time.perf_counter()
-        compile(module, outdir)
+        with serial_import():
+            compile(module, outdir)
         seconds = time.perf_counter() - t0
         out = Build(outdir, module, False, seconds, "measured", info=info)
         if why:

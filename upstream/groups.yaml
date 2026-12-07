@@ -319,3 +319,10 @@ groups:
       suites: ["ss-net"]
       problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
       error: "NOT_SETTLED"
+  - id: "amici/parallel-import-pow-derivative"
+    title: "AMICI_IMPORT_NPROCS > 1 builds a different model: the import pool's workers don't have the Pow derivative patch"
+    repo: "AMICI-dev/AMICI"
+    triage: "bug"
+    match:
+      engine: "amici"
+      error: "AMICI_IMPORT_NPROCS"

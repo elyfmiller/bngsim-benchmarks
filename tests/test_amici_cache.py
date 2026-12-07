@@ -204,8 +204,8 @@ def test_a_miss_compiles_stores_and_imports_and_the_next_job_imports_the_stored_
     assert rec["compile_seconds"] == miss.compile_seconds and rec["module"] == "bench_model"
     assert rec["key_parts"]["options"] == {"generate_sensitivity_code": False,
                                            "module": "bench_model"}
-    assert set(rec["parallelism"]) == {"amici_parallel_compile", "usable_cpus",
-                                       "logical_cpus", "pinned_cpu"}
+    assert set(rec["parallelism"]) == {"amici_parallel_compile", "amici_import_nprocs",
+                                       "usable_cpus", "logical_cpus", "pinned_cpu"}
     assert (entry / "model.xml").read_text() == SBML
     # Only what importing needs: the package, without its static library or sources.
     stored = sorted(str(p.relative_to(entry)) for p in entry.rglob("*"))
@@ -1049,6 +1049,58 @@ def test_the_published_csvs_say_where_a_compile_came_from():
 
 
 # --------------------------------------------------------------------------- #
+# AMICI's import runs serially
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("before", [None, "8"])
+def test_every_build_imports_serially_whatever_the_environment_says(sbml, tmp_path,
+                                                                    monkeypatch, before):
+    if before is None:
+        monkeypatch.delenv(amici_cache.IMPORT_NPROCS_VAR, raising=False)
+    else:
+        monkeypatch.setenv(amici_cache.IMPORT_NPROCS_VAR, before)
+    seen = []
+
+    class Watching(Compiler):
+        def __call__(self, module, outdir):
+            seen.append(os.environ.get(amici_cache.IMPORT_NPROCS_VAR))
+            super().__call__(module, outdir)
+
+    amici_cache.configure(tmp_path / "cache")
+    b = _build(sbml, Watching())
+    assert seen == ["1"] and not b.hit
+    assert os.environ.get(amici_cache.IMPORT_NPROCS_VAR) == before  # put back after it
+    (entry,) = [p for p in (tmp_path / "cache" / amici_cache.SUBDIR).iterdir() if p.is_dir()]
+    rec = json.loads((entry / "BUILD.json").read_text())
+    assert rec["parallelism"]["amici_import_nprocs"] == "1"
+    # Not a key part: the key is the one of a build with the variable unset.
+    monkeypatch.delenv(amici_cache.IMPORT_NPROCS_VAR, raising=False)
+    assert _build(sbml, Watching()).hit and seen == ["1"]
+    # A build without a store imports serially too.
+    amici_cache.configure(None)
+    _build(sbml, Watching())
+    assert seen == ["1", "1"]
+
+
+@pytest.mark.parametrize("value, parallel", [(None, False), ("", False), ("1", False), (1, False),
+                                             ("8", True), (36, True), ("all", True)])
+def test_a_parallel_import_is_any_stated_number_but_one(value, parallel):
+    assert amici_cache.parallel_import(value) is parallel
+
+
+@pytest.mark.integration
+def test_amicis_import_pool_does_not_differentiate_as_its_importer_does():
+    """Why every build imports serially: AMICI's pool workers lack its Pow-derivative
+    patch. If this fails, the pinned AMICI applies it there too: check that a parallel
+    import makes the same builds (docs/BUILD_NOTES.md) before letting one run."""
+    pytest.importorskip("amici")
+    code = (REPO / "tests" / "amici_pool_derivative.py")
+    out = subprocess.run([sys.executable, str(code)], capture_output=True, text=True,
+                         timeout=600, check=True).stdout.strip().splitlines()[-1]
+    assert json.loads(out) == {"importer_patched": True, "workers_patched": [False, False],
+                               "worker_divides_by_x": True, "importer_divides_by_x": False}
+
+
+# --------------------------------------------------------------------------- #
 # tools/amici_cache_import.py
 # --------------------------------------------------------------------------- #
 def _tool():
@@ -1068,7 +1120,8 @@ def long_build(tmp_path) -> Path:
     (src / "BUILD.json").write_text(json.dumps({
         "sbml2amici": {"model_name": "bench_model", "generate_sensitivity_code": False},
         "amici": "1.2.0 + test", "compile_seconds": 80872.7, "host_cpu": "Long CPU",
-        "built": "2026-12-05T13:51:08-0700"}), encoding="utf-8")
+        "built": "2026-12-05T13:51:08-0700",
+        "parallelism": {"amici_import_nprocs": "1"}}), encoding="utf-8")
     return src
 
 
@@ -1091,6 +1144,10 @@ def test_the_import_tool_stores_a_matching_long_build(long_build, sbml, tmp_path
     assert tool.main(_args(long_build, cache, "--dry-run")) == 0
     assert "would store it" in capsys.readouterr().out and not cache.exists()
     par = {"amici_parallel_compile": "", "pinned_cpu": None, "exclusive_node": True}
+    rec = json.loads((long_build / "BUILD.json").read_text())
+    rec.pop("parallelism")  # stated at import instead
+    (long_build / "BUILD.json").write_text(json.dumps(rec))
+    par["amici_import_nprocs"] = "1"
     assert tool.main(_args(long_build, cache, "--parallelism", json.dumps(par))) == 0
     (entry,) = [p for p in (cache / amici_cache.SUBDIR).iterdir() if p.is_dir()]
     rec = json.loads((entry / "BUILD.json").read_text())
@@ -1127,6 +1184,43 @@ def test_the_import_tool_uses_the_store_jobs_use(long_build, sbml, tmp_path, mon
     assert any((tmp_path / "named").iterdir()) and not (tmp_path / "cache").exists()
     monkeypatch.setenv(amici_cache.ENV_VAR, "off")
     assert tool.main(_args(long_build, tmp_path / "cache")) == 1
+
+
+@pytest.mark.parametrize("where", ["BUILD.json", "--parallelism", "settings", "result.json",
+                                   "unstated", "disagree"])
+def test_the_import_tool_refuses_a_build_whose_import_ran_in_parallel(long_build, sbml,
+                                                                      tmp_path, monkeypatch,
+                                                                      capsys, where):
+    tool = _tool()
+    _point_tool_at(tool, monkeypatch, sbml, {"generate_sensitivity_code": False})
+    rec = json.loads((long_build / "BUILD.json").read_text())
+    extra = []
+    if where == "BUILD.json":
+        rec["parallelism"] = {"amici_parallel_compile": "", "amici_import_nprocs": 36}
+    elif where == "settings":
+        rec["settings"] = {"AMICI_IMPORT_NPROCS": "36"}
+    elif where == "result.json":  # a long compile's own record, beside the build
+        (long_build / "result.json").write_text(json.dumps(
+            {"settings": {"AMICI_IMPORT_NPROCS": "36"}}))
+    elif where == "unstated":
+        rec.pop("parallelism")
+    elif where == "disagree":  # BUILD.json says serial, the import says parallel
+        extra = ["--parallelism", json.dumps({"amici_import_nprocs": "36"})]
+    else:
+        rec.pop("parallelism")
+        extra = ["--parallelism", json.dumps({"amici_import_nprocs": "36"})]
+    (long_build / "BUILD.json").write_text(json.dumps(rec))
+    assert tool.main(_args(long_build, tmp_path / "cache", *extra)) == 1
+    err = capsys.readouterr().err
+    assert ("nothing says how its import ran" if where == "unstated" else
+            "its import ran in parallel (AMICI_IMPORT_NPROCS from") in err
+    assert not (tmp_path / "cache").exists()
+    # Stated serial everywhere, it is stored.
+    rec.pop("settings", None)
+    (long_build / "result.json").unlink(missing_ok=True)
+    rec["parallelism"] = {"amici_parallel_compile": "", "amici_import_nprocs": "1"}
+    (long_build / "BUILD.json").write_text(json.dumps(rec))
+    assert tool.main(_args(long_build, tmp_path / "cache")) == 0
 
 
 def test_the_import_tool_refuses_a_build_a_job_would_not_make(long_build, tmp_path,

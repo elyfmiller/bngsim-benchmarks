@@ -103,6 +103,9 @@ def add_parser(sub, root: Path) -> None:
     q.add_argument("--assume-pass", action="store_true",
                    help="with --dry-run --kind timing: plan every timing job as if its "
                         "correctness job had passed (an estimate of the full timing)")
+    from .cli import _packing_options
+
+    _packing_options(q)
     q.set_defaults(fn=cmd_submit)
 
     q = ss.add_parser("gather", help="one report per sweep, into reports/sweeps/")
@@ -292,12 +295,23 @@ def cmd_submit(args) -> int:
                            results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
                            fingerprints=fingerprints_now(), dry_run=args.dry_run,
                            skip_long=args.skip_long, kind=args.kind, estimates=estimates,
+                           spread=args.spread, task_seconds=args.task_seconds,
+                           set_aside_seconds=args.set_aside_seconds,
                            run_command="sweep run")
     except slurm.SubmitError as exc:
         print(f"bench sweep submit: {exc}", file=sys.stderr)
         return 2
     # What bench submit prints, line for line (tools/sweeps_run.py reads it).
     p = sub.packing
+    if p.set_aside:
+        print(f"set aside {len(p.set_aside)} units longer than {args.set_aside_seconds:g} s "
+              "(each to an array of its own):")
+        for u in p.set_aside:
+            print(f"  {' + '.join(j.task_id for j in u)}")
+    if p.long and args.set_aside_seconds is not None:  # named for tools/release_run.py
+        print(f"too long for one allocation ({len(p.long)}):")
+        for u in p.long:
+            print(f"  {' + '.join(j.task_id for j in u)}")
     if sub.waiting:
         print(f"not submitted: {len(sub.waiting)} timing jobs whose correctness result is "
               "missing or not current (`bench sweep plan` lists them as waiting)")

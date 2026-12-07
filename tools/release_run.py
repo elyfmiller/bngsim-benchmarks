@@ -73,6 +73,7 @@ import sys
 import time
 import tomllib
 import urllib.request
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -126,6 +127,10 @@ NODE_TYPES = "node-types.json"  # in the runs home: each CPU model's node type, 
 PROBE_MINUTES = 5
 # A job is planned at no less than this many times the newest wall time measured for it.
 HISTORY_FACTOR = 1.25
+# A model whose correctness is planned longer than this (hours) gets a node of its own,
+# in an array the run's chain job does not wait for, so it cannot hold the run (go
+# --model-budget); 0 turns it off.
+MODEL_BUDGET_HOURS = 6.0
 # go: how long to wait for the bump's CI, and how often to look.
 CI_TIMEOUT_SECONDS = 2 * 3600
 CI_POLL_SECONDS = 60
@@ -895,7 +900,8 @@ def other_track(manifest: dict[str, Any] | None) -> tuple[set[str], dict[str, in
     never counted as other jobs, and its share (reserved) while it has a job that has
     not ended (sacct, or squeue still lists one). Nothing for a track that recorded no
     share: its jobs then count as other jobs."""
-    shares = {q: e["nodes"] for q, e in ((manifest or {}).get("nodes") or {}).items()
+    shares = {q: e["nodes"] + int(e.get("own_nodes") or 0)
+              for q, e in ((manifest or {}).get("nodes") or {}).items()
               if isinstance(e, dict) and e.get("nodes")}
     if not shares:
         return set(), {}
@@ -1036,7 +1042,7 @@ class Run:
 
     def save(self) -> None:
         path = self.path / MANIFEST
-        tmp = path.with_suffix(".json.tmp")
+        tmp = path.with_suffix(f".json.{os.getpid()}.tmp")  # one per writer
         tmp.write_text(json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, path)
 
@@ -1580,6 +1586,54 @@ def _bench_reads_estimates(root: Path) -> bool:
         return False
 
 
+def _bench_takes(root: Path, flag: str) -> bool:
+    """Whether the harness at ``root`` has ``bench submit``'s option ``flag`` (a run
+    frozen at an older commit may not)."""
+    try:
+        return f'"{flag}"' in (root / "src" / "bench" / "cli.py").read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def share_of(config: Path | None) -> int | None:
+    """The nodes an array on ``config`` may hold at once: its max_concurrent (the
+    track's share, ``write_node_limits``), or None."""
+    if config is None:
+        return None
+    n = load_yaml(config).get("max_concurrent")
+    return int(n) if isinstance(n, int) and n > 0 else None
+
+
+def spread_argv(run: "Run", config: Path | None) -> list[str]:
+    """``--spread N`` for an array on ``config``: its tasks as short as packing them
+    into the nodes it may hold at once allows (when the harness has it)."""
+    n = share_of(config)
+    return ["--spread", str(n)] if n and n > 1 and _bench_takes(run.path, "--spread") else []
+
+
+_SET_ASIDE = re.compile(r"^set aside \d+ units longer than [^\n]*:\n((?:  \S.*\n?)+)", re.M)
+
+
+def set_aside_units(text: str) -> list[list[str]]:
+    """The units ``bench submit --set-aside-seconds`` names (``a + b``, one a line)."""
+    m = _SET_ASIDE.search(text or "")
+    return [ln.strip().split(" + ") for ln in m.group(1).splitlines() if ln.strip()] if m else []
+
+
+_TOO_LONG_NAMED = re.compile(r"^too long for one allocation \(\d+\):\n((?:  \S.*\n?)+)", re.M)
+
+
+def too_long_named(text: str) -> list[list[str]]:
+    """The units ``bench submit --skip-long`` names as too long for one allocation."""
+    m = _TOO_LONG_NAMED.search(text or "")
+    return [ln.strip().split(" + ") for ln in m.group(1).splitlines() if ln.strip()] if m else []
+
+
+def unit_prefix(task_id: str) -> str:
+    """What selects a unit's jobs, of either kind: ``capability/problem/engines/setting/``."""
+    return task_id.split("#", 1)[0].rsplit("/", 1)[0] + "/"
+
+
 def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
     """This round's planning estimates for ``kind`` (release-run/estimates-<role>-rN.json),
     from the run's history directories; None when there is none to give, or the run's
@@ -1588,7 +1642,7 @@ def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
         return None
     dirs = [Path(d) for d in run.manifest.get("history") or []]
     est = {j: e for j, e in planning_estimates(measured_seconds(dirs)).items()
-           if j.endswith("/" + kind)}
+           if kind is None or j.endswith("/" + kind)}
     if not est:
         return None
     path = run.state / f"estimates-{role}-r{run.round}.json"
@@ -1622,8 +1676,11 @@ def ran_before(run: "Run", role: str) -> dict[str, str]:
         # arrays are taken for ended, rather than losing the round's submission.
         run.event(f"{exc}; the earlier rounds' arrays are taken for ended")
         active = set()
+    # A model with a node of its own ran in the "own" arrays: one that left no result
+    # there is escalated as one the correctness arrays left.
+    roles = (role, f"{role}-long", *(("own", "own-long") if role == "correctness" else ()))
     for e in run.manifest.get("submissions") or []:
-        if (e.get("role") not in (role, f"{role}-long") or not e.get("job_id")
+        if (e.get("role") not in roles or not e.get("job_id")
                 or e["job_id"] in active or not e.get("dir")
                 or int(e.get("round") or 1) >= run.round):
             continue
@@ -1697,16 +1754,17 @@ def test_only(script: Path, extra: list[str] | None = None) -> str:
     return ("accepted: " if done.returncode == 0 else f"REFUSED ({done.returncode}): ") + first
 
 
-def _submit(run: Run, *, kind: str, role: str, config: Path, patterns: list[str],
-            estimates: Path | None = None) -> dict:
+def _submit(run: Run, *, kind: str | None, role: str, config: Path, patterns: list[str],
+            estimates: Path | None = None, extra: list[str] | None = None) -> dict:
     out = run.path / "slurm" / role
-    argv = ["submit", "--kind", kind, "--skip-long", "--config", str(config), "--out", str(out),
+    argv = ["submit", *(["--kind", kind] if kind else []), "--skip-long", "--config",
+            str(config), "--out", str(out), *(extra or []),
             *(["--estimates", str(estimates)] if estimates else []), *patterns]
     if run.dry:
         argv.insert(1, "--dry-run")
     done = run.run_bench(argv, log=f"submit-{role}-r{run.round}.txt")
     got = parse_submit(done.out)
-    entry: dict[str, Any] = {"role": role, "round": run.round, "kind": kind,
+    entry: dict[str, Any] = {"role": role, "round": run.round, "kind": kind or "both",
                              "config": config.name, "submitted": now(),
                              "job_id": got["job_id"], "waiting": got["waiting"]}
     if got["directory"] is None:
@@ -1745,7 +1803,9 @@ def too_long_units(run: Run, *, kind: str, role: str, config: Path, patterns: li
 
 
 def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: Path | None,
-                 patterns: list[str]) -> list[dict]:
+                 patterns: list[str], budget: float | None = None,
+                 own_configs: tuple[Path | None, Path | None] | None = None,
+                 exclude: tuple[str, ...] = ()) -> list[dict]:
     """Submit one kind of job: one array on ``config``, and the units too long for it in
     a second array on ``long_config`` (a job split into parts goes there whole, so no
     part of it runs twice). Units too long for both are recorded in ``cannot_fit``.
@@ -1755,14 +1815,26 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
     took longer than its estimate before is planned as long. On a resumed round, a job
     an earlier round ran that still has no current result (cut at the deadline, or its
     task ended without it) goes to ``long_config`` too, whatever its estimate. Each
-    submission is in the manifest (saved) as soon as it is made."""
+    submission is in the manifest (saved) as soon as it is made.
+
+    Each array is packed over the nodes it may hold at once (``spread_argv``), so its
+    tasks are as short as that allows. With ``budget`` (seconds; correctness), a unit
+    planned longer -- or too long for ``config``, or one an earlier round left without
+    a result -- is a model with a node of its own (``submit_own``): an array on
+    ``own_configs`` (the timing configs) whose task runs its correctness and then its
+    timing, which the chain job does not wait for. ``exclude`` names units (their
+    ``unit_prefix``) to leave out (the chain: the models with a node of their own)."""
     est = estimates_file(run, role, kind)
     plan_out = run.path / "slurm" / "plan" / role
+    own_on = bool(budget) and own_configs is not None and own_configs[0] is not None and \
+        _bench_takes(run.path, "--set-aside-seconds")
+    aside_argv = ["--set-aside-seconds", f"{budget:g}"] if own_on else []
     done = run.run_bench(["submit", "--kind", kind, "--dry-run", "--skip-long", "--config",
-                          str(config), "--out", str(plan_out),
+                          str(config), "--out", str(plan_out), *aside_argv,
                           *(["--estimates", str(est)] if est else []), *patterns],
                          log=f"plan-{role}-r{run.round}.txt")
     got = parse_submit(done.out)
+    aside = set_aside_units(done.out) if own_on else []
     entries: list[dict] = []
 
     def add(e: dict) -> None:
@@ -1797,6 +1869,12 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
         elif e.get("nothing") and e.get("too_long"):
             too_long(e["too_long"], long_config, sent)
 
+    if got["directory"] is None and own_on and (aside or got["too_long"]):
+        # Every unit left has a node of its own (a split one too: nothing else is left).
+        for e in submit_own(run, aside + too_long_named(done.out), own_configs,
+                            estimates_file(run, "own", None)):
+            add(e)
+        return entries
     if got["directory"] is None:
         # Nothing fits the normal config. Whatever is too long for it is all that is left.
         if got["too_long"] and long_config is not None:
@@ -1818,25 +1896,133 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
     long_units = plan.get("long") or []
     long_ids = sorted({t.split("#", 1)[0] for u in long_units for t in u})
     planned = sorted({t.split("#", 1)[0] for task in plan["tasks"] for t in task["jobs"]})
+    if exclude:
+        planned = [j for j in planned if not j.startswith(exclude)]
+        long_ids = [j for j in long_ids if not j.startswith(exclude)]
+        long_units = [u for u in long_units if not u[0].startswith(exclude)]
     again = ran_before(run, role) if run.round > 1 and long_config is not None else {}
-    forced = [j for j in planned if j in again]
+    # The set-aside units too: a model cut in its own task goes long as well.
+    forced = sorted(j for j in {*planned, *(t.split("#", 1)[0] for u in aside for t in u)}
+                    if j in again)
     if forced:
         long_ids = sorted(set(long_ids) | set(forced))
         run.manifest.setdefault("sent_long", []).extend(
             {"role": role, "round": run.round, "job": j, "why": again[j]} for j in forced)
         run.event(f"{role} (round {run.round}): {len(forced)} jobs an earlier round ran without "
-                  f"a result go to {long_config.name}: " + "; ".join(
+                  "a result go to " + ("a node of their own on the long timing config"
+                                       if own_on else long_config.name) + ": " + "; ".join(
                       f"{j} ({again[j]})" for j in forced))
-    normal = patterns if not long_ids else [j for j in planned if j not in set(long_ids)]
+    if own_on and (aside or long_ids):
+        # The models planned past the budget, too long for the normal config, or left
+        # without a result: each with a node of its own (correctness, then timing). A
+        # model whose job is split into parts keeps the old way (its parts side by side
+        # in the arrays, the long config whole), so no part runs twice.
+        def split(u: list[str]) -> bool:
+            return any("#" in t for t in u)
+        parted = {t.split("#", 1)[0] for task in plan["tasks"] for t in task["jobs"] if "#" in t}
+        parted |= {t.split("#", 1)[0] for u in aside + long_units if split(u) for t in u}
+        # One an earlier round left without a result goes long, wherever it ran.
+        long_forced = sorted(j for j in forced if j not in parted)
+        own = [u for u in aside + long_units if not split(u)
+               and u[0].split("#", 1)[0] not in set(long_forced)]
+        keep_long = sorted({t.split("#", 1)[0] for u in long_units if split(u) for t in u}
+                           | {j for j in forced if j in parted})
+        own_ids = {t.split("#", 1)[0] for u in own for t in u} | set(long_forced) | set(keep_long)
+        normal = [j for j in planned if j not in own_ids]
+        normal += sorted({t.split("#", 1)[0] for u in aside if split(u) for t in u})
+        if normal:
+            add(_submit(run, kind=kind, role=role, config=config, patterns=normal,
+                        estimates=est, extra=spread_argv(run, config)))
+        if keep_long and long_config is not None:
+            add(_submit(run, kind=kind, role=f"{role}-long", config=long_config,
+                        patterns=keep_long, estimates=est, extra=spread_argv(run, long_config)))
+        both = estimates_file(run, "own", None)
+        for e in submit_own(run, own, own_configs, both, long_first=[[j] for j in long_forced]):
+            add(e)
+        return entries
+    normal = patterns if not long_ids and not exclude else \
+        [j for j in planned if j not in set(long_ids)]
     if normal:
-        add(_submit(run, kind=kind, role=role, config=config, patterns=normal, estimates=est))
+        add(_submit(run, kind=kind, role=role, config=config, patterns=normal, estimates=est,
+                    extra=spread_argv(run, config)))
     if long_ids and long_config is not None:
         e = _submit(run, kind=kind, role=f"{role}-long", config=long_config, patterns=long_ids,
-                    estimates=est)
+                    estimates=est, extra=spread_argv(run, long_config))
         add(e)
         long_left(e, long_ids)
     elif long_units:
         cannot_fit(long_units, config)
+    return entries
+
+
+def own_config(run: Run, config: Path) -> Path:
+    """``config`` for the models with a node of their own: without max_concurrent, so
+    each model has its node at once (beside the track's share; Slurm's per-user limit
+    still holds, and a task past it waits)."""
+    import yaml
+
+    data = {k: v for k, v in load_yaml(config).items() if k != "max_concurrent"}
+    path = run.state / f"own-{config.name}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"# Written by tools/release_run.py: {config.name} with no max_concurrent, "
+                    "for the models with a node of their own.\n"
+                    + yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def submit_own(run: Run, units: list[list[str]], configs: tuple[Path | None, Path | None],
+               estimates: Path | None, long_first: list[list[str]] | None = None
+               ) -> list[dict]:
+    """The models with a node of their own: one array (each unit's correctness and
+    timing jobs, one unit a task, on the timing nodes: ``configs`` are the timing
+    configs), and the units too long for it in a second one on the long timing config.
+    A task times its model as soon as its correctness has passed; the chain job does
+    not wait for these arrays (the run report says they are still running), and a
+    collect job writes the report again once they end (``_submit_own_collect``). Each
+    model and why is in RUN.json's ``own_node``."""
+    normal, long = configs
+    prefixes = sorted({unit_prefix(u[0]) for u in units})
+    # Jobs an earlier round ran without a result: straight to the long config.
+    first = sorted({unit_prefix(u[0]) for u in long_first or []} - set(prefixes))
+    if not prefixes and not first:
+        return []
+    budget = run.manifest.get("model_budget_hours", MODEL_BUDGET_HOURS)
+    run.manifest.setdefault("own_node", []).extend(
+        [{"round": run.round, "unit": p, "why": f"planned past the per-model budget of "
+          f"{budget:g} h, or too long for one allocation"} for p in prefixes]
+        + [{"round": run.round, "unit": p, "why": "an earlier round ran it without a result"}
+           for p in first])
+    run.event(f"own node (round {run.round}): {len(prefixes) + len(first)} models with a node "
+              "of their own: " + ", ".join(p.rstrip("/") for p in prefixes + first))
+    one = ["--task-seconds", "1"] if _bench_takes(run.path, "--task-seconds") else []
+    entries = []
+    left: list[str] = list(first)
+    if prefixes:
+        e = _submit(run, kind=None, role="own", config=own_config(run, normal),
+                    patterns=prefixes, estimates=estimates, extra=one)
+        entries.append(e)
+        # Packed nothing: every model was too long for it (none has a current result).
+        left += prefixes if e.get("nothing") else sorted(
+            {unit_prefix(u[0]) for u in e.get("long") or []})
+    fit_none = []
+    if left and long is not None:
+        e = _submit(run, kind=None, role="own-long", config=own_config(run, long),
+                    patterns=sorted(set(left)), estimates=estimates, extra=one)
+        entries.append(e)
+        fit_none = sorted(set(left)) if e.get("nothing") else sorted(
+            {unit_prefix(u[0]) for u in e.get("long") or []})
+    elif left:
+        fit_none = sorted(set(left))
+    if fit_none:
+        run.manifest.setdefault("cannot_fit", []).append(
+            {"role": "own", "round": run.round, "units": [[p] for p in fit_none],
+             "why": f"longer than one allocation of {(long or normal).name}"})
+    # The other track sets these nodes aside too (``other_track``).
+    for e in entries:
+        q = (load_yaml(normal if e["role"] == "own" else long) or {}).get("qos")
+        share = (run.manifest.get("nodes") or {}).get(str(q))
+        if isinstance(share, dict) and e.get("tasks"):
+            share["own_nodes"] = int(share.get("own_nodes") or 0) + int(e["tasks"])
     return entries
 
 
@@ -1989,11 +2175,18 @@ def cmd_launch(args: argparse.Namespace) -> int:
         _prepare_env(run, args)
         run.manifest["prepared"] = now()
     run.save()
+    if getattr(args, "model_budget", None) is not None:
+        run.manifest["model_budget_hours"] = args.model_budget
+    budget = float(run.manifest.get("model_budget_hours", MODEL_BUDGET_HOURS) or 0) * 3600
     try:
         submit_phase(run, kind="correctness", role="correctness",
                      config=run.config(CORRECTNESS_CONFIG),
-                     long_config=run.config(CORRECTNESS_LONG_CONFIG), patterns=run.suites)
+                     long_config=run.config(CORRECTNESS_LONG_CONFIG), patterns=run.suites,
+                     budget=budget or None,
+                     own_configs=(run.config(TIMING_CONFIG), run.config(TIMING_LONG_CONFIG)))
         _submit_chain(run)
+        _submit_own_collect(run)
+        run.manifest.setdefault("plans", []).append(launch_plan(run, args))
     finally:
         run.save()
     _print_launch(run)
@@ -2047,6 +2240,9 @@ def replan_for_timing(run, *, other, writer: str, what: str) -> None:
             plan = replan_nodes(run.manifest, other(), paths)
             if plan is None:
                 return
+            for q, e in (run.manifest.get("nodes") or {}).items():  # still held, if running
+                if isinstance(e, dict) and e.get("own_nodes") and q in plan:
+                    plan[q]["own_nodes"] = e["own_nodes"]
             write_node_limits(run.path, run.state, CONFIGS, plan, writer=writer)
             run.manifest["nodes"] = plan
             run.event(f"chain (round {run.round}): nodes at once for {what}: "
@@ -2092,6 +2288,150 @@ def _submit_chain(run: Run) -> None:
     sbatch(run, script, _ids(run, ("correctness", "correctness-long"), run.round), "chain")
 
 
+def array_wall(bounds: list[float], nodes: int | None) -> float:
+    """How long an array's tasks take, by their estimates, on at most ``nodes`` at
+    once: each task starts, in index order (as Slurm starts them), on the first node
+    free (no wait for a node, which the plan cannot know)."""
+    import heapq
+
+    if not bounds:
+        return 0.0
+    free = [0.0] * max(1, min(nodes or len(bounds), len(bounds)))
+    end = 0.0
+    for b in bounds:
+        t = heapq.heappop(free)
+        heapq.heappush(free, t + b)
+        end = max(end, t + b)
+    return end
+
+
+def array_plan(run: Any, e: dict[str, Any]) -> dict[str, Any] | None:
+    """One submission's plan: its tasks, the nodes it may hold at once, its estimated
+    node-hours and how long it takes (``array_wall``), from its plan.json."""
+    if not e.get("dir"):
+        return None
+    d = Path(e["dir"]) if Path(e["dir"]).is_absolute() else run.path / e["dir"]
+    plan = read_json(d / "plan.json")
+    if not plan:
+        return None
+    bounds = [float(t["est_seconds"]) for t in plan.get("tasks") or []]
+    nodes = (plan.get("config") or {}).get("max_concurrent")
+    longest = max(plan.get("tasks") or [{}], key=lambda t: t.get("est_seconds", 0))
+    return {"role": e["role"], "tasks": len(bounds), "nodes": nodes,
+            "qos": (plan.get("config") or {}).get("qos"),
+            "est_node_hours": round(sum(bounds) / 3600, 2),
+            "hours": round(array_wall(bounds, nodes) / 3600, 2),
+            "longest_task": (longest.get("jobs") or [""])[0].split("#", 1)[0],
+            "task_seconds": plan.get("task_seconds")}
+
+
+def plan_line(a: dict[str, Any], what: str) -> str:
+    return (f"{what}: {a['tasks']} tasks on at most {a['nodes'] or a['tasks']} nodes "
+            f"(qos {a['qos']}), est {a['est_node_hours']} node-h, about {a['hours']:.1f} h")
+
+
+def launch_plan(run: Run, args: argparse.Namespace) -> dict[str, Any]:
+    """What this round of the suites will occupy and roughly how long it takes, printed
+    and recorded (RUN.json ``plans``): each correctness array, the models with a node
+    of their own, and the timing as if every correctness job passed (a dry ``bench
+    submit --assume-pass``), all from the jobs' planning estimates, with no wait for a
+    node counted."""
+    mine = [e for e in run.manifest.get("submissions") or [] if e.get("round") == run.round]
+    arrays = [a for a in (array_plan(run, e) for e in mine) if a]
+    corr = [a for a in arrays if a["role"] in ("correctness", "correctness-long")]
+    own = [a for a in arrays if a["role"] in ("own", "own-long")]
+    timing = None
+    tcfg = run.config(TIMING_CONFIG)
+    if tcfg is not None and _bench_takes(run.path, "--assume-pass"):
+        est = estimates_file(run, "timing", "timing")
+
+        def assumed(patterns: list[str], n: int) -> dict[str, Any]:
+            out = run.path / "slurm" / "plan" / f"timing-assumed-r{run.round}-{n}"
+            done = run.run_bench(["submit", "--kind", "timing", "--dry-run", "--assume-pass",
+                                  "--skip-long", "--config", str(tcfg), "--out", str(out),
+                                  *spread_argv(run, tcfg),
+                                  *(["--estimates", str(est)] if est else []), *patterns],
+                                 check=False, log=f"plan-timing-assumed-r{run.round}-{n}.txt")
+            return parse_submit(done.out)
+
+        got = assumed(run.suites, 1)
+        own_units = own_prefixes(run)
+        if got["directory"] and own_units:
+            # The models with a node of their own are timed in their own tasks.
+            planned = read_json(Path(got["directory"]) / "plan.json") or {}
+            ids = sorted({t.split("#", 1)[0] for task in planned.get("tasks") or []
+                          for t in task["jobs"] if not t.startswith(own_units)})
+            got = assumed(ids, 2) if ids else {"directory": None}
+        if got["directory"]:
+            timing = array_plan(run, {"role": "timing (if every correctness job passed)",
+                                      "dir": got["directory"]})
+    c_hours = max([a["hours"] for a in corr] or [0.0])
+    t_hours = timing["hours"] if timing else None
+    plan = {"round": run.round, "made": now(), "correctness": corr, "own_node": own,
+            "timing": timing, "correctness_hours": c_hours, "timing_hours": t_hours,
+            "suites_hours": round(c_hours + (t_hours or 0.0), 2) if t_hours is not None else None,
+            "own_node_hours": max([a["hours"] for a in own] or [0.0]),
+            "how": "the jobs' planning estimates (1.25 x an earlier run's wall time where "
+                   "that is more), each array's tasks in index order on the nodes it may "
+                   "hold at once; no wait for a node is counted"}
+    say("")
+    say(f"plan (round {run.round}; estimates, no wait for a node counted):")
+    for a in corr:
+        say("  " + plan_line(a, a["role"]))
+    for a in own:
+        what = "models with a node of their own" + (
+            " (long QOS)" if a["role"] == "own-long" else "")
+        say("  " + plan_line(a, what) + f", the longest {a['longest_task']}")
+    if timing:
+        say("  " + plan_line(timing, "timing, if every correctness job passed (nodes as now; "
+                                     "planned again when the chain job runs)"))
+    if plan["suites_hours"] is not None:
+        say(f"  the suites: about {plan['suites_hours']:.1f} h to the run report (correctness "
+            f"{c_hours:.1f} h, then timing {t_hours:.1f} h)" + (
+                f"; the models with a node of their own end about {plan['own_node_hours']:.1f} h "
+                "in, each timed as its correctness ends" if own else ""))
+    return plan
+
+
+def _submit_own_collect(run: Run) -> None:
+    """After this round's arrays of the models with a node of their own: a collect job
+    (the run report again, now with them), when there are any."""
+    ids = _ids(run, ("own", "own-long"), run.round)
+    if not ids:
+        return
+    cfg = load_yaml(run.config(CORRECTNESS_CONFIG))
+    script = job_script(
+        run.state / f"collect-own-r{run.round}.sbatch",
+        name=f"bngsim-{run.manifest['version']}-collect", cfg=cfg, time_limit=COLLECT_TIME,
+        log=run.state / "logs" / "collect-%j.out",
+        lines=[f"cd {shlex.quote(str(run.path))}", shlex.join(_driver(run, "collect"))],
+        mail="END,FAIL" if run.manifest.get("mail") else None,
+        mail_user=run.manifest.get("mail_user"),
+        what="After the models with a node of their own: the run report again.")
+    sbatch(run, script, ids, "collect-own")
+
+
+def active_rest(run: Any) -> list[str]:
+    """The track's jobs that have not ended, besides the one running this (a collect)
+    and the models with a node of their own (they keep theirs; the other track's plan
+    counts them as held)."""
+    mine = os.environ.get("SLURM_JOB_ID")
+    own = {str(e.get("job_id")) for e in run.manifest.get("submissions") or []
+           if e.get("role") in ("own", "own-long", "collect-own")}
+    try:
+        return [j for j in active_ids(run.manifest) if j != mine and j not in own]
+    except DriverError:
+        return ["(sacct cannot tell)"]
+
+
+def own_prefixes(run: Run, round_: int | None = None) -> tuple[str, ...]:
+    """The units (``unit_prefix``) of the round's models with a node of their own:
+    their tasks time them, so the chain's timing leaves them out."""
+    r = run.round if round_ is None else round_
+    return tuple(sorted({e["unit"] for e in run.manifest.get("own_node") or []
+                         if e.get("round") == r and e.get("unit")}))
+
+
 def _print_launch(run: Run) -> None:
     say("")
     say(f"run manifest: {run.path / MANIFEST}")
@@ -2125,7 +2465,8 @@ def cmd_chain(args: argparse.Namespace) -> int:
                                                              run.manifest.get("version")),
                           writer="tools/release_run.py chain", what="the suites' timing arrays")
         submit_phase(run, kind="timing", role="timing", config=run.config(TIMING_CONFIG),
-                     long_config=run.config(TIMING_LONG_CONFIG), patterns=run.suites)
+                     long_config=run.config(TIMING_LONG_CONFIG), patterns=run.suites,
+                     exclude=own_prefixes(run))
     except Exception as exc:  # noqa: BLE001 - recorded, then the report still runs
         ok = False
         run.event(f"chain: {type(exc).__name__}: {exc}")
@@ -2144,12 +2485,65 @@ def cmd_chain(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def hand_over(track: Any, other: Any, *, what: str) -> None:
+    """When a track's last jobs end (its collect job), the other track's arrays that are
+    still waiting for nodes may take them: each has its throttle (``--array=...%N``)
+    raised to the share planned again now (``replan_nodes``, this track's share no
+    longer set aside), with ``scontrol update``. Nothing when the other track has no
+    plan, or ``other`` is None; a failure is recorded, not raised."""
+    if other is None or not isinstance(other.manifest.get("nodes"), dict) or track.dry:
+        return
+    try:
+        paths = [other.path / n for n in CONFIGS if (other.path / n).is_file()]
+        plan = replan_nodes(other.manifest, None, paths)
+        if plan is None:
+            return
+        # From the worktree's configs (the track's copies carry the old throttle), and
+        # only ever up.
+        configs = {n: load_yaml(other.path / n) for n in CONFIGS if (other.path / n).is_file()}
+        limits = config_limits(configs, plan)
+        now_at = {n: (load_yaml(other.config(n)) or {}).get("max_concurrent") for n in configs}
+        active = set(active_ids(other.manifest))
+        raised = []
+        for e in other.manifest.get("submissions") or []:
+            name = str(e.get("config") or "")
+            n = limits.get(name)
+            if n and now_at.get(name) and n <= int(now_at[name]):
+                continue
+            if e.get("job_id") in active and e.get("tasks") and n:
+                SHELL.run(["scontrol", "update", f"JobId={e['job_id']}",
+                           f"ArrayTaskThrottle={n}"], env=clean_env(), check=True, timeout=120)
+                raised.append(f"{e['job_id']} ({e['role']}) to {n}")
+        if raised:
+            track.event(f"{what}: the other track's arrays may hold more nodes now: "
+                        + ", ".join(raised))
+    except Exception as exc:  # noqa: BLE001 - the report is what matters here
+        track.event(f"{what}: could not hand the nodes over ({type(exc).__name__}: {exc})")
+
+
 def cmd_collect(args: argparse.Namespace) -> int:
     run = _attach(args)
     run.run_bench(["rescore", *run.suites], log=f"rescore-collect-r{run.round}.txt", check=False)
     run.run_bench(["gather", "--reports", str(run.path / "reports")],
                   log=f"gather-r{run.round}.txt", check=False)
     report = write_report(run)
+    events = []
+    if not active_rest(run):
+        sm = sweeps_manifest(run.path, run.path.parent, run.manifest.get("version"))
+        if sm is not None:
+            sr = _sweeps_run()
+            spath = run.path if (run.path / SWEEPS_MANIFEST).is_file() else \
+                run.path.parent / f"sweeps-bngsim-{run.manifest.get('version')}"
+            n = len(run.manifest.get("events") or [])
+            hand_over(run, sr.SweepRun(spath, manifest=sm), what=f"collect (round {run.round})")
+            events = (run.manifest.get("events") or [])[n:]
+    # The models with a node of their own, and their collect job, run beside the
+    # chain: take RUN.json as it is now and save at once, so nothing another job wrote
+    # is lost.
+    fresh = read_json(run.path / MANIFEST)
+    if fresh is not None:
+        run.manifest = fresh
+    run.manifest.setdefault("events", []).extend(events)
     run.manifest["collected"] = now()
     run.event(f"collect (round {run.round}): report {run.state / 'REPORT.md'}")
     run.save()
@@ -2415,6 +2809,290 @@ def cmd_suites(args: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------- #
+# What a run cost, from Slurm accounting (status, publish)
+# --------------------------------------------------------------------------- #
+COST_HOW = ("sacct, for every Slurm job the manifest records: node-hours and CPU-hours "
+            "allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU "
+            "of the job's steps), of allocations that have ended. A suite's or sweep's "
+            "share of an array task is its jobs' share of the wall time the task's log "
+            "gives its jobs; the chain and collect jobs are the driver's.")
+COST_FIELDS = ("node_hours", "cpu_hours_allocated", "cpu_hours_used")
+DRIVER_JOBS = "(the driver's chain and collect jobs)"
+UNATTRIBUTED = "(not attributed to a job)"
+
+
+def cpu_seconds(text: str) -> float:
+    """sacct's TotalCPU (``[D-][HH:]MM:SS[.mmm]``) in seconds; 0 for anything else."""
+    m = re.fullmatch(r"(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)", (text or "").strip())
+    if not m:
+        return 0.0
+    d, h, mi, sec = m.groups()
+    return int(d or 0) * 86400 + int(h or 0) * 3600 + int(mi) * 60 + float(sec)
+
+
+def slurm_costs(ids: list[str]) -> dict[str, dict[str, Any]]:
+    """sacct's accounting of every allocation of the jobs ``ids`` (each array task is
+    one), by its id: state, nodes, CPUs, elapsed seconds, allocated CPU-seconds
+    (CPUTimeRAW) and the CPU-seconds its steps used (TotalCPU, summed; the
+    allocation's own line has none). A DriverError when sacct fails."""
+    if not ids:
+        return {}
+    try:
+        done = SHELL.run(["sacct", "-n", "-P", "--format=JobID,JobName,State,NNodes,AllocCPUS,"
+                          "ElapsedRaw,CPUTimeRAW,TotalCPU", "-j", ",".join(ids)],
+                         env=clean_env(), check=False, timeout=300)
+    except subprocess.TimeoutExpired as exc:
+        raise DriverError("sacct did not answer in 300 s: no cost read") from exc
+    if done.returncode != 0:
+        raise DriverError(f"sacct failed ({done.returncode}): "
+                          f"{(done.err or done.out).strip()[-300:]}: no cost read")
+    out: dict[str, dict[str, Any]] = {}
+    steps: dict[str, float] = {}
+    for ln in done.out.splitlines():
+        parts = ln.strip().split("|")
+        if len(parts) < 8:
+            continue
+        jid, name, state, nodes, cpus, elapsed, cputime, total = parts[:8]
+        if "[" in jid:  # an array's tasks still pending: they hold nothing yet, but have
+            # not ended (one line for them all)
+            out[jid] = {"name": name, "state": state.split()[0] if state else "PENDING",
+                        "nodes": 0, "cpus": 0, "elapsed_seconds": 0, "cpu_seconds_allocated": 0,
+                        "cpu_seconds_used": 0.0, "pending_tasks": _array_size(jid)}
+            continue
+        alloc, _, step = jid.partition(".")
+        if step:
+            steps[alloc] = steps.get(alloc, 0.0) + cpu_seconds(total)
+            continue
+        try:
+            out[alloc] = {"name": name, "state": state.split()[0] if state else "",
+                          "nodes": int(nodes or 0), "cpus": int(cpus or 0),
+                          "elapsed_seconds": int(elapsed or 0),
+                          "cpu_seconds_allocated": int(cputime or 0),
+                          "cpu_seconds_used": cpu_seconds(total)}
+        except ValueError:
+            continue
+    for alloc, used in steps.items():
+        if alloc in out:
+            out[alloc]["cpu_seconds_used"] = max(out[alloc]["cpu_seconds_used"], used)
+    return out
+
+
+_WALL = re.compile(r"^\[\d+/\d+\] [A-Z_]+\s+(\S+) \((\d+(?:\.\d+)?)s\)")
+_CUT_AT_DEADLINE = re.compile(r"^\[\d+/\d+\] CUT \(deadline\) (\S+)")
+
+
+def job_walls(log: Path, elapsed: float, *, serial: bool = False) -> dict[str, float]:
+    """Each job's wall seconds in an array task, from its log (the runner's ``[i/n]
+    OUTCOME job (Ws)`` lines; a part's under its job). A job cut at the task's deadline
+    ran until it: from the task's start (``elapsed``, the task's own), or, in a task
+    that runs one job at a time (``serial``: timing), from when the jobs before it
+    ended (``elapsed`` less theirs)."""
+    out: dict[str, float] = {}
+    try:
+        lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return out
+    cut: list[str] = []
+    for ln in lines:
+        ln = ln.strip()
+        if m := _CUT_AT_DEADLINE.match(ln):
+            cut.append(m.group(1).split("#", 1)[0])
+            continue
+        if m := _WALL.match(ln):
+            jid = m.group(1).split("#", 1)[0]
+            out[jid] = out.get(jid, 0.0) + float(m.group(2))
+    rest = max(0.0, float(elapsed) - sum(out.values())) if serial else float(elapsed)
+    for jid in cut:
+        out[jid] = out.get(jid, 0.0) + rest / (len(cut) if serial else 1)
+    return out
+
+
+def suite_groups(root: Path) -> Callable[[str], list[str]]:
+    """A job id's suites (``capability/problem/...``): the suites of its capability
+    (bench.specs.SUITES, read from the source) its problem's spec names."""
+    tree = ast.parse((root / "src" / "bench" / "specs.py").read_text(encoding="utf-8"))
+    caps: dict[str, str] = {}
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else (
+            node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None)
+        if isinstance(target, ast.Name) and target.id == "SUITES" and node.value is not None:
+            caps = {k: v[0] for k, v in ast.literal_eval(node.value).items()}
+    import yaml
+
+    member: dict[str, list[str]] = {}
+    for spec in sorted((root / "problems").rglob("*.yaml")):
+        try:
+            data = yaml.safe_load(spec.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError):
+            continue
+        if isinstance(data, dict) and data.get("id") and isinstance(data.get("suites"), dict):
+            member[str(data["id"])] = list(data["suites"])
+
+    def of(job_id: str) -> list[str]:
+        parts = job_id.split("/")
+        if len(parts) < 2:
+            return []
+        return [s for s in member.get(parts[1], []) if caps.get(s) == parts[0]]
+    return of
+
+
+def sweep_groups(job_id: str) -> list[str]:
+    """A sweep job's sweep: its id's first part (``rr-sbml/<model>/...``)."""
+    return [job_id.split("/", 1)[0]] if "/" in job_id else []
+
+
+def _zero() -> dict[str, float]:
+    return {k: 0.0 for k in COST_FIELDS}
+
+
+def _add(into: dict[str, float], a: dict[str, Any], share: float = 1.0) -> None:
+    into["node_hours"] += share * a["nodes"] * a["elapsed_seconds"] / 3600
+    into["cpu_hours_allocated"] += share * a["cpu_seconds_allocated"] / 3600
+    into["cpu_hours_used"] += share * a["cpu_seconds_used"] / 3600
+
+
+def _rounded(b: dict[str, float]) -> dict[str, float]:
+    return {k: round(v, 2) for k, v in b.items()}
+
+
+def track_cost(manifest: dict[str, Any], path: Path, groups: Callable[[str], list[str]], *,
+               by: str) -> dict[str, Any]:
+    """What a track (RUN.json's suites, SWEEPS.json's sweeps) cost so far, from sacct:
+    in total, per phase (the submissions' roles, a long config's with its normal one's),
+    and per group (``by``: "suites" or "sweeps"; ``groups`` names a job's), each in
+    node-hours and CPU-hours allocated and used. Allocations that have not ended are
+    counted apart (``active``), since their cost is not final."""
+    allocs = slurm_costs(manifest_ids(manifest))
+    entries = {str(e["job_id"]): e for e in manifest.get("submissions") or []
+               if e.get("job_id")}
+    total, phases, grouped, running = _zero(), {}, {}, _zero()
+    active = []
+    seen = {a.split("_", 1)[0] for a in allocs}
+    for alloc, a in sorted(allocs.items()):
+        e = entries.get(alloc.split("_", 1)[0])
+        if e is None:
+            continue
+        if a["state"] in ACTIVE_STATES:
+            active.append(alloc)
+            _add(running, a)
+            continue
+        if a.get("pending_tasks"):  # never ran (cancelled while pending): held nothing
+            continue
+        role = str(e.get("role") or "?")
+        phase = re.sub(r"^sweeps-", "", role).removesuffix("-long")
+        ph = phases.setdefault(phase, {**_zero(), "allocations": 0})
+        ph["allocations"] += 1
+        _add(ph, a)
+        _add(total, a)
+        if not e.get("dir"):
+            _add(grouped.setdefault(DRIVER_JOBS, _zero()), a)
+            continue
+        d = Path(e["dir"]) if Path(e["dir"]).is_absolute() else path / e["dir"]
+        plan = read_json(d / "plan.json") or {}
+        serial = plan.get("kind") == "timing" and int(
+            (plan.get("config") or {}).get("timing_workers") or 1) == 1
+        walls = job_walls(d / "logs" / f"{alloc}.out", a["elapsed_seconds"], serial=serial)
+        spent = sum(walls.values())
+        if spent <= 0:
+            _add(grouped.setdefault(UNATTRIBUTED, _zero()), a)
+            continue
+        for jid, sec in walls.items():
+            names = groups(jid) or [UNATTRIBUTED]
+            for g in names:
+                _add(grouped.setdefault(g, _zero()), a, sec / spent / len(names))
+    return {"read": now(), "how": COST_HOW,
+            "total": {**_rounded(total), "allocations": sum(p["allocations"]
+                                                         for p in phases.values())},
+            "phases": {k: {**_rounded({f: v[f] for f in COST_FIELDS}),
+                           "allocations": v["allocations"]} for k, v in sorted(phases.items())},
+            by: {k: _rounded(v) for k, v in sorted(grouped.items())},
+            "active": active, "active_so_far": _rounded(running),
+            # Jobs sacct has no record of (it forgets old ones): their cost is not here.
+            "not_in_sacct": [j for j in manifest_ids(manifest) if j not in seen]}
+
+
+def read_any(cost: dict[str, Any]) -> bool:
+    """Whether sacct gave any allocation of the track (it forgets old jobs)."""
+    return bool(cost["total"]["allocations"] or cost.get("active"))
+
+
+def record_cost(manifest_path: Path, cost: dict[str, Any]) -> bool:
+    """Put ``cost`` in the manifest at ``manifest_path`` (RUN.json, SWEEPS.json), read
+    again just before, when none of its jobs is still active (then nothing else writes
+    it) and sacct knows every one of them, and never over a recorded cost that counted
+    more allocations; True when it did. A manifest that cannot be written is said, not
+    an error: the cost is only a record."""
+    if cost.get("active") or cost.get("not_in_sacct"):
+        return False
+    data = read_json(manifest_path)
+    if data is None:
+        return False
+    old = ((data.get("cost") or {}).get("total") or {}).get("allocations") or 0
+    if old > cost["total"]["allocations"]:
+        return False
+    data["cost"] = cost
+    import tempfile
+
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=f".{manifest_path.name}.", suffix=".tmp",
+                                   dir=manifest_path.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(data, indent=2) + "\n")
+        os.replace(tmp, manifest_path)
+    except OSError as exc:
+        say(f"the cost is not recorded in {manifest_path.name}: {exc.strerror or exc}")
+        with contextlib.suppress(OSError, UnboundLocalError):
+            os.unlink(tmp)
+        return False
+    return True
+
+
+def cost_lines(cost: dict[str, Any], by: str) -> list[str]:
+    """``status``'s table of a track's cost."""
+    def row(name: str, b: dict[str, Any]) -> str:
+        held, used = b["cpu_hours_allocated"], b["cpu_hours_used"]
+        pct = f"{100 * used / held:.1f}%" if held else "-"
+        return f"{name:<44}{b['node_hours']:>9.2f}{held:>12.1f}{used:>12.1f}{pct:>8}"
+    out = [f"{'':<44}{'node-h':>9}{'CPU-h held':>12}{'CPU-h used':>12}{'used':>8}"]
+    out += [row(k, v) for k, v in cost["phases"].items()]
+    out.append(row("total", cost["total"]))
+    if cost[by]:
+        out.append(f"by {by[:-1]}:")
+        out += [row(f"  {k}", v) for k, v in cost[by].items()]
+    if cost.get("active"):
+        so_far = cost.get("active_so_far") or {}
+        out.append(f"not counted: {sum(_array_size(a) for a in cost['active'])} allocations "
+                   "that have not ended "
+                   f"({so_far.get('node_hours', 0):.2f} node-h held so far)")
+    if cost.get("not_in_sacct"):
+        out.append(f"not counted: jobs sacct has no record of: {', '.join(cost['not_in_sacct'])}")
+    return out
+
+
+def show_cost(manifest_path: Path, groups: Callable[[str], list[str]], *, by: str,
+              what: str) -> dict[str, Any] | None:
+    """Read a track's cost, print it, and record it in its manifest once its jobs have
+    ended; None when sacct cannot be read (said so)."""
+    manifest = read_json(manifest_path)
+    if not manifest or not manifest_ids(manifest):
+        return None
+    try:
+        cost = track_cost(manifest, manifest_path.parent, groups, by=by)
+    except DriverError as exc:
+        say(f"\ncost of {what}: not read ({exc})")
+        return None
+    if not read_any(cost):
+        say(f"\ncost of {what}: sacct has no record of its jobs")
+        return None
+    recorded = record_cost(manifest_path, cost)
+    say(f"\ncost of {what} (sacct; {by} by their jobs' share of each array task's wall "
+        f"time){', recorded in ' + manifest_path.name if recorded else ''}:")
+    for ln in cost_lines(cost, by):
+        say(ln)
+    return cost
+
+
+# --------------------------------------------------------------------------- #
 # status
 # --------------------------------------------------------------------------- #
 def _array_size(jid: str) -> int:
@@ -2534,6 +3212,10 @@ def cmd_status(args: argparse.Namespace) -> int:
     elif run is not None:
         say(f"\nno sweeps for bngsim {version} ({SWEEPS_MANIFEST}): `go {version}` or "
             f"`tools/sweeps_run.py launch {version}` launches them")
+    if run is not None:
+        show_cost(run.path / MANIFEST, suite_groups(run.path), by="suites", what="the suites")
+    if sweeps is not None:
+        show_cost(sweeps.path / SWEEPS_MANIFEST, sweep_groups, by="sweeps", what="the sweeps")
     if args.plan == "none":
         return 0
     steps = ([(run.path, _driver(run, "suites"))] if run is not None else []) + (
@@ -2551,14 +3233,69 @@ def cmd_status(args: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- #
 # publish
 # --------------------------------------------------------------------------- #
+_PUBLISHED = re.compile(r"^published (\S+) -> (.+)$", re.M)
+
+
+def published_cost(cost: dict[str, Any] | None, name: str, by: str) -> dict[str, Any] | None:
+    """What a published section's provenance says the release run cost: ``name``'s
+    share (a suite's or a sweep's) and the whole track's, by phase, as read from sacct
+    at publication (``track_cost``)."""
+    if not cost:
+        return None
+    return {"read": cost["read"], "how": cost["how"],
+            f"this_{by[:-1]}": (cost.get(by) or {}).get(name) or _rounded(_zero()),
+            f"all_{by}": {"total": cost["total"], "phases": cost["phases"]},
+            "allocations_not_ended": sum(_array_size(a) for a in cost.get("active") or []),
+            "jobs_not_in_sacct": len(cost.get("not_in_sacct") or [])}
+
+
+def add_cost(out: str, file: str, cost: dict[str, Any] | None, by: str) -> None:
+    """Put the release run's cost in the provenance (``file``) of the section ``bench
+    publish`` (or ``bench sweep publish``) says it wrote."""
+    m = _PUBLISHED.search(out or "")
+    if not m or not cost:
+        return
+    path = Path(m.group(2).strip()) / file
+    data = read_json(path)
+    if data is None:
+        return
+    data["release_run_cost"] = published_cost(cost, m.group(1), by)
+    try:
+        path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    except OSError as exc:
+        say(f"the cost is not in {path.parent.name}/{file}: {exc.strerror or exc}")
+
+
+def read_cost(manifest_path: Path, groups: Callable[[str], list[str]], *, by: str
+              ) -> dict[str, Any] | None:
+    """A track's cost for publish (recorded in its manifest once its jobs have
+    ended); None, said so, when sacct cannot be read."""
+    manifest = read_json(manifest_path)
+    if not manifest or not manifest_ids(manifest):
+        return None
+    try:
+        cost = track_cost(manifest, manifest_path.parent, groups, by=by)
+    except DriverError as exc:
+        say(f"the cost is not published: {exc}")
+        return None
+    if not read_any(cost):
+        say(f"the cost is not published: sacct has no record of the jobs of {manifest_path}")
+        return None
+    record_cost(manifest_path, cost)
+    return cost
+
+
 def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
     """``bench publish`` of every suite into the publication worktree, then the index,
-    and one commit; its body, or None when no suite is complete."""
+    and one commit; its body, or None when no suite is complete. Each snapshot's
+    manifest.json says what the release run cost (``release_run_cost``)."""
     done, skipped = [], []
+    cost = read_cost(run.path / MANIFEST, suite_groups(run.path), by="suites")
     for suite in run.suites:
         r = run.run_bench(["publish", suite, "--offline", "--out", str(pub / "published")],
                           check=False, log=f"publish-{suite}.txt")
         if r.returncode == 0:
+            add_cost(r.out, "manifest.json", cost, "suites")
             done.append(suite)
             say(f"published {suite}")
         else:
@@ -2634,6 +3371,7 @@ def _publish_sweeps(sweeps, sr, pub: Path, version: str, names: list[str], *,
                      log=sweeps.state / "logs" / "plan-publish.txt")
     states = sr.parse_plan(plan.out)
     published, pending = [], []
+    cost = read_cost(sweeps.path / sr.MANIFEST, sweep_groups, by="sweeps")
     for name in names:
         st = states.get(name)
         if not st:
@@ -2650,6 +3388,7 @@ def _publish_sweeps(sweeps, sr, pub: Path, version: str, names: list[str], *,
                               *(["--slurm-config", str(tcfg)] if tcfg else []), name],
                              check=False, log=f"publish-{name}.txt")
             if r.returncode == 0:
+                add_cost(r.out, "provenance.json", cost, "sweeps")
                 published.append((name, _sweep_published(r.out)))
                 say(f"published sweep {name}")
                 continue
@@ -2927,6 +3666,8 @@ def _go_launch(args: argparse.Namespace, version: str, repo: Path, *,
         argv += ["--mail-user", mail]
     if args.timing_pool:
         argv += ["--timing-pool", args.timing_pool]
+    if args.model_budget is not None:
+        argv += ["--model-budget", f"{args.model_budget:g}"]
     for h in args.history or []:
         argv += ["--history", h]
     if args.no_install:
@@ -3357,6 +4098,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="run the bump's bench doctor on a timing node too (srun on slurm.yaml's "
                         "partition; off by default, since launch chooses the timing pool)")
     p.add_argument("--timing-pool", help="as launch --timing-pool")
+    p.add_argument("--model-budget", type=float, metavar="HOURS", help="as launch --model-budget")
     p.add_argument("--history", action="append", help="as launch --history")
     p.add_argument("--mail-user", help="where the run's mail goes (default: git config "
                                        "user.email)")
@@ -3418,6 +4160,10 @@ def main(argv: list[str] | None = None) -> int:
                         "(sacctmgr) less what your other jobs hold, one node kept free, and "
                         "the sweeps' share while they run")
     # go's: the run's total on a QOS, and planning half, with the sweeps to follow.
+    p.add_argument("--model-budget", type=float, metavar="HOURS",
+                   help="a model whose correctness is planned longer than this gets a node of "
+                        "its own, whose task times it right after, in an array the chain job "
+                        f"does not wait for (default {MODEL_BUDGET_HOURS:g}; 0 turns it off)")
     p.add_argument("--total", action="append", help=argparse.SUPPRESS)
     p.add_argument("--half", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--here", action="store_true", help=argparse.SUPPRESS)

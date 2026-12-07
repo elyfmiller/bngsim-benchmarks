@@ -784,8 +784,26 @@ def test_publish_commits_the_complete_suites_and_lists_the_rest(tmp_path, shell,
         (snap / "manifest.json").write_text("{}\n")
         return rr.Done(0, f"published {suite} -> {snap}\n")
     shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "publish"], publish))
+    # What the run cost: its correctness task (one job, of ode-net) and its chain job.
+    run = tmp_path / "home" / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    (run / m["submissions"][0]["dir"] / "logs" / "7001_0.out").write_text(
+        f"[1/1] PASS             {C.format(1)} (100.0s)\n")
+    (run / "problems").mkdir()
+    (run / "problems" / "m1.yaml").write_text("id: m1\nsuites:\n  ode-net: 1\n")
+    fake_sacct(shell, COSTS)
     assert rr.main(["publish", "0.19.0", "--home", str(tmp_path / "home"), "--here"]) == 0
     pub = tmp_path / "home" / "publish-bngsim-0.19.0"
+    snap = json.loads((pub / "published" / "ode-net" / "bngsim-0.19.0-abc" / "manifest.json")
+                      .read_text())
+    cost = snap["release_run_cost"]
+    assert cost["this_suite"] == {"node_hours": 1.0, "cpu_hours_allocated": 72.0,
+                                  "cpu_hours_used": 10.0}
+    assert cost["all_suites"]["total"] == {"node_hours": 1.02, "cpu_hours_allocated": 73.2,
+                                           "cpu_hours_used": 10.01, "allocations": 2}
+    assert cost["allocations_not_ended"] == 0 and "sacct" in cost["how"]
+    assert json.loads((run / "RUN.json").read_text())["cost"]["total"] == \
+        cost["all_suites"]["total"]  # recorded in the manifest too: every job has ended
     show = subprocess.run(["git", "-C", str(pub), "show", "--stat", "--format=%s%n%b", "HEAD"],
                           capture_output=True, text=True, check=True).stdout
     assert show.startswith("Publish the bngsim 0.19.0 results of 1 suite\n")
@@ -796,6 +814,15 @@ def test_publish_commits_the_complete_suites_and_lists_the_rest(tmp_path, shell,
     assert [c[2] for c in publishes] == ["ode-net", "ssa-net", "--index"]
     out = capsys.readouterr().out
     assert f"git -C {pub} push -u origin publish-bngsim-0.19.0" in out
+
+
+# sacct's accounting (no -X: each allocation, then its steps) of a one-node correctness
+# task of 1 h on 72 CPUs whose batch step used 10 CPU-hours, and a chain job of 60 s.
+COSTS = ("7001_0|bngsim-corr|COMPLETED|1|72|3600|259200|00:00:00\n"
+         "7001_0.batch|batch|COMPLETED|1|72|3600|259200|10:00:00\n"
+         "7001_0.extern|extern|COMPLETED|1|72|3600|259200|00:00:00\n"
+         "7002|bngsim-0.19.0-chain|COMPLETED|1|72|60|4320|00:00:00\n"
+         "7002.batch|batch|COMPLETED|1|72|60|4320|00:30.000\n")
 
 
 def test_mail_goes_where_launch_says(tmp_path, shell):
@@ -1837,7 +1864,8 @@ def test_status_shows_the_suites_and_the_sweeps_from_one_node(tmp_path, shell, c
 
 def fake_publishers(shell, *, broken=("structure-biomodels",)):
     """bench publish (ode-net complete, ssa-net not) and bench sweep publish (each sweep
-    gets a section with a provenance; ``broken`` refuse)."""
+    gets a section with a provenance; ``broken`` refuse); sacct's accounting, nothing."""
+    shell.on(lambda a: a[0] == "sacct", lambda a, kw: rr.Done(0, ""))
     def publish(argv, kw):
         out = Path(argv[argv.index("--out") + 1])
         suite = argv[2]
@@ -2068,6 +2096,442 @@ def test_a_chain_records_its_new_share_before_it_submits_timing(tmp_path, shell)
                               submit))
     assert rr.main(["chain", "--run", str(run)]) == 1
     assert seen == [10]  # 16 - 5 - 1, saved before the submission
+
+
+# --- a release run in about 8 to 12 hours: spread arrays, a node of their own ------------
+
+CLI_NOW = ('p.add_argument("--estimates")\np.add_argument("--spread")\n'
+           'p.add_argument("--task-seconds")\np.add_argument("--set-aside-seconds")\n'
+           'p.add_argument("--assume-pass")\n')
+
+
+class PlanningBench(FakeBench):
+    """``bench submit`` as this harness packs: ``units`` (unit prefix to its correctness
+    and timing hours) are the jobs; ``--set-aside-seconds`` sets aside (and names) the
+    units whose correctness is longer, ``--task-seconds 1`` packs one unit a task, and
+    no ``--kind`` packs both kinds; a unit too long for the config's allocation is long.
+    Timing jobs are packed only with ``--assume-pass``, or once in ``passed``."""
+
+    def __init__(self, shell, units: dict[str, tuple[float, float]]):
+        super().__init__(shell, tasks={})
+        self.units, self.passed, self.split = units, set(), set()
+        self.argvs: list[list[str]] = []
+
+    def __call__(self, argv, kw):
+        if argv[1] != "submit":
+            return super().__call__(argv, kw)
+        self.argvs.append(argv)
+        opts, pats, i = {}, [], 2
+        while i < len(argv):
+            if argv[i] in ("--dry-run", "--skip-long", "--assume-pass"):
+                opts[argv[i]] = True
+                i += 1
+            elif argv[i].startswith("--"):
+                opts[argv[i]] = argv[i + 1]
+                i += 2
+            else:
+                pats.append(argv[i])
+                i += 1
+        kind = opts.get("--kind")
+        cfg = yaml.safe_load(Path(opts["--config"]).read_text())
+        cap = rr._seconds(cfg["time_limit"]) - 600
+        aside_s = float(opts["--set-aside-seconds"]) if "--set-aside-seconds" in opts else None
+        chosen = [u for u in self.units if any(  # bench's select: a substring of a job id
+            p in ("ode-net", "ssa-net") or p in u + "correctness" or p in u + "timing"
+            for p in pats)]
+        units, aside, long = [], [], []
+        for u in chosen:
+            c, t = self.units[u]
+            corr = [u + "correctness#a", u + "correctness#b"] if u in self.split else \
+                [u + "correctness"]
+            jobs = (corr if kind in (None, "correctness") else []) + (
+                [u + "timing"] if kind in (None, "timing") and ("--assume-pass" in opts
+                                                                or kind is None
+                                                                or u in self.passed) else [])
+            secs = 3600 * ((c if kind in (None, "correctness") else 0)
+                           + (t if kind in (None, "timing") else 0))
+            if not jobs:
+                continue
+            if secs > cap:
+                long.append(jobs)
+            elif aside_s is not None and kind == "correctness" and secs > aside_s:
+                aside.append(jobs)
+            else:
+                units.append((jobs, secs))
+        one = opts.get("--task-seconds") == "1"
+        tasks = [[u] for u in units] if one else ([units] if units else [])
+        self.submits.append({"kind": kind, "config": Path(opts["--config"]).name,
+                             "patterns": pats, "dry": "--dry-run" in opts,
+                             "spread": opts.get("--spread"), "aside": aside, "long": long,
+                             "tasks": [[j for u, _ in t for j in u] for t in tasks]})
+        text = ""
+        if aside:
+            text += (f"set aside {len(aside)} units longer than {aside_s:g} s (each to an "
+                     "array of its own):\n" + "".join(f"  {' + '.join(u)}\n" for u in aside))
+        if long and aside_s is not None:
+            text += (f"too long for one allocation ({len(long)}):\n"
+                     + "".join(f"  {' + '.join(u)}\n" for u in long))
+        if not tasks:
+            return rr.Done(0, text + "nothing to run: every selected job has a current result"
+                           + (f" ({len(long)} too long for one allocation, skipped)" if long
+                              else "") + "\n")
+        out = Path(opts["--out"]) / f"2026120{len(self.submits)}T000000Z"
+        out.mkdir(parents=True)
+        (out / "submit.sbatch").write_text("#!/bin/bash\n")
+        (out / "tasks").mkdir()
+        (out / "logs").mkdir()
+        for k, t in enumerate(tasks):
+            (out / "tasks" / f"{k:04d}.txt").write_text("".join(f"{j}\n" for u, _ in t
+                                                                for j in u))
+        (out / "plan.json").write_text(json.dumps({
+            "config": cfg, "kind": kind, "waiting": [], "slurm_job_id": None,
+            "tasks": [{"index": k, "est_seconds": sum(s for _, s in t),
+                       "jobs": [j for u, _ in t for j in u]} for k, t in enumerate(tasks)],
+            "long": long, "task_seconds": 1 if one else None}))
+        text += f"{sum(len(u) for t in tasks for u, _ in t)} jobs in {len(tasks)} tasks\n"
+        text += f"wrote {out}\n"
+        if "--dry-run" not in opts:
+            self.next_id += 1
+            text += f"submitted Slurm job {self.next_id}; logs in {out / 'logs'}\n"
+        return rr.Done(0, text)
+
+
+U = "ode/m{}/bngsim-vs-run_network/auto/"
+SLOW = "steady_state/m9/bngsim-vs-run_network/newton/"
+
+
+def planning_world(tmp_path, shell):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    (repo / "src" / "bench" / "cli.py").write_text(CLI_NOW)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@x",
+                    "commit", "-qam", "this harness"], check=True)
+    # Two quick models, one past the 6 h budget, one too long for the 10 h allocation.
+    bench = PlanningBench(shell, {U.format(1): (1.0, 0.5), U.format(2): (2.0, 1.0),
+                                  U.format(3): (7.0, 1.0), SLOW: (30.0, 2.0)})
+    bench.qos = "normal|node=16|\nlong|node=8|\n"
+    fake_sacct(shell)
+    return repo, bench
+
+
+def test_launch_spreads_its_arrays_and_gives_slow_models_a_node_of_their_own(tmp_path, shell,
+                                                                            capsys):
+    repo, bench = planning_world(tmp_path, shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    real = [s for s in bench.submits if not s["dry"]]
+    corr, own, own_long = real
+    # The quick models in one array, spread over its share of the nodes (15 of 16).
+    assert corr["kind"] == "correctness" and corr["spread"] == "15"
+    assert corr["patterns"] == [U.format(1) + "correctness", U.format(2) + "correctness"]
+    # The slow ones on the timing nodes, both kinds, one model a task.
+    assert own["config"] == "own-" + rr.TIMING_CONFIG and own["kind"] is None
+    assert own["tasks"] == [[U.format(3) + "correctness", U.format(3) + "timing"]]
+    assert own_long["config"] == "own-" + rr.TIMING_LONG_CONFIG and own_long["patterns"] == [SLOW]
+    # Each such model has its node at once: no throttle of the track's share.
+    own_cfg = yaml.safe_load((run / rr.STATE / ("own-" + rr.TIMING_CONFIG)).read_text())
+    assert "max_concurrent" not in own_cfg and own_cfg["constraint"] == "cpu_model:X"
+    assert [e["unit"] for e in m["own_node"]] == [U.format(3), SLOW]
+    roles = [(e["role"], e["job_id"], e.get("dependency")) for e in m["submissions"]]
+    assert roles == [("correctness", "7001", None), ("own", "7002", None),
+                     ("own-long", "7003", None), ("chain", "7004", "afterany:7001"),
+                     ("collect-own", "7005", "afterany:7002:7003")]
+    # What it occupies and how long, said up front and recorded.
+    plan = m["plans"][-1]
+    assert plan["correctness"][0]["nodes"] == 15 and plan["correctness_hours"] == 3.0
+    assert plan["timing"]["est_node_hours"] == 1.5 and plan["suites_hours"] == 4.5
+    assert plan["own_node_hours"] == 32.0
+    out = capsys.readouterr().out
+    assert "the suites: about 4.5 h to the run report (correctness 3.0 h, then timing 1.5 h)" \
+        in out and "the models with a node of their own end about 32.0 h in" in out
+    # The chain times the quick models only: the others' tasks time them.
+    bench.passed = {U.format(1), U.format(2), U.format(3)}
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [s for s in bench.submits if s["kind"] == "timing" and not s["dry"]][-1]
+    assert timing["patterns"] == [U.format(1) + "timing", U.format(2) + "timing"]
+    assert timing["spread"] == "15"
+
+
+def test_a_model_budget_of_zero_keeps_the_old_arrays(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home, "--model-budget", "0")) == 0
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert [e["role"] for e in m["submissions"]] == ["correctness", "correctness-long", "chain"]
+    assert not m.get("own_node") and m["model_budget_hours"] == 0
+
+
+def test_an_arrays_wall_time_is_its_tasks_in_order_on_its_nodes():
+    assert rr.array_wall([], 4) == 0
+    assert rr.array_wall([3600] * 8, 4) == 7200
+    assert rr.array_wall([3600] * 8, None) == 3600  # no limit: all at once
+    assert rr.array_wall([10, 1, 1, 1], 2) == 10
+
+
+def test_collect_keeps_what_another_job_wrote_meanwhile(tmp_path, shell, monkeypatch):
+    repo, bench = planning_world(tmp_path, shell)
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+
+    def report(r):  # while collect writes the report, a chain job records a submission
+        m = json.loads((run / "RUN.json").read_text())
+        m["submissions"].append({"role": "timing", "round": 1, "job_id": "7999"})
+        (run / "RUN.json").write_text(json.dumps(m))
+        return {"complete": 0, "suites": {}, "needs_human": []}
+    monkeypatch.setattr(rr, "write_report", report)
+    (run / rr.STATE / "REPORT.md").write_text("report\n")
+    assert rr.main(["collect", "--run", str(run)]) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    assert m["submissions"][-1]["job_id"] == "7999" and m["collected"]
+
+
+def test_a_track_that_ends_hands_its_nodes_to_the_other_tracks_arrays(tmp_path, shell):
+    run, bench = launch_both(tmp_path, shell)
+    sw = json.loads((run / rr.SWEEPS_MANIFEST).read_text())
+    sw["nodes"] = {"normal": {"nodes": 4, "limit": 16}}
+    corr = next(e for e in sw["submissions"] if e["role"] == "sweeps-correctness")
+    (run / rr.SWEEPS_MANIFEST).write_text(json.dumps(sw))
+    bench.qos = "normal|node=16|\n"
+    fake_sacct(shell, f"{corr['job_id']}_[0-3%4]|s|PENDING|1|72|0|0|00:00:00\n")
+    shell.on(lambda a: a[0] == "scontrol", lambda a, kw: rr.Done(0, ""))
+    (run / rr.STATE / "REPORT.md").parent.mkdir(exist_ok=True)
+    assert rr.main(["collect", "--run", str(run)]) == 0
+    raised = shell.called(["scontrol", "update"])
+    assert raised == [["scontrol", "update", f"JobId={corr['job_id']}",
+                       "ArrayTaskThrottle=15"]]  # 16 less one kept free; the suites are done
+    m = json.loads((run / "RUN.json").read_text())
+    assert any("the other track's arrays may hold more nodes now" in e["what"]
+               for e in m["events"])
+
+
+def test_models_too_long_for_the_timing_config_go_long_and_never_drop_out(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    bench.units = {U.format(1): (1.0, 0.5), SLOW: (30.0, 2.0), U.format(8): (40.0, 20.0)}
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    # No own model fits the 10 h timing config: they all go to the long one at once.
+    long = next(s for s in bench.submits if not s["dry"] and "long" in s["config"])
+    assert long["config"] == "own-" + rr.TIMING_LONG_CONFIG
+    assert sorted(long["patterns"]) == sorted([SLOW, U.format(8)])
+    # The 60 h one fits no allocation: said so, not dropped.
+    assert [c["units"] for c in m["cannot_fit"]] == [[[U.format(8)]]]
+    assert [e["role"] for e in m["submissions"]][-1] == "collect-own"
+
+
+def test_a_resumed_round_sends_what_was_left_to_the_long_timing_config(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    home, configs = tmp_path / "home", make_configs(tmp_path)
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    corr, own = m["submissions"][0], m["submissions"][1]
+    # Round 1: U2 cut in the spread array, U3 cut in its own task.
+    (run / corr["dir"] / "logs" / "7001_0.out").write_text(
+        f"[2/2] CUT (deadline) {U.format(2)}correctness -- last: ...\n")
+    (run / own["dir"] / "logs" / "7002_0.out").write_text(
+        f"[1/2] CUT (deadline) {U.format(3)}correctness -- last: ...\n")
+    bench.units = {U.format(2): (2.0, 1.0), U.format(3): (7.0, 1.0)}
+    fake_sacct(shell, "7001_0|c|COMPLETED|1|72|36000|0|00:00:00\n")
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    r2 = [s for s in bench.submits if not s["dry"]][-1]
+    assert r2["config"] == "own-" + rr.TIMING_LONG_CONFIG
+    assert sorted(r2["patterns"]) == [U.format(2), U.format(3)]
+    why = {e["job"]: e["why"] for e in m["sent_long"]}
+    assert why[U.format(3) + "correctness"].startswith("cut at the deadline in round 1 (own")
+    assert {e["unit"] for e in m["own_node"] if e["round"] == 2} == {U.format(2), U.format(3)}
+
+
+def test_a_split_model_keeps_its_parts_in_the_spread_array(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    bench.split = {U.format(3)}
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    corr = [s for s in bench.submits if not s["dry"]][0]
+    assert U.format(3) + "correctness" in corr["patterns"]
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert U.format(3) not in {e["unit"] for e in m["own_node"]}
+
+
+def test_the_hand_over_raises_from_the_worktrees_configs_and_does_not_wait_for_own_models(
+        tmp_path, shell):
+    run, bench = launch_both(tmp_path, shell)
+    # What a real sweeps launch writes: its copies throttled to its share, 4.
+    rr.write_node_limits(run, run / "sweeps-run", rr.CONFIGS, {"normal": {"nodes": 4}},
+                         writer="test")
+    sw = json.loads((run / rr.SWEEPS_MANIFEST).read_text())
+    sw["nodes"] = {"normal": {"nodes": 4, "limit": 16}}
+    corr = next(e for e in sw["submissions"] if e["role"] == "sweeps-correctness")
+    (run / rr.SWEEPS_MANIFEST).write_text(json.dumps(sw))
+    m = json.loads((run / "RUN.json").read_text())
+    m["submissions"].append({"role": "own-long", "round": 1, "job_id": "6990", "tasks": 1})
+    (run / "RUN.json").write_text(json.dumps(m))
+    bench.qos = "normal|node=16|\n"
+    fake_sacct(shell, f"{corr['job_id']}_[0-3%4]|s|PENDING|1|72|0|0|00:00:00\n"
+                      "6990_0|o|RUNNING|1|72|3600|0|00:00:00\n")
+    shell.on(lambda a: a[0] == "scontrol", lambda a, kw: rr.Done(0, ""))
+    assert rr.main(["collect", "--run", str(run)]) == 0
+    assert shell.called(["scontrol", "update"]) == [
+        ["scontrol", "update", f"JobId={corr['job_id']}", "ArrayTaskThrottle=15"]]
+
+
+# --- what a run cost (Slurm accounting) ------------------------------------------------
+
+
+def test_sacct_cpu_times_are_read_in_every_form():
+    assert rr.cpu_seconds("3-01:45:47") == 3 * 86400 + 3600 + 45 * 60 + 47
+    assert rr.cpu_seconds("01:02:03") == 3723
+    assert rr.cpu_seconds("02:03.500") == 123.5
+    assert rr.cpu_seconds("00:00:00") == 0 and rr.cpu_seconds("") == 0
+    assert rr.cpu_seconds("INVALID") == 0
+
+
+def test_a_tasks_cost_is_shared_by_its_jobs_wall_times(tmp_path, shell):
+    """Two suites' jobs in one correctness task (one cut at the deadline, one in two
+    parts), a timing task, a chain job, and a task still running."""
+    run = tmp_path / "run"
+    for d in ("slurm/c/logs", "slurm/t/logs", "problems"):
+        (run / d).mkdir(parents=True)
+    (run / "problems" / "m1.yaml").write_text("id: m1\nsuites:\n  ode-net: 1\n")
+    (run / "problems" / "m2.yaml").write_text("id: m2\nsuites:\n  ssa-net: 2\n  ode-net: 3\n")
+    (run / "src" / "bench").mkdir(parents=True)
+    (run / "src" / "bench" / "specs.py").write_text(SPECS)
+    s1, s2 = "ssa/m2/bngsim-vs-run_network/auto/correctness", C.format(1)
+    (run / "slurm" / "c" / "logs" / "7001_0.out").write_text(
+        "model name\t: X\ndeadline 2026-12-05T04:53:21 (margin 300 s)\n"
+        f"[1/3] PART_STORED      {s1}#bngsim (600.0s)\n"
+        f"[2/3] PASS             {s1} (600.0s)\n"
+        f"[3/3] CUT (deadline) {s2} -- last: [ode 01:54:30] roadrunner: start\n"
+        "ran 2 jobs: PASS 1, PART_STORED 1\n")
+    (run / "slurm" / "t" / "logs" / "7003_0.out").write_text(
+        f"[1/1] PASS             {T.format(1)} (50.0s)\n")
+    manifest = {"submissions": [
+        {"role": "correctness", "job_id": "7001", "dir": "slurm/c"},
+        {"role": "chain", "job_id": "7002"},
+        {"role": "timing-long", "job_id": "7003", "dir": "slurm/t"}]}
+    fake_sacct(shell, "7001_0|c|COMPLETED|1|72|3600|259200|00:00:00\n"
+                      "7001_0.batch|batch|COMPLETED|1|72|3600|259200|06:00:00\n"
+                      "7001_1|c|RUNNING|1|72|1800|129600|00:00:00\n"
+                      "7001_[2-3%2]|c|PENDING|1|72|0|0|00:00:00\n"
+                      "7002|chain|COMPLETED|1|72|60|4320|00:00:00\n"
+                      "7003_0|t|COMPLETED|1|72|7200|518400|00:00:00\n"
+                      "7003_0.batch|batch|COMPLETED|1|72|7200|518400|01:00:00\n")
+    cost = rr.track_cost(manifest, run, rr.suite_groups(run), by="suites")
+    assert shell.called(["sacct"])[-1][-1] == "7001,7002,7003"
+    assert cost["total"] == {"node_hours": 3.02, "cpu_hours_allocated": 217.2,
+                             "cpu_hours_used": 7.0, "allocations": 3}
+    assert cost["phases"]["correctness"]["allocations"] == 1
+    assert cost["phases"]["timing"] == {"node_hours": 2.0, "cpu_hours_allocated": 144.0,
+                                        "cpu_hours_used": 1.0, "allocations": 1}
+    assert cost["active"] == ["7001_1", "7001_[2-3%2]"]  # a pending array's tasks too
+    assert cost["active_so_far"]["node_hours"] == 0.5 and cost["not_in_sacct"] == []
+    # The correctness task: s1 (ssa-net, 1200 s) and s2 (ode-net, cut: the task's 3600 s),
+    # so ssa-net holds 1/4 of it and ode-net 3/4; m2's problem is in ode-net too, but s1
+    # is an ssa job. The timing task is all ode-net's; the chain job the driver's.
+    by = cost["suites"]
+    assert by["ssa-net"] == {"node_hours": 0.25, "cpu_hours_allocated": 18.0,
+                             "cpu_hours_used": 1.5}
+    assert by["ode-net"] == {"node_hours": 2.75, "cpu_hours_allocated": 198.0,
+                             "cpu_hours_used": 5.5}
+    assert by[rr.DRIVER_JOBS]["cpu_hours_allocated"] == 1.2
+    lines = rr.cost_lines(cost, "suites")
+    assert cost["active"] == ["7001_1", "7001_[2-3%2]"] or cost["active"] == ["7001_1"]
+    assert lines[-1] == "not counted: 3 allocations that have not ended (0.50 node-h held so far)"
+    assert any(ln.startswith("correctness") and ln.endswith("8.3%") for ln in lines)
+
+
+def test_status_shows_the_cost_and_records_it_once_every_job_has_ended(tmp_path, shell, capsys):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, ""))
+    fake_sacct(shell, COSTS.replace("7002|bngsim-0.19.0-chain|COMPLETED", "7002|chain|RUNNING"))
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    out = capsys.readouterr().out
+    assert "cost of the suites (sacct" in out and "recorded in" not in out
+    assert "not counted: 1 allocations that have not ended" in out
+    assert "cost" not in json.loads((run / "RUN.json").read_text())  # a job still runs
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct", lambda a, kw: rr.Done(0, COSTS)))
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    out = capsys.readouterr().out
+    assert "recorded in RUN.json" in out
+    assert json.loads((run / "RUN.json").read_text())["cost"]["total"]["cpu_hours_used"] == 10.01
+    # A failed sacct says so, and status goes on.
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct", lambda a, kw: rr.Done(1, "", "down")))
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    assert "cost of the suites: not read (sacct failed (1)" in capsys.readouterr().out
+
+
+def test_publish_puts_each_sweeps_share_of_the_cost_in_its_provenance(tmp_path, shell):
+    run, bench = launch_both(tmp_path, shell)
+    bench.sweep_plan = PLAN
+    fake_publishers(shell)
+    sw = json.loads((run / rr.SWEEPS_MANIFEST).read_text())
+    corr = next(e for e in sw["submissions"] if e["role"] == "sweeps-correctness")
+    (run / corr["dir"] / "logs").mkdir(parents=True, exist_ok=True)
+    (run / corr["dir"] / "logs" / f"{corr['job_id']}_0.out").write_text(
+        "[1/2] PASS             rr-sbml/m1/bngsim-vs-roadrunner/auto/correctness (30.0s)\n"
+        "[2/2] PASS             rm-nfsim/m1/nf-exact-vs-nf-reject/auto/correctness (90.0s)\n")
+    jid = corr["job_id"]
+    chain = next(e for e in sw["submissions"] if e["role"] == "chain")["job_id"]
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct" and jid in a[-1], lambda a, kw: rr.Done(
+        0, f"{jid}_0|s|COMPLETED|1|72|3600|259200|00:00:00\n"
+           f"{jid}_0.batch|batch|COMPLETED|1|72|3600|259200|04:00:00\n"
+           f"{chain}|chain|COMPLETED|1|72|0|0|00:00:00\n")))
+    assert rr.main(["publish", "0.19.0", "--home", str(tmp_path / "home"), "--here"]) == 0
+    pub = tmp_path / "home" / "publish-bngsim-0.19.0"
+    prov = json.loads((pub / "published" / "sweeps" / "rr-sbml" / "bngsim-0.19.0-abc"
+                       / "provenance.json").read_text())
+    cost = prov["release_run_cost"]
+    assert cost["this_sweep"] == {"node_hours": 0.25, "cpu_hours_allocated": 18.0,
+                                  "cpu_hours_used": 1.0}  # 30 s of the task's 120 s
+    assert cost["all_sweeps"]["total"]["cpu_hours_used"] == 4.0
+    assert prov["rows"] == 2  # what bench sweep publish wrote is kept
+    assert json.loads((run / rr.SWEEPS_MANIFEST).read_text())["cost"]["sweeps"]["rm-nfsim"][
+        "node_hours"] == 0.75
+
+
+def test_a_cost_that_cannot_be_recorded_or_is_partial_is_said_not_recorded(tmp_path, shell,
+                                                                          capsys):
+    repo = make_repo(tmp_path, pin="0.19.0")
+    FakeBench(shell, tasks={"correctness": [[C.format(1)]]})
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    shell.on(lambda a: a[0] == "squeue", lambda a, kw: rr.Done(0, ""))
+    # sacct knows only the correctness task, not the chain job: nothing is recorded.
+    fake_sacct(shell, COSTS.split("7002|")[0])
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    assert "jobs sacct has no record of: 7002" in capsys.readouterr().out
+    assert "cost" not in json.loads((run / "RUN.json").read_text())
+    # A run worktree that cannot be written: status says so and goes on.
+    shell.handlers.insert(0, (lambda a: a[0] == "sacct", lambda a, kw: rr.Done(0, COSTS)))
+    run.chmod(0o555)
+    try:
+        assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    finally:
+        run.chmod(0o755)
+    assert "the cost is not recorded in RUN.json" in capsys.readouterr().out
+    assert rr.main(["status", "0.19.0", "--home", str(home), "--plan", "none"]) == 0
+    assert json.loads((run / "RUN.json").read_text())["cost"]["total"]["allocations"] == 2
+    # A later read that counts fewer allocations (sacct forgot some) does not replace it.
+    m = json.loads((run / "RUN.json").read_text())
+    cost = {**m["cost"], "total": {**m["cost"]["total"], "allocations": 1}}
+    assert not rr.record_cost(run / "RUN.json", cost)
+
+
+def test_a_job_cut_in_a_timing_task_ran_from_when_the_jobs_before_it_ended(tmp_path):
+    log = tmp_path / "7003_0.out"
+    log.write_text(f"[1/3] PASS             {T.format(1)} (5000.0s)\n"
+                   f"[2/3] PASS             {T.format(2)} (3000.0s)\n"
+                   f"[3/3] CUT (deadline) {T.format(3)} -- last: ...\n")
+    assert rr.job_walls(log, 10000, serial=True)[T.format(3)] == 2000
+    assert rr.job_walls(log, 10000)[T.format(3)] == 10000  # side by side: from the start
 
 
 # --- go and launch: the right pull request, and no job that drops out or runs twice ----

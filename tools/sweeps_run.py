@@ -234,7 +234,8 @@ def _submit(run: SweepRun, *, kind: str, role: str, config: Path, names: list[st
     allocation are left out, and listed in the plan)."""
     out = run.path / "slurm" / role
     argv = ["submit", "--kind", kind, "--skip-long", "--config", str(config), "--out", str(out),
-            *(names or []), *(["--jobs-from", str(ids_file)] if ids_file is not None else [])]
+            *rr.spread_argv(run, config), *(names or []),
+            *(["--jobs-from", str(ids_file)] if ids_file is not None else [])]
     if estimates is not None:
         argv += ["--estimates", str(estimates)]
     if run.dry:
@@ -632,12 +633,51 @@ def cmd_launch(args: argparse.Namespace) -> int:
              _ids(run, ("sweeps-correctness", "sweeps-correctness-long")) + [
                  j for j in run.still_active if j in _ids_any(run, ("sweeps-correctness",
                                                                     "sweeps-correctness-long"))])
+        run.manifest.setdefault("plans", []).append(launch_plan(run))
     finally:
         run.save()
     say("")
     say(f"sweeps manifest: {path / MANIFEST}")
     say(f"status:  tools/sweeps_run.py status {version} --run {path}")
     return 0
+
+
+def launch_plan(run: SweepRun) -> dict[str, Any]:
+    """What this round of the sweeps will occupy and roughly how long it takes, printed
+    and recorded (SWEEPS.json ``plans``): each correctness array, and the timing as if
+    every correctness job passed (a dry ``bench sweep submit --assume-pass``), from the
+    planning estimates, with no wait for a node counted (``release_run.array_plan``)."""
+    mine = [e for e in run.manifest.get("submissions") or [] if e.get("round") == run.round]
+    corr = [a for a in (rr.array_plan(run, e) for e in mine) if a]
+    timing = None
+    tcfg = run.config(rr.TIMING_CONFIG)
+    if tcfg is not None and rr._bench_takes(run.path, "--spread"):
+        est = estimates_file(run, "sweeps-timing", "timing")
+        done = run.sweep(["submit", "--kind", "timing", "--dry-run", "--assume-pass",
+                          "--skip-long", "--config", str(tcfg), "--out",
+                          str(run.path / "slurm" / "plan" / f"sweeps-timing-assumed-r{run.round}"),
+                          *rr.spread_argv(run, tcfg), *run.sweeps,
+                          *(["--estimates", str(est)] if est else [])],
+                         check=False, log=f"plan-sweeps-timing-assumed-r{run.round}.txt")
+        got = rr.parse_submit(done.out)
+        if got["directory"]:
+            timing = rr.array_plan(run, {"role": "sweeps-timing (if every correctness job "
+                                                 "passed)", "dir": got["directory"]})
+    c_hours = max([a["hours"] for a in corr] or [0.0])
+    plan = {"round": run.round, "made": now(), "correctness": corr, "timing": timing,
+            "correctness_hours": c_hours,
+            "timing_hours": timing["hours"] if timing else None,
+            "sweeps_hours": round(c_hours + timing["hours"], 2) if timing else None,
+            "how": "as release_run.py's plan (release_run.launch_plan)"}
+    say("")
+    say(f"plan of the sweeps (round {run.round}; estimates, no wait for a node counted):")
+    for a in corr:
+        say("  " + rr.plan_line(a, a["role"]))
+    if timing:
+        say("  " + rr.plan_line(timing, "timing, if every correctness job passed (nodes as "
+                                        "now; planned again when the chain job runs)"))
+        say(f"  the sweeps: about {plan['sweeps_hours']:.1f} h to their report")
+    return plan
 
 
 def _prepare_env(run: SweepRun, args: argparse.Namespace) -> None:
@@ -759,6 +799,13 @@ def cmd_collect(args: argparse.Namespace) -> int:
     run.event(f"collect (round {run.round}): report {run.state / 'REPORT.md'}"
               + (f"; bench sweep gather FAILED (exit {gather.returncode})"
                  if gather.returncode else ""))
+    if not rr.active_rest(run):
+        release = release_manifest(run)
+        if release is not None:
+            rpath = run.path if (run.path / rr.MANIFEST).is_file() else \
+                run.path.parent / f"run-bngsim-{run.manifest['version']}"
+            rr.hand_over(run, rr.Run(rpath, manifest=release),
+                         what=f"collect (round {run.round})")
     run.save()
     if run.manifest.get("mail") and not run.dry and shutil.which("mail"):
         subject = f"bngsim {run.manifest['version']} sweeps: report" + (
@@ -913,6 +960,7 @@ def cmd_status(args: argparse.Namespace) -> int:
     version = rr._version(args.version)
     run = SweepRun(run_path(args, version)).load()
     print_jobs(run)
+    rr.show_cost(run.path / MANIFEST, rr.sweep_groups, by="sweeps", what="the sweeps")
     if args.plan == "none":
         return 0
     return print_states(run, rr.SHELL.run(plan_argv(run), cwd=run.path, env=rr.clean_env(),

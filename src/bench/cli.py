@@ -40,6 +40,20 @@ from . import specs
 ROOT = Path.cwd()
 
 
+def _packing_options(ap: argparse.ArgumentParser) -> None:
+    """How ``bench submit`` (and ``bench sweep submit``) packs the jobs into tasks."""
+    ap.add_argument("--spread", type=int, metavar="N",
+                    help="pack into at most N tasks (the nodes the array may hold at once), "
+                         "each as short as it can be (no shorter than the longest unit), "
+                         "instead of filling few tasks to the allocation")
+    ap.add_argument("--task-seconds", type=float, metavar="S",
+                    help="fill each task to an estimated S seconds at most (a unit longer "
+                         "than that has a task of its own); 1 gives every unit its own task")
+    ap.add_argument("--set-aside-seconds", type=float, metavar="S",
+                    help="leave out every unit estimated longer than S seconds, and name "
+                         "them (for an array of their own)")
+
+
 def _common(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--problems", type=Path, default=ROOT / "problems",
                     help="problem specs (default: ./problems)")
@@ -218,18 +232,38 @@ def cmd_submit(args) -> int:
         return 2
     problems = specs.load_all(args.problems)
     jobs = _load_jobs(args)
+    if args.assume_pass:
+        if not (args.dry_run and args.kind == jobs_mod.TIMING):
+            print("bench submit: --assume-pass plans timing only: give it with --dry-run "
+                  "--kind timing", file=sys.stderr)
+            return 2
+        import dataclasses
+
+        # Planning only: each timing job without its requirement, so it packs as missing.
+        jobs = [dataclasses.replace(j, requires=None, requires_outcomes=None) for j in jobs
+                if j.kind == jobs_mod.TIMING]
     try:
         estimates = slurm.read_estimates(args.estimates) if args.estimates else None
         sub = slurm.submit(
             jobs, problems, cfg, root=ROOT, problems_dir=args.problems,
             results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
             fingerprints=fingerprints_now(), dry_run=args.dry_run, skip_long=args.skip_long,
-            kind=args.kind, estimates=estimates,
+            kind=args.kind, estimates=estimates, spread=args.spread,
+            task_seconds=args.task_seconds, set_aside_seconds=args.set_aside_seconds,
         )
     except slurm.SubmitError as exc:
         print(f"bench submit: {exc}", file=sys.stderr)
         return 2
     p = sub.packing
+    if p.set_aside:
+        print(f"set aside {len(p.set_aside)} units longer than {args.set_aside_seconds:g} s "
+              "(each to an array of its own):")
+        for u in p.set_aside:
+            print(f"  {' + '.join(j.task_id for j in u)}")
+    if p.long and args.set_aside_seconds is not None:  # named for tools/release_run.py
+        print(f"too long for one allocation ({len(p.long)}):")
+        for u in p.long:
+            print(f"  {' + '.join(j.task_id for j in u)}")
     if sub.waiting:
         print(f"not submitted: {len(sub.waiting)} timing jobs whose correctness result is "
               "missing or not current (`bench plan` lists them as waiting)")
@@ -918,6 +952,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--estimates", type=Path,
                    help="plan with these estimates: a JSON object of job id to seconds, the "
                         "least each job is planned at (the specs' estimates otherwise)")
+    _packing_options(p)
+    p.add_argument("--assume-pass", action="store_true",
+                   help="with --dry-run --kind timing: plan every timing job as if its "
+                        "correctness job had passed (what the timing would cost)")
     p.set_defaults(fn=cmd_submit)
 
     p = sub.add_parser("rescore",
