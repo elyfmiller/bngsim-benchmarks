@@ -22,9 +22,15 @@
  },
  "engines": [
   {
+   "label": "run_network (BioNetGen 2.9.5)",
+   "failures": 1,
+   "not_filed": 1,
+   "to_check": 0
+  },
+  {
    "label": "libRoadRunner 2.11.0",
-   "failures": 9,
-   "not_filed": 9,
+   "failures": 10,
+   "not_filed": 10,
    "to_check": 0
   },
   {
@@ -35,8 +41,8 @@
   },
   {
    "label": "COPASI 4.49.312 (BASICO 0.93)",
-   "failures": 15,
-   "not_filed": 15,
+   "failures": 16,
+   "not_filed": 16,
    "to_check": 0
   },
   {
@@ -47,12 +53,36 @@
   },
   {
    "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "failures": 5,
-   "not_filed": 5,
+   "failures": 6,
+   "not_filed": 6,
    "to_check": 0
   }
  ],
  "published": [
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 10,
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "setting": "newton",
+   "engine": "run_network",
+   "variants": [
+    "run_network"
+   ],
+   "engine_version": "2.9.5",
+   "label": "run_network (BioNetGen 2.9.5)",
+   "kind": "crash",
+   "symptom": "NOT_SETTLED: at point 19 (fa=0.005, g1a=0.044, g2a=4.346, g3a=1, fKa=0.025, RAFi1_0=50) the integration still moved by 0.612 of the agreement tolerance over the second half of t_end = 20000 (at most 0.1); the horizon is too short for this point",
+   "error": "NOT_SETTLED: at point 19 (fa=0.005, g1a=0.044, g2a=4.346, g3a=1, fKa=0.025, RAFi1_0=50) the integration still moved by 0.612 of the agreement tolerance over the second half of t_end = 20000 (at most 0.1); the horizon is too short for this point",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
   {
    "source": "published",
    "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
@@ -168,6 +198,30 @@
    "error": "RuntimeError: steadyState() failed at point 0: SteadyStateSolver failed to solve presimulation program: Jacobian matrix singular in NLEQ. Failed to converge to steady state. Check if Jacobian matrix is non-invertible or steady state solution does not exist.",
    "evidence": [
     "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 10,
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "setting": "newton",
+   "engine": "roadrunner",
+   "variants": [
+    "roadrunner"
+   ],
+   "engine_version": "2.11.0",
+   "label": "libRoadRunner 2.11.0",
+   "kind": "timeout",
+   "symptom": "no result within the 21600 s per-engine budget (stopped in: SBML load (LLVM JIT) + moiety analysis)",
+   "error": "TIMEOUT: no result within the 21600 s per-engine budget (stopped in: SBML load (LLVM JIT) + moiety analysis)",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -561,6 +615,30 @@
   },
   {
    "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 10,
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "setting": "newton",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 21600 s per-engine budget (stopped in: steady state at 20 point(s))",
+   "error": "TIMEOUT: no result within the 21600 s per-engine budget (stopped in: steady state at 20 point(s))",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
    "snapshot": "ssa-sbml/bngsim-0.19.0-a8bc81b4e217",
    "suite": "ssa-sbml",
    "position": 9,
@@ -699,6 +777,30 @@
    "error": "NOT_A_STEADY_STATE: at point 0 (Rtot=0.05) R(DD!1,Y1~P,Y2~P).R(DD!1,Y1~P,Y2~P) has a net rate 0.000156 of its gross flux (tolerance 0.0001)",
    "evidence": [
     "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-net",
+   "position": 10,
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "setting": "newton",
+   "engine": "amici",
+   "variants": [
+    "amici"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "timeout",
+   "symptom": "no result within the 21600 s per-engine budget (stopped in: SBML import + C++ compile)",
+   "error": "TIMEOUT: no result within the 21600 s per-engine budget (stopped in: SBML import + C++ compile)",
+   "evidence": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
    ],
    "issue": [
     "not filed yet"

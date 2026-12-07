@@ -43,7 +43,7 @@
    "older": [
     "ode-net/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:08:58Z",
+   "published": "2026-12-07T01:28:03Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -122,7 +122,7 @@
    "older": [
     "ode-sbml/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:08:58Z",
+   "published": "2026-12-07T01:28:04Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -183,7 +183,6 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "AMICI step budget changed: alpha_synuclein_neuronal_homeostasis_ouzounoglou2014, alpha_synuclein_parkinsons_bst_sass2009, cell_cycle_dna_damage_iwamoto2011, glucose_phosphotransferase_system_nishio2008 and 5 more",
     "harness changed: all 10 members",
     "timing check changed: all 10 members"
    ],
@@ -199,7 +198,7 @@
    "members": 10,
    "snapshot": "ssa-sbml/bngsim-0.19.0-a8bc81b4e217",
    "older": [],
-   "published": "2026-12-06T19:08:59Z",
+   "published": "2026-12-07T01:28:05Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -273,7 +272,7 @@
    "members": 10,
    "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
    "older": [],
-   "published": "2026-12-06T19:51:32Z",
+   "published": "2026-12-07T01:28:10Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -305,39 +304,38 @@
     }
    },
    "provisional": true,
-   "partial": true,
+   "partial": false,
    "pending": {
-    "correctness": 1,
-    "timing": 1
+    "correctness": 0,
+    "timing": 0
    },
    "correctness": {
     "jobs": 10,
     "outcomes": {
+     "DIFF": 1,
      "PASS": 2,
-     "PENDING": 1,
      "REFERENCE_FAILED": 7
     }
    },
    "bngsim_result": {
-    "jobs": 9,
+    "jobs": 10,
     "correct": 9,
     "pass": 2,
     "reference_failed": 7,
     "attributed": 0,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 0,
-    "harness": 0,
-    "pending": 1
+    "not_judged": 1,
+    "harness": 1,
+    "pending": 0
    },
    "reference_failures": {
-    "failures": 11,
-    "not_filed": 11
+    "failures": 15,
+    "not_filed": 15
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "partial: no result yet for ksr1_raf_mek_inhibitor_response_imoto2026",
-    "harness changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more",
+    "harness changed: all 10 members",
     "timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more"
    ],
    "notes": []
@@ -354,7 +352,7 @@
    "older": [
     "ss-sbml/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:09:03Z",
+   "published": "2026-12-07T01:28:12Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -430,7 +428,7 @@
    "members": 10,
    "snapshot": "ssa-net/bngsim-0.19.0-a8bc81b4e217",
    "older": [],
-   "published": "2026-12-06T19:09:04Z",
+   "published": "2026-12-07T01:28:14Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -505,7 +503,7 @@
    "older": [
     "psa-net/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:09:09Z",
+   "published": "2026-12-07T01:28:19Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -580,7 +578,7 @@
    "older": [
     "sens-net/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:09:09Z",
+   "published": "2026-12-07T01:28:20Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -658,7 +656,7 @@
    "members": 10,
    "snapshot": "ode-antimony/bngsim-0.19.0-a8bc81b4e217",
    "older": [],
-   "published": "2026-12-06T19:09:10Z",
+   "published": "2026-12-07T01:28:22Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -720,7 +718,6 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "AMICI step budget changed: alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony, glucose_phosphotransferase_system_nishio2008_antimony, map3k8_vemurafenib_resistance_giani2019_antimony, p53_cell_fate_irradiation_hat2016_antimony and 1 more",
     "harness changed: all 10 members",
     "timing check changed: all 10 members"
    ],
@@ -738,7 +735,7 @@
    "older": [
     "sens-sbml/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:09:11Z",
+   "published": "2026-12-07T01:28:23Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -816,7 +813,7 @@
    "older": [
     "nf-xml-aggregation/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:09:12Z",
+   "published": "2026-12-07T01:28:25Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -892,7 +889,7 @@
    "older": [
     "nf-xml-signaling/bngsim-0.17.2-932ea5e13396"
    ],
-   "published": "2026-12-06T19:09:13Z",
+   "published": "2026-12-07T01:28:27Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",

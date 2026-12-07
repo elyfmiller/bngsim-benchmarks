@@ -4,7 +4,7 @@
  "capabilities": [
   "ode"
  ],
- "published": "2026-12-06T19:08:58Z",
+ "published": "2026-12-07T01:28:04Z",
  "bngsim": {
   "version": "0.19.0",
   "build_commit": "a8bc81b4e217",
@@ -63,6 +63,7 @@
    }
   ],
   "source_commits": [
+   "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c"
   ]
  },

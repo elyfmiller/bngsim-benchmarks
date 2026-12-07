@@ -4,7 +4,7 @@
  "capabilities": [
   "steady_state"
  ],
- "published": "2026-12-06T19:51:32Z",
+ "published": "2026-12-07T01:28:10Z",
  "bngsim": {
   "version": "0.19.0",
   "build_commit": "a8bc81b4e217",
@@ -50,7 +50,7 @@
   ]
  },
  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
- "partial": true,
+ "partial": false,
  "harness": {
   "bench": [
    "0.1.0"
@@ -533,15 +533,15 @@
    "job_id": "steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
    "kind": "correctness",
-   "outcome": "PENDING",
-   "pending": "no result yet when this snapshot was published"
+   "outcome": "DIFF",
+   "file": "jobs/steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
   },
   {
    "job_id": "steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
    "kind": "timing",
-   "outcome": "PENDING",
-   "pending": "no result yet when this snapshot was published"
+   "outcome": "WITHHELD",
+   "withheld": "correctness DIFF"
   }
  ],
  "trajectories": {

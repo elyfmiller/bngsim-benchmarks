@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "13a8ae0c5c724b5e4a7e3c0aa8937919ba83638c0bf860b55f00118f756bd351",
+ "key": "5468acb39bd3f23ec52e7392ce9cd0ac3fa1e4580a13018b4772599c32099782",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
     "input": {
      "format": "sbml",
@@ -183,15 +184,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.4554450090508908,
+   "cold_seconds": 0.4307336669880897,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.013054369948804379,
+   "jacobian_seconds": 0.011668744962662458,
    "linear_solver": "KLU",
-   "load_seconds": 0.4229457611218095,
+   "load_seconds": 0.3988417910877615,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -223,7 +224,7 @@
    "bngsim_only": [
     "1 parameter(s) folded into a number when the model was loaded, which the written network or its actions still read (c1), carry a `folded_at_load=` comment: bngsim reads it and refuses a write to one, as it does on the model written, but any other reader takes the write, which moves what still reads "
    ],
-   "conversion_seconds": 1.0758862409275025,
+   "conversion_seconds": 0.35934292688034475,
    "converter_notes": [
     "BIOMD0000000559_url.xml: a model only bngsim reads back as written \u2014 1 parameter(s) folded into a number when the model was loaded, which the written network or its actions still read (c1), carry a `folded_at_load=` comment: bngsim reads it and refuses a write to one, as it does on the model written",
     "BIOMD0000000559_url.xml: dropping 2 parameter(s) folded into a number when the model was loaded, which nothing in the written network reads (c3, c2): a write to one moved nothing, and is now refused as a name the model has not (Model.frozen_params, or Model.unwritable_compartment_size_params for a c"
@@ -251,13 +252,13 @@
      }
     }
    },
-   "netgen_seconds": 1.4245041250251234,
+   "netgen_seconds": 1.6413335599936545,
    "network": {
     "reactions": 136,
     "species": 90
    },
    "phases": 1,
-   "seconds": 3.001369119854644
+   "seconds": 2.601126807043329
   },
   "engine_budget_seconds": 1800.0,
   "network": {
@@ -266,20 +267,20 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 45.03485805098899,
-    "cold_seconds": 46.757344278972596,
+    "codegen_seconds": 40.266186548862606,
+    "cold_seconds": 41.67816415708512,
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.002052695956081152,
+    "load_seconds": 0.0017443550750613213,
     "output": "amount",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 10000000 steps (the protocol's max_steps of 10000 per output interval times its 1000 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -300,7 +301,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 2.664968441007659,
+    "cold_seconds": 3.4058263890910894,
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
      "Integrate Reduced Model": false,
@@ -309,7 +310,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.5508649328257889,
+    "load_seconds": 0.5662344039883465,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sedml_settings": {
@@ -327,7 +328,7 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.8072485539596528,
+    "cold_seconds": 0.7954484480433166,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-09,
@@ -343,7 +344,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.7469970479141921,
+    "load_seconds": 0.7378439439926296,
     "output": "concentration",
     "reset": "resetAll",
     "sedml_settings": {
@@ -362,11 +363,11 @@
    },
    "run_network": {
     "boundary_times": [],
-    "cold_seconds": 0.3697615109849721,
+    "cold_seconds": 0.3418526810128242,
     "commands": [
      [
       "-o",
-      "$TMPDIR/bench-job-hfu1hxsz/run_network_p0",
+      "$TMPDIR/bench-job-z4hqyavc/run_network_p0",
       "-p",
       "cvode",
       "-a",
@@ -378,8 +379,8 @@
       "--fdat",
       "0",
       "-g",
-      "$TMPDIR/bench-job-hfu1hxsz/derived/netgen/model.net",
-      "$TMPDIR/bench-job-hfu1hxsz/derived/netgen/model.net",
+      "$TMPDIR/bench-job-z4hqyavc/derived/netgen/model.net",
+      "$TMPDIR/bench-job-z4hqyavc/derived/netgen/model.net",
       "600.0",
       "1000"
      ]
@@ -415,11 +416,11 @@
   }
  },
  "outcome": "PASS",
- "pinned_cpu": 4,
+ "pinned_cpu": 0,
  "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.568709+00:00",
+ "started": "2026-12-07T00:47:58.127358+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -618,5 +619,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 56.8326194670517
+ "wall_seconds": 51.249979206128046
 }

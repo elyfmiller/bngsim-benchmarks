@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "2ea50e6756e1ea81651c0299c7df01f2a767e95d1a2197f7ad94ada9ea01a5b7",
+ "key": "988774e6bc204415fcf7480cb04f7d022fd8fddf3e63a20c8317d3606b23dbd6",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
     "input": {
      "format": "sbml",
@@ -183,15 +184,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 2.1879515380132943,
+   "cold_seconds": 1.2442331900820136,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.02642913395538926,
+   "jacobian_seconds": 0.026533570839092135,
    "linear_solver": "KLU",
-   "load_seconds": 0.3294148179702461,
+   "load_seconds": 0.2907127949874848,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -220,7 +221,7 @@
    }
   },
   "derived_network": {
-   "seconds": 1.2006548820063472
+   "seconds": 0.4002818630542606
   },
   "engine_budget_seconds": 1800.0,
   "network": {
@@ -229,20 +230,20 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 46.753642549039796,
-    "cold_seconds": 48.394004011992365,
+    "codegen_seconds": 34.89659768389538,
+    "cold_seconds": 36.22242318093777,
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 10010000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.0016730688512325287,
+    "load_seconds": 0.0014422049280256033,
     "output": "amount",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 10010000 steps (the protocol's max_steps of 10000 per output interval times its 1001 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -263,7 +264,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 3.2610425669699907,
+    "cold_seconds": 2.1574102139566094,
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
      "Integrate Reduced Model": false,
@@ -272,7 +273,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.4518653529230505,
+    "load_seconds": 0.3365960291121155,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sedml_settings": {
@@ -290,7 +291,7 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.6439136820845306,
+    "cold_seconds": 0.7281036730855703,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-09,
@@ -306,7 +307,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.571848161984235,
+    "load_seconds": 0.6407737568952143,
     "output": "concentration",
     "reset": "resetAll",
     "sedml_settings": {
@@ -360,11 +361,11 @@
   "run_network": "no faithful BNGL form: bngsim.convert.sbml_to_bngl refuses it (Hat2016.xml: cannot convert faithfully to cBNGL \u2014 event 'Irradiation_phase' is not a simple rising time threshold (time >= T) \u2014 its trigger has no actions form. Pass strict=False (--allow-lossy) to emit a best-effort model anyway.)"
  },
  "outcome": "PASS",
- "pinned_cpu": 24,
+ "pinned_cpu": 1,
  "problem": "p53_cell_fate_irradiation_hat2016",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.624040+00:00",
+ "started": "2026-12-07T00:48:51.673660+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -517,5 +518,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 57.647916541900486
+ "wall_seconds": 42.40705710393377
 }

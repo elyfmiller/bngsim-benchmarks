@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "62ca68ab5adbb914f18a02973517fbd56544aa69c5fdca11e3025b94aa9a0fc4",
+ "key": "30b864204940cea004b68f72cc1a4807e5f5acb4c1c67ec9034710a81e1d9a22",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
     "input": {
      "format": "sbml",
@@ -183,15 +184,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 1.4532783480826765,
+   "cold_seconds": 1.4027572069317102,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.034397016977891326,
+   "jacobian_seconds": 0.035839688032865524,
    "linear_solver": "KLU",
-   "load_seconds": 0.39155240915715694,
+   "load_seconds": 0.38610867294482887,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -224,7 +225,7 @@
     "6 assignment-rule species (e.g. 'APC_C_Cdc20_active_x20', 'Cyclin_A_total', 'Cyclin_B_total', \u2026) are written $-fixed as __ar_<rule> beside the function or observable that carries their rule: bngsim reads the pair as the rule, but BNG2.pl holds each species' own column at its initial value (its rate ",
     "2 parameter(s) folded into a number when the model was loaded, which the written network or its actions still read (nuclear, cytoplasm), carry a `folded_at_load=` comment: bngsim reads it and refuses a write to one, as it does on the model written, but any other reader takes the write, which moves w"
    ],
-   "conversion_seconds": 1.1163156151305884,
+   "conversion_seconds": 0.39247948792763054,
    "converter_notes": [
     "Iwamoto2010.xml: a model only bngsim reads back as written \u2014 2 parameter(s) folded into a number when the model was loaded, which the written network or its actions still read (nuclear, cytoplasm), carry a `folded_at_load=` comment: bngsim reads it and refuses a write to one, as it does on the model",
     "Iwamoto2010.xml: a model only bngsim reads back as written \u2014 6 assignment-rule species (e.g. 'APC_C_Cdc20_active_x20', 'Cyclin_A_total', 'Cyclin_B_total', \u2026) are written $-fixed as __ar_<rule> beside the function or observable that carries their rule: bngsim reads the pair as the rule, but BNG2.pl h"
@@ -252,13 +253,13 @@
      }
     }
    },
-   "netgen_seconds": 1.1385475411079824,
+   "netgen_seconds": 1.3605393499601632,
    "network": {
     "reactions": 156,
     "species": 60
    },
    "phases": 1,
-   "seconds": 4.201954510062933
+   "seconds": 3.8017321119550616
   },
   "engine_budget_seconds": 1800.0,
   "network": {
@@ -267,20 +268,20 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 42.922756118001416,
-    "cold_seconds": 44.46903704688884,
+    "codegen_seconds": 39.204276461852714,
+    "cold_seconds": 40.79242769093253,
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.0018029231578111649,
+    "load_seconds": 0.006171387154608965,
     "output": "amount",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 10000000 steps (the protocol's max_steps of 10000 per output interval times its 1000 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -301,7 +302,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 2.410308273974806,
+    "cold_seconds": 2.1900789169594646,
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
      "Integrate Reduced Model": false,
@@ -310,7 +311,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.44982124981470406,
+    "load_seconds": 0.37179554789327085,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sedml_settings": {
@@ -328,7 +329,7 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.8901132310274988,
+    "cold_seconds": 0.9468979239463806,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-09,
@@ -344,7 +345,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.8171222149394453,
+    "load_seconds": 0.8603944899514318,
     "output": "concentration",
     "reset": "resetAll",
     "sedml_settings": {
@@ -363,11 +364,11 @@
    },
    "run_network": {
     "boundary_times": [],
-    "cold_seconds": 0.34156180708669126,
+    "cold_seconds": 0.33672503801062703,
     "commands": [
      [
       "-o",
-      "$TMPDIR/bench-job-f_jdc4vv/run_network_p0",
+      "$TMPDIR/bench-job-tppyzfvp/run_network_p0",
       "-p",
       "cvode",
       "-a",
@@ -379,8 +380,8 @@
       "--fdat",
       "0",
       "-g",
-      "$TMPDIR/bench-job-f_jdc4vv/derived/netgen/model.net",
-      "$TMPDIR/bench-job-f_jdc4vv/derived/netgen/model.net",
+      "$TMPDIR/bench-job-tppyzfvp/derived/netgen/model.net",
+      "$TMPDIR/bench-job-tppyzfvp/derived/netgen/model.net",
       "6.0",
       "1000"
      ]
@@ -421,11 +422,11 @@
   }
  },
  "outcome": "PASS",
- "pinned_cpu": 9,
+ "pinned_cpu": 3,
  "problem": "cell_cycle_dna_damage_iwamoto2011",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.499298+00:00",
+ "started": "2026-12-07T00:47:58.123272+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -624,5 +625,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 56.42270944896154
+ "wall_seconds": 51.073787197005004
 }

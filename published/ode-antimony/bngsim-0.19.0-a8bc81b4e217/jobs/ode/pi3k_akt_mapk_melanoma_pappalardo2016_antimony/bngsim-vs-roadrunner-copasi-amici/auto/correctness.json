@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "c58f4d63673db249cec3ca66a74f45192e6b7b4baa06da7e1dc3860cf65133c2",
+ "key": "49110f01d8a6ecfe85485b97df104db75e613bc2b436d27e1f753bc893f968db",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
     "input": {
      "antimony": "3.3.0",
@@ -185,7 +186,7 @@
    "ant_sha256": "5d3e5803cdd388647262760922e6482c3346d979b0419ace8ad9d6ed9aac61b2",
    "antimony": "3.3.0",
    "compared_species": 35,
-   "conversion_seconds": 0.552990100113675,
+   "conversion_seconds": 0.19795633107423782,
    "from": "sbml",
    "readback": {
     "compared_species": 48,
@@ -193,7 +194,7 @@
     "reactions": 48,
     "species": 48
    },
-   "readback_seconds": 0.11737433797679842,
+   "readback_seconds": 0.11149486899375916,
    "sbml_sha256": "66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +203,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.3735313359647989,
+   "cold_seconds": 0.3308128241915256,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.04017146001569927,
+   "jacobian_seconds": 0.020709473872557282,
    "linear_solver": "dense",
-   "load_seconds": 0.28482703608460724,
+   "load_seconds": 0.2714491558726877,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -245,23 +246,23 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.17712612100876868,
-    "codegen_seconds": 44.39657237404026,
-    "cold_seconds": 46.03551339707337,
+    "antimony_seconds": 0.18350321799516678,
+    "codegen_seconds": 32.50958487694152,
+    "cold_seconds": 33.93510277685709,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.17889498523436487,
+    "load_seconds": 0.18508833600208163,
     "output": "amount",
     "sbml_sha256": "d1ad6a9a577aaf2f20c1f63f880d571e3fcd2eda746edda4c8337399d99109c9",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 10000000 steps (the protocol's max_steps of 10000 per output interval times its 1000 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -282,8 +283,8 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 0.1707620599772781,
-    "cold_seconds": 4.481319950893521,
+    "antimony_seconds": 0.17619159002788365,
+    "cold_seconds": 2.4172305590473115,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
@@ -293,7 +294,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.5613977529574186,
+    "load_seconds": 0.40008584898896515,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "d1ad6a9a577aaf2f20c1f63f880d571e3fcd2eda746edda4c8337399d99109c9",
@@ -312,8 +313,8 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 0.141838630894199,
-    "cold_seconds": 1.5945097520016134,
+    "antimony_seconds": 0.1648070039227605,
+    "cold_seconds": 0.721822656923905,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -330,7 +331,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.8455292978323996,
+    "load_seconds": 0.6407582010142505,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "d1ad6a9a577aaf2f20c1f63f880d571e3fcd2eda746edda4c8337399d99109c9",
@@ -375,11 +376,11 @@
   }
  },
  "outcome": "PASS",
- "pinned_cpu": 29,
+ "pinned_cpu": 6,
  "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.515012+00:00",
+ "started": "2026-12-07T00:48:52.304815+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -532,5 +533,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 55.46910233097151
+ "wall_seconds": 39.27681952016428
 }

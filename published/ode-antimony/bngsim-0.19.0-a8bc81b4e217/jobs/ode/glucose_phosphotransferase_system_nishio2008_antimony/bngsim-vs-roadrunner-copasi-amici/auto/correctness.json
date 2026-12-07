@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/glucose_phosphotransferase_system_nishio2008_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "36f51c73e477aff6792b30d58f1b91b56024294f3db04606bfa986c1c60f5eac",
+ "key": "34af35a3b7607394398032d4ac7608bc931b09fa65e888b418df525ca7f44bcb",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
     "input": {
      "antimony": "3.3.0",
@@ -185,7 +186,7 @@
    "ant_sha256": "2fa2eb0ef32f5ef3d13d03363c3c7e40b5957018c45b9df87453490ba5e5d192",
    "antimony": "3.3.0",
    "compared_species": 59,
-   "conversion_seconds": 0.6073153200559318,
+   "conversion_seconds": 0.24347497802227736,
    "from": "sbml",
    "readback": {
     "compared_species": 76,
@@ -193,7 +194,7 @@
     "reactions": 92,
     "species": 76
    },
-   "readback_seconds": 0.18129213410429657,
+   "readback_seconds": 0.16934306803159416,
    "sbml_sha256": "9410de3b8aff1ec7826b0fd9ff5cbc16647d9709aa5097ddc3a5b14ebeaf5cf5",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +203,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 2.538739271927625,
+   "cold_seconds": 1.7582388462033123,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.02459272090345621,
+   "jacobian_seconds": 0.02238671202212572,
    "linear_solver": "KLU",
-   "load_seconds": 0.4702958348207176,
+   "load_seconds": 0.35785756004042923,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -245,23 +246,23 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.2043807809241116,
-    "codegen_seconds": 48.001004797872156,
-    "cold_seconds": 49.84611646202393,
+    "antimony_seconds": 0.2545975998509675,
+    "codegen_seconds": 41.963491145987064,
+    "cold_seconds": 43.58966054418124,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.20604930073022842,
+    "load_seconds": 0.256344101857394,
     "output": "amount",
     "sbml_sha256": "fda3c7dc3f114bac4d8b42af52d46f8f3fc9da00f1bd8a6d2ed537cd15319760",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 10000000 steps (the protocol's max_steps of 10000 per output interval times its 1000 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -282,8 +283,8 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 0.24678314290940762,
-    "cold_seconds": 2.9342077909968793,
+    "antimony_seconds": 0.26262766402214766,
+    "cold_seconds": 4.186603547073901,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-15,
@@ -293,7 +294,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.7909721247851849,
+    "load_seconds": 0.6807249139528722,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "fda3c7dc3f114bac4d8b42af52d46f8f3fc9da00f1bd8a6d2ed537cd15319760",
@@ -312,8 +313,8 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 0.2818450159393251,
-    "cold_seconds": 1.10337745398283,
+    "antimony_seconds": 0.27551256911829114,
+    "cold_seconds": 1.2276895460672677,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -330,7 +331,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 1.0374186648987234,
+    "load_seconds": 1.1609022431075573,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "fda3c7dc3f114bac4d8b42af52d46f8f3fc9da00f1bd8a6d2ed537cd15319760",
@@ -379,11 +380,11 @@
   }
  },
  "outcome": "PASS",
- "pinned_cpu": 18,
+ "pinned_cpu": 5,
  "problem": "glucose_phosphotransferase_system_nishio2008_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.503873+00:00",
+ "started": "2026-12-07T00:47:58.253975+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -536,5 +537,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 59.430751406122
+ "wall_seconds": 52.493186115985736
 }

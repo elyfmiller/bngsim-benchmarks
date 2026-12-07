@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "b2d69cf8d1eabf2e5db93e5379278b49340ca492463e9a0844757dd7178a7ed4",
+ "key": "41c44ca38f8281b8d9759df5f86afa39ae30ef67e2b4186bfe5d8743379f20bd",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
     "input": {
      "format": "sbml",
@@ -183,15 +184,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 1.7386350589804351,
+   "cold_seconds": 1.548451627837494,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.0731233439873904,
+   "jacobian_seconds": 0.07232053414918482,
    "linear_solver": "KLU",
-   "load_seconds": 0.5439499740023166,
+   "load_seconds": 0.5182373779825866,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -221,7 +222,7 @@
   },
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 1.263873744988814,
+   "conversion_seconds": 0.5178627180866897,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -246,13 +247,13 @@
      }
     }
    },
-   "netgen_seconds": 1.428748480975628,
+   "netgen_seconds": 1.4156648621428758,
    "network": {
     "reactions": 178,
     "species": 76
    },
    "phases": 2,
-   "seconds": 5.002220378024504
+   "seconds": 4.001730595016852
   },
   "engine_budget_seconds": 1800.0,
   "network": {
@@ -261,20 +262,20 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 43.18763765692711,
-    "cold_seconds": 44.40795081318356,
+    "codegen_seconds": 40.231767976190895,
+    "cold_seconds": 41.38179436000064,
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 440000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.0014402740634977818,
+    "load_seconds": 0.0015354449860751629,
     "output": "amount",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 440000 steps (the protocol's max_steps of 10000 per output interval times its 44 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -295,7 +296,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 2.156548664905131,
+    "cold_seconds": 2.358735900139436,
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
      "Integrate Reduced Model": false,
@@ -304,7 +305,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.34331139898858964,
+    "load_seconds": 0.41380289709195495,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sedml_settings": {
@@ -322,7 +323,7 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.8924984289333224,
+    "cold_seconds": 0.8527593980543315,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-09,
@@ -338,7 +339,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.7891534699592739,
+    "load_seconds": 0.7699265878181905,
     "output": "concentration",
     "reset": "resetAll",
     "sedml_settings": {
@@ -357,11 +358,11 @@
    },
    "run_network": {
     "boundary_times": [],
-    "cold_seconds": 0.4405194700229913,
+    "cold_seconds": 0.3604067999403924,
     "commands": [
      [
       "-o",
-      "$TMPDIR/bench-job-uylh75oz/run_network_p0",
+      "$TMPDIR/bench-job-2a49hkho/run_network_p0",
       "-p",
       "cvode",
       "-a",
@@ -373,14 +374,14 @@
       "--fdat",
       "0",
       "-g",
-      "$TMPDIR/bench-job-uylh75oz/derived/netgen/model.net",
-      "$TMPDIR/bench-job-uylh75oz/derived/netgen/model.net",
+      "$TMPDIR/bench-job-2a49hkho/derived/netgen/model.net",
+      "$TMPDIR/bench-job-2a49hkho/derived/netgen/model.net",
       "200.0",
       "1"
      ],
      [
       "-o",
-      "$TMPDIR/bench-job-uylh75oz/run_network_p1",
+      "$TMPDIR/bench-job-2a49hkho/run_network_p1",
       "-p",
       "cvode",
       "-a",
@@ -394,8 +395,8 @@
       "--fdat",
       "0",
       "-g",
-      "$TMPDIR/bench-job-uylh75oz/run_network_phase1.net",
-      "$TMPDIR/bench-job-uylh75oz/run_network_phase1.net",
+      "$TMPDIR/bench-job-2a49hkho/run_network_phase1.net",
+      "$TMPDIR/bench-job-2a49hkho/run_network_phase1.net",
       "<44 sample times, 400 to 700>"
      ]
     ],
@@ -428,11 +429,11 @@
   }
  },
  "outcome": "PASS",
- "pinned_cpu": 19,
+ "pinned_cpu": 6,
  "problem": "hepatocyte_calcium_propagation_verma2016",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.498263+00:00",
+ "started": "2026-12-07T00:47:58.070104+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -631,5 +632,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 56.80283391918056
+ "wall_seconds": 51.71807669312693
 }

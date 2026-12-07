@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "6f3371cdceb796ae87f0f0720111340c161e6681182e7fc8bbd658d763fcec79",
+ "key": "5433f0ace5269b5f61eb6210898869caf1c4b0a5254f6dd16d369f5e06a4b6c3",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,6 +146,7 @@
   },
   "job": {
    "definition": {
+    "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
     "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
     "input": {
      "antimony": "3.3.0",
@@ -185,7 +186,7 @@
    "ant_sha256": "151d5d3ffd453e891c77d1b557c797b05756fb7b319d2d41bbf38b7e3f8b41ca",
    "antimony": "3.3.0",
    "compared_species": 89,
-   "conversion_seconds": 0.5885288161225617,
+   "conversion_seconds": 0.35653816699050367,
    "from": "sbml",
    "readback": {
     "compared_species": 90,
@@ -193,7 +194,7 @@
     "reactions": 136,
     "species": 90
    },
-   "readback_seconds": 0.24408518406562507,
+   "readback_seconds": 0.2262448789551854,
    "sbml_sha256": "883e3d8bf03ceeba5c0eb052aedef52318e025e035fb2e8a3c5bc7015ef94c97",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +203,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.5306536690331995,
+   "cold_seconds": 0.47702359803952277,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.012441174825653434,
+   "jacobian_seconds": 0.009236120153218508,
    "linear_solver": "KLU",
-   "load_seconds": 0.5001319020520896,
+   "load_seconds": 0.45040253596380353,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -245,23 +246,23 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.3586911119055003,
-    "codegen_seconds": 43.809558716835454,
-    "cold_seconds": 45.767895781900734,
+    "antimony_seconds": 0.33652560296468437,
+    "codegen_seconds": 40.05714543303475,
+    "cold_seconds": 41.69391564792022,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
      "linear_solver": "KLU",
-     "max_steps": 10000,
+     "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.36050767078995705,
+    "load_seconds": 0.3382724109105766,
     "output": "amount",
     "sbml_sha256": "a3117b2a8715d00c91810635cca2a2088c9a42e96f92f48d827fef69291c604a",
     "sedml_settings": {
      "max_steps": {
-      "applied": "not applied: AMICI's max_steps is a budget over the whole run, not the per-output-interval count the SED-ML sets",
+      "applied": "CVODES set_max_steps: 10000000 steps (the protocol's max_steps of 10000 per output interval times its 1000 output intervals)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -282,8 +283,8 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 0.30700424988754094,
-    "cold_seconds": 4.65827752603218,
+    "antimony_seconds": 0.3427381000947207,
+    "cold_seconds": 4.242812293116003,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
@@ -293,7 +294,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.9208795728627592,
+    "load_seconds": 0.818359131924808,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "a3117b2a8715d00c91810635cca2a2088c9a42e96f92f48d827fef69291c604a",
@@ -312,8 +313,8 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 0.2672388518694788,
-    "cold_seconds": 1.3022132059559226,
+    "antimony_seconds": 0.26458239601925015,
+    "cold_seconds": 2.275462019024417,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -330,7 +331,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 1.1628269499633461,
+    "load_seconds": 1.415100014070049,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "a3117b2a8715d00c91810635cca2a2088c9a42e96f92f48d827fef69291c604a",
@@ -363,11 +364,11 @@
   }
  },
  "outcome": "PASS",
- "pinned_cpu": 6,
+ "pinned_cpu": 1,
  "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.569514+00:00",
+ "started": "2026-12-07T00:47:58.123813+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -520,5 +521,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 55.51741982297972
+ "wall_seconds": 51.06285525788553
 }

@@ -17,6 +17,7 @@ ode-antimony,2,pi3k_akt_mapk_melanoma_pappalardo2016_antimony,auto,correctness,c
 ode-antimony,2,pi3k_akt_mapk_melanoma_pappalardo2016_antimony,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
 ode-antimony,2,pi3k_akt_mapk_melanoma_pappalardo2016_antimony,auto,timing,bngsim,0.19.0,,dense,analytical,exprtk,1,1516,2170,197,0,34,68,2169,13,0,0,0,0,,,,,,,,,
 ode-antimony,2,pi3k_akt_mapk_melanoma_pappalardo2016_antimony,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",CVODES BDF,KLU,,,1,2297,2874,,,,65,,8,,,,,,,,,,,,,
+ode-antimony,2,pi3k_akt_mapk_melanoma_pappalardo2016_antimony,auto,timing,copasi,4.49.312 (BASICO 0.93),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
 ode-antimony,2,pi3k_akt_mapk_melanoma_pappalardo2016_antimony,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
 ode-antimony,3,scaffolded_mapk_cascade_kocieniewski2012_antimony,auto,correctness,bngsim,0.19.0,,dense,analytical,exprtk,1,343,380,48,0,6,2,377,0,0,0,0,0,,,,,,,,,
 ode-antimony,3,scaffolded_mapk_cascade_kocieniewski2012_antimony,auto,correctness,bngsim_net,0.19.0,,dense,analytical,exprtk,1,343,380,48,0,6,2,377,0,0,0,0,0,,,,,,,,,
