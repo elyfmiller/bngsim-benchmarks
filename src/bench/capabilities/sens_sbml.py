@@ -41,7 +41,8 @@ The references:
 - **fd_roadrunner** -- central finite differences from libRoadRunner, which shares
   no code with BNGsim: the harness's application of each condition, every
   parameter of the sensitivity set moved up and down by a relative step ``h`` and
-  ``h/2`` at tolerances far tighter than the protocol's, a pre-equilibration by
+  ``h/2`` (with any species whose condition-table cell names it) at tolerances far
+  tighter than the protocol's, a pre-equilibration by
   integration to ``preeq_max_time`` (its residual recorded). Observables follow from
   its state sensitivities through the same formulas as BNGsim's.
 
@@ -1544,20 +1545,27 @@ class RoadRunnerPetab:
             self.rr[s if info["species"][s]["hosu"] else f"[{s}]"] = float(v)
 
     def solve(self, cond, over: dict[str, float] | None = None) -> np.ndarray:
+        """One condition's states, with the parameters of ``over`` moved (and so a
+        species whose cell names one of them)."""
         over = over or {}
         rr = self.rr
         rr.resetAll()
+
+        def species(values: dict[str, float], named: dict[str, str]) -> dict[str, float]:
+            return {s: over.get(named.get(s, ""), v) for s, v in values.items()}
+
         if cond.preeq:
             self._set({**cond.preeq_parameters, **over}, {})
             rr.reset()
-            self._set({}, cond.preeq_species)
+            self._set({}, species(cond.preeq_species, cond.preeq_species_parameters))
             rr.simulate(0.0, float(self.prep["proto"]["preeq_max_time"]), 2)
             self.preeq_residual.append(self._residual())
-            self._set({**cond.parameters, **over}, cond.species)
+            self._set({**cond.parameters, **over},
+                      species(cond.species, cond.species_parameters))
         else:
             self._set({**cond.parameters, **over}, {})
             rr.reset()
-            self._set({}, cond.species)
+            self._set({}, species(cond.species, cond.species_parameters))
         if cond.steady_state:
             out = np.asarray(rr.simulate(0.0, float(self.prep["proto"]["preeq_max_time"]), 2),
                              dtype=float)

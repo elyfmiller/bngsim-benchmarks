@@ -1268,6 +1268,41 @@ def test_any_other_failure_of_the_carried_run_is_not_unsupported(refusal):
     assert err.value is refusal
 
 
+def test_the_finite_differences_move_a_species_whose_cell_names_the_moved_parameter():
+    # N starts at k2's value, so a step in k2 moves N's start too; a step in k1 does not.
+    sets = []
+
+    class RR(dict):
+        def __setitem__(self, k, v):
+            sets.append((k, v))
+            super().__setitem__(k, v)
+
+        def resetAll(self):
+            sets.append("resetAll")
+
+        def reset(self):
+            sets.append("reset")
+
+        def simulate(self, *a, times=None):
+            return np.zeros((len(times) if times is not None else 2, 3))
+
+    eng = sens_sbml.RoadRunnerPetab.__new__(sens_sbml.RoadRunnerPetab)
+    eng.__dict__.update(prep={"petab": types.SimpleNamespace(model=WRITTEN_MODEL),
+                              "proto": {"preeq_max_time": 1e6}},
+                        rr=RR(), preeq_residual=[], steady_residual=[])
+    eng._residual = lambda: 0.0
+    eng.solve(RESET, {"k2": 0.6})
+    # N is an amount (libRoadRunner's own unit for it), A a concentration.
+    assert sets[sets.index("reset") + 1:] == [("k1", 3.0), ("k2", 0.6), ("[A]", 3.0), ("N", 0.6)]
+    sets.clear()
+    eng.solve(RESET, {"k1": 1.1})
+    assert sets[-2:] == [("[A]", 3.0), ("N", 0.5)]
+    sets.clear()
+    fresh = dataclasses.replace(RESET, preeq=None, preeq_parameters=None)
+    eng.solve(fresh, {"k2": 0.6})
+    assert sets == ["resetAll", ("k1", 3.0), ("k2", 0.6), "reset", ("[A]", 3.0), ("N", 0.6)]
+
+
 def test_a_steady_state_summary_counts_refusals_and_sensitivities():
     notes = [{"condition": "a", "sensitivities": "steady_state", "converged": True},
              {"condition": "b", "sensitivities": "steady_state",
