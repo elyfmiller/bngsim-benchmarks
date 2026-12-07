@@ -21,9 +21,14 @@ pre-equilibration condition run with ``steady_state=True`` on the same Simulator
 then the simulation condition's parameters, then the measured run with
 ``carry_sensitivities=True``. A pre-equilibration BNGsim does not report steady
 (``steady_state_reached`` false: for a model that reads the clock it never stops
-early, issue #710) is BNGsim's refusal, recorded as UNSUPPORTED in its own words,
-and so is a species reset after one (bngsim does not carry sensitivities across a
-reset). Both of CVODES' correctors are run, as on the ``.net`` path.
+early, issue #710) is BNGsim's refusal, recorded as UNSUPPORTED in its own words.
+A species the simulation condition sets is written after the pre-equilibration,
+and bngsim is told its new sensitivity row (``declare_ic_sensitivity``: zero for a
+number, the derivative of the parameter a cell names); so is every species a
+condition writes after ``reset()``. bngsim 0.19.0 will not carry sensitivities
+across such a reset, and that refusal is UNSUPPORTED in its own words; later bngsim
+carries them (lanl/bngsim#1950). Both of CVODES' correctors are run, as on the
+``.net`` path.
 
 The references:
 
@@ -36,7 +41,8 @@ The references:
 - **fd_roadrunner** -- central finite differences from libRoadRunner, which shares
   no code with BNGsim: the harness's application of each condition, every
   parameter of the sensitivity set moved up and down by a relative step ``h`` and
-  ``h/2`` at tolerances far tighter than the protocol's, a pre-equilibration by
+  ``h/2`` (with any species whose condition-table cell names it) at tolerances far
+  tighter than the protocol's, a pre-equilibration by
   integration to ``preeq_max_time`` (its residual recorded). Observables follow from
   its state sensitivities through the same formulas as BNGsim's.
 
@@ -605,6 +611,18 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
     if hosu and variable and any(info_m["species"][s]["compartment"] in variable for s in hosu):
         raise ValueError("an amount-only species in a compartment whose size changes: the "
                          "harness's concentration-to-amount factor would not be constant")
+    # BNGsim is given a condition's amount-only species as the amount over its
+    # compartment's SBML size, and the sensitivity row of that value with the size held
+    # (BngsimPetab._set_species). A size a rule or an initial assignment sets is neither.
+    sized = info_m["rule_targets"] | info_m["initial_assignment_targets"]
+    resized = sorted({s for c in pp.conditions for s in (*c.species, *c.preeq_species)
+                      if info_m["species"][s]["hosu"]
+                      and info_m["species"][s]["compartment"] in sized})
+    if resized:
+        raise PetabError(f"the condition table sets amount-only species {resized[:3]} in a "
+                         f"compartment whose size an SBML rule or initial assignment sets; the "
+                         f"harness converts their amounts by the SBML size, and does not "
+                         f"differentiate the size")
     cond_rows: list[list[int]] = [[] for _ in ids]
     for j, row in enumerate(pp.rows):
         cond_rows[row.condition].append(j)
@@ -657,6 +675,11 @@ def _sample_times(times: np.ndarray) -> tuple[list[float], slice]:
 # Set while BNGsim's Simulator is built (see the module docstring): the ∂f/∂p
 # derivation runs to the end, so every machine builds the same right-hand side.
 SENS_DERIV_BUDGET = {"BNGSIM_SENS_DERIV_BUDGET_S": "inf"}
+
+# bngsim 0.19.0's own words when it will not carry sensitivities across a species written
+# after a run (here, after a pre-equilibration). Later bngsim carries them once told the
+# written species' row; told none, it raises a UsageError: the harness's mistake.
+_BNGSIM_NO_SEED = sens._BNGSIM_NO_SEED
 
 # Where BNGsim's steady_state refuses the sensitivities and a time course can give them,
 # its refusal names that route in these words (bngsim 0.18.0: the checks that the steady
@@ -728,19 +751,41 @@ class BngsimPetab:
         self._refusal = getattr(bngsim, "SimulationError", RuntimeError)
         self._no_sensitivities: np.ndarray | None = None
 
-    def _set_species(self, values: dict[str, float]) -> None:
+    def _set_species(self, cond, preeq: bool = False) -> None:
+        """Write a condition's species, or with ``preeq`` its pre-equilibration's
+        (``set_concentration``; an amount-only species' amount over its
+        compartment's size). Then, with the sensitivity set, give bngsim each
+        written species' new sensitivity row (``declare_ic_sensitivity``, after the
+        writes, since a write drops a row declared before it): the derivative of the
+        value written, on the linear scale every engine's sensitivities are compared
+        on. A number's row is zero. A cell that names a parameter of the set has 1
+        for it, over the compartment's size for an amount-only species (a constant:
+        ``prepare`` refuses a size a rule or initial assignment sets). After a reset
+        the row is the species' initial condition; after a run it replaces the row
+        the run left, which the next ``run(carry_sensitivities=True)`` starts from
+        (lanl/bngsim#1950)."""
+        values = cond.preeq_species if preeq else cond.species
+        if not values:
+            return
+        named = cond.preeq_species_parameters if preeq else cond.species_parameters
         info = self.prep["petab"].model
+        rows: dict[str, dict[str, float]] = {}
         for s, v in values.items():
             d = info["species"][s]
-            conc = v / info["compartments"][d["compartment"]]["size"] if d["hosu"] else v
-            self.model.set_concentration(s, float(conc))
+            # A constant size (``prepare`` refuses one a rule or initial assignment sets).
+            size = info["compartments"][d["compartment"]]["size"] if d["hosu"] else 1.0
+            self.model.set_concentration(s, float(v / size))
+            p = named.get(s)
+            rows[s] = {p: 1.0 / size} if p in self.params else {}
+        if self.params:
+            self.model.declare_ic_sensitivity(rows)
 
     def _start(self, cond) -> None:
         """A condition's parameters, ``reset()``, then its species."""
         for p, v in cond.parameters.items():
             self.model.set_param(p, v)
         self.model.reset()
-        self._set_species(cond.species)
+        self._set_species(cond)
 
     def _steady_state(self, cond, sens: bool = True) -> "SteadyRun":
         """A condition measured at t = inf: ``steady_state`` from its initial state,
@@ -825,7 +870,7 @@ class BngsimPetab:
             for p, v in cond.preeq_parameters.items():
                 self.model.set_param(p, v)
             self.model.reset()
-            self._set_species(cond.preeq_species)
+            self._set_species(cond, preeq=True)
             r = self.sim.run(t_span=(0.0, float(self.proto["preeq_max_time"])), n_points=2,
                              steady_state=True, rtol=self.rtol, atol=self.atol)
             self._note_stats(r, steady=True)
@@ -841,13 +886,21 @@ class BngsimPetab:
                     f"has an event is never marked steady, bngsim issue #710)")
             for p, v in cond.parameters.items():
                 self.model.set_param(p, v)
-            if cond.species:
-                raise RuntimeError(
-                    f"UNSUPPORTED: the simulation condition {cond.sim!r} resets species "
-                    f"{sorted(cond.species)[:3]} after its pre-equilibration; bngsim does not "
-                    f"carry forward sensitivities across a species reset")
+            self._set_species(cond)
             extra = {"carry_sensitivities": True} if sens_on else {}
-            result = self.sim.run(sample_times=sample, rtol=self.rtol, atol=self.atol, **extra)
+            try:
+                result = self.sim.run(sample_times=sample, rtol=self.rtol, atol=self.atol,
+                                      **extra)
+            except Exception as exc:
+                # bngsim 0.19.0's refusal is BNGsim's result; any other failure
+                # (later bngsim's error for a row it was not given) stays an exception.
+                if extra and cond.species and _BNGSIM_NO_SEED in str(exc):
+                    raise RuntimeError(
+                        f"UNSUPPORTED: bngsim will not carry forward sensitivities across "
+                        f"the species reset of the simulation condition {cond.sim!r} "
+                        f"({sorted(cond.species)[:3]}) after its pre-equilibration "
+                        f"{cond.preeq!r}: {exc}") from exc
+                raise
         else:
             self._start(cond)
             result = self.sim.run(sample_times=sample, rtol=self.rtol, atol=self.atol)
@@ -1492,20 +1545,27 @@ class RoadRunnerPetab:
             self.rr[s if info["species"][s]["hosu"] else f"[{s}]"] = float(v)
 
     def solve(self, cond, over: dict[str, float] | None = None) -> np.ndarray:
+        """One condition's states, with the parameters of ``over`` moved (and so a
+        species whose cell names one of them)."""
         over = over or {}
         rr = self.rr
         rr.resetAll()
+
+        def species(values: dict[str, float], named: dict[str, str]) -> dict[str, float]:
+            return {s: over.get(named.get(s, ""), v) for s, v in values.items()}
+
         if cond.preeq:
             self._set({**cond.preeq_parameters, **over}, {})
             rr.reset()
-            self._set({}, cond.preeq_species)
+            self._set({}, species(cond.preeq_species, cond.preeq_species_parameters))
             rr.simulate(0.0, float(self.prep["proto"]["preeq_max_time"]), 2)
             self.preeq_residual.append(self._residual())
-            self._set({**cond.parameters, **over}, cond.species)
+            self._set({**cond.parameters, **over},
+                      species(cond.species, cond.species_parameters))
         else:
             self._set({**cond.parameters, **over}, {})
             rr.reset()
-            self._set({}, cond.species)
+            self._set({}, species(cond.species, cond.species_parameters))
         if cond.steady_state:
             out = np.asarray(rr.simulate(0.0, float(self.prep["proto"]["preeq_max_time"]), 2),
                              dtype=float)
