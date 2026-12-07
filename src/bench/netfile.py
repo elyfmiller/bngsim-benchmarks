@@ -362,6 +362,17 @@ def subspaces_of(s: np.ndarray, rank_tol: float = 1e-10) -> tuple[np.ndarray, np
     return basis[rank:].copy(), basis[:rank].T.copy()
 
 
+# A ``$``-fixed species, as BioNetGen writes it: ``$A()``, or, in a compartment, with
+# the ``$`` after the compartment prefix (``@cell::$RAFi1(raf)``).
+_FIXED = re.compile(r"^(@[^:\s]+::)?\$")
+
+
+def _fixed_name(name: str) -> tuple[str, bool]:
+    """A species name without its ``$``, and whether it had one (a fixed species)."""
+    m = _FIXED.match(name)
+    return (m.group(1) or "") + name[m.end():] if m else name, bool(m)
+
+
 def parse(text: str, overrides: Mapping[str, float] | None = None) -> Network:
     """Read a ``.net`` file's parameters, species, reactions, functions and
     observables.
@@ -399,8 +410,8 @@ def parse(text: str, overrides: Mapping[str, float] | None = None) -> Network:
         if len(parts) < 3:
             raise NetFileError(f"bad species line {line!r}")
         _, name, init = parts
-        fixed = name.startswith("$")
-        net.species.append(name[1:] if fixed else name)
+        name, fixed = _fixed_name(name)
+        net.species.append(name)
         net.fixed.append(fixed)
         net.initial.append(evaluate(init, net.parameters))
     raw = blocks.get("reactions", [])
@@ -619,7 +630,7 @@ def structure(text: str) -> Structure:
         parts = line.split(None, 2)
         if len(parts) < 3:
             raise NetFileError(f"bad species line {line!r}")
-        st.species.append(parts[1][1:] if parts[1].startswith("$") else parts[1])
+        st.species.append(_fixed_name(parts[1])[0])
         st.initial.append(parts[2].strip())
     for line in blocks.get("reactions", []):
         parts = line.split(None, 3)

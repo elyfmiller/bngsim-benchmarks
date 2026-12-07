@@ -123,6 +123,41 @@ end reactions
     assert net.stoichiometry()[0].tolist() == [0.0]
 
 
+# A clamped drug in a compartment, as BNG2.pl writes it: the $ after the prefix.
+CLAMPED = """begin parameters
+ 1 D0 2
+ 2 kon 1
+ 3 koff 1
+end parameters
+begin species
+ 1 @cell::R(d) 1.0
+ 2 @cell::$D(r) D0
+ 3 @cell::D(r!1).R(d!1) 0
+end species
+begin reactions
+ 1 1,2 3 kon
+ 2 3 1,2 koff
+end reactions
+"""
+
+
+def test_a_fixed_species_in_a_compartment_is_fixed():
+    net = netfile.parse(CLAMPED)
+    assert net.species == ["@cell::R(d)", "@cell::D(r)", "@cell::D(r!1).R(d!1)"]
+    assert net.fixed == [False, True, False]
+    assert net.stoichiometry()[1].tolist() == [0.0, 0.0]
+    # The receptor's total is a law, and so is the clamped drug alone; the drug's
+    # total, free and bound, is not (the clamp feeds what binds).
+    laws = net.conservation_laws()
+    assert laws.shape == (2, 3)
+    for unit in ([1.0, 0, 1.0], [0, 1.0, 0]):
+        u = np.asarray(unit) / np.linalg.norm(unit)
+        np.testing.assert_allclose(laws.T @ (laws @ u), u, atol=1e-12)
+    drug_total = np.array([0, 1.0, 1.0]) / np.sqrt(2)
+    assert np.linalg.norm(laws @ drug_total) < 0.99
+    assert netfile.structure(CLAMPED).species == net.species
+
+
 @pytest.mark.parametrize("rate", ["MM kcat Km", "Sat kcat Km", "0.5*Hill k K n"])
 def test_rate_laws_the_reader_does_not_evaluate_fail_only_when_asked(rate):
     net = netfile.parse(f"""begin parameters
