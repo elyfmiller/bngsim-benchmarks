@@ -424,6 +424,7 @@ local branch for the next one (it stops when main has not merged it). `--no-swee
 publishes the suites alone; `--sweeps a,b` names some sweeps. If main has moved past the
 run's commit and the PR conflicts in `published/`, rebase it and run `bench publish
 --index` again.
+
 A release whose results stand in only until a later run replaces them (one measured by
 a rehearsal of this process) is listed, with why, in
 `published/provisional-releases.json`; `bench publish --index` marks its snapshots

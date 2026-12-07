@@ -12,13 +12,20 @@ BNGsim's steady states at the 20 points. The checks are the harness's own
 as the harness reads the .net, and with every `@compartment::$Species` read as fixed.
 """
 import json
+import os
 import re
 import sys
 
-import numpy as np
+# One BLAS thread, as the run's jobs had: the conservation laws are a basis of a null
+# space, which the SVD may return rotated with another thread count, and a failing law's
+# reported defect depends on the basis (a law that holds holds in every basis).
+for var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(var, "1")
 
-from bench import netfile
-from bench.capabilities import steady
+import numpy as np  # noqa: E402
+
+from bench import netfile  # noqa: E402
+from bench.capabilities import steady  # noqa: E402
 
 net_path, rec_path = sys.argv[1], sys.argv[2]
 text = open(net_path, encoding="utf-8").read()
@@ -44,7 +51,7 @@ def check(label):
     c, r = out["conservation"], out["residual"]
     print(f"\n{label}")
     print("  species read as fixed:", [net.species[i] for i, f in enumerate(net.fixed) if f])
-    print(f"  conservation: {c['n_laws']} laws, worst {c['max']:.2g} at point {c['worst_point']}"
+    print(f"  conservation: {c['n_laws']} laws, worst {c['max']:.10g} at point {c['worst_point']}"
           f" (tolerance {c['tol']:g}): {'PASS' if c['passed'] else 'FAIL'}")
     print("  per point:", " ".join(f"{v:.1e}" for v in c["per_point"]))
     print(f"  residual: worst {r['max']:.2g}: {'PASS' if r['passed'] else 'FAIL'}")

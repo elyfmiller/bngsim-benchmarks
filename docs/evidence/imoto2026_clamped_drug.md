@@ -41,8 +41,11 @@ Its output (2026-12-06, bngsim 0.19.0's states, BioNetGen 2.9.5's network):
 
 | reading | species read as fixed | conservation, worst over 20 points | residual |
 |---|---|--:|--:|
-| as the harness reads it | none | 0.072 at point 19: FAIL | 5.3e-12: PASS |
-| `@cell::$X` read as fixed | RAFi1, RAFi2, Cobimetinib | 7.0e-13: PASS | 5.3e-12: PASS |
+| as the harness reads it | none | 0.04617250117 at point 19: FAIL | 5.3e-12: PASS |
+| `@cell::$X` read as fixed | RAFi1, RAFi2, Cobimetinib | 8.9e-13: PASS | 5.3e-12: PASS |
+
+As the harness reads it, the script reproduces the run's verdict to every digit
+(0.046172501173637456 at point 19, 0.0074 at point 1).
 
 and, at each dose, the free and the bound drug in BNGsim's state (bound: each species'
 amount times the RAFi1 molecules in it):
@@ -59,18 +62,19 @@ The free drug is at its dose at every point, as a clamp holds it. At 0.2 nM, 20.
 bound, a hundred times the dose: no state reached from the seed species could have that if
 the drug were conserved.
 
-The run recorded 0.046 at point 19 where this gives 0.072: the check scales each law's
-defect by its own coefficients, and an orthonormal basis of the 11 laws is not unique (the
-SVD of the stoichiometry may return another one on another node or thread count). Any basis
-fails here, since the drug's total is among the laws; read as fixed, every basis passes.
+The script runs the BLAS on one thread, as the run's job did. With more threads the SVD of
+the stoichiometry may return another orthonormal basis of the 11 laws (with 8 it gives 0.072
+for the first reading, 7.0e-13 for the second): the check scales each law's defect by its own
+coefficients, so a failing law's number depends on the basis. Any basis fails here, since the
+drug's total is among the laws; read as fixed, every basis passes.
 
 ## Not BNGsim's
 
 - run_network's own state failed the same check by the same amount in the run: 0.046172501076
   at point 19, against BNGsim's 0.046172501174 (the record's `reference_checks.run_network`).
   Two engines' states, one defect: the check's, not either engine's.
-- Read as fixed, BNGsim's states conserve every law to 7e-13 at all 20 points, so they show
-  no drift of a conserved total.
+- Read as fixed, BNGsim's states conserve every law to under 1e-12 at all 20 points, so they
+  show no drift of a conserved total.
 
 With every reference failed, the job has no reference verdict, so published/attributions.yaml
 counts it as not judged (our harness), not as BNGsim correct. A later run judges it once the

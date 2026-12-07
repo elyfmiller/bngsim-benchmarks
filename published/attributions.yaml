@@ -269,7 +269,7 @@ harness:
       the .net) as consumed species, so it took a drug's total, free and bound, for a
       conserved law, which the clamp breaks by what is bound (20 nM bound at a 0.2 nM
       dose); run_network's state failed the check by the same amount. Read as fixed,
-      BNGsim's 20 states pass it (7e-13) and the residual (5e-12). Every reference failed
+      BNGsim's 20 states pass it (under 1e-12) and the residual (5e-12). Every reference failed
       (three timeouts; run_network not settled at the last dose), so no engine judges
       BNGsim here
     evidence: https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/imoto2026_clamped_drug.md

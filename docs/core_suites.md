@@ -657,8 +657,8 @@ otherwise it is the verification's.
     conservation check read the three `$`-clamped drugs (`@cell::$RAFi1(raf)` in the
     `.net`, the `$` after the compartment prefix) as consumed species and took a drug's
     total, free and bound, for a conserved law, which a clamp breaks by what is bound.
-    Read as fixed, BNGsim's 20 states pass both checks (conservation 7e-13, residual
-    5e-12), and run_network's state failed the check by the same amount as BNGsim's
+    Read as fixed, BNGsim's 20 states pass both checks (conservation under 1e-12,
+    residual 5e-12), and run_network's state failed the check by the same amount as BNGsim's
     ([evidence](evidence/imoto2026_clamped_drug.md)). Counted not judged (our harness).
 
   No verified alternative meets the admission rule (proposal §2.3): Fröhlich 2023
