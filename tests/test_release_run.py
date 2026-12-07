@@ -979,6 +979,30 @@ def test_the_newest_measured_wall_time_of_any_version_plans_a_job(tmp_path):
     assert est[C.format(1)]["record"].startswith(str(new))
 
 
+def test_the_newest_measured_peak_memory_plans_a_jobs_neighbors(tmp_path):
+    old, new = tmp_path / "run-0.18.0" / "results", tmp_path / "run-0.19.0" / "results"
+    write_record(old, C.format(1), 100.0, "2026-11-01T00:00:00+00:00",
+                 peak_rss_bytes=4e9, memory={"scratch_bytes": 1e9})
+    write_record(new, C.format(1), 200.0, "2026-12-01T00:00:00+00:00")  # before peaks
+    write_record(new, C.format(2), 50.0, "2026-12-01T00:00:00+00:00", peak_rss_bytes=2e9)
+    got = rr.measured_seconds([old, new])
+    assert got[C.format(1)]["seconds"] == 200.0 and got[C.format(1)]["peak_bytes"] == 5e9
+    est = rr.planning_estimates(got)
+    assert est[C.format(1)]["peak_bytes"] == round(1.25 * 5e9)
+    assert est[C.format(2)]["measured_peak_bytes"] == 2e9
+    assert est[C.format(2)]["peak_bytes"] == 2.5e9
+    write_record(new, C.format(3), 9.0, "2026-12-01T00:00:00+00:00")
+    assert "peak_bytes" not in rr.planning_estimates(rr.measured_seconds([new]))[C.format(3)]
+    # A child that runs beside the worker counts too: both, and the scratch.
+    write_record(new, C.format(4), 9.0, "2026-12-01T00:00:00+00:00", peak_rss_bytes=3e9,
+                 memory={"rss_self_bytes": 3e9, "rss_children_bytes": 2e9,
+                         "scratch_bytes": 1e8})
+    assert rr.measured_seconds([new])[C.format(4)]["peak_bytes"] == 5.1e9
+    # The run report names the jobs a node out of memory broke.
+    assert rr.LOG_MARKERS.search("[3/9] HARNESS-FAILED x: harness failure, again when run alone")
+    assert rr.LOG_MARKERS.search("[3/9] HARNESS-FAILURE x (2.0s): MemoryError; it runs again")
+
+
 def test_launch_plans_with_earlier_runs_wall_times(tmp_path, shell):
     repo = make_repo(tmp_path, pin="0.19.0")
     home = tmp_path / "home"

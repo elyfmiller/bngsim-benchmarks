@@ -6,6 +6,11 @@ The runners start one worker process per job, so a crash, a hang or a leak in
 one job cannot touch another, and a timeout can always be enforced by killing
 the process. A worker that is killed writes nothing; the job simply has no
 current result and runs again next time.
+
+Each record holds the job's peak memory beside its wall time (``bench.memory``).
+A job whose result shows the node ran out of memory under it (``memory.
+harness_failure``) is not recorded: the worker exits with ``memory.HARNESS_EXIT``
+and the runner runs it again alone (``--alone``), when what it records is its own.
 """
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ import time
 import traceback
 from pathlib import Path
 
+from . import memory
 from .env import HARNESS_ENV, SINGLE_THREAD_ENV
 
 
@@ -65,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
                     "capability stores it beside the job's result, and no result is written")
     ap.add_argument("--sweeps", action="store_true",
                     help="--problems is a sweeps root (bench.sweeps) and the job a sweep's")
+    ap.add_argument("--alone", action="store_true",
+                    help="the job runs with no other job of its run beside it (a phase of "
+                         "one worker, or again after a harness failure): record its result "
+                         "whatever it says")
     args = ap.parse_args(argv)
 
     # Before anything imports numpy or bngsim: one thread per job.
@@ -85,8 +95,8 @@ def main(argv: list[str] | None = None) -> int:
     env.capture_harness_source()
     from . import jobs, specs
     from .capabilities import CAPABILITIES
-    from .results import (drop_trajectories, freshness_key, key_parts, write_result,
-                          write_trajectories)
+    from .results import (drop_trajectories, freshness_key, key_parts, parts_dir,
+                          write_result, write_trajectories)
 
     _load_harness()
     # Compiled AMICI models are kept beside the downloads and reused by every later
@@ -152,10 +162,34 @@ def main(argv: list[str] | None = None) -> int:
             "traceback": traceback.format_exc()[-4000:],
         }
     finally:
+        scratch_bytes = memory.tree_bytes(scratch)
         shutil.rmtree(scratch, ignore_errors=True)
+    if not args.alone:
+        # The node ran out of memory under the job: the harness's failure, not the
+        # model's. Nothing is recorded; the runner runs the job again, alone. A part
+        # stored its output already (results.write_part), so what it stored is read,
+        # and removed, or the run that scores the job would record it.
+        broke = memory.harness_failure({k: v for k, v in body.items() if k != "_trajectories"})
+        if job.part is not None:
+            stored = parts_dir(args.results, job) / f"{job.part}.json"
+            try:  # what this run stored, not a file an earlier run left
+                text = (stored.read_text(encoding="utf-8")
+                        if stored.stat().st_mtime >= started.timestamp() - 1 else "")
+            except OSError:
+                text = ""
+            broke = broke or memory.harness_failure(text)
+            if broke:
+                stored.unlink(missing_ok=True)
+                (parts_dir(args.results, job) / f"{job.part}.npz").unlink(missing_ok=True)
+        if broke:
+            print(f"HARNESS-FAILURE {job.task_id}: {broke}")
+            return memory.HARNESS_EXIT
     if job.part is not None:
         # A part stored its own output (results.write_part); the job's record is
-        # written by the run that scores it.
+        # written by the run that scores it. The part's peak memory goes beside what it
+        # stored, which plans the part next time (its job's record is the scoring run's).
+        _note_part_memory(parts_dir(args.results, job) / f"{job.part}.json", started,
+                          memory.job_memory(scratch_bytes))
         print(f"{body.get('outcome', '?'):<16} {job.task_id}"
               + (f" -- {body['error']}" if body.get("error") else ""))
         return 0 if body.get("outcome") == "PART_STORED" else 1
@@ -186,10 +220,31 @@ def main(argv: list[str] | None = None) -> int:
         "pinned_cpu": pinned,
         "started": started.isoformat(),
         "wall_seconds": time.perf_counter() - t0,
+        **memory.job_memory(scratch_bytes),
     }
+    if args.alone:
+        record["memory"]["ran_alone"] = True
     write_result(args.results, job, record)
     print(f"{record['outcome']:<16} {job.id}")
     return 0
+
+
+def _note_part_memory(stored: Path, started: dt.datetime, used: dict) -> None:
+    """Add a part's peak memory to the part file this run stored (not one an earlier
+    run left), as its record would hold it."""
+    import json
+
+    try:
+        if stored.stat().st_mtime < started.timestamp() - 1:
+            return
+        rec = json.loads(stored.read_text(encoding="utf-8"))
+        rec.update(used)
+        tmp = stored.with_name(f".tmp-{stored.name}")
+        tmp.write_text(json.dumps(rec, indent=2, sort_keys=True, default=str) + "\n",
+                       encoding="utf-8")
+        os.replace(tmp, stored)
+    except (OSError, ValueError):
+        pass
 
 
 if __name__ == "__main__":

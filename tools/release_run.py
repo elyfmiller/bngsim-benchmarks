@@ -148,7 +148,8 @@ COLLECT_TIME = "4:00:00"
 # What a runner's log says about a job that left no result (bench.runner), and what
 # Slurm writes when it ends a task itself.
 LOG_MARKERS = re.compile(
-    r"WORKER-FAILED|PART-FAILED|LAUNCH-ERROR|CUT \(deadline\)|\] CUT |\] TIMEOUT |"
+    r"WORKER-FAILED|PART-FAILED|LAUNCH-ERROR|HARNESS-FAILURE|HARNESS-FAILED|"
+    r"CUT \(deadline\)|\] CUT |\] TIMEOUT |"
     r"deferred \d+ jobs|stopped \d+ jobs at the deadline|DUE TO TIME LIMIT|CANCELLED AT|"
     r"oom[-_ ]kill|Out Of Memory|Traceback \(most recent call last\)")
 
@@ -1540,12 +1541,30 @@ def history_dirs(args: argparse.Namespace, own_results: Path, repo: Path) -> lis
     return seen
 
 
+def record_peak(rec: dict[str, Any]) -> float | None:
+    """A record's peak memory in bytes (``bench.memory.expected_peak``): the worker's
+    peak resident set and its largest child's together, and what its scratch directory
+    held; ``peak_rss_bytes`` and the scratch where the parts are not recorded. None for
+    a record without it."""
+    def num(v: Any) -> float:
+        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) \
+            and v > 0 else 0.0
+
+    if not num(rec.get("peak_rss_bytes")):
+        return None
+    m = rec.get("memory") if isinstance(rec.get("memory"), dict) else {}
+    both = num(m.get("rss_self_bytes")) + num(m.get("rss_children_bytes"))
+    return (both or num(rec.get("peak_rss_bytes"))) + num(m.get("scratch_bytes"))
+
+
 def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
     """Each job's newest measured wall time in the result records under ``dirs``, of any
     bngsim version (a record's job id names the job, not the build): ``{job id:
-    {seconds, started, record}}``. Synthetic records (``estimate --assume-pass``) and
-    records without a wall time are left out."""
+    {seconds, started, record}}``, with ``peak_bytes``, the peak memory of the newest
+    record that measured it, where one did. Synthetic records (``estimate
+    --assume-pass``) and records without a wall time are left out."""
     best: dict[str, dict[str, Any]] = {}
+    peaks: dict[str, tuple[str, float]] = {}
     for d in dirs:
         if not d.is_dir():
             continue
@@ -1566,15 +1585,26 @@ def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
                 if jid not in best or str(when) > str(best[jid]["started"]):
                     best[jid] = {"seconds": float(wall), "started": str(when),
                                  "record": str(path)}
+                peak = record_peak(rec)
+                if peak is not None and (jid not in peaks or str(when) > peaks[jid][0]):
+                    peaks[jid] = (str(when), peak)
+    for jid, (_, peak) in peaks.items():
+        best[jid]["peak_bytes"] = peak
     return best
 
 
 def planning_estimates(measured: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """What ``bench submit --estimates`` reads: each measured job at HISTORY_FACTOR times
-    its newest wall time (bench plans the larger of that and its spec's estimate)."""
+    its newest wall time (bench plans the larger of that and its spec's estimate), and
+    at HISTORY_FACTOR times its peak memory where a record measured it (each array
+    task's ``bench run`` bounds its workers by it, ``bench.memory``)."""
     return {jid: {"seconds": round(HISTORY_FACTOR * m["seconds"], 1),
                   "measured_seconds": round(m["seconds"], 1), "started": m["started"],
-                  "record": m["record"]} for jid, m in sorted(measured.items())}
+                  "record": m["record"],
+                  **({"peak_bytes": round(HISTORY_FACTOR * m["peak_bytes"]),
+                      "measured_peak_bytes": round(m["peak_bytes"])}
+                     if m.get("peak_bytes") else {})}
+            for jid, m in sorted(measured.items())}
 
 
 def _bench_reads_estimates(root: Path) -> bool:

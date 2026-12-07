@@ -81,6 +81,9 @@ def add_parser(sub, root: Path) -> None:
                         "timing node type)")
     q.add_argument("--correctness-only", action="store_const", dest="kind",
                    const=jobs_mod.CORRECTNESS, help="the same as --kind correctness")
+    from .cli import _memory_options
+
+    _memory_options(q)
     q.set_defaults(fn=cmd_run)
 
     q = ss.add_parser("submit", help="submit the selected jobs as a Slurm job array")
@@ -228,6 +231,7 @@ def _deadline(args) -> float | None:
 
 
 def cmd_run(args) -> int:
+    from .cli import memory_config, print_harness
     from .runner import RunConfig, run
 
     _, js = load(args)
@@ -248,7 +252,7 @@ def cmd_run(args) -> int:
                     cache_dir=args.cache.resolve(), workers=args.workers,
                     timing_workers=args.timing_workers, until=until,
                     margin_seconds=args.margin, limit=args.next, force=args.force,
-                    sweeps=True)
+                    sweeps=True, **memory_config(args))
     if until is not None:
         print(f"deadline {dt.datetime.fromtimestamp(until).isoformat(timespec='seconds')}")
     s = run(js, cfg)
@@ -259,6 +263,7 @@ def cmd_run(args) -> int:
         print(f"deferred {len(s.deferred)} jobs that would not finish before the deadline")
     if s.cut:
         print(f"stopped {len(s.cut)} jobs at the deadline; they run again next time")
+    print_harness(s)
     for jid, why in s.failed.items():
         print(f"  failed {jid}: {why}")
     skipped = Counter(s.skipped.values())
@@ -291,12 +296,13 @@ def cmd_submit(args) -> int:
                   [j for j in js if j.kind == jobs_mod.TIMING], args.results)]
     try:
         estimates = slurm.read_estimates(args.estimates) if args.estimates else None
+        peaks = slurm.read_peaks(args.estimates) if args.estimates else None
         sub = slurm.submit(js, probs, cfg, root=Path.cwd(), problems_dir=args.root,
                            results_dir=args.results, cache_dir=args.cache, out_dir=args.out,
                            fingerprints=fingerprints_now(), dry_run=args.dry_run,
                            skip_long=args.skip_long, kind=args.kind, estimates=estimates,
                            spread=args.spread, task_seconds=args.task_seconds,
-                           set_aside_seconds=args.set_aside_seconds,
+                           set_aside_seconds=args.set_aside_seconds, peaks=peaks,
                            run_command="sweep run")
     except slurm.SubmitError as exc:
         print(f"bench sweep submit: {exc}", file=sys.stderr)

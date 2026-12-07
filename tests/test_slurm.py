@@ -744,6 +744,27 @@ def test_a_job_measured_longer_than_an_allocation_is_set_aside_as_long(setup):
     assert not sub.packing.long
 
 
+def test_peaks_go_beside_the_tasks_and_every_task_reads_them(setup, tmp_path):
+    _, all_jobs, _ = setup
+    corr = [j for j in all_jobs if j.kind == CORRECTNESS]
+    peaks = {corr[0].id: 6e9, "other/job/x/auto/correctness": 1e9}
+    sub = do_submit(setup, cfg_with(cpus_per_task=4), dry_run=True, peaks=peaks)
+    assert json.loads((sub.directory / "peaks.json").read_text()) == {corr[0].id: 6e9}
+    script = (sub.directory / "submit.sbatch").read_text()
+    assert f"--peaks {sub.directory / 'peaks.json'}" in script
+    import datetime as dt
+
+    sub = do_submit(setup, cfg_with(cpus_per_task=4), dry_run=True,
+                    now=lambda: dt.datetime(2030, 1, 1, tzinfo=dt.UTC))
+    assert not (sub.directory / "peaks.json").exists()
+    assert "--peaks" not in (sub.directory / "submit.sbatch").read_text()
+    est = tmp_path / "e.json"
+    est.write_text(json.dumps({"a": {"seconds": 3, "peak_bytes": 5e9}, "b": {"seconds": 4},
+                               "c": 7e8}))
+    assert slurm.read_peaks(est) == {"a": 5e9}  # a bare number is seconds, not memory
+    assert slurm.read_estimates(est) == {"a": 3.0, "b": 4.0, "c": 7e8}
+
+
 def test_cli_submit_reads_an_estimates_file(setup, monkeypatch, capsys):
     _, all_jobs, paths = setup
     config = paths["root"] / "slurm.yaml"
