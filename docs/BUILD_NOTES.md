@@ -556,7 +556,7 @@ runs it, and then imported with `tools/amici_cache_import.py`. Its directory hol
 
 ```
 pixi run python tools/amici_cache_import.py <build dir> --problem <problem id> --capability ode \
-    --parallelism '{"amici_parallel_compile": "", "pinned_cpu": null, "exclusive_node": true}'
+    --parallelism '{"amici_parallel_compile": "", "amici_import_nprocs": "1", "pinned_cpu": null, "exclusive_node": true}'
 ```
 
 It prepares the problem as the capability does (for a `.net` model, BNG2.pl's network
@@ -577,12 +577,49 @@ once its long compile ends:
 
 ```
 pixi run python tools/amici_cache_import.py <long-compile dir>/ksr1_raf_mek_inhibitor_response_imoto2026 \
-    --problem ksr1_raf_mek_inhibitor_response_imoto2026 --capability ode --dry-run
+    --problem ksr1_raf_mek_inhibitor_response_imoto2026 --capability ode --dry-run \
+    --parallelism '{"amici_parallel_compile": "", "amici_import_nprocs": "1", "pinned_cpu": null, "exclusive_node": true}'
 ```
+
+(only a long compile that ran with `AMICI_IMPORT_NPROCS` unset or 1: one at more
+processes is another model and is refused, below)
 
 then the same without `--dry-run`, with its `--parallelism`. (The long compile's
 output directory must first be laid out as above: its `work/amici_model/`, the
 `model.xml` it compiled, and a `BUILD.json` with the measured `compile_seconds`.)
+
+**AMICI's model import runs serially (`AMICI_IMPORT_NPROCS=1`).** AMICI can compute some of
+a model's symbolic derivatives (`smart_jacobian`'s elements, `_parallel_applyfunc`) in a
+pool of processes (`AMICI_IMPORT_NPROCS`, default 1). That would not cut the day-long
+imports of the largest `.net` exports, whose time goes to a serial NumPy loop (the
+recursion depth of `w`; `upstream/amici/large-network-import-slow/`), and it does not
+make the same model, so every build the harness makes sets it to 1 for the import, whatever the
+caller's environment says (`bench.amici_cache.serial_import`), and records that in
+`BUILD.json`'s `parallelism` (`amici_import_nprocs`). `tools/amici_cache_import.py`
+refuses a build whose `BUILD.json`, `--parallelism` or long compile `result.json` says its
+import ran in parallel, and one for which none of them says how it ran.
+The reason:
+- AMICI patches sympy's derivative of a power (`_custom_pow_eval_derivative`, which
+  keeps `d/dx (c*x)**n` as `n*c*(c*x)**(n-1)` instead of dividing by `x`). Its
+  `_monkeypatch_sympy` sets that patch in the importing process only.
+- The pool's workers (a forkserver pool, `amici._symbolic.sympy_utils._get_pool`)
+  differentiate with sympy's own rule, which divides by the base.
+- Checked on three small models from the store of compiled models, each built with
+  AMICI 1.2.0 (the pinned fork build) at 1 and at 8 processes into the same path:
+  - two (9 species, 14 reactions; 7 species, 17 reactions) gave byte-identical generated
+    sources and extensions;
+  - the third, a 22-species, 31-reaction `.net` export, gave other code for three
+    entries of `dwdw.cpp`. The parallel build divides by an assignment-rule quantity
+    that starts at 0, and its forward simulation fails (AMICI status -4), while the
+    serial build's runs (status 0).
+- In a pool worker, `d/dx (x/10**K)**(10**h)` comes out as `10**h*(x/10**K)**(10**h)/x`
+  (infinite at `x = 0`). In the importing process it is
+  `10**h*(x/10**K)**(10**h - 1)/10**K`.
+
+AMICI's main branch has the same worker code (December 2026). The same holds for a build
+with sensitivities (`dwdp.cpp` and `dydp.cpp` differ as well). A parallel import could be
+used once AMICI applies the patch in the pool's workers too, after the three-model check
+passes.
 
 ## Network-free references: standalone NFsim and RuleMonkey
 
