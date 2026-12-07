@@ -140,11 +140,13 @@ HISTORY_FACTOR = 1.25
 # array: a warm solve is not always quicker than a cold one (COPASI's on Imoto is not).
 NEW_ENGINE_RUNS = 8
 # An out-of-date timing job goes to the long config only where its new engines are more
-# than this share of the seconds it is planned at: there the estimate is mostly a guess
-# from cold runs. Below it, the earlier measured time is most of the estimate, and the job
-# stays on the normal config at the larger figure (Froehlich 2023: AMICI, from the build
-# store, adds about a minute to a run of hours).
+# than this share of the seconds it is planned at (there the estimate is mostly a guess
+# from cold runs), and it is planned at more than STALE_LONG_FILL of one allocation of
+# the normal config. Otherwise it stays on the normal config at the larger figure:
+# Froehlich 2023's AMICI, from the build store, adds about a minute to a run of hours, and
+# Pappalardo 2016's COPASI, which crashes in some timing trials, a minute to a minute.
 STALE_LONG_SHARE = 0.25
+STALE_LONG_FILL = 0.5
 # A model whose correctness is planned longer than this (hours) gets a node of its own,
 # in an array the run's chain job does not wait for, so it cannot hold the run (go
 # --model-budget); 0 turns it off.
@@ -1660,7 +1662,8 @@ def out_of_date(est: dict[str, dict[str, Any]], results: Path) -> dict[str, dict
     date by this run's correctness records, in ``results``: each with the engines it will
     time that the record of its estimate did not (``newly_timed``), their cold seconds in
     this run's correctness job, the seconds it is planned at instead
-    (``NEW_ENGINE_RUNS``), and whether that makes it a long job (``STALE_LONG_SHARE``)."""
+    (``NEW_ENGINE_RUNS``), and whether the new engines are most of that
+    (``mostly_new``: more than STALE_LONG_SHARE of it)."""
     out: dict[str, dict[str, Any]] = {}
     for jid, e in est.items():
         if not jid.endswith("/timing") or not e.get("record"):
@@ -1673,7 +1676,7 @@ def out_of_date(est: dict[str, dict[str, Any]], results: Path) -> dict[str, dict
             added = HISTORY_FACTOR * NEW_ENGINE_RUNS * sum(cold.values())
             seconds = float(e["seconds"]) + added
             out[jid] = {"engines": new, "cold_seconds": cold, "seconds": round(seconds, 1),
-                        "long": added > STALE_LONG_SHARE * seconds}
+                        "mostly_new": added > STALE_LONG_SHARE * seconds}
     return out
 
 
@@ -1759,7 +1762,8 @@ def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
     # (``submit_phase``).
     for jid, why in out_of_date(est, run.results or run.path / "results").items():
         est[jid] = {**est[jid], "seconds": why["seconds"],
-                    "out_of_date": {k: why[k] for k in ("engines", "cold_seconds", "long")}}
+                    "out_of_date": {k: why[k] for k in ("engines", "cold_seconds",
+                                                        "mostly_new")}}
     path = run.state / f"estimates-{role}-r{run.round}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(est, indent=1) + "\n", encoding="utf-8")
@@ -2027,12 +2031,15 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
                   "a result go to " + ("a node of their own on the long timing config"
                                        if own_on else long_config.name) + ": " + "; ".join(
                       f"{j} ({again[j]})" for j in forced))
-    # A timing job whose estimate this run's correctness results put out of date, and
-    # whose new engines are most of it (``out_of_date``), goes to the long config too,
-    # whatever its estimate says.
+    # A timing job whose estimate this run's correctness results put out of date, whose
+    # new engines are most of it, and which is planned at more than STALE_LONG_FILL of a
+    # normal allocation (``out_of_date``), goes to the long config too, whatever its
+    # estimate says: the estimate is mostly a guess, and too near the limit to trust.
+    fill = STALE_LONG_FILL * _seconds(str(load_yaml(config).get("time_limit") or "0")) \
+        if est and long_config is not None else 0.0
     stale = {j: e["out_of_date"] for j, e in (read_json(est) or {}).items()
-             if (e.get("out_of_date") or {}).get("long") and j in planned
-             and j not in again} \
+             if (e.get("out_of_date") or {}).get("mostly_new") and j in planned
+             and j not in again and float(e.get("seconds") or 0) > fill} \
         if est and long_config is not None else {}
     if stale:
         long_ids = sorted(set(long_ids) | set(stale))
@@ -4051,8 +4058,11 @@ def cmd_estimate(args: argparse.Namespace) -> int:
     """What a run would submit: each phase's tasks, node-hours and longest unit, from the
     jobs' estimates, against ``--results`` (none: everything runs). Timing is packed as
     the chain packs it once every correctness job passed. Units too long for a phase's
-    config go to its long config whole, as ``submit_phase`` sends them. ``--assume-pass
-    DIR`` also writes that assumption as records, for a dry run of the chain."""
+    config go to its long config whole, as ``submit_phase`` sends them. A timing estimate
+    is from history alone here: one this run's correctness results would put out of date
+    (``out_of_date``), and the chain would plan at more or send long, is not known yet.
+    ``--assume-pass DIR`` also writes that assumption as records, for a dry run of the
+    chain."""
     root = Path(args.root).resolve()
     attribution, jobs_mod, publish, results, slurm, specs, _ = _harness(root)
     configs = configs_in(Path(args.configs or root).resolve())

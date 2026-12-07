@@ -340,10 +340,14 @@ a solve and the job no longer fits a 10 h allocation. Such a job is planned at i
 earlier estimate plus 1.25 x 8 times each new engine's cold build and first solve in this
 run's correctness job (the timing's trial, its timed build, a warm-up round and five
 measured rounds), and the estimates file marks it (`out_of_date`). Where the new engines
-are more than a quarter of that figure, the estimate is mostly a guess, and the chain
-sends the job to the long timing config whatever its estimate (RUN.json's `sent_long`
-says which engines). Otherwise it stays on the normal config at the larger figure:
-AMICI on Froehlich 2023, from the build store, adds about a minute to hours.
+are more than a quarter of that figure and it is more than half of a normal allocation,
+the estimate is mostly a guess and too near the limit to trust, and the chain sends the
+job to the long timing config whatever its estimate (RUN.json's `sent_long` says which
+engines). Otherwise it stays on the normal config at the larger figure: AMICI on
+Froehlich 2023, from the build store, adds about a minute to hours, and COPASI on
+Pappalardo 2016 (it crashes in some timing trials) a minute to a minute. A job planned
+past one allocation of the normal config goes long as any long unit does. `release_run.py
+estimate` plans timing from history alone, so it cannot show this.
 
 **Workers by memory as well as cores.** Every result records its job's peak memory
 beside its wall time (`peak_rss_bytes`: the largest resident set of the worker or of
