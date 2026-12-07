@@ -593,7 +593,11 @@ def _r(outcome, engine="roadrunner", status="ok", **kw):
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici", "crash")],
      ["ode"], ("not judged", "harness")),
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici")],
-     ["ode"], ("correct", "attributed")),
+     ["ode"], ("correct", "harness_agreed")),
+    # Agreeing counts only from another tool: BNGsim's own engine-free checks passing
+    # do not make a harness-caused DIFF's job correct.
+    ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "amici", "timeout"),
+      _r("DIFF", "engine_free")], ["steady_state"], ("not judged", "harness")),
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
     # So is a DIFF our harness's own check of BNGsim scored wrongly (the steady state's
@@ -601,6 +605,8 @@ def _r(outcome, engine="roadrunner", status="ok", **kw):
     ([_r("DIFF", "engine_free", "DIFF", attributed_to="harness"),
       _r("DIFF", "amici", "timeout"), _r("DIFF", "run_network", "crash")],
      ["steady_state"], ("not judged", "harness")),
+    ([_r("DIFF", "engine_free", "DIFF", attributed_to="harness"), _r("DIFF", "amici")],
+     ["steady_state"], ("correct", "harness_agreed")),
     # One attributed and one standing: wrong.
     ([_r("DIFF", status="DIFF", attributed_to="reference"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
@@ -713,6 +719,34 @@ def test_a_diff_our_harness_check_scored_is_named_as_the_checks():
             "missed the clamp ([evidence](https://example.org/clamp))") in text
     assert "ran a reference wrongly" not in text
     assert summary.harness_failures(rows) == []
+
+
+def test_a_diff_our_harness_caused_where_another_reference_agrees_is_said_to_be_ours():
+    # Correct, since another tool agrees; counted and listed as our harness's, not as a
+    # disagreement attributed to the reference. Both ways our harness can cause one.
+    def job(pos, problem, harness_row):
+        base = {"suite": "ss-net", "position": str(pos), "problem": problem,
+                "setting": "newton", "job_id": f"steady_state/{problem}/x/newton/correctness",
+                "outcome": "DIFF"}
+        return [{**base, **harness_row, "status": "DIFF", "attributed_to": "harness",
+                 "evidence": "https://example.org/e"},
+                {**base, "engine": "amici", "engine_version": "1.2.0", "status": "ok"}]
+    rows = (job(1, "m1", {"engine": "engine_free", "engine_version": "0.19.0",
+                          "attribution": "check misread"})
+            + job(2, "m2", {"engine": "roadrunner", "engine_version": "2.11.0",
+                            "attribution": "ran it wrongly"}))
+    snap = summary.Snapshot(Path("ss-net/bngsim-0.19.0-x"),
+                            {"suite": "ss-net", "capabilities": ["steady_state"]}, rows, [])
+    text = "\n".join(summary._headline(snap))
+    assert ("- **BNGsim correct: 2 of 2** (2 where another reference agrees and a "
+            "disagreement is our harness's, by a reviewed attribution (below))") in text
+    assert "the reference's, or a convention's" not in text
+    assert "Disagreements where another reference agrees with BNGsim and one was our " in text
+    assert ("- #1 m1, our harness's engine-free checks of BNGsim 0.19.0 (our harness): check "
+            "misread ([evidence](https://example.org/e))") in text
+    assert ("- #2 m2, libRoadRunner 2.11.0 (our harness): ran it wrongly "
+            "([evidence](https://example.org/e))") in text
+    assert summary.bngsim_tally(summary._groups(rows), ["steady_state"])["harness_agreed"] == 2
 
 
 def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():

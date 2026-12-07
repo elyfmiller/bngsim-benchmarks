@@ -77,7 +77,8 @@ RESULT_WORDS = {
     "PASS": "correct", "REFERENCE_FAILED": "correct", "attributed": "correct (attributed)",
     "DIFF": "wrong (DIFF)", "EXCEPTION": "wrong (error)", "TIMEOUT": "wrong (timeout)",
     "UNSUPPORTED": "declines", "BAD_TEST": "not judged",
-    "harness": "not judged (our harness)", "PENDING": "pending",
+    "harness": "not judged (our harness)",
+    "harness_agreed": "correct (the DIFF is our harness's)", "PENDING": "pending",
 }
 # A capability whose DIFF can come from something no reference row shows (sens: BNGsim's
 # own configurations, its observables, its likelihood and gradient checks): an
@@ -332,7 +333,8 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
     protocol in its own words (UNSUPPORTED). Not judged (``harness``): every
     disagreement is attributed, one of them to our own harness (it ran the reference
     wrongly, or its own check of BNGsim scored the DIFF wrongly), and no reference
-    agreed with BNGsim. Pending: a partial snapshot's job
+    agreed with BNGsim (another tool: ``attribution.is_external``; then it is correct,
+    ``harness_agreed``). Pending: a partial snapshot's job
     with no result yet (PENDING), in no other count."""
     outcome = (rows[0].get("outcome") if rows else "") or ""
     if outcome == "PENDING":
@@ -345,9 +347,12 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
                 and not set(capabilities) & ROWLESS_DIFF:
             # A disagreement our harness caused (it ran the reference wrongly, or its
             # own check scored it wrongly) is neither BNGsim's nor the reference's:
-            # unless another reference agreed with BNGsim, the job does not judge it.
-            if any(r.get("attributed_to") == "harness" for r in diffs) \
-                    and not any(r.get("status") == "ok" for r in rows):
+            # unless another reference, another tool, agreed with BNGsim (not BNGsim's
+            # own checks, as in attribution.sole_evidence), the job does not judge it.
+            if any(r.get("attributed_to") == "harness" for r in diffs):
+                if any(r.get("status") == "ok" and attribution.is_external(r.get("engine"))
+                       for r in rows):
+                    return CORRECT, "harness_agreed"
                 return NOT_JUDGED, "harness"
             return CORRECT, "attributed"
         return WRONG, "DIFF"
@@ -361,11 +366,12 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
 def bngsim_tally(groups, capabilities=()) -> dict[str, int]:
     """How many jobs BNGsim got right, wrong, declined, and could not be judged on, and
     of the right ones how many with every reference agreeing (``pass``), with a
-    reference that failed or was refuted (``reference_failed``), and with every
-    disagreement attributed (``attributed``). ``pending``: the jobs of a partial
+    reference that failed or was refuted (``reference_failed``), with every
+    disagreement attributed (``attributed``), and with a disagreement our harness caused
+    and another reference agreeing (``harness_agreed``). ``pending``: the jobs of a partial
     snapshot with no result yet, which are not among the ``jobs`` counted."""
     out = {"jobs": 0, CORRECT: 0, "pass": 0, "reference_failed": 0, "attributed": 0,
-           WRONG: 0, DECLINES: 0, "not_judged": 0, "harness": 0, PENDING: 0}
+           "harness_agreed": 0, WRONG: 0, DECLINES: 0, "not_judged": 0, "harness": 0, PENDING: 0}
     for _, g in groups:
         word, how = bngsim_result(g, capabilities)
         if word == PENDING:
@@ -578,10 +584,14 @@ def _headline(snap: Snapshot) -> list[str]:
     if t["attributed"]:
         parts.append(f"{t['attributed']} where every disagreement is the reference's, or a "
                      "convention's, by a reviewed attribution (below)")
+    if t["harness_agreed"]:
+        parts.append(f"{t['harness_agreed']} where another reference agrees and a "
+                     "disagreement is our harness's, by a reviewed attribution (below)")
     lines = ["", "## BNGsim's result", "",
              f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
              + (f" ({'; '.join(parts)})" if parts else "")]
     wrong, declined, attributed, ours, pending = [], [], [], [], []
+    ours_agreed: list[str] = []  # jobs correct where a disagreement was our harness's
     ours_checks = 0  # of the jobs not judged for our harness, those its own check misjudged
     jobs_of = Counter(key for key, _ in groups)
     for (pos, setting), g in groups:
@@ -615,6 +625,13 @@ def _headline(snap: Snapshot) -> list[str]:
                     ev = f" ([evidence]({r['evidence']}))" if r.get("evidence") else ""
                     ours.append(f"  - {where}, {_engine_label(r)}: "
                                 f"{r.get('attribution') or ''}{ev}")
+        elif how == "harness_agreed":
+            for r in g:
+                if r.get("status") == "DIFF" and r.get("attributed_to"):
+                    ev = f" ([evidence]({r['evidence']}))" if r.get("evidence") else ""
+                    ours_agreed.append(f"  - {where}, {_engine_label(r)}"
+                                       + (" (our harness)" if r["attributed_to"] == "harness"
+                                          else "") + f": {r.get('attribution') or ''}{ev}")
         elif how == "attributed":
             for r in g:
                 if r.get("status") == "DIFF" and r.get("attributed_to"):
@@ -654,6 +671,11 @@ def _headline(snap: Snapshot) -> list[str]:
         lines += ["", "Disagreements attributed to the reference, or to a convention the engines "
                   "differ in (published/attributions.yaml; "
                   "the DIFF stays in correctness.csv):", "", *[x[2:] for x in attributed]]
+    if ours_agreed:
+        lines += ["", "Disagreements where another reference agrees with BNGsim and one was our "
+                  "harness's: it ran a reference wrongly, or its own check scored BNGsim's answer "
+                  "wrongly (published/attributions.yaml; the DIFF stays in correctness.csv):", "",
+                  *[x[2:] for x in ours_agreed]]
     return lines
 
 
@@ -845,10 +867,11 @@ def _attributed(snap: Snapshot) -> set[tuple[int, str]]:
 
 
 def _ours(snap: Snapshot) -> set[tuple[int, str]]:
-    """The jobs not judged because a disagreement in them was our harness's."""
+    """The jobs where a disagreement was our harness's: not judged, or correct where
+    another reference agrees (either way a timing behind it stays withheld)."""
     caps = snap.manifest.get("capabilities") or []
     return {key for key, g in _groups(snap.correctness)
-            if bngsim_result(g, caps) == (NOT_JUDGED, "harness")}
+            if bngsim_result(g, caps)[1] in ("harness", "harness_agreed")}
 
 
 def _timing_table(snap: Snapshot, groups: list, engines: list[str],
@@ -1150,6 +1173,10 @@ def index_readme(idx: dict[str, Any]) -> str:
         if total["attributed"]:
             parts.append(f"{total['attributed']} where every disagreement is the reference's, "
                          "or a convention's, by a reviewed attribution "
+                         f"([{attribution.FILE}]({attribution.FILE}))")
+        if total["harness_agreed"]:
+            parts.append(f"{total['harness_agreed']} where another reference agrees and a "
+                         "disagreement is our harness's "
                          f"([{attribution.FILE}]({attribution.FILE}))")
         headline = [
             f"Over the {n_published} published suites ({total['jobs']} correctness jobs):", "",

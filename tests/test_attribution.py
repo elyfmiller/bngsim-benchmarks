@@ -114,6 +114,9 @@ def test_a_diff_the_harness_check_scored_wrongly_is_named_as_ours():
     for other in ({"engine_version": "0.20.0"}, {"status": "ok"}, {"engine": "bngsim"},
                   {"problem": "gardner"}):
         assert "attributed_to" not in a.annotate(notes, {**row, **other})
+    # Its rows are BNGsim's, so an entry names the BNGsim versions it holds for.
+    with pytest.raises(a.AttributionError, match="BNGsim versions"):
+        _notes(harness=[{"engine": "engine_free", "problems": ["imoto"], "reason": "r"}])
     # It names the check, not BNGsim's family: an entry for "bngsim" is refused.
     with pytest.raises(a.AttributionError, match="harness's own check"):
         _notes(harness=[{"engine": "bngsim", "problems": ["imoto"], "reason": "r"}])

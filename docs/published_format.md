@@ -249,7 +249,7 @@ changes a verdict: a row keeps its `status` and a job its `outcome`.
 |---|---|---|
 | `diffs` | `suite`, `problem`, `setting`, `engine` (a reference), `version` (the reference version it was established on), `wrong` (`reference` or `convention`), `reason`, `evidence` (a URL); optionally `bngsim` (the BNGsim versions it was established on) | fills `attributed_to`, `attribution` and `evidence` on that `DIFF` row while its `engine_version` matches; otherwise the DIFF stands. Where every disagreement of a job is attributed to its reference, the summaries count the job under "BNGsim correct", with the reason; a capability whose DIFF can come from something no row shows (`sens`: BNGsim's own configurations and problem-level checks) is never counted so. Where no other tool agrees with BNGsim on the job (an agreeing row of BNGsim's own engines or checks, or of rm_driver, BNGsim's own nf_exact code, does not count), the attributions are the only evidence that BNGsim is right, so an entry then applies only to the BNGsim versions its `bngsim` names, matched on the record's version string alone (a build that reports a release's version is taken as that release); for any other BNGsim, or without `bngsim`, its DIFF stands until someone looks again. A sweep compares BNGsim with one engine, so there an entry always needs `bngsim` |
 | `issues` | `url`, `summary`, `about` (the engine it is filed about, or `bngsim`), and what it matches: `suites`, `problems`, `settings`, `versions`, `error` (a regular expression searched in the row's error) | fills `issue` on the matching rows of that engine, or `bngsim_issue` on every row of the matching jobs |
-| `harness` | `engine`, what it matches (as `issues`), `reason`, `evidence` | marks a reference's failure our harness caused (`attributed_to` `harness`): it is not the engine's, so it is kept off the reference-failure ledger. `engine` may also be `engine_free`, the steady state's engine-free checks (our code, not BNGsim's), for a `DIFF` the check scored wrongly; `versions` then names the BNGsim versions it was established on. Either way the job counts as not judged (our harness) unless another reference agrees with BNGsim |
+| `harness` | `engine`, what it matches (as `issues`), `reason`, `evidence` | marks a reference's failure our harness caused (`attributed_to` `harness`): it is not the engine's, so it is kept off the reference-failure ledger. `engine` may also be `engine_free`, the steady state's engine-free checks (our code, not BNGsim's), for a `DIFF` the check scored wrongly; `versions` (required) then names the BNGsim versions it was established on. Either way the job counts as not judged (our harness) unless another reference, another tool, agrees with BNGsim; then it is correct (`harness_agreed`) |
 | `screening` | `suite`, `problem`, `model` (a URL at a pinned commit), `engine`, `version`, `kind`, `symptom`, `evidence`, `link`, `issue` | a failure found while screening a candidate member that was then left out, listed on the ledger (published/reference-failures.md) |
 
 ## Summaries and staleness
@@ -290,19 +290,23 @@ drift from the data:
   *correct* where BNGsim agrees with every reference that ran (`PASS`;
   `REFERENCE_FAILED`, a reference crashed, timed out, could not run the model, or was
   refuted) or where every disagreement left is attributed to the reference or to a
-  convention (`attributed_to`, a `DIFF` job outside `sens`); *wrong* where a
+  convention (`attributed_to`, a `DIFF` job outside `sens`), or where a disagreement
+  is our harness's (`attributed_to` `harness`) and another reference, another tool,
+  agrees (`harness_agreed`); *wrong* where a
   disagreement stands, or BNGsim failed (`EXCEPTION`) or ran out of time (`TIMEOUT`),
   each named with what it disagrees with and linked to its record and to any upstream
   issue about it (`bngsim_issue`); *declines* where BNGsim refuses the model or protocol
-  in its own words (`UNSUPPORTED`); *not judged* for `BAD_TEST`; *pending* for a partial
+  in its own words (`UNSUPPORTED`); *not judged* for `BAD_TEST`, and where a
+  disagreement is our harness's and no other tool agrees with BNGsim (BNGsim's own
+  engines and checks do not count); *pending* for a partial
   snapshot's job with no result yet (`PENDING`), listed and counted apart from every
   other count (`jobs` does not include it). A reference's failure
   is counted apart, as the reference's, and never in BNGsim's column. The outcome codes
   are unchanged in the CSV and named under the table.
 - `published/README.md` and `published/index.json`: every suite of `specs.SUITES`, its
   latest snapshot (by `published` time), the tally of its correctness outcomes, BNGsim's
-  result (`bngsim_result`: `jobs`, `correct`, of them `pass`, `reference_failed` and
-  `attributed`, `wrong`, `declines`, `not_judged`, and `pending`, not among `jobs`),
+  result (`bngsim_result`: `jobs`, `correct`, of them `pass`, `reference_failed`,
+  `attributed` and `harness_agreed`, `wrong`, `declines`, `not_judged`, and `pending`, not among `jobs`),
   whether its release's results are `provisional` and whether the snapshot is
   `partial` (both shown beside the snapshot in the README), its `pending` jobs
   (`correctness`, `timing`), the reference engines' failures

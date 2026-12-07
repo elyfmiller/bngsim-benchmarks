@@ -334,6 +334,11 @@ def parse(data: Any, where: str = FILE) -> Notes:
                                       or h.match.engine in HARNESS_CHECKS):
             raise AttributionError(f"{at}: name the reference engine the harness ran wrongly, "
                                    f"or the harness's own check ({', '.join(HARNESS_CHECKS)})")
+        if h.match.engine in HARNESS_CHECKS and not h.match.versions:
+            # The check's rows are BNGsim's: an entry for any version would set aside a
+            # later BNGsim's DIFF there whatever it returned (as ``Diff.bngsim``).
+            raise AttributionError(f"{at}: name the BNGsim versions (`versions`) the "
+                                   f"{h.match.engine} entry was established on")
         harness.append(h)
     screening = []
     for at, e in entries("screening"):
