@@ -14,8 +14,10 @@ fork under the sweep's per-engine budget, from its own seed block (``ssa.seed_fo
 on the uniform grid of ``n_steps + 1`` points over ``[0, t_end]``. The parity finding
 is the ssa capability's permutation max-T test on per-cell means and variances of
 the species (false-alarm rate ``alpha`` = 1e-3), with bngsim's parity_core ensemble
-verdict beside it. The outcome follows ``_common.outcome``: PASS, DIFF, EXCEPTION
-(BNGsim failed), REFERENCE_FAILED (run_network failed), BAD_TEST, TIMEOUT. The ssa
+verdict beside it. The outcome follows ``_common.pair_outcome``: PASS, DIFF, EXCEPTION
+(BNGsim failed), REFERENCE_FAILED (run_network failed), BAD_TEST (BNGsim failed beside
+run_network, not out of time), TIMEOUT (BNGsim ran out of its budget, whatever
+run_network did). The ssa
 suites refute no reference on a disagreement, and neither does this sweep: a
 disagreement stays DIFF, with its attribution.
 
@@ -51,7 +53,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ssa
 from ._common import COUNT_ROUNDING, correctness_failures, engine_role, first_solves, \
-    isolated_trial, outcome, progress, reproducibility, run_isolated, threads
+    isolated_trial, pair_outcome, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 HARNESS_VERSION = "1"
@@ -199,10 +201,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
         verdicts[pair] = ssa._two_sample(stacks["bngsim"], stacks[pair], COMPARISON["pair"],
                                          prep)
     passed = None if not verdicts else bool(verdicts[pair].get("passed"))
-    result = outcome(rec.get("bngsim_error"),
-                     {pair: rec[f"{pair}_error"]} if f"{pair}_error" in rec else {}, 1, passed)
-    if result == "EXCEPTION" and str(rec.get("bngsim_error", "")).startswith("TIMEOUT"):
-        result = "TIMEOUT"
+    result = pair_outcome(rec.get("bngsim_error"), rec.get(f"{pair}_error"), passed)
     names = prep["species_names"]
     info["ensembles"] = {k: ssa._final_moments(v, names) for k, v in stacks.items()}
     rec.update({"outcome": result, "measurements": info})

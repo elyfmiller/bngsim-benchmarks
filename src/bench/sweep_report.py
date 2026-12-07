@@ -77,10 +77,19 @@ def columns(sw) -> list[str]:
            "outcome", "compared", "finding",
            "worst", "attribution", "attributed_wrong", "refuted_by", "reviewed_attribution",
            "reviewed_reason", "evidence", "issue", "bngsim_issue", "timing", "counted"]
+    if sw.kind == "sens":
+        out.append("plain_checked")
     for _, prefix in timed(sw):
         out += [f"{prefix}_{f}" for f in ENGINE_FIELDS]
     out += [ratio_column(n, d) for n, d in ratios(sw)]
-    return out + ["current", "correctness_wall_s", "timing_wall_s"]
+    return out + ["current", "outcome_now", "correctness_job", "correctness_wall_s",
+                  "timing_wall_s"]
+
+
+def _num(x) -> str:
+    """A number as a short cell (`` <x>``), or nothing where there is none: an error
+    over the peak of a species that is zero throughout is recorded as null."""
+    return f" {x:.2g}" if isinstance(x, (int, float)) and not isinstance(x, bool) else ""
 
 
 def _worst(rec: dict[str, Any]) -> str:
@@ -90,16 +99,15 @@ def _worst(rec: dict[str, Any]) -> str:
         w = ((v.get("species_check") or {}).get("worst") or {})
         if w:
             err = w.get("err_over_peak", w.get("error_over_peak"))
-            cells.append(f"{name}: {w.get('species')} {err:.2g}" if isinstance(err, float)
-                         else f"{name}: {w.get('species')}")
+            cells.append(f"{name}: {w.get('species')}{_num(err)}")
         tr = (v.get("trajectory") or {}).get("worst") or {}
         if tr:
-            cells.append(f"{name} trajectory: {tr.get('species')} {tr.get('err_over_peak', 0):.2g}")
+            cells.append(f"{name} trajectory: {tr.get('species')}{_num(tr.get('err_over_peak'))}")
         sw = (v.get("sensitivity") or {}).get("worst") or {}
         if sw:
             err = sw.get("error")
-            cells.append(f"{name} sensitivity: d{sw.get('output')}/d{sw.get('parameter')} "
-                         + (f"{err:.2g}" if isinstance(err, float) else str(err)))
+            cells.append(f"{name} sensitivity: d{sw.get('output')}/d{sw.get('parameter')}"
+                         + (_num(err) or f" {err}"))
         if v.get("p_value") is not None:
             cells.append(f"{name}: p={v['p_value']:.3g}")
     return "; ".join(cells)
@@ -332,21 +340,113 @@ def row(sweep, job_c, job_t, results_dir, fps, by_id, problem, notes=None) -> di
         "timing": timing,
     }
     per_traj = sweep.kind in PER_TRAJECTORY
+    # An AMICI sweep's model with no sensitivity set is compared, and timed, on its
+    # trajectories alone (pair_sens._trajectories_only, by pair_ode): its timed solves
+    # are plain ODE solves, so they go in the plain-solve columns, never in the
+    # sensitivity ones.
+    traj_only = sweep.kind == "sens" and compared == "trajectories"
+    plain_of = {"bngsim_ode": "bngsim", f"{sweep.pair}_ode": sweep.pair}
     for engine, prefix in timed(sweep):
-        out.update(engine_cells(shown, engine, prefix, per_traj))
+        source = plain_of.get(engine) if traj_only else engine
+        out.update(engine_cells(shown if source else None, source or engine, prefix,
+                                per_traj))
     # A timing counts where both engines agreed, both engines of the headline ratio were
     # timed, and every timed repetition reproduced the first run: the same answer, at
     # two costs. A timing job whose other engine failed to build or run is not counted.
+    agreed = bool(shown is not None and out["outcome"] == "PASS"
+                  and shown.get("outcome") == "PASS")
     num, den = ratios(sweep)[0]
-    out["counted"] = bool(shown is not None and out["outcome"] == "PASS"
-                          and shown.get("outcome") == "PASS"
-                          and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
+    out["counted"] = bool(agreed and out.get(f"{num}_solve_s") and out.get(f"{den}_solve_s"))
+    if sweep.kind == "sens":
+        # The plain solves timed beside the sensitivity solves: whether the timing job
+        # checked them against those solves (pair_sens._plain_check; None for a record
+        # from before it did, or one whose AMICI was not timed). A trajectories-only
+        # row has no such solves: its AMICI build carries no sensitivity code, so its
+        # plain times are shown and no plain ratio of it is given or counted.
+        out["plain_checked"] = None if traj_only else _plain_checked(shown, sweep)
     for num, den in ratios(sweep):
         a_, b_ = out.get(f"{num}_solve_s"), out.get(f"{den}_solve_s")
-        out[ratio_column(num, den)] = (a_ / b_) if (out["counted"] and a_ and b_) else None
+        ok = out["counted"]
+        if sweep.kind == "sens" and (num, den) == ("other_ode", "bngsim_ode"):
+            ok = ok and out["plain_checked"] is True
+        out[ratio_column(num, den)] = (a_ / b_) if (ok and a_ and b_) else None
+    # A record written before the current outcome rule may carry another label for the
+    # same stored errors: it is not current (publish refuses it) until it runs again.
+    now = outcome_now(sweep, crec)
+    if now is not None and now != out["outcome"]:
+        current = False
     out.update({"current": current, "correctness_wall_s": (crec or {}).get("wall_seconds"),
-                "timing_wall_s": (trec or {}).get("wall_seconds")})
+                "timing_wall_s": (trec or {}).get("wall_seconds"),
+                "outcome_now": now if now != out["outcome"] else None,
+                "correctness_job": job_c.id})
     return out
+
+
+def outcome_now(sweep, crec: dict[str, Any] | None) -> str | None:
+    """The outcome the current rule (``_common.pair_outcome``) gives a pairwise sweep's
+    correctness record from the errors it stores, where those decide it: BNGsim's side
+    failed (in rm-nfsim, either side). None where they do not, and for a model the
+    harness could not prepare."""
+    if crec is None or sweep.kind not in ("ode", "sens", "nf", "ssa") or "error" in crec:
+        return None
+    from .capabilities import nf, pair_sens
+    from .capabilities._common import pair_outcome
+    from .capabilities.pair_nf import BNGSIM_METHODS
+
+    system = sweep.system if sweep.kind == "nf" else "bngsim"
+    bn, other = crec.get(f"{system}_error"), crec.get(f"{sweep.pair}_error")
+    both = sweep.kind == "nf" and sweep.pair in BNGSIM_METHODS
+    if not bn and not (both and other):
+        return None
+    # A model compared on its trajectories alone ran pair_ode's correctness.
+    traj = (crec.get("sensitivity") or {}).get("applicable") is False
+    refused = (pair_sens.bngsim_refused if sweep.kind == "sens" and not traj
+               else nf.bngsim_refused if sweep.kind == "nf" else None)
+    return pair_outcome(bn, other, None, refused=refused, other_is_bngsim=both)
+
+
+def _ratios_of(values) -> list[float]:
+    """The finite, positive ratios among ``values``: what a geometric mean holds."""
+    return [float(x) for x in values if x is not None and math.isfinite(x) and x > 0]
+
+
+def _presim_line(num: str, den: str, counted: list[dict[str, Any]]) -> list[str]:
+    """The pre-simulation ratio's summary line, over the rows whose two pre-sims were
+    both measured in their timing job. A compile read from the store of compiled AMICI
+    models (``<prefix>_codegen_from`` "stored build") was measured when the build was
+    made, on another node, so it is left out of the mean, and the line says how many
+    were."""
+    from .gather import STORED_BUILD
+
+    have = [r for r in counted if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")]
+    stored = [r for r in have if STORED_BUILD in (r.get(f"{num}_codegen_from"),
+                                                  r.get(f"{den}_codegen_from"))]
+    vals = _ratios_of([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in have
+                       if r not in stored])
+    left = (f"; {len(stored)} left out, whose compile came from a stored build, measured "
+            "where it was built") if stored else ""
+    g = _geomean_ci(vals)
+    if g:
+        return [f"- {num}/{den} pre-simulation, geometric mean {g[0]:.3g} "
+                f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(vals)} models{left})"]
+    if stored:
+        return [f"- {num}/{den} pre-simulation: not reported; every one of the {len(stored)} "
+                "timed models' compiles came from a stored build, measured where it was "
+                "built, not on the timing node"]
+    return []
+
+
+def _plain_checked(trec: dict[str, Any] | None, sweep) -> bool | None:
+    """Whether a sensitivity sweep's timing checked both of its timed plain solves and
+    found each the answer of its engine's sensitivity solve (``plain_check``); None
+    where it has no timing, or was recorded before the check."""
+    if trec is None:
+        return None
+    pc = (trec.get("measurements") or {}).get("plain_check")
+    need = ("bngsim_ode", f"{sweep.pair}_ode")
+    if not isinstance(pc, dict) or any(n not in pc for n in need):
+        return None
+    return all(bool((pc.get(n) or {}).get("passed")) for n in need)
 
 
 def _geomean_ci(ratios: list[float]) -> tuple[float, float, float] | None:
@@ -389,7 +489,10 @@ def rows_for(name: str, load, args, fps) -> tuple[list[dict[str, Any]], list[Any
         if crec is not None:
             crecs.append(crec)
         trec = read_result(args.results, t) if t is not None else None
-        if trec is not None and r["counted"]:
+        # Every timing a row shows, counted or not (a trajectories-only row's plain
+        # times, a timing whose other engine failed), is published, so publish's
+        # one-build, one-node-type check must see it.
+        if trec is not None and not str(r["timing"]).startswith("withheld"):
             trecs.append(trec)
     return rows, crecs, trecs
 
@@ -400,6 +503,7 @@ def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]
     out_dir = Path(args.reports)
     out_dir.mkdir(parents=True, exist_ok=True)
     reports: dict[str, list[dict[str, Any]]] = {}
+    relabel: list[str] = []
     lines = ["# Sweeps", "",
              "Pairwise parity and timing over whole corpora (docs/sweeps.md). Kept out of the "
              "core suites' tables. Times are absolute seconds on the node each row records; "
@@ -427,6 +531,16 @@ def gather(names: list[str], load, args, fps) -> dict[str, list[dict[str, Any]]]
             w.writeheader()
             w.writerows(rows)
         lines += settings_report.report(sw, rows, out_dir) if settings else render(sw, rows)
+        relabel += [r["correctness_job"] for r in rows if r.get("outcome_now")]
+    # The correctness jobs whose recorded outcome the current rule labels otherwise, for
+    # `bench sweep run --jobs-from <reports>/relabel.txt --correctness-only --force`.
+    path = out_dir / "relabel.txt"
+    if relabel:
+        path.write_text("\n".join(relabel) + "\n", encoding="utf-8")
+        print(f"warning: {len(relabel)} correctness records carry an outcome the current rule "
+              f"gives otherwise; their job ids are in {path} (re-run them with --force)")
+    else:
+        path.unlink(missing_ok=True)
     if "rm-nfsim" in reports:
         lines += nf_method_section(reports["rm-nfsim"], out_dir)
     (out_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -473,25 +587,33 @@ def render(sw, rows: list[dict[str, Any]]) -> list[str]:
     if rev:
         out.append("Reviewed attributions (published/attributions.yaml): "
                    + ", ".join(f"{k} {v}" for k, v in sorted(rev.items())) + ".")
+    relabel = Counter(f"{r['outcome']} -> {r['outcome_now']}" for r in ran
+                      if r.get("outcome_now"))
+    if relabel:
+        out.append(f"{sum(relabel.values())} models' recorded outcome is not what the current "
+                   "rule gives their stored errors (recorded before it; re-run them, "
+                   "`relabel.txt`): " + ", ".join(f"{k} {v}" for k, v in sorted(relabel.items()))
+                   + ".")
     out.append(f"Timed where both agreed: {len(counted)} models.")
     for i, (num, den) in enumerate(ratios(sw)):
-        g = _geomean_ci([r[ratio_column(num, den)] for r in counted])
+        # Each mean says how many ratios it holds: a ratio's engines need not both have
+        # been timed on every counted model (NFsim in rm-nfsim), nor its plain solves
+        # checked (an AMICI sweep's plain ratio, ``plain_checked``).
+        vals = _ratios_of([r[ratio_column(num, den)] for r in counted])
+        g = _geomean_ci(vals)
         if g:
             out.append(f"- {num}/{den} warm solve, geometric mean {g[0]:.3g} "
-                       f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(counted)} models)")
-        go = _geomean_ci([r[f"{num}_own_solve_s"] / r[f"{den}_own_solve_s"] for r in counted
+                       f"(95% CI {g[1]:.3g}-{g[2]:.3g}; {len(vals)} models)")
+        own = _ratios_of([r[f"{num}_own_solve_s"] / r[f"{den}_own_solve_s"] for r in counted
                           if r.get(f"{num}_own_solve_s") and r.get(f"{den}_own_solve_s")])
+        go = _geomean_ci(own)
         if go:
             out.append(f"- {num}/{den} own solve per trajectory (start-up left out), geometric "
-                       f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g})")
+                       f"mean {go[0]:.3g} (95% CI {go[1]:.3g}-{go[2]:.3g}; {len(own)} models)")
         # An AMICI sweep's plain solves share their engines' builds with the
         # sensitivity solves, so only the headline pair has a pre-sim of its own.
-        gp = _geomean_ci([r[f"{num}_presim_s"] / r[f"{den}_presim_s"] for r in counted
-                          if r.get(f"{num}_presim_s") and r.get(f"{den}_presim_s")]) \
-            if (i == 0 or sw.kind in PER_TRAJECTORY) else None
-        if gp:
-            out.append(f"- {num}/{den} pre-simulation, geometric mean {gp[0]:.3g} "
-                       f"(95% CI {gp[1]:.3g}-{gp[2]:.3g})")
+        if i == 0 or sw.kind in PER_TRAJECTORY:
+            out += _presim_line(num, den, counted)
     unit = "s per trajectory" if sw.kind in PER_TRAJECTORY else "s"
     head = " | ".join(f"{p} pre-sim s | {p} solve {unit}" for _, p in pre[:3])
     out += ["", f"| model | species | finding | {head} | timing |",
@@ -576,7 +698,8 @@ class PublishError(RuntimeError):
 
 
 # What a published row leaves out: the run's bookkeeping, not a measurement.
-UNPUBLISHED = ("current", "correctness_wall_s", "timing_wall_s")
+UNPUBLISHED = ("current", "correctness_wall_s", "timing_wall_s", "outcome_now",
+               "correctness_job")
 
 
 def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
@@ -613,13 +736,18 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     nodes = {(r.get("environment") or {}).get("node_type") for r in trecs}
     stale = [r["model"] for r in rows if not r["current"] and r["outcome"] != "missing"]
     missing = [r["model"] for r in rows if r["outcome"] == "missing"]
+    # A row whose timing could run (its correctness lets it) but has no record: the
+    # section is incomplete until it runs, as it is for a missing correctness result.
+    untimed = [r["model"] for r in rows if r["outcome"] != "missing"
+               and r.get("timing") == "missing" and sw.kind != "structure"]
     doc = sweeps.load_corpus(args.root, sw.corpus)
     sampled = len(rows) < len(doc["models"])
-    if (stale or missing or sampled) and not allow_partial:
+    if (stale or missing or untimed or sampled) and not allow_partial:
         raise PublishError(f"{name}: {len(rows)} of the corpus's {len(doc['models'])} models "
-                           f"selected, {len(missing)} without a correctness result and "
-                           f"{len(stale)} not current (e.g. {(missing + stale)[:3]}); run them, "
-                           "or pass --allow-partial for a pilot")
+                           f"selected, {len(missing)} without a correctness result, "
+                           f"{len(untimed)} without the timing their correctness allows and "
+                           f"{len(stale)} not current (e.g. {(missing + untimed + stale)[:3]}); "
+                           "run them, or pass --allow-partial for a pilot")
     builds.discard(None)
     versions.discard(None)
     nodes.discard(None)
@@ -658,8 +786,9 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
             "corpus": {"name": sw.corpus, "built_from": doc.get("built_from"),
                        "n_models": len(doc["models"]), "n_excluded": len(doc.get("excluded") or [])},
             "rows": len(shown), "timed": sum(bool(r.get("counted")) for r in shown),
+            "untimed": len(untimed),
             **({} if sw.kind == "structure" else {"structure_not_shown": no_structure}),
-            "partial": bool(missing or stale or sampled),
+            "partial": bool(missing or stale or untimed or sampled),
             "bngsim": {"version": version, "build_commit": build, **build_features(records)},
             "engines": engine_versions(records),
             "node_type": next(iter(nodes)) if nodes else None,
