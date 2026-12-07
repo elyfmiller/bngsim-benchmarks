@@ -33,7 +33,8 @@ by everything bound. At RAFi1_0 = 0 nothing binds, and point 0 passes (4e-13).
 
 [imoto2026_clamped_drug.py](imoto2026_clamped_drug.py) runs the harness's own checks
 (`steady.network_checks`, `steady.engine_free`) on BNGsim's 20 states from the published
-record, as the harness reads the `.net` and with `@compartment::$Species` read as fixed:
+record, as the harness read the `.net` in the run and as the reader reads it now, with
+`@compartment::$Species` fixed (issue #131):
 
     pixi run python docs/evidence/imoto2026_clamped_drug.py MODEL.net RECORD.json
 
@@ -41,10 +42,10 @@ Its output (2026-12-06, bngsim 0.19.0's states, BioNetGen 2.9.5's network):
 
 | reading | species read as fixed | conservation, worst over 20 points | residual |
 |---|---|--:|--:|
-| as the harness reads it | none | 0.04617250117 at point 19: FAIL | 5.3e-12: PASS |
-| `@cell::$X` read as fixed | RAFi1, RAFi2, Cobimetinib | 8.9e-13: PASS | 5.3e-12: PASS |
+| as the harness read it in the run | none | 0.04617250117 at point 19: FAIL | 5.3e-12: PASS |
+| as the reader reads it now | RAFi1, RAFi2, Cobimetinib | 8.9e-13: PASS | 5.3e-12: PASS |
 
-As the harness reads it, the script reproduces the run's verdict to every digit
+As the run read it, the script reproduces the run's verdict to every digit
 (0.046172501173637456 at point 19, 0.0074 at point 1).
 
 and, at each dose, the free and the bound drug in BNGsim's state (bound: each species'
@@ -77,8 +78,8 @@ drug's total is among the laws; read as fixed, every basis passes.
   show no drift of a conserved total.
 
 With every reference failed, the job has no reference verdict, so published/attributions.yaml
-counts it as not judged (our harness), not as BNGsim correct. A later run judges it once the
-reader takes a `$` after a compartment prefix. Of the BNGL members of the suites, only Imoto
-2026 and Fröhlich 2023 (ode-net, ode-antimony, where no check reads the fixed species) seed a
-fixed species in a compartment, and every other ss-net and ss-sbml job of the run passed both
-engine-free checks.
+counts it as not judged (our harness), not as BNGsim correct. The reader takes a `$` after a
+compartment prefix since issue #131's fix, so a later run judges it. Of the BNGL members of
+the suites, only Imoto 2026 and Fröhlich 2023 (ode-net, ode-antimony, where no check reads
+the fixed species) seed a fixed species in a compartment, and every other ss-net and ss-sbml
+job of the run passed both engine-free checks.
