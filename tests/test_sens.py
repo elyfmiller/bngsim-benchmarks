@@ -928,17 +928,26 @@ class _FakeModel:
         self.calls.append(("ic", d))
 
 
-def _bngsim_protocol(proto, calls, refuse_after_reset=False):
+# bngsim 0.19.0's refusal to carry sensitivities across a later species reset, and the
+# error later bngsim raises when a written species' row is not given (lanl/bngsim#1950).
+NO_SEED_0_19 = ("Simulation failed: carry_sensitivities=True, but no matching "
+                "forward-sensitivity seed from a prior phase is available.")
+ROW_UNKNOWN = ("carry_sensitivities=True, but the carried dx/d\u03b8 row of 'A()' is not known "
+               "(NaN), as set_concentration() leaves the row of a species it writes after a "
+               "sensitivity run.")
+
+
+def _bngsim_protocol(proto, calls, refuse_after_reset=False, refusal=None):
     st = netfile.structure(GATED_NET)
     sched = sens.schedule(st, proto)
     sens.reset_values(GATED_NET, sched, ["k0", "A0"], np.array([0.2, 10.0]))
+    refusal = refusal or RuntimeError(NO_SEED_0_19)
 
     def run(**kw):
         carried = kw.get("carry_sensitivities", False)
         calls.append(("run", kw["t_span"], carried))
         if refuse_after_reset and carried and any(c[0] == "conc" for c in calls):
-            raise RuntimeError("Simulation failed: carry_sensitivities=True, but no matching "
-                               "forward-sensitivity seed from a prior phase is available.")
+            raise refusal
         return types.SimpleNamespace(species=np.array([[1.0, 0.0], [0.6, 0.4], [0.5, 0.5]]))
 
     engine = sens._BngsimProtocol()
@@ -979,6 +988,59 @@ def test_bngsim_refusing_to_carry_across_a_later_reset_is_unsupported_in_its_own
     plain = _bngsim_protocol(RESET_PROTO, calls, refuse_after_reset=True)
     plain._protocol(carry=False)
     assert ("conc", "A()", 20.0) in calls
+
+
+def test_a_later_reset_tells_bngsim_the_written_species_row_before_the_carried_run():
+    calls = []
+    _bngsim_protocol(RESET_PROTO, calls)._protocol(carry=True)
+    i = calls.index(("conc", "A()", 20.0))
+    assert calls[i + 1:i + 3] == [("ic", {"A()": {"k0": 0.0, "A0": pytest.approx(2.0)}}),
+                                  ("run", (-2.0, 0.0), True)]
+    # A plain solve has no sensitivity row to give.
+    calls.clear()
+    _bngsim_protocol(RESET_PROTO, calls)._protocol(carry=False)
+    assert not [c for c in calls if c[0] == "ic"]
+
+
+def test_bngsim_asking_for_a_reset_row_is_the_harness_failure_not_unsupported():
+    # Later bngsim raises this only when the harness did not give the row: a harness
+    # mistake, which must not be published as a BNGsim gap.
+    refusal = ValueError(ROW_UNKNOWN)
+    engine = _bngsim_protocol(RESET_PROTO, [], refuse_after_reset=True, refusal=refusal)
+    with pytest.raises(ValueError) as err:
+        engine._protocol(carry=True)
+    assert err.value is refusal
+
+
+@pytest.mark.integration
+def test_bngsim_carries_every_sensitivity_across_a_later_reset(tmp_path):
+    pytest.importorskip("bngsim")
+    net = tmp_path / "m.net"
+    net.write_text(GATED_NET)
+    proto = {**RESET_PROTO, "rtol": 1e-10, "atol": 1e-12}
+    params = ["k0", "k1", "A0"]
+    sched = sens.schedule(netfile.structure(GATED_NET), proto)
+    sens.reset_values(GATED_NET, sched, params, np.array([0.2, 0.5, 10.0]))
+    engine = sens.BngsimSens(net, proto, params, schedule=sched)
+    try:
+        S, X = engine.tensors(engine.run())
+    except RuntimeError as exc:
+        # A bngsim without lanl/bngsim#1950 (0.19.0) refuses in its own words. Any
+        # other failure, such as later bngsim's error for a row the harness did not
+        # give, fails the test.
+        if not re.match(r"UNSUPPORTED: .*phase 2 of 3: .*no matching", str(exc)):
+            raise
+        return
+    t = sens.times(proto)
+    # A := 2*A0 at -2: A = 2 A0 exp(-2 k0 - (k0 + k1) t); B keeps the first phase's
+    # A0 (1 - exp(-3 k0)).
+    a = 20.0 * np.exp(-0.4 - 0.7 * t)
+    dA = np.stack([-(2.0 + t) * a, -t * a, a / 10.0], axis=1)
+    dB = np.stack([30.0 * np.exp(-0.6) + (2.0 + t) * a, t * a,
+                   (1.0 - np.exp(-0.6)) + 2.0 - a / 10.0], axis=1)
+    np.testing.assert_allclose(X[:, 0], a, rtol=1e-7)
+    np.testing.assert_allclose(S[:, 0, :], dA, rtol=1e-6, atol=1e-8)
+    np.testing.assert_allclose(S[:, 1, :], dB, rtol=1e-6, atol=1e-8)
 
 
 def _gated_exact(text, t_end, n_steps):

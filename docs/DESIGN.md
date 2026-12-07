@@ -830,8 +830,8 @@ timeout is. Any other disagreement is a DIFF. A significant column no agreeing
 reference judged is REFERENCE_FAILED too. A reference that cannot run the protocol at
 all (COPASI on a multi-phase one: its task cannot start from an earlier phase's
 sensitivities) is `not_applicable`: named, not run, not counted. BNGsim refusing a
-protocol in its own words (it will not carry sensitivities across a species reset)
-is UNSUPPORTED; the references still run, and whether they agree with each other is
+protocol in its own words (bngsim 0.19.0 will not carry sensitivities across a species
+reset) is UNSUPPORTED; the references still run, and whether they agree with each other is
 recorded beside it.
 
 **Phases.** A protocol is one measured phase or an ordered list of finite phases

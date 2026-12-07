@@ -628,7 +628,7 @@ def test_a_sens_setting_and_a_reference_that_does_not_apply_are_named(tmp_path):
 
 
 def test_bngsim_refusing_a_protocol_reads_the_references_agreement_not_a_crash(tmp_path):
-    """UNSUPPORTED (BNGsim will not carry sensitivities across a species reset): BNGsim
+    """UNSUPPORTED (bngsim 0.19.0 will not carry sensitivities across a species reset): BNGsim
     is no reference column, and the row says whether the references agree with each
     other instead of counting BNGsim among them."""
     job = Job("sens", "trka", SENS_ENGINES, "auto", CORRECTNESS)
