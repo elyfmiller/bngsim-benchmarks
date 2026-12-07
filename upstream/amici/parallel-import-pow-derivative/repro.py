@@ -9,10 +9,10 @@ starts at 0 builds into one that fails.
    importing process only. With it active, the pool's workers still have sympy's own
    `Pow._eval_derivative`, and d/dx (x/K)**h comes out as h*(x/K)**h/x there, against
    h*(x/K)**(h - 1)/K in the importing process.
-2. A model: an inhibitor x starts at 0 and decays, and 16 species z1..z16 are each made at
-   rate 1 and removed at rate (x/K)**h * z_i, with K = 1 and h = 2 (parameters). x stays
-   0, so z_i(t) = t. (AMICI computes a Jacobian in its pool only if it has at least 16
-   nonzero entries.) The model is built with AMICI_IMPORT_NPROCS=1 and with
+2. A model: x starts at 0 and decays, so it stays at 0, and z1..z8 are each made at rate 1
+   and removed at rate (x/K)**h * z_i, with K = 1 and h = 2 (parameters), so z_i(t) = t.
+   Its dwdx has 17 entries; AMICI computes a Jacobian in its pool only if it has at least
+   16 (`_MIN_PARALLEL_ELEMENTS`). The model is built with AMICI_IMPORT_NPROCS=1 and with
    AMICI_IMPORT_NPROCS=2, and both builds are simulated.
 """
 import os
@@ -23,11 +23,16 @@ from pathlib import Path
 import numpy as np
 import sympy as sp
 
-N_RATES = 16  # amici._symbolic.sympy_utils._MIN_PARALLEL_ELEMENTS
 MATH = 'xmlns="http://www.w3.org/1998/Math/MathML"'
 
 
-def sbml():
+def min_parallel():
+    """The fewest Jacobian entries that AMICI computes in its pool."""
+    from amici._symbolic import sympy_utils as su
+    return max(16, getattr(su, "_MIN_PARALLEL_ELEMENTS", 16))
+
+
+def sbml(n_z):
     def reaction(rid, law, reactant=None, product=None, modifier=None):
         parts = [f'      <reaction id="{rid}" reversible="false">']
         for tag, sid in (("listOfReactants", reactant), ("listOfProducts", product)):
@@ -43,7 +48,7 @@ def sbml():
 
     hill = ("<apply><power/><apply><divide/><ci> x </ci><ci> K </ci></apply>"
             "<ci> h </ci></apply>")
-    zs = [f"z{i}" for i in range(1, N_RATES + 1)]
+    zs = [f"z{i}" for i in range(1, n_z + 1)]
     species = "\n".join(
         f'      <species id="{s}" compartment="c" initialAmount="0" '
         'hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>'
@@ -75,27 +80,30 @@ def sbml():
 """
 
 
-def is_patched(_):
+def is_patched(_=None):
     from amici._symbolic import sympy_utils as su
     return sp.Pow._eval_derivative is su._custom_pow_eval_derivative
 
 
-def where_patched():
-    """With the patch active (as during import): is it active here and in the pool's
-    workers, and d/dx (x/K)**h here and through the pool (smart_jacobian)."""
+def worker_state(_):
+    return os.getpid(), is_patched()
+
+
+def where_patched(n_rows):
+    """With the patch active (as during import): is it active here and in each of the
+    pool's workers, and d/dx (x/K)**h here and through the pool (smart_jacobian)."""
     from amici._symbolic import sympy_utils as su
 
     @su._monkeypatch_sympy
     def look():
         x, K, h = sp.symbols("x K h")
-        f = sp.Matrix([(x / K) ** h] * N_RATES)
+        f = sp.Matrix([(x / K) ** h] * n_rows)
         os.environ["AMICI_IMPORT_NPROCS"] = "1"
         serial = su.smart_jacobian(f, sp.Matrix([x]))[0, 0]
         os.environ["AMICI_IMPORT_NPROCS"] = "2"
         pooled = su.smart_jacobian(f, sp.Matrix([x]))[0, 0]
-        here = is_patched(0)
-        there = su._get_pool(2).map(is_patched, range(2))
-        return here, there, serial, pooled
+        workers = dict(su._get_pool(2).map(worker_state, range(32), chunksize=1))
+        return is_patched(), [workers[pid] for pid in sorted(workers)], serial, pooled
 
     try:
         return look()
@@ -145,7 +153,8 @@ def main():
     except (PackageNotFoundError, KeyError, ValueError):
         vcs = None
     print("amici", amici.__version__ + (f" (git {vcs['commit_id'][:7]})" if vcs else ""))
-    here, there, serial, pooled = where_patched()
+    n = min_parallel()
+    here, there, serial, pooled = where_patched(n)
     print("1. patch active in the importing process:", here, "| in the pool's workers:", there)
     print("   d/dx (x/K)**h, AMICI_IMPORT_NPROCS=1:", serial)
     print("   d/dx (x/K)**h, AMICI_IMPORT_NPROCS=2:", pooled)
@@ -159,7 +168,7 @@ def main():
 
     work = Path(tempfile.mkdtemp())
     path = work / "pow_at_zero.xml"
-    path.write_text(sbml())
+    path.write_text(sbml(n // 2))  # dwdx: 2 * (n // 2) + 1 entries
     times = np.array([0.0, 1.0, 2.0])
     expected = times
     print(f"2. z1 at t = {times.tolist()}: expected {np.round(expected, 6).tolist()}")
@@ -174,6 +183,7 @@ def main():
               f"{np.round(z1, 6).tolist()}")
     shutil.rmtree(work, ignore_errors=True)
     a, b = runs[1][2], runs[2][2]
+    code_differs = a != b
     for f in sorted(set(a) | set(b)):
         diff = [(s1, s2) for s1, s2 in zip(a.get(f, []), b.get(f, [])) if s1 != s2]
         if diff:
@@ -184,15 +194,15 @@ def main():
             print(f"   {f}: {len(a.get(f, []))} entries serial, {len(b.get(f, []))} parallel")
 
     serial_ok, parallel_ok = runs[1][1], runs[2][1]
-    if derivative_differs and serial_ok and not parallel_ok:
+    if derivative_differs and code_differs and serial_ok and not parallel_ok:
         print(f"REPRODUCED: the pool's workers lack the Pow-derivative patch "
               f"({there}); built with AMICI_IMPORT_NPROCS=2 the model fails "
               f"(status {runs[2][0]}), with AMICI_IMPORT_NPROCS=1 it gives z1 = t "
               "(status 0)")
     else:
         print(f"NOT REPRODUCED: workers patched {there}, derivative differs "
-              f"{derivative_differs}; serial build ok {serial_ok}, parallel build ok "
-              f"{parallel_ok}")
+              f"{derivative_differs}, generated code differs {code_differs}; serial build "
+              f"ok {serial_ok}, parallel build ok {parallel_ok}")
 
 
 if __name__ == "__main__":  # the import pool's workers re-import this module

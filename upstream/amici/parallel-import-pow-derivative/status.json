@@ -24,14 +24,14 @@
    "date": "2026-12-06",
    "platform": "Linux x86_64, Python 3.12, sympy 1.14.0",
    "reproduced": true,
-   "summary": "workers lack the patch ([False, False]); d/dx (x/K)**h in the pool h*(x/K)**h/x; 17-species model: AMICI_IMPORT_NPROCS=1 status 0, z1 = [0, 1, 2] = t; =2: 16 of 33 dwdx.cpp entries divide by x_, NaN Jacobian, status -4 at t = 0"
+   "summary": "workers lack the patch ([False, False]); d/dx (x/K)**h in the pool h*(x/K)**h/x; 9-species model: AMICI_IMPORT_NPROCS=1 status 0, z1 = [0, 1, 2] = t; =2: 8 of 17 dwdx.cpp entries divide by x_, NaN Jacobian, status -4 at t = 0"
   },
   {
    "version": "main 06c9c48 (built from source)",
    "date": "2026-12-06",
    "platform": "Linux x86_64, Python 3.12, sympy 1.14.0",
    "reproduced": true,
-   "summary": "same output"
+   "summary": "same output; AMICI's test_sympy_exp_monkeypatch passes at AMICI_IMPORT_NPROCS=1 and fails at 2 (assert -42 == 0)"
   },
   {
    "version": "1.2.0 (PyPI, from requirements.txt in a clean venv)",
