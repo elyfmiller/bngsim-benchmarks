@@ -1184,6 +1184,11 @@ view (unconfirmed). So:
   - Each task's `bench run` also has a deadline at the end of its allocation, so an
     underestimate costs only the jobs in flight. Those jobs run again at the next
     submit.
+  - Memory bounds a task's workers as well as its cores: a job starts beside others
+    only when the peak memory its earlier records measured, and theirs, fit the node
+    (docs/release_run.md). A job a node out of memory broke (a shared library its
+    worker could not map, an engine out of memory beside other jobs) is the harness's
+    failure: it is never recorded as the model's outcome, and runs again once, alone.
 - **Long jobs:** a problem whose own estimate exceeds one allocation is flagged and
   not submitted. `--skip-long` submits the rest, and the long ones run on a
   checked-out node.

@@ -330,6 +330,26 @@ submit --estimates`; each submission's `plan.json` lists the jobs they raised. A
 planned past one allocation of the normal config goes to the long config, as any long
 unit does.
 
+**Workers by memory as well as cores.** Every result records its job's peak memory
+beside its wall time (`peak_rss_bytes`: the largest resident set of the worker or of
+any process it waited for; `memory.scratch_bytes`: what its scratch directory held,
+node memory where `TMPDIR` is a RAM file system). The planning estimates carry 1.25
+times the newest peak a record measured (`peak_bytes`), `bench submit` writes them
+beside an array's tasks (`peaks.json`), and each task's `bench run --peaks` starts a
+job beside others only when the expected peaks of the jobs running and its own fit 80%
+of the node's memory, and the node has that much available then with a tenth of its
+memory to spare (`bench.memory`; a job's own earlier record gives its peak too, and one
+never measured is taken at 1 GiB). A job that does not fit waits for running jobs to
+end, and the jobs behind it start only where they leave it room, so the jobs known to
+be heavy run with fewer neighbors. A job a node out of memory broke anyway is the
+harness's failure, not the model's: a worker that could not map a shared library or
+import NumPy, or a job whose engines ran out of memory (`MemoryError`,
+`std::bad_alloc`, `Cannot allocate memory`), writes no record (`HARNESS-FAILURE` in the
+array log), and runs again once, alone, after the other jobs of its phase. What it
+records then is its own, a memory error included (`memory.ran_alone`); a worker that
+fails alone too leaves no result (`HARNESS-FAILED`), so a later round runs it again.
+`bench run --memory-gb` sets the budget by hand (0: none).
+
 **Short arrays, slow models on their own, and a plan up front.** A run is planned to end
 in hours, not days:
 - *Spread.* Every array is packed over the nodes it may hold at once (`bench submit
@@ -444,8 +464,9 @@ Timing uses little of what it holds by design: one timing job per node.
   was refuted, on a model where `published/reference-failures.json` lists no such failure.
 - Jobs that timed out (their own budget), array tasks that did not complete (`sacct`:
   TIMEOUT, FAILED, NODE_FAIL, OUT_OF_MEMORY, CANCELLED), the lines of the array logs that
-  say a job left no result (cut at the deadline, a worker that crashed), units that could
-  not fit, and every job still without a current result.
+  say a job left no result (cut at the deadline, a worker that crashed) or that a node out
+  of memory broke it (`HARNESS-FAILURE`, run again alone; `HARNESS-FAILED`, alone too),
+  units that could not fit, and every job still without a current result.
 
 A reference engine that fails is a result to record, not something to patch in its
 adapter.
