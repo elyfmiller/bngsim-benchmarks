@@ -336,11 +336,14 @@ time an engine the record of that time did not: one the record left out (its
 whose verdict passed this time. The record holds none of that engine's time, which can be
 most of the job's: COPASI timed out on Imoto 2026 in bngsim 0.19.0's correctness job, so
 that run timed the model without it, in 2.2 h; once COPASI passes, it takes about an hour
-a solve and the job no longer fits a 10 h allocation. The chain sends such a job to the
-long timing config whatever its estimate (RUN.json's `sent_long` says which engines), and
-plans it there at its earlier estimate plus 1.25 x 8 times each new engine's cold build
-and first solve in this run's correctness job (the timing's trial, its timed build, a
-warm-up round and five measured rounds). The estimates file marks it (`out_of_date`).
+a solve and the job no longer fits a 10 h allocation. Such a job is planned at its
+earlier estimate plus 1.25 x 8 times each new engine's cold build and first solve in this
+run's correctness job (the timing's trial, its timed build, a warm-up round and five
+measured rounds), and the estimates file marks it (`out_of_date`). Where the new engines
+are more than a quarter of that figure, the estimate is mostly a guess, and the chain
+sends the job to the long timing config whatever its estimate (RUN.json's `sent_long`
+says which engines). Otherwise it stays on the normal config at the larger figure:
+AMICI on Froehlich 2023, from the build store, adds about a minute to hours.
 
 **Workers by memory as well as cores.** Every result records its job's peak memory
 beside its wall time (`peak_rss_bytes`: the largest resident set of the worker or of

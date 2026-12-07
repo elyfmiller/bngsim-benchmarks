@@ -139,6 +139,12 @@ HISTORY_FACTOR = 1.25
 # suites' timing protocol), each at about that cold run. That figure only packs the long
 # array: a warm solve is not always quicker than a cold one (COPASI's on Imoto is not).
 NEW_ENGINE_RUNS = 8
+# An out-of-date timing job goes to the long config only where its new engines are more
+# than this share of the seconds it is planned at: there the estimate is mostly a guess
+# from cold runs. Below it, the earlier measured time is most of the estimate, and the job
+# stays on the normal config at the larger figure (Froehlich 2023: AMICI, from the build
+# store, adds about a minute to a run of hours).
+STALE_LONG_SHARE = 0.25
 # A model whose correctness is planned longer than this (hours) gets a node of its own,
 # in an array the run's chain job does not wait for, so it cannot hold the run (go
 # --model-budget); 0 turns it off.
@@ -1653,8 +1659,8 @@ def out_of_date(est: dict[str, dict[str, Any]], results: Path) -> dict[str, dict
     """The timing jobs among ``est`` (``planning_estimates``) whose estimate is out of
     date by this run's correctness records, in ``results``: each with the engines it will
     time that the record of its estimate did not (``newly_timed``), their cold seconds in
-    this run's correctness job, and the seconds it is planned at instead
-    (``NEW_ENGINE_RUNS``)."""
+    this run's correctness job, the seconds it is planned at instead
+    (``NEW_ENGINE_RUNS``), and whether that makes it a long job (``STALE_LONG_SHARE``)."""
     out: dict[str, dict[str, Any]] = {}
     for jid, e in est.items():
         if not jid.endswith("/timing") or not e.get("record"):
@@ -1664,8 +1670,10 @@ def out_of_date(est: dict[str, dict[str, Any]], results: Path) -> dict[str, dict
         new = newly_timed(history, current) if history and current else []
         if new:
             cold = {n: round(cold_seconds(current, n), 1) for n in new}
-            out[jid] = {"engines": new, "cold_seconds": cold, "seconds": round(
-                float(e["seconds"]) + HISTORY_FACTOR * NEW_ENGINE_RUNS * sum(cold.values()), 1)}
+            added = HISTORY_FACTOR * NEW_ENGINE_RUNS * sum(cold.values())
+            seconds = float(e["seconds"]) + added
+            out[jid] = {"engines": new, "cold_seconds": cold, "seconds": round(seconds, 1),
+                        "long": added > STALE_LONG_SHARE * seconds}
     return out
 
 
@@ -1747,10 +1755,11 @@ def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
     if not est:
         return None
     # A timing estimate this run's correctness results put out of date: planned at more,
-    # and marked, so that the job goes to the long config (``submit_phase``).
+    # and marked, so that a job whose new engines are most of it goes to the long config
+    # (``submit_phase``).
     for jid, why in out_of_date(est, run.results or run.path / "results").items():
         est[jid] = {**est[jid], "seconds": why["seconds"],
-                    "out_of_date": {k: why[k] for k in ("engines", "cold_seconds")}}
+                    "out_of_date": {k: why[k] for k in ("engines", "cold_seconds", "long")}}
     path = run.state / f"estimates-{role}-r{run.round}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(est, indent=1) + "\n", encoding="utf-8")
@@ -2018,10 +2027,12 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
                   "a result go to " + ("a node of their own on the long timing config"
                                        if own_on else long_config.name) + ": " + "; ".join(
                       f"{j} ({again[j]})" for j in forced))
-    # A timing job whose estimate this run's correctness results put out of date
-    # (``out_of_date``) goes to the long config too, whatever its estimate says.
+    # A timing job whose estimate this run's correctness results put out of date, and
+    # whose new engines are most of it (``out_of_date``), goes to the long config too,
+    # whatever its estimate says.
     stale = {j: e["out_of_date"] for j, e in (read_json(est) or {}).items()
-             if e.get("out_of_date") and j in planned and j not in again} \
+             if (e.get("out_of_date") or {}).get("long") and j in planned
+             and j not in again} \
         if est and long_config is not None else {}
     if stale:
         long_ids = sorted(set(long_ids) | set(stale))

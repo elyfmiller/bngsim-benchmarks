@@ -604,13 +604,38 @@ def test_a_timing_job_whose_estimate_is_out_of_date_goes_to_the_long_config(tmp_
     # 1.25 x its earlier 7874 s, and 1.25 x 8 x COPASI's 3454 s cold run: 12.3 h.
     assert est[T.format(1)]["seconds"] == round(1.25 * 7874.0 + 1.25 * 8 * 3454.0, 1)
     assert est[T.format(1)]["out_of_date"] == {"engines": ["copasi"],
-                                               "cold_seconds": {"copasi": 3454.0}}
+                                               "cold_seconds": {"copasi": 3454.0},
+                                               "long": True}
     assert "out_of_date" not in est[T.format(2)] and est[T.format(2)]["seconds"] == 75.0
     why = {e["job"]: e["why"] for e in m["sent_long"]}
     assert why == {T.format(1): "copasi passed this run's correctness job but was not timed "
                                 "in the run its estimate is from (cold copasi 3454 s)"}
     assert any("1 jobs whose estimate is out of date go to slurm.timing-long.yaml" in e["what"]
                for e in m["events"])
+
+
+def test_a_new_engine_that_adds_little_stays_on_the_normal_config(tmp_path, shell):
+    # Froehlich 2023's case: AMICI, from the build store, now passes (cold 5.7 s) on a
+    # job its earlier run timed in hours without it. Planned at more, not sent long.
+    repo = make_repo(tmp_path, pin="0.19.0")
+    configs, home = make_configs(tmp_path), tmp_path / "home"
+    old = home / "run-bngsim-0.18.0" / "results"
+    write_record(old, T.format(1), 4000.0, "2026-12-05T00:00:00+00:00",
+                 amici_error="TIMEOUT in the correctness job, so not timed (TIMEOUT: ...)")
+    bench = FakeBench(shell, tasks={"correctness": [[C.format(1)]], "timing": [[T.format(1)]]})
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    write_record(run / "results", C.format(1), 2400.0, "2026-12-07T00:00:00+00:00",
+                 verdicts={"amici": {"passed": True}, "run_network": {"passed": True}},
+                 measurements={"references": {"amici": {"cold_seconds": 5.7}}})
+    assert rr.main(["chain", "--run", str(run)]) == 0
+    timing = [s for s in bench.submits if s["kind"] == "timing" and not s["dry"]]
+    assert [s["config"] for s in timing] == [rr.TIMING_CONFIG]
+    e = timing[0]["estimates"][T.format(1)]
+    assert e["seconds"] == round(1.25 * 4000.0 + 1.25 * 8 * 5.7, 1)
+    assert e["out_of_date"] == {"engines": ["amici"], "cold_seconds": {"amici": 5.7},
+                                "long": False}
+    assert not json.loads((run / "RUN.json").read_text()).get("sent_long")
 
 
 def test_an_out_of_date_estimate_without_a_long_config_stays_on_the_normal_one(
