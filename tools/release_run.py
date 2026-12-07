@@ -888,7 +888,8 @@ def other_track(manifest: dict[str, Any] | None) -> tuple[set[str], dict[str, in
     never counted as other jobs, and its share (reserved) while it has a job that has
     not ended (sacct, or squeue still lists one). Nothing for a track that recorded no
     share: its jobs then count as other jobs."""
-    shares = {q: e["nodes"] for q, e in ((manifest or {}).get("nodes") or {}).items()
+    shares = {q: e["nodes"] + int(e.get("own_nodes") or 0)
+              for q, e in ((manifest or {}).get("nodes") or {}).items()
               if isinstance(e, dict) and e.get("nodes")}
     if not shares:
         return set(), {}
@@ -1025,7 +1026,7 @@ class Run:
 
     def save(self) -> None:
         path = self.path / MANIFEST
-        tmp = path.with_suffix(".json.tmp")
+        tmp = path.with_suffix(f".json.{os.getpid()}.tmp")  # one per writer
         tmp.write_text(json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8")
         os.replace(tmp, path)
 
@@ -1618,7 +1619,7 @@ def estimates_file(run: "Run", role: str, kind: str) -> Path | None:
         return None
     dirs = [Path(d) for d in run.manifest.get("history") or []]
     est = {j: e for j, e in planning_estimates(measured_seconds(dirs)).items()
-           if j.endswith("/" + kind)}
+           if kind is None or j.endswith("/" + kind)}
     if not est:
         return None
     path = run.state / f"estimates-{role}-r{run.round}.json"
@@ -1645,8 +1646,11 @@ def ran_before(run: "Run", role: str) -> dict[str, str]:
     jobs may yet store their results."""
     out: dict[str, str] = {}
     active = set(active_submissions(run))
+    # A model with a node of its own ran in the "own" arrays: one that left no result
+    # there is escalated as one the correctness arrays left.
+    roles = (role, f"{role}-long", *(("own", "own-long") if role == "correctness" else ()))
     for e in run.manifest.get("submissions") or []:
-        if (e.get("role") not in (role, f"{role}-long") or not e.get("job_id")
+        if (e.get("role") not in roles or not e.get("job_id")
                 or e["job_id"] in active or not e.get("dir")
                 or int(e.get("round") or 1) >= run.round):
             continue
@@ -1798,8 +1802,9 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
              "why": f"longer than one allocation of {limit.name}"})
 
     if got["directory"] is None and own_on and (aside or got["too_long"]):
-        # Every unit left has a node of its own.
-        for e in submit_own(run, aside + too_long_named(done.out), own_configs, est):
+        # Every unit left has a node of its own (a split one too: nothing else is left).
+        for e in submit_own(run, aside + too_long_named(done.out), own_configs,
+                            estimates_file(run, "own", None)):
             add(e)
         return entries
     if got["directory"] is None:
@@ -1830,25 +1835,43 @@ def submit_phase(run: Run, *, kind: str, role: str, config: Path, long_config: P
         long_ids = [j for j in long_ids if not j.startswith(exclude)]
         long_units = [u for u in long_units if not u[0].startswith(exclude)]
     again = ran_before(run, role) if run.round > 1 and long_config is not None else {}
-    forced = [j for j in planned if j in again]
+    # The set-aside units too: a model cut in its own task goes long as well.
+    forced = sorted(j for j in {*planned, *(t.split("#", 1)[0] for u in aside for t in u)}
+                    if j in again)
     if forced:
         long_ids = sorted(set(long_ids) | set(forced))
         run.manifest.setdefault("sent_long", []).extend(
             {"role": role, "round": run.round, "job": j, "why": again[j]} for j in forced)
         run.event(f"{role} (round {run.round}): {len(forced)} jobs an earlier round ran without "
-                  f"a result go to {long_config.name}: " + "; ".join(
+                  "a result go to " + ("a node of their own on the long timing config"
+                                       if own_on else long_config.name) + ": " + "; ".join(
                       f"{j} ({again[j]})" for j in forced))
     if own_on and (aside or long_ids):
         # The models planned past the budget, too long for the normal config, or left
-        # without a result: each with a node of its own (correctness, then timing).
-        own = aside + long_units + [[j] for j in forced if j not in
-                                    {t.split("#", 1)[0] for u in long_units for t in u}]
-        own_ids = {t.split("#", 1)[0] for u in own for t in u}
+        # without a result: each with a node of its own (correctness, then timing). A
+        # model whose job is split into parts keeps the old way (its parts side by side
+        # in the arrays, the long config whole), so no part runs twice.
+        def split(u: list[str]) -> bool:
+            return any("#" in t for t in u)
+        parted = {t.split("#", 1)[0] for task in plan["tasks"] for t in task["jobs"] if "#" in t}
+        parted |= {t.split("#", 1)[0] for u in aside + long_units if split(u) for t in u}
+        # One an earlier round left without a result goes long, wherever it ran.
+        long_forced = sorted(j for j in forced if j not in parted)
+        own = [u for u in aside + long_units if not split(u)
+               and u[0].split("#", 1)[0] not in set(long_forced)]
+        keep_long = sorted({t.split("#", 1)[0] for u in long_units if split(u) for t in u}
+                           | {j for j in forced if j in parted})
+        own_ids = {t.split("#", 1)[0] for u in own for t in u} | set(long_forced) | set(keep_long)
         normal = [j for j in planned if j not in own_ids]
+        normal += sorted({t.split("#", 1)[0] for u in aside if split(u) for t in u})
         if normal:
             add(_submit(run, kind=kind, role=role, config=config, patterns=normal,
-                        estimates=est, extra=[*spread_argv(run, config), *aside_argv]))
-        for e in submit_own(run, own, own_configs, est):
+                        estimates=est, extra=spread_argv(run, config)))
+        if keep_long and long_config is not None:
+            add(_submit(run, kind=kind, role=f"{role}-long", config=long_config,
+                        patterns=keep_long, estimates=est, extra=spread_argv(run, long_config)))
+        both = estimates_file(run, "own", None)
+        for e in submit_own(run, own, own_configs, both, long_first=[[j] for j in long_forced]):
             add(e)
         return entries
     normal = patterns if not long_ids and not exclude else \
@@ -1883,7 +1906,8 @@ def own_config(run: Run, config: Path) -> Path:
 
 
 def submit_own(run: Run, units: list[list[str]], configs: tuple[Path | None, Path | None],
-               estimates: Path | None) -> list[dict]:
+               estimates: Path | None, long_first: list[list[str]] | None = None
+               ) -> list[dict]:
     """The models with a node of their own: one array (each unit's correctness and
     timing jobs, one unit a task, on the timing nodes: ``configs`` are the timing
     configs), and the units too long for it in a second one on the long timing config.
@@ -1893,28 +1917,47 @@ def submit_own(run: Run, units: list[list[str]], configs: tuple[Path | None, Pat
     model and why is in RUN.json's ``own_node``."""
     normal, long = configs
     prefixes = sorted({unit_prefix(u[0]) for u in units})
-    if not prefixes:
+    # Jobs an earlier round ran without a result: straight to the long config.
+    first = sorted({unit_prefix(u[0]) for u in long_first or []} - set(prefixes))
+    if not prefixes and not first:
         return []
     budget = run.manifest.get("model_budget_hours", MODEL_BUDGET_HOURS)
     run.manifest.setdefault("own_node", []).extend(
-        {"round": run.round, "unit": p, "why": f"planned past the per-model budget of "
-         f"{budget:g} h, too long for one allocation, or left without a result by an "
-         "earlier round"} for p in prefixes)
-    run.event(f"own node (round {run.round}): {len(prefixes)} models with a node of their own: "
-              + ", ".join(p.rstrip("/") for p in prefixes))
+        [{"round": run.round, "unit": p, "why": f"planned past the per-model budget of "
+          f"{budget:g} h, or too long for one allocation"} for p in prefixes]
+        + [{"round": run.round, "unit": p, "why": "an earlier round ran it without a result"}
+           for p in first])
+    run.event(f"own node (round {run.round}): {len(prefixes) + len(first)} models with a node "
+              "of their own: " + ", ".join(p.rstrip("/") for p in prefixes + first))
     one = ["--task-seconds", "1"] if _bench_takes(run.path, "--task-seconds") else []
-    entries = [_submit(run, kind=None, role="own", config=own_config(run, normal),
-                       patterns=prefixes, estimates=estimates, extra=one)]
-    left = entries[0].get("long") or []
+    entries = []
+    left: list[str] = list(first)
+    if prefixes:
+        e = _submit(run, kind=None, role="own", config=own_config(run, normal),
+                    patterns=prefixes, estimates=estimates, extra=one)
+        entries.append(e)
+        # Packed nothing: every model was too long for it (none has a current result).
+        left += prefixes if e.get("nothing") else sorted(
+            {unit_prefix(u[0]) for u in e.get("long") or []})
+    fit_none = []
     if left and long is not None:
-        entries.append(_submit(run, kind=None, role="own-long", config=own_config(run, long),
-                               patterns=sorted({unit_prefix(u[0]) for u in left}),
-                               estimates=estimates, extra=one))
-        left = entries[-1].get("long") or []
-    if left:
+        e = _submit(run, kind=None, role="own-long", config=own_config(run, long),
+                    patterns=sorted(set(left)), estimates=estimates, extra=one)
+        entries.append(e)
+        fit_none = sorted(set(left)) if e.get("nothing") else sorted(
+            {unit_prefix(u[0]) for u in e.get("long") or []})
+    elif left:
+        fit_none = sorted(set(left))
+    if fit_none:
         run.manifest.setdefault("cannot_fit", []).append(
-            {"role": "own", "round": run.round, "units": left,
+            {"role": "own", "round": run.round, "units": [[p] for p in fit_none],
              "why": f"longer than one allocation of {(long or normal).name}"})
+    # The other track sets these nodes aside too (``other_track``).
+    for e in entries:
+        q = (load_yaml(normal if e["role"] == "own" else long) or {}).get("qos")
+        share = (run.manifest.get("nodes") or {}).get(str(q))
+        if isinstance(share, dict) and e.get("tasks"):
+            share["own_nodes"] = int(share.get("own_nodes") or 0) + int(e["tasks"])
     return entries
 
 
@@ -2125,6 +2168,9 @@ def replan_for_timing(run, *, other, writer: str, what: str) -> None:
             plan = replan_nodes(run.manifest, other(), paths)
             if plan is None:
                 return
+            for q, e in (run.manifest.get("nodes") or {}).items():  # still held, if running
+                if isinstance(e, dict) and e.get("own_nodes") and q in plan:
+                    plan[q]["own_nodes"] = e["own_nodes"]
             write_node_limits(run.path, run.state, CONFIGS, plan, writer=writer)
             run.manifest["nodes"] = plan
             run.event(f"chain (round {run.round}): nodes at once for {what}: "
@@ -2208,7 +2254,7 @@ def array_plan(run: Any, e: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def plan_line(a: dict[str, Any], what: str) -> str:
-    return (f"{what}: {a['tasks']} tasks on at most {a['nodes'] or 'any number of'} nodes "
+    return (f"{what}: {a['tasks']} tasks on at most {a['nodes'] or a['tasks']} nodes "
             f"(qos {a['qos']}), est {a['est_node_hours']} node-h, about {a['hours']:.1f} h")
 
 
@@ -2294,10 +2340,14 @@ def _submit_own_collect(run: Run) -> None:
 
 
 def active_rest(run: Any) -> list[str]:
-    """The track's jobs that have not ended, besides the one running this (a collect)."""
+    """The track's jobs that have not ended, besides the one running this (a collect)
+    and the models with a node of their own (they keep theirs; the other track's plan
+    counts them as held)."""
     mine = os.environ.get("SLURM_JOB_ID")
+    own = {str(e.get("job_id")) for e in run.manifest.get("submissions") or []
+           if e.get("role") in ("own", "own-long", "collect-own")}
     try:
-        return [j for j in active_ids(run.manifest) if j != mine]
+        return [j for j in active_ids(run.manifest) if j != mine and j not in own]
     except DriverError:
         return ["(sacct cannot tell)"]
 
@@ -2376,12 +2426,18 @@ def hand_over(track: Any, other: Any, *, what: str) -> None:
         plan = replan_nodes(other.manifest, None, paths)
         if plan is None:
             return
-        configs = {n: load_yaml(other.config(n)) for n in CONFIGS if other.config(n)}
+        # From the worktree's configs (the track's copies carry the old throttle), and
+        # only ever up.
+        configs = {n: load_yaml(other.path / n) for n in CONFIGS if (other.path / n).is_file()}
         limits = config_limits(configs, plan)
+        now_at = {n: (load_yaml(other.config(n)) or {}).get("max_concurrent") for n in configs}
         active = set(active_ids(other.manifest))
         raised = []
         for e in other.manifest.get("submissions") or []:
-            n = limits.get(str(e.get("config") or ""))
+            name = str(e.get("config") or "")
+            n = limits.get(name)
+            if n and now_at.get(name) and n <= int(now_at[name]):
+                continue
             if e.get("job_id") in active and e.get("tasks") and n:
                 SHELL.run(["scontrol", "update", f"JobId={e['job_id']}",
                            f"ArrayTaskThrottle={n}"], env=clean_env(), check=True, timeout=120)
@@ -2399,20 +2455,25 @@ def cmd_collect(args: argparse.Namespace) -> int:
     run.run_bench(["gather", "--reports", str(run.path / "reports")],
                   log=f"gather-r{run.round}.txt", check=False)
     report = write_report(run)
-    # The models with a node of their own, and their collect job, run beside the
-    # chain: take RUN.json as it is now, so nothing another job wrote is lost.
-    fresh = read_json(run.path / MANIFEST)
-    if fresh is not None:
-        run.manifest = fresh
-    run.manifest["collected"] = now()
-    run.event(f"collect (round {run.round}): report {run.state / 'REPORT.md'}")
+    events = []
     if not active_rest(run):
         sm = sweeps_manifest(run.path, run.path.parent, run.manifest.get("version"))
         if sm is not None:
             sr = _sweeps_run()
             spath = run.path if (run.path / SWEEPS_MANIFEST).is_file() else \
                 run.path.parent / f"sweeps-bngsim-{run.manifest.get('version')}"
+            n = len(run.manifest.get("events") or [])
             hand_over(run, sr.SweepRun(spath, manifest=sm), what=f"collect (round {run.round})")
+            events = (run.manifest.get("events") or [])[n:]
+    # The models with a node of their own, and their collect job, run beside the
+    # chain: take RUN.json as it is now and save at once, so nothing another job wrote
+    # is lost.
+    fresh = read_json(run.path / MANIFEST)
+    if fresh is not None:
+        run.manifest = fresh
+    run.manifest.setdefault("events", []).extend(events)
+    run.manifest["collected"] = now()
+    run.event(f"collect (round {run.round}): report {run.state / 'REPORT.md'}")
     run.save()
     if run.manifest.get("mail") and not run.dry and shutil.which("mail"):
         subject = (f"bngsim {run.manifest['version']} release run: "

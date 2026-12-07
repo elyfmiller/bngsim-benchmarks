@@ -2035,7 +2035,7 @@ class PlanningBench(FakeBench):
 
     def __init__(self, shell, units: dict[str, tuple[float, float]]):
         super().__init__(shell, tasks={})
-        self.units, self.passed = units, set()
+        self.units, self.passed, self.split = units, set(), set()
         self.argvs: list[list[str]] = []
 
     def __call__(self, argv, kw):
@@ -2063,7 +2063,9 @@ class PlanningBench(FakeBench):
         units, aside, long = [], [], []
         for u in chosen:
             c, t = self.units[u]
-            jobs = ([u + "correctness"] if kind in (None, "correctness") else []) + (
+            corr = [u + "correctness#a", u + "correctness#b"] if u in self.split else \
+                [u + "correctness"]
+            jobs = (corr if kind in (None, "correctness") else []) + (
                 [u + "timing"] if kind in (None, "timing") and ("--assume-pass" in opts
                                                                 or kind is None
                                                                 or u in self.passed) else [])
@@ -2223,3 +2225,75 @@ def test_a_track_that_ends_hands_its_nodes_to_the_other_tracks_arrays(tmp_path, 
     m = json.loads((run / "RUN.json").read_text())
     assert any("the other track's arrays may hold more nodes now" in e["what"]
                for e in m["events"])
+
+
+def test_models_too_long_for_the_timing_config_go_long_and_never_drop_out(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    bench.units = {U.format(1): (1.0, 0.5), SLOW: (30.0, 2.0), U.format(8): (40.0, 20.0)}
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    # No own model fits the 10 h timing config: they all go to the long one at once.
+    long = next(s for s in bench.submits if not s["dry"] and "long" in s["config"])
+    assert long["config"] == "own-" + rr.TIMING_LONG_CONFIG
+    assert sorted(long["patterns"]) == sorted([SLOW, U.format(8)])
+    # The 60 h one fits no allocation: said so, not dropped.
+    assert [c["units"] for c in m["cannot_fit"]] == [[[U.format(8)]]]
+    assert [e["role"] for e in m["submissions"]][-1] == "collect-own"
+
+
+def test_a_resumed_round_sends_what_was_left_to_the_long_timing_config(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    home, configs = tmp_path / "home", make_configs(tmp_path)
+    assert rr.main(launch_args(repo, configs, home)) == 0
+    run = home / "run-bngsim-0.19.0"
+    m = json.loads((run / "RUN.json").read_text())
+    corr, own = m["submissions"][0], m["submissions"][1]
+    # Round 1: U2 cut in the spread array, U3 cut in its own task.
+    (run / corr["dir"] / "logs" / "7001_0.out").write_text(
+        f"[2/2] CUT (deadline) {U.format(2)}correctness -- last: ...\n")
+    (run / own["dir"] / "logs" / "7002_0.out").write_text(
+        f"[1/2] CUT (deadline) {U.format(3)}correctness -- last: ...\n")
+    bench.units = {U.format(2): (2.0, 1.0), U.format(3): (7.0, 1.0)}
+    fake_sacct(shell, "7001_0|c|COMPLETED|1|72|36000|0|00:00:00\n")
+    assert rr.main(launch_args(repo, configs, home, "--resume")) == 0
+    m = json.loads((run / "RUN.json").read_text())
+    r2 = [s for s in bench.submits if not s["dry"]][-1]
+    assert r2["config"] == "own-" + rr.TIMING_LONG_CONFIG
+    assert sorted(r2["patterns"]) == [U.format(2), U.format(3)]
+    why = {e["job"]: e["why"] for e in m["sent_long"]}
+    assert why[U.format(3) + "correctness"].startswith("cut at the deadline in round 1 (own")
+    assert {e["unit"] for e in m["own_node"] if e["round"] == 2} == {U.format(2), U.format(3)}
+
+
+def test_a_split_model_keeps_its_parts_in_the_spread_array(tmp_path, shell):
+    repo, bench = planning_world(tmp_path, shell)
+    bench.split = {U.format(3)}
+    home = tmp_path / "home"
+    assert rr.main(launch_args(repo, make_configs(tmp_path), home)) == 0
+    corr = [s for s in bench.submits if not s["dry"]][0]
+    assert U.format(3) + "correctness" in corr["patterns"]
+    m = json.loads((home / "run-bngsim-0.19.0" / "RUN.json").read_text())
+    assert U.format(3) not in {e["unit"] for e in m["own_node"]}
+
+
+def test_the_hand_over_raises_from_the_worktrees_configs_and_does_not_wait_for_own_models(
+        tmp_path, shell):
+    run, bench = launch_both(tmp_path, shell)
+    # What a real sweeps launch writes: its copies throttled to its share, 4.
+    rr.write_node_limits(run, run / "sweeps-run", rr.CONFIGS, {"normal": {"nodes": 4}},
+                         writer="test")
+    sw = json.loads((run / rr.SWEEPS_MANIFEST).read_text())
+    sw["nodes"] = {"normal": {"nodes": 4, "limit": 16}}
+    corr = next(e for e in sw["submissions"] if e["role"] == "sweeps-correctness")
+    (run / rr.SWEEPS_MANIFEST).write_text(json.dumps(sw))
+    m = json.loads((run / "RUN.json").read_text())
+    m["submissions"].append({"role": "own-long", "round": 1, "job_id": "6990", "tasks": 1})
+    (run / "RUN.json").write_text(json.dumps(m))
+    bench.qos = "normal|node=16|\n"
+    fake_sacct(shell, f"{corr['job_id']}_[0-3%4]|s|PENDING|1|72|0|0|00:00:00\n"
+                      "6990_0|o|RUNNING|1|72|3600|0|00:00:00\n")
+    shell.on(lambda a: a[0] == "scontrol", lambda a, kw: rr.Done(0, ""))
+    assert rr.main(["collect", "--run", str(run)]) == 0
+    assert shell.called(["scontrol", "update"]) == [
+        ["scontrol", "update", f"JobId={corr['job_id']}", "ArrayTaskThrottle=15"]]
