@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from conftest import BNGSIM, REPO
@@ -595,6 +596,11 @@ def _r(outcome, engine="roadrunner", status="ok", **kw):
      ["ode"], ("correct", "attributed")),
     ([_r("DIFF", status="DIFF", attributed_to="harness"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
+    # So is a DIFF our harness's own check of BNGsim scored wrongly (the steady state's
+    # engine-free checks), where every reference failed.
+    ([_r("DIFF", "engine_free", "DIFF", attributed_to="harness"),
+      _r("DIFF", "amici", "timeout"), _r("DIFF", "run_network", "crash")],
+     ["steady_state"], ("not judged", "harness")),
     # One attributed and one standing: wrong.
     ([_r("DIFF", status="DIFF", attributed_to="reference"), _r("DIFF", "copasi", "DIFF")],
      ["ode"], ("wrong", "DIFF")),
@@ -685,6 +691,28 @@ def test_a_diff_our_harness_caused_is_not_judged_and_named_ours(
     assert "| not judged (our harness) | DIFF (our harness) |" in text
     # Ours, so not one of the reference engines' failures.
     assert "| libRoadRunner 2.11.0 | 2 | model_02 |" not in text
+
+
+def test_a_diff_our_harness_check_scored_is_named_as_the_checks():
+    # A job whose only DIFF is the engine-free checks', attributed to our harness, every
+    # reference failed: not judged, said to be the check's, and not listed among the
+    # references our harness ran wrongly.
+    base = {"suite": "ss-net", "position": "10", "problem": "imoto", "setting": "newton",
+            "job_id": "steady_state/imoto/x/newton/correctness", "outcome": "DIFF"}
+    rows = [{**base, "engine": "engine_free", "engine_version": "0.19.0", "status": "DIFF",
+             "attributed_to": "harness", "attribution": "the reader missed the clamp",
+             "evidence": "https://example.org/clamp"},
+            {**base, "engine": "amici", "engine_version": "1.2.0", "status": "timeout",
+             "error": "TIMEOUT: no result"}]
+    snap = summary.Snapshot(Path("ss-net/bngsim-0.19.0-x"),
+                            {"suite": "ss-net", "capabilities": ["steady_state"]}, rows, [])
+    text = "\n".join(summary._headline(snap))
+    assert ("- Not judged: 1 (1 where our harness's own check of BNGsim's answer scored a "
+            "DIFF wrongly, so the DIFF is not BNGsim's):") in text
+    assert ("  - #10 imoto, our harness's engine-free checks of BNGsim 0.19.0: the reader "
+            "missed the clamp ([evidence](https://example.org/clamp))") in text
+    assert "ran a reference wrongly" not in text
+    assert summary.harness_failures(rows) == []
 
 
 def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():

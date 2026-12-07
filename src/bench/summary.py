@@ -331,7 +331,8 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
     that stands, an error, or running out of time. Declines: it refused the model or
     protocol in its own words (UNSUPPORTED). Not judged (``harness``): every
     disagreement is attributed, one of them to our own harness (it ran the reference
-    wrongly), and no reference agreed with BNGsim. Pending: a partial snapshot's job
+    wrongly, or its own check of BNGsim scored the DIFF wrongly), and no reference
+    agreed with BNGsim. Pending: a partial snapshot's job
     with no result yet (PENDING), in no other count."""
     outcome = (rows[0].get("outcome") if rows else "") or ""
     if outcome == "PENDING":
@@ -342,9 +343,9 @@ def bngsim_result(rows: list[dict[str, str]], capabilities=()) -> tuple[str, str
         diffs = [r for r in rows if r.get("status") == "DIFF" and not r.get("refuted_by")]
         if diffs and not any(_standing(r) for r in diffs) \
                 and not set(capabilities) & ROWLESS_DIFF:
-            # A disagreement our harness caused (it ran the reference wrongly) is
-            # neither BNGsim's nor the reference's: unless another reference agreed
-            # with BNGsim, the job does not judge it.
+            # A disagreement our harness caused (it ran the reference wrongly, or its
+            # own check scored it wrongly) is neither BNGsim's nor the reference's:
+            # unless another reference agreed with BNGsim, the job does not judge it.
             if any(r.get("attributed_to") == "harness" for r in diffs) \
                     and not any(r.get("status") == "ok" for r in rows):
                 return NOT_JUDGED, "harness"
@@ -420,7 +421,10 @@ def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
 
 
 def harness_failures(rows: list[dict[str, str]]) -> list[dict[str, str]]:
-    return [r for r in rows if r.get("attributed_to") == "harness"]
+    """The rows of a reference our harness ran wrongly (not those of its own checks of
+    BNGsim, which the headline names)."""
+    return [r for r in rows if r.get("attributed_to") == "harness"
+            and attribution.is_reference(r.get("engine"))]
 
 
 def issue_link(url: str) -> str:
@@ -439,6 +443,9 @@ def issues_cell(text: str | None) -> str:
 
 
 def _engine_label(row: dict[str, str]) -> str:
+    if (row.get("engine") or "").split("@", 1)[0] in attribution.HARNESS_CHECKS:
+        # The harness's own check of BNGsim's answer, which BNGsim's label would hide.
+        return f"our harness's engine-free checks of BNGsim {row.get('engine_version') or ''}".rstrip()
     return attribution.label(row.get("engine") or "", row.get("engine_version") or None)
 
 
@@ -575,6 +582,7 @@ def _headline(snap: Snapshot) -> list[str]:
              f"- **BNGsim correct: {t[CORRECT]} of {t['jobs']}**"
              + (f" ({'; '.join(parts)})" if parts else "")]
     wrong, declined, attributed, ours, pending = [], [], [], [], []
+    ours_checks = 0  # of the jobs not judged for our harness, those its own check misjudged
     jobs_of = Counter(key for key, _ in groups)
     for (pos, setting), g in groups:
         word, how = bngsim_result(g, caps)
@@ -600,6 +608,8 @@ def _headline(snap: Snapshot) -> list[str]:
             err = _bngsim_error(g)
             declined.append(f"  - {where}: " + (err or "unsupported") + tail)
         elif how == "harness":
+            ours_checks += any(r.get("status") == "DIFF" and r.get("attributed_to") == "harness"
+                               and not attribution.is_reference(r.get("engine")) for r in g)
             for r in g:
                 if r.get("status") == "DIFF" and r.get("attributed_to") == "harness":
                     ev = f" ([evidence]({r['evidence']}))" if r.get("evidence") else ""
@@ -622,9 +632,12 @@ def _headline(snap: Snapshot) -> list[str]:
         if others:
             why.append(("" if not ours_n else f"{others} where ")
                        + "the model could not be prepared, or every engine failed")
-        if ours_n:
-            why.append(f"{ours_n} where our harness ran a reference wrongly, so its "
-                       "disagreement is neither BNGsim's nor the reference's")
+        if ours_n - ours_checks:
+            why.append(f"{ours_n - ours_checks} where our harness ran a reference wrongly, "
+                       "so its disagreement is neither BNGsim's nor the reference's")
+        if ours_checks:
+            why.append(f"{ours_checks} where our harness's own check of BNGsim's answer "
+                       "scored a DIFF wrongly, so the DIFF is not BNGsim's")
         lines.append(f"- Not judged: {t['not_judged']} ({'; '.join(why)})"
                      + (":" if ours else ""))
         lines += ours
