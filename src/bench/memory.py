@@ -46,7 +46,10 @@ FLOOR_FRACTION = 0.1
 SIGNATURES = re.compile(
     r"failed to map segment from shared object|error while loading shared libraries|"
     r"Importing the numpy C-extensions failed|\bMemoryError\b|std::bad_alloc|"
-    r"Cannot allocate memory|\[Errno 12\]")
+    r"Cannot allocate memory|\[Errno 12\]|"
+    # An engine's forked child the kernel killed (the harness stops one over its budget
+    # itself, and says TIMEOUT): the out-of-memory killer.
+    r"crashed: killed by signal 9\b")
 
 
 def harness_failure(value: Any, *, limit: int = 20000) -> str | None:

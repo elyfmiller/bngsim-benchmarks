@@ -172,8 +172,9 @@ def main(argv: list[str] | None = None) -> int:
         broke = memory.harness_failure({k: v for k, v in body.items() if k != "_trajectories"})
         if job.part is not None:
             stored = parts_dir(args.results, job) / f"{job.part}.json"
-            try:
-                text = stored.read_text(encoding="utf-8")
+            try:  # what this run stored, not a file an earlier run left
+                text = (stored.read_text(encoding="utf-8")
+                        if stored.stat().st_mtime >= started.timestamp() - 1 else "")
             except OSError:
                 text = ""
             broke = broke or memory.harness_failure(text)
@@ -185,7 +186,10 @@ def main(argv: list[str] | None = None) -> int:
             return memory.HARNESS_EXIT
     if job.part is not None:
         # A part stored its own output (results.write_part); the job's record is
-        # written by the run that scores it.
+        # written by the run that scores it. The part's peak memory goes beside what it
+        # stored, which plans the part next time (its job's record is the scoring run's).
+        _note_part_memory(parts_dir(args.results, job) / f"{job.part}.json", started,
+                          memory.job_memory(scratch_bytes))
         print(f"{body.get('outcome', '?'):<16} {job.task_id}"
               + (f" -- {body['error']}" if body.get("error") else ""))
         return 0 if body.get("outcome") == "PART_STORED" else 1
@@ -223,6 +227,24 @@ def main(argv: list[str] | None = None) -> int:
     write_result(args.results, job, record)
     print(f"{record['outcome']:<16} {job.id}")
     return 0
+
+
+def _note_part_memory(stored: Path, started: dt.datetime, used: dict) -> None:
+    """Add a part's peak memory to the part file this run stored (not one an earlier
+    run left), as its record would hold it."""
+    import json
+
+    try:
+        if stored.stat().st_mtime < started.timestamp() - 1:
+            return
+        rec = json.loads(stored.read_text(encoding="utf-8"))
+        rec.update(used)
+        tmp = stored.with_name(f".tmp-{stored.name}")
+        tmp.write_text(json.dumps(rec, indent=2, sort_keys=True, default=str) + "\n",
+                       encoding="utf-8")
+        os.replace(tmp, stored)
+    except (OSError, ValueError):
+        pass
 
 
 if __name__ == "__main__":

@@ -359,7 +359,11 @@ and runs again once, alone, after the other jobs of its phase. A job that ran wi
 other beside it (then, or in a phase of one worker, as timing jobs are) records what it
 met, a memory error included (`memory.ran_alone`); a worker that fails alone too leaves
 no result (`HARNESS-FAILED`), so a later round runs it again, and after three such in a
-row the phase's other reruns are given up (a broken environment, not a full node).
+row the phase's other reruns are given up (a broken environment, not a full node). A
+part of a split job is planned from the peak its own stored part recorded, never from
+its job's record, which the run that scores the job writes. Expected peaks count a
+forked engine child's pages beside its parent's, so they err high, by at most about
+twice.
 `bench run --memory-gb` sets the budget by hand, in GiB (0: none). Records written
 before this, which the node's memory broke, are current still: run them again with
 `--force` and fewer workers.

@@ -192,6 +192,28 @@ def test_a_job_past_the_deadline_holds_no_room(tmp_path, spec_data, write_spec, 
     assert all(fake.beside[j.id] >= 1 for j in js[2:4])  # beside js[0], not after it
 
 
+def test_a_short_job_starts_beside_a_waiting_heavy_one_that_could_not_start_yet(
+        tmp_path, spec_data, write_spec, monkeypatch):
+    # A 5 GiB job runs, planned for 100 s; the 6 GiB job behind it waits for it. A short
+    # 1 GiB job behind both may start now: it is planned to end before the heavy one could
+    # start anyway. A long one may not.
+    import dataclasses
+
+    js = _jobs(tmp_path, spec_data, write_spec, 4)
+    big = dataclasses.replace(js[0], est_seconds=100.0)
+    heavy = dataclasses.replace(js[1], est_seconds=50.0)
+    short = dataclasses.replace(js[2], est_seconds=10.0)
+    long_ = dataclasses.replace(js[3], est_seconds=500.0)
+    order = [big, heavy, long_, short]
+    peaks = {big.id: 5 * GIB, heavy.id: 6 * GIB, short.id: 1 * GIB, long_.id: 1 * GIB}
+    monkeypatch.setattr(memory, "available", lambda: None)
+    fake = Timed(peaks, {big.id: 0.5}, seconds=0.05)
+    run(order, _cfg(tmp_path, workers=4, memory_bytes=8 * GIB, peaks=peaks), fingerprints=FPS,
+        launcher=fake)
+    assert fake.order[:2] == [big.id, short.id] and fake.beside[short.id] == 1
+    assert fake.order.index(heavy.id) < fake.order.index(long_.id)
+
+
 def test_a_short_job_may_start_where_it_ends_before_the_heavy_one_could():
     job = lambda i, est: jobs.Job("ode", f"m{i}", "e", "auto", CORRECTNESS,  # noqa: E731
                                   est_seconds=est)
@@ -230,6 +252,22 @@ def test_admission_reads_the_memory_available_now():
     assert mem.admit(pending, held=3 * GIB, running=1) is None
     assert mem.admit(pending, held=0.0, running=0) == 0  # alone, the first always starts
     assert Memory(None, None, lambda j: 1e12, lambda: 0.0).admit(pending, 1e12, 5) == 0
+
+
+def test_a_part_is_planned_from_its_own_stored_peak(tmp_path, spec_data, write_spec):
+    import dataclasses
+
+    js = _jobs(tmp_path, spec_data, write_spec, 1)
+    whole = dataclasses.replace(js[0], parts={"a": 10.0, "b": 10.0})
+    cfg = _cfg(tmp_path, peaks={whole.id: 0.3 * GIB})
+    # The job's record (the scoring run's) and history say 0.3 GiB: a part ignores them.
+    _write(cfg, whole, peak_rss_bytes=int(0.3 * GIB))
+    mem = runner.phase_memory(cfg)
+    assert mem.expect(whole.as_part("a")) == memory.DEFAULT_PEAK_BYTES
+    results.write_part(cfg.results_dir, whole, "b", "k", {"peak_rss_bytes": int(4 * GIB),
+                                                         "memory": {"scratch_bytes": 0}})
+    assert runner.phase_memory(cfg).expect(whole.as_part("b")) == 4 * GIB
+    assert runner.phase_memory(cfg).expect(whole) == 0.3 * GIB
 
 
 def test_a_jobs_own_earlier_record_gives_its_expected_peak(tmp_path, spec_data, write_spec):
@@ -305,6 +343,18 @@ def test_one_worker_means_alone_and_no_rerun(tmp_path, spec_data, write_spec):
     # The job ran with nothing beside it: no second try, and the worker was told so.
     assert [c for c in fake.calls if c[0] == js[0].id] == [(js[0].id, True)]
     assert "harness failure, again when run alone" in s.failed[js[0].id] and not s.harness
+
+
+def test_a_one_worker_phase_runs_every_job_whatever_failed_before(tmp_path, spec_data,
+                                                                  write_spec):
+    # Timing runs one job at a time: three harness failures in a row there are three
+    # jobs' own, and the rest still run (only a rerun phase gives up after three).
+    js = _jobs(tmp_path, spec_data, write_spec, 6)
+    fake = Breaking([j.id for j in js[:3]], how="startup")
+    s = run(js, _cfg(tmp_path, workers=1), fingerprints=FPS, launcher=fake)
+    assert len(fake.calls) == 6
+    assert sorted(s.outcomes) == sorted(j.id for j in js[3:])
+    assert all("again when run alone" in s.failed[j.id] for j in js[:3])
 
 
 def test_a_broken_environment_is_not_rerun_job_by_job(tmp_path, spec_data, write_spec):
@@ -409,6 +459,10 @@ def test_a_part_the_node_ran_out_of_memory_under_is_not_stored(worker_job, monke
     assert f"HARNESS-FAILURE {split.as_part('a').task_id}" in capsys.readouterr().out
     assert worker.main([*args, "--part", "a", "--alone"]) == 0  # alone, it is its own
     assert stored.exists()
+    # The part's own peak goes beside what it stored, and plans it next time.
+    rec = json.loads(stored.read_text())
+    assert rec["peak_rss_bytes"] > 0 and "scratch_bytes" in rec["memory"]
+    assert rec["error"] == "MemoryError: std::bad_alloc" and rec["key"]
 
 
 def test_a_job_the_node_ran_out_of_memory_under_is_not_recorded(worker_job, capsys):

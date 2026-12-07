@@ -225,18 +225,36 @@ def phase_memory(cfg: RunConfig) -> Memory:
     cache: dict[str, float] = {}
 
     def expect(job: Job) -> float:
-        if job.id not in cache:
-            try:
-                own = memory.expected_peak(read_result(cfg.results_dir, job))
-            except Exception:  # noqa: BLE001 - an unreadable record plans nothing
-                own = None
-            given = cfg.peaks.get(job.id)
+        if job.task_id not in cache:
+            if job.part is not None:
+                # A part is planned from its own stored part, never from its job's record
+                # or history, which the run that scores the job wrote.
+                own = memory.expected_peak(_part_record(cfg.results_dir, job))
+                given = None
+            else:
+                try:
+                    own = memory.expected_peak(read_result(cfg.results_dir, job))
+                except Exception:  # noqa: BLE001 - an unreadable record plans nothing
+                    own = None
+                given = cfg.peaks.get(job.id)
             known = [v for v in (own, given) if v]
-            cache[job.id] = max(known) if known else memory.DEFAULT_PEAK_BYTES
-        return cache[job.id]
+            cache[job.task_id] = max(known) if known else memory.DEFAULT_PEAK_BYTES
+        return cache[job.task_id]
 
     return Memory(budget=budget, floor=memory.FLOOR_FRACTION * node if node else None,
                   expect=expect, available=memory.available)
+
+
+def _part_record(results_dir: Path, job: Job) -> dict[str, Any] | None:
+    import json
+
+    from .results import parts_dir
+
+    try:
+        return json.loads((parts_dir(results_dir, job) / f"{job.part}.json")
+                          .read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def _run_phase(
@@ -249,6 +267,7 @@ def _run_phase(
     clock: Callable[[], float],
     total: int,
     mem: Memory | None = None,
+    rerun: bool = False,
 ) -> None:
     from . import memory
 
@@ -344,7 +363,7 @@ def _run_phase(
                     in_a_row += 1
                     summary.failed[job.task_id] = f"harness failure, again when run alone: {broke}"
                     log(f"[{n}/{of}] HARNESS-FAILED {job.task_id}: {summary.failed[job.task_id]}")
-                    if in_a_row >= ALONE_IN_A_ROW and pending:
+                    if rerun and in_a_row >= ALONE_IN_A_ROW and pending:
                         # Not memory, then, but the environment: the rest would fail alike.
                         for j in pending:
                             summary.failed[j.task_id] = (f"not run again: {in_a_row} jobs in a "
@@ -394,7 +413,7 @@ def _run_phase(
         # is its own, a memory error included.
         log(f"running {len(again)} jobs again, one at a time, after a harness failure")
         _run_phase(again, 1, dataclasses.replace(cfg, alone=True), fingerprints, summary,
-                   launcher, clock, total, mem)
+                   launcher, clock, total, mem, rerun=True)
 
 
 # Jobs in a row that fail alone too before the rest of a phase's reruns are given up: a
