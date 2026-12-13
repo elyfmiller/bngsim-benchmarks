@@ -31,7 +31,7 @@ verification:
   check: "network and all 205 values mechanically identical to the authors' v3.2.0 release (paulflang/cell_cycle_petab @ 362b666: optimized table, PEtab wt condition); the 8 observables integrated from the generated .net vs the authors' AMICI output results_20220421/optimisation.tsv (8 x 600 points), tolerance 5e-5"
   result: "max relative error 5.4e-6"
   supporting: "equations: an ODE built only from the authors' SBML and PEtab tables agrees with the generated network to 8e-12"
-capabilities: [ode, sens]
+capabilities: [ode, sens, sens_shard]
 protocol:
   ode:
     netgen: "generate_network({overwrite=>1})"
@@ -211,6 +211,7 @@ protocol:
       - ic_wt_cell__CDKN1B_CCNE_A_Thr187p_
       - ic_wt_cell__CCNA_CDKN1A_B_1__CDKN1B_CCNE_A_1_Thr187p_
       - ic_wt_cell__CCNE_CDKN1A_B_1__CDKN1B_CCNE_A_1_Thr187p_
+  sens_shard: {}
 size:
   species: 73
   reactions: 332

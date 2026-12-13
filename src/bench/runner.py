@@ -106,11 +106,17 @@ def subprocess_launcher(job: Job, timeout: float, cpu: int | None, cfg: RunConfi
         cmd.append("--sweeps")
     if cfg.alone:
         cmd.append("--alone")
+    if job.whole_node:
+        cmd.append("--whole-node")
     from . import env as bench_env
 
     source = bench_env.read_harness_source()
     env = dict(os.environ)
-    if cpu is not None:
+    if job.whole_node:
+        # A sharding timing measures the whole node's parallel speed: an
+        # inherited pin would put every shard on one core.
+        env.pop("BENCH_CPU", None)
+    elif cpu is not None:
         env["BENCH_CPU"] = str(cpu)
     t0 = time.perf_counter()
     proc = subprocess.Popen(
@@ -270,6 +276,20 @@ def _run_phase(
     rerun: bool = False,
 ) -> None:
     from . import memory
+
+    # A whole-node job (a sharding timing) runs with no other job beside it and
+    # with the node's cores. Split it out of a mixed phase; a lone one proceeds
+    # here, and ``subprocess_launcher`` gives it the whole node.
+    whole = [j for j in jobs if j.whole_node]
+    if whole and len(jobs) > 1:
+        normal = [j for j in jobs if not j.whole_node]
+        if normal:
+            _run_phase(normal, workers, cfg, fingerprints, summary, launcher, clock,
+                       total, mem, rerun)
+        for job in whole:
+            _run_phase([job], 1, cfg, fingerprints, summary, launcher, clock, total,
+                       mem, rerun)
+        return
 
     pending = list(jobs)
     slots = _cpu_slots(workers)

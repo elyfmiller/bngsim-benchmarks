@@ -30,6 +30,10 @@ Implemented so far:
 - a fifth: forward sensitivities on the generated network, comparing BNGsim's with
   AMICI's, with finite differences from `run_network` and with COPASI's (§5.6), on
   two provisional pilot models.
+- steady state on `.net` and SBML, with an additive AMICI direct-Newton job family
+  (`integrateIfNewtonFails` and `newtonOnly`) beside the legacy integration-only
+  reference; the direct family has its own setting and harness version, so existing
+  jobs keep their identity and results.
 
 Not yet: bundles, the container, the validation of section 9, and every other
 capability.
@@ -74,7 +78,7 @@ The suite is built so that anyone can run it:
 | Partial scaling (PSA) | exact SSA, as the critical population N_c varies; `run_network` PSA | `run_network` PSA; exact SSA |
 | Network-free simulation (BNGsim's `nf_reject` and `nf_exact`, two settings) | standalone NFsim driven by BNG2.pl through the protocol's own actions; `rm_driver`, RuleMonkey's own driver for the code BNGsim runs as `nf_exact` (same lineage, a cross-check, not an independent reference); exact SSA (`run_network`, BNGsim) on the generated network where it is finite (ensemble statistics, §5.5); BNGsim's two engines against each other (recorded) | standalone NFsim; `rm_driver` (timed, no speedup: it is the code BNGsim runs) |
 | Forward sensitivities | AMICI; finite differences | AMICI; COPASI (core only) |
-| Steady state | long-time integration; AMICI steady state | integration to steady state; AMICI |
+| Steady state | long-time integration; AMICI steady state (integration, `integrateIfNewtonFails`, `newtonOnly`) | integration to steady state; AMICI |
 | SBML compliance | SBML Test Suite semantic cases; DSMTS | — |
 | Parameter fitting (application) | objective values at fixed parameter points | PyBNF with its legacy BioNetGen backend |
 
@@ -1317,3 +1321,23 @@ Two checks run before any cluster timing is used:
   from bngsim's documented working range; and the psa-net members whose exact SSA
   takes minutes per trajectory (Kochanczyk 2017, Blinov 2006) cannot afford as many
   exact as PSA trajectories, which may call for a separate exact-SSA ensemble size.
+
+### 5.7 Parameter-sharded forward sensitivities
+
+`compute_all_sensitivities` partitions one forward-sensitivity solve into chunks
+of parameter columns, integrates each on a model clone, and stitches the partial
+tensors. The `sens_shard` capability measures that path on the six single-phase
+`sens-net` members (a multi-phase protocol cannot be sharded: the call has no
+phase protocol). It is BNGsim-only; neither AMICI nor COPASI exposes an
+equivalent partition. The serial coupled solve is the correctness oracle and the
+serial timing baseline; a plain solve is the floor every shard repeats. The
+stitched tensor must pass the sensitivity column verdict of §5.6 against the
+serial tensor, or the configuration is a DIFF and is not timed.
+
+Timing is the deliberate exception to the one-core rule of §7.2: it runs on a
+whole node (`Job.whole_node`), because a pinned shard grid would measure
+time-sliced threads. Wall time is `perf_counter`; CPU time is `process_time`
+around the same call, so it includes every worker thread and exposes the base
+integration each shard duplicates. The worker grid is fixed (1–6), not derived
+from the host's CPU count, and duplicate `(chunk_size, n_chunks)` configurations
+are measured once with their requested counts kept as aliases.

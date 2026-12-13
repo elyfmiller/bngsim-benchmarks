@@ -606,6 +606,18 @@ otherwise it is the verification's.
   (1e4 s, not 1e3) and Barua 2013 (1e6 s, not 2.5e5).
 - Barua 2013's four write-only sinks grow forever, so the full system has no steady
   state; they are left out of every comparison and check (BNGsim's `mask`).
+- Every member also has an **AMICI direct-Newton job pair** (`setting
+  amici-direct`): the same references plus `amici_newton`
+  (`integrateIfNewtonFails`) and `amici_newton_only` (`newtonOnly`). AMICI ships
+  Newton disabled, so both set `newton_max_steps = 100` and turn sensitivities off
+  as a method as well as order none. They use the protocol's tolerances and the
+  same compiled model; only the steady-state computation mode differs. A
+  write-only sink is excluded on AMICI's reduced solver-state vector
+  (`get_state_ids_solver`), as BNGsim's mask excludes it, and a sink a conservation
+  law eliminated is an error rather than a different subspace. The direct jobs
+  are additive: the legacy `newton` jobs keep their ids, definitions and results.
+  A direct root that the integration from the initial state does not reach is
+  AMICI's failure, recorded with its reason and not scored.
 - Imoto 2026 is solved from the seed at every dose (its record's driver continues from
   the previous dose), so each point is a full relaxation of a 2709-species network. Its
   correctness job keeps all 20 doses, with its own per-engine budget
@@ -736,6 +748,10 @@ integration and with the engine-free checks.
   members (each point seeded from the last, or from the seeds a curation note names);
   every point here starts from the file's initial state, so each dose-response follows
   the branch that state reaches.
+- Every member also has the additive **AMICI direct-Newton job pair** (`setting
+  amici-direct`), as on ss-net: the same references plus `integrateIfNewtonFails`
+  and `newtonOnly`, Newton enabled and sensitivities off. The SBML suite has no
+  write-only sinks, so its direct solves are unmasked, as its legacy ones are.
 
 ### What the suite spans
 
@@ -1456,3 +1472,38 @@ Members are ordered by particle count.
   protocol's mid-run `set_param` (above): a BNGsim limitation, recorded, never worked around.
 - Arkin 1998 `_exact`: the file itself misses Fig. 6a from MOI 4 under NFsim 2.0.1 without
   BNGsim (its BNGL-Models branch records it); the engines agree on it.
+
+## Parameter sharding: BNGsim's `compute_all_sensitivities`
+
+A BNGsim-only scaling study, not a cross-engine suite. Six `sens-net` members have a
+single measured phase from the network's initial state, which is the only protocol
+`compute_all_sensitivities` can run: `nfkb_reduced_onoff_jaruszewiczblonska2023`,
+`igf1r_ligand_binding_erickson2019`,
+`multisite_egfr_phosphorylation_salazarcavazos2020`,
+`shp2_regulation_and_function_barua2007`, `cell_cycle_oscillator_lang2024` and
+`combinatorial_egfr_signaling_blinov2006`. The four multi-phase members are
+excluded: the call has no parameter-set/species-reset protocol and does not carry
+sensitivities across a phase boundary.
+
+For each member, at its `sens` settings (`auto`, plus `fitted` where that is a
+separate selection), the study compares:
+
+- the **serial** coupled solve (`Simulator(sensitivity_params=...)`), the
+  correctness oracle and serial timing baseline;
+- the **base** plain solve, the floor every shard repeats;
+- every distinct **shard** configuration for requested worker counts 1–6:
+  `chunk_size = ceil(N_p/requested)`, `n_chunks = ceil(N_p/chunk_size)`, and
+  `n_workers = n_chunks`. Duplicate configurations are measured once and keep
+  every requested count as an alias.
+
+Correctness is the suite's own semi-scaled sensitivity column verdict
+(`bench.sensitivity`) between each stitched tensor and the serial tensor, plus the
+state trajectory. A shard configuration that does not reproduce the serial tensor
+is a DIFF and is not timed. Timing records wall time (`perf_counter`) and process
+CPU time (`process_time`, which includes every shard thread) over the same
+interleaved rounds, with the first solve of each configuration apart. It runs on a
+whole node (`Job.whole_node`): the runner does not pin it to one CPU and no other
+job runs beside it. The worker grid is fixed at 1–6, never `os.cpu_count()`, so two
+machines measure the same configurations. Reports give `serial_coupled_s`,
+`base_solve_s`, their difference (`band_s`), every shard's wall/CPU time, the best
+wall configuration, and the speedup against the coupled serial solve.

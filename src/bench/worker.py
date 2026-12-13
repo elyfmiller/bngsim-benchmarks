@@ -75,13 +75,16 @@ def main(argv: list[str] | None = None) -> int:
                     help="the job runs with no other job of its run beside it (a phase of "
                          "one worker, or again after a harness failure): record its result "
                          "whatever it says")
+    ap.add_argument("--whole-node", action="store_true",
+                    help="the job measures parallelism on purpose: do not pin it to one "
+                         "CPU (the runner has given it the node to itself)")
     args = ap.parse_args(argv)
 
     # Before anything imports numpy or bngsim: one thread per job.
     for k, v in SINGLE_THREAD_ENV.items():
         os.environ.setdefault(k, v)
     os.environ.update(HARNESS_ENV)
-    pinned = _pin_to_cpu()
+    pinned = None if args.whole_node else _pin_to_cpu()
     scratch = Path(tempfile.mkdtemp(prefix="bench-job-"))
     # An empty, node-local compile cache per job, so a cold measurement is cold
     # and no two jobs share compiled code through the filesystem.
@@ -218,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         "key_parts": key_parts(job, fp),
         "environment": env.environment(),
         "pinned_cpu": pinned,
+        "whole_node": bool(args.whole_node),
         "started": started.isoformat(),
         "wall_seconds": time.perf_counter() - t0,
         **memory.job_memory(scratch_bytes),

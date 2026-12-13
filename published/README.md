@@ -36,8 +36,8 @@ Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose
 
 - [ode-net](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: all 10 members
 - [ode-sbml](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: all 10 members
-- [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more; verdict changed: all 10 members
-- [ss-sbml](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: all 10 members
+- [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md): jobs changed (engines or settings): new jobs for all 10 members; harness changed: all 10 members; timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more; verdict changed: all 10 members
+- [ss-sbml](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): jobs changed (engines or settings): new jobs for all 10 members; harness changed: all 10 members; timing check changed: all 10 members
 - [sens-net](sens-net/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: atf2_phosphoswitch_kirsch2020, cell_cycle_oscillator_lang2024, combinatorial_egfr_signaling_blinov2006, cstar_skmel133_melanoma_rukhlenko2022 and 4 more
 - [ode-antimony](ode-antimony/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: all 10 members
 - [sens-sbml](sens-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): harness changed: all 10 members; timing check changed: all 10 members
