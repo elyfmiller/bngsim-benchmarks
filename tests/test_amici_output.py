@@ -92,6 +92,7 @@ def _sundials(rdata):
     mod.run_simulation = lambda model, solver, edata=None: rdata
     mod.SensitivityOrder = types.SimpleNamespace(none="none", first="first")
     mod.SensitivityMethod = types.SimpleNamespace(forward="forward", adjoint="adjoint")
+    mod.SensitivityMethod_none = "none"
     mod.LinearMultistepMethod = types.SimpleNamespace(BDF="BDF")
     mod.ExpData = lambda model: types.SimpleNamespace()
     return mod
@@ -130,7 +131,11 @@ def _steady(cls, **extra):
 
 @pytest.mark.parametrize("cls, extra", [
     (steady.AmiciSteady, {}),
+    (steady.AmiciNewtonSteady, {}),
+    (steady.AmiciNewtonOnlySteady, {}),
     (steady_sbml.AmiciSteadySBML, {"doses": {}, "state_idx": {}}),
+    (steady_sbml.AmiciNewtonSteadySBML, {"doses": {}, "state_idx": {}}),
+    (steady_sbml.AmiciNewtonOnlySteadySBML, {"doses": {}, "state_idx": {}}),
 ])
 def test_a_steady_state_with_a_nan_in_any_state_is_amicis_failure(amici_returning, cls, extra):
     # The NaN is in state 2, which no comparison reads (idx = [0, 1]): still a failure.
@@ -141,7 +146,11 @@ def test_a_steady_state_with_a_nan_in_any_state_is_amicis_failure(amici_returnin
 
 @pytest.mark.parametrize("cls, extra", [
     (steady.AmiciSteady, {}),
+    (steady.AmiciNewtonSteady, {}),
+    (steady.AmiciNewtonOnlySteady, {}),
     (steady_sbml.AmiciSteadySBML, {"doses": {}, "state_idx": {}}),
+    (steady_sbml.AmiciNewtonSteadySBML, {"doses": {}, "state_idx": {}}),
+    (steady_sbml.AmiciNewtonOnlySteadySBML, {"doses": {}, "state_idx": {}}),
 ])
 def test_a_finite_steady_state_is_read(amici_returning, cls, extra):
     amici_returning(_rdata(x=np.array([[1.0, 2.0, 3.0]])))
@@ -150,7 +159,11 @@ def test_a_finite_steady_state_is_read(amici_returning, cls, extra):
 
 @pytest.mark.parametrize("cls, extra", [
     (steady.AmiciSteady, {}),
+    (steady.AmiciNewtonSteady, {}),
+    (steady.AmiciNewtonOnlySteady, {}),
     (steady_sbml.AmiciSteadySBML, {"doses": {}, "state_idx": {}}),
+    (steady_sbml.AmiciNewtonSteadySBML, {"doses": {}, "state_idx": {}}),
+    (steady_sbml.AmiciNewtonOnlySteadySBML, {"doses": {}, "state_idx": {}}),
 ])
 def test_a_steady_state_that_used_up_amicis_budget_names_it(amici_returning, cls, extra):
     # AMICI's simulation to a steady state stops at its whole budget with

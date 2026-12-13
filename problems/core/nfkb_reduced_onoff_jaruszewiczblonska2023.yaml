@@ -25,7 +25,7 @@ verification:
   evidence: pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/check_author_file.py
   check: "BNG2.pl only: the authors' S1 Code file (vendored as reference/upstream_fitted_reduced_model_on_off_protocol.bngl; the S1 Code zip pinned by URL and sha256 in upstream.json) beside the job file: the authors' TR = 0 hour leaves the seed unchanged (tol 1e-12), the networks are equal bar the clock, and job(t) vs authors(t + 3600) over 6 species x WT/A20KO x 145 points, tolerance 1e-5 of peak, fixed before the run"
   result: "pre-stimulus change 0; worst 7.7e-7 of peak"
-capabilities: [sens]
+capabilities: [sens, sens_shard]
 protocol:
   sens:
     netgen: "generate_network({overwrite=>1})"
@@ -35,6 +35,7 @@ protocol:
     atol: 1.0e-10
     parameters: fitted
     fitted: [k_deg, k_1, k_3, k_2, a_3, delta, epsilon, c_deg, c_4a, a_2, c_5a, i_1a, c_3a]
+  sens_shard: {}
 size:
   species: 7
   reactions: 15

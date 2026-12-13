@@ -15,10 +15,24 @@
  "covers": {
   "about": "amici",
   "suites": [
-   "ode-sbml"
+   "ode-sbml",
+   "amici-sbml"
   ],
   "problems": [
-   "insulin_signalling_oxidative_stress_smith2013"
+   "insulin_signalling_oxidative_stress_smith2013",
+   "biomd0000000077",
+   "biomd0000000104",
+   "biomd0000000125",
+   "biomd0000000318",
+   "biomd0000000338",
+   "biomd0000000339",
+   "biomd0000000436",
+   "biomd0000000563",
+   "biomd0000000736",
+   "biomd0000000860",
+   "biomd0000000862",
+   "biomd0000000918",
+   "biomd0000001029"
   ],
   "settings": [
    "auto"

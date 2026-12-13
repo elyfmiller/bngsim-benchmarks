@@ -1,0 +1,78 @@
+{
+ "sweep": "rr-sbml",
+ "title": "BNGsim vs libRoadRunner: ODE on BioModels SBML",
+ "pair": "roadrunner",
+ "arbiters": [
+  "amici",
+  "copasi"
+ ],
+ "cross_checks": [],
+ "corpus": {
+  "name": "biomodels",
+  "built_from": {
+   "repo": "lanl/bngsim",
+   "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+   "files": [
+    "parity_checks/rr_parity/ode_jobs.json",
+    "parity_checks/rr_parity/temp_biomodels_manifest.json"
+   ]
+  },
+  "n_models": 992,
+  "n_excluded": 331
+ },
+ "rows": 992,
+ "timed": 923,
+ "untimed": 0,
+ "structure_not_shown": 34,
+ "partial": false,
+ "bngsim": {
+  "version": "0.19.0",
+  "build_commit": "a8bc81b4e217",
+  "features": {
+   "antimony": true,
+   "antimony_import": true,
+   "bngl": true,
+   "codegen": true,
+   "cross_compartment_sensitivities": true,
+   "effective_ic_sensitivity": true,
+   "event_sensitivities": true,
+   "klu": true,
+   "lapack_dense": false,
+   "libsbml": true,
+   "mir": true,
+   "nfsim": true,
+   "output_sensitivities": true,
+   "per_species_atol": true,
+   "rulemonkey": true,
+   "sbml_import": true,
+   "sbml_psa": true,
+   "sbml_ssa": true,
+   "tracking_atol": true,
+   "vivarium": false
+  },
+  "codegen_compiler": {
+   "command": "x86_64-conda-linux-gnu-gcc",
+   "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+  }
+ },
+ "engines": {
+  "bionetgen": [
+   "2.9.5"
+  ],
+  "roadrunner": [
+   "2.11.0"
+  ],
+  "copasi": [
+   "4.49.312"
+  ],
+  "amici": [
+   "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+  ]
+ },
+ "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
+ "harness": {
+  "commit": "e9b316d537de30aae5c2d962a5baa00776b6c6de",
+  "dirty": true
+ },
+ "created": "2026-12-13T04:42:15+00:00"
+}

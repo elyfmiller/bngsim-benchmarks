@@ -63,6 +63,7 @@ PIXI_PACKAGES = {
 # What a definition's top-level key is called in a reason.
 LABELS = {
     "source_sha256": "model file",
+    "pybnf": "PyBNF interpreter",
     "petab_sha256": "PEtab tables",
     "protocol": "protocol",
     "verdict": "verdict",
@@ -116,6 +117,21 @@ def pins(root: Path) -> dict[str, Any]:
     out["rulemonkey"] = {"version": fetch.RULEMONKEY_VERSION, "commit": fetch.RULEMONKEY_COMMIT}
     out["bionetgen"] = {"version": fetch.BIONETGEN_VERSION,
                         "sha256": sorted(fetch.BIONETGEN_SHA256.values())}
+    # The fitting suite's separate interpreter, from its requirements file and
+    # the bngsim build this repository pins (VENDOR.json).
+    req = Path(root) / "fitting" / "pybnf-requirements.txt"
+    versions = {}
+    if req.exists():
+        for line in req.read_text(encoding="utf-8").splitlines():
+            m = re.fullmatch(r"\s*([A-Za-z0-9_.-]+)==([^\s#]+)\s*", line)
+            if m:
+                versions[m.group(1).lower()] = m.group(2)
+    vendor = Path(root) / "src" / "bench" / "_vendor" / "VENDOR.json"
+    build = None
+    if vendor.exists():
+        build = str(json.loads(vendor.read_text(encoding="utf-8")).get("commit"))[:12]
+    out["pybnf"] = {"pybnf": versions.get("pybnf"), "bngsim": out.get("bngsim"),
+                    "bngsim_build": build, "roadrunner": out.get("roadrunner")}
     return out
 
 
@@ -249,6 +265,8 @@ def pinned_definition(definition: dict[str, Any], pinned: dict[str, Any]) -> dic
     inp = d.get("input")
     if isinstance(inp, dict) and "antimony" in inp:
         inp["antimony"] = pinned.get("antimony")
+    if isinstance(d.get("pybnf"), dict):
+        d["pybnf"] = _plain(pinned.get("pybnf"))
     return d
 
 

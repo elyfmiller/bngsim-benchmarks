@@ -1,0 +1,50 @@
+id: fit_cstar_skmel133_rukhlenko2022
+layer: application
+title: Rukhlenko 2022 cSTAR SKMEL-133 inhibitor-panel fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Rukhlenko-2022/cstar_skmel133/cstar_skmel133.bngl
+  sha256: 4d599d09f1e9292b252da1cc2852a2dcea4d24eb7fe6af2e2e9bad50bc273ff8
+  format: bngl
+publications:
+- citation: Rukhlenko OS et al. (2022). Control of cell state transitions. Nature 609:975-985.
+  doi: 10.1038/s41586-022-05194-y
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Rukhlenko-2022/cstar_skmel133/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Rukhlenko-2022/cstar_skmel133
+    conf: cstar_skmel133.conf
+    model: cstar_skmel133.bngl
+    files:
+      cstar_skmel133.conf: e5aa2d5903aa0a875e8248935682846f38484337d22d15231fdb8c8aa6241b98
+      cstar_skmel133.bngl: 4d599d09f1e9292b252da1cc2852a2dcea4d24eb7fe6af2e2e9bad50bc273ff8
+      dose1_ERKinh.exp: ce878ecda682f203102b2d346ffd87beae1a7cfa8a8ddf970e41a38e677040ca
+      dose2_ERKinh.exp: 09a926fdbd041433007ea899a40af9d18ceb37569c4d8edeae4f9a5e78e9270b
+      dose1_AKTinh.exp: 9a4fe441ca1710086ba3a023c41ad3c72b03c9118fe56f4423ceb6861be6dcaa
+      dose1_SRCinh.exp: 89b300c71b7cd51171185e1535a2b74c38007f53439bc6d9f8364fe0a09de806
+    points:
+      path: points/fit_cstar_skmel133_rukhlenko2022.json
+      sha256: 4923c681b7d6bcd8ad9fcf332a827e58adcc8a8f075aff8579a6b0441a527e8d
+    optimizer: de
+    budget:
+      max_iterations: 50
+      population_size: 12
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+    expected:
+      j_paper: 3599.870748654204
+      reduced_objective: 3692.7928937082465
+      source: pybnf-jobs/Rukhlenko-2022/cstar_skmel133/nominal_check.json
+size:
+  species: 44
+  reactions: 56
+  free_parameters: 8
+  data_points: 36
+suites:
+  fit-net: 10

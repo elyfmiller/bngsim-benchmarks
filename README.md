@@ -166,7 +166,9 @@ login node:
 Before submitting, `bench submit` downloads and checks every model the array
 needs, so compute nodes need no network once `pixi install` has run on the login
 node. A job that does not finish within its task's allocation leaves no result;
-`bench plan` shows what is left, and the next `bench submit` picks it up.
+`bench plan` shows what is left, and the next `bench submit` picks it up. An array
+task that stops a job at its deadline exits 3, so Slurm does not report the
+unfinished task as a clean success.
 
 Measuring a new bngsim release (bump the pin, run every suite and every sweep, collect,
 publish) is [docs/release_run.md](docs/release_run.md), driven by `tools/release_run.py`:
@@ -199,3 +201,25 @@ MIT. See [LICENSE](LICENSE) for the full text and the Triad/LANL copyright notic
 
 © 2026. Triad National Security, LLC. All rights reserved. This is a Los Alamos National
 Laboratory open-source release; LANL software release reference **O5098**.
+
+
+## Standards conformance
+
+Two whole conformance sets live outside the core suites:
+
+- `bench standards` runs the pinned SBML Test Suite semantic cases (fair
+  shared-grading harness and an official-runner-equivalent score);
+- `bench sens-conformance` runs the six analytic sensitivity oracles and seven
+  AMICI fixtures, with finite-difference arbitration.
+
+See `docs/standards.md`. Their results are published under
+`published/standards/`, separately from the 10-member core suites.
+
+
+## Parameter fitting
+
+`fit-net` is the application-layer suite of ten curated PyBNF jobs from
+BNGL-Models. It compares the bngsim and legacy BioNetGen backends at fixed
+parameter points, measures paired cost per objective evaluation, and runs one
+end-to-end fit per backend. PyBNF runs in its own pinned interpreter; see
+`docs/fitting.md`.

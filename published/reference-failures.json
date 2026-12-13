@@ -18,6 +18,12 @@
     "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
     "fa14035c165e4c0f54e35297178ee477cb41dec0632d345c3024fc9d2f256559"
    ]
+  },
+  "pybnf": {
+   "pybnf": "1.8.2",
+   "bngsim": "0.19.0",
+   "bngsim_build": "a8bc81b4e217",
+   "roadrunner": "2.11.0"
   }
  },
  "engines": [

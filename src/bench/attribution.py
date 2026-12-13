@@ -59,7 +59,10 @@ KINDS = ("crash", "timeout", "missing output", "wrong answer", "refuted", "DIFF 
 FAMILIES = {"run_network_fd": "run_network", "fd_roadrunner": "roadrunner",
             "amici_adjoint": "amici", "amici_gradient": "amici",
             "roadrunner_central_fd": "roadrunner",
-            "run_network_central_fd": "run_network"}
+            "run_network_central_fd": "run_network",
+            # The steady-state AMICI modes are one engine's configurations, so a
+            # failure is AMICI's (collapsed with its other modes), not a new tool's.
+            "amici_newton": "amici", "amici_newton_only": "amici"}
 BNGSIM_OWN = ("exact", "engine_free")
 # The harness's own checks of BNGsim's answer, computed by our code with no engine: a
 # ``harness`` entry may name one, for a DIFF the check got wrong (``harness_for``). A

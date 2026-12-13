@@ -269,20 +269,39 @@ def threads() -> int | str:
         return "?"
 
 
-def _descendants(pid: int) -> list[int]:
-    """Every live descendant of ``pid``, from ``/proc``; empty where there is none."""
-    children: dict[int, list[int]] = {}
+def _parent_pids() -> list[tuple[int, int]]:
+    """``(pid, parent pid)`` of every live process: from ``/proc``, or from ``ps`` where
+    there is no ``/proc`` (macOS); empty where neither can be read."""
     try:
         entries = [d for d in os.listdir("/proc") if d.isdigit()]
     except OSError:
+        entries = None
+    out: list[tuple[int, int]] = []
+    if entries is not None:
+        for d in entries:
+            try:
+                with open(f"/proc/{d}/stat", encoding="utf-8", errors="replace") as fh:
+                    out.append((int(d), int(fh.read().rsplit(")", 1)[1].split()[1])))
+            except (OSError, IndexError, ValueError):
+                continue
+        return out
+    try:
+        ps = subprocess.run(["ps", "-A", "-o", "pid=", "-o", "ppid="], capture_output=True,
+                            text=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError):
         return []
-    for d in entries:
-        try:
-            with open(f"/proc/{d}/stat", encoding="utf-8", errors="replace") as fh:
-                ppid = int(fh.read().rsplit(")", 1)[1].split()[1])
-        except (OSError, IndexError, ValueError):
-            continue
-        children.setdefault(ppid, []).append(int(d))
+    for line in ps.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and all(p.isdigit() for p in parts):
+            out.append((int(parts[0]), int(parts[1])))
+    return out
+
+
+def _descendants(pid: int) -> list[int]:
+    """Every live descendant of ``pid`` (``_parent_pids``); empty where there is none."""
+    children: dict[int, list[int]] = {}
+    for child, ppid in _parent_pids():
+        children.setdefault(ppid, []).append(child)
     out: list[int] = []
     stack = [pid]
     while stack:
@@ -370,7 +389,15 @@ def run_isolated(fn, budget: float, workdir: Path, *, poll: float = 0.2) -> dict
     if not rec_file.exists():
         return {"error": f"crashed: exit status {os.WEXITSTATUS(status)}, no result",
                 "seconds": seconds}
-    rec = json.loads(rec_file.read_text(encoding="utf-8"))
+    try:
+        rec = json.loads(rec_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        # The child died while writing its result (an out-of-memory kill can leave
+        # a truncated JSON file). The caller still needs an engine error, not a
+        # harness exception that would hide which engine failed.
+        where = stage_file.read_text(encoding="utf-8") if stage_file.exists() else "start"
+        return {"error": f"crashed: unreadable result ({type(exc).__name__}: {exc}; "
+                         f"stopped in: {where})", "seconds": seconds}
     if "error" in rec:
         return {"error": rec["error"], "seconds": seconds}
     return {"trajectory": np.load(traj_file), "config": rec["config"], "seconds": seconds}

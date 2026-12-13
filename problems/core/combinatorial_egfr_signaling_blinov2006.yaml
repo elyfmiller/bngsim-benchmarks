@@ -28,7 +28,7 @@ verification:
   evidence: models/combinatorial_egfr_signaling_blinov2006/verify_blinov2006.ipynb
   check: "digitized Fig. 2 A/C/D/E network curves, RMS within 2-4 nM per panel asserted"
   result: "RMS 0.44 / 1.51 / 1.33 / 1.72 nM"
-capabilities: [ode, sens, psa]
+capabilities: [ode, sens, psa, sens_shard]
 protocol:
   ode:
     netgen: "generate_network({overwrite=>1})"
@@ -47,6 +47,7 @@ protocol:
     fd_rtol: 1.0e-12
     fd_atol: 1.0e-12
     parameters: independent
+  sens_shard: {}
   psa:
     netgen: "generate_network({overwrite=>1})"
     t_end: 120

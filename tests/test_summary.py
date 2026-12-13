@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -26,12 +27,12 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     files = summary.generated(PUBLISHED, problems, jobs_mod.jobs_for(problems),
                               release=summary.recorded_release(PUBLISHED), root=REPO)
     # Each snapshot's CSVs (its capability's extra ones too) and README; the index
-    # (README, json); the ledger (md, json).
+    # (README, json); the archive of superseded snapshots; the ledger (md, json).
     from bench.publish import extra_csvs
 
     snaps = [p for v in summary.snapshots(PUBLISHED).values() for p in v]
     extra = sum(len(extra_csvs(specs.SUITES[p.parent.name][0])) for p in snaps)
-    assert len(files) == 3 * len(snaps) + extra + 4
+    assert len(files) == 3 * len(snaps) + extra + 5
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
@@ -153,18 +154,72 @@ def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp
     text = summary.index_readme(idx)
     assert f"Newest bngsim release on PyPI: {NEXT} (looked up 2026-11-25)." in text
     readme = f"ode-net/{BNGSIM.snapshot}/README.md"
-    assert (f"| [ode-net]({readme}) | " + summary.DESCRIPTIONS["ode-net"]
-            + f" | 10 | bngsim {PIN}, 2026-11-23 | [correct 10 of 10; wrong 0]({readme}"
-            f"#bngsims-result) | [10]({readme}#what-the-reference-engines-got-wrong) | "
-            f"**OUT OF DATE**: bngsim {NEXT} is on PyPI (snapshot: {PIN})") in text
-    assert ("| ss-net | " + summary.DESCRIPTIONS["ss-net"]
-            + " | 0 | – | – | – | not published |") in text
-    assert "- **BNGsim correct: 10 of 10** (10 with every reference agreeing)" in text
+    assert (f"| [ode-net]({readme}) | 10 / 10 jobs | {PIN}, 2026-11-23 | "
+            f"[correct 10 of 10 jobs; wrong 0]({readme}#bngsims-result) | "
+            f"[10]({readme}#what-the-reference-engines-got-wrong) | **OUT OF DATE** |") in text
+    assert f"bngsim {NEXT} is on PyPI (snapshot: {PIN})" in text
+    assert "| ss-net | – | – | – | – | not published |" in text
+    assert "- **BNGsim correct: 10 of 10 jobs** (10 with every reference agreeing)" in text
     assert entry["bngsim_result"]["correct"] == 10 and entry["bngsim_result"]["wrong"] == 0
     assert entry["reference_failures"] == {"failures": 10, "not_filed": 10}
     md = summary.staleness_markdown(idx, shown=False, link_base="https://x/published")
     assert f"[{BNGSIM.snapshot}](https://x/published/ode-net/" in md
     assert "does not show this yet" in md
+
+
+def test_the_landing_page_distinguishes_suite_models_from_correctness_jobs(
+        spec_data, write_spec, tmp_path):
+    problems, jobs, _ = _snapshot(spec_data, write_spec, tmp_path)
+    idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    entry["correctness"]["jobs"] = 20
+    entry["job_recipe"] = "20 jobs (10 auto + 10 fitted)"
+    entry["bngsim_result"].update(jobs=20, correct=19, wrong=1)
+    text = summary.index_readme(idx)
+    assert "Over the 1 published suites (10 models, 20 correctness jobs):" in text
+    assert "| 10 / 20 jobs (10 auto + 10 fitted) |" in text
+    assert "[correct 19 of 20 jobs; wrong 1]" in text
+    assert ("*models / jobs*: the suite's members, then its correctness jobs" in text)
+
+
+def test_the_job_recipe_names_the_settings_behind_extra_jobs():
+    expected = {
+        "nf-xml-aggregation": "20 jobs (10 nf_exact + 10 nf_reject)",
+        "nf-xml-signaling": "20 jobs (10 nf_exact + 10 nf_reject)",
+        "sens-net": "15 jobs (10 auto + 5 fitted)",
+        "ode-antimony": "20 jobs (10 self-consistency + 10 with references)",
+    }
+    for suite, recipe in expected.items():
+        snap = summary.read_snapshot(summary.snapshots(PUBLISHED)[suite][-1])
+        assert summary._job_recipe(snap.manifest) == recipe
+
+
+def test_the_landing_page_shows_only_latest_results_and_links_the_archive(
+        spec_data, write_spec, tmp_path):
+    problems, jobs, dest = _snapshot(spec_data, write_spec, tmp_path)
+    out = tmp_path / "published"
+    old = dest.with_name("bngsim-0.0.1-old")
+    shutil.copytree(dest, old)
+    manifest = json.loads((old / "manifest.json").read_text())
+    manifest["published"] = "2026-11-22T12:00:00Z"
+    manifest["bngsim"] = {"version": "0.0.1", "build_commit": "old"}
+    (old / "manifest.json").write_text(json.dumps(manifest))
+
+    files = summary.generated(out, problems, jobs, release=None, root=REPO)
+    idx = json.loads(files[out / summary.INDEX_JSON])
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert entry["snapshot"] == f"ode-net/{dest.name}"
+    assert entry["older"] == [f"ode-net/{old.name}"]
+
+    landing = files[out / summary.README]
+    assert f"{entry['bngsim']['version']}, " in landing
+    assert old.name not in landing and "(+1 older)" not in landing
+    assert f"[archive]({summary.ARCHIVE_README})" in landing
+
+    archive = files[out / summary.ARCHIVE_README]
+    assert archive.startswith("# Archived results\n")
+    assert f"[{old.name}](../ode-net/{old.name}/README.md)" in archive
+    assert entry["snapshot"] not in archive
 
 
 def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, write_spec,
@@ -216,9 +271,10 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     t = entry["bngsim_result"]
     assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
     text = summary.index_readme(idx)
-    assert (f"| 10 | bngsim {PIN}, 2026-11-23, **partial** (2 jobs pending) | [correct 9 of 9; "
+    assert (f"| 10 / 10 jobs | {PIN}, 2026-11-23, **partial** (2 jobs pending) | [correct 9 of 9 jobs; "
             "wrong 0; pending 1]") in text
-    assert "**OUT OF DATE**: partial: no result yet for model_07 |" in text
+    assert "| **OUT OF DATE** |" in text
+    assert "partial: no result yet for model_07" in text
     assert "- Pending: 1 (jobs of a partial snapshot with no result yet" in text
 
 
@@ -254,7 +310,7 @@ def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data,
     readme = files[out / summary.README]
     assert (f"**Provisional: the results of bngsim {PIN} are provisional**: {why}. "
             f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE});") in readme
-    assert f"| 10 | bngsim {PIN}, 2026-11-23, **provisional** | [correct 10 of 10;" in readme
+    assert f"| 10 / 10 jobs | {PIN}, 2026-11-23, **provisional** | [correct 10 of 10 jobs;" in readme
     assert f"- **Provisional**: {why}." in files[dest / summary.README].splitlines()
     # Another release's results being provisional marks nothing here.
     (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({NEXT: why}))
@@ -339,7 +395,7 @@ def test_publish_index_and_staleness_commands(spec_data, write_spec, tmp_path, m
     assert f"bngsim {NEXT} is on PyPI" in md.read_text()
     assert "does not show this yet" in md.read_text()
     assert cli.main(["publish", "--index", "--offline", *common]) == 0
-    assert f"**OUT OF DATE**: bngsim {NEXT}" in (out / "README.md").read_text()
+    assert f"bngsim {NEXT} is on PyPI" in (out / "README.md").read_text()
     assert cli.main(["staleness", "--offline", *common, "--markdown", str(md)]) == 1
     assert "does not show this yet" not in md.read_text()
 
@@ -623,6 +679,15 @@ def _r(outcome, engine="roadrunner", status="ok", **kw):
 ])
 def test_bngsims_result_on_a_job(rows, caps, result):
     assert summary.bngsim_result(rows, caps) == result
+
+
+def test_a_single_amici_mode_failure_names_the_mode():
+    rows = [_r("REFERENCE_FAILED", "amici_newton", "crash", suite="ss-net",
+               position="3", problem="kinetic", setting="amici-direct",
+               engine_version="1.2.0", error="RuntimeError: off the manifold")]
+    [one] = summary.collapse(summary.reference_failures(rows))
+    assert one["variants"] == ["amici_newton"]
+    assert one["symptom"].startswith("in amici_newton: ")
 
 
 def test_reference_failures_are_the_references_own_and_collapse_by_model():

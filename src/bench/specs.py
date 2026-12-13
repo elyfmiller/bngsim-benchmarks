@@ -33,6 +33,10 @@ PENDING = "pending"
 # that appears in a set of specs must be complete.
 SUITE_SIZE = 10
 SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
+    # Parameter fitting is an application-layer suite (docs/DESIGN.md section 3.5),
+    # not a core suite: its members are fitting jobs, not models verified for a
+    # core capability. The layer is the one exception to the core-suite rule.
+    "fit-net": ("fit", ("bngl",)),
     "ode-net": ("ode", ("bngl",)),  # ODE on the .net generated from published BNGL
     "ode-sbml": ("ode", ("sbml",)),  # ODE on published SBML, read as it is
     "ssa-sbml": ("ssa", ("sbml",)),  # exact SSA on published SBML, amounts as molecule counts
@@ -59,6 +63,10 @@ PETAB_REQUIRED = ("conditions", "measurements", "observables", "parameters")
 # another suite's member, converted at job time and read in the new format; its
 # source and protocol are that member's (``check_derived``).
 DERIVED_FORMATS: dict[str, tuple[str, ...]] = {"antimony": ("ode",)}
+
+# The layer a suite's members must be in (default core). Only the application
+# fitting suite differs.
+SUITE_LAYERS: dict[str, str] = {"fit-net": "application"}
 
 _ID_RE = re.compile(r"^[a-z0-9][a-z0-9_.=@-]*$")
 _SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -800,6 +808,112 @@ def _validate_sens_phases(phases: Any, where: str, errs: list[str]) -> None:
         errs.append(f"{where}: no phase is measured (give one an n_steps)")
 
 
+def _validate_sens_shard_protocol(p: Any, where: str, errs: list[str],
+                                  source_format: str | None = None) -> None:
+    """BNGsim parameter sharding (``bench.capabilities.sens_shard``).
+
+    A study of the single-phase ``sens`` protocols, on BNGL only: the sharding
+    call has no phase protocol, so a multi-phase ``sens`` member is not eligible.
+    The protocol may set ``max_shards`` (the worker grid's top, default 6).
+    """
+    if source_format != "bngl":
+        errs.append(f"{where}: parameter sharding is a BNGL/.net capability")
+        return
+    if not isinstance(p, dict):
+        errs.append(f"{where}: must be a mapping")
+        return
+    for k in sorted(set(p) - {"max_shards"}):
+        errs.append(f"{where}: unknown key {k!r}")
+    if "max_shards" in p and not _int_in(p["max_shards"], 1, 64):
+        errs.append(f"{where}.max_shards: an integer from 1 to 64")
+
+
+def _validate_fit_protocol(p: Any, where: str, errs: list[str],
+                           source_format: str | None = None) -> None:
+    """A PyBNF fitting job (``bench.capabilities.fit``).
+
+    The whole runtime job is pinned: ``job`` (its directory in the source
+    repository), ``conf``, ``model``, and every file the job reads (``files``,
+    relative path -> sha256). ``points`` is the fixed-point table
+    (``{path, sha256}``, relative to the problems directory). ``budget`` is the
+    committed optimizer budget, ``parallel_count`` the fixed worker count and
+    ``seed`` the optimizer seed. ``expected`` is provenance, not a gate.
+    """
+    if source_format != "bngl":
+        errs.append(f"{where}: fitting is a BNGL job")
+        return
+    if not isinstance(p, dict):
+        errs.append(f"{where}: must be a mapping")
+        return
+    allowed = {"job", "conf", "model", "files", "points", "optimizer", "budget",
+               "parallel_count", "seed", "fixed_iterations", "expected"}
+    for k in sorted(set(p) - allowed):
+        errs.append(f"{where}: unknown key {k!r}")
+    for k in ("job", "conf", "model", "files", "points", "optimizer", "budget",
+              "parallel_count"):
+        if k not in p:
+            errs.append(f"{where}: missing {k!r}")
+
+    def rel(value, what):
+        if not isinstance(value, str) or not value or value.startswith("/") \
+                or ".." in Path(value).parts:
+            errs.append(f"{where}.{what}: a relative path inside the repository")
+            return False
+        return True
+
+    job = p.get("job")
+    if rel(job, "job"):
+        for k in ("conf", "model"):
+            if k in p:
+                rel(p[k], k)
+    files = p.get("files")
+    if not isinstance(files, dict) or not files:
+        errs.append(f"{where}.files: a non-empty mapping of relative path to sha256")
+        files = {}
+    for name, sha in files.items():
+        rel(name, f"files[{name!r}]")
+        if not _SHA256_RE.match(str(sha)):
+            errs.append(f"{where}.files[{name!r}]: 64 lowercase hex characters")
+    for k in ("conf", "model"):
+        if k in p and p[k] not in files:
+            errs.append(f"{where}.files: must include {k} {p[k]!r}")
+    points = p.get("points")
+    if not isinstance(points, dict):
+        errs.append(f"{where}.points: a mapping with path and sha256")
+    else:
+        for extra in sorted(set(points) - {"path", "sha256"}):
+            errs.append(f"{where}.points: unknown key {extra!r}")
+        rel(points.get("path"), "points.path")
+        if not _SHA256_RE.match(str(points.get("sha256", ""))):
+            errs.append(f"{where}.points.sha256: 64 lowercase hex characters")
+    budget = p.get("budget")
+    if not isinstance(budget, dict):
+        errs.append(f"{where}.budget: a mapping")
+    else:
+        for k in sorted(set(budget) - {"max_iterations", "population_size", "refine",
+                                      "simplex_max_iterations", "stop_tolerance"}):
+            errs.append(f"{where}.budget: unknown key {k!r}")
+        for k in ("max_iterations", "population_size"):
+            if k in budget and not _int_in(budget[k], 1, 10**7):
+                errs.append(f"{where}.budget.{k}: a positive integer")
+        if "refine" in budget and not _int_in(budget["refine"], 0, 10**7):
+            errs.append(f"{where}.budget.refine: a non-negative integer")
+        if "simplex_max_iterations" in budget and not _int_in(
+                budget["simplex_max_iterations"], 1, 10**7):
+            errs.append(f"{where}.budget.simplex_max_iterations: a positive integer")
+        if "stop_tolerance" in budget and not (
+                _number(budget["stop_tolerance"]) and budget["stop_tolerance"] >= 0):
+            errs.append(f"{where}.budget.stop_tolerance: a non-negative number")
+    if "parallel_count" in p and not _int_in(p["parallel_count"], 1, 256):
+        errs.append(f"{where}.parallel_count: an integer from 1 to 256")
+    if "seed" in p and not _int_in(p["seed"], 0, 2**32 - 1):
+        errs.append(f"{where}.seed: an integer from 0 to 4294967295")
+    if "fixed_iterations" in p and not isinstance(p["fixed_iterations"], bool):
+        errs.append(f"{where}.fixed_iterations: true or false")
+    if "expected" in p and not isinstance(p["expected"], dict):
+        errs.append(f"{where}.expected: a mapping")
+
+
 # One validator per capability's protocol. A capability without one cannot be
 # named in a spec. Each is called with the source's format (``source_format``);
 # one whose capability runs on a single input format may ignore it.
@@ -810,6 +924,8 @@ PROTOCOL_VALIDATORS = {
     "psa": _validate_psa_protocol,
     "nf": _validate_nf_protocol,
     "sens": _validate_sens_protocol,
+    "sens_shard": _validate_sens_shard_protocol,
+    "fit": _validate_fit_protocol,
 }
 
 
@@ -929,6 +1045,12 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
                                      source_format=source.get("format"))
     for cap in sorted(set(protocol) - set(caps)):
         errs.append(f"protocol.{cap}: not a listed capability")
+    if "sens_shard" in caps:
+        if "sens" not in caps:
+            errs.append("capabilities: sens_shard needs sens (it shards the sens protocol)")
+        elif isinstance(protocol.get("sens"), dict) and protocol["sens"].get("phases"):
+            errs.append("protocol.sens_shard: a multi-phase sens protocol cannot be "
+                        "sharded (compute_all_sensitivities has no phase protocol)")
 
     size = data.get("size", {})
     if not isinstance(size, dict) or not all(
@@ -971,8 +1093,14 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
             errs.append(f"suites: unknown suite {name!r} (one of {', '.join(SUITES)})")
             continue
         cap, formats = SUITES[name]
-        if layer != "core":
-            errs.append(f"suites.{name}: only a core problem may belong to a suite")
+        expected_layer = SUITE_LAYERS.get(name, "core")
+        if layer != expected_layer:
+            if expected_layer == "core":
+                errs.append(f"suites.{name}: only a core problem may belong to a suite")
+            else:
+                article = "an" if expected_layer[:1] in "aeiou" else "a"
+                errs.append(f"suites.{name}: only {article} {expected_layer} problem may "
+                            "belong to this suite")
         if cap not in caps:
             errs.append(f"suites.{name}: a member must list capability {cap!r}")
         if isinstance(derived, dict) and derived.get("format"):
@@ -1001,6 +1129,29 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
         petab={k: {kk: str(vv) for kk, vv in v.items()} for k, v in petab.items()},
         derived=dict(derived) if isinstance(derived, dict) else {},
     )
+
+
+def source_files(problem: Problem) -> list[dict[str, str]]:
+    """Every pinned source file a problem's jobs read: its model, plus a fit
+    protocol's whole job directory (conf, data and model), deduplicated by
+    (path, sha256) in a stable order."""
+    out: list[dict[str, str]] = []
+    seen = set()
+
+    def add(entry: dict[str, str]) -> None:
+        key = (entry["path"], entry["sha256"])
+        if key not in seen:
+            seen.add(key)
+            out.append(entry)
+
+    add(dict(problem.source))
+    fit = problem.protocol.get("fit") or {}
+    job = str(fit.get("job") or "")
+    for name, sha in (fit.get("files") or {}).items():
+        add({"repo": problem.source["repo"], "commit": problem.source["commit"],
+             "path": f"{job}/{name}" if job else name, "sha256": sha,
+             "format": problem.source.get("format", "bngl")})
+    return out
 
 
 def load(path: str | Path) -> Problem:

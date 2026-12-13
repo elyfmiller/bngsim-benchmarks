@@ -128,6 +128,8 @@ def test_a_diff_the_harness_check_scored_wrongly_is_named_as_ours():
 def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
     assert a.family("run_network@nc=10") == "run_network" == a.family("run_network_fd")
     assert a.family("fd_roadrunner") == "roadrunner"
+    assert a.family("amici_newton") == "amici"
+    assert a.family("amici_newton_only") == "amici"
     for own in ("bngsim", "bngsim_ssa", "bngsim@nc=30", "exact@nc=100", "engine_free"):
         assert a.family(own) == "bngsim" and not a.is_reference(own)
     rec = {"environment": {"bionetgen": {"version": "2.9.3"},

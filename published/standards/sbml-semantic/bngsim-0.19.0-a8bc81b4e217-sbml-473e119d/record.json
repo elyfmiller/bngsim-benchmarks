@@ -1,0 +1,183 @@
+{
+ "schema": 1,
+ "kind": "standard",
+ "name": "sbml-semantic",
+ "standard": {
+  "source": "sbmlteam/sbml-test-suite",
+  "describe": "3.4.0-36-g473e119dd",
+  "license": "LGPL-2.1-or-later",
+  "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+  "actual_commit": "473e119dd57226c3a7a729d598f9007f06f781c3"
+ },
+ "conventions": "bngsim",
+ "harness": {
+  "source": "lanl/bngsim",
+  "ref": "v0.19.0",
+  "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+  "bench": "0.1.0"
+ },
+ "bngsim": {
+  "version": "0.19.0",
+  "build_commit": "a8bc81b4e217",
+  "stale": false
+ },
+ "environment": {
+  "bngsim": {
+   "version": "0.19.0",
+   "build_commit": "a8bc81b4e217",
+   "stale": false,
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": false,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "codegen_compiler": {
+    "command": "cc",
+    "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+   }
+  },
+  "bionetgen": {
+   "error": "BNGPATH is not set"
+  },
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "copasi": {
+   "version": "4.49.312",
+   "basico": "0.93"
+  },
+  "amici": {
+   "version": "1.2.0",
+   "source": {
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git",
+    "tag": "v1.2.0-bench.2",
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist"
+   },
+   "patched": true,
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+  },
+  "nfsim": {
+   "version": null,
+   "error": "BNGPATH is not set"
+  },
+  "rulemonkey": {
+   "version": null,
+   "error": "rm_driver not found (run `bench fetch-rulemonkey`, or set BENCH_RULEMONKEY_PATH)"
+  },
+  "loader": {
+   "swapped": false
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "parity_core": {
+    "upstream": "lanl/bngsim",
+    "ref": "v0.19.0",
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd"
+   },
+   "forced_env": {
+    "BNGSIM_CODEGEN_STRICT": "1",
+    "BNGSIM_CODEGEN_JIT": "cc"
+   }
+  },
+  "harness_source": {
+   "commit": "ee92db4ddd384df621316b49630c9293ee40a1ae",
+   "dirty": true,
+   "source_sha256": "cd3a8db5853c7c310b71ab954dbfc3f40980560d70bed3a22334f02e047c29ee"
+  },
+  "host": {
+   "system": "Linux",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "machine": "x86_64",
+   "cpu_model": "Intel(R) Xeon(R) CPU E7-8890 v4 @ 2.20GHz",
+   "logical_cpus": 192,
+   "microcode": "0xb000036",
+   "governor": null,
+   "no_turbo": null,
+   "boost": null,
+   "usable_cpus": 192
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E7-8890 v4 @ 2.20GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "text_encoding": "UTF-8"
+ },
+ "selection": {
+  "effort": "high",
+  "quick": 0,
+  "case": "",
+  "tag_prefix": ""
+ },
+ "manifest": {
+  "sha256": "99c2576a56a75cde3abe9c9165e172c12e4d0c01699c35d7b1b4f52feb6d9d43",
+  "case_dirs": 1823,
+  "stored": true
+ },
+ "key": "8e96d77fca8f1172eb01bbf723c3137020406b84f94709fc21f8b75fb0f00182",
+ "files": {
+  "fair": {
+   "path": "sbml_test_suite_results.json",
+   "sha256": "53eb2a9f796d57ea1c839c23f4c9a7a68720c4d12bf44350c83c97dd8b1d8f14"
+  },
+  "official": {
+   "path": "score_results.json",
+   "sha256": "8e5210313ea47aabd57ea7a0f841ba5806b2eff0c1a5c6a3d5c745d93c666dd5"
+  }
+ },
+ "summary": {
+  "fair": {
+   "n_cases": 1823,
+   "n_in_scope": 1789,
+   "n_out_of_scope": 34,
+   "summary": {
+    "bngsim": {
+     "tested": 1789,
+     "pass": 1578,
+     "load_fail": 175,
+     "sim_fail": 33,
+     "value_mismatch": 3,
+     "var_missing": 0,
+     "shape_mismatch": 0,
+     "harness_error": 0,
+     "wall_s_passing": 19.212223167996854,
+     "wall_s_total": 19.68515657680109,
+     "available": true
+    }
+   }
+  },
+  "official": {
+   "counts": {
+    "Match": 1577,
+    "Unsupported": 242,
+    "NoMatch": 3,
+    "CannotSolve": 1
+   },
+   "attempted": 1580,
+   "match": 1577,
+   "timecourse_total": 1789,
+   "timecourse_match": 1577
+  }
+ }
+}

@@ -5,6 +5,7 @@ pure parts (sampling, the sensitivity-set cap, SBML rate parameters) do what the
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -83,6 +84,21 @@ def test_amici_and_rr_sweeps_on_one_corpus_have_distinct_jobs(tmp_path):
     _, am = sweeps.jobs(sweeps.SWEEPS["amici-sbml"], root)
     assert not {j.id for j in rr} & {j.id for j in am}
     assert am[0].definition["protocol"]["parameters"]["max"] == sweeps.SENS_MAX_PARAMETERS
+
+
+def test_amici_sweeps_key_the_patched_build_not_just_its_version(monkeypatch, tmp_path):
+    from bench import env
+
+    label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, abc123)"
+    monkeypatch.setattr(env, "amici_identity", lambda: {"version": "1.2.0"})
+    monkeypatch.setattr(env, "amici_version", lambda: label)
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+
+    _, sens = sweeps.jobs(sweeps.SWEEPS["amici-sbml"], root)
+    assert sens[0].definition["reference_versions"]["amici"] == label
+
+    _, ode = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
+    assert ode[0].definition["arbitration"]["arbiter_versions"]["amici"] == label
 
 
 def test_problem_for_finds_a_sweep_jobs_problem(tmp_path):
@@ -310,6 +326,16 @@ def test_sweep_cli_parses_every_subcommand(tmp_path):
     assert ap.parse_args(["sweep", "run", "--problems", "/r"]).root == Path("/r")
 
 
+def test_a_sweep_job_cut_at_the_deadline_is_not_a_clean_exit(monkeypatch, tmp_path):
+    from bench import cli, runner, sweep_cli
+
+    monkeypatch.setattr(sweep_cli, "load", lambda args: ([], []))
+    monkeypatch.setattr(runner, "run", lambda jobs, cfg: runner.RunSummary(cut=["job"]))
+    assert cli.main(["sweep", "run", "--root", str(tmp_path),
+                     "--results", str(tmp_path / "results"),
+                     "--cache", str(tmp_path / "cache")]) == cli.EXIT_CUT
+
+
 # --------------------------------------------------------------------------- #
 # The AMICI sweeps' arbitration, on synthetic results
 # --------------------------------------------------------------------------- #
@@ -367,6 +393,32 @@ def test_sens_arbitration_names_amici_when_finite_differences_and_tight_runs_sid
     assert set(a["basis"]) == {"third engine fd_roadrunner (sensitivities)",
                                "tight tolerance (sensitivities)"}
     assert "arbiter_fd_roadrunner" in arrays and "tight_bngsim" in arrays
+
+
+def test_cold_fd_moves_the_promoted_parameter_ids_it_compares(monkeypatch, tmp_path):
+    from bench.capabilities import pair_sens
+
+    seen = {}
+
+    class FakeFd:
+        def __init__(self, prep):
+            seen.update(prep)
+
+        def run(self):
+            return ([0.0],), ([0.0],), ([0.0],)
+
+        def config(self):
+            return {}
+
+    monkeypatch.setattr(pair_sens.sens_sbml, "FdRoadRunner", FakeFd)
+    monkeypatch.setattr(pair_sens.sens, "pack", lambda *args: None)
+    prep = {"format": "sbml", "params": ["k1", "_lp_r_k2"],
+            "engine_params": ["k1", "r_k2"], "sbml": "original.xml",
+            "sbml_promoted": "promoted.xml"}
+    pair_sens.cold_fd(prep, tmp_path, 1.0)(lambda stage: None)
+    assert seen["params"] == ["k1", "r_k2"]
+    assert seen["fd_params"] == ["k1", "r_k2"]
+    assert seen["files"] == {"sbml": "promoted.xml"}
 
 
 def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tmp_path):
@@ -1155,6 +1207,16 @@ def test_a_suite_timing_keeps_its_rule():
         assert "ci_half_width" not in mod.TIMING_PROTOCOL
 
 
+def _after_a_tick(value):
+    """``value``, once ``time.perf_counter`` has moved on. A stub solve that returns at
+    once can read zero seconds where that clock is coarse (41.7 ns on Apple silicon), and
+    a timing record refuses a zero time, as it should: a real solve never takes none."""
+    t0 = time.perf_counter()
+    while time.perf_counter() == t0:
+        pass
+    return value
+
+
 def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
@@ -1168,7 +1230,7 @@ def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp
 
     class Engine:
         def run(self):
-            return "raw"
+            return _after_a_tick("raw")
 
         def tensors(self, raw):
             return S, X
@@ -1182,7 +1244,8 @@ def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp
     monkeypatch.setattr(pair_sens, "prepare", lambda p, ctx: prep)
     monkeypatch.setattr(pair_sens, "_bngsim", lambda prep, method="staggered": Engine())
     monkeypatch.setattr(pair_sens, "_amici", lambda prep, w: Engine())
-    monkeypatch.setattr(pair_sens, "_AmiciPlain", lambda am: SimpleNamespace(run=lambda: X))
+    monkeypatch.setattr(pair_sens, "_AmiciPlain",
+                        lambda am: SimpleNamespace(run=lambda: _after_a_tick(X)))
     sw = sweeps.SWEEPS["amici-net"]
     # The rule a job carries, with an interval no timing can miss: it stops at round 5.
     timing = {**sweeps.timing_protocol(sw, pair_sens.TIMING_PROTOCOL), "ci_half_width": 1e9}

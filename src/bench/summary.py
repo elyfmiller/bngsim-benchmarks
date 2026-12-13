@@ -2,7 +2,8 @@
 
     published/<suite>/<label>/README.md   one snapshot: what it measured on what, every
                                           member's correctness, the timings
-    published/README.md                   every suite: its latest snapshot, its tally,
+    published/README.md                   every suite: only its latest snapshot, its tally,
+    published/archive/README.md           every superseded snapshot, at its original path
                                           and whether it is CURRENT or OUT OF DATE
     published/index.json                  the same index, machine-readable
     published/reference-failures.md       every reference-engine failure, by engine,
@@ -33,9 +34,14 @@ from . import attribution, specs, staleness
 INDEX_SCHEMA = 1
 README = "README.md"
 INDEX_JSON = "index.json"
+ARCHIVE_DIR = "archive"
+ARCHIVE_README = f"{ARCHIVE_DIR}/{README}"
 
 # One line per suite, for people (the suites themselves are specs.SUITES).
 DESCRIPTIONS = {
+    "fit-net": "PyBNF parameter fitting on curated BNGL-Models jobs: fixed-point "
+               "objective agreement, paired cost per objective evaluation, and "
+               "end-to-end fits on the bngsim and legacy BioNetGen backends",
     "ode-net": "ODE on the `.net` generated from published BNGL",
     "ode-sbml": "ODE on published SBML, read as it is",
     "ssa-sbml": "exact SSA on published SBML, amounts as molecule counts",
@@ -421,7 +427,11 @@ def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
     for r in out.values():
         r["variants"].sort(key=_natural)
         r["setting"] = ", ".join(r["settings"])
-        if len(r["variants"]) > 1:
+        # A variant that is a mode of a family engine (AMICI's direct Newton) must
+        # be named even when it is the only one that failed: the family label alone
+        # would hide which configuration got it wrong.
+        if len(r["variants"]) > 1 or any(
+                attribution.family(v) != v for v in r["variants"]):
             r["symptom"] = f"in {', '.join(r['variants'])}: {r['symptom']}"
     return list(out.values())
 
@@ -775,6 +785,11 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
 # means, for a snapshot that timed more than one thing. A quantity not listed is
 # headed by its name.
 QUANTITIES = {
+    "fit": ("objective evaluation / fit",
+            "a PyBNF objective evaluation at a fixed parameter point, or one "
+            "end-to-end fit at a fixed iteration budget"),
+    "sens_shard": ("parameter-sharded forward sensitivities",
+                   "the stitched sensitivity tensor from parameter-sharded CVODES jobs"),
     "sensitivities": ("Forward sensitivities",
                       "Every engine here computes the sensitivities BNGsim does: each "
                       "output's derivative with respect to each parameter. A "
@@ -945,7 +960,9 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
 
 
 # The method of an engine whose method differs from BNGsim's in the same table.
-METHODS = {"_central_fd": "central finite differences", "amici_adjoint": "adjoint"}
+METHODS = {"_central_fd": "central finite differences", "amici_adjoint": "adjoint",
+           "amici_newton": "Newton, integration fallback",
+           "amici_newton_only": "Newton only"}
 RM_DRIVER_NOTE = ("rm_driver, RuleMonkey's own driver, runs the code BNGsim runs as "
                   "`nf_exact`: its times are shown, and divide nothing.")
 
@@ -1094,6 +1111,7 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             # it was published before every job had a result (its PENDING jobs).
             provisional=(m.get("bngsim") or {}).get("version") in provisional,
             partial=bool(m.get("partial")), pending=pending_jobs(m),
+            job_recipe=_job_recipe(m),
             correctness={"jobs": len(outcomes),
                          "outcomes": dict(sorted(Counter(outcomes).items()))},
             bngsim_result=bngsim_tally(_groups(snap.correctness), m.get("capabilities") or []),
@@ -1102,15 +1120,40 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             status=staleness.OUT_OF_DATE if reasons else staleness.CURRENT, reasons=reasons,
             notes=notes)
         suites.append(entry)
+    # Standards conformance is a separate track (bench.standards): whole
+    # published sets, not 10-member core suites.
+    from . import standards
+
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
             "skipped_releases": skipped, "provisional_releases": provisional,
-            "suites": suites,
+            "suites": suites, "standards": standards.index(published),
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
+def _job_recipe(manifest: dict[str, Any]) -> str:
+    """What a suite's correctness jobs are, in the reader's terms.
+
+    ``10 jobs`` when each member has one; otherwise the settings that make more
+    (``20 jobs (10 nf_exact + 10 nf_reject)``, ``15 jobs (10 auto + 5 fitted)``),
+    or, where one setting has two jobs per member, what the second one is
+    (``20 jobs (10 self-consistency + 10 with references)`` for ode-antimony).
+    """
+    jobs = [j for j in manifest.get("jobs") or [] if j.get("kind") == "correctness"]
+    n = len(jobs)
+    settings = Counter((j.get("job_id") or "").split("/")[3]
+                       if len((j.get("job_id") or "").split("/")) > 3 else ""
+                       for j in jobs)
+    if len(settings) > 1:
+        return f"{n} jobs (" + " + ".join(f"{count} {name}" for name, count in settings.items()) + ")"
+    own = sum("bngsim-vs-bngsim" in (j.get("job_id") or "") for j in jobs)
+    if own:
+        return f"{n} jobs ({own} self-consistency + {n - own} with references)"
+    return f"{n} jobs"
+
+
 def _result_cell(t: dict[str, int]) -> str:
-    """``correct 9 of 10; wrong 1``, declines and not judged only where there are any."""
-    cell = f"correct {t[CORRECT]} of {t['jobs']}; wrong {t[WRONG]}"
+    """``correct 9 of 10 jobs; wrong 1``, declines and not judged only where there are any."""
+    cell = f"correct {t[CORRECT]} of {t['jobs']} jobs; wrong {t[WRONG]}"
     if t.get(DECLINES):
         cell += f"; declines {t[DECLINES]}"
     if t.get("not_judged"):
@@ -1118,6 +1161,33 @@ def _result_cell(t: dict[str, int]) -> str:
     if t.get(PENDING):
         cell += f"; pending {t[PENDING]}"
     return cell
+
+
+def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
+    """The index's standards-conformance section, empty when there is none."""
+    if not entries:
+        return []
+    rows = []
+    for e in entries:
+        b = e.get("bngsim") or {}
+        std = e.get("standard") or {}
+        counts = e.get("counts") or {}
+        official = counts.get("official") or {}
+        fair = (counts.get("fair") or {}).get("summary") or {}
+        fair_pass = (fair.get("bngsim") or {}).get("pass")
+        outcomes = counts.get("outcomes") or {}
+        match = official.get("match", outcomes.get("PASS", "–"))
+        passed = fair_pass if fair_pass is not None else outcomes.get("PASS", "–")
+        rows.append([f"[{e['name']}]({e['snapshot']}/{README})",
+                     f"{b.get('version')}, {str(b.get('build_commit'))[:12]}",
+                     f"{std.get('describe')} ({str(std.get('commit'))[:8]})",
+                     str(match), str(passed)])
+    return ["", "## Standards conformance", "",
+            "Whole published conformance sets, outside the 10-member core suites. "
+            "Each snapshot has the per-case rows and both scoring vocabularies.", "",
+            *_table(["standard", "BNGsim", "suite", "official Match", "fair pass"],
+                    "lllrr", rows),
+            ""]
 
 
 def index_readme(idx: dict[str, Any]) -> str:
@@ -1129,38 +1199,39 @@ def index_readme(idx: dict[str, Any]) -> str:
                  "no snapshot is out of date for these): "
                  + ", ".join(idx["skipped_releases"]) + ".")
     rows = []
+    stale_details = []
     total = Counter()
     n_fail = 0
     n_published = 0
+    n_members = 0
     for e in idx["suites"]:
+        if e.get("snapshot") is not None:
+            n_members += e["members"]
         if e.get("snapshot") is None:
-            rows.append([e["suite"], e["description"], str(e["members"]), "–", "–", "–",
-                         "not published"])
+            rows.append([e["suite"], "–", "–", "–", "–", "not published"])
             continue
         n_published += 1
         b = e.get("bngsim") or {}
-        c = e["correctness"]
         t = e["bngsim_result"]
         total.update(t)
         f = e["reference_failures"]["failures"]
         n_fail += f
-        older = f" (+{len(e['older'])} older)" if e.get("older") else ""
+        readme = f"{e['snapshot']}/{README}"
         if e["status"] == staleness.CURRENT:
             status = "CURRENT" + (f" ({'; '.join(e['notes'])})" if e.get("notes") else "")
         else:
-            status = f"**{e['status']}**: " + "; ".join(e["reasons"])
-        readme = f"{e['snapshot']}/{README}"
+            status = f"**{e['status']}**"
+            stale_details.append(f"- [{e['suite']}]({readme}): " + "; ".join(e["reasons"]))
         p = e.get("pending") or {}
         n_pending = (p.get("correctness") or 0) + (p.get("timing") or 0)
         marks = "".join(f", **{word}**" for word, on in
                         (("provisional", e.get("provisional")), ("partial", e.get("partial")))
                         if on) + (f" ({n_pending} job{'s' if n_pending != 1 else ''} pending)"
                                   if e.get("partial") else "")
-        rows.append([f"[{e['suite']}]({readme})", e["description"], str(e["members"]),
-                     f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}"
-                     f"{marks}{older}",
-                     f"[{_result_cell(t)}]({readme}#bngsims-result)"
-                     + (f" ({c['jobs']} jobs)" if c["jobs"] != e["members"] else ""),
+        rows.append([f"[{e['suite']}]({readme})",
+                     f"{e['members']} / {e['job_recipe']}",
+                     f"{b.get('version')}, {str(e.get('published') or '')[:10]}{marks}",
+                     f"[{_result_cell(t)}]({readme}#bngsims-result)",
                      f"[{f}]({readme}#what-the-reference-engines-got-wrong)", status])
     headline = []
     if n_published:
@@ -1179,8 +1250,9 @@ def index_readme(idx: dict[str, Any]) -> str:
                          "disagreement is our harness's "
                          f"([{attribution.FILE}]({attribution.FILE}))")
         headline = [
-            f"Over the {n_published} published suites ({total['jobs']} correctness jobs):", "",
-            f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']}**"
+            f"Over the {n_published} published suites ({n_members} models, "
+            f"{total['jobs']} correctness jobs):", "",
+            f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']} jobs**"
             + (f" ({'; '.join(parts)})" if parts else ""),
             f"- **BNGsim wrong: {total[WRONG]}** (a disagreement that stands, an error or a "
             "timeout; each suite's summary names and links each one)",
@@ -1204,8 +1276,10 @@ def index_readme(idx: dict[str, Any]) -> str:
     lines = [
         "# Published results",
         "",
-        "Our results, one snapshot per suite and BNGsim build, each with its own summary "
-        "(follow the suite name). Generated by `bench publish --index` from the snapshots, "
+        "Our latest results, one snapshot per suite, each with its own summary (follow "
+        "the suite name). Superseded snapshots are preserved in the "
+        f"[archive]({ARCHIVE_README}); only the latest of each suite appears below. "
+        "Generated by `bench publish --index` from the snapshots, "
         f"`problems/`, [{attribution.FILE}]({attribution.FILE}) and the code; do not edit. "
         f"The same index, machine-readable: [{INDEX_JSON}]({INDEX_JSON}); the files: "
         f"[{FORMAT_DOC}](../{FORMAT_DOC}).",
@@ -1214,9 +1288,19 @@ def index_readme(idx: dict[str, Any]) -> str:
         *headline,
         seen,
         "",
-        *_table(["suite", "what", "models", "latest snapshot", "BNGsim",
-                 "reference failures", "status"], "llrllrl", rows),
+        *_table(["suite", "models / jobs", "snapshot", "BNGsim result",
+                 "reference failures", "status"], "llllrl", rows),
         "",
+        "*models / jobs*: the suite's members, then its correctness jobs, with the "
+        "settings or reference sets that make more than one job per member. The "
+        "BNGsim result column is a tally of those jobs.",
+        "",
+        *_standards_section(idx.get("standards") or []),
+        *(["<details>",
+           f"<summary>Why {len(stale_details)} snapshot"
+           f"{'s are' if len(stale_details) != 1 else ' is'} out of date</summary>", "",
+           *stale_details,
+           "</details>", ""] if stale_details else []),
         "*BNGsim*: correct where it agrees with every reference that ran (a reference that "
         "crashed, timed out or was refuted by two others is the reference's failure, and "
         "so is a disagreement a reviewed attribution puts on the reference); wrong where a "
@@ -1228,15 +1312,42 @@ def index_readme(idx: dict[str, Any]) -> str:
         "A snapshot is OUT OF DATE when a newer bngsim release is on PyPI, or when what "
         "it measured differs from what the repository would measure now: the suite's "
         "members, a model file, a protocol, a verdict or the harness (problems/ and the "
-        "code), or the engine versions the environment pins. `bench staleness` says "
-        "why; a weekly workflow runs it and keeps one issue open while a suite is out "
-        "of date.",
+        "code), or the engine versions the environment pins. Regenerating this page "
+        "(`bench publish --index`) does not re-run the jobs; it only re-renders the "
+        "summaries. `bench staleness` says why; a weekly workflow runs it and keeps "
+        "one issue open while a suite is out of date.",
         "",
         "Outcome codes (one per correctness job, in each snapshot's correctness.csv), and "
         "how the summaries count them:",
         "",
         *legend,
     ]
+    return "\n".join(lines) + "\n"
+
+
+def archive_readme(idx: dict[str, Any]) -> str:
+    """The superseded snapshots, and only those: the landing page's archive.
+
+    They stay at their original paths, so links to them keep working, but they are
+    not part of the latest results or their totals.
+    """
+    rows = []
+    for e in idx["suites"]:
+        for path in e.get("older") or []:
+            label = path.split("/", 1)[-1]
+            rows.append([e["suite"], f"[{label}](../{path}/{README})"])
+    lines = [
+        "# Archived results",
+        "",
+        "Superseded snapshots, kept unchanged for reproducibility at their original "
+        f"paths. They are not part of the latest results or their totals: start at "
+        f"[published results](../{README}).",
+        "",
+    ]
+    if rows:
+        lines += _table(["suite", "archived snapshot"], "ll", rows)
+    else:
+        lines.append("No older snapshots.")
     return "\n".join(lines) + "\n"
 
 
@@ -1335,6 +1446,8 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
     idx = index(published, problems, jobs, release=release, root=root, snaps=snaps)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
     files[published / README] = index_readme(idx)
+    # The superseded snapshots, reachable without crowding the latest results.
+    files[published / ARCHIVE_README] = archive_readme(idx)
     # Every reference-engine failure, by engine, across the suites and screening.
     from . import ledger
 

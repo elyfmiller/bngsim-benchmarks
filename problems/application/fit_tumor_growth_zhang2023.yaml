@@ -1,0 +1,48 @@
+id: fit_tumor_growth_zhang2023
+layer: application
+title: Zhang 2023 angiogenesis-driven tumor growth fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Zhang-2023/tumor_growth/tumor_growth.bngl
+  sha256: 0c19c90cd4b72ddca51b27a08d77dd21d43a88446df3ef14e10dbeda99659fea
+  format: bngl
+publications:
+- citation: Zhang Y, Popel AS, Bazzazi H (2023). Combining multikinase tyrosine kinase inhibitors targeting
+    the vascular endothelial growth factor and cluster of differentiation 47 signaling pathways. ACS Pharmacol
+    Transl Sci 6:710-726.
+  doi: 10.1021/acsptsci.3c00008
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Zhang-2023/tumor_growth/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Zhang-2023/tumor_growth
+    conf: tumor_growth.conf
+    model: tumor_growth.bngl
+    files:
+      tumor_growth.conf: 7e4ab78103c42b146a055073857492f796db46fb82d0790d387864deac86898c
+      tumor_growth.bngl: 0c19c90cd4b72ddca51b27a08d77dd21d43a88446df3ef14e10dbeda99659fea
+      control.exp: 3e6661f53716fe6da81ed026b249714bb0a77869f78ad25ca3382d32c492bc71
+      sunitinib.exp: 104378f43e1b16ab76093fe06fa9f2c7bfef2eea845ded29cae4d630c1e1d3c3
+      trametinib.exp: 4c468e6458a837e270928f7d9b8759cbb1edfafd9f2375a434c07acbede9115f
+      combo.exp: 52fd3c1b5f382bfe895cdbdc8f065829ee7578f083d25b3078eb192989737a73
+    points:
+      path: points/fit_tumor_growth_zhang2023.json
+      sha256: fe048a16d547cb446b235cfba871819a6a3de9f291b7b5184d5c2004d07af0df
+    optimizer: de
+    budget:
+      max_iterations: 300
+      population_size: 60
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+size:
+  species: 3
+  reactions: 2
+  free_parameters: 6
+  data_points: 34
+suites:
+  fit-net: 7

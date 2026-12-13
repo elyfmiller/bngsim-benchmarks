@@ -61,6 +61,10 @@ class Job:
     # chosen only by a pattern that contains this text (``select``). The N_p sweep's
     # points (``course-np=``), each a timing of hours, run only when named.
     opt_in: str | None = None
+    # Planning only, never part of a key: a timing that measures parallelism on
+    # purpose (parameter sharding). The runner gives it the node to itself and
+    # the worker does not pin it to one CPU (``bench.runner``/``bench.worker``).
+    whole_node: bool = False
 
     @property
     def id(self) -> str:

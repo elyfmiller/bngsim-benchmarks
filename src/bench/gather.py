@@ -73,6 +73,20 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
         row["max_ratio"] = max(ratios) if ratios else None
         row["points"] = len(m.get("points") or []) or None
         row["engine_free"] = _engine_free_summary(checks)
+    elif job.kind == CORRECTNESS and job.capability in SHARDING:
+        # A sharding verdict is a stitched tensor's column error against the
+        # coupled serial solve, one per shard configuration.
+        verdicts = rec.get("verdicts") or {}
+        row["verdicts"] = {name: {k: v.get(k) for k in
+                                  ("passed", "max_error", "n_judged", "n_failed",
+                                   "trajectory_max_err_over_peak")}
+                           for name, v in verdicts.items()}
+        errs = [v.get("max_error") for v in verdicts.values()
+                if isinstance(v.get("max_error"), (int, float))]
+        row["worst_column_err"] = max(errs) if errs else None
+        params = m.get("parameters") or {}
+        row["parameters"] = params.get("n")
+        row["shard_plan"] = m.get("shard_plan")
     elif job.kind == CORRECTNESS and job.capability in SENSITIVITY:
         # A sensitivity verdict is a column error (bench.sensitivity): the worst
         # column's difference over its scale, per reference. A reference whose
@@ -216,6 +230,8 @@ STOCHASTIC = frozenset({"ssa", "psa", "nf"})
 STEADY = frozenset({"steady_state"})
 # Capabilities whose correctness verdict is a sensitivity column error.
 SENSITIVITY = frozenset({"sens"})
+# BNGsim-only parameter sharding: its own correctness and timing tables.
+SHARDING = frozenset({"sens_shard"})
 
 
 def refuters(rec: dict[str, Any]) -> dict[str, list[str]]:
@@ -492,7 +508,7 @@ SPEEDUP_BASELINE = "run_network"
 # NFsim, the network-free engine of record; forward sensitivities by AMICI, the
 # standard forward-sensitivity tool (run_network there is a plain solve, the unit of
 # a finite-difference gradient).
-SPEEDUP_BASELINES = {"nf": "nfsim", "sens": "amici"}
+SPEEDUP_BASELINES = {"nf": "nfsim", "sens": "amici", "sens_shard": "serial"}
 
 
 # What each engine of a timing computes, so a time is compared only with one that
@@ -540,6 +556,8 @@ def like_for_like(capability: str, setting: str | None, engine: str) -> bool:
 def timing_quantity(capability: str, engine: str) -> str | None:
     """What ``engine`` computes in a ``capability`` timing (``SENS_QUANTITIES``); None
     for a sensitivity engine not in the table, which nothing should be compared with."""
+    if capability in SHARDING:
+        return PLAIN_SOLVE if engine == "base" else SENSITIVITIES
     if capability not in SENSITIVITY:
         return capability
     return SENS_QUANTITIES.get(engine.split("@", 1)[0])
@@ -567,7 +585,9 @@ def render(reports: dict[str, list[dict[str, Any]]]) -> str:
         capability = name.rsplit("-", 1)[0]
         stochastic = capability in STOCHASTIC
         if name.endswith(CORRECTNESS):
-            if capability in SENSITIVITY:
+            if capability in SHARDING:
+                lines += _sens_correctness_table(rows)
+            elif capability in SENSITIVITY:
                 lines += _sens_correctness_table(rows)
             elif capability in STEADY:
                 lines += _steady_correctness_table(rows)
@@ -578,7 +598,9 @@ def render(reports: dict[str, list[dict[str, Any]]]) -> str:
             lines += _timing_table(rows, per_trajectory=stochastic,
                                    baseline=SPEEDUP_BASELINES.get(capability, SPEEDUP_BASELINE),
                                    capability=capability)
-            if capability in SENSITIVITY:
+            if capability in SHARDING:
+                pass  # the sharding table below is the like-for-like view
+            elif capability in SENSITIVITY:
                 lines += ["", f"*x {SPEEDUP_BASELINES['sens']}* divides sensitivities by "
                           "sensitivities only: a plain solve (the unit of a finite-difference "
                           "gradient) and a log-likelihood gradient compute something else, "
