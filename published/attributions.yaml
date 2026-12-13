@@ -250,7 +250,90 @@ diffs:
 # jobs that match, as BNGsim's result there). A row matches when every field given
 # matches: suites, problems, settings, versions (the engine's own version), and error
 # (a regular expression searched in the row's error).
-issues: []
+issues:
+  # The 0.19.0 sweeps. These are triage leads, not filed issues: each names the check
+  # that would establish the cause before one is filed.
+  - summary: >-
+      The sensitivity compile of a large model exceeds the 600 s compile budget, or
+      the C compiler is killed (out of memory), before a result exists
+    about: bngsim
+    status: "check: reproduce one timeout and one cc1 out-of-memory model; decide whether this is a codegen scaling bug or a resource limit to record"
+    error: "CodegenBuildError|cc1: out of memory"
+  - summary: >-
+      The compiled forward-sensitivity right-hand side returns a non-finite value at
+      t = 0 where the model's rates and species are finite
+    about: bngsim
+    status: "check: minimize one model (BIOMD0000000053 is the smallest) and file the codegen/sensitivity defect if the finite-rate claim holds"
+    error: "CV_FIRST_SRHSFUNC_ERR|compiled sensitivity RHS returned a non-finite"
+  - summary: >-
+      The ODE run stops on the surface of a state-dependent rate-law switch
+      (the L-type calcium-channel model at t = 18.5 is the repeatable case)
+    about: bngsim
+    status: "check: reproduce with a standalone BNGsim script and file the event/switch integration failure"
+    error: "state has come to rest on the surface of a state-dependent rate-law switch"
+  - summary: >-
+      BIOMD0000000760 has SBML parameter t and species T. BNGsim renames the reserved
+      parameter id t to _ant_t, while the sensitivity request still names t and is
+      rejected as the species T
+    about: bngsim
+    status: "check: confirm this is the reserved-id defect of lanl/bngsim#2157 and add the model there, or file its parameter-sensitivity variant"
+    suites: ["amici-sbml", "settings-sens-sbml"]
+    problems: ["biomd0000000760"]
+    error: "ParameterError: sensitivity_params"
+  - summary: >-
+      AMICI is the outlier on four conditional-rate .net models: run_network's
+      trajectories and its central finite differences independently agree with BNGsim
+    about: amici
+    status: "check: minimize the conditional-rate mechanism and file an AMICI issue, or link an existing one"
+    suites: ["amici-net"]
+    problems: ["rulehub.examples.biology.kirchannelregulation.kir-channel-regulation",
+               "rulehub.examples.physics.phnbodygravity.ph_nbody_gravity",
+               "rulehub.examples.physics.phschrodinger.ph_schrodinger",
+               "rulehub.examples.physics.phwaveequation.ph_wave_equation__patched"]
+  - summary: >-
+      libRoadRunner is the outlier on BIOMD0000000457: COPASI agrees with BNGsim, and
+      RoadRunner's own tight-tolerance and capped-step reruns converge to BNGsim's answer
+    about: roadrunner
+    status: "check: turn the COPASI agreement and the tight/capped convergence into a standalone repro and file the RoadRunner defect"
+    suites: ["rr-sbml"]
+    problems: ["biomd0000000457"]
+  - summary: >-
+      libRoadRunner misses SBML events whose trigger is equality with a scheduled time;
+      BNGsim and COPASI fire them (BIOMD0000000814's event is the simple case)
+    about: roadrunner
+    status: "check: settle SBML equality-trigger semantics against the models' intent with a minimal SBML repro before calling this a RoadRunner defect or a convention"
+    suites: ["rr-sbml"]
+    problems: ["biomd0000000570", "biomd0000000814", "biomd0000000816",
+               "biomd0000000817", "biomd0000000928", "biomd0000000994",
+               "biomd0000000995", "biomd0000000996", "biomd0000001059"]
+  - summary: >-
+      AMICI misses SBML events whose trigger is equality with a scheduled time;
+      BNGsim and COPASI fire them (the t = 0, 2, 4 doses of BIOMD0000000816/817)
+    about: amici
+    status: "check: settle SBML equality-trigger semantics against the models' intent with a minimal SBML repro before calling this an AMICI defect or a convention"
+    suites: ["amici-sbml"]
+    problems: ["biomd0000000816", "biomd0000000817", "biomd0000000928",
+               "biomd0000000994", "biomd0000000995", "biomd0000000996"]
+  - summary: >-
+      BNGsim's sensitivity-enabled trajectory differs from its plain ODE answer
+      (0362, 0856), or its simultaneous corrector/KLU setting changes the state
+      trajectory and can select the other state of a bistable model
+    about: bngsim
+    status: "check: reproduce each with a standalone BNGsim script and file the sensitivity/state-trajectory defects"
+    suites: ["amici-sbml", "settings-sens-net", "settings-ode-net"]
+    problems: ["biomd0000000362", "biomd0000000856",
+               "rulehub.tutorials.nativetutorials.toggle.toggle",
+               "bngl_models.my_models.ode.examplemodel4_v6",
+               "rulehub.examples.ml.mlqlearning.ml_q_learning"]
+  - summary: >-
+      BNGsim's protocol staggered sensitivities are off the tight-tolerance consensus
+      while AMICI agrees with it; the independent finite-difference arbiter was broken
+      when these records were made and is being rerun after the fd_params fix
+    about: bngsim
+    status: "check: use the repaired independent finite differences to confirm and file the BNGsim sensitivity defects"
+    suites: ["amici-sbml", "settings-sens-sbml"]
+    problems: ["biomd0000000336", "biomd0000000407", "biomd0000000810",
+               "biomd0000000923"]
 
 # A reference's failure our own harness caused: it ran the engine in a way the engine
 # does not support. Kept off the reference-failure ledger and its counts, and named as
