@@ -1114,6 +1114,19 @@ def test_run_isolated_attributes_a_hard_crash(tmp_path):
     assert out["error"] == f"crashed: killed by signal {int(signal.SIGSEGV)}"
 
 
+def test_run_isolated_reports_a_child_that_dies_writing_its_result(tmp_path):
+    import os
+
+    def fn(stage):
+        stage("AMICI build")
+        (tmp_path / "x" / "result.json").write_text('{"config":')
+        os._exit(0)  # as an out-of-memory kill can: no wrapper, a truncated file
+
+    out = ode.run_isolated(fn, 30, tmp_path / "x", poll=0.01)
+    assert out["error"].startswith("crashed: unreadable result (JSONDecodeError")
+    assert "stopped in: AMICI build" in out["error"]
+
+
 @needs_proc
 def test_run_isolated_times_out_naming_the_stage_and_kills_the_whole_tree(tmp_path):
     import os
