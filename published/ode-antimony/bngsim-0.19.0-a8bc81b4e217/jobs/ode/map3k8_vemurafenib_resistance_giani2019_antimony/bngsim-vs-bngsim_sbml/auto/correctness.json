@@ -77,9 +77,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -125,7 +125,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/map3k8_vemurafenib_resistance_giani2019_antimony/bngsim-vs-bngsim_sbml/auto/correctness",
- "key": "4bfdf71156c117cbd57c25ea351281ce22d9a6bdb24ff5ec56f73452ee5ad928",
+ "key": "f41c1383bd5acfc771f8d372dc652d46f269a50d1e56a0e919606ed88ac457b1",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -151,7 +151,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-bngsim_sbml/7",
+    "harness": "ode/bngsim-vs-bngsim_sbml/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -185,7 +185,7 @@
    "ant_sha256": "519fc8a7f636f8167e3bd835e3ed64c5377c59e637c4ac44ee7c448b03ca27b9",
    "antimony": "3.3.0",
    "compared_species": 63,
-   "conversion_seconds": 0.6041119631845504,
+   "conversion_seconds": 0.5434154248796403,
    "from": "sbml",
    "readback": {
     "compared_species": 75,
@@ -193,7 +193,7 @@
     "reactions": 85,
     "species": 75
    },
-   "readback_seconds": 0.22308949497528374,
+   "readback_seconds": 0.209868717007339,
    "sbml_sha256": "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +202,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 2.801618045195937,
+   "cold_seconds": 1.7019472811371088,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 2.216934324009344,
+   "jacobian_seconds": 1.1776974690146744,
    "linear_solver": "KLU",
-   "load_seconds": 0.43963897600769997,
+   "load_seconds": 0.43414193158969283,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -249,15 +249,15 @@
     "codegen_backend": "exprtk",
     "codegen_cache_hit": null,
     "codegen_seconds": 0.0,
-    "cold_seconds": 1.952237547840923,
+    "cold_seconds": 1.4331521890126169,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "analytical",
-    "jacobian_seconds": 1.4993434369098395,
+    "jacobian_seconds": 1.020193989854306,
     "linear_solver": "KLU",
-    "load_seconds": 0.3626103908754885,
+    "load_seconds": 0.326676765922457,
     "sedml_settings": {
      "max_steps": {
-      "applied": "Simulator.run(max_steps=) (per output interval)",
+      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -310,12 +310,18 @@
    "species": 75
   }
  },
+ "memory": {
+  "rss_children_bytes": 169893888,
+  "rss_self_bytes": 169893888,
+  "scratch_bytes": 1753088
+ },
  "outcome": "PASS",
- "pinned_cpu": 21,
+ "peak_rss_bytes": 169893888,
+ "pinned_cpu": 3,
  "problem": "map3k8_vemurafenib_resistance_giani2019_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.528222+00:00",
+ "started": "2026-12-13T05:51:15.433026+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -326,7 +332,7 @@
   "bytes": 416745,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "c0cc552f6f1f71f7cb8745b78fbaec340d915d2366c77242223a89d5f0828351"
  },
  "verdicts": {
@@ -376,5 +382,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 7.571713858982548
+ "wall_seconds": 5.916664726100862
 }

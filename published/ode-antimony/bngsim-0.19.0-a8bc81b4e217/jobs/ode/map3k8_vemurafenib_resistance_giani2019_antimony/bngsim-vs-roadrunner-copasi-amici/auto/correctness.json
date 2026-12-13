@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
-   "dirty": false,
-   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/map3k8_vemurafenib_resistance_giani2019_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "75a0c93037accd2fd132dcb17642383dfec93ca081e5f0c03f687dd138ee1fed",
+ "key": "d89d7bbbc58c1558e1a102fefdff612d5facc0572ec6e2e1452ce2d09fb6a0be",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +147,7 @@
   "job": {
    "definition": {
     "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
-    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -186,7 +186,7 @@
    "ant_sha256": "519fc8a7f636f8167e3bd835e3ed64c5377c59e637c4ac44ee7c448b03ca27b9",
    "antimony": "3.3.0",
    "compared_species": 63,
-   "conversion_seconds": 0.26593558583408594,
+   "conversion_seconds": 0.333258667960763,
    "from": "sbml",
    "readback": {
     "compared_species": 75,
@@ -194,7 +194,7 @@
     "reactions": 85,
     "species": 75
    },
-   "readback_seconds": 0.1673056879080832,
+   "readback_seconds": 0.21596980514004827,
    "sbml_sha256": "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3",
    "via": "pinned SBML -> Antimony"
   },
@@ -203,12 +203,12 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 1.5727628329768777,
+   "cold_seconds": 2.116194129921496,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 1.1091411949601024,
+   "jacobian_seconds": 1.624400942120701,
    "linear_solver": "KLU",
-   "load_seconds": 0.37650751299224794,
+   "load_seconds": 0.39802551874890924,
    "sedml_settings": {
     "max_steps": {
      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
@@ -246,9 +246,27 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.27263399702496827,
-    "codegen_seconds": 34.67318927193992,
-    "cold_seconds": 36.26629172102548,
+    "antimony_seconds": 0.24518047971650958,
+    "codegen_build": {
+     "built": "2026-12-07T04:30:25+00:00",
+     "compile_seconds": 35.652969072107226,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 2.6760123749263585,
+     "key": "0771eec888af1e366a5d1f7a05cb4e58",
+     "key_seconds": 2.6760123749263585,
+     "label": "model.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "16",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 35.652969072107226,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 3.425698531791568,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -257,7 +275,7 @@
      "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.2738117962144315,
+    "load_seconds": 1.5051332963630557,
     "output": "amount",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
     "sedml_settings": {
@@ -283,8 +301,8 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 0.31834145495668054,
-    "cold_seconds": 2.450812018942088,
+    "antimony_seconds": 0.26648212410509586,
+    "cold_seconds": 2.5599938947707415,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
@@ -294,7 +312,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.749771811068058,
+    "load_seconds": 0.5847796727903187,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
@@ -313,8 +331,8 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 0.23191954684443772,
-    "cold_seconds": 1.029550711158663,
+    "antimony_seconds": 0.2749760430306196,
+    "cold_seconds": 1.0627577430568635,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -331,7 +349,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.962627958972007,
+    "load_seconds": 0.9974687718786299,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
@@ -374,12 +392,18 @@
    "species": 75
   }
  },
+ "memory": {
+  "rss_children_bytes": 376672256,
+  "rss_self_bytes": 170315776,
+  "scratch_bytes": 3706880
+ },
  "outcome": "PASS",
- "pinned_cpu": 3,
+ "peak_rss_bytes": 376672256,
+ "pinned_cpu": 32,
  "problem": "map3k8_vemurafenib_resistance_giani2019_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-07T00:48:51.672950+00:00",
+ "started": "2026-12-13T05:51:15.651183+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -392,7 +416,7 @@
   "bytes": 897456,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "f90bec48a9fab2b5c97662a07110392858e211580f1dc85932923d3a957171ec"
  },
  "verdicts": {
@@ -532,5 +556,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 43.22847893019207
+ "wall_seconds": 14.21953089395538
 }

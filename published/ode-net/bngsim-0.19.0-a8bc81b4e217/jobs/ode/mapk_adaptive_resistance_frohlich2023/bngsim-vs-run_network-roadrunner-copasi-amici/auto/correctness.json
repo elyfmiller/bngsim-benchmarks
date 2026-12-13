@@ -1,5 +1,4 @@
 {
- "amici_error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
  "capability": "ode",
  "engines": "bngsim-vs-run_network-roadrunner-copasi-amici",
  "environment": {
@@ -73,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -121,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "3e256b3ffe2cdb507464e5ccd275eebc1ab18b256ff82467356a64589defc8a3",
+ "key": "b7fc08679adb783f5087773490ba160d17f984703a6e7ea51d81b58ad235e1ea",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/8",
     "protocol": {
      "atol": 1e-11,
      "n_steps": 200,
@@ -177,12 +176,12 @@
   "bngsim": {
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 125.43987439293414,
-   "cold_seconds": 166.36129437899217,
+   "codegen_seconds": 111.3259859723039,
+   "cold_seconds": 147.5738897039555,
    "jacobian": "analytical",
-   "jacobian_seconds": 14.320370964007452,
+   "jacobian_seconds": 13.408839862793684,
    "linear_solver": "KLU",
-   "load_seconds": 0.21255323197692633,
+   "load_seconds": 0.18960382882505655,
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -202,14 +201,55 @@
    }
   },
   "engine_budget_seconds": 3600.0,
-  "netgen_seconds": 44.377980429213494,
+  "netgen_seconds": 39.734976151026785,
   "network": {
    "reactions": 17516,
    "species": 1612
   },
   "references": {
+   "amici": {
+    "codegen_build": {
+     "built": "2026-12-05T13:51:08-0700",
+     "compile_seconds": 80872.65918128006,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2660 v3 @ 2.60GHz",
+     "harness_seconds": 1.9725257423706353,
+     "key": "c7d7ac7b14ea6663cec8fa492eaae288",
+     "key_seconds": 1.9725257423706353,
+     "label": "mapk_adaptive_resistance_frohlich2023 (ode)",
+     "parallelism": {
+      "amici_parallel_compile": "",
+      "exclusive_node": true,
+      "logical_cpus": 40,
+      "note": "AMICI_PARALLEL_COMPILE empty: CMake used every hardware thread; the code generation (80300 of the 80873 s) is single-threaded Python",
+      "pinned_cpu": null,
+      "source": "stated at import"
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 80872.65918128006,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 5.375620509497821,
+    "integrator": "CVODES BDF",
+    "integrator_settings": {
+     "linear_multistep_method": "BDF",
+     "linear_solver": "KLU",
+     "max_steps": 10000,
+     "nonlinear_solver_iteration": "newton"
+    },
+    "load_seconds": 1.2137032416649163,
+    "output": "amount",
+    "sensitivities": "none",
+    "solver_stats": {
+     "n_err_test_fails": 36,
+     "n_nonlin_conv_fails": 3,
+     "n_rhs_evals": 1940,
+     "n_steps": 1532,
+     "solves": 1
+    },
+    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   },
    "copasi": {
-    "cold_seconds": 2853.4899577929173,
+    "cold_seconds": 2045.539863971062,
     "fixed_species_filled": {
      "CP__EGF_rtk": 0.016129032263638356,
      "CP__RAFi_raf": 1.0
@@ -222,13 +262,13 @@
      "Relative Tolerance": 1e-09,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 739.8771198540926,
+    "load_seconds": 322.35062596108764,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 780.7290198120754,
+    "cold_seconds": 505.2205220828764,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-11,
@@ -244,15 +284,15 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 590.6119316290133,
+    "load_seconds": 358.89618851197883,
     "output": "amount",
     "version": "2.11.0"
    },
    "run_network": {
-    "cold_seconds": 177.38009549607523,
+    "cold_seconds": 146.85840557701886,
     "command": [
      "-o",
-     "$TMPDIR/bench-job-gh33enrg/run_network",
+     "$TMPDIR/bench-job-wygzjnfy/run_network",
      "-p",
      "cvode",
      "-a",
@@ -264,8 +304,8 @@
      "--fdat",
      "0",
      "-g",
-     "$TMPDIR/bench-job-gh33enrg/netgen/model.net",
-     "$TMPDIR/bench-job-gh33enrg/netgen/model.net",
+     "$TMPDIR/bench-job-wygzjnfy/netgen/model.net",
+     "$TMPDIR/bench-job-wygzjnfy/netgen/model.net",
      "0.01",
      "200"
     ],
@@ -273,14 +313,21 @@
    }
   }
  },
- "outcome": "REFERENCE_FAILED",
- "pinned_cpu": 24,
+ "memory": {
+  "rss_children_bytes": 3483607040,
+  "rss_self_bytes": 641662976,
+  "scratch_bytes": 49020928
+ },
+ "outcome": "PASS",
+ "peak_rss_bytes": 3483607040,
+ "pinned_cpu": 4,
  "problem": "mapk_adaptive_resistance_frohlich2023",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T05:42:26.044912+00:00",
+ "started": "2026-12-13T05:51:15.629167+00:00",
  "trajectories": {
   "arrays": [
+   "amici",
    "bngsim",
    "copasi",
    "roadrunner",
@@ -288,13 +335,58 @@
    "species",
    "time"
   ],
-  "bytes": 9863658,
+  "bytes": 12302371,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 41991225 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
-  "sha256": "898be15b7cf9bbf9983b4ba47d81a18dfa6ee69759af9156bcf7c3a41ddec373"
+  "note": "not in this snapshot: the suite's stored trajectories total 44429938 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "sha256": "4ccd05b7113b56e2f24d8cd3ac5e839b389a13e59a30589be88c2161c1fb35ff"
  },
  "verdicts": {
+  "amici": {
+   "budget_forgiven": 0,
+   "max_abs": 0.0,
+   "max_err_over_movement": 9.444827538744083e-08,
+   "max_err_over_peak": 0.00016951525569616194,
+   "max_rel": 0.0,
+   "n_cells": 324012,
+   "n_fail": 0,
+   "n_hard_fail": 0,
+   "n_soft_fail": 0,
+   "no_signal": false,
+   "passed": true,
+   "shapes": {
+    "bngsim": [
+     201,
+     1612
+    ],
+    "reference": [
+     201,
+     1612
+    ]
+   },
+   "species_check": {
+    "atol": 1e-11,
+    "atol_factor": 10.0,
+    "failing": [],
+    "floor": 9.999999999999999e-11,
+    "n_at_floor": 972,
+    "n_fail": 0,
+    "n_species": 1612,
+    "passed": true,
+    "tol": 0.01,
+    "worst": {
+     "allowed": 2.0559752830217356e-10,
+     "err": 2.8145370550314373e-12,
+     "err_over_peak": 0.00013689547137428707,
+     "index": 861,
+     "peak": 2.0559752830217355e-08,
+     "score": 0.013689547137428705,
+     "species": "@CP::BRAF(AA600~E,RBD,T753~u,mek!1,raf!2,rafi!3).CRAF(RBD!4,S642~p,mek!5,raf!2,rafi).ERK(CD!6,phospho~u).ERK(CD!7,phospho~u).MEK(Dsite!6,meki,phospho~u,raf!1).MEK(Dsite!7,meki,phospho~u,raf!5).RAFi(raf!3).RAS(raf!4,sos1,state~gtp)",
+     "t": 0.23
+    }
+   },
+   "vendored_passed": true
+  },
   "copasi": {
    "budget_forgiven": 0,
    "max_abs": 0.0,
@@ -431,5 +523,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 7633.077308282955
+ "wall_seconds": 2902.3553073699586
 }

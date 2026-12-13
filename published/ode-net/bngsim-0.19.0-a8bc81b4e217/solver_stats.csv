@@ -80,10 +80,12 @@ ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,copasi,4.4
 ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
 ode-net,8,endothelial_vegfr2_and_cd47_signaling_zhang2023,auto,timing,run_network,2.9.5,,sparse (-b),,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,bngsim,0.19.0,,KLU,analytical,cc,1,1298,1854,191,0,24,80,1851,4,0,0,0,0,,,,,,,,,
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",CVODES BDF,KLU,,,1,1532,1940,,,,36,,3,,,,,,,,,,,,,
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,copasi,4.49.312 (BASICO 0.93),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,correctness,run_network,2.9.5,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,bngsim,0.19.0,,KLU,analytical,cc,1,1298,1854,191,0,24,80,1851,4,0,0,0,0,,,,,,,,,
+ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,amici,"1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",CVODES BDF,KLU,,,1,1532,1940,,,,36,,3,,,,,,,,,,,,,
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,copasi,4.49.312 (BASICO 0.93),deterministic (LSODA),,,,,,,,,,,,,,,,,,,,,,,,,COPASI exposes no solver counters
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,roadrunner,2.11.0,cvode,,,,,,,,,,,,,,,,,,,,,,,,,libRoadRunner exposes no solver counters
 ode-net,9,mapk_adaptive_resistance_frohlich2023,auto,timing,run_network,2.9.5,,dense,,,,,,,,,,,,,,,,,,,,,,,,run_network's counters are not read

@@ -73,9 +73,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -121,7 +121,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/mapk_adaptive_resistance_frohlich2023_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "d6bdd76de41dbf65383bd2a0e4431eefd0560450d463954f1a98adf751a98b32",
+ "key": "b3ab04b490f5585b0bf41853219209c91136153b9d5e5321369e207c5f23f85e",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +147,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -185,7 +185,7 @@
    "ant_sha256": "378e31d37465470c534c4d137bd7483cabfb97f35bde4807f1cfd26e39414b7a",
    "antimony": "3.3.0",
    "compared_species": 1612,
-   "conversion_seconds": 98.62582994811237,
+   "conversion_seconds": 88.10778252920136,
    "from": "bngl",
    "readback": {
     "compared_species": 1612,
@@ -193,7 +193,7 @@
     "reactions": 17516,
     "species": 1612
    },
-   "readback_seconds": 109.79680688283406,
+   "readback_seconds": 94.11743263620883,
    "sbml_sha256": "4acea4a978c562c63e75189adb88c691c85d4932f50fb4f13be85da24291edcd",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -201,13 +201,13 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 144.4091314249672,
-   "cold_seconds": 348.07335968711413,
+   "codegen_seconds": 120.01614244002849,
+   "cold_seconds": 291.7107498473488,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 23.728828347986564,
+   "jacobian_seconds": 20.556639440823346,
    "linear_solver": "KLU",
-   "load_seconds": 149.6278006020002,
+   "load_seconds": 126.43080341489986,
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -227,15 +227,15 @@
    }
   },
   "engine_budget_seconds": 3600.0,
-  "netgen_seconds": 46.677850742125884,
+  "netgen_seconds": 40.76091650594026,
   "network": {
    "reactions": 17516,
    "species": 1612
   },
   "references": {
    "copasi": {
-    "antimony_seconds": 121.0429552749265,
-    "cold_seconds": 2491.865749798948,
+    "antimony_seconds": 101.08697023522109,
+    "cold_seconds": 2398.6548395259306,
     "fixed_species_filled": {
      "CP__EGF_rtk": 0.016129032263638356,
      "CP__RAFi_raf": 1.0
@@ -249,15 +249,15 @@
      "Relative Tolerance": 1e-09,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 586.4334628840443,
+    "load_seconds": 615.359713091515,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "1ee079569b36dbd7243040dd1da4adb723382ac1e9c202af32e1d41aae11181c",
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 121.99721519113518,
-    "cold_seconds": 752.6447816248983,
+    "antimony_seconds": 100.5396851268597,
+    "cold_seconds": 620.0854562511668,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -274,7 +274,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 566.5475803622976,
+    "load_seconds": 467.22136263223365,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "1ee079569b36dbd7243040dd1da4adb723382ac1e9c202af32e1d41aae11181c",
@@ -295,12 +295,18 @@
    "species": 1612
   }
  },
+ "memory": {
+  "rss_children_bytes": 8320491520,
+  "rss_self_bytes": 3128156160,
+  "scratch_bytes": 159584256
+ },
  "outcome": "REFERENCE_FAILED",
- "pinned_cpu": 13,
+ "peak_rss_bytes": 8320491520,
+ "pinned_cpu": 5,
  "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T05:43:59.680132+00:00",
+ "started": "2026-12-13T05:51:15.533990+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -312,7 +318,7 @@
   "bytes": 7380553,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "7b36276e46697089cfd24acee8b9a195ccfc5195c6ce196012e2ef0b443e20d6"
  },
  "verdicts": {
@@ -407,5 +413,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 7466.908517119009
+ "wall_seconds": 7150.1062975609675
 }

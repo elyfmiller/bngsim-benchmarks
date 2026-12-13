@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/multisite_egfr_phosphorylation_salazarcavazos2020/bngsim-vs-amici-run_network_fd-copasi/fitted/correctness",
- "key": "92c7c1087af6bad034b8c0277578f3abdcb5bd83ae47d147951d69811d61021e",
+ "key": "75475d06ac37ada4fb28a6079c54c54dc3e64d8aae0edd5be605798fa60164cd",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "sens/bngsim-vs-amici-run_network_fd-copasi/2",
+    "harness": "sens/bngsim-vs-amici-run_network_fd-copasi/3",
     "protocol": {
      "atol": 1e-08,
      "fd_atol": 1e-12,
@@ -200,11 +200,11 @@
    "analytic_sensitivity_rhs": true,
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 16.769014553865418,
-   "cold_seconds": 17.099801985081285,
+   "codegen_seconds": 16.945459045935422,
+   "cold_seconds": 17.223911551758647,
    "jacobian": "analytical",
    "linear_solver": "dense",
-   "load_seconds": 0.011095121037214994,
+   "load_seconds": 0.01111606415361166,
    "observables_check": {
     "max_error": 0.0,
     "n_failed": 0,
@@ -213,7 +213,7 @@
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 0.3183754680212587,
+   "solve_seconds": 0.26602552365511656,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -237,11 +237,11 @@
     "analytic_sensitivity_rhs": true,
     "codegen_backend": "cc",
     "codegen_cache_hit": true,
-    "codegen_seconds": 0.058234878815710545,
-    "cold_seconds": 1.6736560210119933,
+    "codegen_seconds": 0.052713644690811634,
+    "cold_seconds": 2.7451868490315974,
     "jacobian": "analytical",
     "linear_solver": "dense",
-    "load_seconds": 0.01820451603271067,
+    "load_seconds": 0.018053303938359022,
     "observables_check": {
      "max_error": 0.0,
      "n_failed": 0,
@@ -250,7 +250,7 @@
     },
     "sensitivity_method": "simultaneous",
     "sensitivity_rhs_decline": null,
-    "solve_seconds": 1.594152701087296,
+    "solve_seconds": 2.6714352257549763,
     "solver_stats": {
      "linear_solver": 0,
      "n_dense_blas_factorizations": 0,
@@ -306,7 +306,7 @@
    "unjudged": []
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 1.8895721179433167,
+  "netgen_seconds": 2.054652084130794,
   "network": {
    "observables": 23,
    "reactions": 618,
@@ -330,8 +330,26 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 55.90858323406428,
-    "cold_seconds": 58.9513458639849,
+    "codegen_build": {
+     "built": "2026-12-07T04:31:57+00:00",
+     "compile_seconds": 53.44536179304123,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 0.5980790141038597,
+     "key": "47404c995dc4c8f7ec004a3dafbc2a0b",
+     "key_seconds": 0.5980790141038597,
+     "label": "model.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "24",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 53.44536179304123,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.673805058002472,
     "conservation_laws": true,
     "covered": [
      true,
@@ -349,11 +367,11 @@
      "nonlinear_solver_iteration": "newton"
     },
     "internal_sensitivity_method": "AMICI default (simultaneous)",
-    "load_seconds": 0.001628200989216566,
+    "load_seconds": 0.05126418313011527,
     "not_differentiated": {},
     "parameter_scale": "linear",
     "phases": "single",
-    "solve_seconds": 0.5953262760303915,
+    "solve_seconds": 0.7935431501828134,
     "solver_stats": {
      "n_err_test_fails": 10,
      "n_nonlin_conv_fails": 0,
@@ -364,7 +382,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 126.2341184350662,
+    "cold_seconds": 121.63097829511389,
     "covered": [
      true,
      true,
@@ -373,16 +391,16 @@
      true,
      true
     ],
-    "load_seconds": 1.4980256189592183,
+    "load_seconds": 1.5171040198765695,
     "method": "time-course sensitivities (LSODA Sensitivities)",
     "not_differentiated": {},
     "output": "amount",
-    "solve_seconds": 123.31228156690486,
+    "solve_seconds": 118.56314461119473,
     "version": "4.49.312"
    },
    "run_network_fd": {
     "atol": 1e-12,
-    "cold_seconds": 3.556238461052999,
+    "cold_seconds": 3.6884693722240627,
     "command": [
      "-o",
      "<out>",
@@ -413,18 +431,24 @@
     "engine": "run_network (fresh process per solve)",
     "method": "central differences at steps h and h/2 (relative to each parameter's scale)",
     "rtol": 1e-10,
-    "solve_seconds": 3.5494343240279704,
+    "solve_seconds": 3.680187118239701,
     "solves": 25,
     "step": 0.001
    }
   }
  },
+ "memory": {
+  "rss_children_bytes": 434761728,
+  "rss_self_bytes": 157958144,
+  "scratch_bytes": 9256960
+ },
  "outcome": "REFERENCE_FAILED",
- "pinned_cpu": 0,
+ "peak_rss_bytes": 434761728,
+ "pinned_cpu": 6,
  "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
  "schema": 1,
  "setting": "fitted",
- "started": "2026-12-05T01:54:28.081850+00:00",
+ "started": "2026-12-13T05:51:15.659101+00:00",
  "verdicts": {
   "amici": {
    "max_error": 6.770651566895068e-08,
@@ -620,5 +644,5 @@
    }
   }
  },
- "wall_seconds": 211.3429555199109
+ "wall_seconds": 152.81699614366516
 }

@@ -4,7 +4,7 @@
  "capabilities": [
   "sens"
  ],
- "published": "2026-12-07T01:28:23Z",
+ "published": "2026-12-13T22:16:00Z",
  "bngsim": {
   "version": "0.19.0",
   "build_commit": "a8bc81b4e217",
@@ -66,7 +66,8 @@
    }
   ],
   "source_commits": [
-   "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c"
+   "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "1bb399fba7b4fc49e4b97b5a644cb9512d4471b7"
   ]
  },
  "members": [

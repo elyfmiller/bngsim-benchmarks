@@ -4,7 +4,7 @@
  "capabilities": [
   "ode"
  ],
- "published": "2026-12-07T01:28:22Z",
+ "published": "2026-12-13T22:15:59Z",
  "bngsim": {
   "version": "0.19.0",
   "build_commit": "a8bc81b4e217",
@@ -66,8 +66,8 @@
    }
   ],
   "source_commits": [
-   "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "29c9a88ded0c716e95a579d2122bd7fdf664fedf"
+   "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "1bb399fba7b4fc49e4b97b5a644cb9512d4471b7"
   ]
  },
  "members": [
@@ -407,13 +407,13 @@
    "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
    "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
    "kind": "correctness",
-   "outcome": "PASS",
+   "outcome": "REFERENCE_FAILED",
    "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.json",
    "trajectories": {
     "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 677720,
-    "sha256": "e5dfef5cb0ea1af9251d90c6fba1c5fe17d4d86f4a19f06a1a06ea471c64aa65"
+    "bytes": 511778,
+    "sha256": "cff64a844a93ba943e4977290ddd1168146a510bd5ba1b6abe89730fb4c81aad"
    }
   },
   {
@@ -691,7 +691,7 @@
  "trajectories": {
   "in_snapshot": false,
   "files": 20,
-  "total_bytes": 33152841,
+  "total_bytes": 32986899,
   "limit_bytes": 5000000
  },
  "files": {

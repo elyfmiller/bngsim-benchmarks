@@ -47,7 +47,7 @@
   },
   {
    "label": "COPASI 4.49.312 (BASICO 0.93)",
-   "failures": 16,
+   "failures": 17,
    "not_filed": 16,
    "to_check": 0
   },
@@ -59,8 +59,8 @@
   },
   {
    "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "failures": 6,
-   "not_filed": 6,
+   "failures": 14,
+   "not_filed": 14,
    "to_check": 0
   }
  ],
@@ -285,6 +285,30 @@
   },
   {
    "source": "published",
+   "snapshot": "ode-antimony/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ode-antimony",
+   "position": 2,
+   "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.312 (BASICO 0.93)",
+   "label": "COPASI 4.49.312 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "crashed: killed by signal 11",
+   "error": "crashed: killed by signal 11",
+   "evidence": [
+    "ode-antimony/bngsim-0.19.0-a8bc81b4e217/jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.json"
+   ],
+   "issue": [
+    "https://tracker.copasi.org/show_bug.cgi?id=3374"
+   ]
+  },
+  {
+   "source": "published",
    "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
    "suite": "ode-net",
    "position": 10,
@@ -346,8 +370,8 @@
    "engine_version": "4.49.312 (BASICO 0.93)",
    "label": "COPASI 4.49.312 (BASICO 0.93)",
    "kind": "crash",
-   "symptom": "COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-04T18:55:12<",
-   "error": "RuntimeError: COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-04T18:55:12<",
+   "symptom": "COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-12T22:51:45<",
+   "error": "RuntimeError: COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-12T22:51:45<",
    "evidence": [
     "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/igf1r_ligand_binding_erickson2019/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
    ],
@@ -696,30 +720,6 @@
    "source": "published",
    "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
    "suite": "ode-net",
-   "position": 9,
-   "problem": "mapk_adaptive_resistance_frohlich2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
-   "setting": "auto",
-   "engine": "amici",
-   "variants": [
-    "amici"
-   ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "kind": "timeout",
-   "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
-   "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
-   "evidence": [
-    "ode-net/bngsim-0.19.0-a8bc81b4e217/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
-   ],
-   "issue": [
-    "not filed yet"
-   ]
-  },
-  {
-   "source": "published",
-   "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
-   "suite": "ode-net",
    "position": 10,
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
@@ -755,8 +755,8 @@
    "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "kind": "crash",
-   "symptom": "AMICI simulation failed with status -1",
-   "error": "RuntimeError: AMICI simulation failed with status -1",
+   "symptom": "AMICI simulation failed with status -1 (too much work: it used up its step budget for the whole run, AMICI's default of 10000 steps, before t = 71323.5)",
+   "error": "RuntimeError: AMICI simulation failed with status -1 (too much work: it used up its step budget for the whole run, AMICI's default of 10000 steps, before t = 71323.5)",
    "evidence": [
     "sens-net/bngsim-0.19.0-a8bc81b4e217/jobs/sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
    ],
@@ -807,6 +807,224 @@
    "error": "TIMEOUT: no result within the 21600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
     "ss-net/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 1,
+   "problem": "inflammation_rheumatoid_arthritis_baker2013",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 12 with status -99 (posteq_status [-4, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 12 with status -99 (posteq_status [-4, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/inflammation_rheumatoid_arthritis_baker2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 3,
+   "problem": "mutual_activation_switch_tyson2003",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 10 with status -99 (posteq_status [-4, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 10 with status -99 (posteq_status [-4, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/mutual_activation_switch_tyson2003/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 4,
+   "problem": "mutual_inhibition_toggle_switch_tyson2003",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 17 with status -99 (posteq_status [-4, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 17 with status -99 (posteq_status [-4, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/mutual_inhibition_toggle_switch_tyson2003/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 5,
+   "problem": "mapk_double_phosphorylation_ordered_markevich2004",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton",
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 2 (MAPKK=15) a conservation law's total moved by 1.21 of itself (tolerance 1e-06): a state the initial state cannot reach",
+   "error": "OFF_MANIFOLD: at point 2 (MAPKK=15) a conservation law's total moved by 1.21 of itself (tolerance 1e-06): a state the initial state cannot reach",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/mapk_double_phosphorylation_ordered_markevich2004/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 6,
+   "problem": "mapk_double_phosphorylation_two_kinases_markevich2004",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/mapk_double_phosphorylation_two_kinases_markevich2004/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 7,
+   "problem": "embryonic_stem_cell_switch_chickarmane2006",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 16 with status -99 (posteq_status [-4, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 16 with status -99 (posteq_status [-4, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/embryonic_stem_cell_switch_chickarmane2006/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 8,
+   "problem": "mapk_double_phosphorylation_random_markevich2004",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-4, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-4, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/mapk_double_phosphorylation_random_markevich2004/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 9,
+   "problem": "histone_h4_acetylation_motifs_blasi2016",
+   "model": "https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton",
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 0 (a_basal=0.0668, a_k8=0.0273, a_k5_k5k12=2.062, a_k12_k5k12=0.5519, a_k16_k12k16=0.6959, a_k5k12_k5k8k12=0.3253, a_k12k16_k8k12k16=2.2055, a_k8k12k16_4ac=3.5917) a conservation law's total moved by 0.996 of itself (tolerance 1e-06): a state the initial state cannot reach",
+   "error": "OFF_MANIFOLD: at point 0 (a_basal=0.0668, a_k8=0.0273, a_k5_k5k12=2.062, a_k12_k5k12=0.5519, a_k16_k12k16=0.6959, a_k5k12_k5k8k12=0.3253, a_k12k16_k8k12k16=2.2055, a_k8k12k16_4ac=3.5917) a conservation law's total moved by 0.996 of itself (tolerance 1e-06): a state the initial state cannot reach",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/histone_h4_acetylation_motifs_blasi2016/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "suite": "ss-sbml",
+   "position": 10,
+   "problem": "carbohydrate_flux_oxidative_stress_ralser2007",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml",
+   "setting": "amici-direct",
+   "engine": "amici",
+   "variants": [
+    "amici_newton_only"
+   ],
+   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "kind": "crash",
+   "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
+   "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
+   "evidence": [
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217/jobs/steady_state/carbohydrate_flux_oxidative_stress_ralser2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
    ],
    "issue": [
     "not filed yet"
