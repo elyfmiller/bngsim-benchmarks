@@ -12,7 +12,7 @@ from conftest import BNGSIM, REPO
 from test_publish import _edit, _member_jobs
 from test_staleness import AFTER, NEXT, PIN, published
 
-from bench import cli, specs, staleness, summary
+from bench import cli, plots, specs, staleness, summary
 from bench import jobs as jobs_mod
 
 PUBLISHED = REPO / "published"
@@ -32,7 +32,8 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
 
     snaps = [p for v in summary.snapshots(PUBLISHED).values() for p in v]
     extra = sum(len(extra_csvs(specs.SUITES[p.parent.name][0])) for p in snaps)
-    assert len(files) == 3 * len(snaps) + extra + 5
+    n_figures = len(plots.FIGURES) if (PUBLISHED / "sweeps").is_dir() else 0
+    assert len(files) == 3 * len(snaps) + extra + 5 + n_figures
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
@@ -45,6 +46,34 @@ def test_the_index_lists_every_suite_with_a_description():
     assert [e["suite"] for e in idx["suites"]] == list(specs.SUITES)
     for e in idx["suites"]:
         assert (e["snapshot"] is None) == (e["status"] == staleness.NOT_PUBLISHED)
+
+
+def test_the_index_lists_every_published_sweep():
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    expected = {p.parent.relative_to(PUBLISHED).as_posix()
+                for p in PUBLISHED.glob("sweeps/*/bngsim-*/provenance.json")}
+    assert {e["snapshot"] for e in idx["sweeps"]} == expected
+    assert [e["sweep"] for e in idx["sweeps"]] == sorted(e["sweep"] for e in idx["sweeps"])
+    for e in idx["sweeps"]:
+        assert (PUBLISHED / e["snapshot"] / "summary.md").is_file()
+        assert (PUBLISHED / e["snapshot"] / "rows.csv").is_file()
+        assert e["outcomes"]
+    rr = next(e for e in idx["sweeps"] if e["sweep"] == "rr-sbml")
+    assert rr["corpus"]["name"] == "biomodels" and rr["corpus"]["n_models"] == 992
+    assert rr["outcomes"]["PASS"] == 923 and rr["timed"] == 923
+    assert all(e["figure"] for e in idx["sweeps"])
+
+
+def test_the_sweep_figures_are_generated_and_embedded():
+    files = plots.generated(PUBLISHED)
+    assert set(files) == {PUBLISHED / "sweeps" / plots.FIGURE_DIR / name
+                          for name in plots.FIGURES}
+    for path, text in files.items():
+        assert "<svg" in text and "</svg>" in text, path
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    readme = summary.index_readme(idx)
+    for name, title in plots.FIGURES.items():
+        assert f"![{title}](sweeps/{plots.FIGURE_DIR}/{name})" in readme
 
 
 def test_every_committed_csv_row_names_its_setting():
@@ -180,6 +209,31 @@ def test_the_landing_page_distinguishes_suite_models_from_correctness_jobs(
     assert "| 10 / 20 jobs (10 auto + 10 fitted) |" in text
     assert "[correct 19 of 20 jobs; wrong 1]" in text
     assert ("*models / jobs*: the suite's members, then its correctness jobs" in text)
+
+
+def test_the_landing_page_has_a_separate_sweeps_table():
+    idx = {
+        "bngsim_release": {}, "skipped_releases": {}, "provisional_releases": {},
+        "suites": [], "standards": [],
+        "sweeps": [
+            {"sweep": "rr-sbml", "snapshot": "sweeps/rr-sbml/bngsim-x",
+             "bngsim": {"version": "0.19.0", "build_commit": "a8bc81b4e217"},
+             "corpus": {"name": "biomodels", "n_models": 992},
+             "rows": 992, "timed": 923, "untimed": 0, "partial": False,
+             "outcomes": {"PASS": 923, "DIFF": 69}},
+            {"sweep": "structure-bngl-ode", "snapshot": "sweeps/structure-bngl-ode/bngsim-x",
+             "bngsim": {"version": "0.19.0", "build_commit": "a8bc81b4e217"},
+             "corpus": {"name": "bngl-ode", "n_models": 585},
+             "rows": 585, "timed": 0, "untimed": 0, "partial": False,
+             "outcomes": {"PASS": 585}},
+        ],
+    }
+    text = summary.index_readme(idx)
+    assert "## Sweeps" in text
+    assert ("| [rr-sbml](sweeps/rr-sbml/bngsim-x/summary.md) | biomodels (992) | "
+            "0.19.0, a8bc81b4e217 | 923 of 992 | 923 of 992 | – |") in text
+    assert ("| [structure-bngl-ode](sweeps/structure-bngl-ode/bngsim-x/summary.md) | "
+            "bngl-ode (585) | 0.19.0, a8bc81b4e217 | 585 of 585 | – | – |") in text
 
 
 def test_the_job_recipe_names_the_settings_behind_extra_jobs():

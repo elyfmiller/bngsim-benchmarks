@@ -2476,6 +2476,7 @@ packages:
   requires_dist:
   - numpy>=1.26
   - pyyaml>=6
+  - matplotlib>=3.10
   requires_python: '>=3.11'
 - pypi: git+https://github.com/wshlavacek/AMICI.git?subdirectory=python%2Fsdist&tag=v1.2.0-bench.2#f9f0dfe35e1299145da0379797f565e71eed5e5d
   name: amici
