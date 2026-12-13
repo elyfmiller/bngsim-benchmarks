@@ -14,8 +14,11 @@ answer and warm time with the default's:
     (``mir``, ``codegen=True`` with ``BNGSIM_CODEGEN_JIT=mir``); the default
     interprets below ``BNGSIM_CODEGEN_THRESHOLD`` species and compiles C at or above
     it (the harness keeps bngsim on its C compiler, ``env.HARNESS_ENV``);
-  - **linear solver**: forced dense (``force_dense_linear_solver``) and forced
+  - **linear solver**: forced built-in dense (``force_dense_linear_solver``),
+    forced BLAS/LAPACK dense (the same, with ``BNGSIM_LAPACK_DENSE=1``) and forced
     sparse KLU (``force_sparse_linear_solver``), against the automatic choice;
+    the LAPACK variant is listed unavailable on a build without that backend, so
+    it never silently times the built-in LU as though it were LAPACK;
   - **KLU ordering**, AMD against COLAMD, where the bngsim build exposes the choice
     (``klu_ordering_option``; lanl/bngsim#2176 asks for one): a build without it
     runs no such variant and its records say so;
@@ -87,6 +90,12 @@ ODE_SETTINGS: dict[str, dict[str, dict[str, Any]]] = {
     },
     "linear_solver": {
         "dense": {"sim": {"force_dense_linear_solver": True}},
+        # The optimized BLAS/LAPACK factor, distinct from the built-in dense LU
+        # above: a build without it records this variant as unavailable rather
+        # than silently timing the built-in one (lanl/bngsim-benchmarks#167).
+        "lapack_dense": {"sim": {"force_dense_linear_solver": True},
+                         "env": {"BNGSIM_LAPACK_DENSE": "1"},
+                         "needs": "lapack_dense"},
         "klu": {"sim": {"force_sparse_linear_solver": True}, "needs": "klu"},
     },
     "jacobian": {

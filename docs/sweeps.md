@@ -446,7 +446,7 @@ setting, every other setting left at its default
 | Sweep | Corpus | Setting | Default | Alternatives |
 |---|---|---|---|---|
 | `settings-ode-sbml`, `settings-ode-net` | `biomodels` (992), `bngl-ode` (585) | backend of the right-hand side | interpreted below 256 species, compiled C at or above | `exprtk` (interpreted), `cc` (compiled C), `mir` (the MIR JIT) |
-| | | linear solver | automatic (dense, KLU or BLAS dense by size, density and LU fill) | `dense` (forced dense), `klu` (forced KLU) |
+| | | linear solver | automatic (built-in dense, KLU or BLAS dense by size, density and LU fill) | `dense` (forced built-in dense), `lapack_dense` (forced dense with `BNGSIM_LAPACK_DENSE=1`; unavailable on a build without LAPACK), `klu` (forced KLU) |
 | | | KLU ordering | COLAMD (SUNDIALS' default) | `klu_amd`, `klu_colamd`, both forcing KLU, where the bngsim build exposes the choice (lanl/bngsim#2176 asks for it); bngsim 0.19.0 does not, so the variants are recorded as unavailable |
 | | | Jacobian | analytical | `fd` (finite differences) |
 | `settings-sens-sbml`, `settings-sens-net` | `biomodels`, `bngl-ode`: the AMICI sweeps' problems | sensitivity corrector | staggered | `simultaneous` |
