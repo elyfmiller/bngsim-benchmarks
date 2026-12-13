@@ -6,7 +6,8 @@ SUITE`, or `bench submit SUITE` on a Slurm cluster) and compare what they get wi
 is here.
 
 ```
-published/README.md      every suite: its latest snapshot, tally and status (generated)
+published/README.md      every suite: only its latest snapshot, tally and status (generated)
+published/archive/README.md  every superseded snapshot, at its original path (generated)
 published/index.json     the same, machine-readable (generated)
 published/reference-failures.md   every reference-engine failure, by engine, each with
                                   its upstream issue or "not filed yet" (generated)
@@ -30,8 +31,13 @@ published/<suite>/bngsim-<version>-<build commit>/
                          total is at most 5 MB (see Trajectories below)
 ```
 
-The READMEs and index.json are generated, never edited: see Summaries and staleness
-below.
+The landing page (`published/README.md`) shows only each suite's latest snapshot, and
+its totals are over those snapshots alone. A superseded snapshot stays unchanged at
+its original path, so existing links keep working; `published/archive/README.md`
+lists every one of them, apart from the latest results.
+
+The READMEs, the archive and index.json are generated, never edited: see Summaries
+and staleness below.
 
 A snapshot is complete: every job of the suite has a current result, all from one
 BNGsim build, and every timing from one node type. `bench publish` refuses otherwise.
@@ -255,7 +261,7 @@ changes a verdict: a row keeps its `status` and a job its `outcome`.
 
 ## Summaries and staleness
 
-Five kinds of file under `published/` are generated, so that what people read cannot
+Six kinds of file under `published/` are generated, so that what people read cannot
 drift from the data:
 
 - `published/<suite>/<label>/correctness.csv` and `timing.csv`, written by `bench
@@ -319,6 +325,9 @@ drift from the data:
   day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
   whose results are provisional (`provisional_releases`, each with why, also said at the
   top of the README and in each such snapshot's README header).
+- `published/archive/README.md`: every superseded snapshot, linked at its original
+  path, and no current one; the landing page links it but includes none of its rows or
+  totals.
 
 - `published/reference-failures.md` and `.json` (`bench.ledger`): every failure of a
   reference engine on its own in the latest snapshot of each published suite (the rows
