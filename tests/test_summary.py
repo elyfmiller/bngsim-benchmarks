@@ -64,7 +64,7 @@ def test_the_index_lists_every_published_sweep():
     assert all(e["figure"] for e in idx["sweeps"])
 
 
-def test_the_landing_page_has_a_collapsible_table_for_every_suite():
+def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
     text = summary.index_readme(idx, PUBLISHED)
     assert "## Suite tables" in text
@@ -73,6 +73,11 @@ def test_the_landing_page_has_a_collapsible_table_for_every_suite():
             continue
         assert f"<summary><strong>{e['suite']}</strong>" in text
         assert f"[Full snapshot]({e['snapshot']}/)" in text
+    # Timing implies correctness in a core suite, so the compact tables are the
+    # timing tables; a missing timing says why instead of a bare dash.
+    assert "### Correctness" not in text
+    assert "withheld: correctness UNSUPPORTED" in text
+    assert "withheld: correctness DIFF" in text
     # A synthetic index has no snapshots to read and stays self-contained.
     assert "## Suite tables" not in summary.index_readme(
         {"bngsim_release": {}, "skipped_releases": {}, "provisional_releases": {},
