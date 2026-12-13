@@ -569,6 +569,7 @@ def cold_fd(prep: dict[str, Any], workdir: Path, timeout: float):
         t0 = time.perf_counter()
         stage("libRoadRunner load")
         fd_prep = {**prep, "params": prep["engine_params"],
+                   "fd_params": prep["engine_params"],
                    "files": {"sbml": prep.get("sbml_promoted") or prep["sbml"]}}
         eng = sens_sbml.FdRoadRunner(fd_prep)
         stage("perturbed solves")
