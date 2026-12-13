@@ -1321,3 +1321,23 @@ Two checks run before any cluster timing is used:
   from bngsim's documented working range; and the psa-net members whose exact SSA
   takes minutes per trajectory (Kochanczyk 2017, Blinov 2006) cannot afford as many
   exact as PSA trajectories, which may call for a separate exact-SSA ensemble size.
+
+### 5.7 Parameter-sharded forward sensitivities
+
+`compute_all_sensitivities` partitions one forward-sensitivity solve into chunks
+of parameter columns, integrates each on a model clone, and stitches the partial
+tensors. The `sens_shard` capability measures that path on the six single-phase
+`sens-net` members (a multi-phase protocol cannot be sharded: the call has no
+phase protocol). It is BNGsim-only; neither AMICI nor COPASI exposes an
+equivalent partition. The serial coupled solve is the correctness oracle and the
+serial timing baseline; a plain solve is the floor every shard repeats. The
+stitched tensor must pass the sensitivity column verdict of §5.6 against the
+serial tensor, or the configuration is a DIFF and is not timed.
+
+Timing is the deliberate exception to the one-core rule of §7.2: it runs on a
+whole node (`Job.whole_node`), because a pinned shard grid would measure
+time-sliced threads. Wall time is `perf_counter`; CPU time is `process_time`
+around the same call, so it includes every worker thread and exposes the base
+integration each shard duplicates. The worker grid is fixed (1–6), not derived
+from the host's CPU count, and duplicate `(chunk_size, n_chunks)` configurations
+are measured once with their requested counts kept as aliases.

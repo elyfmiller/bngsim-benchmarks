@@ -25,7 +25,7 @@ verification:
   evidence: models/multisite_egfr_phosphorylation_salazarcavazos2020/verify_salazarcavazos2020.ipynb
   check: "section 3, BNG2.pl only: the PEtab benchmark collection's SalazarCavazos_MBoC2020 problem (Benchmark-Models-PEtab @ 4d20850; its tables vendored under BSD-3 with their LICENSE and pinned by sha256 in reference/salazarcavazos2020_upstream.json; simulatedData added 2020-03-25, before BNGsim): the 6 fitted values equal the collection's nominal values (= the authors' best-fit file digit for digit); the 18 measurements and SDs equal; the record's 18 simulated values vs the collection's published simulation, tolerance 1e-5 relative; 1/2 chi^2 against the measurements vs the published 359.70568, tolerance 0.05"
   result: "18 simulated values within 1.8e-8; 1/2 chi^2 359.70568, difference 4.2e-6"
-capabilities: [sens]
+capabilities: [sens, sens_shard]
 protocol:
   sens:
     netgen: "generate_network({overwrite=>1})"
@@ -35,6 +35,7 @@ protocol:
     atol: 1.0e-8
     parameters: independent
     fitted: [GRB2_total_0, SHC1_total_0, kdephosY1068_0, kdephosYN_0, ratio_kpkd_Y1068, ratio_kpkd_YN]
+  sens_shard: {}
 size:
   species: 75
   reactions: 618

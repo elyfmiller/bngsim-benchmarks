@@ -325,7 +325,9 @@ def solver_columns(cfg: dict[str, Any], engine: str) -> dict[str, Any]:
         # The first that names one: a COPASI steady state's ``method`` is its settings,
         # its ``task`` the method.
         "integrator": text("integrator") or text("method")
-        or (None if run_network else text("solver")) or text("task"),
+        or (None if run_network else text("solver")) or text("task")
+        # AMICI's steady state names its computation mode, not an integrator.
+        or text("mode"),
         "linear_solver": text("linear_solver") or settings.get("linear_solver")
         or (text("solver") if run_network else None),
         "jacobian": cfg.get("jacobian"),

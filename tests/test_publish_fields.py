@@ -495,3 +495,13 @@ def test_gathers_timing_row_carries_the_first_solves():
     row = gather._row(job, {"outcome": "PASS", "measurements": {"first_solve": first}}, True)
     assert row["first_solve"] == first
     assert gather._row(job, {"outcome": "PASS", "measurements": {}}, True)["first_solve"] == {}
+
+
+
+def test_an_amici_steady_modes_method_is_its_integrator_column():
+    from bench.publish import solver_columns
+
+    assert solver_columns({"mode": "integrationOnly (simulation to steady state)"},
+                          "amici")["integrator"].startswith("integrationOnly")
+    assert solver_columns({"mode": "newtonOnly (damped Newton, no integration fallback)"},
+                          "amici_newton_only")["integrator"].startswith("newtonOnly")

@@ -57,6 +57,10 @@ class Job:
     parts: dict[str, float] = field(default_factory=dict)
     # Set on the copy of a job that runs one part only (``as_part``).
     part: str | None = None
+    # Planning only, never part of a key: a timing that measures parallelism on
+    # purpose (parameter sharding). The runner gives it the node to itself and
+    # the worker does not pin it to one CPU (``bench.runner``/``bench.worker``).
+    whole_node: bool = False
 
     @property
     def id(self) -> str:

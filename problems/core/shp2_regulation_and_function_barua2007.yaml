@@ -26,7 +26,7 @@ verification:
   check: "63 digitized Fig. 3 markers vs a steady-state grid, 90th-percentile distance < 0.03 asserted; Fig. 5b brackets within 0.05"
   result: "median 0.006, 90th percentile 0.014; Fig. 5b 0.596 vs ~0.60"
   supporting: "structure: 149 species and 1032 reactions, asserted equal to the paper"
-capabilities: [ode, sens, steady_state]
+capabilities: [ode, sens, steady_state, sens_shard]
 protocol:
   ode:
     netgen: "generate_network({overwrite=>1})"
@@ -43,6 +43,7 @@ protocol:
     rtol: 1.0e-8
     atol: 1.0e-8
     parameters: independent
+  sens_shard: {}
   steady_state:
     netgen: "generate_network({overwrite=>1})"
     t_end: 1.0e+4

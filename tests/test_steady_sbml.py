@@ -500,6 +500,8 @@ def test_a_direct_sbml_job_carries_the_direct_definition(sbml_spec, write_spec):
         assert d["setting"]["bngsim"] == steady_sbml.BNGSIM_SETTINGS
         assert d["reference_settings"] == steady_sbml.DIRECT_REFERENCE_SETTINGS
         assert d["reference_engine_names"] == list(steady.DIRECT_REFERENCE_ENGINES)
+        assert all(d["reference_settings"][name]["mask"] is None
+                   for name in ("amici_newton", "amici_newton_only"))
     assert direct[0].definition["verdict"] == steady_sbml.VERDICT
     assert "verdict" not in direct[1].definition
     assert direct[1].requires == direct[0].id

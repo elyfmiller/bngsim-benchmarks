@@ -424,7 +424,11 @@ def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
     for r in out.values():
         r["variants"].sort(key=_natural)
         r["setting"] = ", ".join(r["settings"])
-        if len(r["variants"]) > 1:
+        # A variant that is a mode of a family engine (AMICI's direct Newton) must
+        # be named even when it is the only one that failed: the family label alone
+        # would hide which configuration got it wrong.
+        if len(r["variants"]) > 1 or any(
+                attribution.family(v) != v for v in r["variants"]):
             r["symptom"] = f"in {', '.join(r['variants'])}: {r['symptom']}"
     return list(out.values())
 
@@ -778,6 +782,8 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
 # means, for a snapshot that timed more than one thing. A quantity not listed is
 # headed by its name.
 QUANTITIES = {
+    "sens_shard": ("parameter-sharded forward sensitivities",
+                   "the stitched sensitivity tensor from parameter-sharded CVODES jobs"),
     "sensitivities": ("Forward sensitivities",
                       "Every engine here computes the sensitivities BNGsim does: each "
                       "output's derivative with respect to each parameter. A "

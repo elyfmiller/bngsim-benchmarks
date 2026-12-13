@@ -77,10 +77,11 @@ DIRECT_REFERENCE_SETTINGS = {
     "roadrunner": REFERENCE_SETTINGS["roadrunner"],
     "copasi": REFERENCE_SETTINGS["copasi"],
     "amici": REFERENCE_SETTINGS["amici"],
+    # The SBML suite has no write-only sinks, so its direct solves are unmasked.
     "amici_newton": {**steady.DIRECT_REFERENCE_SETTINGS["amici_newton"],
-                     "output": "state (concentration)"},
+                     "output": "state (concentration)", "mask": None},
     "amici_newton_only": {**steady.DIRECT_REFERENCE_SETTINGS["amici_newton_only"],
-                          "output": "state (concentration)"},
+                          "output": "state (concentration)", "mask": None},
 }
 # The SBML path's verdict: the .net path's, with the residual's floor also scaled
 # by the gross flux at each point's initial state (``residual_floor_initial``): a

@@ -681,6 +681,15 @@ def test_bngsims_result_on_a_job(rows, caps, result):
     assert summary.bngsim_result(rows, caps) == result
 
 
+def test_a_single_amici_mode_failure_names_the_mode():
+    rows = [_r("REFERENCE_FAILED", "amici_newton", "crash", suite="ss-net",
+               position="3", problem="kinetic", setting="amici-direct",
+               engine_version="1.2.0", error="RuntimeError: off the manifold")]
+    [one] = summary.collapse(summary.reference_failures(rows))
+    assert one["variants"] == ["amici_newton"]
+    assert one["symptom"].startswith("in amici_newton: ")
+
+
 def test_reference_failures_are_the_references_own_and_collapse_by_model():
     rows = [_r("REFERENCE_FAILED", f"run_network@nc={n}", "crash", suite="psa-net",
                position="1", problem="lin", setting="auto", engine_version="2.9.3",

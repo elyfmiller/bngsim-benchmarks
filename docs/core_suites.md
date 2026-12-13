@@ -1472,3 +1472,38 @@ Members are ordered by particle count.
   protocol's mid-run `set_param` (above): a BNGsim limitation, recorded, never worked around.
 - Arkin 1998 `_exact`: the file itself misses Fig. 6a from MOI 4 under NFsim 2.0.1 without
   BNGsim (its BNGL-Models branch records it); the engines agree on it.
+
+## Parameter sharding: BNGsim's `compute_all_sensitivities`
+
+A BNGsim-only scaling study, not a cross-engine suite. Six `sens-net` members have a
+single measured phase from the network's initial state, which is the only protocol
+`compute_all_sensitivities` can run: `nfkb_reduced_onoff_jaruszewiczblonska2023`,
+`igf1r_ligand_binding_erickson2019`,
+`multisite_egfr_phosphorylation_salazarcavazos2020`,
+`shp2_regulation_and_function_barua2007`, `cell_cycle_oscillator_lang2024` and
+`combinatorial_egfr_signaling_blinov2006`. The four multi-phase members are
+excluded: the call has no parameter-set/species-reset protocol and does not carry
+sensitivities across a phase boundary.
+
+For each member, at its `sens` settings (`auto`, plus `fitted` where that is a
+separate selection), the study compares:
+
+- the **serial** coupled solve (`Simulator(sensitivity_params=...)`), the
+  correctness oracle and serial timing baseline;
+- the **base** plain solve, the floor every shard repeats;
+- every distinct **shard** configuration for requested worker counts 1–6:
+  `chunk_size = ceil(N_p/requested)`, `n_chunks = ceil(N_p/chunk_size)`, and
+  `n_workers = n_chunks`. Duplicate configurations are measured once and keep
+  every requested count as an alias.
+
+Correctness is the suite's own semi-scaled sensitivity column verdict
+(`bench.sensitivity`) between each stitched tensor and the serial tensor, plus the
+state trajectory. A shard configuration that does not reproduce the serial tensor
+is a DIFF and is not timed. Timing records wall time (`perf_counter`) and process
+CPU time (`process_time`, which includes every shard thread) over the same
+interleaved rounds, with the first solve of each configuration apart. It runs on a
+whole node (`Job.whole_node`): the runner does not pin it to one CPU and no other
+job runs beside it. The worker grid is fixed at 1–6, never `os.cpu_count()`, so two
+machines measure the same configurations. Reports give `serial_coupled_s`,
+`base_solve_s`, their difference (`band_s`), every shard's wall/CPU time, the best
+wall configuration, and the speedup against the coupled serial solve.

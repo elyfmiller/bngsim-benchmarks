@@ -732,6 +732,26 @@ def _validate_sens_phases(phases: Any, where: str, errs: list[str]) -> None:
         errs.append(f"{where}: no phase is measured (give one an n_steps)")
 
 
+def _validate_sens_shard_protocol(p: Any, where: str, errs: list[str],
+                                  source_format: str | None = None) -> None:
+    """BNGsim parameter sharding (``bench.capabilities.sens_shard``).
+
+    A study of the single-phase ``sens`` protocols, on BNGL only: the sharding
+    call has no phase protocol, so a multi-phase ``sens`` member is not eligible.
+    The protocol may set ``max_shards`` (the worker grid's top, default 6).
+    """
+    if source_format != "bngl":
+        errs.append(f"{where}: parameter sharding is a BNGL/.net capability")
+        return
+    if not isinstance(p, dict):
+        errs.append(f"{where}: must be a mapping")
+        return
+    for k in sorted(set(p) - {"max_shards"}):
+        errs.append(f"{where}: unknown key {k!r}")
+    if "max_shards" in p and not _int_in(p["max_shards"], 1, 64):
+        errs.append(f"{where}.max_shards: an integer from 1 to 64")
+
+
 # One validator per capability's protocol. A capability without one cannot be
 # named in a spec. Each is called with the source's format (``source_format``);
 # one whose capability runs on a single input format may ignore it.
@@ -742,6 +762,7 @@ PROTOCOL_VALIDATORS = {
     "psa": _validate_psa_protocol,
     "nf": _validate_nf_protocol,
     "sens": _validate_sens_protocol,
+    "sens_shard": _validate_sens_shard_protocol,
 }
 
 
@@ -861,6 +882,12 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
                                      source_format=source.get("format"))
     for cap in sorted(set(protocol) - set(caps)):
         errs.append(f"protocol.{cap}: not a listed capability")
+    if "sens_shard" in caps:
+        if "sens" not in caps:
+            errs.append("capabilities: sens_shard needs sens (it shards the sens protocol)")
+        elif isinstance(protocol.get("sens"), dict) and protocol["sens"].get("phases"):
+            errs.append("protocol.sens_shard: a multi-phase sens protocol cannot be "
+                        "sharded (compute_all_sensitivities has no phase protocol)")
 
     size = data.get("size", {})
     if not isinstance(size, dict) or not all(

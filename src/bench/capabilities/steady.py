@@ -200,9 +200,10 @@ REFERENCE_SETTINGS = {
 # The additive AMICI direct-Newton family's settings. It is a mode ablation of the
 # same AMICI build: the protocol's tolerances, sensitivities off, Newton enabled
 # (AMICI ships it disabled), and the same pure-sink mask as BNGsim. The robust mode
-# is the counterpart of BNGsim's guarded KINSOL solve; newtonOnly is the unguarded
-# root finder, whose wrong-branch and off-manifold answers are findings, not a
-# reason to change the legacy suite's verdict.
+# tries Newton first and integrates only when Newton reports failure; a converged
+# Newton root can still be off the initial state's conservation manifold or on
+# another branch. newtonOnly is the unguarded root finder. Either is a fallible
+# reference, never the definition of the answer.
 AMICI_DIRECT_SETTINGS = {
     "newton_max_steps": 100,
     "tolerances": "protocol rtol/atol",
@@ -337,11 +338,20 @@ def _direct_jobs(problem: Problem, fmt: str) -> list[Job]:
     proto = protocol(problem)
     engines = direct_engines_id()
     base = {
-        "harness": f"{CAPABILITY}/{engines}/{DIRECT_HARNESS_VERSION}",
+        # The direct family's own version and the shared harness version: a
+        # change to the preparation, engine-free checks or AMICI adapter must
+        # stale the direct jobs too.
+        "harness": f"{CAPABILITY}/{engines}/{HARNESS_VERSION}+direct.{DIRECT_HARNESS_VERSION}",
         "source_sha256": problem.source["sha256"],
         "protocol": proto,
         "setting": {"bngsim": BNGSIM_SETTINGS, "codegen": "auto"},
-        "reference_versions": {"amici": env.amici_version()},
+        # Every reference the direct job runs, keyed as in the legacy jobs: a
+        # direct result must go stale when RoadRunner or COPASI changes too.
+        "reference_versions": {
+            "roadrunner": env.roadrunner_identity().get("version"),
+            "copasi": env.copasi_identity().get("version"),
+            "amici": env.amici_version(),
+        },
         "reference_settings": DIRECT_REFERENCE_SETTINGS,
         "reference_engine_names": list(DIRECT_REFERENCE_ENGINES),
     }
@@ -1047,10 +1057,10 @@ class AmiciDirectSteady:
     """The additive direct-Newton family's shared solver and record.
 
     AMICI ships Newton disabled (``newton_maxsteps = 0``), so both modes enable
-    it, and switch sensitivities off as a method as well as order none: AMICI
-    refuses ``newtonOnly`` against a forward-sensitivity method. The rest of the
-    solve is the legacy ``AmiciSteady``'s -- the protocol's tolerances and the
-    same compiled model -- so a difference is the computation mode's.
+    it. Sensitivities are switched off as a method as well as order none, so the
+    direct solve is not coupled to a sensitivity solve. The rest of the solve is
+    the legacy ``AmiciSteady``'s -- the protocol's tolerances and the same
+    compiled model -- so a difference is the computation mode's.
     """
 
     DIRECT = True
@@ -1088,16 +1098,17 @@ def set_solver_state_mask(model, want: list[str], sinks: list[int]) -> tuple[int
     masked = []
     for i in sinks:
         sid = want[i]
-        # AMICI prefixes a name that collides with its own generated symbols
-        # (``k`` -> ``amici_k``); a species id can need the same alias.
-        hit = next((c for c in (sid, f"amici_{sid}") if c in at), None)
-        if hit is None:
+        # AMICI restores the SBML's own state ids; its reserved-symbol renaming
+        # is internal. An absent sink was eliminated by a conservation law, and
+        # a different species named ``amici_<sink>`` must never be masked in its
+        # place.
+        if sid not in at:
             raise RuntimeError(
                 f"AMICI's reduced solver has no state for pure-sink species {sid!r}; "
                 "a conservation law eliminated it, so the two engines cannot mask "
                 "the same subspace")
-        mask[at[hit]] = 0.0
-        masked.append(hit)
+        mask[at[sid]] = 0.0
+        masked.append(sid)
     model.set_steadystate_mask(mask)
     return len(solver_ids), len(masked)
 
@@ -1128,8 +1139,9 @@ class AmiciNewtonSteady(AmiciDirectNetSteady, AmiciSteady):
     """AMICI's damped Newton with its integration fallback.
 
     ``integrateIfNewtonFails``: attempt Newton first and integrate only when
-    Newton reports failure. This is AMICI's robust route, the counterpart of
-    BNGsim's guarded KINSOL solve, and it is what the paper compares.
+    Newton reports failure. A converged Newton root can still be off the initial
+    state's conservation manifold or on another branch, so the integration
+    reference and the engine-free checks decide whether the answer counts.
     """
 
     NAME = "amici_newton"

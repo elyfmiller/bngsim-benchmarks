@@ -28,7 +28,7 @@ verification:
   evidence: models/igf1r_ligand_binding_erickson2019/verify_erickson2019.ipynb
   check: "section 3, BNG2.pl only: the authors' SI IGF1R_fit.bngl (vendored as reference/erickson2019_upstream_IGF1R_fit.bngl; the S2 archive pinned by URL and sha256 in reference/erickson2019_upstream.json) at the Table 1 estimates: 7/7 constants equal Table 1; 27 species / 96 reactions and rate laws identical, rate constants to tol 1e-6; the curated block with the authors' actions vs the authors' file, 4 outputs, tolerance 1e-5 of peak; the record's Fig. 5B scan vs the authors', tolerance 1e-4"
   result: "rate constants within 1.3e-7 (Avogadro digits); 4 outputs within 1.2e-7 of peak; scan +6.0e-5 to 6.2e-5 (8852.55 vs the authors' hard-coded 8852 hot-ligand copies)"
-capabilities: [sens]
+capabilities: [sens, sens_shard]
 protocol:
   sens:
     netgen: "generate_network({overwrite=>1})"
@@ -39,6 +39,7 @@ protocol:
     parameters: independent
     fitted: [a1_perMpers, a2_perMpers, d1, d2, kcr, d1prime, d2prime]
     parameter_scales: {IGF1_cold_conc: 7.0e-12}
+  sens_shard: {}
 size:
   species: 27
   reactions: 96

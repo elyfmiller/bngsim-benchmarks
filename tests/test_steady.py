@@ -99,7 +99,8 @@ def test_direct_jobs_are_additive_and_keep_the_legacy_definitions(ss_spec, write
         steady.DIRECT_REFERENCE_ENGINES)
     assert direct[0].definition["reference_settings"] == steady.DIRECT_REFERENCE_SETTINGS
     assert direct[0].definition["harness"].endswith(
-        f"{steady.direct_engines_id()}/{steady.DIRECT_HARNESS_VERSION}")
+        f"{steady.direct_engines_id()}/{steady.HARNESS_VERSION}"
+        f"+direct.{steady.DIRECT_HARNESS_VERSION}")
     # No legacy definition gains the direct list, and the legacy pair is unchanged.
     assert all("reference_engine_names" not in j.definition for j in legacy)
     assert legacy[0].definition["reference_settings"] == steady.REFERENCE_SETTINGS
@@ -131,7 +132,8 @@ def test_reference_versions_key_only_this_capability(ss_spec, write_spec, monkey
     assert correctness.definition["reference_versions"] == {
         "roadrunner": "9.9.9", "copasi": "4.48.311", "amici": "1.1.0"}
     direct, _ = _direct(steady.jobs(specs.load(write_spec(ss_spec))))
-    assert direct.definition["reference_versions"] == {"amici": "1.1.0"}
+    assert direct.definition["reference_versions"] == {
+        "roadrunner": "9.9.9", "copasi": "4.48.311", "amici": "1.1.0"}
     assert direct.definition["reference_engine_names"] == list(steady.DIRECT_REFERENCE_ENGINES)
 
 
@@ -828,7 +830,7 @@ def test_direct_modes_enable_newton_and_turn_sensitivities_off():
 
 
 def test_direct_mask_is_over_amicis_reduced_solver_states():
-    model = _Model(["A", "B", "S", "C"], ["A", "B", "amici_S", "C"])
+    model = _Model(["A", "B", "S", "C"], ["A", "B", "S", "C"])
     want = ["A", "B", "S", "C"]
     assert steady.set_solver_state_mask(model, want, [2]) == (4, 1)
     assert model.masks == [[1.0, 1.0, 0.0, 1.0]]
@@ -837,5 +839,14 @@ def test_direct_mask_is_over_amicis_reduced_solver_states():
 def test_a_sink_eliminated_by_a_conservation_law_is_an_error():
     model = _Model(["A", "B", "S"], ["A", "B"])
     with pytest.raises(RuntimeError, match="reduced solver has no state"):
+        steady.set_solver_state_mask(model, ["A", "B", "S"], [2])
+    assert model.masks == []
+
+
+def test_an_unrelated_amici_prefixed_species_is_never_masked_for_a_sink():
+    # AMICI restores the SBML's own state ids; a different species that happens
+    # to be named ``amici_S`` must not stand in for an eliminated sink S.
+    model = _Model(["A", "B", "amici_S"], ["A", "B", "amici_S"])
+    with pytest.raises(RuntimeError, match="pure-sink species 'S'"):
         steady.set_solver_state_mask(model, ["A", "B", "S"], [2])
     assert model.masks == []
