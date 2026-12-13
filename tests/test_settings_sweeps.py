@@ -121,7 +121,6 @@ def test_a_variants_environment_stays_on_for_its_warm_runs(monkeypatch):
     """A warm run is the same variant as the first: its environment is not only
     the build's (BNGSIM_LAPACK_DENSE is read again by the solver on re-entry)."""
     import os
-    import types
 
     seen = []
 
