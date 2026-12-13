@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -26,12 +27,12 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     files = summary.generated(PUBLISHED, problems, jobs_mod.jobs_for(problems),
                               release=summary.recorded_release(PUBLISHED), root=REPO)
     # Each snapshot's CSVs (its capability's extra ones too) and README; the index
-    # (README, json); the ledger (md, json).
+    # (README, json); the archive of superseded snapshots; the ledger (md, json).
     from bench.publish import extra_csvs
 
     snaps = [p for v in summary.snapshots(PUBLISHED).values() for p in v]
     extra = sum(len(extra_csvs(specs.SUITES[p.parent.name][0])) for p in snaps)
-    assert len(files) == 3 * len(snaps) + extra + 4
+    assert len(files) == 3 * len(snaps) + extra + 5
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
@@ -165,6 +166,34 @@ def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp
     md = summary.staleness_markdown(idx, shown=False, link_base="https://x/published")
     assert f"[{BNGSIM.snapshot}](https://x/published/ode-net/" in md
     assert "does not show this yet" in md
+
+
+def test_the_landing_page_shows_only_latest_results_and_links_the_archive(
+        spec_data, write_spec, tmp_path):
+    problems, jobs, dest = _snapshot(spec_data, write_spec, tmp_path)
+    out = tmp_path / "published"
+    old = dest.with_name("bngsim-0.0.1-old")
+    shutil.copytree(dest, old)
+    manifest = json.loads((old / "manifest.json").read_text())
+    manifest["published"] = "2026-11-22T12:00:00Z"
+    manifest["bngsim"] = {"version": "0.0.1", "build_commit": "old"}
+    (old / "manifest.json").write_text(json.dumps(manifest))
+
+    files = summary.generated(out, problems, jobs, release=None, root=REPO)
+    idx = json.loads(files[out / summary.INDEX_JSON])
+    entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
+    assert entry["snapshot"] == f"ode-net/{dest.name}"
+    assert entry["older"] == [f"ode-net/{old.name}"]
+
+    landing = files[out / summary.README]
+    assert f"bngsim {entry['bngsim']['version']}, " in landing
+    assert old.name not in landing and "(+1 older)" not in landing
+    assert f"[archive]({summary.ARCHIVE_README})" in landing
+
+    archive = files[out / summary.ARCHIVE_README]
+    assert archive.startswith("# Archived results\n")
+    assert f"[{old.name}](../ode-net/{old.name}/README.md)" in archive
+    assert entry["snapshot"] not in archive
 
 
 def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, write_spec,
