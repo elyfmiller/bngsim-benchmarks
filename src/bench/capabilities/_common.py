@@ -389,7 +389,15 @@ def run_isolated(fn, budget: float, workdir: Path, *, poll: float = 0.2) -> dict
     if not rec_file.exists():
         return {"error": f"crashed: exit status {os.WEXITSTATUS(status)}, no result",
                 "seconds": seconds}
-    rec = json.loads(rec_file.read_text(encoding="utf-8"))
+    try:
+        rec = json.loads(rec_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        # The child died while writing its result (an out-of-memory kill can leave
+        # a truncated JSON file). The caller still needs an engine error, not a
+        # harness exception that would hide which engine failed.
+        where = stage_file.read_text(encoding="utf-8") if stage_file.exists() else "start"
+        return {"error": f"crashed: unreadable result ({type(exc).__name__}: {exc}; "
+                         f"stopped in: {where})", "seconds": seconds}
     if "error" in rec:
         return {"error": rec["error"], "seconds": seconds}
     return {"trajectory": np.load(traj_file), "config": rec["config"], "seconds": seconds}
