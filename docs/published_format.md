@@ -320,9 +320,11 @@ drift from the data:
   (`reference_failures`: `failures`, `not_filed`), and its status: `CURRENT` (with a
   note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
   or `NOT PUBLISHED`. The README leads with the totals over every published suite,
-  then separate standards and sweeps sections. `index.json` records those two
-  tracks in their own `standards` and `sweeps` arrays (below), so neither enters
-  the core `suites` totals. `index.json` also records the newest bngsim release seen on PyPI
+  then a collapsible **Suite tables** section with each suite's compact correctness
+  and timing/speedup tables, then separate standards and sweeps sections.
+  `index.json` records those two tracks in their own `standards` and `sweeps`
+  arrays (below), so neither enters the core `suites` totals. `index.json` also
+  records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
   whose results are provisional (`provisional_releases`, each with why, also said at the
