@@ -73,6 +73,11 @@ pre-sim, counters and first evaluation, the agreement of each row's gradient wit
 ``bngsim_gradient``'s (``sens.gradient_agreement``), each row's repetitions checked on its
 gradient (``reproducibility``), and what the problem's correctness job does not cover
 here (``COVERAGE``).
+
+**Sharded points.** An ``np_sweep.shard`` block adds points of their own
+(``course-shard-np=<N_p>``, ``sens_np_shard``): the same subset, arm and objective, with
+BNGsim's forward gradient split by parameter over the CPUs of one node, beside AMICI's
+adjoint.
 """
 
 from __future__ import annotations
@@ -472,10 +477,13 @@ class AmiciRow:
     """AMICI's gradient of the arm's log-likelihood, forward or adjoint: each condition's
     ``run_simulation`` on its ExpData, its ``llh`` and ``sllh`` summed, the gradient put
     back on a linear scale. Timed with likelihood-only reporting; its trial reports in
-    full, for its counters."""
+    full, for its counters. The forward row's config carries the build both rows run
+    on; the adjoint's names it, unless ``owns_build`` (no forward row beside it: the
+    sharded points, ``sens_np_shard``)."""
 
-    def __init__(self, shared: AmiciArm, adjoint: bool):
+    def __init__(self, shared: AmiciArm, adjoint: bool, *, owns_build: bool = False):
         self.shared, self.adjoint = shared, adjoint
+        self.owns_build = owns_build
         ss = shared._ss
         self.method = ss.SensitivityMethod.adjoint if adjoint else ss.SensitivityMethod.forward
         self.solver = shared.petab._solver(self.method, full=False)
@@ -519,7 +527,7 @@ class AmiciRow:
             "solver_stats": amici_solver_stats(self.last, backward=self.adjoint)
             if self.last else None,
         }
-        if self.adjoint:
+        if self.adjoint and not self.owns_build:
             out["shared_build"] = "amici_gradient"
         else:
             # The build both rows run on: its import and compile (``amici_cache``).
@@ -804,6 +812,10 @@ def report_fields(kind: str, m: dict[str, Any]) -> dict[str, Any]:
     sweep = m.get("sweep") if kind == TIMING else None
     if not sweep:
         return {}
+    if sweep.get("sharded"):
+        from . import sens_np_shard
+
+        return sens_np_shard.report_fields(m)
     return {"sweep": {
         "n_p": sweep.get("n_p"), "timing": sweep.get("timing"),
         "conditions": len(sweep.get("conditions") or []),
@@ -852,9 +864,16 @@ def report_lines(kind: str, rows: list[dict[str, Any]]) -> list[str]:
     builds, grids or node types would mean neither), and, where some point is not
     current, also from every point, saying which are not. A timing is judged on the node
     type ``bench gather`` runs on, so a gather on another type marks every point not
-    current and only the second line has a number."""
+    current and only the second line has a number. Then the sharded points' table
+    (``sens_np_shard.report_lines``)."""
     if kind != TIMING:
         return []
+    from . import sens_np_shard
+
+    return _sweep_lines(rows) + sens_np_shard.report_lines(rows)
+
+
+def _sweep_lines(rows: list[dict[str, Any]]) -> list[str]:
     shown = [r for r in rows if r.get("sweep") and r.get("outcome") == "PASS"]
     if not shown:
         return []

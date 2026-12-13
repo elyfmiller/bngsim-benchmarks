@@ -110,7 +110,8 @@ Then run any part of the suite. A job is one problem, capability, set of engines
 setting and kind (`correctness` or `timing`). Its id reads like
 `ode/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner/auto/correctness`,
 and any part of an id selects jobs. An opt-in job (marked in `bench list`) runs only when
-a pattern names it: the N_p sweep's points need `course-np=` in the pattern.
+a pattern names it: the N_p sweep's points need `course-np=` in the pattern, and its
+sharded points `course-shard-np=`.
 
 | command | does |
 |---|---|

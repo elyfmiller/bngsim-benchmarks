@@ -84,6 +84,9 @@ def main(argv: list[str] | None = None) -> int:
     for k, v in SINGLE_THREAD_ENV.items():
         os.environ.setdefault(k, v)
     os.environ.update(HARNESS_ENV)
+    # The CPUs this job could use before it pins itself to one: a job that runs alone
+    # may spread over them (the N_p sweep's sharded points, sens_np_shard).
+    job_cpus = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None
     pinned = None if args.whole_node else _pin_to_cpu()
     scratch = Path(tempfile.mkdtemp(prefix="bench-job-"))
     # An empty, node-local compile cache per job, so a cold measurement is cold
@@ -148,6 +151,11 @@ def main(argv: list[str] | None = None) -> int:
         # The job's freshness key, which a part is stored under and a job checks
         # its stored parts against.
         "key": freshness_key(job, fp),
+        # Whether no other job of the run runs beside this one, the CPUs it could use
+        # before pinning, and the one it is pinned to (None: not pinned).
+        "alone": bool(args.alone),
+        "cpus": job_cpus,
+        "pinned_cpu": pinned,
     }
     if job.part is not None:
         ctx["part"] = job.part
