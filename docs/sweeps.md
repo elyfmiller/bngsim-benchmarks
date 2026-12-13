@@ -459,6 +459,10 @@ compiler (`BNGSIM_CODEGEN_JIT=cc`), so the default's compiled backend is `cc`; t
 method needs no jobs of its own: `rm-nfsim` already times both engines per trajectory
 where their ensembles agree, so its rows are this setting's.
 
+The targeted KLU/built-in-dense/LAPACK-dense routing evaluation, with its separate
+benchmark-build provenance and the large-sparse and high-fill regimes, is in
+[KLU vs BLAS/LAPACK dense: routing evidence](lapack-routing.md).
+
 **Correctness** runs the default and every alternative cold, each in its own fork under
 the 20-minute budget, and judges each alternative's answer against the default's (the
 ODE gate; for sensitivities, the gate on the trajectories and the sensitivity column

@@ -86,6 +86,8 @@ def test_targeted_partial_sweeps_do_not_replace_the_full_snapshot(tmp_path):
         "sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217",
         "sweeps/rr-sbml/bngsim-0.19.0-ffffffffffff",
     ]
+    assert entries[0]["figure"] == "rr-parity.svg"
+    assert entries[1]["figure"] == "lapack-routing.svg"
 
 
 def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
