@@ -1286,26 +1286,32 @@ def _suite_details(snap: Snapshot, entry: dict[str, Any]) -> list[str]:
         summary += "; " + ", ".join(extra)
     lines[0] = f"<details><summary><strong>{snap.suite}</strong> — {summary}</summary>"
     lines += ["",
-              f"[Full snapshot]({entry['snapshot']}/) · correctness and timing, "
-              "one row per member.", "",
-              "### Correctness", "",
-              *_table(["#", "model", *(["setting"] if multi else []), "BNGsim",
-                       *engines],
-                      "rl" + ("l" if multi else "") + "l" + "l" * len(engines), rows)]
+              f"[Full snapshot]({entry['snapshot']}/) · correctness, records and every "
+              "timing quantity.", ""]
     timing = _compact_timing(snap)
     if timing:
-        lines += ["", "### Timing", "",
-                  "Median warm solve for BNGsim, then each reference's solve time "
-                  "divided by BNGsim's (above 1, BNGsim is faster). The full snapshot "
-                  "has every timing quantity, confidence interval and pre-sim cost.",
+        lines += ["Median warm solve for BNGsim, then each reference's solve time "
+                  "divided by BNGsim's (above 1, BNGsim is faster). A timing is "
+                  "published only where BNGsim's correctness job passed (or its "
+                  "references failed); where there is none, the cell says why.",
                   "", *timing]
     lines += ["", "</details>", ""]
     return lines
 
 
+def _timing_status(row: dict[str, str]) -> str:
+    """A timing cell for a row that was not timed: why, in a few words."""
+    status = row.get("status") or ""
+    if status == "withheld":
+        return f"withheld: {row.get('error') or 'correctness'}"
+    if status == "pending":
+        return "pending"
+    return NOT_TIMED.get(status, status) or "–"
+
+
 def _compact_timing(snap: Snapshot) -> list[str]:
-    """One row per member: BNGsim's median warm solve and each reference's ratio
-    to it, for the snapshot's primary timing quantity."""
+    """One row per member: BNGsim's median warm solve (or why there is none) and
+    each reference's ratio to it, for the snapshot's primary timing quantity."""
     if not snap.timing:
         return []
     from .gather import like_for_like
@@ -1318,28 +1324,34 @@ def _compact_timing(snap: Snapshot) -> list[str]:
     engines = [e for e in _engine_order(
         {r["engine"] for r in rows_all if r.get("engine")}, snap.manifest)
         if not e.startswith("bngsim")]
-    engines = [e for e in engines if any(
-        r.get("engine") == e and r.get("status") == "timed" for r in rows_all)]
     multi = len({setting for (_, setting), _ in groups}) > 1
     rows = []
     for (pos, setting), g in groups:
         b = next((r for r in g if r.get("engine") == "bngsim"
                   and r.get("status") == "timed"), None)
+        if b is not None:
+            bngsim = seconds(b.get("sim_median_seconds"))
+        else:
+            br = next((r for r in g if r.get("engine") == "bngsim"), None)
+            jr = next((r for r in g if not r.get("engine")), None)
+            bngsim = _timing_status(br or jr or {})
         cells = []
         for e in engines:
-            r = next((r for r in g if r.get("engine") == e
-                      and r.get("status") == "timed"), None)
-            ratio = ""
-            if b is not None and r is not None and like_for_like(capability, setting, e):
-                try:
-                    ratio = _ratio(float(r["sim_median_seconds"])
-                                   / float(b["sim_median_seconds"]))
-                except (KeyError, TypeError, ValueError, ZeroDivisionError):
-                    ratio = ""
-            cells.append(ratio or "–")
+            r = next((r for r in g if r.get("engine") == e), None)
+            cell = "–"
+            if r is not None:
+                if r.get("status") == "timed" and b is not None \
+                        and like_for_like(capability, setting, e):
+                    try:
+                        cell = _ratio(float(r["sim_median_seconds"])
+                                      / float(b["sim_median_seconds"]))
+                    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                        cell = "–"
+                elif r.get("status") != "timed":
+                    cell = _timing_status(r)
+            cells.append(cell)
         rows.append([str(pos), g[0]["problem"], *([setting] if multi else []),
-                     seconds(b.get("sim_median_seconds")) if b is not None else "–",
-                     *cells])
+                     bngsim, *cells])
     if not rows:
         return []
     lead = 3 if multi else 2
