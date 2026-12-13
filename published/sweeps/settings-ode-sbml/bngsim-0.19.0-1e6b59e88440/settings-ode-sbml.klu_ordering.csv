@@ -1,0 +1,10 @@
+model,species,reactions,default_default_solve_s,klu_amd_ratio,klu_amd_status,klu_amd_same_as_default,klu_colamd_ratio,klu_colamd_status,klu_colamd_same_as_default,contested,fastest,default_within_10pct
+biomd0000000235,622,778,0.13919927971437573,,unavailable,,,unavailable,,False,default,True
+biomd0000000255,504,827,0.09076770744286478,,unavailable,,,unavailable,,False,default,True
+biomd0000000469,786,399,0.17500911420211196,,unavailable,,,unavailable,,False,default,True
+biomd0000000470,786,399,0.14902713987976313,,unavailable,,,unavailable,,False,default,True
+biomd0000000471,657,282,0.13227617973461747,,unavailable,,,unavailable,,False,default,True
+biomd0000000472,657,282,0.11133482516743243,,unavailable,,,unavailable,,False,default,True
+biomd0000000473,713,298,0.1296257427893579,,unavailable,,,unavailable,,False,default,True
+biomd0000000496,295,285,0.14928276604041457,,unavailable,,,unavailable,,False,default,True
+biomd0000000497,295,285,0.17151234485208988,,unavailable,,,unavailable,,False,default,True

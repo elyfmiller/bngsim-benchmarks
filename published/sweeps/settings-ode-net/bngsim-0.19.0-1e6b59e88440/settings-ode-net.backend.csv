@@ -1,0 +1,9 @@
+model,species,reactions,default_default_solve_s,exprtk_ratio,exprtk_status,exprtk_same_as_default,cc_ratio,cc_status,cc_same_as_default,mir_ratio,mir_status,mir_same_as_default,contested,fastest,default_within_10pct
+bngl_models.my_models.ode.basal_receptor_signaling,355,4022,0.17234055092558265,1.2192370969118858,ok,False,0.9962165965459224,ok,True,,unavailable,,True,default,True
+bngl_models.my_models.ode.igf1r_model_v1,589,4198,0.4203624918591231,1.0702543426242628,ok,False,1.0014636428694428,ok,True,,unavailable,,True,default,True
+bngl_models.my_models.ode.models_n,624,5022,0.4366842550225556,1.059059326744006,ok,False,0.9977905510680702,ok,True,,unavailable,,True,default,True
+bngl_models.my_models.ode.models_n_smallest,10,28,0.0016583502292633057,0.973584497708689,ok,True,0.7831066358163357,ok,False,,unavailable,,True,cc,False
+bngl_models.my_models.ode.mtorc1_assembly_v3,330,2519,0.18699817173182964,1.182560006970146,ok,False,1.0005344922472814,ok,True,,unavailable,,True,default,True
+rulehub.published.baruabcr2012.baruabcr_2012,1122,24388,2.380287821870297,1.0600223299648883,ok,False,1.00618475635021,ok,True,,unavailable,,True,default,True
+rulehub.published.fcerifyn.fceri_fyn,1281,15328,4.551770951133221,1.1459653778652001,ok,False,0.9986517106626847,ok,True,,unavailable,,True,default,True
+rulehub.tutorials.nativetutorials.fceriviz.fceri_viz,257,2484,0.0772056623827666,1.249044011550267,ok,False,1.011665265538123,ok,True,,unavailable,,True,default,True
