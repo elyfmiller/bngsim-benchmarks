@@ -1097,6 +1097,7 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             # it was published before every job had a result (its PENDING jobs).
             provisional=(m.get("bngsim") or {}).get("version") in provisional,
             partial=bool(m.get("partial")), pending=pending_jobs(m),
+            job_recipe=_job_recipe(m),
             correctness={"jobs": len(outcomes),
                          "outcomes": dict(sorted(Counter(outcomes).items()))},
             bngsim_result=bngsim_tally(_groups(snap.correctness), m.get("capabilities") or []),
@@ -1111,9 +1112,30 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
+def _job_recipe(manifest: dict[str, Any]) -> str:
+    """What a suite's correctness jobs are, in the reader's terms.
+
+    ``10 jobs`` when each member has one; otherwise the settings that make more
+    (``20 jobs (10 nf_exact + 10 nf_reject)``, ``15 jobs (10 auto + 5 fitted)``),
+    or, where one setting has two jobs per member, what the second one is
+    (``20 jobs (10 self-consistency + 10 with references)`` for ode-antimony).
+    """
+    jobs = [j for j in manifest.get("jobs") or [] if j.get("kind") == "correctness"]
+    n = len(jobs)
+    settings = Counter((j.get("job_id") or "").split("/")[3]
+                       if len((j.get("job_id") or "").split("/")) > 3 else ""
+                       for j in jobs)
+    if len(settings) > 1:
+        return f"{n} jobs (" + " + ".join(f"{count} {name}" for name, count in settings.items()) + ")"
+    own = sum("bngsim-vs-bngsim" in (j.get("job_id") or "") for j in jobs)
+    if own:
+        return f"{n} jobs ({own} self-consistency + {n - own} with references)"
+    return f"{n} jobs"
+
+
 def _result_cell(t: dict[str, int]) -> str:
-    """``correct 9 of 10; wrong 1``, declines and not judged only where there are any."""
-    cell = f"correct {t[CORRECT]} of {t['jobs']}; wrong {t[WRONG]}"
+    """``correct 9 of 10 jobs; wrong 1``, declines and not judged only where there are any."""
+    cell = f"correct {t[CORRECT]} of {t['jobs']} jobs; wrong {t[WRONG]}"
     if t.get(DECLINES):
         cell += f"; declines {t[DECLINES]}"
     if t.get("not_judged"):
@@ -1135,14 +1157,16 @@ def index_readme(idx: dict[str, Any]) -> str:
     total = Counter()
     n_fail = 0
     n_published = 0
+    n_members = 0
     for e in idx["suites"]:
+        if e.get("snapshot") is not None:
+            n_members += e["members"]
         if e.get("snapshot") is None:
             rows.append([e["suite"], e["description"], str(e["members"]), "–", "–", "–",
                          "not published"])
             continue
         n_published += 1
         b = e.get("bngsim") or {}
-        c = e["correctness"]
         t = e["bngsim_result"]
         total.update(t)
         f = e["reference_failures"]["failures"]
@@ -1158,11 +1182,11 @@ def index_readme(idx: dict[str, Any]) -> str:
                         (("provisional", e.get("provisional")), ("partial", e.get("partial")))
                         if on) + (f" ({n_pending} job{'s' if n_pending != 1 else ''} pending)"
                                   if e.get("partial") else "")
-        rows.append([f"[{e['suite']}]({readme})", e["description"], str(e["members"]),
+        rows.append([f"[{e['suite']}]({readme})", e["description"],
+                     f"{e['members']} / {e['job_recipe']}",
                      f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}"
                      f"{marks}",
-                     f"[{_result_cell(t)}]({readme}#bngsims-result)"
-                     + (f" ({c['jobs']} jobs)" if c["jobs"] != e["members"] else ""),
+                     f"[{_result_cell(t)}]({readme}#bngsims-result)",
                      f"[{f}]({readme}#what-the-reference-engines-got-wrong)", status])
     headline = []
     if n_published:
@@ -1181,8 +1205,9 @@ def index_readme(idx: dict[str, Any]) -> str:
                          "disagreement is our harness's "
                          f"([{attribution.FILE}]({attribution.FILE}))")
         headline = [
-            f"Over the {n_published} published suites ({total['jobs']} correctness jobs):", "",
-            f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']}**"
+            f"Over the {n_published} published suites ({n_members} models, "
+            f"{total['jobs']} correctness jobs):", "",
+            f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']} jobs**"
             + (f" ({'; '.join(parts)})" if parts else ""),
             f"- **BNGsim wrong: {total[WRONG]}** (a disagreement that stands, an error or a "
             "timeout; each suite's summary names and links each one)",
@@ -1218,8 +1243,12 @@ def index_readme(idx: dict[str, Any]) -> str:
         *headline,
         seen,
         "",
-        *_table(["suite", "what", "models", "latest snapshot", "BNGsim",
+        *_table(["suite", "what", "models / jobs", "latest snapshot", "BNGsim result",
                  "reference failures", "status"], "llrllrl", rows),
+        "",
+        "*models / jobs*: the suite's members, then its correctness jobs, with the "
+        "settings or reference sets that make more than one job per member. The "
+        "BNGsim result column is a tally of those jobs.",
         "",
         "*BNGsim*: correct where it agrees with every reference that ran (a reference that "
         "crashed, timed out or was refuted by two others is the reference's failure, and "
@@ -1232,9 +1261,10 @@ def index_readme(idx: dict[str, Any]) -> str:
         "A snapshot is OUT OF DATE when a newer bngsim release is on PyPI, or when what "
         "it measured differs from what the repository would measure now: the suite's "
         "members, a model file, a protocol, a verdict or the harness (problems/ and the "
-        "code), or the engine versions the environment pins. `bench staleness` says "
-        "why; a weekly workflow runs it and keeps one issue open while a suite is out "
-        "of date.",
+        "code), or the engine versions the environment pins. Regenerating this page "
+        "(`bench publish --index`) does not re-run the jobs; it only re-renders the "
+        "summaries. `bench staleness` says why; a weekly workflow runs it and keeps "
+        "one issue open while a suite is out of date.",
         "",
         "Outcome codes (one per correctness job, in each snapshot's correctness.csv), and "
         "how the summaries count them:",
