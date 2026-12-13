@@ -1,0 +1,49 @@
+id: fit_ppatf2_phospho_kirsch2020
+layer: application
+title: Kirsch 2020 pp-ATF2 phosphorylation fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Kirsch-2020/ppatf2_phospho/ppatf2_phospho.bngl
+  sha256: 7e5fae9fa1ddebfd0475d750a02b4d14f7ec02d17ecfe7b612f63db3a6506f28
+  format: bngl
+publications:
+- citation: Kirsch K et al. (2020). Co-regulation of the transcription controlling ATF2 phosphoswitch
+    by JNK and p38. Nat Commun 11:5769.
+  doi: 10.1038/s41467-020-19582-3
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Kirsch-2020/p38atf2_binding/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Kirsch-2020/ppatf2_phospho
+    conf: ppatf2_phospho.conf
+    model: ppatf2_phospho.bngl
+    files:
+      ppatf2_phospho.conf: f50cfe568198692ee66146e05516151a40483c13d9d233792d9a7df445423061
+      ppatf2_phospho.bngl: 7e5fae9fa1ddebfd0475d750a02b4d14f7ec02d17ecfe7b612f63db3a6506f28
+      ppatf2_phospho_ctr.exp: 39ca565a921946fd9c0f19aec795267d519ca8a05f4ba8bf09e25a9d67973923
+      ppatf2_phospho_jnki.exp: d8ab44830dbf4c9ee9ee6cd33b2b8a13caf1385ab0bafb6b2781860554ce963e
+    points:
+      path: points/fit_ppatf2_phospho_kirsch2020.json
+      sha256: 1d98d966b1c0495e3104afaf705d012aecc39acf38a1ecf07b6556535639316a
+    optimizer: de
+    budget:
+      max_iterations: 30
+      population_size: 10
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+    expected:
+      j_paper: 7.364236618866913
+      reduced_objective: 0.012728353229532611
+      source: pybnf-jobs/Kirsch-2020/ppatf2_phospho/nominal_check.json
+size:
+  species: 48
+  reactions: 152
+  free_parameters: 1
+  data_points: 8
+suites:
+  fit-net: 4

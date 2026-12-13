@@ -1,0 +1,44 @@
+{
+ "schema": 1,
+ "source": "lanl/bngsim",
+ "ref": "v0.19.0",
+ "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+ "note": "Adapted only imports and output/cache paths; the grading and scoring logic is upstream's.",
+ "files": {
+  "_effort.py": {
+   "upstream": "benchmarks/_effort.py",
+   "upstream_sha256": "1811118a03088b165bc084b5f7025eb0dba648b84f79ddb7ef4e3166a24418d0",
+   "sha256": "1811118a03088b165bc084b5f7025eb0dba648b84f79ddb7ef4e3166a24418d0"
+  },
+  "_grading.py": {
+   "upstream": "benchmarks/suites/sbml_test_suite/_grading.py",
+   "upstream_sha256": "aaa6b3808669ad7c184b4a83195f4780f2c63ff6b1cec1438eb9b32087e448b3",
+   "sha256": "aaa6b3808669ad7c184b4a83195f4780f2c63ff6b1cec1438eb9b32087e448b3"
+  },
+  "_engines.py": {
+   "upstream": "benchmarks/suites/sbml_test_suite/_engines.py",
+   "upstream_sha256": "d031c108d2b2d75086513c8b5860a9bb3e4bd2cd57df26aeac70add1bc71e2b4",
+   "sha256": "8ad54b9fae8196058ca0c9cf4fe6bc10ad20468ba973da9135b21b5cadda04c4"
+  },
+  "fair.py": {
+   "upstream": "benchmarks/suites/sbml_test_suite/run.py",
+   "upstream_sha256": "7c2a67c1fc05a64489ee803f2b072a5c61a06c18758c76768ba9772720f0abc7",
+   "sha256": "150f32420a04abc888c0a74f52a46407be78c3090b1d9fbcf656bb3dfd9528a4"
+  },
+  "score.py": {
+   "upstream": "benchmarks/suites/sbml_test_suite/testrunner/score.py",
+   "upstream_sha256": "d02f6c58d5d7395b452018cffbb7e736b73f58b62dfa25169ce1e3c62b3086b9",
+   "sha256": "c466b209c500e55d9fb2bb3f06626ed6039a969d16374e1c7cf7317a6bcd4fdc"
+  },
+  "bngsim-unsupported-tags.txt": {
+   "upstream": "benchmarks/suites/sbml_test_suite/testrunner/bngsim-unsupported-tags.txt",
+   "upstream_sha256": "8e0bb510fbb94224a51c81fc1250603eddbeadcc62761c4c3439cd8ada9279bd",
+   "sha256": "8e0bb510fbb94224a51c81fc1250603eddbeadcc62761c4c3439cd8ada9279bd"
+  },
+  "SUITE_PIN.json": {
+   "upstream": "harness/sbml_test_suite/SUITE_PIN.json",
+   "upstream_sha256": "f68bb8abefd0207979bbaceb93663f567d24b332bbb846d471777e1c3d89cadb",
+   "sha256": "f68bb8abefd0207979bbaceb93663f567d24b332bbb846d471777e1c3d89cadb"
+  }
+ }
+}

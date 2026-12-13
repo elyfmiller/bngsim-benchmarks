@@ -1,0 +1,47 @@
+id: fit_egfr_simpull_salazarcavazos2019
+layer: application
+title: Salazar-Cavazos 2019 EGFR SiMPull fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Salazar-Cavazos-2019/egfr_simpull/egfr_simpull.bngl
+  sha256: 7ca21ea7e66f538aec1179cdc3170425f26a50ada5acc1b35e9d715177c3f858
+  format: bngl
+publications:
+- citation: Salazar-Cavazos ML et al. (2019). EGFR single-molecule pull-down signaling fit.
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Salazar-Cavazos-2019/egfr_simpull/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Salazar-Cavazos-2019/egfr_simpull
+    conf: egfr_simpull.conf
+    model: egfr_simpull.bngl
+    files:
+      egfr_simpull.conf: e279bdffc4f5dac8da95a55219225cbe8870a090e07620e511da07734b434972
+      egfr_simpull.bngl: 7ca21ea7e66f538aec1179cdc3170425f26a50ada5acc1b35e9d715177c3f858
+      dose_resp.exp: 2326f4f212e57d38fe28f026168c2fb6eafd39691fd48effdacdcdf689df21ef
+      EGF_25nM.exp: 50423ab19fc7c3c08837dfcfbbb88d2512520d5e157d39db6bf9e24dd7d5f79f
+    points:
+      path: points/fit_egfr_simpull_salazarcavazos2019.json
+      sha256: 5671e22a4a09de51d65889b6170d07b3bec163bda9db04171381bbec969f8c77
+    optimizer: de
+    budget:
+      max_iterations: 50
+      population_size: 50
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+    expected:
+      j_paper: 366.47384130381516
+      reduced_objective: 358.9919079320158
+      source: pybnf-jobs/Salazar-Cavazos-2019/egfr_simpull/nominal_check.json
+size:
+  species: 75
+  reactions: 618
+  free_parameters: 6
+  data_points: 18
+suites:
+  fit-net: 6

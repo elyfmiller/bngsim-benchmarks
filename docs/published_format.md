@@ -392,3 +392,33 @@ are provisional to why, e.g. `{"0.19.0": "produced by a full rehearsal of the re
 process; to be replaced by the next release's run"}`. It changes no status and no count:
 it marks the release's snapshots `provisional` in `index.json` and says so in the
 READMEs. Remove the entry when the results it qualifies are replaced or confirmed.
+
+
+## Standards snapshots
+
+`published/standards/` holds conformance sets that are not core suites, so they
+have no positions 1–10 and no per-member job table:
+
+```
+published/standards/sbml-semantic/bngsim-<version>-<build>-sbml-<suite commit>/
+    manifest.json        standard, bngsim, conventions, counts, harness, files
+    conformance.csv      one row per case, fair and official-equivalent outcomes
+    sbml_test_suite_results.json  the fair harness payload
+    score_results.json   the official-equivalent payload, with `_meta`
+    record.json          bench provenance and freshness key
+    README.md
+published/standards/sens-conformance/bngsim-<version>-<build>/
+    manifest.json        standard, bngsim, AMICI, counts, files
+    conformance.csv      one row per oracle/fixture
+    oracle.json          the six analytic-oracle records
+    fixtures.json        the seven AMICI-fixture records
+    arbitration.json     finite-difference arbitration for the fixtures that ran
+    record.json          bench provenance and freshness key
+    README.md
+```
+
+`published/index.json` has a separate `standards` array; `suites` remains the
+core suites. `published/README.md` renders a “Standards conformance” section
+when one exists. Standards snapshots are scrubbed by the same rules as suite
+snapshots, and are not subject to `staleness.assess` (which is member/job
+based): their `record.json` key is the freshness authority.

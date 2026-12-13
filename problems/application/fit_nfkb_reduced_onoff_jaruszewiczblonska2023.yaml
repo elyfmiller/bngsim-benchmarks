@@ -1,0 +1,50 @@
+id: fit_nfkb_reduced_onoff_jaruszewiczblonska2023
+layer: application
+title: Jaruszewicz-Blonska 2023 reduced NF-kB fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl
+  sha256: 629bd88d72b09fee4bb395d5bb817df7d227020d9f4c657abb473e08113e4228
+  format: bngl
+publications:
+- citation: Jaruszewicz-Blonska J, Kosiuk I, Prus W, Lipniacki T (2023). A plausible identifiable model
+    of the canonical NF-kB signaling pathway. PLoS ONE 18:e0286416.
+  doi: 10.1371/journal.pone.0286416
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff
+    conf: reduced_onoff.conf
+    model: reduced_onoff.bngl
+    files:
+      reduced_onoff.conf: 331aba26b45d44607e46103fae0ea0ee0e40bdfa3102be2b17b8fcf66b26f4e7
+      reduced_onoff.bngl: 629bd88d72b09fee4bb395d5bb817df7d227020d9f4c657abb473e08113e4228
+      reduced_onoff_wt.exp: a79be2a2aacfc3096d557958704f9c759dbfcd16da560c399cc8bf44824054bb
+      reduced_onoff_a20ko.exp: 4b55b6e6caa558f0edeafdbfd3b0a3fd40b7dcffa6ae77b4126f473eb5f3c073
+    points:
+      path: points/fit_nfkb_reduced_onoff_jaruszewiczblonska2023.json
+      sha256: 93311c41817498d9aad484becfd8d75fda7e3719d4877c7f8a35f6237dbeb1a5
+    optimizer: de
+    budget:
+      max_iterations: 200
+      population_size: 100
+      refine: 1
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+    expected:
+      j_paper: -117.23698591237124
+      reduced_objective: 0.45217908170466803
+      source: pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/nominal_check.json
+size:
+  species: 7
+  reactions: 15
+  free_parameters: 13
+  data_points: 50
+suites:
+  fit-net: 2

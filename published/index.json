@@ -32,6 +32,19 @@
  },
  "suites": [
   {
+   "suite": "fit-net",
+   "description": "PyBNF parameter fitting on curated BNGL-Models jobs: fixed-point objective agreement, paired cost per objective evaluation, and end-to-end fits on the bngsim and legacy BioNetGen backends",
+   "capability": "fit",
+   "formats": [
+    "bngl"
+   ],
+   "members": 10,
+   "snapshot": null,
+   "status": "NOT PUBLISHED",
+   "reasons": [],
+   "notes": []
+  },
+  {
    "suite": "ode-net",
    "description": "ODE on the `.net` generated from published BNGL",
    "capability": "ode",
@@ -980,6 +993,85 @@
    "status": "CURRENT",
    "reasons": [],
    "notes": []
+  }
+ ],
+ "standards": [
+  {
+   "name": "sbml-semantic",
+   "snapshot": "standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d",
+   "bngsim": {
+    "version": "0.19.0",
+    "build_commit": "a8bc81b4e217",
+    "stale": false
+   },
+   "standard": {
+    "source": "sbmlteam/sbml-test-suite",
+    "describe": "3.4.0-36-g473e119dd",
+    "license": "LGPL-2.1-or-later",
+    "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+    "actual_commit": "473e119dd57226c3a7a729d598f9007f06f781c3"
+   },
+   "conventions": "bngsim",
+   "counts": {
+    "fair": {
+     "n_cases": 1823,
+     "n_in_scope": 1789,
+     "n_out_of_scope": 34,
+     "summary": {
+      "bngsim": {
+       "tested": 1789,
+       "pass": 1578,
+       "load_fail": 175,
+       "sim_fail": 33,
+       "value_mismatch": 3,
+       "var_missing": 0,
+       "shape_mismatch": 0,
+       "harness_error": 0,
+       "wall_s_passing": 19.212223167996854,
+       "wall_s_total": 19.68515657680109,
+       "available": true
+      }
+     }
+    },
+    "official": {
+     "counts": {
+      "Match": 1577,
+      "Unsupported": 242,
+      "NoMatch": 3,
+      "CannotSolve": 1
+     },
+     "attempted": 1580,
+     "match": 1577,
+     "timecourse_total": 1789,
+     "timecourse_match": 1577
+    }
+   },
+   "published": "2026-12-13T08:36:01.976492+00:00"
+  },
+  {
+   "name": "sens-conformance",
+   "snapshot": "standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217",
+   "bngsim": {
+    "version": "0.19.0",
+    "build_commit": "a8bc81b4e217",
+    "stale": false
+   },
+   "standard": {
+    "source": "AMICI sensitivity edge cases",
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "describe": "6 analytic oracles + 7 AMICI fixtures"
+   },
+   "conventions": "bngsim",
+   "counts": {
+    "oracle": 6,
+    "fixtures": 7,
+    "arbitrated": 6,
+    "outcomes": {
+     "PASS": 12,
+     "UNSUPPORTED": 1
+    }
+   },
+   "published": "2026-12-13T08:34:30.010269+00:00"
   }
  ],
  "generated_by": "bench publish --index",

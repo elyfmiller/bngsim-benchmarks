@@ -16,6 +16,7 @@ Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose
 
 | suite | models / jobs | snapshot | BNGsim result | reference failures | status |
 |---|---|---|---|--:|---|
+| fit-net | – | – | – | – | not published |
 | [ode-net](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [3](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
 | [ode-sbml](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
 | [ssa-sbml](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [3](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
@@ -30,6 +31,16 @@ Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose
 | [nf-xml-signaling](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 nf_exact + 10 nf_reject) | 0.19.0, 2026-12-07, **provisional** | [correct 18 of 20 jobs; wrong 0; declines 2](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 
 *models / jobs*: the suite's members, then its correctness jobs, with the settings or reference sets that make more than one job per member. The BNGsim result column is a tally of those jobs.
+
+
+## Standards conformance
+
+Whole published conformance sets, outside the 10-member core suites. Each snapshot has the per-case rows and both scoring vocabularies.
+
+| standard | BNGsim | suite | official Match | fair pass |
+|---|---|---|--:|--:|
+| [sbml-semantic](standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 1577 | 1578 |
+| [sens-conformance](standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | 6 analytic oracles + 7 AMICI fixtures (f9f0dfe3) | 12 | 12 |
 
 <details>
 <summary>Why 7 snapshots are out of date</summary>

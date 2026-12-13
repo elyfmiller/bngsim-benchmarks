@@ -1,0 +1,47 @@
+id: fit_cstar_trkb_rukhlenko2022
+layer: application
+title: Rukhlenko 2022 cSTAR TrkB/BDNF fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl
+  sha256: b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5
+  format: bngl
+publications:
+- citation: Rukhlenko OS et al. (2022). Control of cell state transitions. Nature 609:975-985.
+  doi: 10.1038/s41586-022-05194-y
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Rukhlenko-2022/cstar_trkb/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Rukhlenko-2022/cstar_trkb
+    conf: cstar_trkb.conf
+    model: cstar_trkb.bngl
+    files:
+      cstar_trkb.conf: c4f9093b9aaf2fa6c2b44848f9381bb419a4693ddcf239e7410e337f8e615f12
+      cstar_trkb.bngl: b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5
+      cstar_trkb.exp: 4ade6e64babb4fce112f2e464306c820763eba8f76886fe4736fbb3a3e0ea17a
+    points:
+      path: points/fit_cstar_trkb_rukhlenko2022.json
+      sha256: c787fdcd7da2a27bc42e4d4f95db95d01ed9626304809e85411714e7dbd48ade
+    optimizer: de
+    budget:
+      max_iterations: 50
+      population_size: 12
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+    expected:
+      j_paper: 51.83191992699657
+      reduced_objective: 32.534210729698444
+      source: pybnf-jobs/Rukhlenko-2022/cstar_trkb/nominal_check.json
+size:
+  species: 114
+  reactions: 645
+  free_parameters: 8
+  data_points: 21
+suites:
+  fit-net: 9

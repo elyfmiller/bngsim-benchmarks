@@ -1,0 +1,45 @@
+id: fit_nyc_multiphase_lin2021
+layer: application
+title: Lin 2021 New York City multiphase epidemic fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Lin-2021/nyc_multiphase/nyc_multiphase.bngl
+  sha256: d25380b0730fbc4976ac842f7ab77c257d2ff5f7954041cded11f6a9042e0254
+  format: bngl
+publications:
+- citation: Lin YT et al. (2021). Daily Forecasting of Regional Epidemics of Coronavirus Disease with
+    Bayesian Uncertainty Quantification, United States. Emerg Infect Dis 27:767-778.
+  doi: 10.3201/eid2703.203364
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Lin-2021/nyc_multiphase/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Lin-2021/nyc_multiphase
+    conf: nyc_multiphase.conf
+    model: nyc_multiphase.bngl
+    files:
+      nyc_multiphase.conf: 68ae2ea5df3c7ebbb2e62636f498a8ea82dfd57eaf3b648a86f37d42f66f28a8
+      nyc_multiphase.bngl: d25380b0730fbc4976ac842f7ab77c257d2ff5f7954041cded11f6a9042e0254
+      nyc_multiphase.exp: fa2a5bc4841f29feb2104d9e5b647f1c46ad50c8a3911050f77eee95016b55e5
+    points:
+      path: points/fit_nyc_multiphase_lin2021.json
+      sha256: 3b2c5088b2b56bb74980310bdc88c50e5a513fb4f157f9c4a8291cf22011c300
+    optimizer: de
+    budget:
+      max_iterations: 80
+      population_size: 60
+      refine: 1
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+size:
+  species: 35
+  reactions: 61
+  free_parameters: 10
+  data_points: 171
+suites:
+  fit-net: 5

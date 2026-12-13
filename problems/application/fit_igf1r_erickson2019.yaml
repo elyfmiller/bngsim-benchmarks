@@ -1,0 +1,48 @@
+id: fit_igf1r_erickson2019
+layer: application
+title: Erickson 2019 IGF1R binding fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Erickson-2019/igf1r/igf1r.bngl
+  sha256: cb4aef0877542bfed1eab68297537a76bc586b183eacb06bf610abd7da98c2f6
+  format: bngl
+publications:
+- citation: Erickson KE et al. (2019). Modeling cell line-specific recruitment of signaling proteins to
+    the insulin-like growth factor 1 receptor. PLoS Comput Biol 15:e1006706.
+  doi: 10.1371/journal.pcbi.1006706
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Erickson-2019/igf1r/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Erickson-2019/igf1r
+    conf: igf1r.conf
+    model: igf1r.bngl
+    files:
+      igf1r.conf: 8f44493e697a1f737e04a7c38c0e35d62e60ad224ece959e83377de982bf797e
+      igf1r.bngl: cb4aef0877542bfed1eab68297537a76bc586b183eacb06bf610abd7da98c2f6
+      F5B.exp: 7e8755bc9080b6e844add13268f95ee8b35d3bf3a76b959a38de9ff1ae0657b5
+      F5D_20min.exp: 9e492aa889c9c5872df503320928545238055e36781220cb18f78da625da1abb
+      F5D_60min.exp: b8977eac5315b847d82bf6754a37baa9749b50855d10420ebb80893da4043ba7
+    points:
+      path: points/fit_igf1r_erickson2019.json
+      sha256: 7464c98bc0c5025086201c0c0e5820a68a1f275a130bdfd21bb245ce81e39dcf
+    optimizer: ss
+    budget:
+      max_iterations: 50
+      population_size: 20
+      refine: 1
+      simplex_max_iterations: 30
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+size:
+  species: 27
+  reactions: 96
+  free_parameters: 7
+  data_points: 38
+suites:
+  fit-net: 1

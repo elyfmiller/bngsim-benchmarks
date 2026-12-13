@@ -116,9 +116,17 @@ def test_other_patterns_pass_through(spec_data, write_spec, tmp_path):
 
 def test_every_registered_suite_is_committed_whole():
     """A suite is registered when its members land; each must then be complete
-    (load_all enforces the size) and drawn from the core layer."""
+    (load_all enforces the size) and drawn from its declared layer (core, or the
+    application layer for the fitting suite)."""
     members = specs.suite_members(specs.load_all(REPO / "problems"))
     assert set(members) == set(specs.SUITES)
     for name, ms in members.items():
         assert len(ms) == specs.SUITE_SIZE, name
-        assert {m.layer for m in ms} == {"core"}, name
+        assert {m.layer for m in ms} == {specs.SUITE_LAYERS.get(name, "core")}, name
+
+
+def test_fit_net_is_the_application_layer_suite():
+    members = specs.suite_members(specs.load_all(REPO / "problems"))["fit-net"]
+    assert [m.suites["fit-net"] for m in members] == list(range(1, 11))
+    assert all(m.layer == "application" for m in members)
+    assert all(m.capabilities == ("fit",) for m in members)
