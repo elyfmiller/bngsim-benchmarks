@@ -70,6 +70,16 @@ def test_the_sweep_figures_are_generated_and_embedded():
                           for name in plots.FIGURES}
     for path, text in files.items():
         assert "<svg" in text and "</svg>" in text, path
+    # Every panel names its source sweep, and the parity figures name the
+    # reference engine rather than a generic "reference".
+    for sweep, name in plots.FIGURE_FOR.items():
+        path = PUBLISHED / "sweeps" / plots.FIGURE_DIR / name
+        assert sweep in files[path], (sweep, name)
+    rr = (PUBLISHED / "sweeps" / plots.FIGURE_DIR / "rr-parity.svg")
+    amici = (PUBLISHED / "sweeps" / plots.FIGURE_DIR / "amici-parity.svg")
+    assert "libRoadRunner warm solve (s)" in files[rr]
+    assert "AMICI warm solve (s)" in files[amici]
+    assert "reference warm solve (s)" not in files[rr] + files[amici]
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
     readme = summary.index_readme(idx)
     for name, title in plots.FIGURES.items():
@@ -231,9 +241,11 @@ def test_the_landing_page_has_a_separate_sweeps_table():
     text = summary.index_readme(idx)
     assert "## Sweeps" in text
     assert ("| [rr-sbml](sweeps/rr-sbml/bngsim-x/summary.md) | biomodels (992) | "
-            "0.19.0, a8bc81b4e217 | 923 of 992 | 923 of 992 | – |") in text
+            "0.19.0, a8bc81b4e217 | 923 of 992 | 923 of 992 | "
+            "[rows.csv](sweeps/rr-sbml/bngsim-x/rows.csv) | – |") in text
     assert ("| [structure-bngl-ode](sweeps/structure-bngl-ode/bngsim-x/summary.md) | "
-            "bngl-ode (585) | 0.19.0, a8bc81b4e217 | 585 of 585 | – | – |") in text
+            "bngl-ode (585) | 0.19.0, a8bc81b4e217 | 585 of 585 | – | "
+            "[rows.csv](sweeps/structure-bngl-ode/bngsim-x/rows.csv) | – |") in text
 
 
 def test_the_job_recipe_names_the_settings_behind_extra_jobs():

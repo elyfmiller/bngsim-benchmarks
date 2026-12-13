@@ -153,16 +153,21 @@ def _svg(fig) -> str:
     with plt.rc_context(RC):
         fig.savefig(buf, format="svg", bbox_inches="tight", metadata={"Date": None})
     plt.close(fig)
-    return buf.getvalue()
+    # matplotlib leaves trailing spaces in path data; they are noise in a
+    # generated file that is committed and diffed.
+    return "\n".join(line.rstrip() for line in buf.getvalue().splitlines()) + "\n"
 
 
 def _legacy(published: Path) -> str:
     panels = [
-        ("bngsim-runnetwork", "other_solve_s", "bngsim_solve_s", "(a) ODE",
+        ("bngsim-runnetwork", "other_solve_s", "bngsim_solve_s",
+         "(a) bngsim-runnetwork: ODE",
          "run_network warm solve (s)", "BNGsim warm solve (s)"),
-        ("bngsim-runnetwork-ssa", "other_solve_s", "bngsim_solve_s", "(b) SSA",
+        ("bngsim-runnetwork-ssa", "other_solve_s", "bngsim_solve_s",
+         "(b) bngsim-runnetwork-ssa: SSA",
          "run_network time / replicate (s)", "BNGsim time / replicate (s)"),
-        ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s", "(c) Network-free",
+        ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s",
+         "(c) bngsim-nfsim: network-free",
          "NFsim time / replicate (s)", "BNGsim nf_reject time / replicate (s)"),
     ]
     with plt.rc_context(RC):
@@ -174,8 +179,8 @@ def _legacy(published: Path) -> str:
 
 
 def _pair_grid(published: Path, panels: list[tuple[str, str, str, str]], *,
-               shared: bool, flag: str | None = None) -> str:
-    """Three panels of BNGsim against one reference engine."""
+               shared: bool, reference: str, flag: str | None = None) -> str:
+    """Three panels of BNGsim against one named reference engine."""
     all_points = [_points(_rows(published, sweep), xkey, ykey, flag=flag)
                   for sweep, xkey, ykey, _ in panels]
     limits = _limits([v for points in all_points for pair in points for v in pair]) \
@@ -183,38 +188,41 @@ def _pair_grid(published: Path, panels: list[tuple[str, str, str, str]], *,
     with plt.rc_context(RC):
         fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), constrained_layout=True)
         for ax, points, (sweep, _, _, title) in zip(axes, all_points, panels):
-            _scatter(ax, points, title=title, xlabel="reference warm solve (s)",
+            _scatter(ax, points, title=title, xlabel=f"{reference} warm solve (s)",
                      ylabel="BNGsim warm solve (s)", limits=limits)
     return _svg(fig)
 
 
 def _rr(published: Path) -> str:
     return _pair_grid(published, [
-        ("rr-net", "other_solve_s", "bngsim_solve_s", "(a) BNGL (.net)"),
-        ("rr-sbml", "other_solve_s", "bngsim_solve_s", "(b) BioModels SBML"),
-        ("rr-antimony", "other_solve_s", "bngsim_solve_s", "(c) Antimony (ssys)"),
-    ], shared=True)
+        ("rr-net", "other_solve_s", "bngsim_solve_s", "(a) rr-net: BNGL (.net)"),
+        ("rr-sbml", "other_solve_s", "bngsim_solve_s", "(b) rr-sbml: BioModels SBML"),
+        ("rr-antimony", "other_solve_s", "bngsim_solve_s",
+         "(c) rr-antimony: Antimony (ssys)"),
+    ], shared=True, reference="libRoadRunner")
 
 
 def _amici(published: Path) -> str:
     # The plain-ODE columns: the sensitivity solve is a different quantity and
     # must not be mixed into this figure.
     return _pair_grid(published, [
-        ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s", "(a) BNGL (.net)"),
-        ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s", "(b) BioModels SBML"),
+        ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(a) amici-net: BNGL (.net)"),
+        ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(b) amici-sbml: BioModels SBML"),
         ("amici-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(c) Antimony (ssys)"),
-    ], shared=True, flag="plain_checked")
+         "(c) amici-antimony: Antimony (ssys)"),
+    ], shared=True, reference="AMICI", flag="plain_checked")
 
 
 def _network_free(published: Path) -> str:
     rows = _rows(published, "rm-nfsim")
     panels = [
         (_points(rows, "nf_reject_solve_s", "nf_exact_solve_s"),
-         "(a) BNGsim's two network-free engines",
+         "(a) rm-nfsim: BNGsim network-free engines",
          "nf_reject time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
         (_points(rows, "nfsim_solve_s", "nf_exact_solve_s"),
-         "(b) standalone NFsim vs RuleMonkey",
+         "(b) rm-nfsim: standalone NFsim vs RuleMonkey",
          "NFsim time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
     ]
     limits = _limits([v for points in panels for pair in points[0] for v in pair])
@@ -285,10 +293,13 @@ def _settings(published: Path) -> str:
     sens_limits = _ratio_limits([r for _, rows in sens for r in rows], sens_alts)
     with plt.rc_context(RC):
         fig, axes = plt.subplots(2, 2, figsize=(9.0, 6.6), constrained_layout=True)
-        for ax, (name, rows), title in zip(axes[0], ode, ("(a) BioModels SBML", "(b) BNGL (.net)")):
+        for ax, (name, rows), title in zip(axes[0], ode, (
+                "(a) settings-ode-sbml: BioModels SBML",
+                "(b) settings-ode-net: BNGL (.net)")):
             _ratio_panel(ax, rows, ode_alts, title=title, ylim=ode_limits)
-        for ax, (name, rows), title in zip(axes[1], sens, ("(c) BioModels SBML",
-                                                          "(d) BNGL (.net)")):
+        for ax, (name, rows), title in zip(axes[1], sens, (
+                "(c) settings-sens-sbml: BioModels SBML",
+                "(d) settings-sens-net: BNGL (.net)")):
             _ratio_panel(ax, rows, sens_alts, title=title, ylim=sens_limits)
         fig.suptitle("Boxes: 25–75%; whiskers: 5–95%; only alternatives that differ "
                      "from the default", fontsize=8)
@@ -308,11 +319,11 @@ def _structure_points(rows: list[dict[str, str]]) -> list[tuple[float, float]]:
 
 def _structure(published: Path) -> str:
     panels = [
-        ("structure-bngl-ode", "(a) BNGL ODE"),
-        ("structure-bngl-ssa", "(b) BNGL SSA"),
-        ("structure-bngl-nf", "(c) BNGL network-free"),
-        ("structure-biomodels", "(d) BioModels"),
-        ("structure-ssys", "(e) Antimony ssys"),
+        ("structure-bngl-ode", "(a) structure-bngl-ode: BNGL ODE"),
+        ("structure-bngl-ssa", "(b) structure-bngl-ssa: BNGL SSA"),
+        ("structure-bngl-nf", "(c) structure-bngl-nf: network-free"),
+        ("structure-biomodels", "(d) structure-biomodels: BioModels"),
+        ("structure-ssys", "(e) structure-ssys: Antimony ssys"),
     ]
     points = [_structure_points(_rows(published, name)) for name, _ in panels]
     # Species counts set the x axis; the density is the y axis (set below). Using

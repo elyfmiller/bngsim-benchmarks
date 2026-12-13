@@ -45,29 +45,29 @@ Whole published conformance sets, outside the 10-member core suites. Each snapsh
 
 ## Sweeps
 
-Whole-corpus parity/timing, settings and structure sweeps, outside the core suites and their totals. `PASS rows` counts the outcome column of that sweep's `rows.csv`; follow its summary for the protocol and the full outcome and attribution breakdown.
+Whole-corpus parity/timing, settings and structure sweeps, outside the core suites and their totals. `PASS rows` counts the outcome column of that sweep's `rows.csv`; the data column links the raw rows behind each figure, and its summary gives the protocol and the full outcome and attribution breakdown.
 
-| sweep | corpus (models) | BNGsim | PASS rows | timed | figure |
-|---|---|---|---|--:|---|
-| [amici-antimony](sweeps/amici-antimony/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 109 of 117 | 72 of 117 | [view](sweeps/figures/amici-parity.svg) |
-| [amici-net](sweeps/amici-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 460 of 585 | 456 of 585 | [view](sweeps/figures/amici-parity.svg) |
-| [amici-sbml](sweeps/amici-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 718 of 992 | 713 of 992 | [view](sweeps/figures/amici-parity.svg) |
-| [bngsim-nfsim](sweeps/bngsim-nfsim/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 207 of 227 | 207 of 227 | [view](sweeps/figures/legacy-parity.svg) |
-| [bngsim-runnetwork](sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [view](sweeps/figures/legacy-parity.svg) |
-| [bngsim-runnetwork-ssa](sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ssa (425) | 0.19.0, a8bc81b4e217 | 416 of 425 | 416 of 425 | [view](sweeps/figures/legacy-parity.svg) |
-| [rm-nfsim](sweeps/rm-nfsim/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 204 of 227 | 204 of 227 | [view](sweeps/figures/network-free.svg) |
-| [rr-antimony](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 109 of 117 | 109 of 117 | [view](sweeps/figures/rr-parity.svg) |
-| [rr-net](sweeps/rr-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [view](sweeps/figures/rr-parity.svg) |
-| [rr-sbml](sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 923 of 992 | 923 of 992 | [view](sweeps/figures/rr-parity.svg) |
-| [settings-ode-net](sweeps/settings-ode-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 564 of 585 | 567 of 585 | [view](sweeps/figures/settings.svg) |
-| [settings-ode-sbml](sweeps/settings-ode-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 942 of 992 | 947 of 992 | [view](sweeps/figures/settings.svg) |
-| [settings-sens-net](sweeps/settings-sens-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 538 of 585 | 542 of 585 | [view](sweeps/figures/settings.svg) |
-| [settings-sens-sbml](sweeps/settings-sens-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 800 of 992 | 804 of 992 | [view](sweeps/figures/settings.svg) |
-| [structure-biomodels](sweeps/structure-biomodels/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 958 of 992 | – | [view](sweeps/figures/structure.svg) |
-| [structure-bngl-nf](sweeps/structure-bngl-nf/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 226 of 227 | – | [view](sweeps/figures/structure.svg) |
-| [structure-bngl-ode](sweeps/structure-bngl-ode/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 563 of 585 | – | [view](sweeps/figures/structure.svg) |
-| [structure-bngl-ssa](sweeps/structure-bngl-ssa/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ssa (425) | 0.19.0, a8bc81b4e217 | 417 of 425 | – | [view](sweeps/figures/structure.svg) |
-| [structure-ssys](sweeps/structure-ssys/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 117 of 117 | – | [view](sweeps/figures/structure.svg) |
+| sweep | corpus (models) | BNGsim | PASS rows | timed | data | figure |
+|---|---|---|---|--:|---|---|
+| [amici-antimony](sweeps/amici-antimony/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 109 of 117 | 72 of 117 | [rows.csv](sweeps/amici-antimony/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
+| [amici-net](sweeps/amici-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 460 of 585 | 456 of 585 | [rows.csv](sweeps/amici-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
+| [amici-sbml](sweeps/amici-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 718 of 992 | 713 of 992 | [rows.csv](sweeps/amici-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
+| [bngsim-nfsim](sweeps/bngsim-nfsim/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 207 of 227 | 207 of 227 | [rows.csv](sweeps/bngsim-nfsim/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [bngsim-runnetwork](sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [bngsim-runnetwork-ssa](sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ssa (425) | 0.19.0, a8bc81b4e217 | 416 of 425 | 416 of 425 | [rows.csv](sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [rm-nfsim](sweeps/rm-nfsim/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 204 of 227 | 204 of 227 | [rows.csv](sweeps/rm-nfsim/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/network-free.svg) |
+| [rr-antimony](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 109 of 117 | 109 of 117 | [rows.csv](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
+| [rr-net](sweeps/rr-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/rr-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
+| [rr-sbml](sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 923 of 992 | 923 of 992 | [rows.csv](sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
+| [settings-ode-net](sweeps/settings-ode-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 564 of 585 | 567 of 585 | [rows.csv](sweeps/settings-ode-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
+| [settings-ode-sbml](sweeps/settings-ode-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 942 of 992 | 947 of 992 | [rows.csv](sweeps/settings-ode-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
+| [settings-sens-net](sweeps/settings-sens-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 538 of 585 | 542 of 585 | [rows.csv](sweeps/settings-sens-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
+| [settings-sens-sbml](sweeps/settings-sens-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 800 of 992 | 804 of 992 | [rows.csv](sweeps/settings-sens-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
+| [structure-biomodels](sweeps/structure-biomodels/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 958 of 992 | – | [rows.csv](sweeps/structure-biomodels/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/structure.svg) |
+| [structure-bngl-nf](sweeps/structure-bngl-nf/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 226 of 227 | – | [rows.csv](sweeps/structure-bngl-nf/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/structure.svg) |
+| [structure-bngl-ode](sweeps/structure-bngl-ode/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 563 of 585 | – | [rows.csv](sweeps/structure-bngl-ode/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/structure.svg) |
+| [structure-bngl-ssa](sweeps/structure-bngl-ssa/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ssa (425) | 0.19.0, a8bc81b4e217 | 417 of 425 | – | [rows.csv](sweeps/structure-bngl-ssa/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/structure.svg) |
+| [structure-ssys](sweeps/structure-ssys/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 117 of 117 | – | [rows.csv](sweeps/structure-ssys/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/structure.svg) |
 
 ### Sweep figures
 

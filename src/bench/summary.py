@@ -1233,6 +1233,7 @@ def _sweeps_section(entries: list[dict[str, Any]]) -> list[str]:
         rows.append([f"[{e['sweep']}]({e['snapshot']}/summary.md)", where,
                      f"{b.get('version')}, {str(b.get('build_commit'))[:12]}",
                      result, timing,
+                     f"[rows.csv]({e['snapshot']}/rows.csv)",
                      f"[view](sweeps/{plots.FIGURE_DIR}/{figure})" if figure else "–"])
     figures = []
     for e in entries:
@@ -1242,10 +1243,11 @@ def _sweeps_section(entries: list[dict[str, Any]]) -> list[str]:
     lines = ["", "## Sweeps", "",
              "Whole-corpus parity/timing, settings and structure sweeps, outside the "
              "core suites and their totals. `PASS rows` counts the outcome column of "
-             "that sweep's `rows.csv`; follow its summary for the protocol and the full "
-             "outcome and attribution breakdown.", "",
+             "that sweep's `rows.csv`; the data column links the raw rows behind each "
+             "figure, and its summary gives the protocol and the full outcome and "
+             "attribution breakdown.", "",
              *_table(["sweep", "corpus (models)", "BNGsim", "PASS rows", "timed",
-                      "figure"], "llllrl", rows),
+                      "data", "figure"], "llllrll", rows),
              ""]
     if figures:
         lines += ["### Sweep figures", ""]

@@ -413,15 +413,16 @@ summary.md            the sweep's outcomes, attributions and timing summary
 section, with its provenance fields and the outcome counts read from `rows.csv`;
 `suites` remains the core suites and its totals exclude sweeps.
 `published/README.md` renders a **Sweeps** table linking each section's
-`summary.md`, with its corpus, BNGsim build, PASS-row count, timed count and
-figure. A structure sweep has no timing, so its timed cell is `–`. Below the
-table, the **Sweep figures** are generated from those same committed rows:
-`published/sweeps/figures/*.svg` (parity against the legacy stack, libRoadRunner
-and AMICI, network-free engines, settings against their defaults, and model
-structure), each linked from the sweeps whose rows it plots and embedded on the
-page. They are a function of the committed `rows.csv` files alone, so
-`bench publish --index` regenerates them and the summary test fails if the
-committed SVGs differ. Sweep sections are not judged by `staleness.assess`,
+`summary.md`, with its corpus, BNGsim build, PASS-row count, timed count, raw
+`rows.csv` and figure. A structure sweep has no timing, so its timed cell is
+`–`. Below the table, the **Sweep figures** are generated from those same
+committed rows: `published/sweeps/figures/*.svg` (parity against the legacy
+stack, libRoadRunner and AMICI, network-free engines, settings against their
+defaults, and model structure). Every panel names its source sweep, and each
+parity axis names its engine (libRoadRunner or AMICI), so a point can be traced
+to the `rows.csv` linked in the table. The figures are a function of the
+committed rows alone, so `bench publish --index` regenerates them and the
+summary test fails if the committed SVGs differ. Sweep sections are not judged by `staleness.assess`,
 which is core-member/job based; `bench sweep plan` and the section's
 `provenance.json` are their freshness authority.
 
