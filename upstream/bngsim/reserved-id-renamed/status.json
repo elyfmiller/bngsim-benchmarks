@@ -12,11 +12,37 @@
  "covers": {
   "about": "bngsim",
   "suites": [
-   "ode-sbml"
+   "ode-sbml",
+   "rr-sbml",
+   "amici-sbml",
+   "rr-antimony",
+   "amici-antimony",
+   "settings-ode-sbml",
+   "settings-sens-sbml"
   ],
   "problems": [
    "brain_energy_metabolism_cloutier2009",
-   "erk_akt_wnt_signalling_network_padala2017"
+   "erk_akt_wnt_signalling_network_padala2017",
+   "biomd0000000083",
+   "biomd0000000126",
+   "biomd0000000201",
+   "biomd0000000223",
+   "biomd0000000437",
+   "biomd0000000554",
+   "biomd0000000648",
+   "biomd0000000652",
+   "biomd0000000653",
+   "biomd0000000654",
+   "biomd0000000655",
+   "biomd0000000656",
+   "ssys.test_models1.m16_normal_dens",
+   "ssys.test_models1.m17_central_t",
+   "ssys.test_models1.m26_cos_growth",
+   "ssys.test_models1.m27_spiral",
+   "ssys.test_models1.m29_time_varying_beta",
+   "ssys.test_models3.rv1990_central_chisquared",
+   "ssys.test_models3.rv1990_central_f",
+   "ssys.test_models3.rv1990_central_t_density"
   ]
  },
  "verify": {
