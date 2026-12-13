@@ -341,8 +341,11 @@ Whole-corpus parity/timing, settings and structure sweeps, outside the core suit
 | [rr-antimony](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 109 of 117 | 109 of 117 | [rows.csv](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
 | [rr-net](sweeps/rr-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/rr-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
 | [rr-sbml](sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 923 of 992 | 923 of 992 | [rows.csv](sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
+| [rr-sbml](sweeps/rr-sbml/bngsim-0.19.0-1e6b59e88440/summary.md) | biomodels (992) | 0.19.0, 1e6b59e88440 | 9 of 9; **partial** | 9 of 9 | [rows.csv](sweeps/rr-sbml/bngsim-0.19.0-1e6b59e88440/rows.csv) | [view](sweeps/figures/lapack-routing.svg) |
 | [settings-ode-net](sweeps/settings-ode-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 564 of 585 | 567 of 585 | [rows.csv](sweeps/settings-ode-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
+| [settings-ode-net](sweeps/settings-ode-net/bngsim-0.19.0-1e6b59e88440/summary.md) | bngl-ode (585) | 0.19.0, 1e6b59e88440 | 8 of 8; **partial** | 8 of 8 | [rows.csv](sweeps/settings-ode-net/bngsim-0.19.0-1e6b59e88440/rows.csv) | [view](sweeps/figures/lapack-routing.svg) |
 | [settings-ode-sbml](sweeps/settings-ode-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 942 of 992 | 947 of 992 | [rows.csv](sweeps/settings-ode-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
+| [settings-ode-sbml](sweeps/settings-ode-sbml/bngsim-0.19.0-1e6b59e88440/summary.md) | biomodels (992) | 0.19.0, 1e6b59e88440 | 9 of 9; **partial** | 9 of 9 | [rows.csv](sweeps/settings-ode-sbml/bngsim-0.19.0-1e6b59e88440/rows.csv) | [view](sweeps/figures/lapack-routing.svg) |
 | [settings-sens-net](sweeps/settings-sens-net/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 538 of 585 | 542 of 585 | [rows.csv](sweeps/settings-sens-net/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
 | [settings-sens-sbml](sweeps/settings-sens-sbml/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 800 of 992 | 804 of 992 | [rows.csv](sweeps/settings-sens-sbml/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/settings.svg) |
 | [structure-biomodels](sweeps/structure-biomodels/bngsim-0.19.0-a8bc81b4e217/summary.md) | biomodels (992) | 0.19.0, a8bc81b4e217 | 958 of 992 | – | [rows.csv](sweeps/structure-biomodels/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/structure.svg) |
@@ -360,6 +363,8 @@ Whole-corpus parity/timing, settings and structure sweeps, outside the core suit
 ![BNGsim's network-free engines and standalone NFsim](sweeps/figures/network-free.svg)
 
 ![BNGsim vs libRoadRunner](sweeps/figures/rr-parity.svg)
+
+![KLU vs built-in and BLAS/LAPACK dense](sweeps/figures/lapack-routing.svg)
 
 ![BNGsim settings against their defaults](sweeps/figures/settings.svg)
 

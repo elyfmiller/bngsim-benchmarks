@@ -36,11 +36,15 @@ def test_each_ode_setting_changes_one_thing_against_the_default(monkeypatch):
     monkeypatch.setattr(bs, "_features", lambda: {"mir": True, "klu": True})
     vs = bs.variants("ode")
     assert list(vs)[0] == bs.DEFAULT and vs[bs.DEFAULT]["setting"] is None
-    assert bs.settings_of("ode") == {"backend": ["exprtk", "cc", "mir"],
-                                     "linear_solver": ["dense", "klu"], "jacobian": ["fd"],
-                                     "klu_ordering": ["klu_amd", "klu_colamd"]}
+    assert bs.settings_of("ode") == {
+        "backend": ["exprtk", "cc", "mir"],
+        "linear_solver": ["dense", "lapack_dense", "klu"],
+        "jacobian": ["fd"], "klu_ordering": ["klu_amd", "klu_colamd"]}
     assert vs["mir"]["env"] == {"BNGSIM_CODEGEN_JIT": "mir"}
     assert vs["fd"]["sim"] == {"jacobian": "fd"}
+    assert vs["lapack_dense"]["sim"] == {"force_dense_linear_solver": True}
+    assert vs["lapack_dense"]["env"] == {"BNGSIM_LAPACK_DENSE": "1"}
+    assert "no lapack_dense" in vs["lapack_dense"]["unavailable"]
     # No ordering option in the build: the variants are named, and unavailable.
     assert "2176" in vs["klu_amd"]["unavailable"]
     monkeypatch.setattr(bs, "klu_ordering_option", lambda: "klu_ordering")
@@ -69,10 +73,12 @@ def test_the_builds_own_features_decide_what_is_unavailable(monkeypatch):
     vs = bs.variants("ode")
     assert "no mir" in vs["mir"]["unavailable"]
     assert all("no klu" in vs[n]["unavailable"] for n in ("klu", "klu_amd", "klu_colamd"))
+    assert "no lapack_dense" in vs["lapack_dense"]["unavailable"]
     assert not any("unavailable" in vs[n] for n in ("default", "exprtk", "cc", "dense", "fd"))
-    # A build with both runs them all; one whose features cannot be read tries them.
+    # A build with all three runs them all; one whose features cannot be read tries them.
     monkeypatch.setattr(env, "bngsim_build_features",
-                        lambda: {"features": {"mir": True, "klu": True}})
+                        lambda: {"features": {"mir": True, "klu": True,
+                                              "lapack_dense": True}})
     assert not any("unavailable" in v for v in bs.variants("ode").values())
     monkeypatch.setattr(env, "bngsim_build_features", lambda: {"features_error": "x"})
     assert not any("unavailable" in v for v in bs.variants("ode").values())
@@ -109,6 +115,32 @@ def test_simulator_options_and_environment_are_scoped(monkeypatch):
     import os
 
     assert "BENCH_TEST_X" not in os.environ
+
+
+def test_a_variants_environment_stays_on_for_its_warm_runs(monkeypatch):
+    """A warm run is the same variant as the first: its environment is not only
+    the build's (BNGSIM_LAPACK_DENSE is read again by the solver on re-entry)."""
+    import os
+
+    seen = []
+
+    class Engine:
+        def run(self):
+            seen.append(os.environ.get("BENCH_TEST_VARIANT_ENV"))
+            return "ran"
+
+        def warm(self):
+            seen.append(os.environ.get("BENCH_TEST_VARIANT_ENV"))
+            return "warm"
+
+    monkeypatch.delenv("BENCH_TEST_VARIANT_ENV", raising=False)
+    v = object.__new__(bs.Variant)
+    v.kind, v.spec, v.engine = "ode", {"env": {"BENCH_TEST_VARIANT_ENV": "1"}}, Engine()
+    assert v.warm() == "warm"
+    assert v.run() == "ran"
+    assert v.first() == "ran"
+    assert seen == ["1", "1", "1"]
+    assert "BENCH_TEST_VARIANT_ENV" not in os.environ
 
 
 def test_correctness_names_an_alternative_that_changes_the_answer(monkeypatch, tmp_path):

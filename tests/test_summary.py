@@ -64,6 +64,32 @@ def test_the_index_lists_every_published_sweep():
     assert all(e["figure"] for e in idx["sweeps"])
 
 
+def test_targeted_partial_sweeps_do_not_replace_the_full_snapshot(tmp_path):
+    """A LAPACK/routing pilot is extra evidence, not the corpus figure's data."""
+    for build, partial, label in [
+        ("bngsim-0.19.0-a8bc81b4e217", False, "full"),
+        ("bngsim-0.19.0-ffffffffffff", True, "targeted"),
+    ]:
+        snap = tmp_path / "sweeps" / "rr-sbml" / build
+        snap.mkdir(parents=True)
+        (snap / "provenance.json").write_text(json.dumps({
+            "sweep": "rr-sbml", "title": "t", "partial": partial,
+            "bngsim": {"version": "0.19.0", "build_commit": build[8:]},
+            "corpus": {"name": "biomodels", "n_models": 992},
+            "rows": 1, "timed": 1, "untimed": 0,
+        }))
+        (snap / "rows.csv").write_text(f"model,outcome\n{label},PASS\n")
+        (snap / "summary.md").write_text("summary\n")
+    assert [r["model"] for r in plots._rows(tmp_path, "rr-sbml")] == ["full"]
+    entries = summary.sweeps_index(tmp_path)
+    assert [e["snapshot"] for e in entries] == [
+        "sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217",
+        "sweeps/rr-sbml/bngsim-0.19.0-ffffffffffff",
+    ]
+    assert entries[0]["figure"] == "rr-parity.svg"
+    assert entries[1]["figure"] == "lapack-routing.svg"
+
+
 def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
     text = summary.index_readme(idx, PUBLISHED)

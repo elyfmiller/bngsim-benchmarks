@@ -10,6 +10,7 @@ function of the committed rows alone, so the summary test regenerates them.
 from __future__ import annotations
 
 import io
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -29,6 +30,7 @@ FIGURES = {
     "amici-parity.svg": "BNGsim vs AMICI",
     "network-free.svg": "BNGsim's network-free engines and standalone NFsim",
     "settings.svg": "BNGsim settings against their defaults",
+    "lapack-routing.svg": "KLU vs built-in and BLAS/LAPACK dense",
     "structure.svg": "Model structure across the sweep corpora",
 }
 FIGURE_FOR = {
@@ -64,14 +66,35 @@ RC = {
 }
 
 
-def figure_for(sweep: str) -> str | None:
-    """The figure a sweep's rows appear in, if it has one."""
+def figure_for(sweep: str, *, partial: bool = False) -> str | None:
+    """The figure a sweep's rows appear in, if it has one.
+
+    A targeted partial build (the LAPACK routing pilot) gets its own figure
+    rather than replacing the full-corpus one.
+    """
+    if partial and sweep in {"settings-ode-sbml", "settings-ode-net", "rr-sbml"}:
+        return "lapack-routing.svg"
     return FIGURE_FOR.get(sweep)
 
 
 def _rows(published: Path, sweep: str) -> list[dict[str, str]]:
+    """The sweep's full-corpus rows, not a targeted partial build's.
+
+    A LAPACK evaluation or another focused pilot is published beside the full
+    snapshot with ``partial: true``.  It must not replace the full snapshot in
+    the corpus figure merely because its build id sorts later.
+    """
     paths = sorted((Path(published) / "sweeps" / sweep).glob("bngsim-*"))
-    return _read_csv(paths[-1] / "rows.csv") if paths else []
+    full = []
+    for path in paths:
+        try:
+            prov = json.loads((path / "provenance.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not prov.get("partial"):
+            full.append(path)
+    chosen = (full or paths)
+    return _read_csv(chosen[-1] / "rows.csv") if chosen else []
 
 
 def _number(row: dict[str, str], key: str) -> float | None:
@@ -284,7 +307,8 @@ def _ratio_limits(rows: list[dict[str, str]], alternatives: list[str]) -> tuple[
 
 
 def _settings(published: Path) -> str:
-    ode_alts = ["exprtk", "cc", "mir", "dense", "klu", "fd", "klu_amd", "klu_colamd"]
+    ode_alts = ["exprtk", "cc", "mir", "dense", "lapack_dense", "klu", "fd",
+                "klu_amd", "klu_colamd"]
     sens_alts = ["simultaneous"]
     ode = [(name, _rows(published, name)) for name in ("settings-ode-sbml", "settings-ode-net")]
     sens = [(name, _rows(published, name)) for name in
@@ -303,6 +327,85 @@ def _settings(published: Path) -> str:
             _ratio_panel(ax, rows, sens_alts, title=title, ylim=sens_limits)
         fig.suptitle("Boxes: 25–75%; whiskers: 5–95%; only alternatives that differ "
                      "from the default", fontsize=8)
+    return _svg(fig)
+
+
+def _targeted_rows(published: Path, sweep: str) -> list[dict[str, str]]:
+    """The targeted partial build's setting rows, if one is published."""
+    paths = sorted((Path(published) / "sweeps" / sweep).glob("bngsim-*"),
+                   reverse=True)
+    for path in paths:
+        try:
+            prov = json.loads((path / "provenance.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not prov.get("partial"):
+            continue
+        rows = path / f"{sweep}.linear_solver.csv"
+        return _read_csv(rows) if rows.is_file() else []
+    return []
+
+
+def _routing_panel(ax, rows, variants, *, title: str, default: str) -> None:
+    """One model per row, each forced solver's warm time over the default's."""
+    ax.set_title(title, fontsize=9, pad=5)
+    if not rows:
+        ax.text(0.5, 0.5, "no targeted LAPACK rows", ha="center", va="center",
+                transform=ax.transAxes, fontsize=8, color="0.4")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        return
+    labels = [str(r.get("model") or "").rsplit(".", 1)[-1] for r in rows]
+    y = list(range(len(rows)))
+    values = []
+    for key, label, color, marker in variants:
+        points = []
+        for i, row in enumerate(rows):
+            if (row.get(f"{key}_status") or "ok") != "ok":
+                continue
+            value = _number(row, f"{key}_ratio")
+            if value is not None:
+                points.append((i, value))
+                values.append(value)
+        if points:
+            ax.scatter([v for _, v in points], [i for i, _ in points],
+                       label=label, color=color, marker=marker, s=24,
+                       alpha=0.8, edgecolors="none", zorder=3)
+    ax.axvline(1.0, color="0.45", lw=0.9, ls="--", zorder=1)
+    lo = min([0.8, *values]) * 0.85
+    hi = max([1.25, *values]) * 1.18
+    ax.set_xscale("log")
+    ax.set_xlim(lo, hi)
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=6)
+    ax.invert_yaxis()
+    ax.grid(True, axis="x", which="both", alpha=0.18, lw=0.5)
+    ax.set_xlabel(f"warm time / default ({default}), log scale", fontsize=8)
+    ax.legend(fontsize=7, loc="best", frameon=False)
+
+
+def _lapack(published: Path) -> str:
+    """The targeted KLU/built-in/LAPACK routing pilot, separate from the full sweeps."""
+    sbml = _targeted_rows(published, "settings-ode-sbml")
+    net = _targeted_rows(published, "settings-ode-net")
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(1, 2, figsize=(11.0, 6.0),
+                                 constrained_layout=True)
+        _routing_panel(
+            axes[0], sbml,
+            [("dense", "built-in dense", "#4c78a8", "s"),
+             ("lapack_dense", "LAPACK dense", "#f58518", "o")],
+            title="(a) settings-ode-sbml: large sparse BioModels",
+            default="automatic = KLU")
+        _routing_panel(
+            axes[1], net,
+            [("klu", "KLU", "#54a24b", "^"),
+             ("dense", "built-in dense", "#4c78a8", "s"),
+             ("lapack_dense", "forced LAPACK dense", "#f58518", "o")],
+            title="(b) settings-ode-net: high-LU-fill BNGL networks",
+            default="automatic = fill-routed LAPACK")
+        fig.suptitle("Targeted LAPACK-enabled 0.19.0 build; ratios below 1 are "
+                     "faster than the default", fontsize=8)
     return _svg(fig)
 
 
@@ -374,6 +477,7 @@ def generated(published: Path | str) -> dict[Path, str]:
         "amici-parity.svg": _amici,
         "network-free.svg": _network_free,
         "settings.svg": _settings,
+        "lapack-routing.svg": _lapack,
         "structure.svg": _structure,
     }
     return {published / "sweeps" / FIGURE_DIR / name: makers[name](published)

@@ -446,7 +446,7 @@ setting, every other setting left at its default
 | Sweep | Corpus | Setting | Default | Alternatives |
 |---|---|---|---|---|
 | `settings-ode-sbml`, `settings-ode-net` | `biomodels` (992), `bngl-ode` (585) | backend of the right-hand side | interpreted below 256 species, compiled C at or above | `exprtk` (interpreted), `cc` (compiled C), `mir` (the MIR JIT) |
-| | | linear solver | automatic (dense, KLU or BLAS dense by size, density and LU fill) | `dense` (forced dense), `klu` (forced KLU) |
+| | | linear solver | automatic (built-in dense, KLU or BLAS dense by size, density and LU fill) | `dense` (forced built-in dense), `lapack_dense` (forced dense with `BNGSIM_LAPACK_DENSE=1`; unavailable on a build without LAPACK), `klu` (forced KLU) |
 | | | KLU ordering | COLAMD (SUNDIALS' default) | `klu_amd`, `klu_colamd`, both forcing KLU, where the bngsim build exposes the choice (lanl/bngsim#2176 asks for it); bngsim 0.19.0 does not, so the variants are recorded as unavailable |
 | | | Jacobian | analytical | `fd` (finite differences) |
 | `settings-sens-sbml`, `settings-sens-net` | `biomodels`, `bngl-ode`: the AMICI sweeps' problems | sensitivity corrector | staggered | `simultaneous` |
@@ -458,6 +458,10 @@ compiler (`BNGSIM_CODEGEN_JIT=cc`), so the default's compiled backend is `cc`; t
 `mir` variant sets `BNGSIM_CODEGEN_JIT=mir` for its own build only. The network-free
 method needs no jobs of its own: `rm-nfsim` already times both engines per trajectory
 where their ensembles agree, so its rows are this setting's.
+
+The targeted KLU/built-in-dense/LAPACK-dense routing evaluation, with its separate
+benchmark-build provenance and the large-sparse and high-fill regimes, is in
+[KLU vs BLAS/LAPACK dense: routing evidence](lapack-routing.md).
 
 **Correctness** runs the default and every alternative cold, each in its own fork under
 the 20-minute budget, and judges each alternative's answer against the default's (the

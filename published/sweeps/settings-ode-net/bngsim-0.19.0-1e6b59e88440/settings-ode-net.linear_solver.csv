@@ -1,0 +1,9 @@
+model,species,reactions,default_default_solve_s,dense_ratio,dense_status,dense_same_as_default,lapack_dense_ratio,lapack_dense_status,lapack_dense_same_as_default,klu_ratio,klu_status,klu_same_as_default,contested,fastest,default_within_10pct
+bngl_models.my_models.ode.basal_receptor_signaling,355,4022,0.17234055092558265,3.087147855754028,ok,False,1.1740150402927176,ok,True,2.1262001767286205,ok,False,True,default,True
+bngl_models.my_models.ode.igf1r_model_v1,589,4198,0.4203624918591231,3.076555670344548,ok,False,1.2064193391898843,ok,True,1.1804819720286348,ok,False,True,default,True
+bngl_models.my_models.ode.models_n,624,5022,0.4366842550225556,4.6960019304131775,ok,False,1.3737051527552215,ok,True,1.6372226380664772,ok,False,True,default,True
+bngl_models.my_models.ode.models_n_smallest,10,28,0.0016583502292633057,0.9538901743193459,ok,True,0.9741000426812831,ok,False,0.9492915468595561,ok,False,True,klu,True
+bngl_models.my_models.ode.mtorc1_assembly_v3,330,2519,0.18699817173182964,2.932243608198464,ok,False,1.1280667121149885,ok,True,0.8953862241940069,ok,False,True,klu,False
+rulehub.published.baruabcr2012.baruabcr_2012,1122,24388,2.380287821870297,4.149956354570654,ok,False,1.3066893431290425,ok,True,1.1242607904944513,ok,False,True,default,True
+rulehub.published.fcerifyn.fceri_fyn,1281,15328,4.551770951133221,6.3231105233012785,ok,False,1.252711489511628,ok,True,3.1604835320539157,ok,False,True,default,True
+rulehub.tutorials.nativetutorials.fceriviz.fceri_viz,257,2484,0.0772056623827666,2.439357836247592,ok,False,1.125274369055253,ok,True,2.547168220272516,ok,False,True,default,True
