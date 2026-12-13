@@ -1,0 +1,372 @@
+"""Figures for the published sweep sections, generated from their ``rows.csv``.
+
+The sweeps are the breadth layer's measurements, and their natural summary is a
+picture: one point per model, on logarithmic axes, against an equal-cost line.
+``bench publish --index`` writes these SVGs under ``published/sweeps/figures/``
+and the landing page links and embeds them beside the sweep table. They are a
+function of the committed rows alone, so the summary test regenerates them.
+"""
+
+from __future__ import annotations
+
+import io
+import math
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.ticker import LogLocator  # noqa: E402
+
+from .summary import _read_csv  # noqa: E402
+
+FIGURE_DIR = "figures"
+FIGURES = {
+    "legacy-parity.svg": "BNGsim vs the legacy BioNetGen stack",
+    "rr-parity.svg": "BNGsim vs libRoadRunner",
+    "amici-parity.svg": "BNGsim vs AMICI",
+    "network-free.svg": "BNGsim's network-free engines and standalone NFsim",
+    "settings.svg": "BNGsim settings against their defaults",
+    "structure.svg": "Model structure across the sweep corpora",
+}
+FIGURE_FOR = {
+    "bngsim-runnetwork": "legacy-parity.svg",
+    "bngsim-runnetwork-ssa": "legacy-parity.svg",
+    "bngsim-nfsim": "legacy-parity.svg",
+    "rr-net": "rr-parity.svg",
+    "rr-sbml": "rr-parity.svg",
+    "rr-antimony": "rr-parity.svg",
+    "amici-net": "amici-parity.svg",
+    "amici-sbml": "amici-parity.svg",
+    "amici-antimony": "amici-parity.svg",
+    "rm-nfsim": "network-free.svg",
+    "settings-ode-net": "settings.svg",
+    "settings-ode-sbml": "settings.svg",
+    "settings-sens-net": "settings.svg",
+    "settings-sens-sbml": "settings.svg",
+    "structure-bngl-ode": "structure.svg",
+    "structure-bngl-ssa": "structure.svg",
+    "structure-bngl-nf": "structure.svg",
+    "structure-biomodels": "structure.svg",
+    "structure-ssys": "structure.svg",
+}
+
+RC = {
+    "font.size": 8,
+    "axes.linewidth": 0.7,
+    "xtick.major.size": 3,
+    "ytick.major.size": 3,
+    "xtick.minor.size": 2,
+    "ytick.minor.size": 2,
+    "svg.hashsalt": "bngsim-benchmarks",
+}
+
+
+def figure_for(sweep: str) -> str | None:
+    """The figure a sweep's rows appear in, if it has one."""
+    return FIGURE_FOR.get(sweep)
+
+
+def _rows(published: Path, sweep: str) -> list[dict[str, str]]:
+    paths = sorted((Path(published) / "sweeps" / sweep).glob("bngsim-*"))
+    return _read_csv(paths[-1] / "rows.csv") if paths else []
+
+
+def _number(row: dict[str, str], key: str) -> float | None:
+    try:
+        value = float(row.get(key) or "")
+    except ValueError:
+        return None
+    return value if math.isfinite(value) and value > 0 else None
+
+
+def _points(rows: list[dict[str, str]], xkey: str, ykey: str, *,
+            flag: str | None = None) -> list[tuple[float, float]]:
+    out = []
+    for row in rows:
+        if row.get("outcome") != "PASS" or row.get("timing") != "PASS":
+            continue
+        if flag is not None and row.get(flag) != "True":
+            continue
+        x, y = _number(row, xkey), _number(row, ykey)
+        if x is not None and y is not None:
+            out.append((x, y))
+    return out
+
+
+def _limits(values: list[float]) -> tuple[float, float]:
+    positive = [v for v in values if v > 0]
+    if not positive:
+        return 1.0, 10.0
+    lo = 10.0 ** math.floor(math.log10(min(positive)))
+    hi = 10.0 ** math.ceil(math.log10(max(positive)))
+    if lo == hi:
+        lo, hi = lo / 10.0, hi * 10.0
+    return lo, hi
+
+
+def _geomean(values: list[float]) -> float:
+    return math.exp(sum(math.log(v) for v in values) / len(values)) if values else float("nan")
+
+
+def _log_axes(ax, lo: float, hi: float) -> None:
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(lo, hi)
+    ax.xaxis.set_minor_locator(LogLocator(base=10.0, subs=tuple(range(2, 10))))
+    ax.yaxis.set_minor_locator(LogLocator(base=10.0, subs=tuple(range(2, 10))))
+    ax.tick_params(labelsize=7)
+    ax.grid(False)
+
+
+def _scatter(ax, points: list[tuple[float, float]], *, title: str,
+             xlabel: str, ylabel: str,
+             limits: tuple[float, float] | None = None) -> None:
+    """One log-log equal-cost panel; points below the line are faster in y."""
+    ax.set_title(title, fontsize=9, pad=5)
+    if not points:
+        ax.text(0.5, 0.5, "no paired timings", ha="center", va="center",
+                transform=ax.transAxes, fontsize=8, color="0.4")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        return
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    lo, hi = limits or _limits(xs + ys)
+    _log_axes(ax, lo, hi)
+    ax.plot([lo, hi], [lo, hi], color="0.45", lw=0.9, ls="--", zorder=1)
+    ax.scatter(xs, ys, color="black", s=8, alpha=0.65, edgecolors="none", zorder=3)
+    ax.set_aspect("equal", adjustable="box")
+    ax.set_xlabel(xlabel, fontsize=8)
+    ax.set_ylabel(ylabel, fontsize=8)
+    gm = _geomean([x / y for x, y in points])
+    ax.text(0.03, 0.97, f"n={len(points)}\ngeometric mean x/y={gm:.3g}×",
+            transform=ax.transAxes, ha="left", va="top", fontsize=7)
+
+
+def _svg(fig) -> str:
+    buf = io.StringIO()
+    # The salt must be active while saving, not only while drawing: it is what
+    # makes the SVG's clip-path and marker ids a function of the figure.
+    with plt.rc_context(RC):
+        fig.savefig(buf, format="svg", bbox_inches="tight", metadata={"Date": None})
+    plt.close(fig)
+    return buf.getvalue()
+
+
+def _legacy(published: Path) -> str:
+    panels = [
+        ("bngsim-runnetwork", "other_solve_s", "bngsim_solve_s", "(a) ODE",
+         "run_network warm solve (s)", "BNGsim warm solve (s)"),
+        ("bngsim-runnetwork-ssa", "other_solve_s", "bngsim_solve_s", "(b) SSA",
+         "run_network time / replicate (s)", "BNGsim time / replicate (s)"),
+        ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s", "(c) Network-free",
+         "NFsim time / replicate (s)", "BNGsim nf_reject time / replicate (s)"),
+    ]
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), constrained_layout=True)
+        for ax, (sweep, xkey, ykey, title, xlabel, ylabel) in zip(axes, panels):
+            _scatter(ax, _points(_rows(published, sweep), xkey, ykey), title=title,
+                     xlabel=xlabel, ylabel=ylabel)
+    return _svg(fig)
+
+
+def _pair_grid(published: Path, panels: list[tuple[str, str, str, str]], *,
+               shared: bool, flag: str | None = None) -> str:
+    """Three panels of BNGsim against one reference engine."""
+    all_points = [_points(_rows(published, sweep), xkey, ykey, flag=flag)
+                  for sweep, xkey, ykey, _ in panels]
+    limits = _limits([v for points in all_points for pair in points for v in pair]) \
+        if shared else None
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), constrained_layout=True)
+        for ax, points, (sweep, _, _, title) in zip(axes, all_points, panels):
+            _scatter(ax, points, title=title, xlabel="reference warm solve (s)",
+                     ylabel="BNGsim warm solve (s)", limits=limits)
+    return _svg(fig)
+
+
+def _rr(published: Path) -> str:
+    return _pair_grid(published, [
+        ("rr-net", "other_solve_s", "bngsim_solve_s", "(a) BNGL (.net)"),
+        ("rr-sbml", "other_solve_s", "bngsim_solve_s", "(b) BioModels SBML"),
+        ("rr-antimony", "other_solve_s", "bngsim_solve_s", "(c) Antimony (ssys)"),
+    ], shared=True)
+
+
+def _amici(published: Path) -> str:
+    # The plain-ODE columns: the sensitivity solve is a different quantity and
+    # must not be mixed into this figure.
+    return _pair_grid(published, [
+        ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s", "(a) BNGL (.net)"),
+        ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s", "(b) BioModels SBML"),
+        ("amici-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(c) Antimony (ssys)"),
+    ], shared=True, flag="plain_checked")
+
+
+def _network_free(published: Path) -> str:
+    rows = _rows(published, "rm-nfsim")
+    panels = [
+        (_points(rows, "nf_reject_solve_s", "nf_exact_solve_s"),
+         "(a) BNGsim's two network-free engines",
+         "nf_reject time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
+        (_points(rows, "nfsim_solve_s", "nf_exact_solve_s"),
+         "(b) standalone NFsim vs RuleMonkey",
+         "NFsim time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
+    ]
+    limits = _limits([v for points in panels for pair in points[0] for v in pair])
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.7), constrained_layout=True)
+        for ax, (points, title, xlabel, ylabel) in zip(axes, panels):
+            _scatter(ax, points, title=title, xlabel=xlabel, ylabel=ylabel, limits=limits)
+    return _svg(fig)
+
+
+def _setting_ratios(rows: list[dict[str, str]], alternative: str) -> list[float]:
+    out = []
+    for row in rows:
+        if row.get("outcome") != "PASS" or row.get("timing") != "PASS":
+            continue
+        if row.get(f"{alternative}_status") != "ok":
+            continue
+        if row.get(f"{alternative}_same_as_default") == "True":
+            continue
+        default = _number(row, "default_solve_s")
+        other = _number(row, f"{alternative}_solve_s")
+        if default is not None and other is not None:
+            out.append(other / default)
+    return out
+
+
+def _ratio_panel(ax, rows: list[dict[str, str]], alternatives: list[str], *,
+                 title: str, ylim: tuple[float, float] | None = None) -> None:
+    data, labels = [], []
+    for alt in alternatives:
+        ratios = _setting_ratios(rows, alt)
+        if ratios:
+            data.append(ratios)
+            labels.append(f"{alt}\n(n={len(ratios)})")
+    ax.set_title(title, fontsize=9, pad=5)
+    if not data:
+        ax.text(0.5, 0.5, "no alternative timings", ha="center", va="center",
+                transform=ax.transAxes, fontsize=8, color="0.4")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        return
+    ax.axhline(1.0, color="0.45", lw=0.9, ls="--", zorder=1)
+    ax.boxplot(data, tick_labels=labels, whis=(5, 95), showfliers=False,
+               medianprops={"color": "black", "lw": 1.0},
+               boxprops={"linewidth": 0.8}, whiskerprops={"linewidth": 0.8},
+               capprops={"linewidth": 0.8})
+    ax.set_yscale("log")
+    if ylim:
+        ax.set_ylim(*ylim)
+    ax.set_ylabel("alternative / default warm solve (×)", fontsize=8)
+    ax.tick_params(axis="x", labelsize=6)
+    ax.tick_params(axis="y", labelsize=7)
+    ax.grid(False)
+
+
+def _ratio_limits(rows: list[dict[str, str]], alternatives: list[str]) -> tuple[float, float]:
+    values = [r for alt in alternatives for r in _setting_ratios(rows, alt)]
+    return _limits(values) if values else (0.5, 2.0)
+
+
+def _settings(published: Path) -> str:
+    ode_alts = ["exprtk", "cc", "mir", "dense", "klu", "fd", "klu_amd", "klu_colamd"]
+    sens_alts = ["simultaneous"]
+    ode = [(name, _rows(published, name)) for name in ("settings-ode-sbml", "settings-ode-net")]
+    sens = [(name, _rows(published, name)) for name in
+            ("settings-sens-sbml", "settings-sens-net")]
+    ode_limits = _ratio_limits([r for _, rows in ode for r in rows], ode_alts)
+    sens_limits = _ratio_limits([r for _, rows in sens for r in rows], sens_alts)
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(2, 2, figsize=(9.0, 6.6), constrained_layout=True)
+        for ax, (name, rows), title in zip(axes[0], ode, ("(a) BioModels SBML", "(b) BNGL (.net)")):
+            _ratio_panel(ax, rows, ode_alts, title=title, ylim=ode_limits)
+        for ax, (name, rows), title in zip(axes[1], sens, ("(c) BioModels SBML",
+                                                          "(d) BNGL (.net)")):
+            _ratio_panel(ax, rows, sens_alts, title=title, ylim=sens_limits)
+        fig.suptitle("Boxes: 25–75%; whiskers: 5–95%; only alternatives that differ "
+                     "from the default", fontsize=8)
+    return _svg(fig)
+
+
+def _structure_points(rows: list[dict[str, str]]) -> list[tuple[float, float]]:
+    out = []
+    for row in rows:
+        if row.get("outcome") != "PASS":
+            continue
+        species, density = _number(row, "species"), _number(row, "jacobian_density")
+        if species is not None and density is not None:
+            out.append((species, density))
+    return out
+
+
+def _structure(published: Path) -> str:
+    panels = [
+        ("structure-bngl-ode", "(a) BNGL ODE"),
+        ("structure-bngl-ssa", "(b) BNGL SSA"),
+        ("structure-bngl-nf", "(c) BNGL network-free"),
+        ("structure-biomodels", "(d) BioModels"),
+        ("structure-ssys", "(e) Antimony ssys"),
+    ]
+    points = [_structure_points(_rows(published, name)) for name, _ in panels]
+    # Species counts set the x axis; the density is the y axis (set below). Using
+    # both here would squash every species count into the right edge.
+    xlim = _limits([pair[0] for pairs in points for pair in pairs])
+    densities = [pair[1] for pairs in points for pair in pairs]
+    ylo, _ = _limits(densities) if densities else (1e-4, 1.0)
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(2, 3, figsize=(10.5, 6.5), constrained_layout=True)
+        for ax, pairs, (_, title) in zip(axes.flat, points, panels):
+            ax.set_title(title, fontsize=9, pad=5)
+            if not pairs:
+                ax.text(0.5, 0.5, "no finite-network Jacobian data", ha="center",
+                        va="center", transform=ax.transAxes, fontsize=8, color="0.4")
+                ax.set_xticks([])
+                ax.set_yticks([])
+                continue
+            xs, ys = [p[0] for p in pairs], [p[1] for p in pairs]
+            _log_axes(ax, *xlim)
+            ax.set_ylim(ylo, 1.0)
+            ax.scatter(xs, ys, color="black", s=7, alpha=0.6, edgecolors="none")
+            ax.axvline(50, color="0.45", lw=0.8, ls="--")
+            ax.axhline(0.1, color="0.45", lw=0.8, ls="--")
+            ax.set_xlabel("species N", fontsize=8)
+            ax.set_ylabel("Jacobian density", fontsize=8)
+            ax.text(0.03, 0.97, f"n={len(pairs)}", transform=ax.transAxes,
+                    ha="left", va="top", fontsize=7)
+        axes.flat[-1].axis("off")
+        axes.flat[-1].text(
+            0.0, 0.75,
+            "Dashed lines mark N = 50 and\n"
+            "Jacobian density = 0.1, the\n"
+            "auto solver-selection boundary.\n\n"
+            "Each point is one model with a\n"
+            "finite generated network.",
+            fontsize=9, va="top")
+    return _svg(fig)
+
+
+def generated(published: Path | str) -> dict[Path, str]:
+    """Every sweep figure under ``published``, as SVG text."""
+    published = Path(published)
+    if not (published / "sweeps").is_dir():
+        return {}
+    makers = {
+        "legacy-parity.svg": _legacy,
+        "rr-parity.svg": _rr,
+        "amici-parity.svg": _amici,
+        "network-free.svg": _network_free,
+        "settings.svg": _settings,
+        "structure.svg": _structure,
+    }
+    return {published / "sweeps" / FIGURE_DIR / name: makers[name](published)
+            for name in FIGURES}
+
+
+__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "figure_for", "generated"]

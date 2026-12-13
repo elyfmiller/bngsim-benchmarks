@@ -2,7 +2,8 @@
 
     published/<suite>/<label>/README.md   one snapshot: what it measured on what, every
                                           member's correctness, the timings
-    published/README.md                   every suite: only its latest snapshot, its tally,
+    published/README.md                   every suite: only its latest snapshot, its tally;
+                                          the standards and sweeps sections
     published/archive/README.md           every superseded snapshot, at its original path
                                           and whether it is CURRENT or OUT OF DATE
     published/index.json                  the same index, machine-readable
@@ -1127,6 +1128,7 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
             "skipped_releases": skipped, "provisional_releases": provisional,
             "suites": suites, "standards": standards.index(published),
+            "sweeps": sweeps_index(published),
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
@@ -1161,6 +1163,95 @@ def _result_cell(t: dict[str, int]) -> str:
     if t.get(PENDING):
         cell += f"; pending {t[PENDING]}"
     return cell
+
+
+def sweeps_index(published: Path | str) -> list[dict[str, Any]]:
+    """Every published sweep section, for ``published/index.json`` and the
+    landing page. A sweep is a whole-corpus comparison, not a core suite: its
+    provenance names the corpus and build, and its rows carry its own outcomes.
+    """
+    published = Path(published)
+    root = published / "sweeps"
+    out = []
+    if not root.is_dir():
+        return out
+    from . import plots
+
+    for path in sorted(root.glob("*/bngsim-*/provenance.json")):
+        try:
+            prov = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        snap = path.parent
+        outcomes: Counter = Counter()
+        rows_csv = snap / "rows.csv"
+        if rows_csv.is_file():
+            try:
+                outcomes.update(r.get("outcome") or "" for r in _read_csv(rows_csv)
+                                if r.get("outcome"))
+            except (OSError, csv.Error):
+                pass
+        out.append({
+            "sweep": prov.get("sweep") or snap.parent.name,
+            "title": prov.get("title"),
+            "snapshot": snap.relative_to(published).as_posix(),
+            "figure": plots.figure_for(prov.get("sweep") or snap.parent.name),
+            "bngsim": prov.get("bngsim"),
+            "corpus": prov.get("corpus"),
+            "rows": prov.get("rows"),
+            "timed": prov.get("timed"),
+            "untimed": prov.get("untimed"),
+            "partial": bool(prov.get("partial")),
+            "outcomes": dict(sorted(outcomes.items())),
+            "created": prov.get("created"),
+        })
+    return sorted(out, key=lambda e: e["sweep"])
+
+
+def _sweeps_section(entries: list[dict[str, Any]]) -> list[str]:
+    """The landing page's separate sweeps table and figures, empty when none."""
+    if not entries:
+        return []
+    from . import plots
+
+    rows = []
+    for e in entries:
+        b = e.get("bngsim") or {}
+        corpus = e.get("corpus") or {}
+        outcomes = e.get("outcomes") or {}
+        n = sum(outcomes.values())
+        result = f"{outcomes.get('PASS', 0)} of {n}" if n else "–"
+        if e.get("partial"):
+            result += "; **partial**"
+        timed, untimed = e.get("timed") or 0, e.get("untimed") or 0
+        total = e.get("rows") or (timed + untimed)
+        timing = f"{timed} of {total}" if timed or untimed else "–"
+        where = str(corpus.get("name") or "–")
+        if corpus.get("n_models") is not None:
+            where += f" ({corpus['n_models']})"
+        figure = e.get("figure")
+        rows.append([f"[{e['sweep']}]({e['snapshot']}/summary.md)", where,
+                     f"{b.get('version')}, {str(b.get('build_commit'))[:12]}",
+                     result, timing,
+                     f"[view](sweeps/{plots.FIGURE_DIR}/{figure})" if figure else "–"])
+    figures = []
+    for e in entries:
+        name = e.get("figure")
+        if name and name not in figures:
+            figures.append(name)
+    lines = ["", "## Sweeps", "",
+             "Whole-corpus parity/timing, settings and structure sweeps, outside the "
+             "core suites and their totals. `PASS rows` counts the outcome column of "
+             "that sweep's `rows.csv`; follow its summary for the protocol and the full "
+             "outcome and attribution breakdown.", "",
+             *_table(["sweep", "corpus (models)", "BNGsim", "PASS rows", "timed",
+                      "figure"], "llllrl", rows),
+             ""]
+    if figures:
+        lines += ["### Sweep figures", ""]
+        for name in figures:
+            lines += [f"![{plots.FIGURES[name]}](sweeps/{plots.FIGURE_DIR}/{name})", ""]
+    return lines
 
 
 def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
@@ -1296,6 +1387,7 @@ def index_readme(idx: dict[str, Any]) -> str:
         "BNGsim result column is a tally of those jobs.",
         "",
         *_standards_section(idx.get("standards") or []),
+        *_sweeps_section(idx.get("sweeps") or []),
         *(["<details>",
            f"<summary>Why {len(stale_details)} snapshot"
            f"{'s are' if len(stale_details) != 1 else ' is'} out of date</summary>", "",
@@ -1453,6 +1545,10 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
 
     files.update(ledger.files(published, snaps, attribution.load(published),
                               staleness.pins(root)))
+    # The sweep figures, from the same committed rows as the table above.
+    from . import plots
+
+    files.update(plots.generated(published))
     return files
 
 

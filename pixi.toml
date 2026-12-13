@@ -49,6 +49,11 @@ cmake = "*"
 ninja = "*"
 
 [pypi-dependencies]
+# The sweep figures ``bench publish --index`` draws (src/bench/plots.py). PyPI,
+# like the rest of this section; copasi-basico already pulls it in, but the
+# figures import it directly, so it is a declared dependency and not a transitive
+# accident.
+matplotlib = ">=3.10"
 # The build under test. Every result records the version and compiled build
 # commit it measured, so a result from another build is never mistaken for one
 # from this one.

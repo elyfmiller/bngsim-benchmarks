@@ -319,8 +319,10 @@ drift from the data:
   (`correctness`, `timing`), the reference engines' failures
   (`reference_failures`: `failures`, `not_filed`), and its status: `CURRENT` (with a
   note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
-  or `NOT PUBLISHED`. The README leads with the totals over every published suite.
-  `index.json` also records the newest bngsim release seen on PyPI
+  or `NOT PUBLISHED`. The README leads with the totals over every published suite,
+  then separate standards and sweeps sections. `index.json` records those two
+  tracks in their own `standards` and `sweeps` arrays (below), so neither enters
+  the core `suites` totals. `index.json` also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
   whose results are provisional (`provisional_releases`, each with why, also said at the
@@ -393,6 +395,35 @@ process; to be replaced by the next release's run"}`. It changes no status and n
 it marks the release's snapshots `provisional` in `index.json` and says so in the
 READMEs. Remove the entry when the results it qualifies are replaced or confirmed.
 
+
+## Sweep snapshots
+
+`published/sweeps/<sweep>/bngsim-<version>-<build>/` holds a whole-corpus
+parity/timing, settings or structure sweep, outside the 10-member core suites:
+
+```
+provenance.json       sweep, corpus pin and size, build, engines, timing node,
+                      row/timed/untimed counts, partial flag
+rows.csv              one row per model, with the sweep's own outcome column
+summary.md            the sweep's outcomes, attributions and timing summary
+*.csv                 any setting-specific tables
+```
+
+`published/index.json` has a separate `sweeps` array, one entry per published
+section, with its provenance fields and the outcome counts read from `rows.csv`;
+`suites` remains the core suites and its totals exclude sweeps.
+`published/README.md` renders a **Sweeps** table linking each section's
+`summary.md`, with its corpus, BNGsim build, PASS-row count, timed count and
+figure. A structure sweep has no timing, so its timed cell is `–`. Below the
+table, the **Sweep figures** are generated from those same committed rows:
+`published/sweeps/figures/*.svg` (parity against the legacy stack, libRoadRunner
+and AMICI, network-free engines, settings against their defaults, and model
+structure), each linked from the sweeps whose rows it plots and embedded on the
+page. They are a function of the committed `rows.csv` files alone, so
+`bench publish --index` regenerates them and the summary test fails if the
+committed SVGs differ. Sweep sections are not judged by `staleness.assess`,
+which is core-member/job based; `bench sweep plan` and the section's
+`provenance.json` are their freshness authority.
 
 ## Standards snapshots
 

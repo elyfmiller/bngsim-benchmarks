@@ -11,7 +11,7 @@ license = { file = "LICENSE" }
 requires-python = ">=3.11"
 # bngsim itself is not a dependency of the package: the environment (pixi.toml)
 # pins the build under test, and every result records which build it measured.
-dependencies = ["numpy>=1.26", "pyyaml>=6"]
+dependencies = ["numpy>=1.26", "pyyaml>=6", "matplotlib>=3.10"]
 
 [project.scripts]
 bench = "bench.cli:main"
