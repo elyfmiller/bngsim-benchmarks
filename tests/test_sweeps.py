@@ -395,6 +395,32 @@ def test_sens_arbitration_names_amici_when_finite_differences_and_tight_runs_sid
     assert "arbiter_fd_roadrunner" in arrays and "tight_bngsim" in arrays
 
 
+def test_cold_fd_moves_the_promoted_parameter_ids_it_compares(monkeypatch, tmp_path):
+    from bench.capabilities import pair_sens
+
+    seen = {}
+
+    class FakeFd:
+        def __init__(self, prep):
+            seen.update(prep)
+
+        def run(self):
+            return ([0.0],), ([0.0],), ([0.0],)
+
+        def config(self):
+            return {}
+
+    monkeypatch.setattr(pair_sens.sens_sbml, "FdRoadRunner", FakeFd)
+    monkeypatch.setattr(pair_sens.sens, "pack", lambda *args: None)
+    prep = {"format": "sbml", "params": ["k1", "_lp_r_k2"],
+            "engine_params": ["k1", "r_k2"], "sbml": "original.xml",
+            "sbml_promoted": "promoted.xml"}
+    pair_sens.cold_fd(prep, tmp_path, 1.0)(lambda stage: None)
+    assert seen["params"] == ["k1", "r_k2"]
+    assert seen["fd_params"] == ["k1", "r_k2"]
+    assert seen["files"] == {"sbml": "promoted.xml"}
+
+
 def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
