@@ -39,6 +39,9 @@ ARCHIVE_README = f"{ARCHIVE_DIR}/{README}"
 
 # One line per suite, for people (the suites themselves are specs.SUITES).
 DESCRIPTIONS = {
+    "fit-net": "PyBNF parameter fitting on curated BNGL-Models jobs: fixed-point "
+               "objective agreement, paired cost per objective evaluation, and "
+               "end-to-end fits on the bngsim and legacy BioNetGen backends",
     "ode-net": "ODE on the `.net` generated from published BNGL",
     "ode-sbml": "ODE on published SBML, read as it is",
     "ssa-sbml": "exact SSA on published SBML, amounts as molecule counts",
@@ -782,6 +785,9 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
 # means, for a snapshot that timed more than one thing. A quantity not listed is
 # headed by its name.
 QUANTITIES = {
+    "fit": ("objective evaluation / fit",
+            "a PyBNF objective evaluation at a fixed parameter point, or one "
+            "end-to-end fit at a fixed iteration budget"),
     "sens_shard": ("parameter-sharded forward sensitivities",
                    "the stitched sensitivity tensor from parameter-sharded CVODES jobs"),
     "sensitivities": ("Forward sensitivities",
@@ -1114,9 +1120,13 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             status=staleness.OUT_OF_DATE if reasons else staleness.CURRENT, reasons=reasons,
             notes=notes)
         suites.append(entry)
+    # Standards conformance is a separate track (bench.standards): whole
+    # published sets, not 10-member core suites.
+    from . import standards
+
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
             "skipped_releases": skipped, "provisional_releases": provisional,
-            "suites": suites,
+            "suites": suites, "standards": standards.index(published),
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
@@ -1151,6 +1161,33 @@ def _result_cell(t: dict[str, int]) -> str:
     if t.get(PENDING):
         cell += f"; pending {t[PENDING]}"
     return cell
+
+
+def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
+    """The index's standards-conformance section, empty when there is none."""
+    if not entries:
+        return []
+    rows = []
+    for e in entries:
+        b = e.get("bngsim") or {}
+        std = e.get("standard") or {}
+        counts = e.get("counts") or {}
+        official = counts.get("official") or {}
+        fair = (counts.get("fair") or {}).get("summary") or {}
+        fair_pass = (fair.get("bngsim") or {}).get("pass")
+        outcomes = counts.get("outcomes") or {}
+        match = official.get("match", outcomes.get("PASS", "–"))
+        passed = fair_pass if fair_pass is not None else outcomes.get("PASS", "–")
+        rows.append([f"[{e['name']}]({e['snapshot']}/{README})",
+                     f"{b.get('version')}, {str(b.get('build_commit'))[:12]}",
+                     f"{std.get('describe')} ({str(std.get('commit'))[:8]})",
+                     str(match), str(passed)])
+    return ["", "## Standards conformance", "",
+            "Whole published conformance sets, outside the 10-member core suites. "
+            "Each snapshot has the per-case rows and both scoring vocabularies.", "",
+            *_table(["standard", "BNGsim", "suite", "official Match", "fair pass"],
+                    "lllrr", rows),
+            ""]
 
 
 def index_readme(idx: dict[str, Any]) -> str:
@@ -1258,6 +1295,7 @@ def index_readme(idx: dict[str, Any]) -> str:
         "settings or reference sets that make more than one job per member. The "
         "BNGsim result column is a tally of those jobs.",
         "",
+        *_standards_section(idx.get("standards") or []),
         *(["<details>",
            f"<summary>Why {len(stale_details)} snapshot"
            f"{'s are' if len(stale_details) != 1 else ' is'} out of date</summary>", "",

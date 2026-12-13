@@ -1507,3 +1507,15 @@ job runs beside it. The worker grid is fixed at 1–6, never `os.cpu_count()`, s
 machines measure the same configurations. Reports give `serial_coupled_s`,
 `base_solve_s`, their difference (`band_s`), every shard's wall/CPU time, the best
 wall configuration, and the speedup against the coupled serial solve.
+
+
+## fit-net: parameter fitting (application layer)
+
+The application suite of DESIGN §3.5, not a core suite: ten curated
+BNGL-Models `pybnf-jobs/` at positions 1–10. Each member is a whole pinned job
+(model, conf and data), with a fixed-point table of the published parameter
+point plus 20 seeded draws. Four jobs per member: fixed-point correctness
+(objective agreement between the bngsim and legacy BioNetGen backends),
+fixed-point timing (paired cost per objective evaluation), and one end-to-end
+fit per backend at the committed budget. See `docs/fitting.md` for the members,
+the protocol, the PyBNF interpreter and the validation status.

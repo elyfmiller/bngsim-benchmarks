@@ -50,7 +50,7 @@ from typing import Any
 import yaml
 
 from .jobs import KINDS, TIMING, Job
-from .specs import Problem
+from .specs import Problem, source_files
 
 
 class ConfigError(ValueError):
@@ -614,11 +614,23 @@ def preflight(problems: list[Problem], cache_dir: Path) -> None:
         raise SubmitError(f"bngsim is not usable here: {b.get('error') or 'no build commit'}")
     if g.get("error"):
         raise SubmitError(f"BioNetGen: {g['error']} (run `pixi run fetch-bionetgen`)")
+    if any("fit" in p.capabilities for p in problems):
+        pybnf = env.pybnf_identity()
+        if pybnf.get("error"):
+            raise SubmitError(f"PyBNF: {pybnf['error']}")
+        if (pybnf.get("bngsim") != b.get("version")
+                or pybnf.get("bngsim_build") != b.get("build_commit")):
+            raise SubmitError(
+                f"PyBNF's bngsim {pybnf.get('bngsim')} "
+                f"{str(pybnf.get('bngsim_build'))[:12]} is not this environment's "
+                f"{b.get('version')} {str(b.get('build_commit'))[:12]}")
     for p in problems:
-        try:
-            fetch.model_file(p.source, cache_dir)
-        except Exception as exc:
-            raise SubmitError(f"could not fetch the model for {p.id}: {exc}") from exc
+        for source in source_files(p):
+            try:
+                fetch.model_file(source, cache_dir)
+            except Exception as exc:
+                raise SubmitError(f"could not fetch {source['path']} for {p.id}: {exc}") \
+                    from exc
 
 
 def run_sbatch(script: Path) -> str:

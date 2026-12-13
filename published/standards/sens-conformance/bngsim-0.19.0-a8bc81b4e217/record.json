@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "kind": "standard",
+ "name": "sens-conformance",
+ "harness": {
+  "version": "1",
+  "bench": "0.1.0"
+ },
+ "bngsim": {
+  "version": "0.19.0",
+  "build_commit": "a8bc81b4e217",
+  "stale": false
+ },
+ "amici": {
+  "version": "1.2.0",
+  "source": {
+   "url": "https://github.com/wshlavacek/AMICI.git",
+   "vcs": "git",
+   "tag": "v1.2.0-bench.2",
+   "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+   "subdirectory": "python/sdist"
+  },
+  "patched": true,
+  "backports": [
+   "AMICI-dev/AMICI#3566",
+   "AMICI-dev/AMICI#3615",
+   "AMICI-dev/AMICI#3627"
+  ],
+  "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+ },
+ "fixture_source": {
+  "repo": "wshlavacek/AMICI",
+  "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+  "path": "python/sdist/amici/testing/models.py",
+  "sha256": "f2dee555d9a6c9ebe3ad62cddd98882004f09061710d7495231e9610d52f1cd8",
+  "installed_path": "$AMICI/testing/models.py",
+  "installed_sha256": "f2dee555d9a6c9ebe3ad62cddd98882004f09061710d7495231e9610d52f1cd8",
+  "identity": {
+   "version": "1.2.0",
+   "source": {
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git",
+    "tag": "v1.2.0-bench.2",
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist"
+   },
+   "patched": true,
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+  }
+ },
+ "selection": {
+  "kind": "all",
+  "case": ""
+ },
+ "counts": {
+  "oracle": 6,
+  "fixtures": 7,
+  "arbitrated": 6,
+  "outcomes": {
+   "PASS": 12,
+   "UNSUPPORTED": 1
+  }
+ },
+ "key": "7aa715691fee3eb3eafb32aac387b081b64d6275d3d2cffc85646b076ff39893",
+ "created": "2026-12-13T08:31:59.824017+00:00"
+}

@@ -366,12 +366,21 @@ def cmd_rescore(args) -> int:
 
 
 def cmd_gather(args) -> int:
+    from . import standards
     from .gather import gather
     from .results import fingerprints_now
 
     reports = gather(_load_jobs(args), args.results, args.reports, fingerprints_now())
     for name, rows in sorted(reports.items()):
         print(f"{name}: {len(rows)} rows -> {args.reports / (name + '.json')}")
+    rows = standards.gather(args.results)
+    if rows:
+        args.reports.mkdir(parents=True, exist_ok=True)
+        (args.reports / "standards.json").write_text(
+            json.dumps(rows, indent=1, default=str) + "\n", encoding="utf-8")
+        (args.reports / "standards.md").write_text(
+            standards.render_markdown(rows), encoding="utf-8")
+        print(f"standards: {len(rows)} record(s) -> {args.reports / 'standards.json'}")
     print(f"summary -> {args.reports / 'summary.md'}")
     return 0
 
@@ -497,8 +506,9 @@ def _model_sources(problems: list[specs.Problem]) -> dict[tuple[str, str], tuple
 
     out: dict[tuple[str, str], tuple[dict, list[str]]] = {}
     for p in problems:
-        key = (p.source["sha256"], model_cache_path(p.source, "").name)
-        out.setdefault(key, (p.source, []))[1].append(p.id)
+        for source in specs.source_files(p):
+            key = (source["sha256"], model_cache_path(source, "").name)
+            out.setdefault(key, (source, []))[1].append(p.id)
     return out
 
 
@@ -904,6 +914,35 @@ def _encoding_is_utf8(enc: str) -> bool:
         return False
 
 
+def cmd_standards(args) -> int:
+    from . import standards
+
+    if args.standards_cmd == "list":
+        for name, info in standards.STANDARDS.items():
+            print(f"{name}: {info['title']}")
+            print(f"  {info['source']}@{info['commit']} ({info['describe']})")
+        try:
+            path = standards.suite_dir(args.cache)
+            pin = standards.verify_pin(path)
+            print(f"  cache: {path} ({pin['case_dirs']} cases, "
+                  f"{'pinned' if pin['pinned'] else 'unpinned'})")
+        except Exception as exc:  # noqa: BLE001 - a missing cache is information
+            print(f"  cache: {exc}")
+        return 0
+    if args.standards_cmd == "fetch":
+        path = standards.fetch(args.cache, force=args.force)
+        print(f"SBML Test Suite ready at {path}")
+        return 0
+    if args.standards_cmd == "run":
+        return standards.run(args)
+    if args.standards_cmd == "score":
+        return standards.score(args)
+    if args.standards_cmd == "publish":
+        standards.publish(args)
+        return 0
+    raise AssertionError(args.standards_cmd)
+
+
 def cmd_doctor(args) -> int:
     import locale
 
@@ -955,6 +994,30 @@ def cmd_doctor(args) -> int:
     except specs.SpecError as exc:
         ok = False
         print(f"FAIL problem specs:\n{exc}")
+    # The fitting suite's separate interpreter (application layer): a warning
+    # here, and required by `bench submit` only when a fit job is selected.
+    try:
+        from . import env as _env
+
+        pybnf = _env.pybnf_identity()
+        if pybnf.get("error"):
+            print(f"WARN PyBNF: {pybnf['error']}")
+        else:
+            print(f"OK   PyBNF: {pybnf.get('pybnf')} "
+                  f"(bngsim {pybnf.get('bngsim')} {str(pybnf.get('bngsim_build'))[:12]}, "
+                  f"libRoadRunner {pybnf.get('roadrunner')})")
+    except Exception as exc:  # noqa: BLE001 - information, not a failure
+        print(f"WARN PyBNF: {exc}")
+    # Standards corpora are optional: a missing checkout is a warning, not a
+    # reason the core environment is not ready.
+    try:
+        from . import standards
+
+        pin = standards.verify_pin(standards.suite_dir(args.cache))
+        print(f"OK   SBML Test Suite: {pin['case_dirs']} cases at "
+              f"{str(pin['commit'])[:12]} ({pin['describe']})")
+    except Exception as exc:  # noqa: BLE001 - information, not a failure
+        print(f"WARN SBML Test Suite: {exc}")
     print("READY" if ok else "NOT READY")
     return 0 if ok else 1
 
@@ -1091,9 +1154,64 @@ def main(argv: list[str] | None = None) -> int:
     _common(p)
     p.set_defaults(fn=cmd_doctor)
 
+    p = sub.add_parser("standards", help="standards-layer conformance sets "
+                       "(SBML Test Suite)")
+    ss = p.add_subparsers(dest="standards_cmd", required=True)
+
+    def standards_name():
+        from . import standards
+
+        return standards.NAME
+
+    def std_common(q, *, results=True):
+        q.add_argument("--cache", type=Path, default=ROOT / ".cache",
+                       help="downloads and the suite checkout (default: ./.cache)")
+        q.add_argument("--suite-dir", type=Path,
+                       help="a checkout or its cases/semantic (default: "
+                            "$SBML_TEST_SUITE_DIR or the cache)")
+        q.add_argument("--allow-unpinned", action="store_true",
+                       help="run a checkout that is not at the pinned commit")
+        if results:
+            q.add_argument("--results", type=Path,
+                           default=ROOT / "results" / "standards" / standards_name(),
+                           help="where the conformance payloads and record go")
+
+    q = ss.add_parser("list", help="the standards sets and the cached suite")
+    q.add_argument("--cache", type=Path, default=ROOT / ".cache")
+    q.set_defaults(fn=cmd_standards)
+    q = ss.add_parser("fetch", help="sparse-checkout the pinned SBML Test Suite")
+    q.add_argument("--cache", type=Path, default=ROOT / ".cache")
+    q.add_argument("--force", action="store_true", help="re-checkout even if present")
+    q.set_defaults(fn=cmd_standards)
+    q = ss.add_parser("run", help="run the fair SBML Test Suite harness")
+    std_common(q)
+    q.add_argument("--engines", default="bngsim",
+                   help="comma list of bngsim,rr,amici,copasi, or all")
+    q.add_argument("--mode", default="both", choices=("correctness", "timing", "both"))
+    q.add_argument("--effort", default="high", choices=("low", "medium", "high"))
+    q.add_argument("--quick", type=int, default=0, help="first N cases after filters")
+    q.add_argument("--case", default="", help="one case, e.g. 00001")
+    q.add_argument("--tag-prefix", default="", help="only cases with this tag prefix")
+    q.set_defaults(fn=cmd_standards)
+    q = ss.add_parser("score", help="the official-equivalent SBML Test Suite score")
+    std_common(q)
+    q.add_argument("--effort", default="high", choices=("low", "medium", "high"))
+    q.add_argument("--quick", type=int, default=0, help="first N cases after filters")
+    q.add_argument("--case", default="", help="one case, e.g. 00001")
+    q.set_defaults(fn=cmd_standards)
+    q = ss.add_parser("publish", help="publish the conformance snapshot")
+    q.add_argument("--results", type=Path,
+                   default=ROOT / "results" / "standards" / standards_name())
+    q.add_argument("--out", type=Path, default=ROOT / "published")
+    q.add_argument("--root", type=Path, default=ROOT,
+                   help="the checkout the results were made in (for scrubbing)")
+    q.set_defaults(fn=cmd_standards)
+
     from . import sweep_cli
+    from .sens_conformance import add_parser as add_sens_conformance
 
     sweep_cli.add_parser(sub, ROOT)
+    add_sens_conformance(sub)
 
     args = ap.parse_args(argv)
     try:

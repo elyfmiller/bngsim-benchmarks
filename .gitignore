@@ -1,6 +1,7 @@
 # environment and downloads (.cache may be a symlink: a worktree shares the checkout's)
 .pixi/
 .cache
+.venv-pybnf/
 
 # results and gathered reports are published as bundles, never committed
 results/

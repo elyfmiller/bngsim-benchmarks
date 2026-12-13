@@ -928,3 +928,54 @@ def fingerprint(*, timing: bool) -> dict[str, Any]:
                 "libstdcxx_version": loader.get("libstdcxx_version"),
             }
     return fp
+
+
+# --------------------------------------------------------------------------- #
+# The separate PyBNF interpreter (the fit-net application suite)
+# --------------------------------------------------------------------------- #
+PYBNF_PROBE = (
+    "import json,importlib.metadata as m,bngsim;"
+    "from bngsim import _build_provenance as bp;"
+    "print(json.dumps({'pybnf':m.version('pybnf'),"
+    "'bngsim':bngsim.__version__,'bngsim_build':bp.gather().build_commit,"
+    "'roadrunner':m.version('libroadrunner')}))"
+)
+
+
+def pybnf_python() -> Path:
+    """The interpreter the fitting suite drives: ``$PYBNF_PYTHON``, else the
+    repository's ``.venv-pybnf`` (``tools/provision_pybnf.py``)."""
+    override = os.environ.get("PYBNF_PYTHON")
+    if override:
+        return Path(override)
+    return Path(__file__).resolve().parents[2] / ".venv-pybnf" / "bin" / "python"
+
+
+@lru_cache(maxsize=1)
+def pybnf_identity() -> dict[str, Any]:
+    """What the PyBNF interpreter has: PyBNF, bngsim (version and compiled build)
+    and libRoadRunner. Empty/None fields when it is missing or cannot answer."""
+    import subprocess
+    import sys
+
+    py = pybnf_python()
+    if not py.exists():
+        return {"python": str(py), "error": "not provisioned "
+                "(run `python tools/provision_pybnf.py`)"}
+    try:
+        proc = subprocess.run([str(py), "-c", PYBNF_PROBE], capture_output=True,
+                              text=True, timeout=180, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return {"python": str(py), "error": f"{type(exc).__name__}: {exc}"}
+    if proc.returncode != 0:
+        return {"python": str(py), "error": (proc.stderr or proc.stdout)[-500:]}
+    try:
+        return json.loads(proc.stdout.strip().splitlines()[-1])
+    except ValueError:
+        return {"python": str(py), "error": "unreadable probe output"}
+
+
+def pybnf_fingerprint() -> dict[str, Any]:
+    """The PyBNF interpreter identity as a job definition carries it (no path)."""
+    ident = pybnf_identity()
+    return {k: ident.get(k) for k in ("pybnf", "bngsim", "bngsim_build", "roadrunner")}

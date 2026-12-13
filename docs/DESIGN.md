@@ -112,7 +112,12 @@ These are used whole, as published by their maintainers:
 - DSMTS (discrete stochastic model test suite);
 - AMICI's own forward-sensitivity test cases.
 
-They are conformance sets, not representative models.
+They are conformance sets, not representative models. They are not core
+suites: a core suite is ten published models at positions 1–10, while a
+standards set has its own size and identity. `bench standards` runs the SBML
+Test Suite semantic cases as one artifact with per-case rows, and
+`bench sens-conformance` runs the 13 AMICI sensitivity edge cases (six analytic
+oracles and seven AMICI fixtures). See `docs/standards.md`.
 
 ### 3.2 Core suites
 
@@ -270,6 +275,16 @@ job yields three results:
      backend.
    - Each fit is one job.
    - Both backends' fits of a job run on the same node type.
+
+`fit-net` is the application-layer suite (`SUITE_LAYERS`): ten curated
+BNGL-Models jobs, not the paper's six. It has four jobs per member (fixed-point
+correctness, fixed-point timing, and two end-to-end timing jobs). The fixed
+points are the published parameter point plus 20 seeded draws from the conf's
+bounds (a documented local neighborhood where full-bound draws are
+ill-conditioned across backends), evaluated through PyBNF's own objective path
+with both backends. PyBNF
+runs in a separate pinned interpreter (`PYBNF_PYTHON`), with its bngsim build
+checked against the suite's. See `docs/fitting.md`.
 
 ## 4. Provenance rules
 

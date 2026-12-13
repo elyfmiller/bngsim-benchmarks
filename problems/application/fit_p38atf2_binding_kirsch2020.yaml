@@ -1,0 +1,48 @@
+id: fit_p38atf2_binding_kirsch2020
+layer: application
+title: Kirsch 2020 p38-ATF2 binding fit
+source:
+  repo: wshlavacek/BNGL-Models
+  commit: e1ea38cf2f14aad7d770188a142118ab61c02ace
+  path: pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl
+  sha256: bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0
+  format: bngl
+publications:
+- citation: Kirsch K et al. (2020). Co-regulation of the transcription controlling ATF2 phosphoswitch
+    by JNK and p38. Nat Commun 11:5769.
+  doi: 10.1038/s41467-020-19582-3
+verification:
+  kind: author_file
+  evidence: pybnf-jobs/Kirsch-2020/p38atf2_binding/VALIDATION.md
+capabilities:
+- fit
+protocol:
+  fit:
+    job: pybnf-jobs/Kirsch-2020/p38atf2_binding
+    conf: p38atf2_binding.conf
+    model: p38atf2_binding.bngl
+    files:
+      p38atf2_binding.conf: 3fc93d1f53de92ce695f40a6b569fbeb395d5bf81e989e6fc3be238d2464f467
+      p38atf2_binding.bngl: bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0
+      p38atf2_binding.exp: e4cd71bd2bbc8b21f480be44c3b10c00d23031a4d16087fd718141e07491df8d
+    points:
+      path: points/fit_p38atf2_binding_kirsch2020.json
+      sha256: f4b9e0c86a896143896df0fcbae9f94e6ed937525e738031725b7cce4990a82d
+    optimizer: de
+    budget:
+      max_iterations: 50
+      population_size: 12
+    parallel_count: 4
+    seed: 1
+    fixed_iterations: true
+    expected:
+      j_paper: 5.925546597527321
+      reduced_objective: 42.231234286198365
+      source: pybnf-jobs/Kirsch-2020/p38atf2_binding/nominal_check.json
+size:
+  species: 48
+  reactions: 152
+  free_parameters: 4
+  data_points: 19
+suites:
+  fit-net: 3
