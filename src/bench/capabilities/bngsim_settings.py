@@ -71,7 +71,7 @@ from . import ode
 from ._common import first_solves, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
-HARNESS_VERSION = "1"
+HARNESS_VERSION = "2"
 TIMING_PROTOCOL = dict(ode.TIMING_PROTOCOL)
 REPRO_TOL = ode.REPRO_TOL
 DEFAULT = "default"
@@ -329,16 +329,21 @@ class Variant:
         self.build_seconds = time.perf_counter() - t0
 
     def first(self):
-        with environment(self.spec.get("env")):
-            return self.run()
+        return self.run()
 
     def run(self):
-        return self.engine.run()
+        # The environment is part of the variant, not only of its build: a solver
+        # can read an option such as BNGSIM_LAPACK_DENSE again on a warm re-entry.
+        # Keeping it here is what makes the timed repetitions the same variant the
+        # correctness job and the first solve ran.
+        with environment(self.spec.get("env")):
+            return self.engine.run()
 
     def warm(self):
-        if self.kind == "sens":
-            return self.engine.run()
-        return self.engine.warm()
+        with environment(self.spec.get("env")):
+            if self.kind == "sens":
+                return self.engine.run()
+            return self.engine.warm()
 
     def output(self, raw) -> np.ndarray:
         """What the variant is judged on: the trajectory, or the packed (S, X)."""

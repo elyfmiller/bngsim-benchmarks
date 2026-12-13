@@ -117,6 +117,33 @@ def test_simulator_options_and_environment_are_scoped(monkeypatch):
     assert "BENCH_TEST_X" not in os.environ
 
 
+def test_a_variants_environment_stays_on_for_its_warm_runs(monkeypatch):
+    """A warm run is the same variant as the first: its environment is not only
+    the build's (BNGSIM_LAPACK_DENSE is read again by the solver on re-entry)."""
+    import os
+    import types
+
+    seen = []
+
+    class Engine:
+        def run(self):
+            seen.append(os.environ.get("BENCH_TEST_VARIANT_ENV"))
+            return "ran"
+
+        def warm(self):
+            seen.append(os.environ.get("BENCH_TEST_VARIANT_ENV"))
+            return "warm"
+
+    monkeypatch.delenv("BENCH_TEST_VARIANT_ENV", raising=False)
+    v = object.__new__(bs.Variant)
+    v.kind, v.spec, v.engine = "ode", {"env": {"BENCH_TEST_VARIANT_ENV": "1"}}, Engine()
+    assert v.warm() == "warm"
+    assert v.run() == "ran"
+    assert v.first() == "ran"
+    assert seen == ["1", "1", "1"]
+    assert "BENCH_TEST_VARIANT_ENV" not in os.environ
+
+
 def test_correctness_names_an_alternative_that_changes_the_answer(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
