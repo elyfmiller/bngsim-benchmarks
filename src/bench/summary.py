@@ -1154,6 +1154,7 @@ def index_readme(idx: dict[str, Any]) -> str:
                  "no snapshot is out of date for these): "
                  + ", ".join(idx["skipped_releases"]) + ".")
     rows = []
+    stale_details = []
     total = Counter()
     n_fail = 0
     n_published = 0
@@ -1162,8 +1163,7 @@ def index_readme(idx: dict[str, Any]) -> str:
         if e.get("snapshot") is not None:
             n_members += e["members"]
         if e.get("snapshot") is None:
-            rows.append([e["suite"], e["description"], str(e["members"]), "–", "–", "–",
-                         "not published"])
+            rows.append([e["suite"], "–", "–", "–", "–", "not published"])
             continue
         n_published += 1
         b = e.get("bngsim") or {}
@@ -1171,21 +1171,21 @@ def index_readme(idx: dict[str, Any]) -> str:
         total.update(t)
         f = e["reference_failures"]["failures"]
         n_fail += f
+        readme = f"{e['snapshot']}/{README}"
         if e["status"] == staleness.CURRENT:
             status = "CURRENT" + (f" ({'; '.join(e['notes'])})" if e.get("notes") else "")
         else:
-            status = f"**{e['status']}**: " + "; ".join(e["reasons"])
-        readme = f"{e['snapshot']}/{README}"
+            status = f"**{e['status']}**"
+            stale_details.append(f"- [{e['suite']}]({readme}): " + "; ".join(e["reasons"]))
         p = e.get("pending") or {}
         n_pending = (p.get("correctness") or 0) + (p.get("timing") or 0)
         marks = "".join(f", **{word}**" for word, on in
                         (("provisional", e.get("provisional")), ("partial", e.get("partial")))
                         if on) + (f" ({n_pending} job{'s' if n_pending != 1 else ''} pending)"
                                   if e.get("partial") else "")
-        rows.append([f"[{e['suite']}]({readme})", e["description"],
+        rows.append([f"[{e['suite']}]({readme})",
                      f"{e['members']} / {e['job_recipe']}",
-                     f"bngsim {b.get('version')}, {str(e.get('published') or '')[:10]}"
-                     f"{marks}",
+                     f"{b.get('version')}, {str(e.get('published') or '')[:10]}{marks}",
                      f"[{_result_cell(t)}]({readme}#bngsims-result)",
                      f"[{f}]({readme}#what-the-reference-engines-got-wrong)", status])
     headline = []
@@ -1243,13 +1243,18 @@ def index_readme(idx: dict[str, Any]) -> str:
         *headline,
         seen,
         "",
-        *_table(["suite", "what", "models / jobs", "latest snapshot", "BNGsim result",
-                 "reference failures", "status"], "llrllrl", rows),
+        *_table(["suite", "models / jobs", "snapshot", "BNGsim result",
+                 "reference failures", "status"], "llllrl", rows),
         "",
         "*models / jobs*: the suite's members, then its correctness jobs, with the "
         "settings or reference sets that make more than one job per member. The "
         "BNGsim result column is a tally of those jobs.",
         "",
+        *(["<details>",
+           f"<summary>Why {len(stale_details)} snapshot"
+           f"{'s are' if len(stale_details) != 1 else ' is'} out of date</summary>", "",
+           *stale_details,
+           "</details>", ""] if stale_details else []),
         "*BNGsim*: correct where it agrees with every reference that ran (a reference that "
         "crashed, timed out or was refuted by two others is the reference's failure, and "
         "so is a disagreement a reviewed attribution puts on the reference); wrong where a "

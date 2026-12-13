@@ -154,12 +154,11 @@ def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp
     text = summary.index_readme(idx)
     assert f"Newest bngsim release on PyPI: {NEXT} (looked up 2026-11-25)." in text
     readme = f"ode-net/{BNGSIM.snapshot}/README.md"
-    assert (f"| [ode-net]({readme}) | " + summary.DESCRIPTIONS["ode-net"]
-            + f" | 10 / 10 jobs | bngsim {PIN}, 2026-11-23 | [correct 10 of 10 jobs; wrong 0]({readme}"
-            f"#bngsims-result) | [10]({readme}#what-the-reference-engines-got-wrong) | "
-            f"**OUT OF DATE**: bngsim {NEXT} is on PyPI (snapshot: {PIN})") in text
-    assert ("| ss-net | " + summary.DESCRIPTIONS["ss-net"]
-            + " | 0 | – | – | – | not published |") in text
+    assert (f"| [ode-net]({readme}) | 10 / 10 jobs | {PIN}, 2026-11-23 | "
+            f"[correct 10 of 10 jobs; wrong 0]({readme}#bngsims-result) | "
+            f"[10]({readme}#what-the-reference-engines-got-wrong) | **OUT OF DATE** |") in text
+    assert f"bngsim {NEXT} is on PyPI (snapshot: {PIN})" in text
+    assert "| ss-net | – | – | – | – | not published |" in text
     assert "- **BNGsim correct: 10 of 10 jobs** (10 with every reference agreeing)" in text
     assert entry["bngsim_result"]["correct"] == 10 and entry["bngsim_result"]["wrong"] == 0
     assert entry["reference_failures"] == {"failures": 10, "not_filed": 10}
@@ -213,7 +212,7 @@ def test_the_landing_page_shows_only_latest_results_and_links_the_archive(
     assert entry["older"] == [f"ode-net/{old.name}"]
 
     landing = files[out / summary.README]
-    assert f"bngsim {entry['bngsim']['version']}, " in landing
+    assert f"{entry['bngsim']['version']}, " in landing
     assert old.name not in landing and "(+1 older)" not in landing
     assert f"[archive]({summary.ARCHIVE_README})" in landing
 
@@ -272,9 +271,10 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     t = entry["bngsim_result"]
     assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
     text = summary.index_readme(idx)
-    assert (f"| 10 / 10 jobs | bngsim {PIN}, 2026-11-23, **partial** (2 jobs pending) | [correct 9 of 9 jobs; "
+    assert (f"| 10 / 10 jobs | {PIN}, 2026-11-23, **partial** (2 jobs pending) | [correct 9 of 9 jobs; "
             "wrong 0; pending 1]") in text
-    assert "**OUT OF DATE**: partial: no result yet for model_07 |" in text
+    assert "| **OUT OF DATE** |" in text
+    assert "partial: no result yet for model_07" in text
     assert "- Pending: 1 (jobs of a partial snapshot with no result yet" in text
 
 
@@ -310,7 +310,7 @@ def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data,
     readme = files[out / summary.README]
     assert (f"**Provisional: the results of bngsim {PIN} are provisional**: {why}. "
             f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE});") in readme
-    assert f"| 10 / 10 jobs | bngsim {PIN}, 2026-11-23, **provisional** | [correct 10 of 10 jobs;" in readme
+    assert f"| 10 / 10 jobs | {PIN}, 2026-11-23, **provisional** | [correct 10 of 10 jobs;" in readme
     assert f"- **Provisional**: {why}." in files[dest / summary.README].splitlines()
     # Another release's results being provisional marks nothing here.
     (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({NEXT: why}))
@@ -395,7 +395,7 @@ def test_publish_index_and_staleness_commands(spec_data, write_spec, tmp_path, m
     assert f"bngsim {NEXT} is on PyPI" in md.read_text()
     assert "does not show this yet" in md.read_text()
     assert cli.main(["publish", "--index", "--offline", *common]) == 0
-    assert f"**OUT OF DATE**: bngsim {NEXT}" in (out / "README.md").read_text()
+    assert f"bngsim {NEXT} is on PyPI" in (out / "README.md").read_text()
     assert cli.main(["staleness", "--offline", *common, "--markdown", str(md)]) == 1
     assert "does not show this yet" not in md.read_text()
 
