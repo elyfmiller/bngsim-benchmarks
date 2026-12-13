@@ -64,6 +64,21 @@ def test_the_index_lists_every_published_sweep():
     assert all(e["figure"] for e in idx["sweeps"])
 
 
+def test_the_landing_page_has_a_collapsible_table_for_every_suite():
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    text = summary.index_readme(idx, PUBLISHED)
+    assert "## Suite tables" in text
+    for e in idx["suites"]:
+        if not e.get("snapshot"):
+            continue
+        assert f"<summary><strong>{e['suite']}</strong>" in text
+        assert f"[Full snapshot]({e['snapshot']}/)" in text
+    # A synthetic index has no snapshots to read and stays self-contained.
+    assert "## Suite tables" not in summary.index_readme(
+        {"bngsim_release": {}, "skipped_releases": {}, "provisional_releases": {},
+         "suites": [], "standards": [], "sweeps": []})
+
+
 def test_the_sweep_figures_are_generated_and_embedded():
     files = plots.generated(PUBLISHED)
     assert set(files) == {PUBLISHED / "sweeps" / plots.FIGURE_DIR / name

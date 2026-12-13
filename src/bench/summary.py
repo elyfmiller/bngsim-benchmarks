@@ -1256,6 +1256,122 @@ def _sweeps_section(entries: list[dict[str, Any]]) -> list[str]:
     return lines
 
 
+def _suite_details(snap: Snapshot, entry: dict[str, Any]) -> list[str]:
+    """One suite's compact correctness and timing tables, collapsed. The full
+    snapshot keeps every record, reference failure and timing quantity."""
+    caps = snap.manifest.get("capabilities") or []
+    groups = _groups(snap.correctness)
+    multi = len({setting for (_, setting), _ in groups}) > 1
+    engines = [e for e in _engine_order(
+        {r["engine"] for r in snap.correctness if r.get("engine")}, snap.manifest)
+        if not e.startswith("bngsim")]
+    rows = []
+    for (pos, setting), g in groups:
+        by = {r.get("engine") or "": r for r in g}
+        _, how = bngsim_result(g, caps)
+        rows.append([str(pos), g[0]["problem"], *([setting] if multi else []),
+                     RESULT_WORDS.get(how, how),
+                     *(_verdict(by[e]) if e in by else "–" for e in engines)])
+    lines = ["<details>"]
+    t = entry.get("bngsim_result") or {}
+    summary = f"{t.get('correct', 0)} of {t.get('jobs', 0)} correct"
+    extra = []
+    if t.get("wrong"):
+        extra.append(f"{t['wrong']} wrong")
+    if t.get("declines"):
+        extra.append(f"{t['declines']} declines")
+    if t.get("not_judged"):
+        extra.append(f"{t['not_judged']} not judged")
+    if extra:
+        summary += "; " + ", ".join(extra)
+    lines[0] = f"<details><summary><strong>{snap.suite}</strong> — {summary}</summary>"
+    lines += ["",
+              f"[Full snapshot]({entry['snapshot']}/) · correctness and timing, "
+              "one row per member.", "",
+              "### Correctness", "",
+              *_table(["#", "model", *(["setting"] if multi else []), "BNGsim",
+                       *engines],
+                      "rl" + ("l" if multi else "") + "l" + "l" * len(engines), rows)]
+    timing = _compact_timing(snap)
+    if timing:
+        lines += ["", "### Timing", "",
+                  "Median warm solve for BNGsim, then each reference's solve time "
+                  "divided by BNGsim's (above 1, BNGsim is faster). The full snapshot "
+                  "has every timing quantity, confidence interval and pre-sim cost.",
+                  "", *timing]
+    lines += ["", "</details>", ""]
+    return lines
+
+
+def _compact_timing(snap: Snapshot) -> list[str]:
+    """One row per member: BNGsim's median warm solve and each reference's ratio
+    to it, for the snapshot's primary timing quantity."""
+    if not snap.timing:
+        return []
+    from .gather import like_for_like
+
+    primary = _quantity_order(snap.timing)[0]
+    rows_all = [r for r in snap.timing
+                if _quantity(r) == primary or not r.get("engine")]
+    groups = _groups(rows_all)
+    capability = next(iter(snap.manifest.get("capabilities") or []), "")
+    engines = [e for e in _engine_order(
+        {r["engine"] for r in rows_all if r.get("engine")}, snap.manifest)
+        if not e.startswith("bngsim")]
+    engines = [e for e in engines if any(
+        r.get("engine") == e and r.get("status") == "timed" for r in rows_all)]
+    multi = len({setting for (_, setting), _ in groups}) > 1
+    rows = []
+    for (pos, setting), g in groups:
+        b = next((r for r in g if r.get("engine") == "bngsim"
+                  and r.get("status") == "timed"), None)
+        cells = []
+        for e in engines:
+            r = next((r for r in g if r.get("engine") == e
+                      and r.get("status") == "timed"), None)
+            ratio = ""
+            if b is not None and r is not None and like_for_like(capability, setting, e):
+                try:
+                    ratio = _ratio(float(r["sim_median_seconds"])
+                                   / float(b["sim_median_seconds"]))
+                except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                    ratio = ""
+            cells.append(ratio or "–")
+        rows.append([str(pos), g[0]["problem"], *([setting] if multi else []),
+                     seconds(b.get("sim_median_seconds")) if b is not None else "–",
+                     *cells])
+    if not rows:
+        return []
+    lead = 3 if multi else 2
+    used = [i for i in range(len(engines))
+            if any(r[lead + 1 + i] != "–" for r in rows)]
+    engines = [engines[i] for i in used]
+    rows = [r[:lead + 1] + [r[lead + 1 + i] for i in used] for r in rows]
+    return _table(["#", "model", *(["setting"] if multi else []), "BNGsim (s)",
+                   *engines],
+                  "rl" + ("l" if multi else "") + "r" + "r" * len(engines), rows)
+
+
+def _suite_tables(idx: dict[str, Any], published: Path | None) -> list[str]:
+    """The landing page's collapsible per-suite tables, empty without the
+    published directory (a synthetic index has no snapshots to read)."""
+    if published is None:
+        return []
+    blocks = []
+    for entry in idx.get("suites") or []:
+        if not entry.get("snapshot"):
+            continue
+        snap = read_snapshot(Path(published) / entry["snapshot"])
+        blocks.extend(_suite_details(snap, entry))
+    if not blocks:
+        return []
+    return ["", "## Suite tables", "",
+            "Compact correctness and timing tables for every published suite, "
+            "collapsed so the page stays readable. Follow a suite's full snapshot "
+            "for its records, reference failures and every timing quantity.", "",
+            *blocks]
+
+
 def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
     """The index's standards-conformance section, empty when there is none."""
     if not entries:
@@ -1283,7 +1399,7 @@ def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
             ""]
 
 
-def index_readme(idx: dict[str, Any]) -> str:
+def index_readme(idx: dict[str, Any], published: Path | None = None) -> str:
     rel = idx.get("bngsim_release") or {}
     seen = (f"Newest bngsim release on PyPI: {rel['version']} (looked up {rel['checked']})."
             if rel.get("version") else "Newest bngsim release on PyPI: not looked up.")
@@ -1388,6 +1504,7 @@ def index_readme(idx: dict[str, Any]) -> str:
         "settings or reference sets that make more than one job per member. The "
         "BNGsim result column is a tally of those jobs.",
         "",
+        *_suite_tables(idx, published),
         *_standards_section(idx.get("standards") or []),
         *_sweeps_section(idx.get("sweeps") or []),
         *(["<details>",
@@ -1539,7 +1656,7 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
                 snap, provisional.get((snap.manifest.get("bngsim") or {}).get("version")))
     idx = index(published, problems, jobs, release=release, root=root, snaps=snaps)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
-    files[published / README] = index_readme(idx)
+    files[published / README] = index_readme(idx, published)
     # The superseded snapshots, reachable without crowding the latest results.
     files[published / ARCHIVE_README] = archive_readme(idx)
     # Every reference-engine failure, by engine, across the suites and screening.
