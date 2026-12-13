@@ -80,6 +80,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -160,6 +161,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -237,6 +239,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -312,6 +315,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -394,6 +398,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -471,6 +476,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -547,6 +553,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -623,6 +630,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "15 jobs (10 auto + 5 fitted)",
    "correctness": {
     "jobs": 15,
     "outcomes": {
@@ -702,6 +710,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "20 jobs (10 self-consistency + 10 with references)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -782,6 +791,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "10 jobs",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -861,6 +871,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "20 jobs (10 nf_exact + 10 nf_reject)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -938,6 +949,7 @@
     "correctness": 0,
     "timing": 0
    },
+   "job_recipe": "20 jobs (10 nf_exact + 10 nf_reject)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
