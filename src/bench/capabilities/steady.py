@@ -18,6 +18,14 @@ reading the same generated network:
 - **amici** -- AMICI's steady state by simulation (its ``integrationOnly`` mode, the
   one its defaults amount to), on the same SBML, compiled once.
 
+The suite also has an additive **AMICI direct-Newton family** (``amici-direct``
+setting): the same references plus ``amici_newton`` (``integrateIfNewtonFails``) and
+``amici_newton_only`` (``newtonOnly``), each with Newton enabled and sensitivities off.
+It is a separate pair of jobs per member, so the legacy jobs keep their ids, results
+and outcomes. A direct mode is judged by the same integration reference, the other
+engines and the engine-free checks; an unguarded root on another branch is AMICI's
+failure, not a redefinition of the suite's verdict.
+
 and against two **engine-free checks**, computed by the harness from its own reading
 of the ``.net`` (``bench.netfile``), with no engine's code involved:
 
@@ -123,6 +131,11 @@ CAPABILITY = "steady_state"
 HARNESS_VERSION = "2"
 # The job id's setting: BNGsim's Newton solve (integration burst, KINSOL polish).
 SETTING = "newton"
+# AMICI's direct-Newton modes are an additive job family of the same suites, not
+# extra engines in the legacy jobs: the legacy jobs keep their ids, definitions,
+# results and outcomes, and the direct jobs carry their own setting and harness.
+DIRECT_HARNESS_VERSION = "1"
+DIRECT_SETTING = "amici-direct"
 
 TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budget_seconds": 120.0}
 # A timing-only part of the key, as in ode. 2: a timing records each engine's first
@@ -184,6 +197,25 @@ REFERENCE_SETTINGS = {
               "steady_state_tolerance_factor": 1.0},
     "copasi": {"task": "Steady-State", "method": "Enhanced Newton (COPASI's defaults)"},
 }
+# The additive AMICI direct-Newton family's settings. It is a mode ablation of the
+# same AMICI build: the protocol's tolerances, sensitivities off, Newton enabled
+# (AMICI ships it disabled), and the same pure-sink mask as BNGsim. The robust mode
+# is the counterpart of BNGsim's guarded KINSOL solve; newtonOnly is the unguarded
+# root finder, whose wrong-branch and off-manifold answers are findings, not a
+# reason to change the legacy suite's verdict.
+AMICI_DIRECT_SETTINGS = {
+    "newton_max_steps": 100,
+    "tolerances": "protocol rtol/atol",
+    "steady_state_tolerances": "protocol rtol/atol",
+    "steady_state_tolerance_factor": 1.0,
+    "sensitivities": "off (order and method none)",
+    "mask": "write-only accumulators excluded on AMICI's reduced solver states",
+}
+DIRECT_REFERENCE_SETTINGS = {
+    **REFERENCE_SETTINGS,
+    "amici_newton": {"mode": "integrateIfNewtonFails", **AMICI_DIRECT_SETTINGS},
+    "amici_newton_only": {"mode": "newtonOnly", **AMICI_DIRECT_SETTINGS},
+}
 COMPARATORS = ("bngsim_integration",)
 
 
@@ -236,8 +268,13 @@ def scan_target(scan: dict[str, Any]) -> str:
 
 
 def engines_id() -> str:
-    """The ``engines`` id segment: BNGsim versus every registered reference."""
+    """The legacy ``engines`` id segment: BNGsim versus every legacy reference."""
     return "bngsim-vs-" + "-".join(REFERENCE_ENGINES)
+
+
+def direct_engines_id() -> str:
+    """The additive direct-Newton family's ``engines`` id segment."""
+    return "bngsim-vs-" + "-".join(DIRECT_REFERENCE_ENGINES)
 
 
 def jobs(problem: Problem) -> list[Job]:
@@ -283,6 +320,52 @@ def jobs(problem: Problem) -> list[Job]:
         timed["timing_points"] = timing_points(problem)
     timing = Job(
         CAPABILITY, problem.id, engines, SETTING, TIMING,
+        definition={**base, **timed},
+        est_seconds=est_t,
+        timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_t),
+        requires=correctness.id,
+    )
+    return [correctness, timing, *_direct_jobs(problem, fmt)]
+
+
+def _direct_jobs(problem: Problem, fmt: str) -> list[Job]:
+    """The additive AMICI direct-Newton jobs of the same suite and protocol.
+
+    They carry their own engine set, setting, harness version and reference
+    settings, so the legacy jobs' ids, definitions and results are untouched.
+    """
+    proto = protocol(problem)
+    engines = direct_engines_id()
+    base = {
+        "harness": f"{CAPABILITY}/{engines}/{DIRECT_HARNESS_VERSION}",
+        "source_sha256": problem.source["sha256"],
+        "protocol": proto,
+        "setting": {"bngsim": BNGSIM_SETTINGS, "codegen": "auto"},
+        "reference_versions": {"amici": env.amici_version()},
+        "reference_settings": DIRECT_REFERENCE_SETTINGS,
+        "reference_engine_names": list(DIRECT_REFERENCE_ENGINES),
+    }
+    if fmt == "sbml":
+        from . import steady_sbml
+
+        base["input"] = {"format": "sbml", "harness": steady_sbml.SBML_HARNESS_VERSION}
+        base["setting"] = {"bngsim": steady_sbml.BNGSIM_SETTINGS, "codegen": "auto"}
+        base["reference_settings"] = steady_sbml.DIRECT_REFERENCE_SETTINGS
+    est_c, est_t = planning_seconds(problem)
+    backstop = (len(DIRECT_REFERENCE_ENGINES) + len(COMPARATORS) + 2) \
+        * engine_budget_seconds(problem)
+    verdict = VERDICT if fmt != "sbml" else steady_sbml.VERDICT
+    correctness = Job(
+        CAPABILITY, problem.id, engines, DIRECT_SETTING, CORRECTNESS,
+        definition={**base, "verdict": verdict},
+        est_seconds=est_c,
+        timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_c, backstop),
+    )
+    timed = {"timing": TIMING_PROTOCOL, "timing_check": REPRO_CHECK_VERSION}
+    if timing_points(problem):
+        timed["timing_points"] = timing_points(problem)
+    timing = Job(
+        CAPABILITY, problem.id, engines, DIRECT_SETTING, TIMING,
         definition={**base, **timed},
         est_seconds=est_t,
         timeout_seconds=max(MIN_TIMEOUT_SECONDS, TIMEOUT_FACTOR * est_t),
@@ -878,6 +961,9 @@ class AmiciSteady:
 
     NAME = "amici"
     INPUT = "sbml"
+    MODE_TEXT = "integrationOnly (simulation to steady state)"
+    MODE_ENUM = "SteadyStateComputationMode_integrationOnly"
+    NEWTON_MAX_STEPS = 0
 
     def __init__(self, sbml: Path, species_names: list[str], name_to_id: dict[str, str],
                  proto: dict[str, Any], pts: list[dict[str, float]]):
@@ -891,8 +977,7 @@ class AmiciSteady:
         t1 = time.perf_counter()
         self.model = self.build.loaded.get_model()
         self.model.set_timepoints([np.inf])
-        self.model.set_steady_state_computation_mode(
-            asun.SteadyStateComputationMode_integrationOnly)
+        self.model.set_steady_state_computation_mode(getattr(asun, self.MODE_ENUM))
         self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         pos = {sid: i for i, sid in enumerate(self.model.get_state_ids())}
         unmapped = [i for i in want if i not in pos]
@@ -913,7 +998,7 @@ class AmiciSteady:
             self.setters[name] = (setter, pid)
 
     def _solver(self):
-        from amici.sim.sundials import LinearMultistepMethod, SensitivityOrder
+        from amici.sim import sundials as asun
 
         p = self.proto
         solver = self.model.create_solver()
@@ -922,8 +1007,8 @@ class AmiciSteady:
         solver.set_relative_tolerance_steady_state(float(p["rtol"]))
         solver.set_absolute_tolerance_steady_state(float(p["atol"]))
         solver.set_steady_state_tolerance_factor(1.0)
-        solver.set_sensitivity_order(SensitivityOrder.none)
-        solver.set_linear_multistep_method(LinearMultistepMethod.BDF)
+        solver.set_sensitivity_order(asun.SensitivityOrder.none)
+        solver.set_linear_multistep_method(asun.LinearMultistepMethod.BDF)
         return solver
 
     def solve_all(self, detailed: bool = False) -> np.ndarray:
@@ -950,12 +1035,120 @@ class AmiciSteady:
         return np.array(out)
 
     def config(self) -> dict[str, Any]:
-        return {"mode": "integrationOnly (simulation to steady state)",
+        return {"mode": self.MODE_TEXT,
                 "version": env.amici_version(),
                 "output": "amount", "load_seconds": self.load_seconds,
                 # The compile (measured here, or when the stored build was made) and
                 # whether it came from the store: ``bench.amici_cache``.
                 **self.build.fields()}
+
+
+class AmiciDirectSteady:
+    """The additive direct-Newton family's shared solver and record.
+
+    AMICI ships Newton disabled (``newton_maxsteps = 0``), so both modes enable
+    it, and switch sensitivities off as a method as well as order none: AMICI
+    refuses ``newtonOnly`` against a forward-sensitivity method. The rest of the
+    solve is the legacy ``AmiciSteady``'s -- the protocol's tolerances and the
+    same compiled model -- so a difference is the computation mode's.
+    """
+
+    DIRECT = True
+
+    def _solver(self):
+        from amici.sim import sundials as asun
+
+        solver = super()._solver()
+        solver.set_sensitivity_method(asun.SensitivityMethod_none)
+        solver.set_newton_max_steps(self.NEWTON_MAX_STEPS)
+        return solver
+
+    def config(self) -> dict[str, Any]:
+        out = {**super().config(),
+               "newton_max_steps": self.NEWTON_MAX_STEPS,
+               "sensitivities": "off (order and method none)"}
+        if hasattr(self, "masked_states"):
+            out["mask"] = {"solver_states": self.solver_states,
+                           "masked_states": self.masked_states}
+        return out
+
+
+def set_solver_state_mask(model, want: list[str], sinks: list[int]) -> tuple[int, int]:
+    """Exclude the pure sinks ``sinks`` (indices into ``want``) from AMICI's
+    steady-state convergence test, on its reduced solver-state vector.
+
+    Positive entries include a state; non-positive entries exclude it. AMICI
+    applies conservation laws, so the mask is over ``get_state_ids_solver``, not
+    the full state list; a sink a law eliminated is an error rather than a
+    silently different subspace. Returns ``(solver states, masked states)``.
+    """
+    solver_ids = list(model.get_state_ids_solver())
+    at = {sid: i for i, sid in enumerate(solver_ids)}
+    mask = np.ones(len(solver_ids), dtype=float)
+    masked = []
+    for i in sinks:
+        sid = want[i]
+        # AMICI prefixes a name that collides with its own generated symbols
+        # (``k`` -> ``amici_k``); a species id can need the same alias.
+        hit = next((c for c in (sid, f"amici_{sid}") if c in at), None)
+        if hit is None:
+            raise RuntimeError(
+                f"AMICI's reduced solver has no state for pure-sink species {sid!r}; "
+                "a conservation law eliminated it, so the two engines cannot mask "
+                "the same subspace")
+        mask[at[hit]] = 0.0
+        masked.append(hit)
+    model.set_steadystate_mask(mask)
+    return len(solver_ids), len(masked)
+
+
+class AmiciDirectNetSteady(AmiciDirectSteady):
+    """A direct-Newton AMICI reference on the SBML exported from a ``.net``.
+
+    ``sinks`` are indices into the network's species, as BNGsim's mask uses.
+    AMICI applies conservation laws and solves a reduced system, so the mask is
+    built over ``get_state_ids_solver`` (not the full state list) and a sink a
+    law eliminated is an error rather than a silently different subspace.
+    """
+
+    WANTS_SINKS = True
+
+    def __init__(self, sbml: Path, species_names: list[str], name_to_id: dict[str, str],
+                 proto: dict[str, Any], pts: list[dict[str, float]],
+                 sinks: list[int] = ()):
+        super().__init__(sbml, species_names, name_to_id, proto, pts)
+        if not sinks:
+            return
+        want = _align(species_names, name_to_id)
+        self.solver_states, self.masked_states = set_solver_state_mask(
+            self.model, want, sinks)
+
+
+class AmiciNewtonSteady(AmiciDirectNetSteady, AmiciSteady):
+    """AMICI's damped Newton with its integration fallback.
+
+    ``integrateIfNewtonFails``: attempt Newton first and integrate only when
+    Newton reports failure. This is AMICI's robust route, the counterpart of
+    BNGsim's guarded KINSOL solve, and it is what the paper compares.
+    """
+
+    NAME = "amici_newton"
+    MODE_TEXT = "integrateIfNewtonFails (damped Newton, integration fallback)"
+    MODE_ENUM = "SteadyStateComputationMode_integrateIfNewtonFails"
+    NEWTON_MAX_STEPS = 100
+
+
+class AmiciNewtonOnlySteady(AmiciDirectNetSteady, AmiciSteady):
+    """AMICI's damped Newton with no fallback (``newtonOnly``).
+
+    A root of f(y)=0 is not necessarily the state the dynamics reaches, so this
+    is the mode that exposes AMICI's off-manifold and wrong-branch failures.
+    """
+
+    NAME = "amici_newton_only"
+    MODE_TEXT = "newtonOnly (damped Newton, no integration fallback)"
+    MODE_ENUM = "SteadyStateComputationMode_newtonOnly"
+    NEWTON_MAX_STEPS = 100
 
 
 class CopasiSteady:
@@ -1044,6 +1237,18 @@ REFERENCE_ENGINES: dict[str, type] = {
     CopasiSteady.NAME: CopasiSteady,
     AmiciSteady.NAME: AmiciSteady,
 }
+# The additive direct-Newton job family: every legacy reference, plus AMICI's two
+# direct modes. It is a complete comparison of its own, so a direct mode is judged
+# against the same independent engines as the legacy suite, and the legacy jobs
+# keep their ids, definitions and results.
+AMICI_DIRECT_ENGINES: dict[str, type] = {
+    AmiciNewtonSteady.NAME: AmiciNewtonSteady,
+    AmiciNewtonOnlySteady.NAME: AmiciNewtonOnlySteady,
+}
+DIRECT_REFERENCE_ENGINES: dict[str, type] = {
+    **REFERENCE_ENGINES,
+    **AMICI_DIRECT_ENGINES,
+}
 INTEGRATION_REFERENCE = RunNetworkSteady.NAME
 
 BUILD_STAGE = {
@@ -1052,21 +1257,57 @@ BUILD_STAGE = {
     "run_network": "integration (subprocesses)",
     "roadrunner": "SBML load (LLVM JIT) + moiety analysis",
     "amici": "SBML import + C++ compile",
+    "amici_newton": "SBML import + C++ compile",
+    "amici_newton_only": "SBML import + C++ compile",
     "copasi": "SBML import",
 }
 
 
-def _build_reference(name: str, prep: dict[str, Any], *, out_prefix: Path, timeout: float):
+def job_references(job) -> tuple[str, ...]:
+    """The references a job compares, from its definition.
+
+    Legacy jobs carry no list and use ``REFERENCE_ENGINES`` (so a test may still
+    monkeypatch that registry); a direct job names its additive family.
+    """
+    definition = getattr(job, "definition", None) or {}
+    names = definition.get("reference_engine_names")
+    return tuple(names) if names else tuple(REFERENCE_ENGINES)
+
+
+def job_registry(job, prep: dict[str, Any] | None = None) -> dict[str, type]:
+    """The job's reference classes, in order, for its input format.
+
+    A legacy job (no ``reference_engine_names``) reads the legacy registry alone,
+    so a test that replaces it still controls the job; a direct job reads the
+    additive family's registry.
+    """
+    definition = getattr(job, "definition", None) or {}
+    direct = bool(definition.get("reference_engine_names"))
+    names = job_references(job)
+    if prep is not None and prep.get("format") == "sbml":
+        from . import steady_sbml
+
+        available = (steady_sbml.DIRECT_SBML_REFERENCE_ENGINES if direct
+                     else steady_sbml.SBML_REFERENCE_ENGINES)
+    else:
+        available = DIRECT_REFERENCE_ENGINES if direct else REFERENCE_ENGINES
+    return {name: available[name] for name in names}
+
+
+def _build_reference(name: str, prep: dict[str, Any], *, out_prefix: Path, timeout: float,
+                     registry: dict[str, type] | None = None):
     if prep.get("format") == "sbml":
         from . import steady_sbml
 
-        return steady_sbml.build_reference(name, prep, out_prefix=out_prefix, timeout=timeout)
-    cls = REFERENCE_ENGINES[name]
+        return steady_sbml.build_reference(name, prep, out_prefix=out_prefix, timeout=timeout,
+                                           registry=registry)
+    cls = (registry or REFERENCE_ENGINES)[name]
     if cls.INPUT == "net":
         return cls(prep["point_nets"], prep["proto"], out_prefix, timeout=timeout,
                    sinks=prep["sinks"])
+    kwargs = {"sinks": prep["sinks"]} if getattr(cls, "WANTS_SINKS", False) else {}
     return cls(prep["sbml"], prep["species_names"], prep["name_to_id"], prep["proto"],
-               prep["points"])
+               prep["points"], **kwargs)
 
 
 def _build_bngsim(prep: dict[str, Any], method: str) -> BngsimSteady:
@@ -1205,11 +1446,13 @@ def _cold_bngsim(prep: dict[str, Any], method: str):
     return fn
 
 
-def _cold_reference(name: str, prep: dict[str, Any], out_prefix: Path, timeout: float):
+def _cold_reference(name: str, prep: dict[str, Any], out_prefix: Path, timeout: float,
+                    registry: dict[str, type] | None = None):
     def fn(stage):
         t0 = time.perf_counter()
         stage(BUILD_STAGE.get(name, "build"))
-        ref = _build_reference(name, prep, out_prefix=out_prefix, timeout=timeout)
+        ref = _build_reference(name, prep, out_prefix=out_prefix, timeout=timeout,
+                               registry=registry)
         stage(f"steady state at {len(prep['points'])} point(s)")
         states = ref.solve_all(detailed=True)
         return states, {**ref.config(), "cold_seconds": amici_cache.cold_seconds(t0, ref)}
@@ -1272,10 +1515,12 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     not_applicable = dict(prep.get("not_applicable") or {})
     integration_reference = prep.get("integration_reference", INTEGRATION_REFERENCE)
     info["integration_reference"] = integration_reference
-    for name in REFERENCE_ENGINES:
+    registry = job_registry(job, prep)
+    for name in registry:
         if name in not_applicable:
             continue
-        out = isolated(name, _cold_reference(name, prep, workdir / name / "rn", timeout))
+        out = isolated(name, _cold_reference(name, prep, workdir / name / "rn", timeout,
+                                             registry=registry))
         if "error" in out:
             ref_errors[name] = out["error"]
         else:
@@ -1289,7 +1534,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     # A reference is used only if it answered the question (see the docstring).
     valid: dict[str, np.ndarray] = {}
     reference_checks: dict[str, Any] = {}
-    for name in REFERENCE_ENGINES:
+    for name in registry:
         if name not in states:
             continue
         reference_checks[name] = {"engine_free": _summary(checks[name])}
@@ -1348,7 +1593,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     info["states"] = _states_record(states, prep)
 
     passed = bool(verdicts) and all(v.get("passed") for v in verdicts.values())
-    n_refs = len(REFERENCE_ENGINES) - len(not_applicable)
+    n_refs = len(registry) - len(not_applicable)
     if bn_error:
         result = outcome(bn_error, ref_errors, n_refs, False)
         if bn_error.startswith("TIMEOUT") and result == "EXCEPTION":
@@ -1377,7 +1622,7 @@ def _correctness_errors(job: Job, ctx: dict[str, Any]) -> dict[str, str]:
     disagreement a reviewed attribution puts on them (``correctness_failures``)."""
     from ._common import correctness_failures
 
-    return correctness_failures(job, ctx, REFERENCE_ENGINES)
+    return correctness_failures(job, ctx, job_references(job))
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
@@ -1434,14 +1679,15 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     failed = _correctness_errors(job, ctx)
     not_applicable = dict(prep.get("not_applicable") or {})
     budget = float(ctx.get("engine_budget_seconds") or engine_budget_seconds(problem))
+    registry = job_registry(job, prep)
 
     def trial(name: str):
         def fn():
             _build_reference(name, prep, out_prefix=workdir / "trial" / name / "rn",
-                             timeout=timeout).solve_all()
+                             timeout=timeout, registry=registry).solve_all()
         return fn
 
-    for name in REFERENCE_ENGINES:
+    for name in registry:
         if name in not_applicable:
             _progress(f"{name}: not applicable ({not_applicable[name][:200]})")
             continue
@@ -1457,7 +1703,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             continue
         try:
             engine = _build_reference(name, prep, out_prefix=workdir / name / "rn",
-                                      timeout=timeout)
+                                      timeout=timeout, registry=registry)
             engines[name] = engine
             references[name] = engine.config()
         except Exception as exc:  # noqa: BLE001

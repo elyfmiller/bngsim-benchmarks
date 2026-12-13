@@ -30,6 +30,10 @@ Implemented so far:
 - a fifth: forward sensitivities on the generated network, comparing BNGsim's with
   AMICI's, with finite differences from `run_network` and with COPASI's (§5.6), on
   two provisional pilot models.
+- steady state on `.net` and SBML, with an additive AMICI direct-Newton job family
+  (`integrateIfNewtonFails` and `newtonOnly`) beside the legacy integration-only
+  reference; the direct family has its own setting and harness version, so existing
+  jobs keep their identity and results.
 
 Not yet: bundles, the container, the validation of section 9, and every other
 capability.
@@ -74,7 +78,7 @@ The suite is built so that anyone can run it:
 | Partial scaling (PSA) | exact SSA, as the critical population N_c varies; `run_network` PSA | `run_network` PSA; exact SSA |
 | Network-free simulation (BNGsim's `nf_reject` and `nf_exact`, two settings) | standalone NFsim driven by BNG2.pl through the protocol's own actions; `rm_driver`, RuleMonkey's own driver for the code BNGsim runs as `nf_exact` (same lineage, a cross-check, not an independent reference); exact SSA (`run_network`, BNGsim) on the generated network where it is finite (ensemble statistics, §5.5); BNGsim's two engines against each other (recorded) | standalone NFsim; `rm_driver` (timed, no speedup: it is the code BNGsim runs) |
 | Forward sensitivities | AMICI; finite differences | AMICI; COPASI (core only) |
-| Steady state | long-time integration; AMICI steady state | integration to steady state; AMICI |
+| Steady state | long-time integration; AMICI steady state (integration, `integrateIfNewtonFails`, `newtonOnly`) | integration to steady state; AMICI |
 | SBML compliance | SBML Test Suite semantic cases; DSMTS | — |
 | Parameter fitting (application) | objective values at fixed parameter points | PyBNF with its legacy BioNetGen backend |
 

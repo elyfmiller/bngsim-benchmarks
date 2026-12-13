@@ -343,6 +343,7 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members",
     "harness changed: all 10 members",
     "timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more",
     "verdict changed: all 10 members"
@@ -424,6 +425,7 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members",
     "harness changed: all 10 members",
     "timing check changed: all 10 members"
    ],

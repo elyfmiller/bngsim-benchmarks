@@ -32,14 +32,42 @@ def ss_spec(spec_data):
 # --------------------------------------------------------------------------- #
 # Specs, points, jobs and planning
 # --------------------------------------------------------------------------- #
+def _legacy(jobs):
+    return [j for j in jobs if j.setting == steady.SETTING]
+
+
+def _direct(jobs):
+    return [j for j in jobs if j.setting == steady.DIRECT_SETTING]
+
+
 def test_engines_id_names_bngsim_against_every_reference_in_odes_order():
     assert steady.engines_id() == "bngsim-vs-run_network-roadrunner-copasi-amici"
     assert list(steady.REFERENCE_ENGINES)[0] == steady.INTEGRATION_REFERENCE
 
 
+def test_amici_direct_newton_modes_are_an_additive_family():
+    assert steady.direct_engines_id() == (
+        "bngsim-vs-run_network-roadrunner-copasi-amici"
+        "-amici_newton-amici_newton_only")
+    assert list(steady.DIRECT_REFERENCE_ENGINES) == [
+        "run_network", "roadrunner", "copasi", "amici",
+        "amici_newton", "amici_newton_only"]
+    assert steady.AmiciNewtonSteady.NAME == "amici_newton"
+    assert steady.AmiciNewtonSteady.MODE_ENUM == \
+        "SteadyStateComputationMode_integrateIfNewtonFails"
+    assert steady.AmiciNewtonOnlySteady.NAME == "amici_newton_only"
+    assert steady.AmiciNewtonOnlySteady.MODE_ENUM == "SteadyStateComputationMode_newtonOnly"
+    assert steady.DIRECT_REFERENCE_SETTINGS["amici_newton"]["newton_max_steps"] == 100
+    assert steady.DIRECT_REFERENCE_SETTINGS["amici_newton_only"]["newton_max_steps"] == 100
+    # The legacy registry and its definitions are untouched.
+    assert list(steady.REFERENCE_ENGINES) == [
+        "run_network", "roadrunner", "copasi", "amici"]
+    assert "amici_newton" not in steady.REFERENCE_SETTINGS
+
+
 def test_registry_emits_one_correctness_and_one_timing_job(ss_spec, write_spec):
     problem = specs.load(write_spec(ss_spec))
-    correctness, timing = steady.jobs(problem)
+    correctness, timing = _legacy(steady.jobs(problem))
     assert correctness.id == f"steady_state/toy_model/{steady.engines_id()}/newton/correctness"
     assert timing.requires == correctness.id
     # Defaults are part of the definition, so changing one restales the results.
@@ -57,14 +85,34 @@ def test_registry_emits_one_correctness_and_one_timing_job(ss_spec, write_spec):
         * steady.engine_budget_seconds(problem)
 
 
+def test_direct_jobs_are_additive_and_keep_the_legacy_definitions(ss_spec, write_spec):
+    problem = specs.load(write_spec(ss_spec))
+    legacy = _legacy(steady.jobs(problem))
+    direct = _direct(steady.jobs(problem))
+    assert len(legacy) == len(direct) == 2
+    assert [j.kind for j in direct] == ["correctness", "timing"]
+    assert direct[0].id == (
+        f"steady_state/toy_model/{steady.direct_engines_id()}/"
+        f"{steady.DIRECT_SETTING}/correctness")
+    assert direct[1].requires == direct[0].id
+    assert direct[0].definition["reference_engine_names"] == list(
+        steady.DIRECT_REFERENCE_ENGINES)
+    assert direct[0].definition["reference_settings"] == steady.DIRECT_REFERENCE_SETTINGS
+    assert direct[0].definition["harness"].endswith(
+        f"{steady.direct_engines_id()}/{steady.DIRECT_HARNESS_VERSION}")
+    # No legacy definition gains the direct list, and the legacy pair is unchanged.
+    assert all("reference_engine_names" not in j.definition for j in legacy)
+    assert legacy[0].definition["reference_settings"] == steady.REFERENCE_SETTINGS
+
+
 def test_a_timing_subset_keys_the_timing_job_only(ss_spec, write_spec):
     # Imoto 2026 is timed on 4 of its 20 doses: the subset is in the timing job's
     # definition alone, so the correctness job (every point) does not move with it.
     ss_spec["protocol"]["steady_state"]["scan"] = {"parameter": "k", "values": [1, 2, 3, 4]}
-    corr_all, timing_all = steady.jobs(specs.load(write_spec(ss_spec)))
+    corr_all, timing_all = _legacy(steady.jobs(specs.load(write_spec(ss_spec))))
     ss_spec["protocol"]["steady_state"]["timing_points"] = [0, 3]
     problem = specs.load(write_spec(ss_spec))
-    corr_sub, timing_sub = steady.jobs(problem)
+    corr_sub, timing_sub = _legacy(steady.jobs(problem))
     assert corr_sub.canonical() == corr_all.canonical()
     assert "timing_points" not in corr_sub.definition["protocol"]
     assert timing_sub.definition["timing_points"] == [0, 3]
@@ -79,9 +127,12 @@ def test_reference_versions_key_only_this_capability(ss_spec, write_spec, monkey
     monkeypatch.setattr(steady.env, "roadrunner_identity", lambda: {"version": "9.9.9"})
     monkeypatch.setattr(steady.env, "copasi_identity", lambda: {"version": "4.48.311"})
     monkeypatch.setattr(steady.env, "amici_identity", lambda: {"version": "1.1.0"})
-    correctness, _ = steady.jobs(specs.load(write_spec(ss_spec)))
+    correctness, _ = _legacy(steady.jobs(specs.load(write_spec(ss_spec))))
     assert correctness.definition["reference_versions"] == {
         "roadrunner": "9.9.9", "copasi": "4.48.311", "amici": "1.1.0"}
+    direct, _ = _direct(steady.jobs(specs.load(write_spec(ss_spec))))
+    assert direct.definition["reference_versions"] == {"amici": "1.1.0"}
+    assert direct.definition["reference_engine_names"] == list(steady.DIRECT_REFERENCE_ENGINES)
 
 
 def test_a_net_source_gets_no_jobs(ss_spec, write_spec):
@@ -96,7 +147,9 @@ def test_a_spec_can_carry_ode_and_steady_state_and_the_ode_jobs_do_not_change(
     spec_data["protocol"]["steady_state"] = dict(PROTOCOL)
     both = specs.load(write_spec(spec_data))
     assert [j.canonical() for j in ode.jobs(ode_only)] == [j.canonical() for j in ode.jobs(both)]
-    assert len(steady.jobs(both)) == 2
+    assert len(steady.jobs(both)) == 4
+    assert len(_legacy(steady.jobs(both))) == 2
+    assert len(_direct(steady.jobs(both))) == 2
 
 
 @pytest.mark.parametrize("change, message", [
@@ -168,12 +221,18 @@ def test_a_specs_own_engine_budget_replaces_the_estimate_and_keys_nothing(ss_spe
     own = specs.load(write_spec(ss_spec))
     # Above the cap, and the job's backstop grows with it ...
     assert steady.engine_budget_seconds(own) == 6 * 3600 > steady.ENGINE_BUDGET_CAP_SECONDS
-    c_plain, t_plain = steady.jobs(plain)
-    c_own, t_own = steady.jobs(own)
+    c_plain, t_plain = _legacy(steady.jobs(plain))
+    c_own, t_own = _legacy(steady.jobs(own))
     assert c_own.timeout_seconds >= (len(steady.REFERENCE_ENGINES) + 3) * 6 * 3600
     # ... but it is planning: no definition, so no result, depends on it.
     assert "engine_budget_seconds" not in c_own.definition["protocol"]
     assert c_own.canonical() == c_plain.canonical() and t_own.canonical() == t_plain.canonical()
+    # The direct family has its own backstop and is keyed by the same protocol.
+    d_plain, dt_plain = _direct(steady.jobs(plain))
+    d_own, dt_own = _direct(steady.jobs(own))
+    assert d_own.timeout_seconds >= (len(steady.DIRECT_REFERENCE_ENGINES) + 3) * 6 * 3600
+    assert d_own.canonical() == d_plain.canonical()
+    assert dt_own.canonical() == dt_plain.canonical()
 
 
 # --------------------------------------------------------------------------- #
@@ -721,3 +780,62 @@ def test_states_of_the_wrong_shape_fail_every_check_without_raising(monkeypatch,
     rec = steady.run_correctness(None, None, _ctx(tmp_path))
     assert rec["outcome"] == "REFERENCE_FAILED"
     assert rec["amici_error"].startswith("INVALID_STATES: states of shape [3, 2]")
+
+
+# --------------------------------------------------------------------------- #
+# The additive AMICI direct-Newton family
+# --------------------------------------------------------------------------- #
+class _Solver:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):
+        if name.startswith("set_"):
+            return lambda *a: self.calls.append((name, a))
+        if name == "get_max_steps":
+            return lambda: 10000
+        raise AttributeError(name)
+
+
+class _Model:
+    def __init__(self, state_ids, solver_ids):
+        self.state_ids, self.solver_ids = state_ids, solver_ids
+        self.solver = _Solver()
+        self.masks = []
+
+    def create_solver(self):
+        return self.solver
+
+    def get_state_ids_solver(self):
+        return list(self.solver_ids)
+
+    def set_steadystate_mask(self, mask):
+        self.masks.append(list(mask))
+
+
+def test_direct_modes_enable_newton_and_turn_sensitivities_off():
+    from amici.sim import sundials as asun
+
+    for cls in (steady.AmiciNewtonSteady, steady.AmiciNewtonOnlySteady):
+        eng = cls.__new__(cls)
+        eng.proto = {"rtol": 1e-8, "atol": 1e-10}
+        eng.model = _Model(["A"], ["A"])
+        solver = eng._solver()
+        calls = dict(solver.calls)
+        assert calls["set_sensitivity_order"] == (asun.SensitivityOrder.none,)
+        assert calls["set_sensitivity_method"] == (asun.SensitivityMethod_none,)
+        assert calls["set_newton_max_steps"] == (100,)
+
+
+def test_direct_mask_is_over_amicis_reduced_solver_states():
+    model = _Model(["A", "B", "S", "C"], ["A", "B", "amici_S", "C"])
+    want = ["A", "B", "S", "C"]
+    assert steady.set_solver_state_mask(model, want, [2]) == (4, 1)
+    assert model.masks == [[1.0, 1.0, 0.0, 1.0]]
+
+
+def test_a_sink_eliminated_by_a_conservation_law_is_an_error():
+    model = _Model(["A", "B", "S"], ["A", "B"])
+    with pytest.raises(RuntimeError, match="reduced solver has no state"):
+        steady.set_solver_state_mask(model, ["A", "B", "S"], [2])
+    assert model.masks == []

@@ -183,7 +183,8 @@ def test_ss_sbml_is_a_registered_suite_of_sbml_models():
 
 
 def test_an_sbml_problem_gets_jobs_with_the_sbml_definition(sbml_spec, write_spec):
-    correctness, timing = steady.jobs(specs.load(write_spec(sbml_spec)))
+    correctness, timing = [j for j in steady.jobs(specs.load(write_spec(sbml_spec)))
+                           if j.setting == steady.SETTING]
     assert correctness.id == f"steady_state/toy_model/{steady.engines_id()}/newton/correctness"
     assert timing.requires == correctness.id
     for job in (correctness, timing):
@@ -199,7 +200,8 @@ def test_a_bngl_job_definition_is_unchanged_by_the_sbml_path(spec_data, write_sp
     spec_data["capabilities"] = ["steady_state"]
     spec_data["protocol"] = {"steady_state": {"netgen": "generate_network({overwrite=>1})",
                                               **SBML_PROTO}}
-    correctness, _ = steady.jobs(specs.load(write_spec(spec_data)))
+    correctness, _ = [j for j in steady.jobs(specs.load(write_spec(spec_data)))
+                      if j.setting == steady.SETTING]
     d = correctness.definition
     assert "input" not in d and d["verdict"] == steady.VERDICT
     assert d["setting"]["bngsim"] == steady.BNGSIM_SETTINGS
@@ -214,7 +216,10 @@ def test_the_committed_ss_sbml_suite_has_ten_sbml_members():
     assert len(members) == 10
     for p in members:
         assert p.source["format"] == "sbml" and "steady_state" in p.capabilities
-        assert len(steady.jobs(p)) == 2
+        assert len(steady.jobs(p)) == 4
+        assert len([j for j in steady.jobs(p) if j.setting == steady.SETTING]) == 2
+        assert len([j for j in steady.jobs(p)
+                    if j.setting == steady.DIRECT_SETTING]) == 2
 
 
 # --------------------------------------------------------------------------- #
@@ -402,10 +407,13 @@ def not_applicable(monkeypatch, tmp_path, sbml_file):
         monkeypatch.setattr(steady, "_prepare", lambda problem, ctx: prep)
         monkeypatch.setattr(steady_sbml, "build_bngsim",
                             lambda prep, method: (bngsim or _fake_bngsim())(method))
+        amici = (refs or {}).get("amici", _fake_reference())
         engines = {"run_network": RunNetworkMustNotRun, "roadrunner": _fake_reference(),
-                   "copasi": _fake_reference(), "amici": _fake_reference()}
+                   "copasi": _fake_reference(), "amici": amici,
+                   "amici_newton": amici, "amici_newton_only": amici}
         engines.update(refs or {})
         monkeypatch.setattr(steady_sbml, "SBML_REFERENCE_ENGINES", engines)
+        monkeypatch.setattr(steady_sbml, "DIRECT_SBML_REFERENCE_ENGINES", engines)
         return prep
     return install
 
@@ -435,6 +443,19 @@ def test_without_run_network_amici_decides_which_state_the_initial_state_reaches
     assert rec["verdicts"]["amici"]["passed"] and rec["verdicts"]["copasi"]["passed"]
 
 
+def test_a_direct_job_runs_the_additive_family_only(not_applicable, tmp_path):
+    not_applicable()
+    job = type("J", (), {"definition": {
+        "reference_engine_names": list(steady.DIRECT_REFERENCE_ENGINES)}})()
+    rec = steady.run_correctness(job, None, _ctx(tmp_path))
+    assert rec["outcome"] == "PASS", rec
+    assert set(rec["verdicts"]) == {
+        "roadrunner", "copasi", "amici", "amici_newton", "amici_newton_only",
+        "engine_free"}
+    assert set(rec["measurements"]["references"]) == {
+        "roadrunner", "copasi", "amici", "amici_newton", "amici_newton_only"}
+
+
 def test_bngsim_failing_with_every_applicable_reference_is_a_bad_test(not_applicable, tmp_path):
     class Boom:
         def __init__(self, *args, **kwargs):
@@ -458,12 +479,30 @@ def test_timing_skips_a_reference_that_does_not_apply(not_applicable, tmp_path):
     assert rec["outcome"] == "PASS", rec
     assert rec["not_applicable"] == {"run_network": "no faithful BNGL form"}
     assert "run_network" not in rec["measurements"]["times"]
-    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_integration", "roadrunner",
-                                                 "copasi", "amici"}
+    assert set(rec["measurements"]["times"]) == {
+        "bngsim", "bngsim_integration", "roadrunner", "copasi", "amici"}
 
 
 def test_every_reference_has_an_sbml_engine_in_the_same_order():
     assert list(steady_sbml.SBML_REFERENCE_ENGINES) == list(steady.REFERENCE_ENGINES)
+    assert list(steady_sbml.DIRECT_SBML_REFERENCE_ENGINES) == list(
+        steady.DIRECT_REFERENCE_ENGINES)
+
+
+def test_a_direct_sbml_job_carries_the_direct_definition(sbml_spec, write_spec):
+    direct = [j for j in steady.jobs(specs.load(write_spec(sbml_spec)))
+              if j.setting == steady.DIRECT_SETTING]
+    assert len(direct) == 2
+    for job in direct:
+        d = job.definition
+        assert d["input"] == {"format": "sbml",
+                              "harness": steady_sbml.SBML_HARNESS_VERSION}
+        assert d["setting"]["bngsim"] == steady_sbml.BNGSIM_SETTINGS
+        assert d["reference_settings"] == steady_sbml.DIRECT_REFERENCE_SETTINGS
+        assert d["reference_engine_names"] == list(steady.DIRECT_REFERENCE_ENGINES)
+    assert direct[0].definition["verdict"] == steady_sbml.VERDICT
+    assert "verdict" not in direct[1].definition
+    assert direct[1].requires == direct[0].id
 
 
 def test_run_network_on_the_derived_network_reads_only_the_compared_columns(tmp_path,

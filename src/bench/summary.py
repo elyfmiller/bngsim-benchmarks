@@ -948,7 +948,9 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
 
 
 # The method of an engine whose method differs from BNGsim's in the same table.
-METHODS = {"_central_fd": "central finite differences", "amici_adjoint": "adjoint"}
+METHODS = {"_central_fd": "central finite differences", "amici_adjoint": "adjoint",
+           "amici_newton": "Newton, integration fallback",
+           "amici_newton_only": "Newton only"}
 RM_DRIVER_NOTE = ("rm_driver, RuleMonkey's own driver, runs the code BNGsim runs as "
                   "`nf_exact`: its times are shown, and divide nothing.")
 

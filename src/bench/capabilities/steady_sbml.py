@@ -71,6 +71,17 @@ REFERENCE_SETTINGS = {
     "copasi": {**steady.REFERENCE_SETTINGS["copasi"], "output": "concentration"},
     "amici": {**steady.REFERENCE_SETTINGS["amici"], "output": "state (concentration)"},
 }
+DIRECT_REFERENCE_SETTINGS = {
+    **steady.DIRECT_REFERENCE_SETTINGS,
+    "run_network": REFERENCE_SETTINGS["run_network"],
+    "roadrunner": REFERENCE_SETTINGS["roadrunner"],
+    "copasi": REFERENCE_SETTINGS["copasi"],
+    "amici": REFERENCE_SETTINGS["amici"],
+    "amici_newton": {**steady.DIRECT_REFERENCE_SETTINGS["amici_newton"],
+                     "output": "state (concentration)"},
+    "amici_newton_only": {**steady.DIRECT_REFERENCE_SETTINGS["amici_newton_only"],
+                          "output": "state (concentration)"},
+}
 # The SBML path's verdict: the .net path's, with the residual's floor also scaled
 # by the gross flux at each point's initial state (``residual_floor_initial``): a
 # bistable SBML model's off state is often the origin, where every flux vanishes
@@ -548,6 +559,10 @@ class AmiciSteadySBML(steady.AmiciSteady):
     id; a species dose sets the initial state: AMICI's own at the point's
     parameters, with the dosed species' entry replaced."""
 
+    MODE_ENUM = "SteadyStateComputationMode_integrationOnly"
+    MODE_TEXT = "integrationOnly (simulation to steady state)"
+    NEWTON_MAX_STEPS = 0
+
     def __init__(self, sbml: Path, species_ids: list[str], proto: dict[str, Any],
                  pts: list[dict[str, float]], doses: dict[str, str]):
         import amici
@@ -559,8 +574,7 @@ class AmiciSteadySBML(steady.AmiciSteady):
         t1 = time.perf_counter()
         self.model = self.build.loaded.get_model()
         self.model.set_timepoints([np.inf])
-        self.model.set_steady_state_computation_mode(
-            asun.SteadyStateComputationMode_integrationOnly)
+        self.model.set_steady_state_computation_mode(getattr(asun, self.MODE_ENUM))
         self.load_seconds = self.build.load_seconds + time.perf_counter() - t1
         pos = {sid: i for i, sid in enumerate(self.model.get_state_ids())}
         unmapped = [i for i in species_ids if i not in pos]
@@ -617,6 +631,28 @@ class AmiciSteadySBML(steady.AmiciSteady):
         return {**super().config(), "output": "state (concentration)"}
 
 
+class AmiciDirectSteadySBML(steady.AmiciDirectSteady, AmiciSteadySBML):
+    """The additive direct-Newton family on the SBML (see ``steady``)."""
+
+
+class AmiciNewtonSteadySBML(AmiciDirectSteadySBML):
+    """AMICI's ``integrateIfNewtonFails`` on the SBML (see ``steady``)."""
+
+    NAME = "amici_newton"
+    MODE_ENUM = "SteadyStateComputationMode_integrateIfNewtonFails"
+    MODE_TEXT = "integrateIfNewtonFails (damped Newton, integration fallback)"
+    NEWTON_MAX_STEPS = 100
+
+
+class AmiciNewtonOnlySteadySBML(AmiciDirectSteadySBML):
+    """AMICI's ``newtonOnly`` on the SBML (see ``steady``)."""
+
+    NAME = "amici_newton_only"
+    MODE_ENUM = "SteadyStateComputationMode_newtonOnly"
+    MODE_TEXT = "newtonOnly (damped Newton, no integration fallback)"
+    NEWTON_MAX_STEPS = 100
+
+
 # The SBML engine for each of ``steady.REFERENCE_ENGINES`` (same names, same order,
 # so an SBML job's id reads like a .net job's).
 SBML_REFERENCE_ENGINES: dict[str, type] = {
@@ -625,10 +661,18 @@ SBML_REFERENCE_ENGINES: dict[str, type] = {
     "copasi": CopasiSteadySBML,
     "amici": AmiciSteadySBML,
 }
+# The additive direct-Newton family's SBML engines: every legacy reference plus
+# AMICI's two direct modes, in the same order as the .net registry.
+DIRECT_SBML_REFERENCE_ENGINES: dict[str, type] = {
+    **SBML_REFERENCE_ENGINES,
+    "amici_newton": AmiciNewtonSteadySBML,
+    "amici_newton_only": AmiciNewtonOnlySteadySBML,
+}
 
 
-def build_reference(name: str, prep: dict[str, Any], *, out_prefix: Path, timeout: float):
-    cls = SBML_REFERENCE_ENGINES[name]
+def build_reference(name: str, prep: dict[str, Any], *, out_prefix: Path, timeout: float,
+                    registry: dict[str, type] | None = None):
+    cls = (registry or SBML_REFERENCE_ENGINES)[name]
     if cls is RunNetworkSteadySBML or issubclass(cls, steady.RunNetworkSteady):
         if not prep.get("point_nets"):
             raise RuntimeError("run_network has no derived network for this model: "
