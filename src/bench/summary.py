@@ -1205,7 +1205,10 @@ def sweeps_index(published: Path | str) -> list[dict[str, Any]]:
             "outcomes": dict(sorted(outcomes.items())),
             "created": prov.get("created"),
         })
-    return sorted(out, key=lambda e: e["sweep"])
+        # Full-corpus snapshots are the sweep's primary evidence; a targeted
+    # partial build (e.g. the LAPACK evaluation) stays beside them without
+    # becoming the row a reader or a test sees first.
+    return sorted(out, key=lambda e: (e["sweep"], bool(e.get("partial"))))
 
 
 def _sweeps_section(entries: list[dict[str, Any]]) -> list[str]:

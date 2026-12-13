@@ -10,6 +10,7 @@ function of the committed rows alone, so the summary test regenerates them.
 from __future__ import annotations
 
 import io
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -70,8 +71,23 @@ def figure_for(sweep: str) -> str | None:
 
 
 def _rows(published: Path, sweep: str) -> list[dict[str, str]]:
+    """The sweep's full-corpus rows, not a targeted partial build's.
+
+    A LAPACK evaluation or another focused pilot is published beside the full
+    snapshot with ``partial: true``.  It must not replace the full snapshot in
+    the corpus figure merely because its build id sorts later.
+    """
     paths = sorted((Path(published) / "sweeps" / sweep).glob("bngsim-*"))
-    return _read_csv(paths[-1] / "rows.csv") if paths else []
+    full = []
+    for path in paths:
+        try:
+            prov = json.loads((path / "provenance.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not prov.get("partial"):
+            full.append(path)
+    chosen = (full or paths)
+    return _read_csv(chosen[-1] / "rows.csv") if chosen else []
 
 
 def _number(row: dict[str, str], key: str) -> float | None:
