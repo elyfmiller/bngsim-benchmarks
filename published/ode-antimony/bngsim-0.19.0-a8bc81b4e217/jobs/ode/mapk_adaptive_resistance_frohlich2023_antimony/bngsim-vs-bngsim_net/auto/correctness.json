@@ -77,9 +77,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -125,7 +125,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/mapk_adaptive_resistance_frohlich2023_antimony/bngsim-vs-bngsim_net/auto/correctness",
- "key": "9c58b109abb04e30a369787ae8a2e03f54d56545a1e2ad5a1871943b122bf933",
+ "key": "c3fe0dd796f4c6adf262472765e4b39899521bd8d16f701ae0c79e4554133843",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -151,7 +151,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-bngsim_net/7",
+    "harness": "ode/bngsim-vs-bngsim_net/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -184,7 +184,7 @@
    "ant_sha256": "378e31d37465470c534c4d137bd7483cabfb97f35bde4807f1cfd26e39414b7a",
    "antimony": "3.3.0",
    "compared_species": 1612,
-   "conversion_seconds": 99.14913879102096,
+   "conversion_seconds": 85.5446712821722,
    "from": "bngl",
    "readback": {
     "compared_species": 1612,
@@ -192,7 +192,7 @@
     "reactions": 17516,
     "species": 1612
    },
-   "readback_seconds": 109.18513365788385,
+   "readback_seconds": 89.70368955191225,
    "sbml_sha256": "4acea4a978c562c63e75189adb88c691c85d4932f50fb4f13be85da24291edcd",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -200,13 +200,13 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 143.89631975605153,
-   "cold_seconds": 345.1190526720602,
+   "codegen_seconds": 114.84752838267013,
+   "cold_seconds": 280.46084580477327,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 23.972591429017484,
+   "jacobian_seconds": 19.45186662208289,
    "linear_solver": "KLU",
-   "load_seconds": 147.08076310902834,
+   "load_seconds": 122.71292778523639,
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -226,7 +226,7 @@
    }
   },
   "engine_budget_seconds": 3600.0,
-  "netgen_seconds": 46.20234287902713,
+  "netgen_seconds": 41.24312066100538,
   "network": {
    "reactions": 17516,
    "species": 1612
@@ -236,13 +236,13 @@
     "atol": "float (per-species ceiling)",
     "codegen_backend": "cc",
     "codegen_cache_hit": false,
-    "codegen_seconds": 131.6107348720543,
-    "cold_seconds": 177.15864091506228,
+    "codegen_seconds": 101.39610767643899,
+    "cold_seconds": 137.62537973094732,
     "input": ".net (Model.from_net)",
     "jacobian": "analytical",
-    "jacobian_seconds": 15.558478442020714,
+    "jacobian_seconds": 12.83639707416296,
     "linear_solver": "KLU",
-    "load_seconds": 0.21049651596695185,
+    "load_seconds": 0.23537702905014157,
     "solver_stats": {
      "linear_solver": 1,
      "n_dense_blas_factorizations": 0,
@@ -276,12 +276,18 @@
    "species": 1612
   }
  },
+ "memory": {
+  "rss_children_bytes": 3130634240,
+  "rss_self_bytes": 3130634240,
+  "scratch_bytes": 74338304
+ },
  "outcome": "PASS",
- "pinned_cpu": 5,
+ "peak_rss_bytes": 3130634240,
+ "pinned_cpu": 8,
  "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T05:42:53.313507+00:00",
+ "started": "2026-12-13T05:51:12.820130+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -292,7 +298,7 @@
   "bytes": 4902627,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "71559944337074b01552ed14a8333d22369438836d280402ae541488c0cf28bd"
  },
  "verdicts": {
@@ -342,5 +348,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 794.7846866301261
+ "wall_seconds": 650.3077639867552
 }

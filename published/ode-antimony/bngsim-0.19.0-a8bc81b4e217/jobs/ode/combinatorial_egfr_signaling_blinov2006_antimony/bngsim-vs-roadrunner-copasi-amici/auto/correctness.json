@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/combinatorial_egfr_signaling_blinov2006_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "8f47a9561a4135f4289858afda0297097af320850bb323be690a35613722b9ee",
+ "key": "6999614356efb2de8dc1de24a100b3a0392ec972ac4c8c58fad5c3da3b962c11",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -184,7 +184,7 @@
    "ant_sha256": "cf3cd96cc3323270878f9bf79c4dd43eef9d3f23c7c9f93ffb8ca194468bff22",
    "antimony": "3.3.0",
    "compared_species": 356,
-   "conversion_seconds": 7.445592840202153,
+   "conversion_seconds": 6.917204232886434,
    "from": "bngl",
    "readback": {
     "compared_species": 356,
@@ -192,7 +192,7 @@
     "reactions": 3749,
     "species": 356
    },
-   "readback_seconds": 6.65287076914683,
+   "readback_seconds": 6.192659835796803,
    "sbml_sha256": "49ce51c5e2abb34d0b32ebccc8277c77a00bceea5e898417ef1f3c1f9ecacc78",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -200,13 +200,13 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 26.85656457184814,
-   "cold_seconds": 40.49243965395726,
+   "codegen_seconds": 24.812662040814757,
+   "cold_seconds": 37.17778198700398,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.0016821958124637604,
+   "jacobian_seconds": 0.0015121912583708763,
    "linear_solver": "KLU",
-   "load_seconds": 12.725293837022036,
+   "load_seconds": 11.462658878881484,
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -226,16 +226,34 @@
    }
   },
   "engine_budget_seconds": 2048.201634614347,
-  "netgen_seconds": 10.586891463026404,
+  "netgen_seconds": 9.467133729718626,
   "network": {
    "reactions": 3749,
    "species": 356
   },
   "references": {
    "amici": {
-    "antimony_seconds": 7.242759919958189,
-    "codegen_seconds": 386.52295567607507,
-    "cold_seconds": 397.1628547848668,
+    "antimony_seconds": 6.651773251127452,
+    "codegen_build": {
+     "built": "2026-12-07T04:38:49+00:00",
+     "compile_seconds": 404.53335967310704,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 1.8544820239767432,
+     "key": "7f84f2e73611e760ef8e6bbbed96c85e",
+     "key_seconds": 1.8544820239767432,
+     "label": "model.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "8",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 404.53335967310704,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 11.844881358090788,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -244,7 +262,7 @@
      "max_steps": 10000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 7.245947255054489,
+    "load_seconds": 7.768045760225505,
     "output": "amount",
     "sbml_sha256": "719faf92b6e1796384ea33aa328a0c03018387979373a998017b7c953a69a012",
     "sensitivities": "none",
@@ -258,8 +276,8 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 7.328243319876492,
-    "cold_seconds": 34.82672695303336,
+    "antimony_seconds": 6.61151260510087,
+    "cold_seconds": 27.945219537243247,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-10,
@@ -269,15 +287,15 @@
      "Relative Tolerance": 1e-10,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 28.720263795927167,
+    "load_seconds": 21.650656442157924,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "719faf92b6e1796384ea33aa328a0c03018387979373a998017b7c953a69a012",
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 7.4795195769984275,
-    "cold_seconds": 34.5042507390026,
+    "antimony_seconds": 6.695841008797288,
+    "cold_seconds": 31.839875816833228,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -294,7 +312,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 33.41991178598255,
+    "load_seconds": 30.81839633267373,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "719faf92b6e1796384ea33aa328a0c03018387979373a998017b7c953a69a012",
@@ -312,12 +330,18 @@
    "species": 356
   }
  },
+ "memory": {
+  "rss_children_bytes": 980627456,
+  "rss_self_bytes": 796020736,
+  "scratch_bytes": 34574336
+ },
  "outcome": "PASS",
- "pinned_cpu": 14,
+ "peak_rss_bytes": 980627456,
+ "pinned_cpu": 2,
  "problem": "combinatorial_egfr_signaling_blinov2006_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.580504+00:00",
+ "started": "2026-12-13T05:51:15.576544+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -330,7 +354,7 @@
   "bytes": 6239868,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "9be887b50788d7b49a8283529e5c7be0328f8c42b1d7ceb8720fc980ebb7db3a"
  },
  "verdicts": {
@@ -470,5 +494,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 537.116510756081
+ "wall_seconds": 138.33745513902977
 }

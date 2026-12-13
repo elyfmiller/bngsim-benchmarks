@@ -1,0 +1,303 @@
+{
+ "capability": "fit",
+ "engines": "bngsim-vs-bionetgen",
+ "environment": {
+  "amici": {
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "patched": true,
+   "source": {
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist",
+    "tag": "v1.2.0-bench.2",
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git"
+   },
+   "version": "1.2.0"
+  },
+  "bionetgen": {
+   "fetched": true,
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "version": "2.9.5"
+  },
+  "bngsim": {
+   "build_commit": "a8bc81b4e217",
+   "codegen_compiler": {
+    "command": "cc",
+    "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+   },
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": true,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "stale": false,
+   "version": "0.19.0"
+  },
+  "copasi": {
+   "basico": "0.93",
+   "version": "4.49.312"
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "forced_env": {
+    "BNGSIM_CODEGEN_JIT": "cc",
+    "BNGSIM_CODEGEN_STRICT": "1"
+   },
+   "parity_core": {
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+    "ref": "v0.19.0",
+    "upstream": "lanl/bngsim"
+   }
+  },
+  "harness_source": {
+   "commit": "ee92db4ddd384df621316b49630c9293ee40a1ae",
+   "dirty": true,
+   "source_sha256": "a31ad5d84713c0b6d0197761d37fad4a025f10fb110c238c9629ae90fea19274"
+  },
+  "host": {
+   "boost": null,
+   "cpu_model": "Intel(R) Xeon(R) CPU E7-8890 v4 @ 2.20GHz",
+   "governor": null,
+   "logical_cpus": 192,
+   "machine": "x86_64",
+   "microcode": "0xb000036",
+   "no_turbo": null,
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "system": "Linux",
+   "usable_cpus": 1
+  },
+  "loader": {
+   "glibc_version": "2.34",
+   "libstdcxx_version": "3.4.29",
+   "rpms": [
+    "9049801a0f9865ffbdb16835c2345c46c00b671582377ae7f7cf1a9a8798bfb5",
+    "c2396f89268ca7d21f0571bfd38ad33657b4a845e446d8662d41c432f1c194de"
+   ],
+   "swapped": true,
+   "tag": "rocky-9.5"
+  },
+  "nfsim": {
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "./.cache/bionetgen/BioNetGen-2.9.5/bin/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c",
+   "version": "2.0.1"
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E7-8890 v4 @ 2.20GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "rulemonkey": {
+   "built": true,
+   "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+   "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+   "path": "./.cache/rulemonkey/RuleMonkey-3.13.0/bin/rm_driver",
+   "sha256": "9b96fa6b2a9ac4812243bbf9d87b19edc2545de1f9a9896dfe40de7730ace7bf",
+   "version": "3.13.0"
+  },
+  "text_encoding": "UTF-8"
+ },
+ "job_id": "fit/fit_cstar_trkb_rukhlenko2022/bngsim-vs-bionetgen/fixed-points/correctness",
+ "key": "f7241f6e24fa971a4f63ffe2735706ef8fdf3b4e952167fa447894568066b9da",
+ "key_parts": {
+  "environment": {
+   "bionetgen": {
+    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "version": "2.9.5"
+   },
+   "bngsim": {
+    "build_commit": "a8bc81b4e217",
+    "version": "0.19.0"
+   },
+   "harness": {
+    "bench": "0.1.0",
+    "forced_env": {
+     "BNGSIM_CODEGEN_JIT": "cc",
+     "BNGSIM_CODEGEN_STRICT": "1"
+    },
+    "parity_core": {
+     "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+     "ref": "v0.19.0",
+     "upstream": "lanl/bngsim"
+    }
+   }
+  },
+  "job": {
+   "definition": {
+    "budget": {
+     "max_iterations": 50,
+     "population_size": 12
+    },
+    "fixed_iterations": true,
+    "harness": "fit/1",
+    "job": {
+     "conf": "cstar_trkb.conf",
+     "files": {
+      "cstar_trkb.bngl": "b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5",
+      "cstar_trkb.conf": "c4f9093b9aaf2fa6c2b44848f9381bb419a4693ddcf239e7410e337f8e615f12",
+      "cstar_trkb.exp": "4ade6e64babb4fce112f2e464306c820763eba8f76886fe4736fbb3a3e0ea17a"
+     },
+     "job": "pybnf-jobs/Rukhlenko-2022/cstar_trkb",
+     "model": "cstar_trkb.bngl"
+    },
+    "optimizer": "de",
+    "parallel_count": 4,
+    "points": {
+     "path": "points/fit_cstar_trkb_rukhlenko2022.json",
+     "sha256": "c787fdcd7da2a27bc42e4d4f95db95d01ed9626304809e85411714e7dbd48ade"
+    },
+    "pybnf": {
+     "bngsim": "0.19.0",
+     "bngsim_build": "a8bc81b4e217",
+     "pybnf": "1.8.2",
+     "roadrunner": "2.11.0"
+    },
+    "seed": 1,
+    "source_sha256": "b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5",
+    "verdict": {
+     "agreement": "|a-b| <= atol + rtol*max(|a|,|b|) per fixed point",
+     "atol": 1e-08,
+     "rtol": 1e-05
+    }
+   },
+   "id": "fit/fit_cstar_trkb_rukhlenko2022/bngsim-vs-bionetgen/fixed-points/correctness"
+  }
+ },
+ "kind": "correctness",
+ "measurements": {
+  "objective": "PyBNF reduced objective (evaluate_multiple)",
+  "parameters": {
+   "n": 8,
+   "names": [
+    "vpTRK",
+    "vpRTK",
+    "g_B_TRKERK",
+    "vpERK",
+    "g_B_TRKAKT",
+    "vpAKT",
+    "kpRSKB",
+    "g_B_AKTS6K"
+   ]
+  },
+  "points": [
+   "published",
+   "sample_01",
+   "sample_02",
+   "sample_03",
+   "sample_04",
+   "sample_05",
+   "sample_06",
+   "sample_07",
+   "sample_08",
+   "sample_09",
+   "sample_10",
+   "sample_11",
+   "sample_12",
+   "sample_13",
+   "sample_14",
+   "sample_15",
+   "sample_16",
+   "sample_17",
+   "sample_18",
+   "sample_19",
+   "sample_20"
+  ],
+  "sessions": {
+   "bionetgen": {
+    "backend": "bionetgen",
+    "initialize_seconds": 3.987760717049241,
+    "load_seconds": 1.2940341029316187,
+    "models": [
+     "NetModel"
+    ],
+    "ready": true,
+    "variables": [
+     "vpTRK",
+     "vpRTK",
+     "g_B_TRKERK",
+     "vpERK",
+     "g_B_TRKAKT",
+     "vpAKT",
+     "kpRSKB",
+     "g_B_AKTS6K"
+    ]
+   },
+   "bngsim": {
+    "backend": "bngsim",
+    "initialize_seconds": 13.450071463827044,
+    "load_seconds": 1.3952656970359385,
+    "models": [
+     "BngsimModel"
+    ],
+    "ready": true,
+    "variables": [
+     "vpTRK",
+     "vpRTK",
+     "g_B_TRKERK",
+     "vpERK",
+     "g_B_TRKAKT",
+     "vpAKT",
+     "kpRSKB",
+     "g_B_AKTS6K"
+    ]
+   }
+  }
+ },
+ "memory": {
+  "rss_children_bytes": 293097472,
+  "rss_self_bytes": 130654208,
+  "scratch_bytes": 394512
+ },
+ "outcome": "PASS",
+ "peak_rss_bytes": 293097472,
+ "pinned_cpu": 2,
+ "problem": "fit_cstar_trkb_rukhlenko2022",
+ "schema": 1,
+ "setting": "fixed-points",
+ "started": "2026-12-13T09:28:47.807755+00:00",
+ "trajectories": {
+  "arrays": [
+   "bionetgen",
+   "bngsim",
+   "point_ids"
+  ],
+  "bytes": 1041,
+  "file": "correctness.npz",
+  "in_snapshot": true,
+  "sha256": "8d93626ea63dbf8ed1bd6cc4a10e93e1dfc2978357c193d6d804ff878f852efc"
+ },
+ "verdicts": {
+  "bionetgen": {
+   "max_abs_diff": 0.0006108970783316181,
+   "max_err_over_peak": 4.59046549450144e-07,
+   "max_rel": 1.3029002052342146e-06,
+   "n_cells": 21,
+   "n_failed": 0,
+   "passed": true
+  }
+ },
+ "wall_seconds": 59.839433376677334,
+ "whole_node": false
+}

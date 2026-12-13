@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
-   "dirty": false,
-   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "4affa651b5f437731a0e1f271d947f7e9e6a3b9ac31d61dfbe1c5b4634bf30fb",
+ "key": "1cb0cc1ded3da92676c85897b7679a7501c53c3b44c807530e11d7809aad4b94",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +147,7 @@
   "job": {
    "definition": {
     "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
-    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/8",
     "input": {
      "format": "sbml",
      "harness": "4"
@@ -184,12 +184,12 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.45636467495933175,
+   "cold_seconds": 0.47887148475274444,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.041787759168073535,
+   "jacobian_seconds": 0.04265859303995967,
    "linear_solver": "KLU",
-   "load_seconds": 0.3845419369172305,
+   "load_seconds": 0.4019700847566128,
    "sedml_settings": {
     "max_steps": {
      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
@@ -222,7 +222,7 @@
   },
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 0.34708904987201095,
+   "conversion_seconds": 0.3638409278355539,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -247,13 +247,13 @@
      }
     }
    },
-   "netgen_seconds": 1.5156799471005797,
+   "netgen_seconds": 1.1450356198474765,
    "network": {
     "reactions": 159,
     "species": 76
    },
    "phases": 1,
-   "seconds": 2.601205721963197
+   "seconds": 2.201048390008509
   },
   "engine_budget_seconds": 1800.0,
   "network": {
@@ -262,8 +262,26 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 40.76659472193569,
-    "cold_seconds": 42.67333919997327,
+    "codegen_build": {
+     "built": "2026-12-07T04:30:30+00:00",
+     "compile_seconds": 37.88787655392662,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 2.661628076341003,
+     "key": "33fac17fb4da3d7b0ab67fdfd3a9fac2",
+     "key_seconds": 2.661628076341003,
+     "label": "BIOMD0000000575_url.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "2",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 37.88787655392662,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 3.521005069371313,
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
@@ -271,7 +289,7 @@
      "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.0017847761046141386,
+    "load_seconds": 1.2986618587747216,
     "output": "amount",
     "sedml_settings": {
      "max_steps": {
@@ -296,7 +314,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 3.063506914069876,
+    "cold_seconds": 2.4871528800576925,
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
      "Integrate Reduced Model": false,
@@ -305,7 +323,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.43734295293688774,
+    "load_seconds": 0.41824006102979183,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sedml_settings": {
@@ -323,7 +341,7 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 1.1230236960109323,
+    "cold_seconds": 1.1557280896231532,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-09,
@@ -339,7 +357,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 1.0699065739754587,
+    "load_seconds": 1.0911631882190704,
     "output": "concentration",
     "reset": "resetAll",
     "sedml_settings": {
@@ -358,11 +376,11 @@
    },
    "run_network": {
     "boundary_times": [],
-    "cold_seconds": 0.3823421159759164,
+    "cold_seconds": 0.33749176608398557,
     "commands": [
      [
       "-o",
-      "$TMPDIR/bench-job-f1v6pgd9/run_network_p0",
+      "$TMPDIR/bench-job-v167owf7/run_network_p0",
       "-p",
       "cvode",
       "-a",
@@ -374,8 +392,8 @@
       "--fdat",
       "0",
       "-g",
-      "$TMPDIR/bench-job-f1v6pgd9/derived/netgen/model.net",
-      "$TMPDIR/bench-job-f1v6pgd9/derived/netgen/model.net",
+      "$TMPDIR/bench-job-v167owf7/derived/netgen/model.net",
+      "$TMPDIR/bench-job-v167owf7/derived/netgen/model.net",
       "0.1",
       "1000"
      ]
@@ -436,12 +454,18 @@
    "species": 76
   }
  },
+ "memory": {
+  "rss_children_bytes": 481681408,
+  "rss_self_bytes": 133644288,
+  "scratch_bytes": 7159808
+ },
  "outcome": "PASS",
- "pinned_cpu": 2,
+ "peak_rss_bytes": 481681408,
+ "pinned_cpu": 7,
  "problem": "alpha_synuclein_parkinsons_bst_sass2009",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-07T00:47:58.066682+00:00",
+ "started": "2026-12-13T05:51:15.484765+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -640,5 +664,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 52.11054593115114
+ "wall_seconds": 14.783741618972272
 }

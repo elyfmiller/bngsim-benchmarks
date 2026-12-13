@@ -77,9 +77,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -125,7 +125,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/glucose_phosphotransferase_system_nishio2008_antimony/bngsim-vs-bngsim_sbml/auto/correctness",
- "key": "72c7c1232a43990f073b49612c4e0247af7e8a6b65c18fcb50a7d370410e3eba",
+ "key": "62ec27926377da1442d142754898072ead923e18ac0f9c6e6ba46d69eb978b2f",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -151,7 +151,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-bngsim_sbml/7",
+    "harness": "ode/bngsim-vs-bngsim_sbml/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -185,7 +185,7 @@
    "ant_sha256": "2fa2eb0ef32f5ef3d13d03363c3c7e40b5957018c45b9df87453490ba5e5d192",
    "antimony": "3.3.0",
    "compared_species": 59,
-   "conversion_seconds": 0.6090102400630713,
+   "conversion_seconds": 0.46665950305759907,
    "from": "sbml",
    "readback": {
     "compared_species": 76,
@@ -193,7 +193,7 @@
     "reactions": 92,
     "species": 76
    },
-   "readback_seconds": 0.1799911002162844,
+   "readback_seconds": 0.1727491240017116,
    "sbml_sha256": "9410de3b8aff1ec7826b0fd9ff5cbc16647d9709aa5097ddc3a5b14ebeaf5cf5",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +202,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 2.535975522128865,
+   "cold_seconds": 1.24220165098086,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.024988774908706546,
+   "jacobian_seconds": 0.027687248773872852,
    "linear_solver": "KLU",
-   "load_seconds": 0.4558416937943548,
+   "load_seconds": 0.4379757228307426,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -249,15 +249,15 @@
     "codegen_backend": "exprtk",
     "codegen_cache_hit": null,
     "codegen_seconds": 0.0,
-    "cold_seconds": 1.4943915118928999,
+    "cold_seconds": 1.3498662146739662,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "analytical",
-    "jacobian_seconds": 0.025179087882861495,
+    "jacobian_seconds": 0.025378704071044922,
     "linear_solver": "KLU",
-    "load_seconds": 0.3530531949363649,
+    "load_seconds": 0.3989793141372502,
     "sedml_settings": {
      "max_steps": {
-      "applied": "Simulator.run(max_steps=) (per output interval)",
+      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -315,12 +315,18 @@
    "species": 76
   }
  },
+ "memory": {
+  "rss_children_bytes": 161701888,
+  "rss_self_bytes": 161701888,
+  "scratch_bytes": 1384448
+ },
  "outcome": "PASS",
- "pinned_cpu": 17,
+ "peak_rss_bytes": 161701888,
+ "pinned_cpu": 6,
  "problem": "glucose_phosphotransferase_system_nishio2008_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.597474+00:00",
+ "started": "2026-12-13T05:51:12.900088+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -331,7 +337,7 @@
   "bytes": 449620,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "fd6fce8f6d2b714d64e938e615840f53fe8b51d9e7bcd8b6f16b3d7e8979e31e"
  },
  "verdicts": {
@@ -381,5 +387,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 6.673291067127138
+ "wall_seconds": 4.595376021694392
 }

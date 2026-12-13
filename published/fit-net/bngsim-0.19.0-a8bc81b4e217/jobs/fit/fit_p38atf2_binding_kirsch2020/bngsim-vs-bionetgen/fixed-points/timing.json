@@ -1,0 +1,489 @@
+{
+ "capability": "fit",
+ "engines": "bngsim-vs-bionetgen",
+ "environment": {
+  "amici": {
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "patched": true,
+   "source": {
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist",
+    "tag": "v1.2.0-bench.2",
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git"
+   },
+   "version": "1.2.0"
+  },
+  "bionetgen": {
+   "fetched": true,
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "version": "2.9.5"
+  },
+  "bngsim": {
+   "build_commit": "a8bc81b4e217",
+   "codegen_compiler": {
+    "command": "cc",
+    "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+   },
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": true,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "stale": false,
+   "version": "0.19.0"
+  },
+  "copasi": {
+   "basico": "0.93",
+   "version": "4.49.312"
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "forced_env": {
+    "BNGSIM_CODEGEN_JIT": "cc",
+    "BNGSIM_CODEGEN_STRICT": "1"
+   },
+   "parity_core": {
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+    "ref": "v0.19.0",
+    "upstream": "lanl/bngsim"
+   }
+  },
+  "harness_source": {
+   "commit": "87f11510319595b9289e51d4b0541fac2fcc0162",
+   "dirty": false,
+   "source_sha256": "20906834144deb007144fbd9ec6d5d5dfdee3637ca98f95716cd67ef9779b68e"
+  },
+  "host": {
+   "boost": null,
+   "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+   "governor": "performance",
+   "logical_cpus": 72,
+   "machine": "x86_64",
+   "microcode": "0xb000038",
+   "no_turbo": "0",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "system": "Linux",
+   "usable_cpus": 1
+  },
+  "loader": {
+   "glibc_version": "2.34",
+   "libstdcxx_version": "3.4.29",
+   "rpms": [
+    "9049801a0f9865ffbdb16835c2345c46c00b671582377ae7f7cf1a9a8798bfb5",
+    "c2396f89268ca7d21f0571bfd38ad33657b4a845e446d8662d41c432f1c194de"
+   ],
+   "swapped": true,
+   "tag": "rocky-9.5"
+  },
+  "nfsim": {
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "./.cache/bionetgen/BioNetGen-2.9.5/bin/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c",
+   "version": "2.0.1"
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "rulemonkey": {
+   "built": true,
+   "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+   "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+   "path": "./.cache/rulemonkey/RuleMonkey-3.13.0/bin/rm_driver",
+   "sha256": "9b96fa6b2a9ac4812243bbf9d87b19edc2545de1f9a9896dfe40de7730ace7bf",
+   "version": "3.13.0"
+  },
+  "text_encoding": "UTF-8"
+ },
+ "job_id": "fit/fit_p38atf2_binding_kirsch2020/bngsim-vs-bionetgen/fixed-points/timing",
+ "key": "f3e9037486d204d84be7d64027b408585e1eae80ef4b0c25d59da5d7ef6dfe08",
+ "key_parts": {
+  "environment": {
+   "bionetgen": {
+    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "version": "2.9.5"
+   },
+   "bngsim": {
+    "build_commit": "a8bc81b4e217",
+    "version": "0.19.0"
+   },
+   "harness": {
+    "bench": "0.1.0",
+    "forced_env": {
+     "BNGSIM_CODEGEN_JIT": "cc",
+     "BNGSIM_CODEGEN_STRICT": "1"
+    },
+    "parity_core": {
+     "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+     "ref": "v0.19.0",
+     "upstream": "lanl/bngsim"
+    }
+   },
+   "loader": {
+    "glibc_version": "2.34",
+    "libstdcxx_version": "3.4.29",
+    "tag": "rocky-9.5"
+   },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux"
+  },
+  "job": {
+   "definition": {
+    "budget": {
+     "max_iterations": 50,
+     "population_size": 12
+    },
+    "fixed_iterations": true,
+    "harness": "fit/1",
+    "job": {
+     "conf": "p38atf2_binding.conf",
+     "files": {
+      "p38atf2_binding.bngl": "bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0",
+      "p38atf2_binding.conf": "3fc93d1f53de92ce695f40a6b569fbeb395d5bf81e989e6fc3be238d2464f467",
+      "p38atf2_binding.exp": "e4cd71bd2bbc8b21f480be44c3b10c00d23031a4d16087fd718141e07491df8d"
+     },
+     "job": "pybnf-jobs/Kirsch-2020/p38atf2_binding",
+     "model": "p38atf2_binding.bngl"
+    },
+    "optimizer": "de",
+    "parallel_count": 4,
+    "points": {
+     "path": "points/fit_p38atf2_binding_kirsch2020.json",
+     "sha256": "f4b9e0c86a896143896df0fcbae9f94e6ed937525e738031725b7cce4990a82d"
+    },
+    "pybnf": {
+     "bngsim": "0.19.0",
+     "bngsim_build": "a8bc81b4e217",
+     "pybnf": "1.8.2",
+     "roadrunner": "2.11.0"
+    },
+    "seed": 1,
+    "source_sha256": "bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0",
+    "timing": {
+     "budget_seconds": 120.0,
+     "max_rounds": 20,
+     "min_rounds": 5,
+     "warmup_rounds": 1
+    },
+    "timing_check": 1
+   },
+   "id": "fit/fit_p38atf2_binding_kirsch2020/bngsim-vs-bionetgen/fixed-points/timing"
+  }
+ },
+ "kind": "timing",
+ "measurements": {
+  "engine_roles": {
+   "bionetgen": "warm, in-process (PyBNF NetModel; BNG2.pl per evaluation)",
+   "bngsim": "warm, in-process (PyBNF BngsimModel)"
+  },
+  "first_solve": {
+   "bionetgen": {
+    "from": "PyBNF session",
+    "seconds": 0.8192978787590706
+   },
+   "bngsim": {
+    "from": "PyBNF session",
+    "seconds": 0.04961701320661675
+   }
+  },
+  "objective": "PyBNF reduced objective (evaluate_multiple)",
+  "parameters": {
+   "n": 4,
+   "names": [
+    "keq6",
+    "kstim6",
+    "dp2",
+    "dp4"
+   ]
+  },
+  "per_evaluation": {
+   "bionetgen": {
+    "ci_high": 0.8082066440866107,
+    "ci_low": 0.7620729908036689,
+    "confidence": 0.95,
+    "median_seconds": 0.781114268759709,
+    "rounds": 7
+   },
+   "bngsim": {
+    "ci_high": 0.045847405989964805,
+    "ci_low": 0.041074007705208804,
+    "confidence": 0.95,
+    "median_seconds": 0.04268777397062097,
+    "rounds": 7
+   }
+  },
+  "points": [
+   "published",
+   "sample_01",
+   "sample_02",
+   "sample_03",
+   "sample_04",
+   "sample_05",
+   "sample_06",
+   "sample_07",
+   "sample_08",
+   "sample_09",
+   "sample_10",
+   "sample_11",
+   "sample_12",
+   "sample_13",
+   "sample_14",
+   "sample_15",
+   "sample_16",
+   "sample_17",
+   "sample_18",
+   "sample_19",
+   "sample_20"
+  ],
+  "presim": {
+   "bionetgen": {
+    "codegen_seconds": 1.5786395417526364,
+    "load_seconds": 1.2743570413440466,
+    "role": "warm, in-process (PyBNF session)"
+   },
+   "bngsim": {
+    "codegen_seconds": 4.477807967923582,
+    "load_seconds": 1.6769900741055608,
+    "role": "warm, in-process (PyBNF session)"
+   }
+  },
+  "repetitions": {
+   "pass_seconds": {
+    "bionetgen": [
+     16.003532806877047,
+     16.40339964395389,
+     17.106302469968796,
+     15.839159603230655,
+     16.819967248942703,
+     16.972339525818825,
+     16.03960488596931
+    ],
+    "bngsim": [
+     0.9652745928615332,
+     0.9016427611932158,
+     0.8715329691767693,
+     0.8964432533830404,
+     0.9627955257892609,
+     0.8125265678390861,
+     0.8625541618093848
+    ]
+   },
+   "per_evaluation_seconds": {
+    "bionetgen": "[0.76207299 0.78111427 0.81458583 0.7542457  0.80095082 0.80820664\n 0.76379071]",
+    "bngsim": "[0.04596546 0.04293537 0.04150157 0.04268777 0.04584741 0.03869174\n 0.04107401]"
+   },
+   "rounds": 7,
+   "warmup_rounds": 1
+  },
+  "reproducibility": {
+   "bionetgen": {
+    "checks": [
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     }
+    ],
+    "passed": true
+   },
+   "bngsim": {
+    "checks": [
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     },
+     {
+      "max_abs_diff": 0.0,
+      "max_err_over_peak": 0.0,
+      "max_rel": 0.0,
+      "n_cells": 21,
+      "n_failed": 0,
+      "passed": true
+     }
+    ],
+    "passed": true
+   }
+  },
+  "sessions": {
+   "bionetgen": {
+    "backend": "bionetgen",
+    "initialize_seconds": 1.5786395417526364,
+    "load_seconds": 1.2743570413440466,
+    "models": [
+     "NetModel"
+    ],
+    "ready": true,
+    "variables": [
+     "keq6",
+     "kstim6",
+     "dp2",
+     "dp4"
+    ]
+   },
+   "bngsim": {
+    "backend": "bngsim",
+    "initialize_seconds": 4.477807967923582,
+    "load_seconds": 1.6769900741055608,
+    "models": [
+     "BngsimModel"
+    ],
+    "ready": true,
+    "variables": [
+     "keq6",
+     "kstim6",
+     "dp2",
+     "dp4"
+    ]
+   }
+  },
+  "times": {
+   "bionetgen": {
+    "ci_high": 0.8082066440866107,
+    "ci_low": 0.7620729908036689,
+    "confidence": 0.95,
+    "median_seconds": 0.781114268759709,
+    "rounds": 7
+   },
+   "bngsim": {
+    "ci_high": 0.045847405989964805,
+    "ci_low": 0.041074007705208804,
+    "confidence": 0.95,
+    "median_seconds": 0.04268777397062097,
+    "rounds": 7
+   }
+  }
+ },
+ "memory": {
+  "ran_alone": true,
+  "rss_children_bytes": 251027456,
+  "rss_self_bytes": 131387392,
+  "scratch_bytes": 251152
+ },
+ "outcome": "PASS",
+ "peak_rss_bytes": 251027456,
+ "pinned_cpu": 0,
+ "problem": "fit_p38atf2_binding_kirsch2020",
+ "schema": 1,
+ "setting": "fixed-points",
+ "started": "2026-12-13T18:38:23.230814+00:00",
+ "wall_seconds": 182.86192026315257,
+ "whole_node": false
+}

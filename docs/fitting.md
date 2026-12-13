@@ -129,16 +129,31 @@ on the timing node type.
 
 ## Validation status
 
-Measured here on 2026-12-13:
+Measured here on 2026-12-13 and published as
+[`fit-net/bngsim-0.19.0-a8bc81b4e217`](../published/fit-net/bngsim-0.19.0-a8bc81b4e217/):
 
-- fixed-point correctness on all 10 members: 10 `PASS` (the `fit-net` table is
-  therefore runnable for timing);
-- `fit_ppatf2_phospho_kirsch2020` fixed-point timing and both end-to-end fits
-  (the committed 30-iteration budget): `PASS`;
+- fixed-point correctness on all 10 members: 10 `PASS`;
+- fixed-point timing on all 10 members: 10 `PASS`;
+- end-to-end fits: 20 `PASS` (BNGsim and BioNetGen for every member), with the
+  same interpreter, budget, worker count and seed described above;
 - a one-iteration end-to-end smoke test on both backends, as an integration
   test.
 
-The other nine members' fixed-point timing jobs and end-to-end fits have not
-been run. No `fit-net` results have been published; the index lists the suite
-as not published. The SBML and sensitivity conformance results under
+The fixed-point gate is the backend-agreement gate. An end-to-end `PASS` means
+the fit exited zero and produced a finite final objective at the committed
+budget; it does not mean the two optimizers found the same point. Two members
+show that distinction:
+
+- `fit_p38atf2_binding_kirsch2020`: BNGsim 17.1718, BioNetGen 14.2364;
+- `fit_nyc_multiphase_lin2021`: BNGsim 1020.47, BioNetGen 1098.17.
+
+The first is worse for BNGsim, the second better; both are optimizer-path
+findings at a fixed budget, not fixed-point backend disagreements. On
+`fit_igf1r_erickson2019` and `fit_tumor_growth_zhang2023` the two final
+objectives agree to better than 1e-5 relative.
+
+The longest fit was `fit_tumor_growth_zhang2023` on BioNetGen: 14254.3 s, against
+785.9 s on BNGsim. `fit_nfkb_reduced_onoff_jaruszewiczblonska2023` took 9562.1 s
+on BioNetGen against 1236.2 s on BNGsim. Both completed and agree at the fixed
+points. The SBML and sensitivity conformance results under
 `published/standards/` are separate measured artifacts.

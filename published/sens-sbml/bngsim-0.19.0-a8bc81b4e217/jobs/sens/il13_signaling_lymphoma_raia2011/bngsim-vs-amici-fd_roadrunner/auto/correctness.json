@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/il13_signaling_lymphoma_raia2011/bngsim-vs-amici-fd_roadrunner/auto/correctness",
- "key": "2236b3d6606fa4d55ecd0caa9b4cc63653ed6bf1bcc0fe8e4f93e5e318bb99ca",
+ "key": "b3b0f739dc9b1ef0fe2dd04fcfb781d51365ebd28015cf1a089e4f296c4c7b54",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "sens/bngsim-vs-amici-fd_roadrunner/2",
+    "harness": "sens/bngsim-vs-amici-fd_roadrunner/3",
     "input": {
      "format": "sbml",
      "harness": "1"
@@ -224,8 +224,8 @@
    "analytic_sensitivity_rhs": true,
    "atol": "ExactAtol (scalar, held exactly)",
    "codegen_backend": "cc",
-   "codegen_seconds": 0.673078766092658,
-   "cold_seconds": 0.929382859962061,
+   "codegen_seconds": 1.8241497287526727,
+   "cold_seconds": 2.147917553316802,
    "gradient": [
     -20.105629353935157,
     -36.8238557347638,
@@ -271,13 +271,13 @@
    "linear_solver": "dense",
    "llh": -346.0897816816056,
    "llh_without_log_jacobian": -346.0897816816056,
-   "load_seconds": 0.07946359785273671,
+   "load_seconds": 0.07719249092042446,
    "sens_deriv_budget": {
     "BNGSIM_SENS_DERIV_BUDGET_S": "inf"
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 0.17356915911659598,
+   "solve_seconds": 0.243411170784384,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -294,7 +294,8 @@
     "n_steps": 3035,
     "solves": 4,
     "steady_state_reached": 0
-   }
+   },
+   "steady_solver_stats": null
   },
   "configurations": {
    "bngsim_simultaneous": {
@@ -455,8 +456,26 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 31.508445436833426,
-    "cold_seconds": 33.463118276093155,
+    "codegen_build": {
+     "built": "2026-12-07T04:31:10+00:00",
+     "compile_seconds": 33.17774176411331,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 0.5500559899955988,
+     "key": "0ca0ed5e4da034b29ca4e1d1ee5a5ad2",
+     "key_seconds": 0.5500559899955988,
+     "label": "model_Raia_CancerResearch2011.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "4",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 33.17774176411331,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.0230680420063436,
     "covered": [
      true,
      true,
@@ -507,10 +526,10 @@
      "nonlinear_solver_iteration": "newton"
     },
     "llh": -346.08978073991386,
-    "load_seconds": 0.28516983799636364,
+    "load_seconds": 0.40150167513638735,
     "not_differentiated": {},
     "sensitivities": "on the PEtab parameter scale, put back on a linear one",
-    "solve_seconds": 0.37199616711586714,
+    "solve_seconds": 0.42240214394405484,
     "solver_stats": {
      "n_err_test_fails": 240,
      "n_nonlin_conv_fails": 15,
@@ -518,10 +537,11 @@
      "n_steps": 4529,
      "solves": 4
     },
+    "steady_solver_stats": null,
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "fd_roadrunner": {
-    "cold_seconds": 0.8935647790785879,
+    "cold_seconds": 0.9250017968006432,
     "covered": [
      true,
      true,
@@ -581,7 +601,7 @@
      "variable_step_size": false
     },
     "llh": -346.0897813840952,
-    "load_seconds": 0.19005687208846211,
+    "load_seconds": 0.16868722485378385,
     "method": "central differences at h and h/2",
     "output": "SBML semantics (amount if hasOnlySubstanceUnits, else concentration)",
     "version": "2.11.0"
@@ -589,15 +609,21 @@
   },
   "species_in_amount": []
  },
+ "memory": {
+  "rss_children_bytes": 215281664,
+  "rss_self_bytes": 202113024,
+  "scratch_bytes": 143360
+ },
  "not_applicable": {
   "copasi": "COPASI is not wired for PEtab conditions on the SBML path"
  },
  "outcome": "PASS",
- "pinned_cpu": 29,
+ "peak_rss_bytes": 215281664,
+ "pinned_cpu": 26,
  "problem": "il13_signaling_lymphoma_raia2011",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:54:27.679633+00:00",
+ "started": "2026-12-13T05:51:33.515005+00:00",
  "verdicts": {
   "amici": {
    "max_error": 1.0373460734676365e-05,
@@ -680,5 +706,5 @@
    }
   }
  },
- "wall_seconds": 38.89863012894057
+ "wall_seconds": 8.749912311322987
 }

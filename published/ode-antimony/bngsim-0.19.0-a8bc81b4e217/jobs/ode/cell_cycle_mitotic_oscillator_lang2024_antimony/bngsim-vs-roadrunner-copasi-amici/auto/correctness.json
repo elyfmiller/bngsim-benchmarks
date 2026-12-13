@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/cell_cycle_mitotic_oscillator_lang2024_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "33490229c7cb0d907fb8344bcf61d59350d316d21a5f5dc6f9b4bd3aa33a526e",
+ "key": "7eaf117e5efb262c2ab6f0c4b592bd43b8289a6c6f437b19c375aa93a2f0d898",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -184,7 +184,7 @@
    "ant_sha256": "f7410e6572eb052238f4edf10e58096343f3522dd081e3d76b5f32f624e08829",
    "antimony": "3.3.0",
    "compared_species": 7,
-   "conversion_seconds": 0.05579090607352555,
+   "conversion_seconds": 0.05356159480288625,
    "from": "bngl",
    "readback": {
     "compared_species": 7,
@@ -192,7 +192,7 @@
     "reactions": 14,
     "species": 7
    },
-   "readback_seconds": 0.03062396007589996,
+   "readback_seconds": 0.02921706810593605,
    "sbml_sha256": "44dff98d6751e3734a8b942ff0650e2918e7a1c910e1a9a6f8bf285ff230daf9",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -201,12 +201,12 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.16359826480038464,
+   "cold_seconds": 0.15587144205346704,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.010859834961593151,
+   "jacobian_seconds": 0.00957813672721386,
    "linear_solver": "dense",
-   "load_seconds": 0.12203811993822455,
+   "load_seconds": 0.11612865189090371,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -226,16 +226,34 @@
    }
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 1.4060505609959364,
+  "netgen_seconds": 0.6317297169007361,
   "network": {
    "reactions": 14,
    "species": 7
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.05759816593490541,
-    "codegen_seconds": 45.167816678993404,
-    "cold_seconds": 46.857527430169284,
+    "antimony_seconds": 0.043875426054000854,
+    "codegen_build": {
+     "built": "2026-12-07T04:30:22+00:00",
+     "compile_seconds": 33.126017577946186,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 3.1639693337492645,
+     "key": "cb1fb9b922b2dea9cf59091914e6bb28",
+     "key_seconds": 3.1639693337492645,
+     "label": "model.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "6",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 33.126017577946186,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.9631158253178,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -244,7 +262,7 @@
      "max_steps": 10000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.05925906100310385,
+    "load_seconds": 1.3928817859850824,
     "output": "amount",
     "sbml_sha256": "c2ae72712ca0e27f7a6d27a39d53272141d106d67c46afefcc904317f29d0f8a",
     "sensitivities": "none",
@@ -258,8 +276,8 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 0.05995109211653471,
-    "cold_seconds": 4.57016290188767,
+    "antimony_seconds": 0.0584063371643424,
+    "cold_seconds": 3.711739073973149,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-08,
@@ -269,15 +287,15 @@
      "Relative Tolerance": 1e-10,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.29022088809870183,
+    "load_seconds": 0.25509101524949074,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "c2ae72712ca0e27f7a6d27a39d53272141d106d67c46afefcc904317f29d0f8a",
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 0.04316301713697612,
-    "cold_seconds": 1.2675945269875228,
+    "antimony_seconds": 0.0350596122443676,
+    "cold_seconds": 1.4819101481698453,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -294,7 +312,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.5740264740306884,
+    "load_seconds": 0.5325159854255617,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "c2ae72712ca0e27f7a6d27a39d53272141d106d67c46afefcc904317f29d0f8a",
@@ -312,12 +330,18 @@
    "species": 7
   }
  },
+ "memory": {
+  "rss_children_bytes": 239038464,
+  "rss_self_bytes": 146436096,
+  "scratch_bytes": 614400
+ },
  "outcome": "PASS",
- "pinned_cpu": 12,
+ "peak_rss_bytes": 239038464,
+ "pinned_cpu": 15,
  "problem": "cell_cycle_mitotic_oscillator_lang2024_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.569083+00:00",
+ "started": "2026-12-13T05:51:15.647153+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -330,7 +354,7 @@
   "bytes": 422551,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "75926c336c1a3d19962d1391e3c700a32858a60de828cb1b0389f748d0daefe6"
  },
  "verdicts": {
@@ -470,5 +494,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 55.95236900309101
+ "wall_seconds": 13.707760551944375
 }

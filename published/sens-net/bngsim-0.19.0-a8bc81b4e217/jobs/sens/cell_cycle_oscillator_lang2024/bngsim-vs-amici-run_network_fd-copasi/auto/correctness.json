@@ -1,5 +1,5 @@
 {
- "amici_error": "RuntimeError: AMICI simulation failed with status -1",
+ "amici_error": "RuntimeError: AMICI simulation failed with status -1 (too much work: it used up its step budget for the whole run, AMICI's default of 10000 steps, before t = 71323.5)",
  "capability": "sens",
  "copasi_error": "TIMEOUT: no result within the 1800 s per-engine budget (stopped in: first solve)",
  "engines": "bngsim-vs-amici-run_network_fd-copasi",
@@ -74,9 +74,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -122,7 +122,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness",
- "key": "b86f459ab2f9ca1a712373583b0653d12413accd3ad1e430bc7e45575e86fcde",
+ "key": "07eed31b23a52e8a3a98d96059164e9637a96607363e07defc76db51cd35cecb",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -148,7 +148,7 @@
   },
   "job": {
    "definition": {
-    "harness": "sens/bngsim-vs-amici-run_network_fd-copasi/2",
+    "harness": "sens/bngsim-vs-amici-run_network_fd-copasi/3",
     "protocol": {
      "atol": 1e-12,
      "fd_atol": 1e-14,
@@ -357,11 +357,11 @@
    "analytic_sensitivity_rhs": true,
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 5.032754726009443,
-   "cold_seconds": 21.346459290012717,
+   "codegen_seconds": 5.59452422009781,
+   "cold_seconds": 22.03944475390017,
    "jacobian": "analytical",
    "linear_solver": "dense",
-   "load_seconds": 0.011172779835760593,
+   "load_seconds": 0.011588127817958593,
    "observables_check": {
     "max_error": 0.0,
     "n_failed": 0,
@@ -370,7 +370,7 @@
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 16.27808670909144,
+   "solve_seconds": 16.40942444000393,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -394,11 +394,11 @@
     "analytic_sensitivity_rhs": true,
     "codegen_backend": "cc",
     "codegen_cache_hit": true,
-    "codegen_seconds": 0.0466638058423996,
-    "cold_seconds": 16.137801422039047,
+    "codegen_seconds": 0.039179121144115925,
+    "cold_seconds": 15.932180444244295,
     "jacobian": "analytical",
     "linear_solver": "dense",
-    "load_seconds": 0.018159247003495693,
+    "load_seconds": 0.018356627319008112,
     "observables_check": {
      "max_error": 0.0,
      "n_failed": 0,
@@ -407,7 +407,7 @@
     },
     "sensitivity_method": "simultaneous",
     "sensitivity_rhs_decline": null,
-    "solve_seconds": 16.04721409198828,
+    "solve_seconds": 15.849349257070571,
     "solver_stats": {
      "linear_solver": 0,
      "n_dense_blas_factorizations": 0,
@@ -683,7 +683,7 @@
    ]
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 1.4526814699638635,
+  "netgen_seconds": 1.5080826403573155,
   "network": {
    "observables": 9,
    "reactions": 332,
@@ -864,7 +864,7 @@
   "references": {
    "run_network_fd": {
     "atol": 1e-14,
-    "cold_seconds": 422.9031823480036,
+    "cold_seconds": 362.85209647519514,
     "command": [
      "-o",
      "<out>",
@@ -1047,18 +1047,24 @@
     "engine": "run_network (fresh process per solve)",
     "method": "central differences at steps h and h/2 (relative to each parameter's scale)",
     "rtol": 1e-12,
-    "solve_seconds": 422.8961833030917,
+    "solve_seconds": 362.84539729729295,
     "solves": 633,
     "step": 0.001
    }
   }
  },
+ "memory": {
+  "rss_children_bytes": 1545125888,
+  "rss_self_bytes": 452067328,
+  "scratch_bytes": 112365568
+ },
  "outcome": "REFERENCE_FAILED",
- "pinned_cpu": 1,
+ "peak_rss_bytes": 1545125888,
+ "pinned_cpu": 31,
  "problem": "cell_cycle_oscillator_lang2024",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:37.526663+00:00",
+ "started": "2026-12-13T05:51:15.663620+00:00",
  "verdicts": {
   "run_network_fd": {
    "max_error": 0.0002892247093825245,
@@ -1240,5 +1246,5 @@
    }
   }
  },
- "wall_seconds": 2320.067095710896
+ "wall_seconds": 2218.7579960948788
 }

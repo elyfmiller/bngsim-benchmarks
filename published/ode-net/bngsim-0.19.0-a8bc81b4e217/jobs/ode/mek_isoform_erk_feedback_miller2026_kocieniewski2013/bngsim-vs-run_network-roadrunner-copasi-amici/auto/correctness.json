@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/mek_isoform_erk_feedback_miller2026_kocieniewski2013/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
- "key": "f5d7f2d07054eb773eaf8bca08c77610ab1ee5f85851d83222b5285715002de1",
+ "key": "e1a0aaa088fa4ad21154fdf47b92c01559f79817f28bc8f184782aace2b5e6b1",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/8",
     "protocol": {
      "atol": 1e-08,
      "n_steps": 360,
@@ -177,11 +177,11 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.14831270999275148,
+   "cold_seconds": 0.1593992579728365,
    "jacobian": "analytical",
-   "jacobian_seconds": 0.04714153497479856,
+   "jacobian_seconds": 0.05329268518835306,
    "linear_solver": "dense",
-   "load_seconds": 0.010777540970593691,
+   "load_seconds": 0.011053944006562233,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -201,15 +201,33 @@
    }
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 2.8655045540072024,
+  "netgen_seconds": 2.182384339161217,
   "network": {
    "reactions": 689,
    "species": 109
   },
   "references": {
    "amici": {
-    "codegen_seconds": 55.727332526119426,
-    "cold_seconds": 56.83768190792762,
+    "codegen_build": {
+     "built": "2026-12-07T04:30:51+00:00",
+     "compile_seconds": 52.941592030925676,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 0.6875183898955584,
+     "key": "dedb605cbf6b231979c356912c37a2a2",
+     "key_seconds": 0.6875183898955584,
+     "label": "model.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "19",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 52.941592030925676,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.88759883120656,
     "integrator": "CVODES BDF",
     "integrator_settings": {
      "linear_multistep_method": "BDF",
@@ -217,7 +235,7 @@
      "max_steps": 10000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.001547756139189005,
+    "load_seconds": 1.102979407645762,
     "output": "amount",
     "sensitivities": "none",
     "solver_stats": {
@@ -230,7 +248,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 5.559858007822186,
+    "cold_seconds": 5.688672021962702,
     "integrator_settings": {
      "Absolute Tolerance": 1e-08,
      "Integrate Reduced Model": false,
@@ -239,13 +257,13 @@
      "Relative Tolerance": 1e-08,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 1.534552841912955,
+    "load_seconds": 1.478286033961922,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 2.9961618951056153,
+    "cold_seconds": 3.0566181051544845,
     "integrator": "cvode",
     "integrator_settings": {
      "absolute_tolerance": 1e-08,
@@ -261,15 +279,15 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 2.8865420988295227,
+    "load_seconds": 2.9402525071054697,
     "output": "amount",
     "version": "2.11.0"
    },
    "run_network": {
-    "cold_seconds": 0.27215124014765024,
+    "cold_seconds": 0.27145568281412125,
     "command": [
      "-o",
-     "$TMPDIR/bench-job-93uf7z8_/run_network",
+     "$TMPDIR/bench-job-n0mcd7fd/run_network",
      "-p",
      "cvode",
      "-a",
@@ -281,8 +299,8 @@
      "--fdat",
      "0",
      "-g",
-     "$TMPDIR/bench-job-93uf7z8_/netgen/model.net",
-     "$TMPDIR/bench-job-93uf7z8_/netgen/model.net",
+     "$TMPDIR/bench-job-n0mcd7fd/netgen/model.net",
+     "$TMPDIR/bench-job-n0mcd7fd/netgen/model.net",
      "10.0",
      "360"
     ],
@@ -290,12 +308,18 @@
    }
   }
  },
+ "memory": {
+  "rss_children_bytes": 293548032,
+  "rss_self_bytes": 148701184,
+  "scratch_bytes": 3133440
+ },
  "outcome": "PASS",
- "pinned_cpu": 23,
+ "peak_rss_bytes": 293548032,
+ "pinned_cpu": 35,
  "problem": "mek_isoform_erk_feedback_miller2026_kocieniewski2013",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.861127+00:00",
+ "started": "2026-12-13T05:51:15.646976+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -309,7 +333,7 @@
   "bytes": 1508353,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 41991225 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 44429938 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "18adac5130c7586fcd21d3c19e8d37cd8801991657fd0085af9d81388842a416"
  },
  "verdicts": {
@@ -494,5 +518,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 70.67690938990563
+ "wall_seconds": 16.700143144931644
 }

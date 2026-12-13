@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "steady_state/inflammation_rheumatoid_arthritis_baker2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
- "key": "59ddb2df7451ff896c28481ded794b4a08d6b29bd9f4b8907cc58037a81778f6",
+ "key": "1fe721bfbe94e35876afb61ead81ec1efdcb8e9ee6a621e1e8570934dad41688",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/1",
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/2",
     "input": {
      "format": "sbml",
      "harness": "1"
@@ -233,12 +233,12 @@
   "bngsim": {
    "atol": "float (per-species ceiling)",
    "codegen_backend": "exprtk",
-   "codegen_seconds": 0.005197674036026001,
-   "cold_seconds": 0.11241086409427226,
+   "codegen_seconds": 0.005917752627283335,
+   "cold_seconds": 0.11277113109827042,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
    "linear_solver": "dense",
-   "load_seconds": 0.06891631404869258,
+   "load_seconds": 0.07540976535528898,
    "mask": null,
    "method": "newton",
    "methods_used": [
@@ -474,12 +474,12 @@
    "config": {
     "atol": "float (per-species ceiling)",
     "codegen_backend": "exprtk",
-    "codegen_seconds": 0.0051877370569854975,
-    "cold_seconds": 0.1173694480676204,
+    "codegen_seconds": 0.0063379001803696156,
+    "cold_seconds": 0.11870786268264055,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "analytical",
     "linear_solver": "dense",
-    "load_seconds": 0.07928720698691905,
+    "load_seconds": 0.08004574896767735,
     "mask": null,
     "method": "integration",
     "methods_used": [
@@ -749,7 +749,7 @@
   "conservation_laws": 0,
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 0.05253755999729037,
+   "conversion_seconds": 0.05547087686136365,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -774,13 +774,13 @@
      }
     }
    },
-   "netgen_seconds": 0.4842167340684682,
+   "netgen_seconds": 0.5360489902086556,
    "network": {
     "reactions": 2,
     "species": 2
    },
    "phases": 1,
-   "seconds": 0.6003603958524764
+   "seconds": 0.8004351737909019
   },
   "doses": {
    "parameter_2": "parameter"
@@ -956,16 +956,34 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 27.944559051888064,
-    "cold_seconds": 30.09928189101629,
-    "load_seconds": 0.0011735630687326193,
+    "codegen_build": {
+     "built": "2026-12-07T04:31:52+00:00",
+     "compile_seconds": 26.1108816920314,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 2.255164280999452,
+     "key": "1a538cb0d0f2e593f28281ae6baa5058",
+     "key_seconds": 2.255164280999452,
+     "label": "BIOMD0000000550_url.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "3",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 26.1108816920314,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.6089511662721634,
+    "load_seconds": 0.13363065430894494,
     "mode": "integrationOnly (simulation to steady state)",
     "output": "state (concentration)",
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 1.9730524520855397,
-    "load_seconds": 0.04748089122585952,
+    "cold_seconds": 3.50698574911803,
+    "load_seconds": 0.1689665950834751,
     "method": {
      "Iteration Limit": 50,
      "Resolution": 1e-09,
@@ -980,9 +998,9 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.38182073296047747,
+    "cold_seconds": 0.8957024281844497,
     "conserved_moiety_analysis": true,
-    "load_seconds": 0.26147652813233435,
+    "load_seconds": 0.5515575599856675,
     "output": "concentration",
     "settings": {
      "allow_presimulation": true,
@@ -1001,7 +1019,7 @@
     "version": "2.11.0"
    },
    "run_network": {
-    "cold_seconds": 0.2516799650620669,
+    "cold_seconds": 0.36891669454053044,
     "command": [
      "-o",
      "<out>",
@@ -1596,12 +1614,18 @@
    }
   }
  },
+ "memory": {
+  "rss_children_bytes": 195338240,
+  "rss_self_bytes": 128020480,
+  "scratch_bytes": 212992
+ },
  "outcome": "PASS",
- "pinned_cpu": 16,
+ "peak_rss_bytes": 195338240,
+ "pinned_cpu": 2,
  "problem": "inflammation_rheumatoid_arthritis_baker2013",
  "schema": 1,
  "setting": "newton",
- "started": "2026-12-05T06:13:25.028697+00:00",
+ "started": "2026-12-13T05:51:15.643986+00:00",
  "verdicts": {
   "amici": {
    "max_ratio": 0.0007196584422464259,
@@ -1744,5 +1768,5 @@
    "worst_species": "species_1"
   }
  },
- "wall_seconds": 35.009346965001896
+ "wall_seconds": 12.24412916181609
 }

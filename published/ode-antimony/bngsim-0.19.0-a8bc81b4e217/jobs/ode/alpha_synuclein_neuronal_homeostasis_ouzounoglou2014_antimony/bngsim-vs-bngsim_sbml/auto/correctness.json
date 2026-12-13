@@ -77,9 +77,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -125,7 +125,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony/bngsim-vs-bngsim_sbml/auto/correctness",
- "key": "b0cabbbcf65cf63bdab980b71ab1ccd43b1145ea3216b8e5f3febc529135a935",
+ "key": "d18280d502d812b161d28f79fb421a35066d656f394ee4d7af0ae095b07a4473",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -151,7 +151,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-bngsim_sbml/7",
+    "harness": "ode/bngsim-vs-bngsim_sbml/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -185,7 +185,7 @@
    "ant_sha256": "151d5d3ffd453e891c77d1b557c797b05756fb7b319d2d41bbf38b7e3f8b41ca",
    "antimony": "3.3.0",
    "compared_species": 89,
-   "conversion_seconds": 0.5842471930664033,
+   "conversion_seconds": 0.6026159906759858,
    "from": "sbml",
    "readback": {
     "compared_species": 90,
@@ -193,7 +193,7 @@
     "reactions": 136,
     "species": 90
    },
-   "readback_seconds": 0.24021361279301345,
+   "readback_seconds": 0.22432382171973586,
    "sbml_sha256": "883e3d8bf03ceeba5c0eb052aedef52318e025e035fb2e8a3c5bc7015ef94c97",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +202,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.5141227280255407,
+   "cold_seconds": 0.48016880406066775,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.011338398791849613,
+   "jacobian_seconds": 0.009451485704630613,
    "linear_solver": "KLU",
-   "load_seconds": 0.4872350830119103,
+   "load_seconds": 0.45606927713379264,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -249,15 +249,15 @@
     "codegen_backend": "exprtk",
     "codegen_cache_hit": null,
     "codegen_seconds": 0.0,
-    "cold_seconds": 0.40245786495506763,
+    "cold_seconds": 0.43697613570839167,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "analytical",
-    "jacobian_seconds": 0.012887718854472041,
+    "jacobian_seconds": 0.01258914778009057,
     "linear_solver": "KLU",
-    "load_seconds": 0.37024518591351807,
+    "load_seconds": 0.4052755171433091,
     "sedml_settings": {
      "max_steps": {
-      "applied": "Simulator.run(max_steps=) (per output interval)",
+      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -299,12 +299,18 @@
    "species": 90
   }
  },
+ "memory": {
+  "rss_children_bytes": 172118016,
+  "rss_self_bytes": 172118016,
+  "scratch_bytes": 2260992
+ },
  "outcome": "PASS",
- "pinned_cpu": 5,
+ "peak_rss_bytes": 172118016,
+ "pinned_cpu": 1,
  "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.580511+00:00",
+ "started": "2026-12-13T05:51:12.747242+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -315,7 +321,7 @@
   "bytes": 1338848,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "5e2152573e013b63291ffc738a1a5de076fc13d2b2d82e62fe1b1f1918d98eb4"
  },
  "verdicts": {
@@ -365,5 +371,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 3.9603792161215097
+ "wall_seconds": 3.2724382099695504
 }

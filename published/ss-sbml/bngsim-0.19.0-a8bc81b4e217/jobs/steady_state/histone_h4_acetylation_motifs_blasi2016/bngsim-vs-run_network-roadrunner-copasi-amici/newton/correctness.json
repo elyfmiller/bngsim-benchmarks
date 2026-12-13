@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "steady_state/histone_h4_acetylation_motifs_blasi2016/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
- "key": "4fb92d960346f197c509a2a3b0c8fa4d2bc9048f5217bb2383c4151942054246",
+ "key": "ba248e373f197739d147e4ba2e9ea3c86eaabb16bb0ce75cd4960293fb6cfcda",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -146,7 +146,7 @@
   },
   "job": {
    "definition": {
-    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/1",
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/2",
     "input": {
      "format": "sbml",
      "harness": "1"
@@ -235,12 +235,12 @@
   "bngsim": {
    "atol": "float (per-species ceiling)",
    "codegen_backend": "exprtk",
-   "codegen_seconds": 0.016418914077803493,
-   "cold_seconds": 0.21807264001108706,
+   "codegen_seconds": 0.01070400234311819,
+   "cold_seconds": 0.17447341606020927,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "analytical",
    "linear_solver": "dense",
-   "load_seconds": 0.1955570860300213,
+   "load_seconds": 0.15787612600252032,
    "mask": null,
    "method": "newton",
    "methods_used": [
@@ -267,12 +267,12 @@
    "config": {
     "atol": "float (per-species ceiling)",
     "codegen_backend": "exprtk",
-    "codegen_seconds": 0.01046293112449348,
-    "cold_seconds": 0.20444802311249077,
+    "codegen_seconds": 0.011758387088775635,
+    "cold_seconds": 0.15016403002664447,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "analytical",
     "linear_solver": "dense",
-    "load_seconds": 0.18770542810671031,
+    "load_seconds": 0.13174845790490508,
     "mask": null,
     "method": "integration",
     "methods_used": [
@@ -336,7 +336,7 @@
   "conservation_laws": 1,
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 0.12496169097721577,
+   "conversion_seconds": 0.12914721807464957,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -361,13 +361,13 @@
      }
     }
    },
-   "netgen_seconds": 0.6591011770069599,
+   "netgen_seconds": 0.6761762951500714,
    "network": {
     "reactions": 64,
     "species": 16
    },
    "phases": 1,
-   "seconds": 1.000509856035933
+   "seconds": 1.000463507603854
   },
   "doses": {
    "a_basal": "parameter",
@@ -512,16 +512,34 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 32.413517866050825,
-    "cold_seconds": 34.460243980865926,
-    "load_seconds": 0.0012618731707334518,
+    "codegen_build": {
+     "built": "2026-12-07T04:31:58+00:00",
+     "compile_seconds": 32.21779605909251,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 0.5626066359691322,
+     "key": "0e7d5de52af4055b2fdb127ad02ddcf2",
+     "key_seconds": 0.5626066359691322,
+     "label": "model_Blasi_CellSystems2016.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "15",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 32.21779605909251,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 1.9341663219965994,
+    "load_seconds": 0.05531620839610696,
     "mode": "integrationOnly (simulation to steady state)",
     "output": "state (concentration)",
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 1.9793137528467923,
-    "load_seconds": 0.14004756789654493,
+    "cold_seconds": 1.921044243965298,
+    "load_seconds": 0.14576053619384766,
     "method": {
      "Iteration Limit": 50,
      "Resolution": 1e-09,
@@ -536,9 +554,9 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.559925930108875,
+    "cold_seconds": 0.5245265359990299,
     "conserved_moiety_analysis": true,
-    "load_seconds": 0.48635940812528133,
+    "load_seconds": 0.453219854272902,
     "output": "concentration",
     "settings": {
      "allow_presimulation": true,
@@ -557,7 +575,7 @@
     "version": "2.11.0"
    },
    "run_network": {
-    "cold_seconds": 0.04983906098641455,
+    "cold_seconds": 0.03584549995139241,
     "command": [
      "-o",
      "<out>",
@@ -841,12 +859,18 @@
    }
   }
  },
+ "memory": {
+  "rss_children_bytes": 201502720,
+  "rss_self_bytes": 129110016,
+  "scratch_bytes": 192512
+ },
  "outcome": "PASS",
- "pinned_cpu": 2,
+ "peak_rss_bytes": 201502720,
+ "pinned_cpu": 16,
  "problem": "histone_h4_acetylation_motifs_blasi2016",
  "schema": 1,
  "setting": "newton",
- "started": "2026-12-05T01:54:37.065634+00:00",
+ "started": "2026-12-13T05:51:39.432836+00:00",
  "verdicts": {
   "amici": {
    "max_ratio": 0.00023919984251845813,
@@ -922,5 +946,5 @@
    "worst_species": "x_k16"
   }
  },
- "wall_seconds": 40.67097430489957
+ "wall_seconds": 8.173786530271173
 }

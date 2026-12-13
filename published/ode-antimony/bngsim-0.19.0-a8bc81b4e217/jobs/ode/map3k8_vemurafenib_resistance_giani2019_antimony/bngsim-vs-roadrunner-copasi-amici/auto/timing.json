@@ -72,9 +72,9 @@
    }
   },
   "harness_source": {
-   "commit": "29c9a88ded0c716e95a579d2122bd7fdf664fedf",
+   "commit": "1bb399fba7b4fc49e4b97b5a644cb9512d4471b7",
    "dirty": false,
-   "source_sha256": "85568551ad70cb4871d1173cbf61b6c41ecd0fb59a67c59607ce15b1520d9a88"
+   "source_sha256": "c55ad50354a3df8ed0f3c4f8d343e1c417cebc7bbddf8d19967b2a00b57932ff"
   },
   "host": {
    "boost": null,
@@ -120,7 +120,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/map3k8_vemurafenib_resistance_giani2019_antimony/bngsim-vs-roadrunner-copasi-amici/auto/timing",
- "key": "3e74c8f3125257ce69bab5452c9823fac97f0b2a45db4a4dfc7827ad5a5905d1",
+ "key": "2028f8ed481f59b0b4aaf0e38c2064d2d0487b1837261de98cd75ab6ea12c839",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -153,7 +153,7 @@
   "job": {
    "definition": {
     "amici_step_budget": "1: the protocol's max_steps per output interval x the output intervals",
-    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/7",
+    "harness": "ode/bngsim-vs-roadrunner-copasi-amici/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -186,7 +186,7 @@
      "min_rounds": 5,
      "warmup_rounds": 1
     },
-    "timing_check": 2
+    "timing_check": 3
    },
    "id": "ode/map3k8_vemurafenib_resistance_giani2019_antimony/bngsim-vs-roadrunner-copasi-amici/auto/timing"
   }
@@ -198,7 +198,7 @@
    "ant_sha256": "519fc8a7f636f8167e3bd835e3ed64c5377c59e637c4ac44ee7c448b03ca27b9",
    "antimony": "3.3.0",
    "compared_species": 63,
-   "conversion_seconds": 0.32903470704331994,
+   "conversion_seconds": 0.3267932841554284,
    "from": "sbml",
    "readback": {
     "compared_species": 75,
@@ -206,7 +206,7 @@
     "reactions": 85,
     "species": 75
    },
-   "readback_seconds": 0.204264841042459,
+   "readback_seconds": 0.20348131796345115,
    "sbml_sha256": "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3",
    "via": "pinned SBML -> Antimony"
   },
@@ -217,9 +217,9 @@
    "codegen_seconds": 0.0,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 1.2524752980098128,
+   "jacobian_seconds": 1.2802455462515354,
    "linear_solver": "KLU",
-   "load_seconds": 0.35788899613544345,
+   "load_seconds": 0.28324502101168036,
    "sedml_settings": {
     "max_steps": {
      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
@@ -250,7 +250,7 @@
     "steady_state_reached": 0
    }
   },
-  "bngsim_cold_seconds": 1.6920943730510771,
+  "bngsim_cold_seconds": 1.6463615046814084,
   "engine_roles": {
    "amici": "warm, in-process",
    "bngsim": "warm, in-process (system under test)",
@@ -259,22 +259,22 @@
   },
   "first_solve": {
    "amici": {
-    "seconds": 0.2945968240965158,
+    "seconds": 0.4389675953425467,
     "source": "after build",
     "warmup_round": false
    },
    "bngsim": {
-    "seconds": 0.08126363600604236,
+    "seconds": 0.08256507432088256,
     "source": "after build",
     "warmup_round": false
    },
    "copasi": {
-    "seconds": 0.14055019593797624,
+    "seconds": 0.14603948360309005,
     "source": "after build",
     "warmup_round": false
    },
    "roadrunner": {
-    "seconds": 0.01198689197190106,
+    "seconds": 0.01210965309292078,
     "source": "after build",
     "warmup_round": false
    }
@@ -285,8 +285,23 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.32262798794545233,
-    "codegen_seconds": 30.44598601316102,
+    "antimony_seconds": 0.2988395346328616,
+    "codegen_build": {
+     "compiled_for_timing": {
+      "budget_seconds": 120.0,
+      "stored_build_not_used": {
+       "built": "2026-12-07T04:30:25+00:00",
+       "compile_seconds": 35.652969072107226,
+       "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz"
+      }
+     },
+     "harness_seconds": 0.5978413880802691,
+     "key": "0771eec888af1e366a5d1f7a05cb4e58",
+     "key_seconds": 0.5978413880802691
+    },
+    "codegen_cache_hit": false,
+    "codegen_seconds": 31.875281882006675,
+    "codegen_seconds_source": "measured",
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -295,7 +310,7 @@
      "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.3236514620948583,
+    "load_seconds": 0.75816780468449,
     "output": "amount",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
     "sedml_settings": {
@@ -321,7 +336,7 @@
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "antimony_seconds": 0.23143838089890778,
+    "antimony_seconds": 0.31936082104220986,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
@@ -331,7 +346,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.6435703800525516,
+    "load_seconds": 0.6979898209683597,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
@@ -350,7 +365,7 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "antimony_seconds": 0.13981322897598147,
+    "antimony_seconds": 0.2684339778497815,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -367,7 +382,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.6311825218144804,
+    "load_seconds": 0.9021325740031898,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
@@ -390,110 +405,110 @@
    "engines": {
     "amici": {
      "seconds": [
-      0.22426670603454113,
-      0.2250884911045432,
-      0.22756292717531323,
-      0.22568301809951663,
-      0.22523012291640043,
-      0.224615324055776,
-      0.22796347388066351,
-      0.2264475431293249,
-      0.22661637607961893,
-      0.22958568902686238,
-      0.22549610305577517,
-      0.22658413089811802,
-      0.2246705589350313,
-      0.22783662495203316,
-      0.2254592760000378,
-      0.2260611520614475,
-      0.22406604490242898,
-      0.22600139095447958,
-      0.22351403394713998,
-      0.22434037900529802
+      0.22798956604674459,
+      0.22852413821965456,
+      0.22947440017014742,
+      0.2339099277742207,
+      0.2332561551593244,
+      0.23583946703001857,
+      0.23039640905335546,
+      0.23208187893033028,
+      0.23678251774981618,
+      0.23199859773740172,
+      0.23107034293934703,
+      0.23368348833173513,
+      0.22828654386103153,
+      0.2286023939959705,
+      0.2304849368520081,
+      0.2381506748497486,
+      0.30761437490582466,
+      0.232852378860116,
+      0.23270081216469407,
+      0.23291824012994766
      ],
      "warmup_seconds": [
-      0.2239058311097324
+      0.3262112559750676
      ]
     },
     "bngsim": {
      "seconds": [
-      0.019929344998672605,
-      0.019464900949969888,
-      0.021181241841986775,
-      0.019793796120211482,
-      0.018491558963432908,
-      0.019911404931917787,
-      0.01984328287653625,
-      0.019685631850734353,
-      0.01869269902817905,
-      0.020978610962629318,
-      0.019770518876612186,
-      0.02128357905894518,
-      0.01944765099324286,
-      0.019908396061509848,
-      0.02021478395909071,
-      0.020477116806432605,
-      0.01929949689656496,
-      0.01951112295500934,
-      0.0204439889639616,
-      0.019531646044924855
+      0.03316952008754015,
+      0.02146999165415764,
+      0.02133166277781129,
+      0.02292698435485363,
+      0.02010881621390581,
+      0.022237699944525957,
+      0.02119179582223296,
+      0.022745460737496614,
+      0.020039993803948164,
+      0.02129932399839163,
+      0.022630469873547554,
+      0.021298824809491634,
+      0.020595950074493885,
+      0.02130472008138895,
+      0.022795136086642742,
+      0.022554486989974976,
+      0.020765122026205063,
+      0.02111506601795554,
+      0.021250529680401087,
+      0.021470914129167795
      ],
      "warmup_seconds": [
-      0.020373785868287086
+      0.03129805717617273
      ]
     },
     "copasi": {
      "seconds": [
-      0.08856117003597319,
-      0.08818503888323903,
-      0.08765228488482535,
-      0.08973012305796146,
-      0.087065250845626,
-      0.0886407841462642,
-      0.08889885595999658,
-      0.08837595791555941,
-      0.08638347103260458,
-      0.0884964601136744,
-      0.0875825728289783,
-      0.08853034791536629,
-      0.08808735013008118,
-      0.08776495396159589,
-      0.08911047293804586,
-      0.08776223799213767,
-      0.08692634711042047,
-      0.08785808994434774,
-      0.08860364696010947,
-      0.08797918702475727
+      0.09921658784151077,
+      0.09335576603189111,
+      0.09181781904771924,
+      0.09329744707792997,
+      0.09172623697668314,
+      0.09117959206923842,
+      0.09708587592467666,
+      0.09186160797253251,
+      0.09045520285144448,
+      0.09259571693837643,
+      0.0914478818885982,
+      0.09148292988538742,
+      0.09050389472395182,
+      0.09138849843293428,
+      0.09529367415234447,
+      0.09146748902276158,
+      0.0907433358952403,
+      0.0912339729256928,
+      0.09158322913572192,
+      0.09102797089144588
      ],
      "warmup_seconds": [
-      0.0898635471239686
+      0.14390415139496326
      ]
     },
     "roadrunner": {
      "seconds": [
-      0.011961163021624088,
-      0.012047233060002327,
-      0.011883462080731988,
-      0.01188033982180059,
-      0.011813797987997532,
-      0.012011075159534812,
-      0.011899079894647002,
-      0.011870356975123286,
-      0.011779366061091423,
-      0.012036014115437865,
-      0.011869518086314201,
-      0.012385557172819972,
-      0.013457121094688773,
-      0.012142083141952753,
-      0.011923563200980425,
-      0.013021572958678007,
-      0.011756446911022067,
-      0.012070235097780824,
-      0.011896739015355706,
-      0.011835572076961398
+      0.018773826770484447,
+      0.012293883599340916,
+      0.012143961619585752,
+      0.012154017109423876,
+      0.011922537814825773,
+      0.012739789206534624,
+      0.012194203678518534,
+      0.012204535771161318,
+      0.011999557726085186,
+      0.01226847292855382,
+      0.012092316057533026,
+      0.012130641844123602,
+      0.011893409304320812,
+      0.012715714052319527,
+      0.012181602418422699,
+      0.012246123980730772,
+      0.011940715834498405,
+      0.012234239373356104,
+      0.012093978002667427,
+      0.012112196069210768
      ],
      "warmup_seconds": [
-      0.012026959098875523
+      0.019452311098575592
      ]
     }
    },
@@ -641,40 +656,47 @@
   },
   "times": {
    "amici": {
-    "ci_high": 0.22651583701372147,
-    "ci_low": 0.22487952501978725,
+    "ci_high": 0.23346982174552977,
+    "ci_low": 0.23044067295268178,
     "confidence": 0.95,
-    "median_seconds": 0.2255895605776459,
+    "median_seconds": 0.23239134554751217,
     "rounds": 20
    },
    "bngsim": {
-    "ci_high": 0.020072064478881657,
-    "ci_low": 0.019521384499967098,
+    "ci_high": 0.022396093467250466,
+    "ci_low": 0.021221162751317024,
     "confidence": 0.95,
-    "median_seconds": 0.019818539498373866,
+    "median_seconds": 0.02131819142960012,
     "rounds": 20
    },
    "copasi": {
-    "ci_high": 0.08854575897566974,
-    "ci_low": 0.08776359597686678,
+    "ci_high": 0.0925129868031945,
+    "ci_low": 0.09131123567931354,
     "confidence": 0.95,
-    "median_seconds": 0.0881361945066601,
+    "median_seconds": 0.09153307951055467,
     "rounds": 20
    },
    "roadrunner": {
-    "ci_high": 0.012041623587720096,
-    "ci_low": 0.011875348398461938,
+    "ci_high": 0.012240181677043438,
+    "ci_low": 0.012103087035939097,
     "confidence": 0.95,
-    "median_seconds": 0.011911321547813714,
+    "median_seconds": 0.012167809763923287,
     "rounds": 20
    }
   }
  },
+ "memory": {
+  "ran_alone": true,
+  "rss_children_bytes": 636235776,
+  "rss_self_bytes": 636235776,
+  "scratch_bytes": 8814592
+ },
  "outcome": "PASS",
+ "peak_rss_bytes": 636235776,
  "pinned_cpu": 0,
  "problem": "map3k8_vemurafenib_resistance_giani2019_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-07T01:04:21.226131+00:00",
- "wall_seconds": 82.37929968908429
+ "started": "2026-12-13T06:47:52.114981+00:00",
+ "wall_seconds": 57.27120394911617
 }

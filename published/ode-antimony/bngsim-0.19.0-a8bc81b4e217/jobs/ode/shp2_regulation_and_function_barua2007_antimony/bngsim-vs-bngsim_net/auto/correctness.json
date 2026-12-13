@@ -77,9 +77,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -125,7 +125,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/shp2_regulation_and_function_barua2007_antimony/bngsim-vs-bngsim_net/auto/correctness",
- "key": "a4a9049afca605f906fbf721a408a13cdb95d9e0e2ca1aaf695ff12a12200786",
+ "key": "71ea16e07333671bd0ddd1cefd771b05ebc5af281f6f4a87d70f611140e710f2",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -151,7 +151,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-bngsim_net/7",
+    "harness": "ode/bngsim-vs-bngsim_net/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -184,7 +184,7 @@
    "ant_sha256": "006173965c90ea5043a62f33264cea86a5bd14209c7418fdca0e8b8ec2e58a8f",
    "antimony": "3.3.0",
    "compared_species": 149,
-   "conversion_seconds": 1.2631784898694605,
+   "conversion_seconds": 1.1441094051115215,
    "from": "bngl",
    "readback": {
     "compared_species": 149,
@@ -192,7 +192,7 @@
     "reactions": 1032,
     "species": 149
    },
-   "readback_seconds": 1.081093940883875,
+   "readback_seconds": 1.0079446188174188,
    "sbml_sha256": "2d868ceba2fedb5587f04f72cb06a82516003bf52699b150892f37f4e68bae03",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -201,12 +201,12 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 2.448933477047831,
+   "cold_seconds": 2.280605250969529,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.0003354630898684263,
+   "jacobian_seconds": 0.00027738604694604874,
    "linear_solver": "KLU",
-   "load_seconds": 2.391812459100038,
+   "load_seconds": 2.2250536493957043,
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -226,7 +226,7 @@
    }
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 4.147848007967696,
+  "netgen_seconds": 3.100160364061594,
   "network": {
    "reactions": 1032,
    "species": 149
@@ -237,12 +237,12 @@
     "codegen_backend": "exprtk",
     "codegen_cache_hit": null,
     "codegen_seconds": 0.0,
-    "cold_seconds": 0.11973747098818421,
+    "cold_seconds": 0.08559969207271934,
     "input": ".net (Model.from_net)",
     "jacobian": "analytical",
-    "jacobian_seconds": 0.000300718005746603,
+    "jacobian_seconds": 0.00014484906569123268,
     "linear_solver": "KLU",
-    "load_seconds": 0.020745100919157267,
+    "load_seconds": 0.010879711247980595,
     "solver_stats": {
      "linear_solver": 1,
      "n_dense_blas_factorizations": 0,
@@ -273,12 +273,18 @@
    "species": 149
   }
  },
+ "memory": {
+  "rss_children_bytes": 298795008,
+  "rss_self_bytes": 298795008,
+  "scratch_bytes": 3026944
+ },
  "outcome": "PASS",
- "pinned_cpu": 34,
+ "peak_rss_bytes": 298795008,
+ "pinned_cpu": 10,
  "problem": "shp2_regulation_and_function_barua2007_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.597237+00:00",
+ "started": "2026-12-13T05:51:12.868582+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -289,7 +295,7 @@
   "bytes": 277983,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "7ac3566b539eb074ccddde33562af06bab73d696851342b4031f0e42fd6bb46d"
  },
  "verdicts": {
@@ -339,5 +345,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 11.052978734951466
+ "wall_seconds": 9.480521089863032
 }

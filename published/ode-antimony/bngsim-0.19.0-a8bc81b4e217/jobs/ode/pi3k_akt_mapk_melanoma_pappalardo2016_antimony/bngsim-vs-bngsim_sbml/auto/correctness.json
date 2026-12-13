@@ -77,9 +77,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -125,7 +125,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-bngsim_sbml/auto/correctness",
- "key": "8cfff84d46c3107893405d26f5d62901ecf6000b4fc07d687ce2c1150628de23",
+ "key": "e56908a15c9a62b5be7d901364dad5a19310c6f2dc9bc8b96940e5a2055804f1",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -151,7 +151,7 @@
   },
   "job": {
    "definition": {
-    "harness": "ode/bngsim-vs-bngsim_sbml/7",
+    "harness": "ode/bngsim-vs-bngsim_sbml/8",
     "input": {
      "antimony": "3.3.0",
      "format": "antimony",
@@ -185,7 +185,7 @@
    "ant_sha256": "5d3e5803cdd388647262760922e6482c3346d979b0419ace8ad9d6ed9aac61b2",
    "antimony": "3.3.0",
    "compared_species": 35,
-   "conversion_seconds": 0.527777265990153,
+   "conversion_seconds": 0.5270987558178604,
    "from": "sbml",
    "readback": {
     "compared_species": 48,
@@ -193,7 +193,7 @@
     "reactions": 48,
     "species": 48
    },
-   "readback_seconds": 0.11331818997859955,
+   "readback_seconds": 0.11227462766692042,
    "sbml_sha256": "66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,15 +202,15 @@
    "codegen_backend": "exprtk",
    "codegen_cache_hit": null,
    "codegen_seconds": 0.0,
-   "cold_seconds": 0.3829133091494441,
+   "cold_seconds": 0.32873870618641376,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.039461035979911685,
+   "jacobian_seconds": 0.021088593639433384,
    "linear_solver": "dense",
-   "load_seconds": 0.2980172228999436,
+   "load_seconds": 0.27025553304702044,
    "sedml_settings": {
     "max_steps": {
-     "applied": "Simulator.run(max_steps=) (per output interval)",
+     "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
      "kisao": "KISAO:0000415",
      "value": 10000
     },
@@ -249,15 +249,15 @@
     "codegen_backend": "exprtk",
     "codegen_cache_hit": null,
     "codegen_seconds": 0.0,
-    "cold_seconds": 0.2749156141653657,
+    "cold_seconds": 0.2963060340844095,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "analytical",
-    "jacobian_seconds": 0.02182616596110165,
+    "jacobian_seconds": 0.02069347770884633,
     "linear_solver": "dense",
-    "load_seconds": 0.2095340951345861,
+    "load_seconds": 0.23686093976721168,
     "sedml_settings": {
      "max_steps": {
-      "applied": "Simulator.run(max_steps=) (per output interval)",
+      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
       "kisao": "KISAO:0000415",
       "value": 10000
      },
@@ -311,12 +311,18 @@
    "species": 48
   }
  },
+ "memory": {
+  "rss_children_bytes": 155156480,
+  "rss_self_bytes": 155156480,
+  "scratch_bytes": 958464
+ },
  "outcome": "PASS",
- "pinned_cpu": 28,
+ "peak_rss_bytes": 155156480,
+ "pinned_cpu": 8,
  "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-05T01:53:29.496077+00:00",
+ "started": "2026-12-13T05:51:15.433245+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -327,7 +333,7 @@
   "bytes": 332761,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33152841 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 32986899 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "20c142ac62ef6686164f97656a683e6ee14dbda8b9f089badf7933cb84e3ce33"
  },
  "verdicts": {
@@ -377,5 +383,5 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 3.307962286984548
+ "wall_seconds": 3.1782303010113537
 }

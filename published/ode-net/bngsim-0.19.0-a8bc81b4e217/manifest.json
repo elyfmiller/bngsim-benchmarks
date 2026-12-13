@@ -4,7 +4,7 @@
  "capabilities": [
   "ode"
  ],
- "published": "2026-12-07T01:28:03Z",
+ "published": "2026-12-13T22:15:52Z",
  "bngsim": {
   "version": "0.19.0",
   "build_commit": "a8bc81b4e217",
@@ -63,7 +63,8 @@
    }
   ],
   "source_commits": [
-   "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c"
+   "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "1bb399fba7b4fc49e4b97b5a644cb9512d4471b7"
   ]
  },
  "members": [
@@ -590,13 +591,13 @@
    "job_id": "ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
    "problem": "mapk_adaptive_resistance_frohlich2023",
    "kind": "correctness",
-   "outcome": "REFERENCE_FAILED",
+   "outcome": "PASS",
    "file": "jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
    "trajectories": {
     "file": "jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 9863658,
-    "sha256": "898be15b7cf9bbf9983b4ba47d81a18dfa6ee69759af9156bcf7c3a41ddec373"
+    "bytes": 12302371,
+    "sha256": "4ccd05b7113b56e2f24d8cd3ac5e839b389a13e59a30589be88c2161c1fb35ff"
    }
   },
   {
@@ -630,7 +631,7 @@
  "trajectories": {
   "in_snapshot": false,
   "files": 10,
-  "total_bytes": 41991225,
+  "total_bytes": 44429938,
   "limit_bytes": 5000000
  },
  "files": {
