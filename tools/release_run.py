@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Re-run every suite for a new bngsim release: check, bump, launch, status, publish.
+"""Re-run every suite, sweep and the DSMTS conformance set for a new bngsim release:
+check, bump, launch, status, publish.
 
     release_run.py check                is a bngsim release waiting? (exit 0: no; 10: a release
                                         to bump to; 11: the pinned release is measured nowhere
@@ -9,14 +10,14 @@
                                         the sweeps' launch (tools/sweeps_run.py)
     release_run.py bump VERSION         pin it on a new branch: lock, install, doctor, commit
     release_run.py launch VERSION       once the bump is merged: freeze the code and submit the run
-    release_run.py status VERSION       where the run's Slurm jobs, suites and sweeps stand
-    release_run.py publish VERSION      publish every complete suite and sweep on a new branch
+    release_run.py status VERSION       where the run's Slurm jobs, suites, sweeps and DSMTS stand
+    release_run.py publish VERSION      publish every complete suite, sweep and DSMTS set on a new branch
     release_run.py estimate             what a run costs, from the jobs' estimates
 
 A run is correctness on any node, then timing on the timing nodes, then a report:
 
     launch    -> correctness arrays (slurm.correctness.yaml; units too long for it in a
-                 second array, slurm.correctness-long.yaml)
+                 second array, slurm.correctness-long.yaml), the suites and DSMTS
               -> chain job, after the correctness arrays (afterany)
     chain     -> timing arrays (slurm.yaml; slurm.timing-long.yaml for units too long)
               -> collect job, after the timing arrays (afterany)
@@ -97,6 +98,9 @@ CONFIGS = (TIMING_CONFIG, TIMING_LONG_CONFIG, CORRECTNESS_CONFIG, CORRECTNESS_LO
 
 MANIFEST = "RUN.json"  # in the run worktree, beside the driver's own directory:
 STATE = "release-run"  # scripts, logs, doctor output and the report (git-ignored)
+# Conformance sets outside the core suites that a release runs and publishes too.
+# Their jobs are opt-in, so each is named by its pattern (bench submit 'dsmts/').
+STANDARDS = ("dsmts",)
 # The sweeps' manifest (tools/sweeps_run.py), in the same run worktree, or in a worktree of
 # their own (<home>/sweeps-bngsim-VERSION) when they were launched without a release run.
 SWEEPS_MANIFEST = "SWEEPS.json"
@@ -1052,6 +1056,12 @@ class Run:
     @property
     def suites(self) -> list[str]:
         return list(self.manifest.get("suites") or suite_names(self.path))
+
+    @property
+    def standards(self) -> list[str]:
+        """The conformance sets this run includes (empty for a run made before they
+        were part of a release, so a resume does not add work to it)."""
+        return list(self.manifest.get("standards") or [])
 
     @property
     def round(self) -> int:
@@ -2312,6 +2322,7 @@ def cmd_launch(args: argparse.Namespace) -> int:
             "schema": SCHEMA, "version": version, "commit": commit, "worktree": str(run.path),
             "results": str(run.results or run.path / "results"), "created": now(),
             "dry_run": run.dry, "round": 1, "suites": suite_names(run.path),
+            "standards": list(STANDARDS),
             "configs": sorted(configs), "bench": args.bench or DEFAULT_BENCH,
             "python": args.python or DEFAULT_PYTHON, "mail": not args.no_mail,
             "mail_user": args.mail_user,
@@ -2333,7 +2344,8 @@ def cmd_launch(args: argparse.Namespace) -> int:
     try:
         submit_phase(run, kind="correctness", role="correctness",
                      config=run.config(CORRECTNESS_CONFIG),
-                     long_config=run.config(CORRECTNESS_LONG_CONFIG), patterns=run.suites,
+                     long_config=run.config(CORRECTNESS_LONG_CONFIG),
+                     patterns=[*run.suites, *(f"{s}/" for s in run.standards)],
                      budget=budget or None,
                      own_configs=(run.config(TIMING_CONFIG), run.config(TIMING_LONG_CONFIG)))
         _submit_chain(run)
@@ -3437,10 +3449,40 @@ def read_cost(manifest_path: Path, groups: Callable[[str], list[str]], *, by: st
     return cost
 
 
+def _publish_dsmts(run: Run, pub: Path) -> tuple[bool, str]:
+    """Publish the DSMTS snapshot into the publication worktree, through a temporary
+    directory so a failed or partial publish leaves no files behind."""
+    tmp = pub / ".dsmts-publish"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    results = run.results or run.path / "results"
+    r = run.run_bench(
+        ["standards", "dsmts", "publish", "--problems", str(run.path / "problems"),
+         "--results", str(results), "--out", str(tmp), "--root", str(run.path)],
+        check=False, log="publish-dsmts.txt")
+    if r.returncode != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        why = [ln for ln in (r.err or r.out).strip().splitlines()
+               if ln.strip() and not ln.lstrip().startswith("WARN ")]
+        return False, " ".join(why[:2])[:300] or f"exit {r.returncode}"
+    src = tmp / "standards" / "dsmts"
+    if not src.is_dir():
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False, "the publish command wrote no DSMTS snapshot"
+    dest = pub / "published" / "standards" / "dsmts"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dest)
+    shutil.rmtree(tmp)
+    return True, f"{len(list(dest.iterdir()))} snapshot"
+
+
 def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
-    """``bench publish`` of every suite into the publication worktree, then the index,
-    and one commit; its body, or None when no suite is complete. Each snapshot's
-    manifest.json says what the release run cost (``release_run_cost``)."""
+    """``bench publish`` of every suite and conformance set into the publication
+    worktree, then the index, and one commit; its body, or None when nothing is
+    complete. Each suite snapshot's manifest.json says what the release run cost
+    (``release_run_cost``)."""
     done, skipped = [], []
     cost = read_cost(run.path / MANIFEST, suite_groups(run.path), by="suites")
     for suite in run.suites:
@@ -3456,8 +3498,17 @@ def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
                    if ln.strip() and not ln.lstrip().startswith("WARN ")]
             skipped.append((suite, " ".join(why[:2])[:300]))
             say(f"NOT published {suite}: {why[0] if why else r.returncode}")
-    if not done:
-        say("no suite is complete: no suite published")
+    standards_done = []
+    if "dsmts" in run.standards:
+        ok, info = _publish_dsmts(run, pub)
+        if ok:
+            standards_done.append(("dsmts", info))
+            say(f"published dsmts ({info})")
+        else:
+            skipped.append(("dsmts", info))
+            say(f"NOT published dsmts: {info}")
+    if not done and not standards_done:
+        say("no suite or conformance set is complete: nothing published")
         return None
     run.run_bench(["publish", "--index", "--out", str(pub / "published")], log="publish-index.txt")
     rep = {}
@@ -3472,7 +3523,8 @@ def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
                 f"declines {t['declines']}" if t else "")
     body = [f"bench publish on the results of the bngsim {version} release run (commit",
             f"{run.manifest['commit'][:12]}; docs/release_run.md), then bench publish --index.", "",
-            *[f"- {s}{tally(s)}" for s in done]]
+            *[f"- {s}{tally(s)}" for s in done],
+            *[f"- {s}: {what}" for s, what in standards_done]]
     if skipped:
         body += ["", "Not published, not complete and current:",
                  *[f"- {s}: {w}" for s, w in skipped]]
@@ -3577,8 +3629,9 @@ def free_branch(repo: Path, branch: str, main: str) -> None:
 
 
 def cmd_publish(args: argparse.Namespace) -> int:
-    """Every complete suite (``bench publish``) and every complete sweep (``bench sweep
-    publish``), on a new branch, one commit each; what is not complete is listed."""
+    """Every complete suite (``bench publish``), the DSMTS conformance set and every
+    complete sweep (``bench sweep publish``), on a new branch, one commit each; what is
+    not complete is listed."""
     version = _version(args.version)
     if args.sweeps_only and args.no_sweeps:
         raise DriverError("--sweeps-only and --no-sweeps leave nothing to publish")
