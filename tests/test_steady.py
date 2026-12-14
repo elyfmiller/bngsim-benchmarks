@@ -391,7 +391,7 @@ def test_a_root_off_the_initial_states_laws_fails_conservation():
 
 
 def test_a_clamped_drug_in_a_compartment_passes_conservation_at_every_dose():
-    # ss-net's Imoto 2026 in small: a fixed drug in a compartment (@cell::$D(r)) binds
+    # The Imoto 2026 showcase in small: a fixed drug in a compartment (@cell::$D(r)) binds
     # R, scanned over its dose. The clamp holds the free drug at D0 and supplies what
     # binds, so the drug's total, free and bound, is no law. Read as a species the
     # reactions consume, that total was a law and the exact steady states below

@@ -108,8 +108,9 @@ def test_the_pilot_specs_load_and_declare_what_they_test():
     tnf = problems["tnf_tnfr1_sequential_binding_mcmillan2021"]
     # Both pilots became core members, their protocols unchanged.
     assert camkii.layer == "core"
-    # The TNF pilot became the aggregation suite's finite anchor, its protocol unchanged.
-    assert tnf.layer == "core" and tnf.suites == {"nf-xml-aggregation": 3}
+    # The TNF pilot became the aggregation suite's finite anchor, its NF protocol unchanged;
+    # it is also ss-net's bounded steady-state member (its ODE scan, not the NF protocol).
+    assert tnf.layer == "core" and tnf.suites == {"nf-xml-aggregation": 3, "ss-net": 4}
     assert camkii.protocol_for("nf")["actions"] == "own"
     assert "netgen" not in camkii.protocol_for("nf")
     # The finite anchor: exact SSA on its generated network is a reference.

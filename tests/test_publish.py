@@ -665,6 +665,10 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
 
     for man in (REPO / "published").glob("*/*/manifest.json"):
         m = json.loads(man.read_text())
+        # The sharding study sits beside the suite snapshots but is not a
+        # suite: it has no `engines` list (its manifest names `jobs`).
+        if m.get("kind") == "sharding":
+            continue
         extra = set(m["engines"]) - {"bionetgen", "roadrunner", "copasi", "amici"}
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
             {"petab"} if m["suite"] == "sens-sbml" else \

@@ -6,7 +6,7 @@
 # faster here (51-96 s from N_c = 10 to 1000; run_network's 33-59 s; one-trajectory probe of each
 # ensemble on the bench node, 2026-11-25), so each of the twelve ensembles of 100 is at most
 # about 2.7 h, a part of its own.
-# Also member 5 of the ss-net suite: the file's own parameter_scan of the total scaffold Stot (1e1 to
+# Also member 6 of the ss-net suite: the file's own parameter_scan of the total scaffold Stot (1e1 to
 # 1e6 molecules, 61 points, log, at its rtol 1e-8, atol 1e-6), the biphasic (prozone) Scaff-22 curve
 # of Fig. 2 that the verification checks; the dose sets a conserved total. The horizon is the scan's
 # 2000 s.
@@ -74,4 +74,4 @@ size:
 suites:
   ode-net: 3
   psa-net: 7
-  ss-net: 5
+  ss-net: 6

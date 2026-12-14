@@ -1,4 +1,4 @@
-# CaMKII holoenzyme activation with PP1. A core problem: member 6 of the ss-net suite (docs/DESIGN.md
+# CaMKII holoenzyme activation with PP1. A core problem: member 7 of the ss-net suite (docs/DESIGN.md
 # §3.2). The record's _pp1 variant: the hexamer ring with a Michaelis-Menten PP1, which reaches a true
 # (non-equilibrium) steady state. The dose is the buffered ($-clamped) CaM4, through its total
 # CaM4_tot. The scan, horizon and tolerances are the file's own parameter_scan (CaM4_tot 1e-4 to 1 uM,
@@ -34,4 +34,4 @@ size:
   species: 132
   reactions: 868
 suites:
-  ss-net: 6
+  ss-net: 7

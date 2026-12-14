@@ -27,7 +27,7 @@ pytestmark = pytest.mark.integration
 
 PROBLEM = "kinetic_proofreading_hlavacek2001"
 JOB = f"ode/{PROBLEM}/{ode.engines_id()}/auto"
-# Its ODE jobs only: the problem also has a steady-state protocol (ss-net).
+# Its ODE jobs only: the problem also has a steady-state protocol (a showcase).
 PATTERN = f"ode/{PROBLEM}/"
 
 
