@@ -19,7 +19,7 @@
    "features": {
     "antimony": true,
     "antimony_import": true,
-    "bngl": false,
+    "bngl": true,
     "codegen": true,
     "cross_compartment_sensitivities": true,
     "effective_ic_sensitivity": true,
@@ -44,7 +44,9 @@
    }
   },
   "bionetgen": {
-   "error": "no BNG2.pl under ./.cache/bionetgen/BioNetGen-2.9.5"
+   "version": "2.9.5",
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "fetched": true
   },
   "roadrunner": {
    "version": "2.11.0"
@@ -71,8 +73,10 @@
    "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
   },
   "nfsim": {
-   "version": null,
-   "error": "no NFsim under ./.cache/bionetgen/BioNetGen-2.9.5/bin"
+   "version": "2.0.1",
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "$TOOL/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c"
   },
   "rulemonkey": {
    "version": null,
@@ -94,9 +98,9 @@
    }
   },
   "harness_source": {
-   "commit": "62881fa963e235543eda83152ab6ccecb42ee39f",
-   "dirty": true,
-   "source_sha256": "8b74a80ca8eb353f8d8d0502cfafd90ab4165e6e4afd4ac9a73851cdc572ec85"
+   "commit": "6ac1b3371102c09a09b57cf593e9036c94bb7225",
+   "dirty": false,
+   "source_sha256": "163daa534c4d4182583c9bc75fc8d26eae63da43c4fbe5b95ff72ba27bc1506d"
   },
   "host": {
    "system": "Linux",
@@ -145,5 +149,5 @@
   "y_failures": 3
  },
  "key": "4a889cedbd4423d96b926cc67e34a8e9347c9ec15727ea1fde13d472c6d2b45f",
- "created": "2026-12-14T05:26:35.919078+00:00"
+ "created": "2026-12-14T05:37:25.165973+00:00"
 }
