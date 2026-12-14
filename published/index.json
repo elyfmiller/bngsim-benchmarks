@@ -102,8 +102,10 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "PyBNF interpreter changed: all 10 members"
+   ],
    "notes": []
   },
   {
@@ -180,8 +182,11 @@
     "failures": 2,
     "not_filed": 2
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -257,8 +262,11 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -333,8 +341,11 @@
     "failures": 3,
     "not_filed": 3
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -415,8 +426,11 @@
     "failures": 22,
     "not_filed": 22
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -499,8 +513,11 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -574,8 +591,11 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -730,8 +750,10 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)"
+   ],
    "notes": []
   },
   {
@@ -806,8 +828,11 @@
     "failures": 2,
     "not_filed": 1
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {
@@ -883,8 +908,11 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins petab 0.11.0 (snapshot: 0.10.0)",
+    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)"
+   ],
    "notes": []
   },
   {

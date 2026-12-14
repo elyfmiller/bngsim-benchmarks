@@ -1198,8 +1198,12 @@ def engine_pins(pixi_toml: str, pixi_lock: str, fetch_py: str,
     """What the checkout runs of each reference engine ``check`` follows: the exact pin
     in pixi.toml (or, for a package it does not pin, the version pixi.lock locks), the
     AMICI fork tag and the fixes it backports (src/bench/env.py), and BioNetGen's
-    version (src/bench/fetch.py)."""
-    deps = tomllib.loads(pixi_toml).get("pypi-dependencies") or {}
+    version (src/bench/fetch.py). A target's pypi-dependencies override the common
+    ones, so a platform can take a different build where its wheels require it."""
+    manifest = tomllib.loads(pixi_toml)
+    deps = dict(manifest.get("pypi-dependencies") or {})
+    target = "linux-64" if sys.platform.startswith("linux") else "osx-arm64"
+    deps.update((manifest.get("target") or {}).get(target, {}).get("pypi-dependencies") or {})
     out: dict[str, Any] = {}
     for name, pkg in PYPI_ENGINES:
         spec = deps.get(pkg)

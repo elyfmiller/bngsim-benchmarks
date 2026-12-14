@@ -104,7 +104,7 @@ python tools/provision_pybnf.py --check
 ```
 
 This creates `.venv-pybnf/` from `fitting/pybnf-requirements.txt`
-(`pybnf==1.8.2`, `bngsim==0.19.0`, `libroadrunner==2.11.0`). Set
+(`pybnf==1.8.2`, `bngsim==0.19.0`, `libroadrunner==2.12.0`). Set
 `PYBNF_PYTHON` to use another interpreter. `bench doctor` reports it;
 `bench submit` refuses a fit job when it is missing or its bngsim build differs
 from the suite's. The child interpreter is part of the job definition

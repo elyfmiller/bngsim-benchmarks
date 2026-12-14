@@ -1254,7 +1254,7 @@ Two checks run before any cluster timing is used:
      aarch64 partitions with ThunderX2 nodes, bare-metal Neoverse-N1 nodes, and NVIDIA
      Grace (Neoverse-V2) nodes. The one remaining task is the stack itself: libRoadRunner
      publishes no `linux-aarch64` artifact on PyPI — no wheel, and no sdist — so it is
-     built from upstream source (`sys-bio/roadrunner` v2.11.0). The one heavy step is
+     built from upstream source (`sys-bio/roadrunner` v2.12.0). The one heavy step is
      LLVM, because the `libroadrunner-deps` prebuilt bundle covers x86-64 Linux,
      macOS-arm64 and Windows but not linux-aarch64, so on ARM Linux LLVM is compiled
      from source — which is exactly what the ARM fleet is for. None of this affects the

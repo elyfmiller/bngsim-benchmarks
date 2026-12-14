@@ -19,13 +19,16 @@ channels = ["conda-forge"]
 # serialization legible to both. Raise it when a pixi feature the suite depends
 # on lands; it need not track the exact local version.
 requires-pixi = ">=0.84"
-# libRoadRunner 2.11.0 ships its Apple-silicon wheel as macosx_14_0_arm64; pixi's
+# libRoadRunner 2.12.0 ships its Apple-silicon wheel as macosx_15_0_arm64; pixi's
 # default osx-arm64 floor is macOS 13, which would reject it. Raise the osx-arm64
-# floor to 14 so that wheel resolves. (linux-64 is unaffected.)
-platforms = ["linux-64", { name = "osx-arm64-14", platform = "osx-arm64", macos = "14.0" }]
+# floor to 15 so that wheel resolves. (linux-64 is unaffected.)
+platforms = ["linux-64", { name = "osx-arm64-15", platform = "osx-arm64", macos = "15.0" }]
 
 [dependencies]
 python = "3.12.*"
+# AMICI builds from source in this environment (no build isolation), so its build
+# backend must be installed here. Naming it also lets pixi solve a new platform.
+setuptools = "*"
 # BNG2.pl, BioNetGen's network generator, is a Perl program.
 perl = "*"
 numpy = ">=2.0"
@@ -59,14 +62,14 @@ matplotlib = ">=3.10"
 # from this one.
 bngsim = "==0.19.0"
 # libRoadRunner, a second reference ODE engine. PyPI-only (no conda-forge build);
-# the import name is `roadrunner`. 2.11.0 ships a cp312 manylinux_2_28 x86_64
-# wheel (matches Darwin's glibc 2.28) and a macosx_14_0_arm64 wheel. There is no
-# linux-aarch64 wheel (nor an sdist), so on ARM it is built from source
-# (sys-bio/roadrunner v2.11.0, with a prebuilt conda-forge LLVM 13 -- not from
+# the import name is `roadrunner`. 2.12.0 ships cp310-abi3 wheels (CPython 3.12
+# included) for manylinux_2_28 x86_64 and macosx_15_0_arm64. There is no
+# linux-aarch64 wheel (nor an sdist), so on ARM Linux it is built from source
+# (sys-bio/roadrunner v2.12.0, with a prebuilt conda-forge LLVM 23 -- not from
 # source) and the suite is pointed at that build with $BENCH_ROADRUNNER_PATH,
 # leaving this pin untouched. See docs/BUILD_NOTES.md; the ARM leg is the
 # cross-platform gate's (docs/DESIGN.md section 9.1).
-libroadrunner = "==2.11.0"
+libroadrunner = "==2.12.0"
 # Antimony, the third ODE input format (the ode-antimony suite): bngsim reads it
 # through libantimony (bngsim's own `antimony` extra asks for >= 3.1.3), and the
 # suite converts its SBML members with it. 3.3.0 ships py3-none wheels for both
@@ -74,20 +77,22 @@ libroadrunner = "==2.11.0"
 antimony = "==3.3.0"
 # PEtab, for the sens-sbml suite: each benchmark problem's conditions, nominal
 # parameters, pre-equilibration and observables, read by AMICI's PEtab (v1)
-# importer. 0.10.0 is the latest release; the patched AMICI 1.2.0's importer runs
+# importer. 0.11.0 is the latest release; the patched AMICI 1.2.0's importer runs
 # with it (as 1.1.0's did).
-petab = "==0.10.0"
+petab = "==0.11.0"
+# libSBML, read directly by the SBML import paths. Pinned explicitly so the lock
+# takes the latest release rather than whatever a dependent's range allows.
+python-libsbml = "==5.22.0"
 # COPASI, a third reference ODE engine, driven through BASICO (`copasi-basico`,
 # imported as `basico`), a pure-Python wrapper over the SWIG bindings. Both at their
-# latest releases: COPASI 4.49 (Build 312, `python-copasi` 4.49.312, 2026-12-02) and
-# BASICO 0.93 (2026-11-26). basico is `py3-none-any`; the native code lives in
-# `python-copasi`, pinned explicitly so the lock is reproducible. python-copasi
-# 4.49.312 ships cp312 manylinux_2_28 wheels for BOTH x86_64 and linux-aarch64 (and
-# macosx arm64) -- so unlike libRoadRunner, COPASI needs no from-source build on any
-# platform the suite runs on. The adapter reads SBML exported from the same `.net`
-# (see ode.py).
+# latest releases: COPASI 4.49 (Build 313, `python-copasi` 4.49.313) and BASICO 0.93.
+# basico is `py3-none-any`; the native code lives in `python-copasi`, pinned
+# explicitly so the lock is reproducible. python-copasi 4.49.313 ships cp312
+# manylinux_2_28 wheels for BOTH x86_64 and linux-aarch64 (and macosx arm64) -- so
+# unlike libRoadRunner, COPASI needs no from-source build on any platform the suite
+# runs on. The adapter reads SBML exported from the same `.net` (see ode.py).
 copasi-basico = "==0.93"
-python-copasi = "==4.49.312"
+python-copasi = "==4.49.313"
 # AMICI, a fourth reference ODE engine (CVODES BDF), reading the same exported
 # SBML. AMICI ships no wheels, only source, so installing it compiles its C++/SWIG
 # core (SUNDIALS is vendored; no LLVM), and every model it runs compiles a fresh

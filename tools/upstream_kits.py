@@ -44,7 +44,7 @@ LEDGER = Path("published") / "reference-failures.json"
 PLAN = "PLAN.md"
 SECTIONS = ("published", "screening", "bngsim_own")
 # Where each kind of kit runs on the cluster (``verify``): the benchmark's own pixi
-# environment (AMICI 1.2.0 with backported fixes, COPASI 4.49.312 since main 61c1d7d), the
+# environment (AMICI 1.2.0 with backported fixes, COPASI 4.49.313 since main 61c1d7d), the
 # AMICI worktree it was built in first, or BioNetGen's command line.
 HOME = Path.home()
 ENVS = {
@@ -58,10 +58,10 @@ ENVS = {
             "BNGPATH": os.environ.get("UPSTREAM_KITS_BNGPATH", str(
                 HOME / "wt" / "scratch" / "upstream-kits" / "bng-loader" / "BioNetGen-2.9.5"))},
     # A plain virtual environment with an engine release newer than the bench pins had
-    # (COPASI 4.49.312 / BASICO 0.93, which the bench environment now pins too).
+    # (COPASI 4.49.313 / BASICO 0.93, which the bench environment now pins too).
     "copasi-latest": {"python": os.environ.get("UPSTREAM_KITS_COPASI_PYTHON", str(
         HOME / "wt" / "scratch" / "upstream-kits" / "kits-copasi" / "venv-latest" / "bin"
-        / "python")), "missing": "no COPASI 4.49.312 environment"},
+        / "python")), "missing": "no COPASI 4.49.313 environment"},
 }
 CT = os.environ.get("UPSTREAM_KITS_CT", str(HOME / "wt" / "bin" / "ct"))
 # Where a cluster run works (shared by the node it runs on; never a node-local /tmp).
@@ -71,8 +71,8 @@ BNG_RELEASE = ("https://github.com/RuleWorld/bionetgen/releases/tag/BioNetGen-2.
                "# (unpack the macOS tarball and set BNGPATH to its directory)\n")
 REQUIREMENTS = {
     "amici": "amici==1.2.0\n",
-    "copasi": "copasi-basico==0.93\npython-copasi==4.49.312\n",
-    "roadrunner": "libroadrunner==2.11.0\n",
+    "copasi": "copasi-basico==0.93\npython-copasi==4.49.313\n",
+    "roadrunner": "libroadrunner==2.12.0\n",
     "bngsim": "bngsim==0.18.0\n",
     "run_network": "# BioNetGen 2.9.5 (run_network 3.0): " + BNG_RELEASE,
     "nfsim": "# BioNetGen 2.9.5 (NFsim 2.0.1): " + BNG_RELEASE,
