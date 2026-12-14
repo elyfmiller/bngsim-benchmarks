@@ -208,8 +208,8 @@ Notes:
 
 ## libRoadRunner on aarch64 (built from source)
 
-No `linux-aarch64` wheel and no sdist exist on PyPI for 2.11.0, so it is built
-from `sys-bio/roadrunner` at tag `v2.11.0`. This does not block the x86-64 suite,
+No `linux-aarch64` wheel and no sdist exist on PyPI for 2.12.0, so it is built
+from `sys-bio/roadrunner` at tag `v2.12.0`. This does not block the x86-64 suite,
 which uses the published wheel.
 
 The one piece that looks heavy — LLVM — does **not** need to be built from
@@ -217,22 +217,22 @@ source. conda-forge publishes a prebuilt `llvmdev` for linux-aarch64 at the
 version RoadRunner wants, and RoadRunner finds it via `llvm-config`. With that,
 the whole thing is two ordinary CMake builds and finishes in minutes, not hours.
 
-### Pins (verified against roadrunner v2.11.0's own CI, `.github/workflows/main.yml`)
+### Pins (verified against roadrunner v2.12.0's own CI, `.github/workflows/main.yml`)
 
-- **roadrunner** `v2.11.0`.
-- **libroadrunner-deps** `v2.3.7` — must match the roadrunner tag. RoadRunner
+- **roadrunner** `v2.12.0`.
+- **libroadrunner-deps** `v2.4.3` — must match the roadrunner tag. RoadRunner
   checks the SUNDIALS version it finds, so a mismatched deps revision fails the
   configure (upstream issue #1403). The deps repo vendors everything it needs as
-  git submodules (libSBML 5.21.2, SUNDIALS, POCO, CLAPACK, nleq1/2, rr-libstruct,
+  git submodules (libSBML 5.22.0, SUNDIALS, POCO, CLAPACK, nleq1/2, rr-libstruct,
   expat, zlib, bzip2, NuML, libSEDML, SBMLNetwork), so a `--recurse-submodules`
   clone is self-contained — no per-dependency hunting.
-- **LLVM 13.0.x** — RoadRunner 2.11.0 is an LLVM-13 codebase (MCJIT/OrcJIT). Use
-  conda-forge `llvmdev=13.0.1` for linux-aarch64 (prebuilt, PIC- and
+- **LLVM 23.1.x** — RoadRunner 2.12.0 is an LLVM-23 codebase (MCJIT/OrcJIT). Use
+  conda-forge `llvmdev=23.1.4` for linux-aarch64 (prebuilt, PIC- and
   RTTI-enabled, so its static archives link into the Python extension). This is
   the step that would otherwise be an LLVM-from-source compile.
 - **SWIG 4.x** for the Python bindings (the docs say "3.0.0" but that is stale;
   CI uses 4.x). **C++17.** **No Fortran compiler** anywhere — nleq1/2 and CLAPACK
-  are f2c-translated C, and SuiteSparse/KLU is not part of deps `v2.3.7`.
+  are f2c-translated C, and SuiteSparse/KLU is not part of deps `v2.4.3`.
 
 ### Toolchain (one env, for ABI consistency)
 
@@ -247,14 +247,14 @@ A pinned env (native aarch64 pixi) that works:
 ```
 channels   = ["conda-forge"], platforms = ["linux-aarch64"]
 python=3.12  c-compiler  cxx-compiler  gcc=13.*  make  cmake>=3.18  ninja
-pkg-config  swig>=4.0.2  llvmdev=13.0.1.*  zlib  ncurses  libxml2  numpy
+pkg-config  swig>=4.0.2  llvmdev=23.1.4.*  zlib  ncurses  libxml2  numpy
 ```
 
 ### Build
 
 ```bash
 # 1. deps (self-contained; vendors libSBML/SUNDIALS/POCO/CLAPACK/nleq/... as submodules)
-git clone --branch v2.3.7 --recurse-submodules \
+git clone --branch v2.4.3 --recurse-submodules \
   https://github.com/sys-bio/libroadrunner-deps.git
 cmake -S libroadrunner-deps -B libroadrunner-deps/build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=<deps-install> \
@@ -262,7 +262,7 @@ cmake -S libroadrunner-deps -B libroadrunner-deps/build -G Ninja \
 cmake --build libroadrunner-deps/build --target install
 
 # 2. roadrunner against the deps tree + the conda-forge LLVM
-git clone --branch v2.11.0 https://github.com/sys-bio/roadrunner.git
+git clone --branch v2.12.0 https://github.com/sys-bio/roadrunner.git
 cmake -S roadrunner -B roadrunner/build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=<rr-install> \
   -DRR_DEPENDENCIES_INSTALL_PREFIX=<deps-install> \
@@ -283,17 +283,19 @@ that `site-packages` to `PYTHONPATH`.
   `*.dist-info`, so `importlib.metadata.version("libroadrunner")` — how the suite
   reads the engine version — returns nothing. Write a minimal
   `libroadrunner-<ver>.dist-info/METADATA` (`Name: libroadrunner`,
-  `Version: 2.11.0`) next to the package.
+  `Version: 2.12.0`) next to the package.
 - **libpython.** The `_roadrunner.so` needs the env's `libpython3.12` at import;
   the suite already preloads it with `RTLD_GLOBAL` (`src/bench/env.py`). Outside
   the suite, ensure the conda env's `lib/` is reachable.
 
-### Verified on aarch64 (ThunderX2, 2026-11-16)
+### Verified on aarch64 (ThunderX2, 2026-11-16; the then-pin 2.11.0)
 
 `roadrunner.__version__ == 2.11.0`; `getVersionStr` reports
 `JIT Compiler: LLVM-13.0`, `gcc 13.4.0`, `LibSBML Version: 5.21.2`; a first-order
 decay integrates to `100·e⁻¹ = 36.78794` under CVODE. End-to-end build was
-~6 minutes on 48 cores.
+~6 minutes on 48 cores. The 2.12.0 pins above come from that release's
+`scripts/versions.env` and CMake minimums; the ARM build has not been re-run here
+at 2.12.0.
 
 ### Wiring the source build into the suite (`$BENCH_ROADRUNNER_PATH`)
 
@@ -316,7 +318,7 @@ field so an ARM result is never confused with a wheel one. Two things make this
 work without any `LD_LIBRARY_PATH` plumbing:
 
 - The built `_roadrunner.so` carries an **absolute RPATH** into the build
-  toolchain's `lib/`, so `libLLVM-13.so`, `libstdc++.so.6`, and
+  toolchain's `lib/`, so `libLLVM-23.so`, `libstdc++.so.6`, and
   `libpython3.12.so.1.0` all resolve from there automatically.
 - Its `NEEDED libpython3.12.so.1.0` is satisfied by the run env's own
   Python 3.12 (the suite preloads libpython with `RTLD_GLOBAL`), so the run env

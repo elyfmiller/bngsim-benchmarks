@@ -28,7 +28,7 @@ from bench.capabilities import sens_sbml
 
 REPO = Path(__file__).resolve().parents[1]
 SBML = "<sbml><model id='m'/></sbml>\n"
-TOOLS = {"sympy": "1.14.0", "python-libsbml": "5.21.2", "swig": "SWIG Version 4.5.1",
+TOOLS = {"sympy": "1.14.0", "python-libsbml": "5.22.0", "swig": "SWIG Version 4.5.1",
          "cmake": "cmake version 4.4.5"}
 
 

@@ -172,10 +172,10 @@ def test_a_changed_engine_set_is_a_job_change(spec_data, write_spec, tmp_path, m
 def test_an_engine_pin_bngsim_pin_or_harness_change_is_out_of_date(spec_data, write_spec,
                                                                    tmp_path, monkeypatch):
     dest = _publish(tmp_path, spec_data, write_spec)
-    pins = {**PINS, "roadrunner": "2.12.0", "bngsim": AFTER}
+    pins = {**PINS, "roadrunner": "2.13.0", "bngsim": AFTER}
     assert _reasons(dest, tmp_path, pins=pins) == [
         f"the environment pins bngsim {AFTER} (snapshot: {PIN})",
-        f"the environment pins roadrunner 2.12.0 (snapshot: {PINS['roadrunner']})"]
+        f"the environment pins roadrunner 2.13.0 (snapshot: {PINS['roadrunner']})"]
     was = env.harness_identity()["bench"]
     monkeypatch.setattr(env, "__version__", "9.9.9")
     assert _reasons(dest, tmp_path) == [

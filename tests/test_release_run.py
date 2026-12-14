@@ -1218,8 +1218,8 @@ def test_resume_sends_what_an_earlier_round_left_without_a_result_to_the_long_co
 
 
 def fake_fetch(*, amici_has=(3566,), fail=(), latest=None):
-    latest = {"libroadrunner": "2.12.0", "python-copasi": "4.49.312", "copasi-basico": "0.93",
-              "antimony": "3.3.0", "petab": "0.10.0", "python-libsbml": "5.21.2",
+    latest = {"libroadrunner": "2.12.0", "python-copasi": "4.49.313", "copasi-basico": "0.93",
+              "antimony": "3.3.0", "petab": "0.11.0", "python-libsbml": "5.22.0",
               "amici": "1.3.0", **(latest or {})}
     calls = []
 
@@ -1249,10 +1249,15 @@ def test_engine_pins_read_the_checkouts_own_files():
     from bench import fetch as bench_fetch
     assert pins["bionetgen"]["version"] == bench_fetch.BIONETGEN_VERSION
     assert pins["amici"]["version"] == "1.2.0" and "fork tag" in pins["amici"]["how"]
-    assert pins["python-libsbml"]["how"].startswith("locked in pixi.lock")
+    assert pins["python-libsbml"]["how"] == "pinned in pixi.toml"
     assert rr.release_key(pins["python-libsbml"]["version"])
-    toml = tomllib_loads((REPO / "pixi.toml").read_text())["pypi-dependencies"]
-    for pkg in ("libroadrunner", "python-copasi", "copasi-basico", "antimony", "petab"):
+    manifest = tomllib_loads((REPO / "pixi.toml").read_text())
+    toml = {**manifest["pypi-dependencies"],
+            **(manifest.get("target", {}).get("linux-64", {})
+               .get("pypi-dependencies", {}))}
+    assert pins["libroadrunner"]["version"] == "2.12.0"  # the Linux target's pin
+    for pkg in ("libroadrunner", "python-copasi", "copasi-basico", "antimony", "petab",
+                "python-libsbml"):
         assert toml[pkg] == f"=={pins[pkg]['version']}", pkg
 
 
@@ -1261,15 +1266,16 @@ def tomllib_loads(text):
     return tomllib.loads(text)
 
 
-PINS = {"libroadrunner": {"engine": "libRoadRunner", "version": "2.11.0", "how": "pinned"},
-        "python-copasi": {"engine": "COPASI", "version": "4.49.312", "how": "pinned"},
+PINS = {"libroadrunner": {"engine": "libRoadRunner", "version": "2.12.0", "how": "pinned"},
+        "python-copasi": {"engine": "COPASI", "version": "4.49.313", "how": "pinned"},
         "amici": {"engine": "AMICI", "version": "1.2.0", "how": "fork tag v1.2.0-bench.2"},
         "bionetgen": {"engine": "BioNetGen (with NFsim)", "version": "2.9.5", "how": "fetch.py"}}
 
 
 def test_engine_report_says_who_is_behind_and_keeps_amici_on_its_patches():
-    rows = {r["package"]: r for r in rr.engine_report(PINS, fake_fetch())}
-    assert rows["libroadrunner"]["behind"] and rows["libroadrunner"]["latest"] == "2.12.0"
+    rows = {r["package"]: r for r in rr.engine_report(
+        PINS, fake_fetch(latest={"libroadrunner": "2.13.0"}))}
+    assert rows["libroadrunner"]["behind"] and rows["libroadrunner"]["latest"] == "2.13.0"
     assert not rows["python-copasi"]["behind"]
     assert rows["bionetgen"]["behind"] and rows["bionetgen"]["latest"] == "2.9.6"
     # AMICI 1.3.0 carries #3566 but not #3615: the patched 1.2.0 stays.
@@ -1277,10 +1283,11 @@ def test_engine_report_says_who_is_behind_and_keeps_amici_on_its_patches():
     assert not rows["amici"]["behind"] and "keep the patched build" in rows["amici"]["note"]
     rows = {r["package"]: r for r in rr.engine_report(PINS, fake_fetch(amici_has=(3566, 3615)))}
     assert rows["amici"]["behind"] and "move to it" in rows["amici"]["note"]
-    rows = {r["package"]: r for r in rr.engine_report(PINS, fake_fetch(fail=("bionetgen",)))}
+    rows = {r["package"]: r for r in rr.engine_report(
+        PINS, fake_fetch(latest={"libroadrunner": "2.13.0"}, fail=("bionetgen",)))}
     assert rows["bionetgen"]["error"].startswith("OSError") and not rows["bionetgen"]["behind"]
     lines = rr.engine_lines(list(rows.values()))
-    assert "libRoadRunner 2.12.0 is out; the suite runs 2.11.0 (pinned)" in lines
+    assert "libRoadRunner 2.13.0 is out; the suite runs 2.12.0 (pinned)" in lines
     assert any(ln.startswith("BioNetGen (with NFsim): could not check (OSError") for ln in lines)
     assert any(ln.startswith("AMICI 1.2.0 (fork tag v1.2.0-bench.2): the pin is a patched")
                for ln in lines)
