@@ -334,9 +334,10 @@ A timing job's earlier wall time is out of date when this run's correctness job 
 time an engine the record of that time did not: one the record left out (its
 `<engine>_error`, a failure in that run's correctness job or in the timing's own trial)
 whose verdict passed this time. The record holds none of that engine's time, which can be
-most of the job's: COPASI timed out on Imoto 2026 in bngsim 0.19.0's correctness job, so
-that run timed the model without it, in 2.2 h; once COPASI passes, it takes about an hour
-a solve and the job no longer fits a 10 h allocation. Such a job is planned at its
+most of the job's: COPASI timed out on Imoto 2026 in bngsim 0.19.0's correctness job, when
+its steady-state protocol was still an ss-net member (it is now a showcase), so that run
+timed the model without it, in 2.2 h; once COPASI passes, it takes about an hour a solve
+and the job no longer fits a 10 h allocation. Such a job is planned at its
 earlier estimate plus 1.25 x 8 times each new engine's cold build and first solve in this
 run's correctness job (the timing's trial, its timed build, a warm-up round and five
 measured rounds), and the estimates file marks it (`out_of_date`). Where the new engines

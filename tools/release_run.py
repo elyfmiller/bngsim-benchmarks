@@ -129,10 +129,10 @@ PROBE_MINUTES = 5
 HISTORY_FACTOR = 1.25
 # A timing job's earlier wall time is out of date when this run's correctness job lets it
 # time an engine the record of that time did not (``newly_timed``): the record holds none
-# of that engine's time, which can be most of the job's. COPASI on Imoto 2026 is the
-# case: it timed out in bngsim 0.19.0's correctness job, so that run timed the model
-# without it, in 2.2 h; once it passes, it takes about an hour a solve, and the job no
-# longer fits a 10 h allocation. Such a job goes to the long timing config, whatever its
+# of that engine's time, which can be most of the job's. COPASI on Imoto 2026 (then a
+# routine ss-net member, now a showcase) is the case: it timed out in bngsim 0.19.0's
+# correctness job, so that run timed the model without it, in 2.2 h; once it passes,
+# it takes about an hour a solve, and the job no longer fits a 10 h allocation. Such a job goes to the long timing config, whatever its
 # estimate. It is planned there at its earlier estimate plus HISTORY_FACTOR times this
 # many of each new engine's cold build and first solve in this run's correctness job:
 # the timing's trial, its timed build, a warm-up round and five measured rounds (the

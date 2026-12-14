@@ -9,6 +9,9 @@
 # and the slower rearrangement among one-, two- and three-receptor complexes (koff = 0.01 /s) is
 # what the grid follows. It was the network-free capability's pilot (layer pilot until
 # 2026-11-24), with this protocol (both settings PASS there, timing PASS).
+# Also member 4 of the ss-net suite: the same finite 9-species/24-reaction network, its seven-dose
+# equilibrium receptor titration from the file's own parameter_scan. Every dose starts from free
+# TNF and receptor, so it is a bounded steady-state job, not a long showcase run.
 id: tnf_tnfr1_sequential_binding_mcmillan2021
 layer: core
 title: "Sequential binding of trivalent TNF to monovalent TNFR1"
@@ -30,7 +33,7 @@ verification:
     rebuilt from the authors' Supplementary Software 1. The publisher's Source Data for Fig. 1b
     is compared and printed, not asserted (RMSE 0.072 and 0.067, the published parameterization
     unfitted)
-capabilities: [nf]
+capabilities: [nf, steady_state]
 protocol:
   nf:
     actions: |
@@ -39,9 +42,19 @@ protocol:
     replicates: 1000
     timing_replicates: 20
     seed: 1
+  steady_state:
+    netgen: "generate_network({overwrite=>1})"
+    t_end: 10000
+    n_steps: 100
+    rtol: 1.0e-10
+    atol: 1.0e-12
+    scan:
+      parameter: TNFR1_conc
+      values: [1000, 2000, 4000, 6000, 8000, 10000, 23000]
 size:
   species: 9
   reactions: 24
   nf_events: 120000
 suites:
   nf-xml-aggregation: 3
+  ss-net: 4
