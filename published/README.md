@@ -12,7 +12,7 @@ Over the 13 published suites (130 models, 175 correctness jobs):
 - Not judged: 1
 - Reference engines: 40 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
 
-Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
+Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-14). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
 
 | suite | models / jobs | snapshot | BNGsim result | reference failures | status |
 |---|---|---|---|--:|---|
@@ -410,6 +410,15 @@ Whole-corpus parity/timing, settings and structure sweeps, outside the core suit
 ![BNGsim settings against their defaults](sweeps/figures/settings.svg)
 
 ![Model structure across the sweep corpora](sweeps/figures/structure.svg)
+
+
+## Parameter sharding
+
+BNGsim's `compute_all_sensitivities` split into parameter chunks on one `.net`: the stitched tensor's agreement with the coupled serial solve, and wall/CPU time per distinct shard configuration, on a whole node. BNGsim-only, outside the core suites and their totals. Each snapshot has one row per problem, setting and actual `(chunk_size, n_chunks)` configuration (`sharding.csv`), the full scrubbed job records, and the best wall configuration and speedup per member.
+
+| snapshot | BNGsim | timing node | jobs | configurations | correctness | best speedup | data |
+|---|---|---|--:|--:|--:|---|---|
+| [sharding](sharding/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz \| x86_64 \| Linux | 16 (6 problems) | 42 | 8 PASS | 4.4× | [sharding.csv](sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv) |
 
 <details>
 <summary>Why 1 snapshot is out of date</summary>

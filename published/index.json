@@ -22,7 +22,7 @@
    "0.18.0",
    "0.19.0"
   ],
-  "checked": "2026-12-05"
+  "checked": "2026-12-14"
  },
  "skipped_releases": {
   "0.17.3": "skipped by decision 2026-11-25; the next measured release is 0.17.4"
@@ -2530,7 +2530,134 @@
    "created": "2026-12-13T04:43:24+00:00"
   }
  ],
- "sharding": [],
+ "sharding": [
+  {
+   "name": "sharding",
+   "snapshot": "sharding/bngsim-0.19.0-a8bc81b4e217",
+   "bngsim": {
+    "version": "0.19.0",
+    "build_commit": "a8bc81b4e217",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
+   "published": "2026-12-14T05:45:36Z",
+   "problems": 6,
+   "jobs": 16,
+   "settings": [
+    "auto",
+    "fitted"
+   ],
+   "configurations": 42,
+   "correctness": {
+    "PASS": 8
+   },
+   "timing": {
+    "PASS": 8
+   },
+   "best": [
+    {
+     "problem": "nfkb_reduced_onoff_jaruszewiczblonska2023",
+     "setting": "auto",
+     "n_chunks": 1,
+     "chunk_size": 13,
+     "n_workers": 1,
+     "wall_s": 0.056582544930279255,
+     "speedup_vs_serial": 0.9662159084895748
+    },
+    {
+     "problem": "igf1r_ligand_binding_erickson2019",
+     "setting": "auto",
+     "n_chunks": 1,
+     "chunk_size": 11,
+     "n_workers": 1,
+     "wall_s": 0.06506832758896053,
+     "speedup_vs_serial": 0.986006346903911
+    },
+    {
+     "problem": "igf1r_ligand_binding_erickson2019",
+     "setting": "fitted",
+     "n_chunks": 1,
+     "chunk_size": 7,
+     "n_workers": 1,
+     "wall_s": 0.05378070496954024,
+     "speedup_vs_serial": 0.9795049291415113
+    },
+    {
+     "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
+     "setting": "auto",
+     "n_chunks": 1,
+     "chunk_size": 24,
+     "n_workers": 1,
+     "wall_s": 0.3095691844355315,
+     "speedup_vs_serial": 1.1532797840796463
+    },
+    {
+     "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
+     "setting": "fitted",
+     "n_chunks": 1,
+     "chunk_size": 6,
+     "n_workers": 1,
+     "wall_s": 0.11795163108035922,
+     "speedup_vs_serial": 1.5470920616689356
+    },
+    {
+     "problem": "shp2_regulation_and_function_barua2007",
+     "setting": "auto",
+     "n_chunks": 6,
+     "chunk_size": 4,
+     "n_workers": 6,
+     "wall_s": 0.1340467450208962,
+     "speedup_vs_serial": 1.6392160563577158
+    },
+    {
+     "problem": "cell_cycle_oscillator_lang2024",
+     "setting": "auto",
+     "n_chunks": 6,
+     "chunk_size": 27,
+     "n_workers": 6,
+     "wall_s": 2.7793362122029066,
+     "speedup_vs_serial": 4.415837953342499
+    },
+    {
+     "problem": "combinatorial_egfr_signaling_blinov2006",
+     "setting": "auto",
+     "n_chunks": 6,
+     "chunk_size": 8,
+     "n_workers": 6,
+     "wall_s": 2.710930871311575,
+     "speedup_vs_serial": 3.2341921868389174
+    }
+   ],
+   "best_speedup": 4.415837953342499,
+   "csv": "sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv",
+   "readme": "sharding/bngsim-0.19.0-a8bc81b4e217/README.md"
+  }
+ ],
  "generated_by": "bench publish --index",
  "formats": "docs/published_format.md"
 }
