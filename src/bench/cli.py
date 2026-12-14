@@ -20,9 +20,11 @@
     bench sweep ...                  pairwise sweeps over whole corpora (bench sweep -h)
 
 PATTERN selects jobs whose id contains it (a problem id, a capability, "timing"),
-or names a core suite ("ode-net"), selecting every job of its members. An opt-in job
-(marked in ``bench list``) needs its opt-in text in the pattern, "course-np=" for the
-N_p sweep's points; ``bench gather`` reads every job's result.
+or names a core suite ("ode-net"), selecting every job of its members. A showcase
+demonstration (marked in ``bench list``) is left out of a run of every job, and a
+pattern naming its problem or capability takes it. An opt-in job needs its opt-in text
+in the pattern, "course-np=" for the N_p sweep's points; ``bench gather`` reads every
+job's result.
 """
 
 from __future__ import annotations
@@ -225,11 +227,17 @@ def cmd_list(args) -> int:
         print(f"\nsuite {name} ({cap} on {'/'.join(formats)}):")
         for m in members:
             print(f"  {m.suites[name]:>2}  {m.id}")
-    # Every job, the opt-in ones marked: a run takes them only when a pattern names them.
+    # Every job, the showcase and opt-in ones marked: a run of every job leaves them
+    # out, and a pattern names them (an opt-in one only with its own text).
     jobs = _load_jobs(args, every=True)
     print(f"\n{len(jobs)} jobs:")
     for j in jobs:
-        print(f"  {j.id}" + (f"  (opt-in: a pattern with {j.opt_in!r})" if j.opt_in else ""))
+        marks = []
+        if j.showcase:
+            marks.append("showcase: a pattern names it")
+        if j.opt_in:
+            marks.append(f"opt-in: a pattern with {j.opt_in!r}")
+        print(f"  {j.id}" + (f"  ({'; '.join(marks)})" if marks else ""))
     return 0
 
 

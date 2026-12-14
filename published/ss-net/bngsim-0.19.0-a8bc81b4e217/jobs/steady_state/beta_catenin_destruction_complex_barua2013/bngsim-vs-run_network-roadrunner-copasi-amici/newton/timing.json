@@ -73,9 +73,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
+   "commit": "1bb399fba7b4fc49e4b97b5a644cb9512d4471b7",
    "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "source_sha256": "c55ad50354a3df8ed0f3c4f8d343e1c417cebc7bbddf8d19967b2a00b57932ff"
   },
   "host": {
    "boost": null,
@@ -121,7 +121,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
- "key": "b114076ef605ddc232f0b0a9a0e8f8e53d9e8635c81b2090421f69c4ac20d674",
+ "key": "98b72af00715cb6870a4f687832806d66d5c7b4bb4862d36c01d32a2644fe3a7",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -153,7 +153,7 @@
   },
   "job": {
    "definition": {
-    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/1",
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/2",
     "protocol": {
      "atol": 1e-06,
      "n_steps": 100,
@@ -214,7 +214,7 @@
      "min_rounds": 5,
      "warmup_rounds": 1
     },
-    "timing_check": 2
+    "timing_check": 3
    },
    "id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing"
   }
@@ -252,14 +252,14 @@
   },
   "bngsim": {
    "codegen_backend": "cc",
-   "codegen_seconds": 11.800997901009396,
+   "codegen_seconds": 11.545761228073388,
    "jacobian": "codegen",
    "linear_solver": "klu",
-   "load_seconds": 0.013266399037092924,
+   "load_seconds": 0.012705746106803417,
    "mask": "405 species tested",
    "method": "newton"
   },
-  "bngsim_cold_seconds": 41.14619910507463,
+  "bngsim_cold_seconds": 40.84405954927206,
   "conservation_laws": 5,
   "engine_roles": {
    "amici": "warm, in-process",
@@ -269,28 +269,28 @@
   },
   "first_solve": {
    "amici": {
-    "seconds": 1.7975079480092973,
+    "seconds": 1.8299618000164628,
     "source": "after build",
     "warmup_round": true
    },
    "bngsim": {
-    "seconds": 29.331748857162893,
+    "seconds": 29.285388317890465,
     "source": "after build",
     "warmup_round": false
    },
    "bngsim_integration": {
-    "seconds": 9.848732464946806,
+    "seconds": 9.76894855313003,
     "source": "after build",
     "warmup_round": false
    },
    "run_network": {
-    "seconds": 18.416301485849544,
+    "seconds": 18.375987597741187,
     "source": "fresh subprocess",
     "warmup_round": true
    }
   },
   "n_points": 11,
-  "netgen_seconds": 24.215154459001496,
+  "netgen_seconds": 23.91472411574796,
   "network": {
    "reactions": 2737,
    "species": 409
@@ -338,18 +338,33 @@
   ],
   "references": {
    "amici": {
-    "codegen_seconds": 252.03888034401461,
-    "load_seconds": 0.003118158085271716,
+    "codegen_build": {
+     "compiled_for_timing": {
+      "budget_seconds": 914.9477811839897,
+      "stored_build_not_used": {
+       "built": "2026-12-07T07:55:02+00:00",
+       "compile_seconds": 304.9825937279966,
+       "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz"
+      }
+     },
+     "harness_seconds": 0.6490508359856904,
+     "key": "3e9f5126e85dc4435288af9b5bb529fa",
+     "key_seconds": 0.6490508359856904
+    },
+    "codegen_cache_hit": false,
+    "codegen_seconds": 253.09460752969608,
+    "codegen_seconds_source": "measured",
+    "load_seconds": 0.014315828680992126,
     "mode": "integrationOnly (simulation to steady state)",
     "output": "amount",
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "bngsim_integration": {
     "codegen_backend": "cc",
-    "codegen_seconds": 0.02207134198397398,
+    "codegen_seconds": 0.01998391468077898,
     "jacobian": "codegen",
     "linear_solver": "klu",
-    "load_seconds": 0.012806684011593461,
+    "load_seconds": 0.012097720988094807,
     "mask": "405 species tested",
     "method": "integration"
    },
@@ -380,50 +395,50 @@
    "engines": {
     "amici": {
      "seconds": [
-      1.7951204089913517,
-      1.7906614730600268,
-      1.801578118931502,
-      1.872229873901233,
-      1.780461093178019
+      1.7946894620545208,
+      1.7950850916095078,
+      1.7896295352838933,
+      1.7799023021943867,
+      1.8350332360714674
      ],
      "warmup_seconds": [
-      1.7975079480092973
+      1.8299618000164628
      ]
     },
     "bngsim": {
      "seconds": [
-      29.36657603783533,
-      29.43256942392327,
-      29.357840787852183,
-      29.23628880106844,
-      29.196941654896364
+      29.45465606218204,
+      29.245245913043618,
+      29.46834282996133,
+      29.177054796367884,
+      29.18226573104039
      ],
      "warmup_seconds": [
-      29.858409916050732
+      29.829123550560325
      ]
     },
     "bngsim_integration": {
      "seconds": [
-      9.84902401221916,
-      9.751503289910033,
-      9.883175137918442,
-      9.815843743970618,
-      9.75256800185889
+      9.753119471017271,
+      9.764608005993068,
+      9.735564684029669,
+      9.750297854654491,
+      9.835573598742485
      ],
      "warmup_seconds": [
-      9.798821531934664
+      9.788627937901765
      ]
     },
     "run_network": {
      "seconds": [
-      18.411961775040254,
-      18.49648886686191,
-      18.375299917999655,
-      18.35688017006032,
-      18.417825756128877
+      18.502868046052754,
+      18.36265189619735,
+      18.49861776921898,
+      18.404856762383133,
+      18.438453764189035
      ],
      "warmup_seconds": [
-      18.416301485849544
+      18.375987597741187
      ]
     }
    },
@@ -488,63 +503,70 @@
   },
   "times": {
    "amici": {
-    "ci_high": 1.872229873901233,
-    "ci_low": 1.780461093178019,
+    "ci_high": 1.8350332360714674,
+    "ci_low": 1.7799023021943867,
     "confidence": 0.95,
-    "median_seconds": 1.7951204089913517,
+    "median_seconds": 1.7946894620545208,
     "rounds": 5
    },
    "bngsim": {
-    "ci_high": 29.43256942392327,
-    "ci_low": 29.196941654896364,
+    "ci_high": 29.46834282996133,
+    "ci_low": 29.177054796367884,
     "confidence": 0.95,
-    "median_seconds": 29.357840787852183,
+    "median_seconds": 29.245245913043618,
     "rounds": 5
    },
    "bngsim_integration": {
-    "ci_high": 9.883175137918442,
-    "ci_low": 9.751503289910033,
+    "ci_high": 9.835573598742485,
+    "ci_low": 9.735564684029669,
     "confidence": 0.95,
-    "median_seconds": 9.815843743970618,
+    "median_seconds": 9.753119471017271,
     "rounds": 5
    },
    "run_network": {
-    "ci_high": 18.49648886686191,
-    "ci_low": 18.35688017006032,
+    "ci_high": 18.502868046052754,
+    "ci_low": 18.36265189619735,
     "confidence": 0.95,
-    "median_seconds": 18.411961775040254,
+    "median_seconds": 18.438453764189035,
     "rounds": 5
    }
   },
   "times_per_point": {
    "amici": {
-    "ci_high": 0.17020271580920301,
-    "ci_low": 0.1618600993798199,
-    "median_seconds": 0.16319276445375924
+    "ci_high": 0.1668212032792243,
+    "ci_low": 0.1618093001994897,
+    "median_seconds": 0.1631535874595019
    },
    "bngsim": {
-    "ci_high": 2.67568812944757,
-    "ci_low": 2.6542674231723966,
-    "median_seconds": 2.668894617077471
+    "ci_high": 2.6789402572692116,
+    "ci_low": 2.652459526942535,
+    "median_seconds": 2.6586587193676015
    },
    "bngsim_integration": {
-    "ci_high": 0.8984704670834948,
-    "ci_low": 0.8865002990827303,
-    "median_seconds": 0.8923494312700562
+    "ci_high": 0.894143054431135,
+    "ci_low": 0.885051334911788,
+    "median_seconds": 0.8866472246379338
    },
    "run_network": {
-    "ci_high": 1.6814989878965372,
-    "ci_low": 1.668807288187302,
-    "median_seconds": 1.6738147068218412
+    "ci_high": 1.6820789132775231,
+    "ci_low": 1.6693319905633954,
+    "median_seconds": 1.6762230694717304
    }
   }
  },
+ "memory": {
+  "ran_alone": true,
+  "rss_children_bytes": 585498624,
+  "rss_self_bytes": 295940096,
+  "scratch_bytes": 29233152
+ },
  "outcome": "PASS",
+ "peak_rss_bytes": 585498624,
  "pinned_cpu": 0,
  "problem": "beta_catenin_destruction_complex_barua2013",
  "roadrunner_error": "failed in the correctness job, so not timed (RuntimeError: steadyState() failed at point 0: SteadyStateSolver failed to solve presimulation program: Jacobian matrix singular in NLEQ. Failed to converge to steady state. Check if Jacobian matrix is non-invertible or steady state solution does not exist.)",
  "schema": 1,
  "setting": "newton",
- "started": "2026-12-05T18:26:58.221555+00:00",
- "wall_seconds": 963.8931475610007
+ "started": "2026-12-13T07:39:13.432769+00:00",
+ "wall_seconds": 715.7755907559767
 }

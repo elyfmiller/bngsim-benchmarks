@@ -49,6 +49,10 @@ def test_a_shared_position_is_refused(spec_data, write_spec, tmp_path):
     ({"suites": {"ode-net": 11}}, "position must be an integer from 1 to 10"),
     ({"suites": {"ode-net": True}}, "position must be an integer from 1 to 10"),
     ({"suites": ["ode-net"]}, "suites: a mapping"),
+    ({"showcase": "ode"}, "showcase: a list of capabilities"),
+    ({"showcase": ["ode", "ode"]}, "showcase: a capability is listed twice"),
+    ({"showcase": ["steady_state"]}, "showcase: 'steady_state' is not a listed capability"),
+    ({"showcase": ["ode"]}, "a showcase capability is not part of a routine suite"),
     ({"layer": "pilot", "verification": {"kind": "pending", "evidence": "x"}},
      "only a core problem may belong to a suite"),
 ])
@@ -130,3 +134,54 @@ def test_fit_net_is_the_application_layer_suite():
     assert [m.suites["fit-net"] for m in members] == list(range(1, 11))
     assert all(m.layer == "application" for m in members)
     assert all(m.capabilities == ("fit",) for m in members)
+
+
+def test_long_steady_state_work_is_a_showcase_not_a_routine_suite_member():
+    """KSR1's full 20-dose steady-state protocol stays available by name, but
+    ss-net's routine selection does not take it (docs/showcases.md)."""
+    from bench import jobs as jobs_mod
+
+    problems = specs.load_all(REPO / "problems")
+    by_id = {p.id: p for p in problems}
+    ksr1 = by_id["ksr1_raf_mek_inhibitor_response_imoto2026"]
+    assert ksr1.showcase == ("steady_state",)
+    assert ksr1.suites == {"ode-net": 10}  # its 22-minute ODE job stays routine
+
+    members = specs.suite_members(problems)["ss-net"]
+    assert [p.id for p in members] == [
+        "genetic_switch_gardner2000",
+        "lac_operon_dreisigmeyer2008",
+        "kinetic_proofreading_hlavacek2001",
+        "tnf_tnfr1_sequential_binding_mcmillan2021",
+        "tcr_signaling_bistability_lipniacki2008",
+        "scaffolded_mapk_cascade_kocieniewski2012",
+        "camkii_holoenzyme_activation_michalski2012_pp1",
+        "membrane_anchored_multisite_phosphorylation_dushek2011",
+        "shp2_regulation_and_function_barua2007",
+        "beta_catenin_destruction_complex_barua2013",
+    ]
+    assert by_id["tnf_tnfr1_sequential_binding_mcmillan2021"].suites["ss-net"] == 4
+
+    every = jobs_mod.jobs_for(problems)
+    routine = jobs_mod.select(every, cli._expand_suites(["ss-net"], problems))
+    assert not [j for j in routine if j.problem == ksr1.id]
+    # A run of every job leaves the showcase out, but keeps KSR1's routine ODE jobs.
+    default = jobs_mod.select(every, None)
+    assert not [j for j in default
+                if j.problem == ksr1.id and j.capability == "steady_state"]
+    assert [j for j in default if j.problem == ksr1.id and j.capability == "ode"]
+    showcase = jobs_mod.select(every, [ksr1.id])
+    assert {j.kind for j in showcase if j.capability == "steady_state"} == {
+        "correctness", "timing"}
+
+
+def test_the_froehlich_demonstration_is_a_showcase_too():
+    from bench import jobs as jobs_mod
+
+    problem = specs.load(REPO / "problems" / "core"
+                         / "pan_cancer_drug_response_froehlich2018.yaml")
+    assert problem.showcase == ("sens",)
+    assert problem.suites == {}
+    every = jobs_mod.jobs_for([problem])
+    assert not jobs_mod.select(every, None)
+    assert jobs_mod.select(every, [problem.id])

@@ -4,7 +4,10 @@ The core layer is a set of suites, each one bngsim feature on one input format, 
 exactly 10 published, verified models in a fixed order (DESIGN §3.2). This file records
 each suite's members and what they cover. The specs under `problems/core/` are the
 source of truth for membership; `bench list` prints every suite in order, and a suite
-name selects its jobs (`bench run ode-net`).
+name selects its jobs (`bench run ode-net`). A verified problem whose full protocol is
+too long for a routine refresh is a **showcase** instead: it keeps its jobs, but no suite
+membership, so suite selection, publication, staleness and release runs leave it out
+([showcases](showcases.md)).
 
 **Clean members (2026-11-25).** A member is a model that BNGsim and every reference that
 applies to it run to completion and answer right: no crash, timeout, refusal
@@ -47,6 +50,9 @@ model's own trajectory. Peak is the maximum over time; sustained is the median.
   at every sampled time (n − rank S), with a gap of at least 50× to the smallest kept
   mode. For 8 the peak is its first sample, where the smallest kept mode sits just above
   the cutoff, so its sustained value is the robust number.
+
+KSR1's ODE job stays in this suite; its much longer 20-dose steady-state protocol is a
+[showcase](showcases.md), not a routine ss-net member.
 
 ### What the suite spans (DESIGN §3.2, ODE)
 
@@ -580,13 +586,13 @@ otherwise it is the verification's.
 | 1 | `genetic_switch_gardner2000` | 2 / 4 | alpha_2, 1–500 linear (100, the file's scan) | bistable for 14.76 < alpha_2 < 80.57 (13 points) | `equations`: exact fixed points of Box 1 Eq. 1, both stable branches and the saddle | seed |
 | 2 | `lac_operon_dreisigmeyer2008` | 3 / 8 | l_ext, 1e-2–1e6 uM log (100, the file's scan) | monostable (relabelled) | `equations`: SciPy Eq. 1 at all 100 doses | seed |
 | 3 | `kinetic_proofreading_hlavacek2001` | 9 / 14 | koff, 1e-3–1 /s log (20) | monostable | `theory`: closed form D_i/D = alpha^i (1 − alpha) at every dose | seed |
-| 4 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | N_agonist, 1–1000 log (20) | bistable for 8.85 < N < 772 (13 points) | `equations` (independent 37-state ODE, both branches) + `data` (Fig. 7A) | top-up: the second switch |
-| 5 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | Stot, 1e1–1e6 log (61, the file's scan) | monostable, biphasic (prozone) | `data`: digitized Fig. 2 | seed |
-| 6 | `camkii_holoenzyme_activation_michalski2012_pp1` | 132 / 868 | CaM4_tot, 1e-4–1 uM log (25, the file's scan), a clamped species | monostable, non-equilibrium | `data` (Fig. 5a at three PP1 levels) + `equations` | top-up |
-| 7 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 143 / 284 | r = E/F, 0.01–100 log (41, the file's scan) | monostable (linear network) | `theory`: exact null space at every dose + `data` (Fig. 2) | top-up: an exact reference at every dose |
-| 8 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | Rtot, 0.05–0.5 uM linear (10, the file's scan), through R_dim = Rtot/2 | monostable | `data`: digitized Fig. 3 | seed |
-| 9 | `beta_catenin_destruction_complex_barua2013` | 409 / 2737 | APCtot, 31855–3185540 log (11, the file's scan) | monostable; 4 write-only sinks | `data`: digitized Fig. 5A | seed |
-| 10 | `ksr1_raf_mek_inhibitor_response_imoto2026` | 2709 / 27457 | RAFi1_0, 0–50 nM (20 of the record's 27-dose ladder), a clamped species, at the publication's type II factors | monostable | `data`: digitized Fig. 3 (725 steady states) | top-up: thousands of species |
+| 4 | `tnf_tnfr1_sequential_binding_mcmillan2021` | 9 / 24 | TNFR1_conc, 1000–23000 nM (7, the file's scan) | monostable, negatively cooperative | `equations`: BNG2.pl's dose scan vs an independent SciPy occupancy ODE at all 7 doses | replaces Imoto 2026: a bounded routine member |
+| 5 | `tcr_signaling_bistability_lipniacki2008` | 37 / 97 | N_agonist, 1–1000 log (20) | bistable for 8.85 < N < 772 (13 points) | `equations` (independent 37-state ODE, both branches) + `data` (Fig. 7A) | top-up: the second switch |
+| 6 | `scaffolded_mapk_cascade_kocieniewski2012` | 85 / 487 | Stot, 1e1–1e6 log (61, the file's scan) | monostable, biphasic (prozone) | `data`: digitized Fig. 2 | seed |
+| 7 | `camkii_holoenzyme_activation_michalski2012_pp1` | 132 / 868 | CaM4_tot, 1e-4–1 uM log (25, the file's scan), a clamped species | monostable, non-equilibrium | `data` (Fig. 5a at three PP1 levels) + `equations` | top-up |
+| 8 | `membrane_anchored_multisite_phosphorylation_dushek2011` | 143 / 284 | r = E/F, 0.01–100 log (41, the file's scan) | monostable (linear network) | `theory`: exact null space at every dose + `data` (Fig. 2) | top-up: an exact reference at every dose |
+| 9 | `shp2_regulation_and_function_barua2007` | 149 / 1032 | Rtot, 0.05–0.5 uM linear (10, the file's scan), through R_dim = Rtot/2 | monostable | `data`: digitized Fig. 3 | seed |
+| 10 | `beta_catenin_destruction_complex_barua2013` | 409 / 2737 | APCtot, 31855–3185540 log (11, the file's scan) | monostable; 4 write-only sinks | `data`: digitized Fig. 5A | seed |
 
 ### Protocol and comparison
 
@@ -618,26 +624,26 @@ otherwise it is the verification's.
   are additive: the legacy `newton` jobs keep their ids, definitions and results.
   A direct root that the integration from the initial state does not reach is
   AMICI's failure, recorded with its reason and not scored.
-- Imoto 2026 is solved from the seed at every dose (its record's driver continues from
-  the previous dose), so each point is a full relaxation of a 2709-species network. Its
-  correctness job keeps all 20 doses, with its own per-engine budget
-  (`engine_budget_seconds` in its protocol), and needs a long allocation. Its timing job
-  solves 4 of them (`timing_points`: RAFi1_0 = 0, 1.2, 5 and 50, evenly through the
-  ladder from its first dose to its last): one round of every engine over all 20 is
-  about 9 h, and the timing protocol needs at least 8 rounds. The subset is in the
-  timing job's definition only, so the correctness job does not move with it.
+- TNF 2021 is the file's own seven-dose `parameter_scan`, each dose from free TNF and
+  receptor to equilibrium at 10,000 s. Its finite 9-species network makes the full scan a
+  routine job; the independent SciPy occupancy ODE in the record is a second check at
+  every dose.
+- Imoto 2026's full 20-dose steady-state protocol is a **showcase**, not a member of this
+  suite: each dose is a full relaxation of a 2709-species network, and the complete
+  correctness/timing pair can need a 48 h allocation. Its ODE job remains routine in
+  ode-net. See [showcases](showcases.md).
 
 ### What the suite spans (DESIGN §3.2, steady state)
 
 | axis | members |
 |---|---|
-| size | 2 to 2709 species |
-| bistable | 1, 4 (each run on the branch the seed reaches; the verification covers both) |
+| size | 2 to 409 species |
+| bistable | 1, 5 (each run on the branch the seed reaches; the verification covers both) |
 | conservation laws (a singular Jacobian) | 3, 4, 5, 6, 7, 8, 9, 10 |
-| write-only sinks (masked) | 9 |
-| the dose is a clamped species | 6, 10 |
-| the dose sets a conserved total or an initial amount | 4, 5, 7, 8, 9 |
-| an exact reference at every dose | 3, 7 |
+| write-only sinks (masked) | 10 |
+| the dose is a clamped species | 7 |
+| the dose sets a conserved total or an initial amount | 5, 6, 8, 9, 10 |
+| an exact reference at every dose | 3, 8 |
 
 ### Membership decisions
 
@@ -648,7 +654,10 @@ otherwise it is the verification's.
   with that label. Barua 2013 is kept with its sinks masked.
 - **Top-ups** (proposal D6, accepted): Lipniacki 2008 for a second genuine switch,
   CaMKII `_pp1` and Dushek 2011 between 37 and 149 species (Dushek also gives an exact
-  reference at every dose), and Imoto 2026 for thousands of species.
+  reference at every dose), and Imoto 2026 for thousands of species. Imoto's full
+  steady-state protocol moved to [showcases](showcases.md) on 2026-12-14; TNF 2021 takes
+  its place with a bounded, independently checked seven-dose titration, and the members
+  after it move up one position.
 - **Seed evidence closed upstream** (D6c): Gardner's second branch and saddle
   (wshlavacek/BNGL-Models#67), the closed form at all 20 kinetic proofreading doses
   (#68), and both branches of Lipniacki 2008 against the equations and Fig. 7A (#69).
@@ -657,10 +666,10 @@ otherwise it is the verification's.
   replayed by `run_bngl`, and steady-state sensitivities. The capability solves each
   point from the seed only; these are settings to add.
 - **Reference failures (2026-11-25): the suite keeps its ten.** Only the kinetic
-  proofreading model and the lac operon run cleanly on every reference; on Imoto 2026
-  every reference fails (below). On the other nine BNGsim passes both engine-free checks
-  and agrees with run_network's settled integration, and with every reference that
-  answered. The failures, recorded and not worked around:
+  proofreading model and the lac operon run cleanly on every reference. On the other
+  members BNGsim passes both engine-free checks and agrees with run_network's settled
+  integration, and with every reference that answered. The failures, recorded and not
+  worked around:
   - libRoadRunner's `steadyState` and COPASI's steady-state task land on a root the
     integration from the seed does not reach on the two switches: the saddle on Gardner
     2000 (both), the other branch on Lipniacki 2008 (libRoadRunner); on CaMKII `_pp1`
@@ -671,25 +680,21 @@ otherwise it is the verification's.
     Dushek 2011 and Barua 2013.
   - AMICI's simulation to steady state stops early on Barua 2007 (a net rate 1.6e-4 of a
     species' gross flux against the checks' 1e-4).
-  - Imoto 2026 (the bngsim 0.19.0 run, a 23-h correctness job): AMICI, COPASI and
-    libRoadRunner run out of their 6-h budgets, and run_network has not settled at
-    RAFi1_0 = 50, so no reference judges BNGsim. Its DIFF is our harness's: the
-    conservation check read the three `$`-clamped drugs (`@cell::$RAFi1(raf)` in the
-    `.net`, the `$` after the compartment prefix) as consumed species and took a drug's
-    total, free and bound, for a conserved law, which a clamp breaks by what is bound.
-    Read as fixed, BNGsim's 20 states pass both checks (conservation under 1e-12,
-    residual 5e-12), and run_network's state failed the check by the same amount as BNGsim's
-    ([evidence](evidence/imoto2026_clamped_drug.md)). Counted not judged (our harness).
+  - On TNF 2021, AMICI's `newtonOnly` direct solve fails at point 0 (status -99), while
+    its `integrateIfNewtonFails` and simulation modes agree with BNGsim.
 
-  No verified alternative meets the admission rule (proposal §2.3): Fröhlich 2023
+  The search for a clean thousands-species alternative found none: Fröhlich 2023
   `_preeq` has one steady state, not a published dose-response; the Ste5 `molar_1ps`
-  variant reinterprets its table's units; McMillan 2021 states no data tolerance; Dembo
-  1978 `_with_rings` has no committed network; Faeder 2003's primary has a continuum of
-  steady states; Miller 2026 does not converge and Kocieniewski 2026 oscillates. The two
-  switches are the suite's only bistable members, and a root-finder that lands on another
-  root of a switch is what this suite exists to find; the other five are its members from
-  85 to 409 species, a range no clean alternative covers. So they stay, and their failures
-  are results.
+  variant reinterprets its table's units; Dembo 1978 `_with_rings` has no committed
+  network; Faeder 2003's primary has a continuum of steady states; Miller 2026 does not
+  converge and Kocieniewski 2026 oscillates. Rather than force one into the routine
+  suite, Imoto 2026's full protocol is now a [showcase](showcases.md), and TNF 2021 is
+  the bounded replacement. Its published Source Data comparison is printed, not asserted,
+  so its verdict rests on the independent ODE check, the engine-free checks and engine
+  agreement, as the other members' does. The two switches are the suite's only bistable
+  members, and a root-finder that lands on another root of a switch is what this suite
+  exists to find; the other five are its members from 85 to 409 species, a range no
+  clean alternative covers. So they stay, and their failures are results.
 - **Verdict 2 (2026-11-25):** the engine-free checks take ss-sbml's refinements (below);
   on a bench-node re-run of eight members every outcome and attribution is as before.
 

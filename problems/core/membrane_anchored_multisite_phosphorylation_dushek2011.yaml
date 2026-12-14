@@ -1,4 +1,4 @@
-# Membrane-anchored multisite phosphorylation. A core problem: member 7 of the ss-net suite
+# Membrane-anchored multisite phosphorylation. A core problem: member 8 of the ss-net suite
 # (docs/DESIGN.md §3.2). A linear network (a Markov chain over phosphorylation states with kinase
 # and phosphatase bound or free), so its steady state is unique and the exact null space gives a
 # reference at every dose. The dose is the kinase/phosphatase ratio r = E/F at fixed E + F, through
@@ -67,5 +67,5 @@ size:
   nf_events: 30000
 suites:
   ssa-net: 9
-  ss-net: 7
+  ss-net: 8
   nf-xml-signaling: 1

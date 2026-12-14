@@ -347,7 +347,7 @@
    "members": 10,
    "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
    "older": [],
-   "published": "2026-12-07T01:28:10Z",
+   "published": "2026-12-14T16:50:18Z",
    "bngsim": {
     "version": "0.19.0",
     "build_commit": "a8bc81b4e217",
@@ -373,10 +373,16 @@
      "tracking_atol": true,
      "vivarium": false
     },
-    "codegen_compiler": {
-     "command": "x86_64-conda-linux-gnu-gcc",
-     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
+    "codegen_compiler": [
+     {
+      "command": "cc",
+      "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+     },
+     {
+      "command": "x86_64-conda-linux-gnu-gcc",
+      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+     }
+    ]
    },
    "provisional": true,
    "partial": false,
@@ -384,39 +390,33 @@
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "20 jobs (10 amici-direct + 10 newton)",
    "correctness": {
-    "jobs": 10,
+    "jobs": 20,
     "outcomes": {
-     "DIFF": 1,
-     "PASS": 2,
-     "REFERENCE_FAILED": 7
+     "PASS": 3,
+     "REFERENCE_FAILED": 17
     }
    },
    "bngsim_result": {
-    "jobs": 10,
-    "correct": 9,
-    "pass": 2,
-    "reference_failed": 7,
+    "jobs": 20,
+    "correct": 20,
+    "pass": 3,
+    "reference_failed": 17,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
     "declines": 0,
-    "not_judged": 1,
-    "harness": 1,
+    "not_judged": 0,
+    "harness": 0,
     "pending": 0
    },
    "reference_failures": {
-    "failures": 15,
-    "not_filed": 15
+    "failures": 22,
+    "not_filed": 22
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "jobs changed (engines or settings): new jobs for all 10 members",
-    "harness changed: all 10 members",
-    "timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more",
-    "verdict changed: all 10 members"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {

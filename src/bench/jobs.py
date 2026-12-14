@@ -57,6 +57,11 @@ class Job:
     parts: dict[str, float] = field(default_factory=dict)
     # Set on the copy of a job that runs one part only (``as_part``).
     part: str | None = None
+    # Selection only, never part of a key: a long demonstration (``Problem.showcase``)
+    # that a run of every job leaves out, but a pattern naming its problem or
+    # capability takes (``select``). Suite selection never takes one: a showcase
+    # capability has no suite membership.
+    showcase: bool = False
     # Selection only, never part of a key: a job that a run of every job leaves out,
     # chosen only by a pattern that contains this text (``select``). The N_p sweep's
     # points (``course-np=``), each a timing of hours, run only when named.
@@ -116,7 +121,8 @@ def jobs_for(problems: list[Problem]) -> list[Job]:
     out: list[Job] = []
     for p in problems:
         for cap in p.capabilities:
-            out.extend(CAPABILITIES[cap].jobs(p))
+            out.extend(dataclasses.replace(j, showcase=cap in p.showcase)
+                       for j in CAPABILITIES[cap].jobs(p))
     ids = [j.id for j in out]
     dups = sorted({i for i in ids if ids.count(i) > 1})
     if dups:
@@ -130,19 +136,25 @@ def jobs_for(problems: list[Problem]) -> list[Job]:
 
 def select(jobs: list[Job], patterns: list[str] | None, *,
            every: bool = False) -> list[Job]:
-    """Jobs whose id contains any of ``patterns`` (every job but the opt-in ones when
-    none are given).
+    """Jobs whose id contains any of ``patterns``.
 
-    An opt-in job (``Job.opt_in``) is chosen only by a pattern that also contains its
-    opt-in text, so neither no pattern nor its problem's id runs it; with ``every``
-    (``bench gather``, which reports whatever is stored) it is chosen like any job.
-    Selecting a timing job also selects the correctness job it requires.
+    With no pattern, a run takes the routine jobs: not the showcase demonstrations
+    (``Job.showcase``) and not the opt-in jobs (``Job.opt_in``). A pattern naming a
+    showcase job's problem or capability takes it; an opt-in job is chosen only by a
+    pattern that also contains its opt-in text, so neither no pattern nor its problem's
+    id runs it. With ``every`` (``bench gather``, which reports whatever is stored)
+    both are chosen like any job. Selecting a timing job also selects the correctness
+    job it requires.
     """
     def named(j: Job, p: str) -> bool:
-        return p in j.id and (every or j.opt_in is None or j.opt_in in p)
+        if p not in j.id:
+            return False
+        if every or j.opt_in is None:
+            return True
+        return j.opt_in in p
 
     if not patterns:
-        return [j for j in jobs if every or j.opt_in is None]
+        return [j for j in jobs if every or (j.opt_in is None and not j.showcase)]
     chosen = {j.id for j in jobs if any(named(j, p) for p in patterns)}
     by_id = {j.id: j for j in jobs}
     for jid in list(chosen):
