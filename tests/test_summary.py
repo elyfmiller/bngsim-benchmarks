@@ -108,6 +108,12 @@ def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
     # misread as a faster reference when the number is large.
     assert "each reference column is that reference's time divided by BNGsim's" in text
     assert "| BNGsim (s) | bionetgen / BNGsim |" in text
+    # End-to-end fit quality belongs beside the time; fixed-point rows have no
+    # single objective to show.
+    assert "| BNGsim objective | bionetgen objective |" in text
+    assert ("| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 38.6 | 4.0 | "
+            "17.1718 | 14.2364 |") in text
+    assert "fixed-point rows compare 21 shared parameter vectors" in text
     # A synthetic index has no snapshots to read and stays self-contained.
     assert "## Suite tables" not in summary.index_readme(
         {"bngsim_release": {}, "skipped_releases": {}, "provisional_releases": {},

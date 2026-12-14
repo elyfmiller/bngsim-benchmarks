@@ -1294,12 +1294,18 @@ def _suite_details(snap: Snapshot, entry: dict[str, Any]) -> list[str]:
               "timing quantity.", ""]
     timing = _compact_timing(snap)
     if timing:
-        lines += ["BNGsim's median warm solve is in seconds; each reference column "
-                  "is that reference's time divided by BNGsim's (so 10 means the "
-                  "reference took 10x as long, and 0.5 means it took half as "
-                  "long). A timing is published only where BNGsim's correctness "
-                  "job passed (or its references failed); where there is none, "
-                  "the cell says why.", "", *timing]
+        caption = ("BNGsim's median warm solve is in seconds; each reference "
+                   "column is that reference's time divided by BNGsim's (so 10 "
+                   "means the reference took 10x as long, and 0.5 means it took "
+                   "half as long). A timing is published only where BNGsim's "
+                   "correctness job passed (or its references failed); where "
+                   "there is none, the cell says why.")
+        if "fit" in caps:
+            caption += (" For end-to-end rows, the objective columns are the "
+                        "final/best objective each fit found (lower is better); "
+                        "fixed-point rows compare 21 shared parameter vectors, "
+                        "so no single objective is shown.")
+        lines += [caption, "", *timing]
     lines += ["", "</details>", ""]
     return lines
 
@@ -1312,6 +1318,37 @@ def _timing_status(row: dict[str, str]) -> str:
     if status == "pending":
         return "pending"
     return NOT_TIMED.get(status, status) or "–"
+
+
+def _fit_objectives(snap: Snapshot) -> dict[tuple[str, str, str], Any]:
+    """Final/best objective of each end-to-end fit, from its job record.
+
+    ``timing.csv`` deliberately holds times, not the fit's output. The compact
+    landing-page table shows the two together, so it reads the small job records
+    the snapshot already carries. A missing or unreadable record is simply not
+    shown; the snapshot remains the authority.
+    """
+    out: dict[tuple[str, str, str], Any] = {}
+    for entry in snap.manifest.get("jobs") or []:
+        parts = (entry.get("job_id") or "").split("/")
+        if len(parts) != 5 or parts[0] != "fit" or parts[4] != "timing":
+            continue
+        _, problem, engine, setting, _ = parts
+        if setting == "fixed-points":
+            continue
+        try:
+            record = json.loads((snap.path / entry["file"]).read_text(encoding="utf-8"))
+        except (OSError, ValueError, KeyError):
+            continue
+        objective = (record.get("measurements") or {}).get("final_objective")
+        if isinstance(objective, (int, float)):
+            out[(problem, setting, engine)] = objective
+    return out
+
+
+def _objective(value: Any) -> str:
+    """A final objective to six significant figures, or a dash when there is none."""
+    return "–" if value is None else _sig(float(value), 6)
 
 
 def _compact_timing(snap: Snapshot) -> list[str]:
@@ -1330,8 +1367,11 @@ def _compact_timing(snap: Snapshot) -> list[str]:
         {r["engine"] for r in rows_all if r.get("engine")}, snap.manifest)
         if not e.startswith("bngsim")]
     multi = len({setting for (_, setting), _ in groups}) > 1
+    show_objectives = capability == "fit"
+    objectives = _fit_objectives(snap) if show_objectives else {}
     rows = []
     for (pos, setting), g in groups:
+        problem = g[0]["problem"]
         b = next((r for r in g if r.get("engine") == "bngsim"
                   and r.get("status") == "timed"), None)
         if b is not None:
@@ -1355,18 +1395,31 @@ def _compact_timing(snap: Snapshot) -> list[str]:
                 elif r.get("status") != "timed":
                     cell = _timing_status(r)
             cells.append(cell)
-        rows.append([str(pos), g[0]["problem"], *([setting] if multi else []),
-                     bngsim, *cells])
+        row = [str(pos), problem, *([setting] if multi else []), bngsim, *cells]
+        if show_objectives:
+            row.append(_objective(objectives.get((problem, setting, "bngsim"))))
+            row.extend(_objective(objectives.get((problem, setting, e)))
+                       for e in engines)
+        rows.append(row)
     if not rows:
         return []
     lead = 3 if multi else 2
-    used = [i for i in range(len(engines))
-            if any(r[lead + 1 + i] != "–" for r in rows)]
+    n = len(engines)
+    used = [i for i in range(n) if any(r[lead + 1 + i] != "–" for r in rows)]
     engines = [engines[i] for i in used]
-    rows = [r[:lead + 1] + [r[lead + 1 + i] for i in used] for r in rows]
-    return _table(["#", "model", *(["setting"] if multi else []), "BNGsim (s)",
-                   *(f"{e} / BNGsim" for e in engines)],
-                  "rl" + ("l" if multi else "") + "r" + "r" * len(engines), rows)
+    if show_objectives:
+        rows = [r[:lead + 1] + [r[lead + 1 + i] for i in used]
+                + [r[lead + 1 + n]] + [r[lead + 2 + n + i] for i in used]
+                for r in rows]
+    else:
+        rows = [r[:lead + 1] + [r[lead + 1 + i] for i in used] for r in rows]
+    headers = ["#", "model", *(["setting"] if multi else []), "BNGsim (s)",
+               *(f"{e} / BNGsim" for e in engines)]
+    align = "rl" + ("l" if multi else "") + "r" + "r" * len(engines)
+    if show_objectives:
+        headers += ["BNGsim objective", *(f"{e} objective" for e in engines)]
+        align += "r" * (1 + len(engines))
+    return _table(headers, align, rows)
 
 
 def _suite_tables(idx: dict[str, Any], published: Path | None) -> list[str]:
