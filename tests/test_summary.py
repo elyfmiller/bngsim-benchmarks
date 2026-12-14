@@ -104,6 +104,10 @@ def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
     assert "### Correctness" not in text
     assert "withheld: correctness UNSUPPORTED" in text
     assert "withheld: correctness DIFF" in text
+    # The reference columns are ratios, not seconds: make that impossible to
+    # misread as a faster reference when the number is large.
+    assert "each reference column is that reference's time divided by BNGsim's" in text
+    assert "| BNGsim (s) | bionetgen / BNGsim |" in text
     # A synthetic index has no snapshots to read and stays self-contained.
     assert "## Suite tables" not in summary.index_readme(
         {"bngsim_release": {}, "skipped_releases": {}, "provisional_releases": {},

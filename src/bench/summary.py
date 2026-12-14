@@ -1294,11 +1294,12 @@ def _suite_details(snap: Snapshot, entry: dict[str, Any]) -> list[str]:
               "timing quantity.", ""]
     timing = _compact_timing(snap)
     if timing:
-        lines += ["Median warm solve for BNGsim, then each reference's solve time "
-                  "divided by BNGsim's (above 1, BNGsim is faster). A timing is "
-                  "published only where BNGsim's correctness job passed (or its "
-                  "references failed); where there is none, the cell says why.",
-                  "", *timing]
+        lines += ["BNGsim's median warm solve is in seconds; each reference column "
+                  "is that reference's time divided by BNGsim's (so 10 means the "
+                  "reference took 10x as long, and 0.5 means it took half as "
+                  "long). A timing is published only where BNGsim's correctness "
+                  "job passed (or its references failed); where there is none, "
+                  "the cell says why.", "", *timing]
     lines += ["", "</details>", ""]
     return lines
 
@@ -1364,7 +1365,7 @@ def _compact_timing(snap: Snapshot) -> list[str]:
     engines = [engines[i] for i in used]
     rows = [r[:lead + 1] + [r[lead + 1 + i] for i in used] for r in rows]
     return _table(["#", "model", *(["setting"] if multi else []), "BNGsim (s)",
-                   *engines],
+                   *(f"{e} / BNGsim" for e in engines)],
                   "rl" + ("l" if multi else "") + "r" + "r" * len(engines), rows)
 
 
