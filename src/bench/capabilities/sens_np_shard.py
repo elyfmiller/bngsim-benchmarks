@@ -266,34 +266,68 @@ def cpu_socket(cpu: int) -> int | None:
         return None
 
 
-def spread(cpus: list[int]) -> list[int]:
-    """``cpus`` taking the sockets in turn (the lowest CPU of each socket, then the
-    next of each, ...), so the first n of them sit as evenly on the sockets as the CPUs
+def cpu_core(cpu: int) -> int | None:
+    """The core Linux puts ``cpu`` on (its ``core_id``, unique within a socket); None
+    where it can't say."""
+    path = Path(f"/sys/devices/system/cpu/cpu{cpu}/topology/core_id")
+    try:
+        return int(path.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def spread(cpus: list[int], busy: list[int] | tuple[int, ...] = ()) -> list[int]:
+    """``cpus`` in the order the shards take them: a thread of every core before a second
+    thread of any (the cores of the ``busy`` CPUs, the job's own, counting as taken), and
+    at each of those levels the sockets in turn (the lowest CPU of each socket, then the
+    next of each, ...). So the first n of them sit as evenly on the sockets as the CPUs
     allow: a group of 20 shards on a node of two 14-core sockets takes 10 on each, not
-    13 and 7 sharing one socket's cache and memory bandwidth. Number order where a
-    CPU's socket can't be read."""
-    sockets = {c: cpu_socket(c) for c in cpus}
-    if not cpus or any(v is None for v in sockets.values()):
+    13 and 7 sharing one socket's cache and memory bandwidth. On a node of two threads
+    a core, two shards share a core only once every core has one. Number order where a
+    CPU's socket can't be read; the sockets in turn alone where a core can't."""
+    every = sorted(set(cpus) | set(busy))
+    sockets = {c: cpu_socket(c) for c in every}
+    if not cpus or any(sockets[c] is None for c in cpus):
         return sorted(cpus)
-    by: dict[int, list[int]] = {}
+    cores = {c: cpu_core(c) for c in every}
+    by_core = all(cores[c] is not None for c in cpus)
+    # How many threads of each core (socket, core_id) are taken so far.
+    taken: dict[tuple[int, int], int] = {}
+    if by_core:
+        for b in busy:
+            if sockets[b] is not None and cores[b] is not None:
+                key = (sockets[b], cores[b])
+                taken[key] = taken.get(key, 0) + 1
+    level: dict[int, int] = {}
     for c in sorted(cpus):
-        by.setdefault(sockets[c], []).append(c)
-    columns = [by[k] for k in sorted(by)]
-    return [col[i] for i in range(max(len(col) for col in columns)) for col in columns
-            if i < len(col)]
+        if by_core:
+            key = (sockets[c], cores[c])
+            level[c] = taken.get(key, 0)
+            taken[key] = level[c] + 1
+        else:
+            level[c] = 0
+    # Each CPU's place among its socket's CPUs of the same level, lowest first.
+    place: dict[int, int] = {}
+    count: dict[tuple[int, int], int] = {}
+    for c in sorted(cpus, key=lambda c: (level[c], c)):
+        k = (sockets[c], level[c])
+        place[c] = count.get(k, 0)
+        count[k] = place[c] + 1
+    return sorted(cpus, key=lambda c: (level[c], place[c], sockets[c]))
 
 
 def shard_cpus(ctx: dict[str, Any]) -> tuple[list[int | None], bool]:
     """The CPUs the shards may take, in the order they take them, and whether they are
-    pinned to them: the job's CPUs (``ctx["cpus"]``) less the one the job runs on,
-    taking the sockets in turn (``spread``), or, with no CPU affinity, one fewer than
-    the CPUs the system counts, unpinned."""
+    pinned to them: the job's CPUs (``ctx["cpus"]``) less the one the job runs on (the
+    first, where it is not pinned), in ``spread``'s order, or, with no CPU affinity, one
+    fewer than the CPUs the system counts, unpinned."""
     cpus = ctx.get("cpus")
     if cpus is not None and hasattr(os, "sched_setaffinity"):
         own = ctx.get("pinned_cpu")
         cpus = sorted(int(c) for c in cpus)
-        rest = [c for c in cpus if c != own] if own is not None else cpus[1:]
-        return spread(rest), True
+        busy = [own] if own is not None else cpus[:1]
+        rest = [c for c in cpus if c not in busy]
+        return spread(rest, busy), True
     return [None] * max((os.cpu_count() or 1) - 1, 0), False
 
 
@@ -505,11 +539,29 @@ class ShardedRow:
         return np.concatenate(pieces), float(llhs[0])
 
 
-def _trial(row: ShardedRow) -> dict[str, Any]:
-    """The sharded row's trial: condition 0, its gradient finite."""
-    state = row.start()
-    row.condition(state, 0)
-    grad, _ = row.finish(state)
+def _trial(row: ShardedRow, budget: float | None = None) -> dict[str, Any]:
+    """The sharded row's trial: condition 0, its gradient finite, the whole trial (start,
+    the condition and finish) within ``budget`` seconds (None: no bound). A trial past
+    its budget raises ``TimeoutError``, and the pool is then unusable."""
+    deadline = None if budget is None else time.monotonic() + budget
+
+    def left() -> float | None:
+        if deadline is None:
+            return None
+        rest = deadline - time.monotonic()
+        if rest <= 0:
+            raise TimeoutError(f"the trial ran past its budget of {budget:g} s")
+        return rest
+
+    try:
+        row.timeout = left()
+        state = row.start()
+        row.timeout = left()
+        row.condition(state, 0)
+        row.timeout = left()
+        grad, _ = row.finish(state)
+    finally:
+        row.timeout = None
     if not np.all(np.isfinite(grad)):
         raise RuntimeError("a gradient component is not finite")
     return {"gradient_length": int(grad.size), "shard_seconds": state["shard_seconds"][0]}
@@ -613,13 +665,11 @@ def run(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         budget = float(budget_override or sens_np.trial_budget(problem, max(sizes),
                                                                 "bngsim_gradient"))
         sens_sbml._progress(f"{ROW}: trial run of one condition (budget {budget:g} s)")
-        rows[ROW].timeout = budget
         try:
-            found = _trial(rows[ROW])
+            found = _trial(rows[ROW], budget)
         except Exception as exc:
             raise RuntimeError(f"{ROW}, the row the adjoint is compared with, failed its "
                                f"trial: {_error(exc)}") from exc
-        rows[ROW].timeout = None
         trials[ROW] = {"budget_seconds": budget, "condition": hc[0].id, **found}
         if ADJOINT in rows:
             budget = float(budget_override or sens_np.trial_budget(problem, n_p, ADJOINT))
@@ -752,8 +802,11 @@ def run(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
             "prepare_seconds": prepare_seconds,
             "coverage": sens_np.COVERAGE,
             "peak_memory": "the largest resident set of any one process, the job's or a "
-                           "shard's, recorded by the worker: not the node's use, which is "
-                           "about the shards' count times that",
+                           "shard's, recorded by the worker: not the node's use. The "
+                           "shards are forked from the job and share its pages until "
+                           "they write them, and each resident set counts the shared "
+                           "pages, so the node's use is less than the shards' count "
+                           "times that",
             "row_seconds_note": "a condition goes to every shard at once and the next one "
                                 "when the last shard has answered, so the sharded row's "
                                 "time is the sum over the conditions of the slowest "
@@ -845,7 +898,12 @@ def combined(groups: list[dict[str, Any]]) -> dict[str, Any]:
     adj_core = [g["adjoint"]["core_seconds"] for g in groups
                 if g["adjoint"]["core_seconds"] is not None]
     agree = [g["agreement"] for g in groups if g["agreement"] is not None]
+    # A group whose adjoint was dropped (its trial or first evaluation failed) still
+    # passes: the adjoint's figures and the agreement are then the other groups', and
+    # these counts say how many.
     return {"wall": wall, "core_seconds": core["seconds"], "rounds": n,
+            "groups": len(groups), "adjoint_groups": len(adj),
+            "agreement_groups": len(agree),
             "parallel": {"wall": across,
                          "adjoint": float(np.median(adj_across)) if adj_across else None},
             "adjoint": float(np.median(adj)) if adj else None,
@@ -862,7 +920,8 @@ def report_lines(rows: list[dict[str, Any]]) -> list[str]:
     """The sharded table: per problem, point and core count, once every group has passed,
     the sharded row's wall-clock seconds (``combined``) beside the adjoint's, their
     ratio, the core-seconds, and the agreement; a core count with a group missing says
-    which."""
+    which, and an adjoint or agreement figure that leaves out a group whose adjoint was
+    dropped says how many groups it covers."""
     shown = [r for r in rows if r.get("shard") and r.get("outcome") == "PASS"]
     if not shown:
         return []
@@ -904,15 +963,21 @@ def report_lines(rows: list[dict[str, Any]]) -> list[str]:
             n_cond = len(groups[0]["shard"]["rounds"][0]) if groups[0]["shard"]["rounds"] else 0
             par = c["parallel"]
             adj = (f"{c['adjoint']:.4g}" if c["adjoint"] is not None else "")
-            if c["adjoint_range"] and len(groups) > 1:
+            if c["adjoint_range"] and c["adjoint_groups"] > 1:
                 adj += f" ({c['adjoint_range'][0]:.4g}-{c['adjoint_range'][1]:.4g})"
+            agreement = "" if c["agreement"] is None else f"{c['agreement']:.1e}"
+            # Figures that leave a group out say so.
+            if adj and c["adjoint_groups"] < c["groups"]:
+                adj += f" [{c['adjoint_groups']} of {c['groups']} groups]"
+            if agreement and c["agreement_groups"] < c["groups"]:
+                agreement += f" [{c['agreement_groups']} of {c['groups']} groups]"
             lines.append("| " + " | ".join([
                 str(n_p), str(cores), str(want), per,
                 sens_np._cell(w["seconds"], (w["ci_low"], w["ci_high"])), adj,
                 _ratio(w["seconds"], c["adjoint"]),
                 f"{c['core_seconds']:.4g}",
                 "" if c["adjoint_core_seconds"] is None else f"{c['adjoint_core_seconds']:.4g}",
-                "" if c["agreement"] is None else f"{c['agreement']:.1e}",
+                agreement,
                 str(cores * n_cond), f"{par['wall']['seconds']:.4g}", str(n_cond),
                 "" if par["adjoint"] is None else f"{par['adjoint']:.4g}",
                 "yes" if all(r.get("current") for r in groups) else "no"]) + " |")

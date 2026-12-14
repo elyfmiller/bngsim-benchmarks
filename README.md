@@ -111,7 +111,10 @@ setting and kind (`correctness` or `timing`). Its id reads like
 `ode/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner/auto/correctness`,
 and any part of an id selects jobs. An opt-in job (marked in `bench list`) runs only when
 a pattern names it: the N_p sweep's points need `course-np=` in the pattern, and its
-sharded points `course-shard-np=`.
+sharded points `course-shard-np=`. A sharded point needs the node's CPUs to itself, so
+it runs only with one timing worker (`--timing-workers 1`, the default, and
+`timing_workers: 1` in a Slurm config). With more it refuses, and its failed result
+counts as current: run it again with `--force`.
 
 | command | does |
 |---|---|

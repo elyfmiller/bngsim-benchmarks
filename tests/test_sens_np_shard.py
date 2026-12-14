@@ -241,12 +241,50 @@ def test_a_group_takes_the_sockets_in_turn(monkeypatch, layout):
         return cpu // 14 if layout == "halves" else cpu % 2
     monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None, raising=False)
     monkeypatch.setattr(shard, "cpu_socket", socket)
+    monkeypatch.setattr(shard, "cpu_core", lambda cpu: cpu)  # one thread a core
     got, pinned = shard.shard_cpus({"cpus": list(range(28)), "pinned_cpu": 0})
     assert pinned and sorted(got) == list(range(1, 28))
     assert got[:4] == ([1, 14, 2, 15] if layout == "halves" else [2, 1, 4, 3])
     for n, want in ((20, [10, 10]), (26, [13, 13]), (27, [13, 14])):
         on = [socket(c) for c in got[:n]]
         assert sorted([on.count(0), on.count(1)]) == want, n
+    # Where no CPU's core can be read, the same order: the sockets in turn alone.
+    monkeypatch.setattr(shard, "cpu_core", lambda cpu: None)
+    assert shard.shard_cpus({"cpus": list(range(28)), "pinned_cpu": 0})[0] == got
+
+
+@pytest.mark.parametrize("layout", ["adjacent", "split"])
+def test_on_a_node_of_two_threads_a_core_every_core_gets_a_shard_first(monkeypatch, layout):
+    """Two sockets of 4 cores, 2 threads a core: 16 CPUs, the job on CPU 0. "adjacent":
+    a core's threads are CPUs 2k and 2k+1, socket 0 holding 0-7; "split" (as Linux often
+    numbers them): CPUs 0-7 are the first threads of the 8 cores, alternating sockets,
+    and 8-15 their second threads. Worked by hand: 7 cores have no thread taken (the
+    job's core has one), so the first 7 shards each get a core of their own, 3 on the
+    job's socket and 4 on the other, and none shares the job's core; the next 8 are
+    second threads."""
+    if layout == "adjacent":
+        def socket(cpu):
+            return cpu // 8
+
+        def core(cpu):
+            return (cpu % 8) // 2
+        first = [2, 8, 4, 10, 6, 12, 14]
+    else:
+        def socket(cpu):
+            return cpu % 2
+
+        def core(cpu):
+            return (cpu % 8) // 2
+        first = [2, 1, 4, 3, 6, 5, 7]
+    monkeypatch.setattr(os, "sched_setaffinity", lambda *a: None, raising=False)
+    monkeypatch.setattr(shard, "cpu_socket", socket)
+    monkeypatch.setattr(shard, "cpu_core", core)
+    got, _ = shard.shard_cpus({"cpus": list(range(16)), "pinned_cpu": 0})
+    assert sorted(got) == list(range(1, 16))
+    assert got[:7] == first
+    cores = [(socket(c), core(c)) for c in got[:7]]
+    assert len(set(cores)) == 7 and (socket(0), core(0)) not in cores
+    assert [socket(c) for c in got[:7]].count(socket(0)) == 3
 
 
 def test_with_no_cpu_affinity_the_shards_are_counted_not_pinned(monkeypatch):
@@ -342,8 +380,9 @@ class FakeRow:
     """A row over ``names``: each condition burns BURN CPU seconds; the gradient is each
     parameter's value times (1 + the conditions run), the llh 1.5 (plus ``llh_shift``)."""
 
-    def __init__(self, names, fail=None, llh_shift=0.0):
+    def __init__(self, names, fail=None, llh_shift=0.0, pause=0.0):
         self.names, self.fail, self.llh_shift = names, fail, llh_shift
+        self.pause = pause  # wall seconds slept in each condition and in finish
         self.output_seconds = 0.0
         self.ran = 0
 
@@ -357,6 +396,7 @@ class FakeRow:
             os._exit(3)
         if self.fail == ("hang", k):
             time.sleep(120)
+        time.sleep(self.pause)
         t = time.process_time()
         while time.process_time() - t < BURN:
             pass
@@ -364,6 +404,7 @@ class FakeRow:
         self.ran += 1
 
     def finish(self, state):
+        time.sleep(self.pause)
         return (np.array([VALUES[n] * (1 + len(state["seen"])) for n in self.names]),
                 1.5 + self.llh_shift)
 
@@ -373,9 +414,9 @@ class FakeRow:
                 "conditions_run": self.ran}
 
 
-def _makers(parts, fails=None, shifts=None):
+def _makers(parts, fails=None, shifts=None, pause=0.0):
     fails, shifts = fails or {}, shifts or {}
-    return [lambda i=i, part=part: FakeRow(part, fails.get(i), shifts.get(i, 0.0))
+    return [lambda i=i, part=part: FakeRow(part, fails.get(i), shifts.get(i, 0.0), pause)
             for i, part in enumerate(parts)]
 
 
@@ -446,6 +487,29 @@ def test_a_shard_that_hangs_times_out_and_is_killed(monkeypatch):
     assert all(_gone(p) for p in pool.pids)
 
 
+def test_the_trial_is_bounded_as_a_whole_not_request_by_request():
+    """The shards sleep 0.6 s in the condition and 0.6 s in finish. Each request alone is
+    within a budget of 1.0 s; the trial as a whole (about 1.25 s, the condition's CPU and
+    the pipes included) is not: it must time out in finish, with no shard left. With a
+    budget of 5 s it passes."""
+    pool = shard.ShardPool(_makers([["a"], ["b"]], pause=0.6), [None] * 2, pin=False)
+    try:
+        row = shard.ShardedRow(pool, [1, 1])
+        with pytest.raises(TimeoutError, match=r"finish: shard\(s\) \[0, 1\] did not answer"):
+            shard._trial(row, 1.0)
+        assert row.timeout is None
+    finally:
+        pool.close()
+    assert all(_gone(p) for p in pool.pids)
+    pool = shard.ShardPool(_makers([["a"], ["b"]], pause=0.6), [None] * 2, pin=False)
+    try:
+        row = shard.ShardedRow(pool, [1, 1])
+        found = shard._trial(row, 5.0)
+        assert found["gradient_length"] == 2 and row.timeout is None
+    finally:
+        pool.close()
+
+
 def test_a_shard_that_cannot_build_fails_the_pool_and_no_shard_is_left(monkeypatch):
     forked = []
     real_fork = os.fork
@@ -502,7 +566,9 @@ def test_the_combined_round_is_the_slowest_group_condition_by_condition():
 
 
 def _group_row(group, groups, rounds, adj=150.0, adj_rounds=None, core=None, agree=1e-9,
-               current=True, cores=40):
+               current=True, cores=40, adjoint=True):
+    """A group's gathered row; ``adjoint`` False: its adjoint was dropped, as ``run``
+    records it (no adjoint figures, no agreement)."""
     m = {"sweep": {
         "n_p": 4088, "rounds_skipped": 2,
         "shards": {"cores": cores, "group": group, "groups": groups,
@@ -517,6 +583,11 @@ def _group_row(group, groups, rounds, adj=150.0, adj_rounds=None, core=None, agr
         "core_seconds": {"amici_adjoint": {"seconds": adj}},
         "agreement": {"amici_adjoint": {"max_rel_difference": agree}},
         "sharded": True}}
+    if not adjoint:
+        s = m["sweep"]
+        for k in ("per_condition_seconds", "sum_of_condition_medians", "core_seconds",
+                  "agreement"):
+            s[k].pop("amici_adjoint", None)
     return {"problem": "p", "outcome": "PASS", "current": current,
             **sens.report_fields("timing", m)}
 
@@ -551,6 +622,25 @@ def test_a_core_count_with_a_group_missing_says_which():
     g3 = _group_row(3, 3, [[10.0, 20.0]] * 3, cores=80)
     text = "\n".join(sens.report_lines("timing", [g1, g3]))
     assert "| 4088 | 80 | 3 | 51-52 | groups 2 of 3 not passed |" in text
+
+
+def test_a_figure_that_leaves_out_a_group_says_how_many():
+    """Group 2's adjoint was dropped and the group still passed. Worked by hand: the
+    adjoint is the median of groups 1 and 3 (150 and 160: 155, range 150-160) and the
+    agreement the worse of theirs (3e-9), each over 2 of the 3 groups."""
+    rounds = [[10.0, 20.0]] * 3
+    g1 = _group_row(1, 3, rounds, adj=150.0, agree=1e-9, cores=80)
+    g2 = _group_row(2, 3, rounds, cores=80, adjoint=False)
+    g3 = _group_row(3, 3, rounds, adj=160.0, agree=3e-9, cores=80)
+    c = shard.combined([g["shard"] for g in (g1, g2, g3)])
+    assert (c["groups"], c["adjoint_groups"], c["agreement_groups"]) == (3, 2, 2)
+    text = "\n".join(sens.report_lines("timing", [g1, g2, g3]))
+    assert "| 155 (150-160) [2 of 3 groups] |" in text
+    assert "| 3.0e-09 [2 of 3 groups] |" in text
+    # With every group's adjoint, the cells name no count.
+    g2 = _group_row(2, 3, rounds, adj=155.0, agree=2e-9, cores=80)
+    text = "\n".join(sens.report_lines("timing", [g1, g2, g3]))
+    assert "groups]" not in text and "| 155 (150-160) |" in text
 
 
 def test_gather_knows_the_sharded_row():
