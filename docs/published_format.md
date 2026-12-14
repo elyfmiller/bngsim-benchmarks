@@ -29,6 +29,11 @@ published/<suite>/bngsim-<version>-<build commit>/
     jobs/<job id>.json   every job's full result record
     jobs/<job id>.npz    a correctness job's stored trajectories, when the suite's
                          total is at most 5 MB (see Trajectories below)
+published/sharding/bngsim-<version>-<build commit>/
+    manifest.json        bngsim, host/node, members, protocol, jobs, file hashes
+    sharding.csv         one row per (problem, setting, shard configuration)
+    README.md            the best wall configuration and speedup per member
+    jobs/<job id>.json   every sharding job's full scrubbed result record
 ```
 
 The landing page (`published/README.md`) shows only each suite's latest snapshot, and
@@ -321,12 +326,15 @@ drift from the data:
   note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
   or `NOT PUBLISHED`. The README leads with the totals over every published suite,
   then a collapsible **Suite tables** section with each suite's compact
-  timing/speedup table (a timing is published only where BNGsim's correctness job
-  passed, or its references failed; a missing timing says why), then separate
-  standards and sweeps sections.
-  `index.json` records those two tracks in their own `standards` and `sweeps`
-  arrays (below), so neither enters the core `suites` totals. `index.json` also
-  records the newest bngsim release seen on PyPI
+  timing/speedup table (BNGsim's time in seconds, each reference as its time
+  divided by BNGsim's; a timing is published only where BNGsim's correctness job
+  passed, or its references failed; a missing timing says why). For `fit-net`,
+  the end-to-end rows also show each backend's final/best objective; fixed-point
+  rows compare the shared parameter vectors and have no single objective. Then
+  come separate standards and sweeps sections.
+  `index.json` records those tracks in their own `standards`, `sweeps` and
+  `sharding` arrays (below), so none enters the core `suites` totals. `index.json`
+  also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
   whose results are provisional (`provisional_releases`, each with why, also said at the
@@ -432,6 +440,41 @@ rows alone, so `bench publish --index` regenerates them and the summary test
 fails if the committed SVGs differ. Sweep sections are not judged by `staleness.assess`,
 which is core-member/job based; `bench sweep plan` and the section's
 `provenance.json` are their freshness authority.
+
+## Sharding snapshots
+
+`published/sharding/bngsim-<version>-<build>/` holds the BNGsim-only
+parameter-sharding study (`sens_shard`), outside the core suites. It covers the
+six single-phase `sens-net` members, each with an `auto` and, where the fitted
+set is another parameter selection, a `fitted` setting: 16 jobs (8 correctness,
+8 whole-node timing). `bench sharding publish` writes it, and refuses a missing
+or stale job, more than one BNGsim build, or timing from more than one node type.
+
+```
+manifest.json        bngsim identity and build features; host (names and scheduler
+                     ids removed) and timing node; members with their settings,
+                     protocols and shard plans; the shard grid, serial/base
+                     references, verdict and timing protocol; every job; and the
+                     SHA-256 and size of every file below
+sharding.csv         one row per (problem, setting, actual shard configuration):
+                     requested worker counts (aliases included), chunk_size,
+                     n_chunks, n_workers, serial/base/band seconds, wall and CPU
+                     seconds with their intervals, speedup over serial, the
+                     fastest configuration of the member/setting, and the
+                     correctness and timing outcomes and errors
+README.md            the best wall configuration and speedup per member, then
+                     every configuration
+jobs/<job id>.json   every correctness and timing record, scrubbed by the same
+                     rules as a suite snapshot
+```
+
+`bench publish --index` adds a `sharding` array to `index.json` (one entry per
+snapshot: build, node, job/configuration counts, outcomes, the best speedup and
+the per-member best configurations) and a **Parameter sharding** section to
+`published/README.md`. The snapshots themselves are written only by
+`bench sharding publish`; `--index` does not re-render them. A sharding manifest
+is not a core-suite manifest, so `summary.snapshots` (and the core suite tables,
+archive and totals) leaves it out.
 
 ## Standards snapshots
 

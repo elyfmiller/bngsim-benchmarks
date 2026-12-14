@@ -101,6 +101,10 @@ class Problem:
     petab: dict[str, dict[str, str]] = field(default_factory=dict)
     # A member converted from another suite's member: {from, suite, position, format}.
     derived: dict[str, Any] = field(default_factory=dict)
+    # Capabilities demonstrated by this problem but deliberately kept out of the
+    # routine suites (docs/showcases.md): the jobs stay available by name, while
+    # suite selection, publication, staleness and release runs do not take them.
+    showcase: tuple[str, ...] = ()
 
     def protocol_for(self, capability: str) -> dict[str, Any]:
         return self.protocol[capability]
@@ -988,6 +992,7 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
     allowed = {
         "id", "layer", "title", "source", "publications", "verification",
         "capabilities", "protocol", "size", "suites", "petab", "derived",
+        "showcase",
     }
     for k in sorted(set(data) - allowed):
         errs.append(f"unknown key {k!r}")
@@ -1066,6 +1071,15 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
                                      source_format=source.get("format"))
     for cap in sorted(set(protocol) - set(caps)):
         errs.append(f"protocol.{cap}: not a listed capability")
+    showcase = data.get("showcase", [])
+    if not isinstance(showcase, list) or not all(isinstance(c, str) for c in showcase):
+        errs.append("showcase: a list of capabilities")
+        showcase = []
+    elif len(set(showcase)) != len(showcase):
+        errs.append("showcase: a capability is listed twice")
+    for cap in showcase:
+        if cap not in caps:
+            errs.append(f"showcase: {cap!r} is not a listed capability")
     if "sens_shard" in caps:
         if "sens" not in caps:
             errs.append("capabilities: sens_shard needs sens (it shards the sens protocol)")
@@ -1124,6 +1138,8 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
                             "belong to this suite")
         if cap not in caps:
             errs.append(f"suites.{name}: a member must list capability {cap!r}")
+        if cap in showcase:
+            errs.append(f"suites.{name}: a showcase capability is not part of a routine suite")
         if isinstance(derived, dict) and derived.get("format"):
             if derived.get("format") not in formats:
                 errs.append(f"suites.{name}: a derived member's format must be one of "
@@ -1149,6 +1165,7 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
         path=str(path),
         petab={k: {kk: str(vv) for kk, vv in v.items()} for k, v in petab.items()},
         derived=dict(derived) if isinstance(derived, dict) else {},
+        showcase=tuple(showcase),
     )
 
 
@@ -1225,6 +1242,11 @@ def check_suites(problems: list[Problem]) -> list[str]:
     each position 1..SUITE_SIZE (docs/DESIGN.md section 3.2)."""
     errs: list[str] = []
     for name, members in suite_members(problems).items():
+        cap = SUITES[name][0] if name in SUITES else None
+        for p in members:
+            if cap in p.showcase:
+                errs.append(f"suite {name!r}: {p.id} is a showcase problem, not a "
+                            "routine suite member")
         by_pos: dict[int, list[str]] = {}
         for p in members:
             by_pos.setdefault(p.suites[name], []).append(p.id)

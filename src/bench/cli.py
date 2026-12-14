@@ -9,6 +9,8 @@
     bench publish SUITE              a suite's results, scrubbed, into published/ (to commit)
     bench publish --index            regenerate published/README.md, index.json and every
                                      snapshot's CSVs and README.md from the committed data
+    bench sharding publish           the parameter-sharding study, scrubbed, into
+                                     published/sharding/ (to commit)
     bench staleness                  which published snapshots are out of date, and why
     bench fetch-bionetgen            download and check BioNetGen
     bench fetch-models [PATTERN...]  download and check the pinned model files
@@ -18,9 +20,11 @@
     bench sweep ...                  pairwise sweeps over whole corpora (bench sweep -h)
 
 PATTERN selects jobs whose id contains it (a problem id, a capability, "timing"),
-or names a core suite ("ode-net"), selecting every job of its members. An opt-in job
-(marked in ``bench list``) needs its opt-in text in the pattern, "course-np=" for the
-N_p sweep's points; ``bench gather`` reads every job's result.
+or names a core suite ("ode-net"), selecting every job of its members. A showcase
+demonstration (marked in ``bench list``) is left out of a run of every job, and a
+pattern naming its problem or capability takes it. An opt-in job needs its opt-in text
+in the pattern, "course-np=" for the N_p sweep's points; ``bench gather`` reads every
+job's result.
 """
 
 from __future__ import annotations
@@ -223,11 +227,17 @@ def cmd_list(args) -> int:
         print(f"\nsuite {name} ({cap} on {'/'.join(formats)}):")
         for m in members:
             print(f"  {m.suites[name]:>2}  {m.id}")
-    # Every job, the opt-in ones marked: a run takes them only when a pattern names them.
+    # Every job, the showcase and opt-in ones marked: a run of every job leaves them
+    # out, and a pattern names them (an opt-in one only with its own text).
     jobs = _load_jobs(args, every=True)
     print(f"\n{len(jobs)} jobs:")
     for j in jobs:
-        print(f"  {j.id}" + (f"  (opt-in: a pattern with {j.opt_in!r})" if j.opt_in else ""))
+        marks = []
+        if j.showcase:
+            marks.append("showcase: a pattern names it")
+        if j.opt_in:
+            marks.append(f"opt-in: a pattern with {j.opt_in!r}")
+        print(f"  {j.id}" + (f"  ({'; '.join(marks)})" if marks else ""))
     return 0
 
 
@@ -962,6 +972,26 @@ def cmd_standards(args) -> int:
     raise AssertionError(args.standards_cmd)
 
 
+def cmd_sharding(args) -> int:
+    from . import sharding
+    from .publish import PublishError, default_slurm_config
+    from .results import fingerprints_now
+
+    if args.sharding_cmd == "publish":
+        problems = specs.load_all(args.problems)
+        jobs = jobs_mod.jobs_for(problems)
+        try:
+            dest = sharding.publish(problems, jobs, args.results, args.out,
+                                    fingerprints_now(), root=args.root,
+                                    slurm_config=default_slurm_config(args.root))
+        except PublishError as exc:
+            print(f"bench sharding publish: {exc}", file=sys.stderr)
+            return 1
+        print(f"published parameter sharding -> {dest}")
+        return 0
+    raise AssertionError(args.sharding_cmd)
+
+
 def cmd_doctor(args) -> int:
     import locale
 
@@ -1225,6 +1255,20 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--root", type=Path, default=ROOT,
                    help="the checkout the results were made in (for scrubbing)")
     q.set_defaults(fn=cmd_standards)
+
+    p = sub.add_parser("sharding", help="the BNGsim parameter-sharding study "
+                       "(sens_shard)")
+    ss = p.add_subparsers(dest="sharding_cmd", required=True)
+    q = ss.add_parser("publish", help="publish the sharding snapshot")
+    q.add_argument("--problems", type=Path, default=ROOT / "problems",
+                   help="problem specs (default: ./problems)")
+    q.add_argument("--results", type=Path, default=ROOT / "results",
+                   help="per-job results (default: ./results)")
+    q.add_argument("--out", type=Path, default=ROOT / "published",
+                   help="the published results (default: ./published)")
+    q.add_argument("--root", type=Path, default=ROOT,
+                   help="the checkout the results were made in (for scrubbing)")
+    q.set_defaults(fn=cmd_sharding)
 
     from . import sweep_cli
     from .sens_conformance import add_parser as add_sens_conformance

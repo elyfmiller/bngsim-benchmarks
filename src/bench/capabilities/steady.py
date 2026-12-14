@@ -177,8 +177,8 @@ VERDICT = {
     "law_coeff_floor": 1e-12,
     # Verdict 3: a fixed species in a compartment (``@cell::$X``, the $ after the
     # prefix) is read as fixed (bench.netfile), so its row of the stoichiometry is
-    # zero and a clamped species' total, free and bound, is no law (ss-net's Imoto
-    # 2026 failed conservation on its clamped drugs before).
+    # zero and a clamped species' total, free and bound, is no law (Imoto 2026's clamped
+    # drugs failed conservation before).
     "fixed_species": netfile.FIXED_SPECIES,
 }
 # A law's coefficient below this is round-off of the SVD, not part of the law.
@@ -403,8 +403,8 @@ ENGINE_BUDGET_CAP_SECONDS = 3600.0
 # left out of every definition, like the cap.
 PLANNING_KEYS = ("engine_budget_seconds",)
 # A spec may time a subset of its points (``timing_points``: indices into the scan's
-# points), where timing every point would outrun any allocation: Imoto 2026, whose
-# 20 doses are each a full relaxation of a 2709-species network, is timed on 4 of
+# points), where timing every point would outrun any allocation: the Imoto 2026 showcase,
+# whose 20 doses are each a full relaxation of a 2709-species network, is timed on 4 of
 # them. The correctness job still solves and judges every point; only the timing
 # job's definition carries the subset, so no correctness result moves with it.
 TIMING_ONLY_KEYS = ("timing_points",)

@@ -73,9 +73,9 @@
    }
   },
   "harness_source": {
-   "commit": "d0a299e0e136ee3d3d5a6dc10db1b232965aab9c",
-   "dirty": false,
-   "source_sha256": "914a35715ccbac0edb2071f347021ca8086ee2b26306de5b4ec79a2e70c51ddd"
+   "commit": "115d961ea810bd2ae49a62e0b005ac4369ed3666",
+   "dirty": true,
+   "source_sha256": "6eda9cb2ba0cb84888edc89cb9b34c1ea1c39c2827f662a2899d1ca17dd4aa72"
   },
   "host": {
    "boost": null,
@@ -121,7 +121,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
- "key": "30a7d2137440fedc4e6bf880f06665d4cb95773449cf63c3d8a956445a9199b9",
+ "key": "107b312f60560153cabbdeba2db4688f260a901a5226e0fd353b0e91ca06d3c7",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +147,7 @@
   },
   "job": {
    "definition": {
-    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/1",
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/2",
     "protocol": {
      "atol": 1e-12,
      "n_steps": 100,
@@ -207,6 +207,7 @@
      "atol_factor": 10.0,
      "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",
      "conservation_tol": 1e-06,
+     "fixed_species": "$ at the start of a species name or after its header's ::/2",
      "law_coeff_floor": 1e-12,
      "peak_floor": 1e-09,
      "residual_floor": 1e-06,
@@ -223,11 +224,11 @@
  "measurements": {
   "bngsim": {
    "codegen_backend": "exprtk",
-   "codegen_seconds": 0.005217133089900017,
-   "cold_seconds": 0.2089658360928297,
+   "codegen_seconds": 0.004979840014129877,
+   "cold_seconds": 0.20933997677639127,
    "jacobian": "analytical",
    "linear_solver": "dense",
-   "load_seconds": 0.0031822919845581055,
+   "load_seconds": 0.003249707166105509,
    "mask": null,
    "method": "newton",
    "methods_used": [
@@ -1342,11 +1343,11 @@
   "bngsim_integration": {
    "config": {
     "codegen_backend": "exprtk",
-    "codegen_seconds": 0.009866801090538502,
-    "cold_seconds": 0.2766602209303528,
+    "codegen_seconds": 0.008075353223830462,
+    "cold_seconds": 0.2915964452549815,
     "jacobian": "analytical",
     "linear_solver": "dense",
-    "load_seconds": 0.004933157004415989,
+    "load_seconds": 0.004971242975443602,
     "mask": null,
     "method": "integration",
     "methods_used": [
@@ -2498,7 +2499,7 @@
   "conservation_laws": 0,
   "engine_budget_seconds": 1800.0,
   "integration_reference": "run_network",
-  "netgen_seconds": 0.5394390339497477,
+  "netgen_seconds": 0.5323976250365376,
   "network": {
    "reactions": 4,
    "species": 2
@@ -2928,16 +2929,34 @@
   },
   "references": {
    "amici": {
-    "codegen_seconds": 29.82102426001802,
-    "cold_seconds": 32.1293735220097,
-    "load_seconds": 0.0012171559501439333,
+    "codegen_build": {
+     "built": "2026-12-07T07:34:29+00:00",
+     "compile_seconds": 30.71293400414288,
+     "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+     "harness_seconds": 0.5283008050173521,
+     "key": "f66a98e928056ecb69583b4f0724ae3e",
+     "key_seconds": 0.5283008050173521,
+     "label": "model.xml",
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "",
+      "logical_cpus": 72,
+      "pinned_cpu": "27",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 30.71293400414288,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.4889231799170375,
+    "load_seconds": 0.06483495328575373,
     "mode": "integrationOnly (simulation to steady state)",
     "output": "amount",
     "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
    },
    "copasi": {
-    "cold_seconds": 1.8671042819041759,
-    "load_seconds": 0.027610447024926543,
+    "cold_seconds": 1.8894488718360662,
+    "load_seconds": 0.04304623184725642,
     "method": {
      "Iteration Limit": 50,
      "Resolution": 1e-09,
@@ -2952,9 +2971,9 @@
     "version": "4.49.312"
    },
    "roadrunner": {
-    "cold_seconds": 0.32779671205207705,
+    "cold_seconds": 0.33456875989213586,
     "conserved_moiety_analysis": true,
-    "load_seconds": 0.2104927988257259,
+    "load_seconds": 0.21671524224802852,
     "output": "amount",
     "settings": {
      "allow_presimulation": true,
@@ -2973,7 +2992,7 @@
     "version": "2.11.0"
    },
    "run_network": {
-    "cold_seconds": 1.6817906249780208,
+    "cold_seconds": 2.770017573609948,
     "command": [
      "-o",
      "<out>",
@@ -5553,13 +5572,19 @@
    }
   }
  },
+ "memory": {
+  "rss_children_bytes": 197169152,
+  "rss_self_bytes": 131964928,
+  "scratch_bytes": 548864
+ },
  "outcome": "REFERENCE_FAILED",
- "pinned_cpu": 11,
+ "peak_rss_bytes": 197169152,
+ "pinned_cpu": 34,
  "problem": "genetic_switch_gardner2000",
  "roadrunner_error": "OTHER_STATE: at point 15 (alpha_2=76.6061) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 87/100 points agree)",
  "schema": 1,
  "setting": "newton",
- "started": "2026-12-05T01:54:33.684709+00:00",
+ "started": "2026-12-13T05:51:33.407652+00:00",
  "verdicts": {
   "amici": {
    "max_ratio": 6.47098348890959e-06,
@@ -5904,5 +5929,5 @@
    "worst_species": "R1()"
   }
  },
- "wall_seconds": 38.894856638042256
+ "wall_seconds": 10.897519825957716
 }

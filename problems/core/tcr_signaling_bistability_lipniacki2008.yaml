@@ -15,7 +15,7 @@
 # exact SSA, 134 s a trajectory, is the slowest of its twelve ensembles; BNGsim's PSA costs 2-31 s
 # from N_c = 10 to 1000, run_network's 2-40 s). The file's verification is deterministic; its
 # stochastic behaviour is checked in the job (Q1).
-# Also member 4 of the ss-net suite: the steady states over N_agonist = 1 to 1000 (20 points, log),
+# Also member 5 of the ss-net suite: the steady states over N_agonist = 1 to 1000 (20 points, log),
 # the verification's doses, bistable for 8.845 < N < 772.1 (13 of the 20). Every point starts from
 # the file's seed species (the primed, ligand-free cell given N agonists), which reaches the ERK-high
 # branch exactly above the lower fold; the horizon and tolerances are the verification's (2e6 s,
@@ -115,5 +115,5 @@ suites:
   ode-net: 2
   ssa-net: 7
   psa-net: 5
-  ss-net: 4
+  ss-net: 5
   nf-xml-signaling: 10

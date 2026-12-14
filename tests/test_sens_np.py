@@ -235,8 +235,8 @@ def test_the_points_are_opt_in_only_a_pattern_with_course_np_runs_them():
     assert ids(None, every=True) == [*FROEHLICH_AUTO, *(POINT.format(n) for n in
                                                         (10, 100, 1000, 30, 300, 4088)),
                                      *SHARDED]
-    # No pattern, or the problem's id: the auto jobs only, as before the sweep block.
-    assert ids(None) == FROEHLICH_AUTO
+    # No pattern leaves the showcase out; naming the problem takes its auto jobs.
+    assert ids(None) == []
     assert ids(["froehlich2018"]) == FROEHLICH_AUTO
     # One point, by its setting and a slash; the correctness job it requires comes along.
     assert ids(["course-np=10/"]) == [FROEHLICH_AUTO[0], POINT.format(10)]
@@ -258,7 +258,10 @@ def test_gather_and_list_take_the_points_and_a_run_of_every_job_does_not(tmp_pat
     (d / FROEHLICH.name).write_text(FROEHLICH.read_text(encoding="utf-8"), encoding="utf-8")
     args = Namespace(problems=d, patterns=None, jobs_from=None, results=tmp_path / "results",
                      reports=tmp_path / "reports")
-    # bench run, submit and plan read this: the auto jobs only.
+    # bench run, submit and plan read this: a run of every job leaves the showcase
+    # out; naming the problem takes its auto jobs.
+    assert [j.id for j in cli._load_jobs(args)] == []
+    args.patterns = [FROEHLICH.stem]
     assert [j.id for j in cli._load_jobs(args)] == FROEHLICH_AUTO
     # bench gather reports every stored result, the points' too.
     seen: list[str] = []
@@ -270,8 +273,8 @@ def test_gather_and_list_take_the_points_and_a_run_of_every_job_does_not(tmp_pat
     # bench list shows them all, the points and the sharded jobs marked.
     assert cli.cmd_list(args) == 0
     out = capsys.readouterr().out
-    assert "17 jobs:" in out and out.count("(opt-in: a pattern with 'course-np=')") == 6
-    assert out.count("(opt-in: a pattern with 'course-shard-np=')") == 9
+    assert "17 jobs:" in out and out.count("opt-in: a pattern with 'course-np='") == 6
+    assert out.count("opt-in: a pattern with 'course-shard-np='") == 9
 
 
 def test_a_pattern_that_matches_the_points_without_naming_them_says_so(tmp_path, capsys):
@@ -299,16 +302,17 @@ def test_a_pattern_that_matches_the_points_without_naming_them_says_so(tmp_path,
     assert got == [FROEHLICH_AUTO[0], POINT.format(10)]
     assert err == ("note: 1 opt-in job the patterns match is left out; a pattern with "
                    "'course-np=' names it (bench list marks them)\n")
-    # Named, or no pattern: no note.
+    # Named, or no pattern: no note. No pattern leaves the showcase out.
     assert load(["course-np=10/"]) == ([FROEHLICH_AUTO[0], POINT.format(10)], "")
-    assert load(None) == (FROEHLICH_AUTO, "")
+    assert load(None) == ([], "")
 
 
 def test_a_run_of_every_job_packs_froehlich_as_without_the_sweep_block(froehlich_with):
     # The oracle is the spec without the block: the same jobs and keys, and the same
     # tasks at the example config's 10 h, with correctness due and with it current.
+    # Naming the showcase takes its auto jobs; the opt-in points stay out.
     cfg = slurm.validate_config({"time_limit": "10:00:00", "cpus_per_task": 36})
-    with_block = jobs_mod.select(jobs_mod.jobs_for([_froehlich()]), None)
+    with_block = jobs_mod.select(jobs_mod.jobs_for([_froehlich()]), [FROEHLICH.stem])
     without = jobs_mod.jobs_for([froehlich_with(lambda s: s.pop("np_sweep"))])
     assert [(j.id, jobs_mod.digest(j.definition)) for j in with_block] == \
         [(j.id, jobs_mod.digest(j.definition)) for j in without]

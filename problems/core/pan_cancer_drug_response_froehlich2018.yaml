@@ -1,7 +1,9 @@
 # Efficient parameter estimation enables the prediction of drug response using a mechanistic
 # pan-cancer pathway model (PEtab Froehlich_CellSystems2018): AMICI's flagship large application.
-# A core problem, not a sens-sbml member (docs/DESIGN.md §3.2): the reproduction stage of issue #64,
-# and the problem of issue #67 (gradient cost against the number of parameters, forward vs adjoint).
+# A core problem, not a sens-sbml member (docs/DESIGN.md §3.2): a showcase demonstration for the
+# reproduction stage of issue #64, and the problem of issue #67 (gradient cost against the number of
+# parameters, forward vs adjoint). Its size keeps it out of routine suite refreshes
+# (docs/showcases.md).
 # Every measurement is at t = inf (a steady state), solved from each condition's initial state:
 # BNGsim's steady_state (or, where it refuses the sensitivities, the time course to the steady
 # state that its refusal names), AMICI's PEtab simulation, libRoadRunner integrating to
@@ -60,6 +62,8 @@ verification:
     log-likelihood for it, so there is no stored reference to check against'
   result: benchmark problem at its pinned commit; no stored reference log-likelihood
 capabilities:
+- sens
+showcase:
 - sens
 protocol:
   sens:

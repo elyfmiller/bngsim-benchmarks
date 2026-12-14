@@ -4,15 +4,14 @@ Our latest results, one snapshot per suite, each with its own summary (follow th
 
 **Provisional: the results of bngsim 0.19.0 are provisional**: produced by a full rehearsal of the release process; to be replaced by the next release's run. ([provisional-releases.json](provisional-releases.json); each such suite is marked provisional below.)
 
-Over the 13 published suites (130 models, 175 correctness jobs):
+Over the 13 published suites (130 models, 185 correctness jobs):
 
-- **BNGsim correct: 167 of 175 jobs** (136 with every reference agreeing; 29 where a reference failed or was refuted and every other one agrees; 2 where every disagreement is the reference's, or a convention's, by a reviewed attribution ([attributions.yaml](attributions.yaml)))
+- **BNGsim correct: 178 of 185 jobs** (137 with every reference agreeing; 39 where a reference failed or was refuted and every other one agrees; 2 where every disagreement is the reference's, or a convention's, by a reviewed attribution ([attributions.yaml](attributions.yaml)))
 - **BNGsim wrong: 1** (a disagreement that stands, an error or a timeout; each suite's summary names and links each one)
 - **BNGsim declines: 6** (it refuses the model or protocol, saying why)
-- Not judged: 1
-- Reference engines: 40 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
+- Reference engines: 47 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
 
-Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
+Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-14). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
 
 | suite | models / jobs | snapshot | BNGsim result | reference failures | status |
 |---|---|---|---|--:|---|
@@ -20,7 +19,7 @@ Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose
 | [ode-net](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-13, **provisional** | [correct 10 of 10 jobs; wrong 0](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [2](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ode-sbml](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-13, **provisional** | [correct 10 of 10 jobs; wrong 0](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ssa-sbml](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [3](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
-| [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 9 of 10 jobs; wrong 0; not judged 1](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [15](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
+| [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.19.0, 2026-12-14, **provisional** | [correct 20 of 20 jobs; wrong 0](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [22](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ss-sbml](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.19.0, 2026-12-13, **provisional** | [correct 20 of 20 jobs; wrong 0](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [9](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ssa-net](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [psa-net](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | CURRENT |
@@ -41,30 +40,30 @@ Compact correctness and timing tables for every published suite, collapsed so th
 
 [Full snapshot](fit-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why. For end-to-end rows, the objective columns are the final/best objective each fit found (lower is better); fixed-point rows compare 21 shared parameter vectors, so no single objective is shown.
 
-| # | model | setting | BNGsim (s) | bionetgen |
-|--:|---|---|--:|--:|
-| 1 | fit_igf1r_erickson2019 | end-to-end | 1154 | 11 |
-| 1 | fit_igf1r_erickson2019 | fixed-points | 0.152 | 17 |
-| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | end-to-end | 1236 | 7.7 |
-| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | fixed-points | 0.0789 | 19 |
-| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 38.6 | 4.0 |
-| 3 | fit_p38atf2_binding_kirsch2020 | fixed-points | 0.0427 | 18 |
-| 4 | fit_ppatf2_phospho_kirsch2020 | end-to-end | 24.6 | 4.4 |
-| 4 | fit_ppatf2_phospho_kirsch2020 | fixed-points | 0.0509 | 18 |
-| 5 | fit_nyc_multiphase_lin2021 | end-to-end | 423 | 4.5 |
-| 5 | fit_nyc_multiphase_lin2021 | fixed-points | 0.0622 | 12 |
-| 6 | fit_egfr_simpull_salazarcavazos2019 | end-to-end | 145 | 7.1 |
-| 6 | fit_egfr_simpull_salazarcavazos2019 | fixed-points | 0.113 | 11 |
-| 7 | fit_tumor_growth_zhang2023 | end-to-end | 786 | 18 |
-| 7 | fit_tumor_growth_zhang2023 | fixed-points | 0.0815 | 38 |
-| 8 | fit_cstar_trka_rukhlenko2022 | end-to-end | 67.4 | 3.3 |
-| 8 | fit_cstar_trka_rukhlenko2022 | fixed-points | 0.0940 | 10 |
-| 9 | fit_cstar_trkb_rukhlenko2022 | end-to-end | 82.1 | 3.2 |
-| 9 | fit_cstar_trkb_rukhlenko2022 | fixed-points | 0.131 | 9.5 |
-| 10 | fit_cstar_skmel133_rukhlenko2022 | end-to-end | 65.6 | 4.8 |
-| 10 | fit_cstar_skmel133_rukhlenko2022 | fixed-points | 0.127 | 12 |
+| # | model | setting | BNGsim (s) | bionetgen / BNGsim | BNGsim objective | bionetgen objective |
+|--:|---|---|--:|--:|--:|--:|
+| 1 | fit_igf1r_erickson2019 | end-to-end | 1154 | 11 | 5.69274 | 5.69274 |
+| 1 | fit_igf1r_erickson2019 | fixed-points | 0.152 | 17 | – | – |
+| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | end-to-end | 1236 | 7.7 | 0.381339 | 0.381321 |
+| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | fixed-points | 0.0789 | 19 | – | – |
+| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 38.6 | 4.0 | 17.1718 | 14.2364 |
+| 3 | fit_p38atf2_binding_kirsch2020 | fixed-points | 0.0427 | 18 | – | – |
+| 4 | fit_ppatf2_phospho_kirsch2020 | end-to-end | 24.6 | 4.4 | 0.0121369 | 0.0121369 |
+| 4 | fit_ppatf2_phospho_kirsch2020 | fixed-points | 0.0509 | 18 | – | – |
+| 5 | fit_nyc_multiphase_lin2021 | end-to-end | 423 | 4.5 | 1020.47 | 1098.17 |
+| 5 | fit_nyc_multiphase_lin2021 | fixed-points | 0.0622 | 12 | – | – |
+| 6 | fit_egfr_simpull_salazarcavazos2019 | end-to-end | 145 | 7.1 | 360.472 | 360.472 |
+| 6 | fit_egfr_simpull_salazarcavazos2019 | fixed-points | 0.113 | 11 | – | – |
+| 7 | fit_tumor_growth_zhang2023 | end-to-end | 786 | 18 | 1.86279 | 1.86279 |
+| 7 | fit_tumor_growth_zhang2023 | fixed-points | 0.0815 | 38 | – | – |
+| 8 | fit_cstar_trka_rukhlenko2022 | end-to-end | 67.4 | 3.3 | 2.14670 | 2.14739 |
+| 8 | fit_cstar_trka_rukhlenko2022 | fixed-points | 0.0940 | 10 | – | – |
+| 9 | fit_cstar_trkb_rukhlenko2022 | end-to-end | 82.1 | 3.2 | 21.9420 | 21.9420 |
+| 9 | fit_cstar_trkb_rukhlenko2022 | fixed-points | 0.131 | 9.5 | – | – |
+| 10 | fit_cstar_skmel133_rukhlenko2022 | end-to-end | 65.6 | 4.8 | 1678.15 | 1678.15 |
+| 10 | fit_cstar_skmel133_rukhlenko2022 | fixed-points | 0.127 | 12 | – | – |
 
 </details>
 
@@ -72,9 +71,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](ode-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | run_network | roadrunner | copasi | amici |
+| # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim |
 |--:|---|--:|--:|--:|--:|--:|
 | 1 | cell_cycle_mitotic_oscillator_lang2024 | 0.00606 | 4.8 | 1.2 | 8.7 | 9.9 |
 | 2 | tcr_signaling_bistability_lipniacki2008 | 0.00604 | 6.1 | 0.91 | 6.4 | 5.7 |
@@ -93,9 +92,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](ode-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | run_network | roadrunner | copasi | amici |
+| # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim |
 |--:|---|--:|--:|--:|--:|--:|
 | 1 | tau_network_ultrasensitivity_yuraszeck2010 | 0.0129 | 9.9 | 0.57 | 4.2 | 12 |
 | 2 | pi3k_akt_mapk_melanoma_pappalardo2016 | 0.0189 | 9.2 | 0.38 | 2.5 | 7.8 |
@@ -114,9 +113,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | run_network | roadrunner | copasi |
+| # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim |
 |--:|---|--:|--:|--:|--:|
 | 1 | dimerisation_dsmts_003_06 | 0.0398 | 29 | 0.90 | 0.94 |
 | 2 | abeta_dimer_aggregation_proctor2012 | 14.7 | not applicable | 1.4 | 1.6 |
@@ -131,24 +130,34 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 </details>
 
-<details><summary><strong>ss-net</strong> — 9 of 10 correct; 1 not judged</summary>
+<details><summary><strong>ss-net</strong> — 20 of 20 correct</summary>
 
 [Full snapshot](ss-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | run_network | roadrunner | copasi | amici |
-|--:|---|--:|--:|--:|--:|--:|
-| 1 | genetic_switch_gardner2000 | 0.189 | 7.1 | crash | crash | 1.5 |
-| 2 | lac_operon_dreisigmeyer2008 | 0.173 | 9.4 | 0.48 | 1.1 | 0.91 |
-| 3 | kinetic_proofreading_hlavacek2001 | 0.0672 | 4.2 | 0.046 | 0.89 | 0.89 |
-| 4 | tcr_signaling_bistability_lipniacki2008 | 0.296 | 1.6 | crash | crash | 0.28 |
-| 5 | scaffolded_mapk_cascade_kocieniewski2012 | 0.804 | 2.9 | 0.35 | crash | 0.43 |
-| 6 | camkii_holoenzyme_activation_michalski2012_pp1 | 1.32 | 1.8 | crash | 11 | 0.93 |
-| 7 | membrane_anchored_multisite_phosphorylation_dushek2011 | 1.18 | 3.4 | crash | crash | 0.41 |
-| 8 | shp2_regulation_and_function_barua2007 | 0.337 | 2.5 | 0.44 | 1054 | crash |
-| 9 | beta_catenin_destruction_complex_barua2013 | 29.4 | 0.63 | crash | crash | 0.061 |
-| 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | withheld: correctness DIFF | – | – | – | – |
+| # | model | setting | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim | amici_newton / BNGsim | amici_newton_only / BNGsim |
+|--:|---|---|--:|--:|--:|--:|--:|--:|--:|
+| 1 | genetic_switch_gardner2000 | amici-direct | 0.179 | 7.3 | crash | crash | 1.6 | 1.9 | crash |
+| 1 | genetic_switch_gardner2000 | newton | 0.183 | 7.1 | crash | crash | 1.6 | – | – |
+| 2 | lac_operon_dreisigmeyer2008 | amici-direct | 0.169 | 9.4 | 0.49 | 1.1 | 0.91 | 0.93 | crash |
+| 2 | lac_operon_dreisigmeyer2008 | newton | 0.169 | 9.4 | 0.49 | 1.1 | 0.95 | – | – |
+| 3 | kinetic_proofreading_hlavacek2001 | amici-direct | 0.0712 | 3.9 | 0.043 | 0.84 | 0.92 | crash | crash |
+| 3 | kinetic_proofreading_hlavacek2001 | newton | 0.0696 | 4.1 | 0.047 | 0.89 | 0.84 | – | – |
+| 4 | tnf_tnfr1_sequential_binding_mcmillan2021 | amici-direct | 0.0237 | 4.5 | 0.074 | 1.9 | 1.2 | 2.1 | crash |
+| 4 | tnf_tnfr1_sequential_binding_mcmillan2021 | newton | 0.0251 | 4.6 | 0.083 | 1.8 | 1.2 | – | – |
+| 5 | tcr_signaling_bistability_lipniacki2008 | amici-direct | 0.294 | 1.5 | crash | crash | 0.28 | 0.39 | crash |
+| 5 | tcr_signaling_bistability_lipniacki2008 | newton | 0.302 | 1.5 | crash | crash | 0.27 | – | – |
+| 6 | scaffolded_mapk_cascade_kocieniewski2012 | amici-direct | 0.851 | 2.7 | 0.33 | crash | 0.41 | 0.54 | crash |
+| 6 | scaffolded_mapk_cascade_kocieniewski2012 | newton | 0.831 | 2.8 | 0.35 | crash | 0.42 | – | – |
+| 7 | camkii_holoenzyme_activation_michalski2012_pp1 | amici-direct | 1.34 | 1.8 | crash | 10 | 0.92 | crash | crash |
+| 7 | camkii_holoenzyme_activation_michalski2012_pp1 | newton | 1.33 | 1.8 | crash | 11 | 0.94 | – | – |
+| 8 | membrane_anchored_multisite_phosphorylation_dushek2011 | amici-direct | 1.16 | 3.4 | crash | crash | 0.42 | crash | crash |
+| 8 | membrane_anchored_multisite_phosphorylation_dushek2011 | newton | 1.17 | 3.4 | crash | crash | 0.41 | – | – |
+| 9 | shp2_regulation_and_function_barua2007 | amici-direct | 0.338 | 2.5 | 0.44 | 1048 | crash | crash | crash |
+| 9 | shp2_regulation_and_function_barua2007 | newton | 0.338 | 2.5 | 0.44 | 1052 | crash | – | – |
+| 10 | beta_catenin_destruction_complex_barua2013 | amici-direct | 29.0 | 0.64 | crash | crash | 0.062 | crash | crash |
+| 10 | beta_catenin_destruction_complex_barua2013 | newton | 29.2 | 0.63 | crash | crash | 0.061 | – | – |
 
 </details>
 
@@ -156,9 +165,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](ss-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | setting | BNGsim (s) | run_network | roadrunner | copasi | amici | amici_newton | amici_newton_only |
+| # | model | setting | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim | amici_newton / BNGsim | amici_newton_only / BNGsim |
 |--:|---|---|--:|--:|--:|--:|--:|--:|--:|
 | 1 | inflammation_rheumatoid_arthritis_baker2013 | amici-direct | 0.0287 | 8.4 | 0.60 | 0.93 | 1.0 | 1.5 | crash |
 | 1 | inflammation_rheumatoid_arthritis_baker2013 | newton | 0.0310 | 8.3 | 0.56 | 0.95 | 1.0 | – | – |
@@ -187,9 +196,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](ssa-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | run_network | roadrunner | copasi |
+| # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim |
 |--:|---|--:|--:|--:|--:|
 | 1 | bursty_autoregulated_gene_expression_lin2016 | 0.0409 | 31 | 1.4 | 3.5 |
 | 2 | demographic_noise_predator_prey_cycles_mckane2005 | 0.265 | 4.4 | 4.7 | 2.0 |
@@ -208,9 +217,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](psa-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | run_network | run_network@nc=10 | run_network@nc=30 | run_network@nc=100 | run_network@nc=300 | run_network@nc=1000 |
+| # | model | BNGsim (s) | run_network / BNGsim | run_network@nc=10 / BNGsim | run_network@nc=30 / BNGsim | run_network@nc=100 / BNGsim | run_network@nc=300 / BNGsim | run_network@nc=1000 / BNGsim |
 |--:|---|--:|--:|--:|--:|--:|--:|--:|
 | 1 | bursty_autoregulated_gene_expression_lin2016 | 0.362 | 4.9 | 4.5 | 4.6 | 4.7 | 4.7 | 4.9 |
 | 2 | noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair | 1.45 | 2.6 | 3.5 | 3.4 | 3.4 | 3.5 | 3.3 |
@@ -229,9 +238,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](sens-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | setting | BNGsim (s) | amici | copasi | run_network_central_fd |
+| # | model | setting | BNGsim (s) | amici / BNGsim | copasi / BNGsim | run_network_central_fd / BNGsim |
 |--:|---|---|--:|--:|--:|--:|
 | 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 0.0212 | 2.0 | crash | 13 |
 | 2 | igf1r_ligand_binding_erickson2019 | auto | 0.0252 | 1.8 | crash | 9.4 |
@@ -255,9 +264,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](ode-antimony/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | roadrunner | copasi | amici |
+| # | model | BNGsim (s) | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim |
 |--:|---|--:|--:|--:|--:|
 | 1 | cell_cycle_mitotic_oscillator_lang2024_antimony | 0.0145 | 0.50 | 3.7 | 4.2 |
 | 2 | pi3k_akt_mapk_melanoma_pappalardo2016_antimony | 0.0188 | 0.40 | crash | 7.8 |
@@ -276,9 +285,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](sens-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | BNGsim (s) | amici | copasi | roadrunner_central_fd |
+| # | model | BNGsim (s) | amici / BNGsim | copasi / BNGsim | roadrunner_central_fd / BNGsim |
 |--:|---|--:|--:|--:|--:|
 | 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 0.00551 | 2.6 | not applicable | 3.3 |
 | 2 | stat5_dimerization_isoforms_boehm2014 | 0.00933 | 1.3 | not applicable | 0.99 |
@@ -297,9 +306,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | setting | BNGsim (s) | nfsim |
+| # | model | setting | BNGsim (s) | nfsim / BNGsim |
 |--:|---|---|--:|--:|
 | 1 | blbr_heterogeneity_goldstein1980 | nf_exact | 6.43 | 1.6 |
 | 1 | blbr_heterogeneity_goldstein1980 | nf_reject | 4.92 | 2.1 |
@@ -328,9 +337,9 @@ Median warm solve for BNGsim, then each reference's solve time divided by BNGsim
 
 [Full snapshot](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
 
-Median warm solve for BNGsim, then each reference's solve time divided by BNGsim's (above 1, BNGsim is faster). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
+BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
-| # | model | setting | BNGsim (s) | nfsim | rulemonkey |
+| # | model | setting | BNGsim (s) | nfsim / BNGsim | rulemonkey / BNGsim |
 |--:|---|---|--:|--:|--:|
 | 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_exact | 4.88 | 13 | – |
 | 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_reject | 6.23 | 8.8 | – |
@@ -411,11 +420,14 @@ Whole-corpus parity/timing, settings and structure sweeps, outside the core suit
 
 ![Model structure across the sweep corpora](sweeps/figures/structure.svg)
 
-<details>
-<summary>Why 1 snapshot is out of date</summary>
 
-- [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md): jobs changed (engines or settings): new jobs for all 10 members; harness changed: all 10 members; timing check changed: beta_catenin_destruction_complex_barua2013, camkii_holoenzyme_activation_michalski2012_pp1, genetic_switch_gardner2000, kinetic_proofreading_hlavacek2001 and 5 more; verdict changed: all 10 members
-</details>
+## Parameter sharding
+
+BNGsim's `compute_all_sensitivities` split into parameter chunks on one `.net`: the stitched tensor's agreement with the coupled serial solve, and wall/CPU time per distinct shard configuration, on a whole node. BNGsim-only, outside the core suites and their totals. Each snapshot has one row per problem, setting and actual `(chunk_size, n_chunks)` configuration (`sharding.csv`), the full scrubbed job records, and the best wall configuration and speedup per member.
+
+| snapshot | BNGsim | timing node | jobs | configurations | correctness | best speedup | data |
+|---|---|---|--:|--:|--:|---|---|
+| [sharding](sharding/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz \| x86_64 \| Linux | 16 (6 problems) | 42 | 8 PASS | 4.4× | [sharding.csv](sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv) |
 
 *BNGsim*: correct where it agrees with every reference that ran (a reference that crashed, timed out or was refuted by two others is the reference's failure, and so is a disagreement a reviewed attribution puts on the reference); wrong where a disagreement stands, or it failed or ran out of time; declines where it refuses the model or protocol in its own words. *reference failures*: what the reference engines got wrong on their own, in the suite's summary and, every suite's, in [reference-failures.md](reference-failures.md).
 

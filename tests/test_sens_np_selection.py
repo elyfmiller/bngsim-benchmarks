@@ -88,6 +88,11 @@ def test_a_plain_submit_is_accepted_and_lists_no_point(froehlich_alone, limit, p
         code, tasks, _ = froehlich_alone.submit(*patterns, config=config)
         assert code == 0, due
         listed = [line for task in tasks for line in task]
+        if not patterns:
+            # A run of every job leaves this showcase out.
+            assert not listed, due
+            _correctness_passed(froehlich_alone)
+            continue
         assert listed and not [line for line in listed if "course-np=" in line], due
         if due == "correctness current":
             assert tasks == [[AUTO_TIMING]]

@@ -1,0 +1,1384 @@
+{
+ "capability": "steady_state",
+ "engines": "bngsim-vs-run_network-roadrunner-copasi-amici",
+ "environment": {
+  "amici": {
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "patched": true,
+   "source": {
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist",
+    "tag": "v1.2.0-bench.2",
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git"
+   },
+   "version": "1.2.0"
+  },
+  "bionetgen": {
+   "fetched": true,
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "version": "2.9.5"
+  },
+  "bngsim": {
+   "build_commit": "a8bc81b4e217",
+   "codegen_compiler": {
+    "command": "cc",
+    "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+   },
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": true,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "stale": false,
+   "version": "0.19.0"
+  },
+  "copasi": {
+   "basico": "0.93",
+   "version": "4.49.312"
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "forced_env": {
+    "BNGSIM_CODEGEN_JIT": "cc",
+    "BNGSIM_CODEGEN_STRICT": "1"
+   },
+   "parity_core": {
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+    "ref": "v0.19.0",
+    "upstream": "lanl/bngsim"
+   }
+  },
+  "harness_source": {
+   "commit": "a98d07726a6ff43a2e4acd068fb64a2aee07952a",
+   "dirty": true,
+   "source_sha256": "6af35111a54f39e81f6f281a923a1d903fd4717d44f9e2d64073774ee4938cff"
+  },
+  "host": {
+   "boost": null,
+   "cpu_model": "Intel(R) Xeon(R) CPU E7-8880 v3 @ 2.30GHz",
+   "governor": "performance",
+   "logical_cpus": 144,
+   "machine": "x86_64",
+   "microcode": "0xd",
+   "no_turbo": "0",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "system": "Linux",
+   "usable_cpus": 1
+  },
+  "loader": {
+   "glibc_version": "2.34",
+   "libstdcxx_version": "3.4.29",
+   "rpms": [
+    "9049801a0f9865ffbdb16835c2345c46c00b671582377ae7f7cf1a9a8798bfb5",
+    "c2396f89268ca7d21f0571bfd38ad33657b4a845e446d8662d41c432f1c194de"
+   ],
+   "swapped": true,
+   "tag": "rocky-9.5"
+  },
+  "nfsim": {
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "./.cache/bionetgen/BioNetGen-2.9.5/bin/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c",
+   "version": "2.0.1"
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E7-8880 v3 @ 2.30GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "rulemonkey": {
+   "built": true,
+   "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+   "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+   "path": "./.cache/rulemonkey/RuleMonkey-3.13.0/bin/rm_driver",
+   "sha256": "9b96fa6b2a9ac4812243bbf9d87b19edc2545de1f9a9896dfe40de7730ace7bf",
+   "version": "3.13.0"
+  },
+  "text_encoding": "UTF-8"
+ },
+ "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+ "key": "ea2f1af662daf6d8cccf92f3fc7f4312e806babdc1deb55d220d0a75dee844c4",
+ "key_parts": {
+  "environment": {
+   "bionetgen": {
+    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "version": "2.9.5"
+   },
+   "bngsim": {
+    "build_commit": "a8bc81b4e217",
+    "version": "0.19.0"
+   },
+   "harness": {
+    "bench": "0.1.0",
+    "forced_env": {
+     "BNGSIM_CODEGEN_JIT": "cc",
+     "BNGSIM_CODEGEN_STRICT": "1"
+    },
+    "parity_core": {
+     "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+     "ref": "v0.19.0",
+     "upstream": "lanl/bngsim"
+    }
+   }
+  },
+  "job": {
+   "definition": {
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici/2",
+    "protocol": {
+     "atol": 1e-12,
+     "n_steps": 100,
+     "netgen": "generate_network({overwrite=>1})",
+     "parameters": {},
+     "rtol": 1e-10,
+     "scan": {
+      "parameter": "TNFR1_conc",
+      "values": [
+       1000,
+       2000,
+       4000,
+       6000,
+       8000,
+       10000,
+       23000
+      ]
+     },
+     "t_end": 10000
+    },
+    "reference_settings": {
+     "amici": {
+      "mode": "integrationOnly",
+      "steady_state_tolerance_factor": 1.0,
+      "steady_state_tolerances": "protocol rtol/atol",
+      "tolerances": "protocol rtol/atol"
+     },
+     "copasi": {
+      "method": "Enhanced Newton (COPASI's defaults)",
+      "task": "Steady-State"
+     },
+     "roadrunner": {
+      "allow_presimulation": true,
+      "conserved_moiety_analysis": true,
+      "integrator": "cvode, protocol tolerances",
+      "solver": "nleq2"
+     },
+     "run_network": {
+      "grid": "n_steps",
+      "horizon": "t_end",
+      "method": "cvode (dense)"
+     }
+    },
+    "reference_versions": {
+     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "copasi": "4.49.312",
+     "roadrunner": "2.11.0"
+    },
+    "setting": {
+     "bngsim": {
+      "atol": "protocol (exact)",
+      "mask": "write-only accumulators excluded",
+      "max_time": "t_end",
+      "method": "newton",
+      "rtol": "protocol"
+     },
+     "codegen": "auto"
+    },
+    "source_sha256": "f7dde8619150ce100ffd73b099a0e93eb0d2c07cf3e0c40c3cdbacaedcf1ddb2",
+    "verdict": {
+     "agreement": "species by species at every point, |a-b| <= rtol*max(|a|,|b|) + atol/1",
+     "atol_factor": 10.0,
+     "conservation_atol": "atol_factor * protocol atol, added to the law's tolerance",
+     "conservation_tol": 1e-06,
+     "fixed_species": "$ at the start of a species name or after its header's ::/2",
+     "law_coeff_floor": 1e-12,
+     "peak_floor": 1e-09,
+     "residual_floor": 1e-06,
+     "residual_floor_of": "max_j g_j at the state and at the point's initial state",
+     "residual_tol": 0.0001,
+     "rtol": 0.0001,
+     "settled": 0.1
+    }
+   },
+   "id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness"
+  }
+ },
+ "kind": "correctness",
+ "measurements": {
+  "bngsim": {
+   "codegen_backend": "exprtk",
+   "codegen_seconds": 0.0005651917308568954,
+   "cold_seconds": 0.0438790749758482,
+   "jacobian": "analytical",
+   "linear_solver": "dense",
+   "load_seconds": 0.0028845290653407574,
+   "mask": null,
+   "method": "newton",
+   "methods_used": [
+    "newton"
+   ],
+   "points": [
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 18,
+     "n_steps": 16,
+     "n_unstable_roots_rejected": 0,
+     "residual": 2.2158493957036332e-16,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    },
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 18,
+     "n_steps": 17,
+     "n_unstable_roots_rejected": 0,
+     "residual": 1.2293084574947348e-16,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    },
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 18,
+     "n_steps": 17,
+     "n_unstable_roots_rejected": 0,
+     "residual": 1.4972112666747628e-15,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    },
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 19,
+     "n_steps": 18,
+     "n_unstable_roots_rejected": 0,
+     "residual": 8.596653394175434e-16,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    },
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 26,
+     "n_steps": 24,
+     "n_unstable_roots_rejected": 0,
+     "residual": 4.8944886988443454e-15,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    },
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 24,
+     "n_steps": 23,
+     "n_unstable_roots_rejected": 0,
+     "residual": 3.177950187075499e-15,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    },
+    {
+     "jacobian": "analytical",
+     "linear_solver": "dense",
+     "method_used": "newton",
+     "n_rhs_evals": 15,
+     "n_steps": 14,
+     "n_unstable_roots_rejected": 0,
+     "residual": 1.6945792092798287e-10,
+     "rhs_backend": "exprtk",
+     "root_stability": "stable"
+    }
+   ],
+   "root_stability": [
+    "stable"
+   ]
+  },
+  "bngsim_integration": {
+   "config": {
+    "codegen_backend": "exprtk",
+    "codegen_seconds": 0.0005085961893200874,
+    "cold_seconds": 0.05547561822459102,
+    "jacobian": "analytical",
+    "linear_solver": "dense",
+    "load_seconds": 0.0029747369699180126,
+    "mask": null,
+    "method": "integration",
+    "methods_used": [
+     "integration"
+    ],
+    "points": [
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 1137,
+      "n_steps": 1061,
+      "n_unstable_roots_rejected": 0,
+      "residual": 6.5678723151653495e-15,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     },
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 1255,
+      "n_steps": 1179,
+      "n_unstable_roots_rejected": 0,
+      "residual": 1.646458212927641e-16,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     },
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 1387,
+      "n_steps": 1298,
+      "n_unstable_roots_rejected": 0,
+      "residual": 8.18477977015648e-16,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     },
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 1487,
+      "n_steps": 1410,
+      "n_unstable_roots_rejected": 0,
+      "residual": 1.510655343630351e-15,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     },
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 1715,
+      "n_steps": 1591,
+      "n_unstable_roots_rejected": 0,
+      "residual": 1.813112504823802e-15,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     },
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 2143,
+      "n_steps": 1951,
+      "n_unstable_roots_rejected": 0,
+      "residual": 9.747632955193104e-16,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     },
+     {
+      "jacobian": "analytical",
+      "linear_solver": "dense",
+      "method_used": "integration",
+      "n_rhs_evals": 2185,
+      "n_steps": 2136,
+      "n_unstable_roots_rejected": 0,
+      "residual": 3.617906524431213e-15,
+      "rhs_backend": "exprtk",
+      "root_stability": ""
+     }
+    ],
+    "root_stability": [
+     ""
+    ]
+   },
+   "engine_free": {
+    "conservation": {
+     "max": 1.1454470609497746e-14,
+     "n_laws": 2,
+     "passed": true,
+     "tol": 1e-06,
+     "worst_point": 3
+    },
+    "evaluated": true,
+    "passed": true,
+    "residual": {
+     "evaluated": true,
+     "max": 3.216061631706181e-15,
+     "passed": true,
+     "tol": 0.0001,
+     "worst_point": 0,
+     "worst_species": "TNF(s1,s2,s3)"
+    }
+   },
+   "vs_bngsim": {
+    "max_ratio": 8.63414001008217e-09,
+    "max_rel": 0.13852397213819237,
+    "passed": true,
+    "points": 7,
+    "points_agreed": 7,
+    "worst_point": 6,
+    "worst_species": "TNF(s1,s2,s3)"
+   },
+   "vs_integration": {
+    "max_ratio": 2.1249948629686128e-08,
+    "max_rel": 2.287443965073595e-12,
+    "passed": true,
+    "points": 7,
+    "points_agreed": 7,
+    "worst_point": 1,
+    "worst_species": "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+   }
+  },
+  "conservation_laws": 2,
+  "engine_budget_seconds": 1800.0,
+  "integration_reference": "run_network",
+  "netgen_seconds": 1.3178468109108508,
+  "network": {
+   "reactions": 24,
+   "species": 9
+  },
+  "points": [
+   {
+    "TNFR1_conc": 1000.0
+   },
+   {
+    "TNFR1_conc": 2000.0
+   },
+   {
+    "TNFR1_conc": 4000.0
+   },
+   {
+    "TNFR1_conc": 6000.0
+   },
+   {
+    "TNFR1_conc": 8000.0
+   },
+   {
+    "TNFR1_conc": 10000.0
+   },
+   {
+    "TNFR1_conc": 23000.0
+   }
+  ],
+  "reference_checks": {
+   "amici": {
+    "engine_free": {
+     "conservation": {
+      "max": 2.010628837016684e-15,
+      "n_laws": 2,
+      "passed": true,
+      "tol": 1e-06,
+      "worst_point": 2
+     },
+     "evaluated": true,
+     "passed": true,
+     "residual": {
+      "evaluated": true,
+      "max": 2.93586123759594e-10,
+      "passed": true,
+      "tol": 0.0001,
+      "worst_point": 5,
+      "worst_species": "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+     }
+    },
+    "vs_integration": {
+     "max_ratio": 0.00010004759659685003,
+     "max_rel": 1.5345924488005105e-08,
+     "passed": true,
+     "points": 7,
+     "points_agreed": 7,
+     "worst_point": 1,
+     "worst_species": "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    }
+   },
+   "copasi": {
+    "engine_free": {
+     "conservation": {
+      "max": 2.9222798871167854e-15,
+      "n_laws": 2,
+      "passed": true,
+      "tol": 1e-06,
+      "worst_point": 6
+     },
+     "evaluated": true,
+     "passed": true,
+     "residual": {
+      "evaluated": true,
+      "max": 4.867021382958198e-16,
+      "passed": true,
+      "tol": 0.0001,
+      "worst_point": 5,
+      "worst_species": "TNF(s1,s2,s3)"
+     }
+    },
+    "vs_integration": {
+     "max_ratio": 2.033529137236966e-08,
+     "max_rel": 2.1889859753711404e-12,
+     "passed": true,
+     "points": 7,
+     "points_agreed": 7,
+     "worst_point": 1,
+     "worst_species": "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    }
+   },
+   "roadrunner": {
+    "engine_free": {
+     "conservation": {
+      "max": 2.3470158550707063e-16,
+      "n_laws": 2,
+      "passed": true,
+      "tol": 1e-06,
+      "worst_point": 0
+     },
+     "evaluated": true,
+     "passed": true,
+     "residual": {
+      "evaluated": true,
+      "max": 2.150032019713279e-07,
+      "passed": true,
+      "tol": 0.0001,
+      "worst_point": 6,
+      "worst_species": "TNF(s1,s2,s3)"
+     }
+    },
+    "vs_integration": {
+     "max_ratio": 0.000386294031157164,
+     "max_rel": 0.9998610178679712,
+     "passed": true,
+     "points": 7,
+     "points_agreed": 7,
+     "worst_point": 6,
+     "worst_species": "TNF(s1,s2,s3)"
+    }
+   },
+   "run_network": {
+    "engine_free": {
+     "conservation": {
+      "max": 1.6007017422083413e-13,
+      "n_laws": 2,
+      "passed": true,
+      "tol": 1e-06,
+      "worst_point": 5
+     },
+     "evaluated": true,
+     "passed": true,
+     "residual": {
+      "evaluated": true,
+      "max": 3.1578886977074594e-13,
+      "passed": true,
+      "tol": 0.0001,
+      "worst_point": 1,
+      "worst_species": "TNF(s1,s2,s3)"
+     }
+    }
+   }
+  },
+  "references": {
+   "amici": {
+    "codegen_build": {
+     "built": "2026-12-14T16:43:25+00:00",
+     "compile_seconds": 32.20875236997381,
+     "cpu_model": "Intel(R) Xeon(R) CPU E7-8880 v3 @ 2.30GHz",
+     "harness_seconds": 35.39017704734579,
+     "key": "216389f038380e087e63dbe002dff796",
+     "key_seconds": 2.3601921470835805,
+     "label": "model.xml",
+     "lock_waited_seconds": 33.02998490026221,
+     "parallelism": {
+      "amici_import_nprocs": "1",
+      "amici_parallel_compile": "143",
+      "logical_cpus": 144,
+      "pinned_cpu": "0",
+      "usable_cpus": 1
+     }
+    },
+    "codegen_cache_hit": true,
+    "codegen_seconds": 32.20875236997381,
+    "codegen_seconds_source": "cache",
+    "cold_seconds": 2.1483736797235906,
+    "load_seconds": 0.025269979145377874,
+    "mode": "integrationOnly (simulation to steady state)",
+    "output": "amount",
+    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   },
+   "copasi": {
+    "cold_seconds": 1.0439158417284489,
+    "load_seconds": 0.06439789291471243,
+    "method": {
+     "Iteration Limit": 50,
+     "Resolution": 1e-09,
+     "Target Criterion": "Distance and Rate",
+     "Use Back Integration": false,
+     "Use Integration": true,
+     "Use Newton": true,
+     "name": "Enhanced Newton"
+    },
+    "output": "amount",
+    "task": "Steady-State",
+    "version": "4.49.312"
+   },
+   "roadrunner": {
+    "cold_seconds": 0.45808673091232777,
+    "conserved_moiety_analysis": true,
+    "load_seconds": 0.4096819441765547,
+    "output": "amount",
+    "settings": {
+     "allow_presimulation": true,
+     "maximum_iterations": 100,
+     "presimulation_times": [
+      0.1,
+      1.0,
+      10.0,
+      100.0,
+      1000.0,
+      10000.0
+     ],
+     "relative_tolerance": 1e-12
+    },
+    "solver": "nleq2",
+    "version": "2.11.0"
+   },
+   "run_network": {
+    "cold_seconds": 0.12234327010810375,
+    "command": [
+     "-o",
+     "<out>",
+     "-p",
+     "cvode",
+     "-a",
+     "1e-12",
+     "-r",
+     "1e-10",
+     "--cdat",
+     "1",
+     "--fdat",
+     "0",
+     "-g",
+     "<point>.net",
+     "<point>.net",
+     "100.0",
+     "100"
+    ],
+    "method": "cvode (dense), integrated to t_end",
+    "settled": {
+     "max": 7.513220851886012e-08,
+     "per_point": [
+      0.0,
+      1.8702197313619598e-08,
+      1.5528131853725365e-08,
+      1.07083198295417e-08,
+      2.3239293672548727e-08,
+      7.513220851886012e-08,
+      7.639657872004405e-10
+     ],
+     "tol": 0.1
+    }
+   }
+  },
+  "states": {
+   "amici": {
+    "species": [
+     "TNF(s1,s2,s3)",
+     "TNFR1(tnf)",
+     "TNF(s1!1,s2,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2!1,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2,s3!1).TNFR1(tnf!1)",
+     "TNF(s1!1,s2!2,s3).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1,s2!1,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    ],
+    "values": [
+     [
+      2430.35432662826,
+      0.0004619137967124008,
+      186.4144727789387,
+      186.41447277893863,
+      186.41447277893866,
+      7.149236451791649,
+      7.149236451791649,
+      7.149236451791648,
+      0.0249256795451124
+     ],
+     [
+      1898.60496997496,
+      0.0010792332515973844,
+      340.25070119385197,
+      340.2507011938519,
+      340.2507011938519,
+      30.488316715081922,
+      30.48831671508192,
+      30.48831671508192,
+      0.24835629823360403
+     ],
+     [
+      1017.8375127383526,
+      0.003117699528349651,
+      526.9407774826078,
+      526.9407774826079,
+      526.9407774826078,
+      136.40025019628604,
+      136.40025019628607,
+      136.40025019628607,
+      3.209784224978454
+     ],
+     [
+      422.5992251675064,
+      0.007516236460988553,
+      527.446274005324,
+      527.4462740053237,
+      527.4462740053239,
+      329.1529602339982,
+      329.1529602339982,
+      329.15296023399816,
+      18.673452114526985
+     ],
+     [
+      109.6498179307985,
+      0.01961075514399611,
+      357.0683279413674,
+      357.06832794136733,
+      357.0683279413674,
+      581.3862404381792,
+      581.3862404381792,
+      581.3862404381792,
+      86.05685693056672
+     ],
+     [
+      10.640479734113404,
+      0.07110914211383261,
+      125.64226178362439,
+      125.64226178362426,
+      125.64226178362445,
+      741.788826412676,
+      741.7888264126757,
+      741.7888264126759,
+      398.1366356769869
+     ],
+     [
+      2.587025006287718e-13,
+      4817.960989251323,
+      2.069726706041298e-07,
+      2.0697267060412982e-07,
+      2.0697267060412984e-07,
+      0.08279333650213878,
+      0.08279333650213878,
+      0.0827933365021388,
+      3010.821999369591
+     ]
+    ]
+   },
+   "bngsim": {
+    "species": [
+     "TNF(s1,s2,s3)",
+     "TNFR1(tnf)",
+     "TNF(s1!1,s2,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2!1,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2,s3!1).TNFR1(tnf!1)",
+     "TNF(s1!1,s2!2,s3).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1,s2!1,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    ],
+    "values": [
+     [
+      2430.3543267224354,
+      0.00046191379670658985,
+      186.41447271628508,
+      186.41447271628508,
+      186.41447271628508,
+      7.149236482927732,
+      7.149236482927732,
+      7.149236482927732,
+      0.024925679927610744
+     ],
+     [
+      1898.6049701925779,
+      0.0010792332515604584,
+      340.2507010496684,
+      340.2507010496684,
+      340.2507010496684,
+      30.488316785836723,
+      30.488316785836723,
+      30.488316785836723,
+      0.24835630090770877
+     ],
+     [
+      1017.8375128687385,
+      0.003117699528245823,
+      526.940777402514,
+      526.940777402514,
+      526.940777402514,
+      136.4002502260762,
+      136.4002502260762,
+      136.4002502260762,
+      3.209784245489118
+     ],
+     [
+      422.5992252971605,
+      0.007516236460213836,
+      527.4462739785972,
+      527.4462739785972,
+      527.4462739785972,
+      329.15296015779853,
+      329.15296015779853,
+      329.15296015779853,
+      18.673452293651906
+     ],
+     [
+      109.64981804247108,
+      0.01961075513632127,
+      357.0683280364036,
+      357.0683280364036,
+      357.0683280364036,
+      581.3862401364354,
+      581.3862401364354,
+      581.3862401364354,
+      86.05685743901552
+     ],
+     [
+      10.640479757277092,
+      0.07110914205716762,
+      125.6422619083101,
+      125.6422619083101,
+      125.6422619083101,
+      741.7888261401152,
+      741.7888261401152,
+      741.7888261401152,
+      398.1366360974405
+     ],
+     [
+      3.0030145037329703e-13,
+      4817.960989251341,
+      2.0697267060408442e-07,
+      2.0697267060408442e-07,
+      2.0697267060408445e-07,
+      0.08279333650212164,
+      0.08279333650212164,
+      0.08279333650212164,
+      3010.8219993695784
+     ]
+    ]
+   },
+   "bngsim_integration": {
+    "species": [
+     "TNF(s1,s2,s3)",
+     "TNFR1(tnf)",
+     "TNF(s1!1,s2,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2!1,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2,s3!1).TNFR1(tnf!1)",
+     "TNF(s1!1,s2!2,s3).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1,s2!1,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    ],
+    "values": [
+     [
+      2430.3543267224436,
+      0.000461913796706591,
+      186.41447271628493,
+      186.41447271628493,
+      186.41447271628493,
+      7.149236482928329,
+      7.149236482928328,
+      7.1492364829283295,
+      0.02492567992762745
+     ],
+     [
+      1898.6049701925785,
+      0.0010792332515604606,
+      340.25070104966926,
+      340.25070104966926,
+      340.25070104966926,
+      30.488316785836865,
+      30.488316785836865,
+      30.48831678583687,
+      0.2483563009077319
+     ],
+     [
+      1017.8375128687383,
+      0.0031176995282458228,
+      526.9407774025141,
+      526.9407774025141,
+      526.9407774025141,
+      136.4002502260762,
+      136.4002502260762,
+      136.40025022607622,
+      3.2097842454892174
+     ],
+     [
+      422.5992252971231,
+      0.007516236460214467,
+      527.4462739785952,
+      527.4462739785952,
+      527.4462739785952,
+      329.1529601578248,
+      329.1529601578248,
+      329.1529601578248,
+      18.67345229365509
+     ],
+     [
+      109.64981804247711,
+      0.019610755136320757,
+      357.0683280364145,
+      357.0683280364144,
+      357.0683280364144,
+      581.3862401364378,
+      581.3862401364378,
+      581.3862401364378,
+      86.0568574390137
+     ],
+     [
+      10.640479757276719,
+      0.07110914205716834,
+      125.64226190830753,
+      125.64226190830752,
+      125.64226190830755,
+      741.7888261401074,
+      741.7888261401075,
+      741.7888261401074,
+      398.13663609744043
+     ],
+     [
+      2.5870250062872767e-13,
+      4817.960989251279,
+      2.069726706040933e-07,
+      2.069726706040933e-07,
+      2.069726706040933e-07,
+      0.08279333650212423,
+      0.08279333650212423,
+      0.08279333650212423,
+      3010.821999369633
+     ]
+    ]
+   },
+   "copasi": {
+    "species": [
+     "TNF(s1,s2,s3)",
+     "TNFR1(tnf)",
+     "TNF(s1!1,s2,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2!1,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2,s3!1).TNFR1(tnf!1)",
+     "TNF(s1!1,s2!2,s3).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1,s2!1,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    ],
+    "values": [
+     [
+      2430.3543267224354,
+      0.00046191379670658975,
+      186.414472716285,
+      186.414472716285,
+      186.414472716285,
+      7.149236482927723,
+      7.149236482927723,
+      7.149236482927723,
+      0.024925679927614148
+     ],
+     [
+      1898.6049701925765,
+      0.00107923325156046,
+      340.25070104966863,
+      340.25070104966863,
+      340.25070104966863,
+      30.4883167858368,
+      30.488316785836798,
+      30.488316785836798,
+      0.24835630090775634
+     ],
+     [
+      1017.8375128687359,
+      0.003117699528245836,
+      526.940777402515,
+      526.940777402515,
+      526.940777402515,
+      136.40025022607702,
+      136.40025022607702,
+      136.40025022607702,
+      3.209784245489127
+     ],
+     [
+      422.5992252971597,
+      0.007516236460213853,
+      527.4462739785973,
+      527.4462739785973,
+      527.4462739785973,
+      329.15296015779927,
+      329.1529601577993,
+      329.15296015779927,
+      18.67345229365196
+     ],
+     [
+      109.64981804247017,
+      0.019610755136321295,
+      357.0683280364031,
+      357.0683280364031,
+      357.06832803640316,
+      581.3862401364353,
+      581.3862401364353,
+      581.3862401364353,
+      86.05685743901603
+     ],
+     [
+      10.64047975727726,
+      0.07110914205716656,
+      125.64226190831228,
+      125.64226190831228,
+      125.64226190831228,
+      741.7888261401173,
+      741.7888261401172,
+      741.7888261401173,
+      398.1366360974359
+     ],
+     [
+      2.5870250062869304e-13,
+      4817.960989251444,
+      2.0697267060407264e-07,
+      2.0697267060407261e-07,
+      2.0697267060407264e-07,
+      0.08279333650211879,
+      0.08279333650211879,
+      0.0827933365021188,
+      3010.821999369539
+     ]
+    ]
+   },
+   "roadrunner": {
+    "species": [
+     "TNF(s1,s2,s3)",
+     "TNFR1(tnf)",
+     "TNF(s1!1,s2,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2!1,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2,s3!1).TNFR1(tnf!1)",
+     "TNF(s1!1,s2!2,s3).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1,s2!1,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    ],
+    "values": [
+     [
+      2430.354326722434,
+      0.00046191379670658975,
+      186.41447271628496,
+      186.41447271628496,
+      186.41447271628496,
+      7.149236482927722,
+      7.149236482927723,
+      7.149236482927721,
+      0.02492567992760275
+     ],
+     [
+      1898.604970192576,
+      0.0010792332515604602,
+      340.25070104966886,
+      340.25070104966886,
+      340.25070104966886,
+      30.488316785836776,
+      30.48831678583677,
+      30.48831678583676,
+      0.24835630090761995
+     ],
+     [
+      1017.837512868736,
+      0.0031176995282458358,
+      526.940777402515,
+      526.9407774025151,
+      526.940777402515,
+      136.40025022607702,
+      136.400250226077,
+      136.400250226077,
+      3.209784245489189
+     ],
+     [
+      422.5992252971598,
+      0.00751623646021385,
+      527.4462739785973,
+      527.4462739785973,
+      527.4462739785973,
+      329.15296015779927,
+      329.15296015779916,
+      329.1529601577992,
+      18.67345229365216
+     ],
+     [
+      109.64981804247074,
+      0.019610755136321278,
+      357.06832803640333,
+      357.06832803640293,
+      357.06832803640293,
+      581.3862401364352,
+      581.3862401364352,
+      581.3862401364346,
+      86.05685743901665
+     ],
+     [
+      10.640479757277433,
+      0.07110914205716655,
+      125.64226190831234,
+      125.6422619083123,
+      125.64226190831234,
+      741.7888261401172,
+      741.7888261401173,
+      741.7888261401172,
+      398.13663609743577
+     ],
+     [
+      1.8614083469037368e-09,
+      4817.960989256922,
+      2.0697267064037398e-07,
+      2.0697267064038568e-07,
+      2.0697267068801856e-07,
+      0.08279333650138365,
+      0.08279333650138523,
+      0.08279333650138575,
+      3010.8219993677185
+     ]
+    ]
+   },
+   "run_network": {
+    "species": [
+     "TNF(s1,s2,s3)",
+     "TNFR1(tnf)",
+     "TNF(s1!1,s2,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2!1,s3).TNFR1(tnf!1)",
+     "TNF(s1,s2,s3!1).TNFR1(tnf!1)",
+     "TNF(s1!1,s2!2,s3).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1,s2!1,s3!2).TNFR1(tnf!1).TNFR1(tnf!2)",
+     "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+    ],
+    "values": [
+     [
+      2430.354326722,
+      0.0004619137967066,
+      186.4144727163,
+      186.4144727163,
+      186.4144727163,
+      7.149236482928,
+      7.149236482928,
+      7.149236482928,
+      0.02492567992762
+     ],
+     [
+      1898.604970193,
+      0.001079233251561,
+      340.2507010497,
+      340.2507010497,
+      340.2507010497,
+      30.48831678585,
+      30.48831678585,
+      30.48831678585,
+      0.2483563009083
+     ],
+     [
+      1017.837512869,
+      0.003117699528246,
+      526.9407774025,
+      526.9407774025,
+      526.9407774025,
+      136.4002502261,
+      136.4002502261,
+      136.4002502261,
+      3.209784245489
+     ],
+     [
+      422.5992252966,
+      0.007516236460222,
+      527.4462739785,
+      527.4462739785,
+      527.4462739785,
+      329.1529601581,
+      329.1529601581,
+      329.1529601581,
+      18.67345229367
+     ],
+     [
+      109.6498180425,
+      0.01961075513632,
+      357.0683280364,
+      357.0683280364,
+      357.0683280364,
+      581.3862401364,
+      581.3862401364,
+      581.3862401364,
+      86.05685743901
+     ],
+     [
+      10.64047975728,
+      0.07110914205717,
+      125.6422619084,
+      125.6422619084,
+      125.6422619084,
+      741.7888261401,
+      741.7888261401,
+      741.7888261401,
+      398.1366360981
+     ],
+     [
+      2.587025006287e-13,
+      4817.960989251,
+      2.069726706041e-07,
+      2.069726706041e-07,
+      2.069726706041e-07,
+      0.08279333650213,
+      0.08279333650213,
+      0.08279333650213,
+      3010.82199937
+     ]
+    ]
+   }
+  }
+ },
+ "memory": {
+  "rss_children_bytes": 216961024,
+  "rss_self_bytes": 173465600,
+  "scratch_bytes": 159744
+ },
+ "outcome": "PASS",
+ "peak_rss_bytes": 216961024,
+ "pinned_cpu": 1,
+ "problem": "tnf_tnfr1_sequential_binding_mcmillan2021",
+ "schema": 1,
+ "setting": "newton",
+ "started": "2026-12-14T16:42:44.763398+00:00",
+ "verdicts": {
+  "amici": {
+   "max_ratio": 0.0001000254818249524,
+   "max_rel": 0.13852397213804543,
+   "passed": true,
+   "per_point": [
+    7.769741642746524e-05,
+    0.0001000254818249524,
+    6.369845321397417e-05,
+    9.58978218666581e-05,
+    5.9078899680158605e-05,
+    2.17542360264972e-05,
+    8.634140010073011e-09
+   ],
+   "points": 7,
+   "points_agreed": 7,
+   "worst_point": 1,
+   "worst_species": "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+  },
+  "copasi": {
+   "max_ratio": 8.634140010089175e-09,
+   "max_rel": 0.1385239721383077,
+   "passed": true,
+   "per_point": [
+    6.913632267557988e-10,
+    1.7794807480631555e-09,
+    6.042276840074608e-11,
+    2.8530159403810413e-11,
+    8.294099317779916e-11,
+    1.7304148923785765e-10,
+    8.634140010089175e-09
+   ],
+   "points": 7,
+   "points_agreed": 7,
+   "worst_point": 6,
+   "worst_species": "TNF(s1,s2,s3)"
+  },
+  "engine_free": {
+   "conservation": {
+    "max": 8.853367479874332e-16,
+    "n_laws": 2,
+    "passed": true,
+    "per_point": [
+     3.060805165618815e-16,
+     1.2676113041793072e-16,
+     8.699837995450086e-16,
+     4.047172253333344e-16,
+     2.5420525585947353e-16,
+     8.853367479874332e-16,
+     2.25128689590016e-16
+    ],
+    "tol": 1e-06,
+    "worst_point": 5
+   },
+   "evaluated": true,
+   "passed": true,
+   "residual": {
+    "evaluated": true,
+    "max": 4.805582087725261e-12,
+    "passed": true,
+    "per_point": [
+     1.191133937668959e-16,
+     7.374281430421908e-17,
+     2.9497099290655737e-16,
+     9.832366430218582e-17,
+     3.687137411331967e-16,
+     1.9173340936793483e-16,
+     4.805582087725261e-12
+    ],
+    "tol": 0.0001,
+    "worst_point": 6,
+    "worst_species": "TNF(s1,s2,s3)"
+   }
+  },
+  "roadrunner": {
+   "max_ratio": 0.00038628539701748745,
+   "max_rel": 0.9998386697626704,
+   "passed": true,
+   "per_point": [
+    1.623752165591713e-09,
+    3.3222511049026318e-09,
+    2.2066800751362593e-10,
+    1.369447651382885e-10,
+    1.3209773296886132e-10,
+    3.2030784340582265e-10,
+    0.00038628539701748745
+   ],
+   "points": 7,
+   "points_agreed": 7,
+   "worst_point": 6,
+   "worst_species": "TNF(s1,s2,s3)"
+  },
+  "run_network": {
+   "max_ratio": 2.211477212042917e-08,
+   "max_rel": 0.1385239721382845,
+   "passed": true,
+   "per_point": [
+    1.8802824556414388e-09,
+    2.211477212042917e-08,
+    2.568947486043877e-09,
+    1.3262426459869629e-08,
+    2.6372643924496374e-09,
+    1.656428970921379e-08,
+    8.634140010087912e-09
+   ],
+   "points": 7,
+   "points_agreed": 7,
+   "worst_point": 1,
+   "worst_species": "TNF(s1!1,s2!2,s3!3).TNFR1(tnf!1).TNFR1(tnf!2).TNFR1(tnf!3)"
+  }
+ },
+ "wall_seconds": 42.0880012861453,
+ "whole_node": false
+}

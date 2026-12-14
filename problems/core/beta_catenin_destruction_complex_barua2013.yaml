@@ -1,4 +1,4 @@
-# Beta-catenin destruction complex. A core problem: member 9 of the ss-net suite (docs/DESIGN.md
+# Beta-catenin destruction complex. A core problem: member 10 of the ss-net suite (docs/DESIGN.md
 # §3.2). Member 7 of ode-net until 2026-11-25: COPASI gives no column for its species I, which its
 # only reaction leaves unchanged, and ode-net takes members every reference runs cleanly on
 # (docs/core_suites.md); the ODE protocol stays, so that result stays reproducible.
@@ -47,4 +47,4 @@ size:
   species: 409
   reactions: 2737
 suites:
-  ss-net: 9
+  ss-net: 10
