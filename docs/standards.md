@@ -127,6 +127,12 @@ bench gather                                # reports/dsmts-correctness.json
 bench standards dsmts publish               # scrubbed snapshot
 ```
 
+A release run includes the set: `tools/release_run.py launch` (and `go`) submits the
+`dsmts/` jobs with the suites' correctness arrays, and `tools/release_run.py publish`
+writes this snapshot before it regenerates `published/index.json`. A run made before
+DSMTS joined the release has no `standards` entry in `RUN.json`; its resume does not add
+the jobs.
+
 ### Measured result
 
 On bngsim 0.19.0 build `a8bc81b4e217`, suite `473e119d`, 10,000 replicates per

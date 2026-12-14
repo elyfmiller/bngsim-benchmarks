@@ -458,6 +458,7 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     m = json.loads((run / "RUN.json").read_text())
     assert m["commit"] == head and m["version"] == "0.19.0" and m["suites"] == ["ode-net",
                                                                                "ssa-net"]
+    assert m["standards"] == ["dsmts"]
     assert (run / ".cache").resolve() == (repo / ".cache").resolve()
     assert sorted(m["configs"]) == sorted(rr.CONFIGS)
     # The timing pool is model X (the only one in sinfo here), as the config names it.
@@ -469,7 +470,7 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     # array whole and is left out of the first.
     assert {s["kind"] for s in bench.submits} == {"correctness"}
     plan, normal, long = bench.submits
-    assert plan["dry"] and plan["patterns"] == ["ode-net", "ssa-net"]
+    assert plan["dry"] and plan["patterns"] == ["ode-net", "ssa-net", "dsmts/"]
     assert not normal["dry"] and normal["config"] == rr.CORRECTNESS_CONFIG
     assert normal["patterns"] == [C.format(i) for i in (1, 2, 3)]
     assert long["config"] == rr.CORRECTNESS_LONG_CONFIG and long["patterns"] == [C.format(9)]
@@ -2058,8 +2059,17 @@ def fake_publishers(shell, *, broken=("structure-biomodels",)):
         sec.mkdir(parents=True)
         (sec / "provenance.json").write_text(json.dumps({"rows": 2, "timed": 1, "partial": False}))
         return rr.Done(0, f"published {name} -> {sec}\n")
+
+    def dsmts_publish(argv, kw):
+        out = Path(argv[argv.index("--out") + 1])
+        dest = out / "standards" / "dsmts" / "bngsim-0.19.0-abc-dsmts-test"
+        dest.mkdir(parents=True)
+        (dest / "record.json").write_text("{}\n")
+        return rr.Done(0, f"published dsmts -> {dest}\n")
     shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "publish"], publish))
     shell.handlers.insert(0, (lambda a: a[:3] == ["fakebench", "sweep", "publish"], sweep_publish))
+    shell.handlers.insert(0, (lambda a: a[:3] == ["fakebench", "standards", "dsmts"],
+                             dsmts_publish))
 
 
 def log_of(repo: Path, ref: str) -> str:
@@ -2076,6 +2086,9 @@ def test_publish_commits_the_complete_sweeps_after_the_suites(tmp_path, shell, c
     pub = home / "publish-bngsim-0.19.0"
     suites, sweeps = log_of(pub, "HEAD~1"), log_of(pub, "HEAD")
     assert suites.startswith("Publish the bngsim 0.19.0 results of 1 suite\n")
+    assert "- dsmts: 1 snapshot" in suites
+    assert (pub / "published" / "standards" / "dsmts"
+            / "bngsim-0.19.0-abc-dsmts-test" / "record.json").is_file()
     assert sweeps.startswith("Publish the bngsim 0.19.0 results of 1 sweep\n")
     assert "- rr-sbml: 2 models, 1 timed" in sweeps
     assert "published/sweeps/rr-sbml/bngsim-0.19.0-abc/provenance.json" in sweeps
