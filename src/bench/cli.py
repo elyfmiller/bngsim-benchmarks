@@ -9,6 +9,8 @@
     bench publish SUITE              a suite's results, scrubbed, into published/ (to commit)
     bench publish --index            regenerate published/README.md, index.json and every
                                      snapshot's CSVs and README.md from the committed data
+    bench sharding publish           the parameter-sharding study, scrubbed, into
+                                     published/sharding/ (to commit)
     bench staleness                  which published snapshots are out of date, and why
     bench fetch-bionetgen            download and check BioNetGen
     bench fetch-models [PATTERN...]  download and check the pinned model files
@@ -962,6 +964,26 @@ def cmd_standards(args) -> int:
     raise AssertionError(args.standards_cmd)
 
 
+def cmd_sharding(args) -> int:
+    from . import sharding
+    from .publish import PublishError, default_slurm_config
+    from .results import fingerprints_now
+
+    if args.sharding_cmd == "publish":
+        problems = specs.load_all(args.problems)
+        jobs = jobs_mod.jobs_for(problems)
+        try:
+            dest = sharding.publish(problems, jobs, args.results, args.out,
+                                    fingerprints_now(), root=args.root,
+                                    slurm_config=default_slurm_config(args.root))
+        except PublishError as exc:
+            print(f"bench sharding publish: {exc}", file=sys.stderr)
+            return 1
+        print(f"published parameter sharding -> {dest}")
+        return 0
+    raise AssertionError(args.sharding_cmd)
+
+
 def cmd_doctor(args) -> int:
     import locale
 
@@ -1225,6 +1247,20 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--root", type=Path, default=ROOT,
                    help="the checkout the results were made in (for scrubbing)")
     q.set_defaults(fn=cmd_standards)
+
+    p = sub.add_parser("sharding", help="the BNGsim parameter-sharding study "
+                       "(sens_shard)")
+    ss = p.add_subparsers(dest="sharding_cmd", required=True)
+    q = ss.add_parser("publish", help="publish the sharding snapshot")
+    q.add_argument("--problems", type=Path, default=ROOT / "problems",
+                   help="problem specs (default: ./problems)")
+    q.add_argument("--results", type=Path, default=ROOT / "results",
+                   help="per-job results (default: ./results)")
+    q.add_argument("--out", type=Path, default=ROOT / "published",
+                   help="the published results (default: ./published)")
+    q.add_argument("--root", type=Path, default=ROOT,
+                   help="the checkout the results were made in (for scrubbing)")
+    q.set_defaults(fn=cmd_sharding)
 
     from . import sweep_cli
     from .sens_conformance import add_parser as add_sens_conformance
