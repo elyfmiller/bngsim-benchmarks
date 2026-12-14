@@ -117,7 +117,10 @@ suites: a core suite is ten published models at positions 1–10, while a
 standards set has its own size and identity. `bench standards` runs the SBML
 Test Suite semantic cases as one artifact with per-case rows, and
 `bench sens-conformance` runs the 13 AMICI sensitivity edge cases (six analytic
-oracles and seven AMICI fixtures). See `docs/standards.md`.
+oracles and seven AMICI fixtures). DSMTS's 39 stochastic cases are generated
+into `problems/standards/` as opt-in `dsmts` jobs, run with
+`bench submit 'dsmts/'` and published with `bench standards dsmts publish`.
+See `docs/standards.md`.
 
 ### 3.2 Core suites
 

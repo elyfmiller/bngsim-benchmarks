@@ -205,10 +205,13 @@ Laboratory open-source release; LANL software release reference **O5098**.
 
 ## Standards conformance
 
-Two whole conformance sets live outside the core suites:
+Three whole conformance sets live outside the core suites:
 
 - `bench standards` runs the pinned SBML Test Suite semantic cases (fair
   shared-grading harness and an official-runner-equivalent score);
+- `bench standards dsmts` runs the 39 DSMTS-proper stochastic cases against
+  their published mean/sd trajectories (generated opt-in jobs, `bench submit
+  'dsmts/'`);
 - `bench sens-conformance` runs the six analytic sensitivity oracles and seven
   AMICI fixtures, with finite-difference arbitration.
 
