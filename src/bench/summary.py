@@ -138,12 +138,20 @@ def read_snapshot(path: Path) -> Snapshot:
 
 
 def snapshots(published: Path) -> dict[str, list[Path]]:
-    """Every snapshot directory under ``published``, by suite, oldest first (by the
-    manifest's ``published`` time, then the label)."""
+    """Every core-suite snapshot directory under ``published``, by suite, oldest
+    first (by the manifest's ``published`` time, then the label).
+
+    A sharding snapshot (``published/sharding/<label>/``) is two levels down as
+    well, but it is a separate track, indexed by ``bench.sharding.index``: it is
+    not a suite snapshot and is left out here.
+    """
     out: dict[str, list[tuple[str, str, Path]]] = {}
     for man in sorted(Path(published).glob("*/*/manifest.json")):
         m = json.loads(man.read_text(encoding="utf-8"))
-        out.setdefault(m.get("suite") or man.parent.parent.name, []).append(
+        suite = m.get("suite") or man.parent.parent.name
+        if suite == "sharding" or m.get("kind") == "sharding":
+            continue
+        out.setdefault(suite, []).append(
             (m.get("published") or "", man.parent.name, man.parent))
     return {s: [p for _, _, p in sorted(v)] for s, v in sorted(out.items())}
 
@@ -1125,10 +1133,15 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
     # published sets, not 10-member core suites.
     from . import standards
 
+    # Parameter sharding is a separate BNGsim-only study (bench.sharding), like
+    # standards and sweeps outside the core suites and their totals.
+    from . import sharding
+
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
             "skipped_releases": skipped, "provisional_releases": provisional,
             "suites": suites, "standards": standards.index(published),
             "sweeps": sweeps_index(published),
+            "sharding": sharding.index(published),
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
@@ -1442,6 +1455,41 @@ def _suite_tables(idx: dict[str, Any], published: Path | None) -> list[str]:
             *blocks]
 
 
+def _sharding_section(entries: list[dict[str, Any]]) -> list[str]:
+    """The landing page's parameter-sharding section, empty when there is none."""
+    if not entries:
+        return []
+    rows = []
+    for e in entries:
+        b = e.get("bngsim") or {}
+        correctness = e.get("correctness") or {}
+        tally_text = ", ".join(f"{n} {k}" for k, n in sorted(correctness.items())) or "–"
+        best = e.get("best_speedup")
+        rows.append([
+            f"[sharding]({e['snapshot']}/{README})",
+            f"{b.get('version')}, {str(b.get('build_commit'))[:12]}",
+            str(e.get("node_type") or "–"),
+            f"{e.get('jobs', 0)} ({e.get('problems', 0)} problems)",
+            str(e.get("configurations", 0)),
+            tally_text,
+            f"{_ratio(best)}×" if isinstance(best, (int, float)) else "–",
+            f"[sharding.csv]({e.get('csv') or e['snapshot'] + '/sharding.csv'})",
+        ])
+    return ["", "## Parameter sharding", "",
+            ("BNGsim's `compute_all_sensitivities` split into parameter chunks on "
+             "one `.net`: the stitched tensor's agreement with the coupled serial "
+             "solve, and wall/CPU time per distinct shard configuration, on a "
+             "whole node. BNGsim-only, outside the core suites and their totals. "
+             "Each snapshot has one row per problem, setting and actual "
+             "`(chunk_size, n_chunks)` configuration (`sharding.csv`), the full "
+             "scrubbed job records, and the best wall configuration and speedup "
+             "per member."), "",
+            *_table(["snapshot", "BNGsim", "timing node", "jobs", "configurations",
+                     "correctness", "best speedup", "data"],
+                    "lllrrrll", rows),
+            ""]
+
+
 def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
     """The index's standards-conformance section, empty when there is none."""
     if not entries:
@@ -1577,6 +1625,7 @@ def index_readme(idx: dict[str, Any], published: Path | None = None) -> str:
         *_suite_tables(idx, published),
         *_standards_section(idx.get("standards") or []),
         *_sweeps_section(idx.get("sweeps") or []),
+        *_sharding_section(idx.get("sharding") or []),
         *(["<details>",
            f"<summary>Why {len(stale_details)} snapshot"
            f"{'s are' if len(stale_details) != 1 else ' is'} out of date</summary>", "",

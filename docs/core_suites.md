@@ -1067,6 +1067,34 @@ differentiated and the fitted set is a job setting of its own (D3c).
   refuted on Rohrs 2018 as well. BNGsim agrees with the finite differences on every one.
   So the seed's members stay, each failure recorded.
 
+### Parameter sharding (sens_shard)
+
+Six of the ten `sens-net` members have one measured phase from the network's
+initial state, so BNGsim can shard their forward-sensitivity solve
+(`compute_all_sensitivities`): `nfkb_reduced_onoff_jaruszewiczblonska2023`,
+`igf1r_ligand_binding_erickson2019`,
+`multisite_egfr_phosphorylation_salazarcavazos2020`,
+`shp2_regulation_and_function_barua2007`, `cell_cycle_oscillator_lang2024` and
+`combinatorial_egfr_signaling_blinov2006`. The four multi-phase members are
+excluded: the sharded call has no parameter-set/species-reset protocol and does
+not carry sensitivities across a phase boundary. Each member runs `auto` and,
+where the fitted set is a different selection (Erickson 2019 and
+Salazar-Cavazos 2020), `fitted`: 16 jobs, a correctness and a whole-node timing
+job per setting.
+
+The requested worker grid is fixed at 1–6, not the host's CPU count. BNGsim turns
+a request into `chunk_size = ceil(N_p / requested)` and
+`n_chunks = ceil(N_p / chunk_size)` chunks, so different requests can name one
+configuration; each distinct `(chunk_size, n_chunks)` is measured once with its
+requested counts kept as aliases and `n_workers = n_chunks`. The stitched tensor
+must pass the sensitivity column verdict against the coupled serial solve
+(correctness oracle); a configuration that does not is a DIFF and is not timed.
+Timing reports wall and process CPU (which includes every worker thread) beside
+the serial coupled solve and the plain solve (`base`, the floor each shard
+repeats, since every chunk integrates the trajectory again). Snapshots are
+`published/sharding/<label>/` (`bench sharding publish`, then
+`bench publish --index`); see `docs/published_format.md`.
+
 ## sens-sbml: forward sensitivities on SBML, from PEtab benchmark problems
 
 BNGsim's forward sensitivities on the SBML of ten PEtab benchmark problems, each applied
