@@ -1,0 +1,15 @@
+BNGsim Benchmarks
+=================
+
+This repository's own code is licensed under the terms in LICENSE.
+
+Third-party conformance data vendored under src/bench/standards/_vendor/:
+
+- SBML Test Suite / Discrete Stochastic Models Test Suite (DSMTS)
+  Source: https://github.com/sbmlteam/sbml-test-suite
+  Pinned commit: 473e119dd57226c3a7a729d598f9007f06f781c3
+  License: GNU Lesser General Public License v2.1 or later (LGPL-2.1-or-later)
+  The DSMTS-proper cases (00001-00039), their published mean/sd CSVs and
+  settings are vendored under src/bench/standards/_vendor/dsmts/cases/.
+  The SBML Test Suite's licensing terms and the full LGPL v2.1 text travel
+  with them as LICENSE.txt and COPYING.txt in that directory.

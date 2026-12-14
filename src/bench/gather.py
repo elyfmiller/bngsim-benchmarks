@@ -87,6 +87,15 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
         params = m.get("parameters") or {}
         row["parameters"] = params.get("n")
         row["shard_plan"] = m.get("shard_plan")
+    elif job.kind == CORRECTNESS and job.capability in DSMTS:
+        # A DSMTS case's verdict is the suite's Z/Y test against its published
+        # mean/sd, one result per case (bench.capabilities.dsmts).
+        m = rec.get("measurements") or {}
+        row["dsmts"] = {k: m.get(k) for k in
+                        ("case", "synopsis", "replicates", "seed", "strict_pass",
+                         "n_z_failures", "n_y_failures", "z_max", "y_max",
+                         "annotations", "elapsed_sec")}
+        row["verdicts"] = rec.get("verdicts") or {}
     elif job.kind == CORRECTNESS and job.capability in SENSITIVITY:
         # A sensitivity verdict is a column error (bench.sensitivity): the worst
         # column's difference over its scale, per reference. A reference whose
@@ -232,6 +241,8 @@ STEADY = frozenset({"steady_state"})
 SENSITIVITY = frozenset({"sens"})
 # BNGsim-only parameter sharding: its own correctness and timing tables.
 SHARDING = frozenset({"sens_shard"})
+# The DSMTS stochastic conformance cases: one Z/Y verdict per case.
+DSMTS = frozenset({"dsmts"})
 
 
 def refuters(rec: dict[str, Any]) -> dict[str, list[str]]:
@@ -590,6 +601,8 @@ def render(reports: dict[str, list[dict[str, Any]]]) -> str:
         if name.endswith(CORRECTNESS):
             if capability in SHARDING:
                 lines += _sens_correctness_table(rows)
+            elif capability in DSMTS:
+                lines += _dsmts_correctness_table(rows)
             elif capability in SENSITIVITY:
                 lines += _sens_correctness_table(rows)
             elif capability in STEADY:
@@ -989,6 +1002,27 @@ def _sens_references_cell(r: dict[str, Any]) -> str:
     errs = [v.get("max_error") for v in agree.values() if isinstance(v.get("max_error"), (int, float))]
     word = "agree" if all(v.get("passed") for v in agree.values()) else "disagree"
     return f"references {word} with each other" + (f" ({max(errs):.2g})" if errs else "")
+
+
+def _dsmts_correctness_table(rows: list[dict[str, Any]]) -> list[str]:
+    """One row per DSMTS case: the suite's Z/Y verdict and its exceedances."""
+    lines = [("| case | synopsis | outcome | strict | Z failures | Y failures | "
+              "max Z | max Y | replicates | current |"),
+             "|---|---|---|---|---:|---:|---:|---:|---:|---|"]
+    for r in rows:
+        d = r.get("dsmts") or {}
+        lines.append("| " + " | ".join([
+            str(d.get("case") or r["problem"]), d.get("synopsis") or "",
+            r["outcome"], "yes" if d.get("strict_pass") else "no",
+            _fmt(d.get("n_z_failures"), "d"), _fmt(d.get("n_y_failures"), "d"),
+            _fmt(d.get("z_max"), ".3g"), _fmt(d.get("y_max"), ".3g"),
+            _fmt(d.get("replicates"), "d"), "yes" if r["current"] else "no",
+        ]) + " |")
+    lines += ["", ("*Z/Y*: the suite's per-time-point statistics against its published "
+                   "mean/sd. A case passes with at most one exceedance per variable; "
+                   "`strict` requires no exceedances beyond a recorded annotation. "
+                   "Cells with zero published SD are skipped.")]
+    return lines
 
 
 def _sens_correctness_table(rows: list[dict[str, Any]]) -> list[str]:

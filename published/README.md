@@ -373,6 +373,7 @@ Whole published conformance sets, outside the 10-member core suites. Each snapsh
 |---|---|---|--:|--:|
 | [sbml-semantic](standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 1577 | 1578 |
 | [sens-conformance](standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | 6 analytic oracles + 7 AMICI fixtures (f9f0dfe3) | 12 | 12 |
+| [dsmts](standards/dsmts/bngsim-0.19.0-a8bc81b4e217-dsmts-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
 
 
 ## Sweeps

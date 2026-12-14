@@ -497,6 +497,12 @@ published/standards/sens-conformance/bngsim-<version>-<build>/
     arbitration.json     finite-difference arbitration for the fixtures that ran
     record.json          bench provenance and freshness key
     README.md
+published/standards/dsmts/bngsim-<version>-<build>-dsmts-<suite commit>/
+    manifest.json        standard, bngsim, counts, harness, files
+    conformance.csv      one row per case: outcome, strict pass, Z/Y failures
+    cases.json           per-variable Z/Y detail and annotations
+    record.json          bench provenance and the exact suite pin
+    README.md
 ```
 
 `published/index.json` has a separate `standards` array; `suites` remains the

@@ -969,6 +969,24 @@ def cmd_standards(args) -> int:
     if args.standards_cmd == "publish":
         standards.publish(args)
         return 0
+    if args.standards_cmd == "dsmts":
+        from . import dsmts
+
+        if args.dsmts_cmd == "list":
+            for cid, case in dsmts.proper_cases().items():
+                print(f"{cid}  {case.get('synopsis', '')}")
+            root = dsmts.corpus_dir(args.cache)
+            info = dsmts.verify_corpus(root)
+            print(f"corpus: {root} ({info['files']} files, "
+                  f"{'ok' if info['ok'] else 'INCOMPLETE'})")
+            return 0
+        if args.dsmts_cmd == "fetch":
+            root = dsmts.fetch(args.cache, force=args.force)
+            print(f"DSMTS corpus ready at {root}")
+            return 0
+        if args.dsmts_cmd == "publish":
+            dsmts.publish(args)
+            return 0
     raise AssertionError(args.standards_cmd)
 
 
@@ -1251,6 +1269,25 @@ def main(argv: list[str] | None = None) -> int:
     q = ss.add_parser("publish", help="publish the conformance snapshot")
     q.add_argument("--results", type=Path,
                    default=ROOT / "results" / "standards" / standards_name())
+    q.add_argument("--out", type=Path, default=ROOT / "published")
+    q.add_argument("--root", type=Path, default=ROOT,
+                   help="the checkout the results were made in (for scrubbing)")
+    q.set_defaults(fn=cmd_standards)
+
+    # DSMTS: the 39 stochastic cases, generated into problems/standards and run
+    # as opt-in jobs (`bench submit 'dsmts/'`), published as a standards snapshot.
+    d = ss.add_parser("dsmts", help="the 39 DSMTS stochastic cases")
+    ds = d.add_subparsers(dest="dsmts_cmd", required=True)
+    q = ds.add_parser("list", help="the cases and the corpus's verification state")
+    q.add_argument("--cache", type=Path, default=ROOT / ".cache")
+    q.set_defaults(fn=cmd_standards)
+    q = ds.add_parser("fetch", help="fetch and verify the pinned stochastic corpus")
+    q.add_argument("--cache", type=Path, default=ROOT / ".cache")
+    q.add_argument("--force", action="store_true", help="re-checkout even if present")
+    q.set_defaults(fn=cmd_standards)
+    q = ds.add_parser("publish", help="publish the DSMTS conformance snapshot")
+    q.add_argument("--problems", type=Path, default=ROOT / "problems")
+    q.add_argument("--results", type=Path, default=ROOT / "results")
     q.add_argument("--out", type=Path, default=ROOT / "published")
     q.add_argument("--root", type=Path, default=ROOT,
                    help="the checkout the results were made in (for scrubbing)")

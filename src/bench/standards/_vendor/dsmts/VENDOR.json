@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "source": "lanl/bngsim",
+ "ref": "v0.19.0",
+ "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+ "upstream": {
+  "source": "sbmlteam/sbml-test-suite",
+  "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+  "describe": "3.4.0-36-g473e119dd",
+  "path": "cases/stochastic/00001..00039"
+ },
+ "note": "DSMTS-proper cases, index and per-file manifest vendored from bngsim v0.19.0; the cases are byte-identical to the pinned upstream tree. See dsmts_manifest.json and README.md.",
+ "files": {
+  "dsmts_index.json": {
+   "sha256": "e70c10c265a9ce171c253f78342d1cb6403cbd113831083e326f38fc6175dc3f"
+  },
+  "dsmts_manifest.json": {
+   "sha256": "8ab308529df1627d5f8d60396a684a675e8cdf34aefd737c434ae8161f51698a"
+  },
+  "LICENSE.txt": {
+   "sha256": "1060bccf85aaf438ab3428e884284fa7a7eb6cd61c3ecf30b3dd075559d51cf7"
+  },
+  "COPYING.txt": {
+   "sha256": "e84399c9621dc41aa6a35c0d91728930236cae064faeaafee23d83f951704992"
+  }
+ }
+}

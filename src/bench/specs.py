@@ -252,6 +252,56 @@ def _validate_ssa_protocol(p: Any, where: str, errs: list[str],
                         f"{SSA_MOMENTS_MIN_REPLICATES}")
 
 
+def _validate_dsmts_protocol(p: Any, where: str, errs: list[str],
+                             source_format: str | None = None) -> None:
+    """One DSMTS case (``bench.capabilities.dsmts``): the suite's own grid,
+    variables and Z/Y acceptance ranges, the published mean/sd table, and the
+    replicate count/seed. DSMTS's guidance is at least 1,000 trajectories and
+    10,000 for a published result; the generated specs use 10,000."""
+    if source_format != "sbml":
+        errs.append(f"{where}: DSMTS is an SBML corpus")
+        return
+    if not isinstance(p, dict):
+        errs.append(f"{where}: must be a mapping")
+        return
+    allowed = {"t_start", "t_end", "n_steps", "variables", "mean_range",
+               "sd_range", "replicates", "seed", "moments",
+               "y_test_noise_dominates", "z_test_oracle_offset"}
+    for k in sorted(set(p) - allowed):
+        errs.append(f"{where}: unknown key {k!r}")
+    for k in ("t_end", "n_steps", "variables", "mean_range", "sd_range",
+              "replicates", "moments"):
+        if k not in p:
+            errs.append(f"{where}: missing {k!r}")
+    t_start = p.get("t_start", 0)
+    if not _number(t_start) or t_start < 0:
+        errs.append(f"{where}.t_start: a non-negative number")
+    if "t_end" in p and not (_number(p["t_end"]) and p["t_end"] > t_start):
+        errs.append(f"{where}.t_end: a number greater than t_start")
+    if "n_steps" in p and not _int_in(p["n_steps"], 1, 10**6):
+        errs.append(f"{where}.n_steps: a positive integer")
+    variables = p.get("variables")
+    if not (isinstance(variables, list) and variables
+            and all(isinstance(v, str) and _PARAM_NAME_RE.match(v) for v in variables)
+            and len(set(variables)) == len(variables)):
+        errs.append(f"{where}.variables: a non-empty list of distinct SBML ids")
+    for k in ("mean_range", "sd_range"):
+        r = p.get(k)
+        if not (isinstance(r, list) and len(r) == 2
+                and all(_number(v) for v in r) and r[0] < r[1]):
+            errs.append(f"{where}.{k}: [low, high] with low < high")
+    if "replicates" in p and not _int_in(p["replicates"], 1000, 10**6):
+        errs.append(f"{where}.replicates: an integer from 1000 (DSMTS's minimum) "
+                    "to 1000000")
+    if "seed" in p and not _int_in(p["seed"], 0, 2**30):
+        errs.append(f"{where}.seed: an integer from 0 to 2**30")
+    if "moments" in p:
+        _validate_moments_table(p["moments"], f"{where}.moments", errs)
+    for k in ("y_test_noise_dominates", "z_test_oracle_offset"):
+        if k in p and not isinstance(p[k], bool):
+            errs.append(f"{where}.{k}: must be true or false")
+
+
 def _validate_moments_table(m: Any, where: str, errs: list[str]) -> None:
     """A pinned table of exact means and standard deviations (``kind: table``): two
     CSV files in one GitHub repository at one commit, each sha256-checked, whose
@@ -951,6 +1001,7 @@ PROTOCOL_VALIDATORS = {
     "sens": _validate_sens_protocol,
     "sens_shard": _validate_sens_shard_protocol,
     "fit": _validate_fit_protocol,
+    "dsmts": _validate_dsmts_protocol,
 }
 
 
