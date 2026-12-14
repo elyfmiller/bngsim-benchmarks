@@ -12,7 +12,7 @@ Over the 13 published suites (130 models, 175 correctness jobs):
 - Not judged: 1
 - Reference engines: 40 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
 
-Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-05). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
+Newest bngsim release on PyPI: 0.19.0 (looked up 2026-12-14). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
 
 | suite | models / jobs | snapshot | BNGsim result | reference failures | status |
 |---|---|---|---|--:|---|
@@ -364,6 +364,7 @@ Whole published conformance sets, outside the 10-member core suites. Each snapsh
 |---|---|---|--:|--:|
 | [sbml-semantic](standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 1577 | 1578 |
 | [sens-conformance](standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | 6 analytic oracles + 7 AMICI fixtures (f9f0dfe3) | 12 | 12 |
+| [dsmts](standards/dsmts/bngsim-0.19.0-a8bc81b4e217-dsmts-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
 
 
 ## Sweeps

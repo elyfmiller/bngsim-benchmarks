@@ -1,0 +1,149 @@
+{
+ "schema": 1,
+ "kind": "standard",
+ "name": "dsmts",
+ "harness": {
+  "version": "3",
+  "bench": "0.1.0"
+ },
+ "bngsim": {
+  "version": "0.19.0",
+  "build_commit": "a8bc81b4e217",
+  "stale": false
+ },
+ "environment": {
+  "bngsim": {
+   "version": "0.19.0",
+   "build_commit": "a8bc81b4e217",
+   "stale": false,
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": false,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "codegen_compiler": {
+    "command": "x86_64-conda-linux-gnu-gcc",
+    "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+   }
+  },
+  "bionetgen": {
+   "error": "no BNG2.pl under ./.cache/bionetgen/BioNetGen-2.9.5"
+  },
+  "roadrunner": {
+   "version": "2.11.0"
+  },
+  "copasi": {
+   "version": "4.49.312",
+   "basico": "0.93"
+  },
+  "amici": {
+   "version": "1.2.0",
+   "source": {
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git",
+    "tag": "v1.2.0-bench.2",
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist"
+   },
+   "patched": true,
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+  },
+  "nfsim": {
+   "version": null,
+   "error": "no NFsim under ./.cache/bionetgen/BioNetGen-2.9.5/bin"
+  },
+  "rulemonkey": {
+   "version": null,
+   "error": "rm_driver not found (run `bench fetch-rulemonkey`, or set BENCH_RULEMONKEY_PATH)"
+  },
+  "loader": {
+   "swapped": false
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "parity_core": {
+    "upstream": "lanl/bngsim",
+    "ref": "v0.19.0",
+    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd"
+   },
+   "forced_env": {
+    "BNGSIM_CODEGEN_STRICT": "1",
+    "BNGSIM_CODEGEN_JIT": "cc"
+   }
+  },
+  "harness_source": {
+   "commit": "62881fa963e235543eda83152ab6ccecb42ee39f",
+   "dirty": true,
+   "source_sha256": "8b74a80ca8eb353f8d8d0502cfafd90ab4165e6e4afd4ac9a73851cdc572ec85"
+  },
+  "host": {
+   "system": "Linux",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "machine": "x86_64",
+   "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v3 @ 2.30GHz",
+   "logical_cpus": 56,
+   "microcode": "0x2d",
+   "governor": "performance",
+   "no_turbo": "0",
+   "boost": null,
+   "usable_cpus": 56
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v3 @ 2.30GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "text_encoding": "utf-8"
+ },
+ "standard": {
+  "source": "sbmlteam/sbml-test-suite",
+  "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+  "describe": "3.4.0-36-g473e119dd",
+  "license": "LGPL-2.1-or-later"
+ },
+ "selection": {
+  "cases": 39,
+  "replicates": [
+   10000
+  ],
+  "seed": [
+   1000
+  ]
+ },
+ "counts": {
+  "cases": 39,
+  "outcomes": {
+   "PASS": 39
+  },
+  "strict_pass": 38,
+  "replicates": [
+   10000
+  ],
+  "seed": [
+   1000
+  ],
+  "z_failures": 29,
+  "y_failures": 3
+ },
+ "key": "4a889cedbd4423d96b926cc67e34a8e9347c9ec15727ea1fde13d472c6d2b45f",
+ "created": "2026-12-14T05:26:35.919078+00:00"
+}

@@ -1,7 +1,8 @@
 # Standards conformance
 
-Two conformance sets live outside the 10-member core suites. They are used whole,
-as their maintainers publish them, and are not representative model suites.
+Three conformance sets live outside the 10-member core suites. They are used
+whole, as their maintainers publish them, and are not representative model
+suites.
 
 ## SBML Test Suite semantic cases (`sbml-semantic`)
 
@@ -75,6 +76,77 @@ NoMatch cases are the suite's pre-2019 Avogadro constant against bngsim's
 SI-exact default; `01244` is CannotSolve because `AlgebraicRule` is declared
 unsupported. The fair harness passes `01244`. These are bngsim-conventions
 results, not the post-0.19.0 SBML-Test-Suite conventions mode.
+
+## DSMTS stochastic cases (`dsmts`)
+
+The 39 DSMTS-proper cases are the stochastic members of the SBML Test Suite's
+`cases/stochastic` directory (Evans, Gillespie & Wilkinson 2008). The other 61
+stochastic cases use the SBML `distrib` package and are not exact-SSA conformance
+cases. The corpus is pinned at the same commit as the semantic suite and vendored
+under `src/bench/standards/_vendor/dsmts/` with its per-file SHA-256 manifest and
+LGPL licenses, so a run is hermetic. `bench standards dsmts fetch` also checks
+out the pinned upstream tree and verifies every vendored byte against it.
+
+The cases are generated into `problems/standards/dsmts_NNNNN.yaml` from the
+pinned index/manifest by `tools/build_dsmts_specs.py`; a test regenerates them
+and fails on any difference. Each spec carries the case's settings, Z/Y ranges,
+published mean/sd CSVs and source hashes. They are `layer: standards` problems
+with the `dsmts` capability, and their jobs are opt-in: `bench submit 'dsmts/'`
+runs them, an ordinary `bench run` does not.
+
+The verdict is the suite's own. For each variable and time point,
+
+```
+Z = sqrt(N) * (observed_mean - expected_mean) / expected_sd
+Y = sqrt(N/2) * (observed_var / expected_var - 1)
+```
+
+with the case's `mean_range` and `sd_range`. A case passes with at most one Z and
+one Y exceedance per variable; `strict_pass` requires none beyond those covered
+by a recorded annotation. Cells with zero published SD are skipped. The generated specs use the suite's recommended
+10,000 replicates and seed 1000. Two bngsim-documented annotations are carried:
+`y_test_noise_dominates` (00003, a heavy-tailed extinction regime) and
+`z_test_oracle_offset` (00033, an O(1/N) offset in the published mean). Their
+exceedances are recorded but do not count against the case, as in bngsim's own
+DSMTS harness.
+
+Outcomes use the standard vocabulary: PASS, DIFF, UNSUPPORTED, BAD_TEST,
+EXCEPTION and SKIP. Results are `results/dsmts/<case>/...`; `bench gather`
+writes `reports/dsmts-correctness.json` and a summary table. `bench standards
+dsmts publish` writes `published/standards/dsmts/<build>/` with
+`conformance.csv`, `cases.json`, `record.json`, `manifest.json` and a README,
+and adds the set to `published/index.json`.
+
+### Commands
+
+```sh
+bench standards dsmts list
+bench standards dsmts fetch                 # verify the pinned upstream corpus
+bench submit 'dsmts/'                       # 39 opt-in correctness jobs
+bench gather                                # reports/dsmts-correctness.json
+bench standards dsmts publish               # scrubbed snapshot
+```
+
+### Measured result
+
+On bngsim 0.19.0 build `a8bc81b4e217`, suite `473e119d`, 10,000 replicates per
+case at seed 1000:
+
+| outcome | cases |
+|---|---:|
+| PASS | 39 |
+| DIFF | 0 |
+| UNSUPPORTED | 0 |
+| BAD_TEST | 0 |
+| EXCEPTION | 0 |
+| SKIP | 0 |
+
+38 of 39 also pass the strict check, which counts no exceedances beyond those
+covered by a recorded annotation. Case `00039` has one Z exceedance, which the
+suite's tolerant rule allows. Cases `00003` (three Y exceedances, heavy-tailed
+extinction regime) and `00033` (28 Z exceedances, the published mean's O(1/N)
+offset) pass through their recorded annotations, as in bngsim's own DSMTS
+harness; the raw exceedances remain in `cases.json`.
 
 ## AMICI sensitivity edge cases (`sens-conformance`)
 

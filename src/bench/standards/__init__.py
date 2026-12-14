@@ -54,6 +54,12 @@ STANDARDS = {
         "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
         "describe": "6 analytic oracles + 7 AMICI fixtures",
         "license": "AMICI's own test models"},
+    "dsmts": {
+        "title": "Discrete Stochastic Models Test Suite (39 DSMTS-proper cases)",
+        "source": SOURCE,
+        "commit": SUITE_COMMIT,
+        "describe": SUITE_DESCRIBE,
+        "license": SUITE_LICENSE},
 }
 VENDOR = Path(__file__).resolve().parent / "_vendor"
 MANIFEST = VENDOR / "bngsim-unsupported-tags.txt"
@@ -139,11 +145,14 @@ def fetch(cache_dir: Path | str, *, force: bool = False) -> Path:
     if dest.exists() and not force:
         try:
             verify_pin(dest)
-            # A valid checkout whose manifest was deleted or never written still
-            # needs the per-file baseline `run` and `score` verify against.
-            if read_manifest(dest) is None:
-                write_manifest(dest)
-            return _semantic_of(dest)
+            # A checkout made before the stochastic corpus was included still
+            # needs it; fall through to the sparse-checkout update.
+            if (dest / "cases" / "stochastic").is_dir():
+                # A valid checkout whose manifest was deleted or never written
+                # still needs the per-file baseline `run` and `score` verify against.
+                if read_manifest(dest) is None:
+                    write_manifest(dest)
+                return _semantic_of(dest)
         except ValueError:
             pass
     if dest.exists() and not (dest / ".git").is_dir():
@@ -152,14 +161,15 @@ def fetch(cache_dir: Path | str, *, force: bool = False) -> Path:
         dest.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(["git", "clone", "--filter=blob:none", "--no-checkout", "--sparse",
                         URL, str(dest)], check=True)
-    subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set", "cases/semantic"],
-                   check=True)
+    subprocess.run(["git", "-C", str(dest), "sparse-checkout", "set",
+                    "cases/semantic", "cases/stochastic"], check=True)
     subprocess.run(["git", "-C", str(dest), "fetch", "--depth", "1", "origin",
                     SUITE_COMMIT], check=False)
     subprocess.run(["git", "-C", str(dest), "checkout", SUITE_COMMIT], check=True)
     info = verify_pin(dest)
     marker = {"source": SOURCE, "commit": SUITE_COMMIT, "describe": SUITE_DESCRIBE,
-              "fetched": dt.datetime.now(dt.UTC).isoformat(), "recipe": "sparse cases/semantic"}
+              "fetched": dt.datetime.now(dt.UTC).isoformat(),
+              "recipe": "sparse cases/semantic + cases/stochastic"}
     (dest / ".bench-fetch.json").write_text(json.dumps(marker, indent=2) + "\n",
                                             encoding="utf-8")
     info["manifest"] = write_manifest(dest)
@@ -393,22 +403,25 @@ def index(published: Path | str) -> list[dict[str, Any]]:
     """Every published standards snapshot, for ``published/index.json``."""
     root = Path(published) / "standards" / NAME
     out = []
-    if not root.is_dir():
-        return out
-    for path in sorted(root.iterdir()):
-        try:
-            man = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        out.append({"name": NAME, "snapshot": path.relative_to(published).as_posix(),
-                    "bngsim": man.get("bngsim"), "standard": man.get("standard"),
-                    "conventions": man.get("conventions"),
-                    "counts": man.get("counts") or {},
-                    "published": man.get("published")})
+    if root.is_dir():
+        for path in sorted(root.iterdir()):
+            try:
+                man = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            out.append({"name": NAME, "snapshot": path.relative_to(published).as_posix(),
+                        "bngsim": man.get("bngsim"), "standard": man.get("standard"),
+                        "conventions": man.get("conventions"),
+                        "counts": man.get("counts") or {},
+                        "published": man.get("published")})
     # The AMICI sensitivity edge set is a standards artifact too.
     from ..sens_conformance import index as sens_conformance_index
 
     out.extend(sens_conformance_index(published))
+    # The 39 DSMTS-proper stochastic cases are a standards set too.
+    from ..dsmts import index as dsmts_index
+
+    out.extend(dsmts_index(published))
     return out
 
 
