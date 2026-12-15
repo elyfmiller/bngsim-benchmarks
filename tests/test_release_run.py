@@ -566,6 +566,11 @@ def test_an_engine_that_passes_now_puts_an_earlier_timing_out_of_date():
     assert rr.newly_timed({"job_id": T.format(1)}, current) == []
     assert rr.cold_seconds({"measurements": {"references": {"copasi": {"cold_seconds": 3454.5}}},
                             "wall_seconds": 9190.0}, "copasi") == 3454.5
+    # The PSA harness records its engines under measurements.engines. Its five
+    # run_network variants must not each be priced at the whole correctness job.
+    assert rr.cold_seconds({"measurements": {"engines": {
+        "run_network@nc=10": {"cold_seconds": 171.3}}}, "wall_seconds": 4366.1},
+        "run_network@nc=10") == 171.3
     assert rr.cold_seconds({"wall_seconds": 9190.0}, "copasi") == 9190.0  # holds it
 
 
