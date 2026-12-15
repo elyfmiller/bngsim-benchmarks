@@ -99,6 +99,7 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/0a/20/e022dbc6b4753a9bc9fc5fb28a27163430c1731b9913997f6544c1b2518c/lxml-6.1.3-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/0b/b6/f9c0c52f7a2fcd828e336dd143001b0bcbc1276c90187dfa104458528e2e/pandas-3.1.1-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
+      - pypi: https://files.pythonhosted.org/packages/19/86/988f2a9c14072580bc032ed38387058b3c5dbf130fdec719c7c66e88a5bf/bngsim-0.20.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/1d/6d/b26eb1e75395925b3a142ed351cbed2ec8212f5c9d937aee3df32c701baa/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/20/d4/a1bbfc3d678277b7e47569a858c6ede05517deb10af2589b4516a17a12db/python_libsbml-5.22.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/27/cd/c883e1a7c447479d6e13985565080e3fea88ab5a107c21684c813dba1875/flexcache-0.3-py3-none-any.whl
@@ -109,7 +110,6 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3f/44/3159af4fb3c868970a412e294320ed6bb1a9fbdfa6431050eda8e0b34b6e/xarray-2026.9.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/46/bc/43a356719ee8994e9f06f2c664180d0f8ce8df7b600864f42cea7fb8d0e7/bngsim-0.19.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/57/09/0c2874e3e8c53250b40afa7399c70acf7d23cac80138f1792ea3797f7452/antlr4_python3_runtime-4.13.1-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/61/e3/0d24bb452ebc819ab03bbc01b1f4d92863e5c106a93755a4eb38761495da/cmake-4.4.5-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
       - pypi: https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl
@@ -233,6 +233,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
       - pypi: ./
       - pypi: git+https://github.com/wshlavacek/AMICI.git?subdirectory=python%2Fsdist&tag=v1.2.0-bench.2#f9f0dfe35e1299145da0379797f565e71eed5e5d
+      - pypi: https://files.pythonhosted.org/packages/01/f5/889705875ad4e882b6562a69e9de09c5bafdc8141c3df3a581ec9c54a984/bngsim-0.20.0-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/05/bb/b22e661b6ec3fa8e8d2c15bef73c14772f9bf4518f9e1a3a5edb1753d727/petab-0.11.0.tar.gz
       - pypi: https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/0b/77/72079f7cdbce15378a5a615cb2ea6b9b6e94a6e5ad5ca6a1d9cc74693746/lxml-6.2.1-cp312-cp312-macosx_10_13_universal2.whl
@@ -247,7 +248,6 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/4a/51/701655763a895b6e6d42a6a51d1b2b9fb0f99eb2693e5fc9dcb448224bbd/python_libsbml-5.22.0-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/57/09/0c2874e3e8c53250b40afa7399c70acf7d23cac80138f1792ea3797f7452/antlr4_python3_runtime-4.13.1-py3-none-any.whl
-      - pypi: https://files.pythonhosted.org/packages/5c/79/de16595ec5ccff76c10ec97c343982f1395247f6e123b0c9244d73bbc4ac/bngsim-0.19.0-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/63/0c/734ae6e8cf410be57205e0e7201856b4608be68b31be914ea08003bb4e15/python_copasi-4.49.313-cp312-cp312-macosx_11_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl
@@ -2555,6 +2555,38 @@ packages:
   - optimistix>=0.0.9 ; extra == 'jax'
   - h5py ; extra == 'sciml'
   requires_python: '>=3.12'
+- pypi: https://files.pythonhosted.org/packages/01/f5/889705875ad4e882b6562a69e9de09c5bafdc8141c3df3a581ec9c54a984/bngsim-0.20.0-cp312-cp312-macosx_11_0_arm64.whl
+  name: bngsim
+  version: 0.20.0
+  sha256: 9558a65bb73f4dcd92946609b6ae26c72ea4ba26362c8108f04acff096b44d22
+  requires_dist:
+  - numpy>=1.24
+  - python-libsbml>=5.20
+  - sympy>=1.10
+  - antimony>=3.1.3 ; extra == 'antimony'
+  - pandas>=2.0 ; extra == 'pandas'
+  - h5py>=3.0 ; extra == 'hdf5'
+  - xarray>=2024.7 ; extra == 'xarray'
+  - bionetgen>=0.8.6 ; extra == 'bngl'
+  - pytest>=8.0 ; extra == 'test'
+  - pytest-cov>=5.0 ; extra == 'test'
+  - pytest-xdist>=3.5 ; extra == 'test'
+  - antimony>=3.1.3 ; extra == 'test'
+  - scipy>=1.15 ; extra == 'test'
+  - jsonschema>=4.0 ; extra == 'test'
+  - xarray>=2024.7 ; extra == 'test'
+  - lxml>=5.0 ; extra == 'test'
+  - jax>=0.4 ; extra == 'jax'
+  - jaxlib>=0.4 ; extra == 'jax'
+  - diffrax>=0.6 ; extra == 'jax'
+  - vivarium-core>=1.6 ; extra == 'vivarium'
+  - bioservices>=1.11 ; extra == 'benchmarks'
+  - libroadrunner>=2.7 ; extra == 'roadrunner'
+  - bngsim[antimony,benchmarks,hdf5,jax,pandas,roadrunner,test,vivarium,xarray] ; extra == 'dev'
+  - ruff>=0.8 ; extra == 'dev'
+  - pybind11-stubgen>=2.5 ; extra == 'dev'
+  - pybind11>=2.13 ; extra == 'dev'
+  requires_python: '>=3.10'
 - pypi: https://files.pythonhosted.org/packages/05/bb/b22e661b6ec3fa8e8d2c15bef73c14772f9bf4518f9e1a3a5edb1753d727/petab-0.11.0.tar.gz
   name: petab
   version: 0.11.0
@@ -2658,6 +2690,38 @@ packages:
   - pandas[aws,clipboard,compression,computation,excel,feather,fss,gcp,hdf5,html,iceberg,mysql,output-formatting,parquet,performance,plot,postgresql,pyarrow,spss,sql-other,test,timezone,xml] ; extra == 'all'
   - fastparquet>=2024.11.0 ; extra == 'all'
   requires_python: '>=3.11'
+- pypi: https://files.pythonhosted.org/packages/19/86/988f2a9c14072580bc032ed38387058b3c5dbf130fdec719c7c66e88a5bf/bngsim-0.20.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+  name: bngsim
+  version: 0.20.0
+  sha256: f6d8048d3182aed3b4fb6d30f286117876a28b20294eaf1e986fa8d89c3c7d83
+  requires_dist:
+  - numpy>=1.24
+  - python-libsbml>=5.20
+  - sympy>=1.10
+  - antimony>=3.1.3 ; extra == 'antimony'
+  - pandas>=2.0 ; extra == 'pandas'
+  - h5py>=3.0 ; extra == 'hdf5'
+  - xarray>=2024.7 ; extra == 'xarray'
+  - bionetgen>=0.8.6 ; extra == 'bngl'
+  - pytest>=8.0 ; extra == 'test'
+  - pytest-cov>=5.0 ; extra == 'test'
+  - pytest-xdist>=3.5 ; extra == 'test'
+  - antimony>=3.1.3 ; extra == 'test'
+  - scipy>=1.15 ; extra == 'test'
+  - jsonschema>=4.0 ; extra == 'test'
+  - xarray>=2024.7 ; extra == 'test'
+  - lxml>=5.0 ; extra == 'test'
+  - jax>=0.4 ; extra == 'jax'
+  - jaxlib>=0.4 ; extra == 'jax'
+  - diffrax>=0.6 ; extra == 'jax'
+  - vivarium-core>=1.6 ; extra == 'vivarium'
+  - bioservices>=1.11 ; extra == 'benchmarks'
+  - libroadrunner>=2.7 ; extra == 'roadrunner'
+  - bngsim[antimony,benchmarks,hdf5,jax,pandas,roadrunner,test,vivarium,xarray] ; extra == 'dev'
+  - ruff>=0.8 ; extra == 'dev'
+  - pybind11-stubgen>=2.5 ; extra == 'dev'
+  - pybind11>=2.13 ; extra == 'dev'
+  requires_python: '>=3.10'
 - pypi: https://files.pythonhosted.org/packages/1d/6d/b26eb1e75395925b3a142ed351cbed2ec8212f5c9d937aee3df32c701baa/rpds_py-2026.9.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
   name: rpds-py
   version: 2026.9.1
@@ -2909,38 +2973,6 @@ packages:
   - sphinx ; extra == 'docs'
   - gmpy2>=2.1.0a4 ; platform_python_implementation != 'PyPy' and extra == 'gmpy'
   - pytest>=4.6 ; extra == 'tests'
-- pypi: https://files.pythonhosted.org/packages/46/bc/43a356719ee8994e9f06f2c664180d0f8ce8df7b600864f42cea7fb8d0e7/bngsim-0.19.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-  name: bngsim
-  version: 0.19.0
-  sha256: dc015a4ad8e5b6c5b8392f5f545d9ea201250c9841531994ff972d28b11de962
-  requires_dist:
-  - numpy>=1.24
-  - python-libsbml>=5.20
-  - sympy>=1.10
-  - antimony>=3.1.3 ; extra == 'antimony'
-  - pandas>=2.0 ; extra == 'pandas'
-  - h5py>=3.0 ; extra == 'hdf5'
-  - xarray>=2024.7 ; extra == 'xarray'
-  - bionetgen>=0.8.6 ; extra == 'bngl'
-  - pytest>=8.0 ; extra == 'test'
-  - pytest-cov>=5.0 ; extra == 'test'
-  - pytest-xdist>=3.5 ; extra == 'test'
-  - antimony>=3.1.3 ; extra == 'test'
-  - scipy>=1.15 ; extra == 'test'
-  - jsonschema>=4.0 ; extra == 'test'
-  - xarray>=2024.7 ; extra == 'test'
-  - lxml>=5.0 ; extra == 'test'
-  - jax>=0.4 ; extra == 'jax'
-  - jaxlib>=0.4 ; extra == 'jax'
-  - diffrax>=0.6 ; extra == 'jax'
-  - vivarium-core>=1.6 ; extra == 'vivarium'
-  - bioservices>=1.11 ; extra == 'benchmarks'
-  - libroadrunner>=2.7 ; extra == 'roadrunner'
-  - bngsim[antimony,benchmarks,hdf5,jax,pandas,roadrunner,test,vivarium,xarray] ; extra == 'dev'
-  - ruff>=0.8 ; extra == 'dev'
-  - pybind11-stubgen>=2.5 ; extra == 'dev'
-  - pybind11>=2.13 ; extra == 'dev'
-  requires_python: '>=3.10'
 - pypi: https://files.pythonhosted.org/packages/4a/51/701655763a895b6e6d42a6a51d1b2b9fb0f99eb2693e5fc9dcb448224bbd/python_libsbml-5.22.0-cp312-cp312-macosx_11_0_arm64.whl
   name: python-libsbml
   version: 5.22.0
@@ -2951,38 +2983,6 @@ packages:
   sha256: 78ec57aad12c97ac039ca27403ad61cb98aaec8a3f9bb8144f889aa0fa28b943
   requires_dist:
   - typing ; python_full_version < '3.5'
-- pypi: https://files.pythonhosted.org/packages/5c/79/de16595ec5ccff76c10ec97c343982f1395247f6e123b0c9244d73bbc4ac/bngsim-0.19.0-cp312-cp312-macosx_11_0_arm64.whl
-  name: bngsim
-  version: 0.19.0
-  sha256: a6c91a6f194aa947359a65df3907d0a891a5c965e48551a4172099793dcec215
-  requires_dist:
-  - numpy>=1.24
-  - python-libsbml>=5.20
-  - sympy>=1.10
-  - antimony>=3.1.3 ; extra == 'antimony'
-  - pandas>=2.0 ; extra == 'pandas'
-  - h5py>=3.0 ; extra == 'hdf5'
-  - xarray>=2024.7 ; extra == 'xarray'
-  - bionetgen>=0.8.6 ; extra == 'bngl'
-  - pytest>=8.0 ; extra == 'test'
-  - pytest-cov>=5.0 ; extra == 'test'
-  - pytest-xdist>=3.5 ; extra == 'test'
-  - antimony>=3.1.3 ; extra == 'test'
-  - scipy>=1.15 ; extra == 'test'
-  - jsonschema>=4.0 ; extra == 'test'
-  - xarray>=2024.7 ; extra == 'test'
-  - lxml>=5.0 ; extra == 'test'
-  - jax>=0.4 ; extra == 'jax'
-  - jaxlib>=0.4 ; extra == 'jax'
-  - diffrax>=0.6 ; extra == 'jax'
-  - vivarium-core>=1.6 ; extra == 'vivarium'
-  - bioservices>=1.11 ; extra == 'benchmarks'
-  - libroadrunner>=2.7 ; extra == 'roadrunner'
-  - bngsim[antimony,benchmarks,hdf5,jax,pandas,roadrunner,test,vivarium,xarray] ; extra == 'dev'
-  - ruff>=0.8 ; extra == 'dev'
-  - pybind11-stubgen>=2.5 ; extra == 'dev'
-  - pybind11>=2.13 ; extra == 'dev'
-  requires_python: '>=3.10'
 - pypi: https://files.pythonhosted.org/packages/61/e3/0d24bb452ebc819ab03bbc01b1f4d92863e5c106a93755a4eb38761495da/cmake-4.4.5-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
   name: cmake
   version: 4.4.5
