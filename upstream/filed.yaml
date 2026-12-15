@@ -192,3 +192,35 @@ filed:
     about: "amici"
     covers:
       error: "AMICI_IMPORT_NPROCS"
+  - url: "https://github.com/AMICI-dev/AMICI/issues/3508#issuecomment-7747100966"
+    repo: "AMICI-dev/AMICI"
+    kind: "comment"
+    date: "2026-12-15"
+    kit: "amici/strict-time-trigger-at-t0"
+    title: "Comment on #3508: BIOMD0000000474 loses its first dose to point 1 (a `time > 0` trigger from t0 = 0), still on 1.3.0 after #3565 and #3707"
+    about: "amici"
+    covers:
+      suites: ["ode-sbml", "amici-sbml"]
+      problems: ["insulin_signalling_oxidative_stress_smith2013", "biomd0000000077", "biomd0000000104", "biomd0000000125", "biomd0000000318", "biomd0000000338", "biomd0000000339", "biomd0000000436", "biomd0000000563", "biomd0000000736", "biomd0000000860", "biomd0000000862", "biomd0000000918", "biomd0000001029"]
+      settings: ["auto"]
+    rows: ["published:ode-sbml:insulin_signalling_oxidative_stress_smith2013:auto:amici:DIFF (attributed)"]
+  - url: "https://github.com/AMICI-dev/AMICI/issues/3765"
+    repo: "AMICI-dev/AMICI"
+    kind: "issue"
+    date: "2026-12-15"
+    kit: "amici/large-network-import-slow"
+    title: "Code generation for a network with many reactions takes hours: the sparsity pattern of `dwdw` is copied into dense arrays and multiplied densely"
+    about: "amici"
+    covers:
+      suites: ["ode-net"]
+      problems: ["mapk_adaptive_resistance_frohlich2023", "ksr1_raf_mek_inhibitor_response_imoto2026"]
+      settings: ["auto"]
+      error: "SBML import \\+ C\\+\\+ compile"
+    rows: ["published:ode-net:mapk_adaptive_resistance_frohlich2023:auto:amici:timeout", "published:ode-net:ksr1_raf_mek_inhibitor_response_imoto2026:auto:amici:timeout"]
+  - url: "https://github.com/AMICI-dev/AMICI/issues/3737"
+    repo: "AMICI-dev/AMICI"
+    kind: "issue"
+    date: "2026-12-11"
+    kit: ""
+    title: "Derivatives in an imported model depend on what sympy differentiated earlier in the same process"
+    about: "amici"
