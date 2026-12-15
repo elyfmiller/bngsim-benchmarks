@@ -184,8 +184,10 @@
     "failures": 2,
     "not_filed": 2
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "timing check changed: all 10 members"
+   ],
    "notes": []
   },
   {
@@ -262,8 +264,10 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "timing check changed: all 10 members"
+   ],
    "notes": []
   },
   {
@@ -820,8 +824,10 @@
     "failures": 1,
     "not_filed": 1
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "timing check changed: all 10 members"
+   ],
    "notes": []
   },
   {

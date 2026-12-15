@@ -95,6 +95,8 @@ RoadRunner on all nine models, while at the protocol's 1001 rows it is slower on
 the seven largest. The upstream measurements and release request are on
 lanl/bngsim#2164; benchmark adoption is tracked in
 lanl/bngsim-benchmarks#170. Solver routing cannot fix that output-bound gap.
+From bngsim 0.20.0 on, the harness asks BNGsim for its species alone
+(`run(record="species")`, ode timing check 4); the measurements below predate that.
 
 | model | BNGsim default (s) | RoadRunner (s) | RoadRunner / BNGsim |
 |---|---:|---:|---:|
