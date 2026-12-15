@@ -3,9 +3,9 @@ second input path.
 
 The model is the pinned SBML, read as it is. BNGsim loads it with
 ``Model.from_sbml`` and solves for its steady state as on the ``.net`` path
-(``steady_state(method="newton")``, the integration path beside it); libRoadRunner,
-COPASI and AMICI read the same file, each through its own SBML importer, with the
-solver settings of ``steady`` (``REFERENCE_SETTINGS``). What is compared is every
+(``steady_state(method="integration")``, its default, with its Newton solve beside
+it); libRoadRunner, COPASI and AMICI read the same file, each through its own SBML
+importer, with the solver settings of ``steady`` (``REFERENCE_SETTINGS``). What is compared is every
 **state species** of the SBML (``ode.sbml_species``: neither ``constant`` nor set by
 an assignment rule), by SBML id, as a **concentration** -- what BNGsim reports for an
 SBML model -- never by position.

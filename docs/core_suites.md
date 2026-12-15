@@ -600,9 +600,14 @@ otherwise it is the verification's.
 
 ### Protocol and comparison
 
-- The system under test is BNGsim's `steady_state(method="newton")` (a CVODE burst,
-  then KINSOL); BNGsim's integration to steady state is run and recorded beside it,
-  not scored. The references are run_network integrating to the protocol's horizon
+- The system under test is BNGsim's steady-state solve at its default,
+  `steady_state(method="integration")` (CVODE until the state stops moving; the
+  default since lanl/bngsim#28), as every engine runs at its own default. BNGsim's
+  opt-in Newton solve (the same CVODE burst, then KINSOL) is run and recorded beside
+  it as `bngsim_newton`, not scored. Before steady harness 3 (bngsim 0.20.0's
+  published run and earlier) the roles were the other way round: Newton was judged
+  and timed as `bngsim`, and integration recorded as `bngsim_integration`. The
+  references are run_network integrating to the protocol's horizon
   (the integration reference, which must have settled), libRoadRunner's
   `steadyState`, COPASI's steady-state task and AMICI's steady state by simulation, on
   the SBML exported from the same `.net`; and two engine-free checks, the residual and
@@ -625,7 +630,8 @@ otherwise it is the verification's.
   write-only sink is excluded on AMICI's reduced solver-state vector
   (`get_state_ids_solver`), as BNGsim's mask excludes it, and a sink a conservation
   law eliminated is an error rather than a different subspace. The direct jobs
-  are additive: the legacy `newton` jobs keep their ids, definitions and results.
+  are additive: the legacy jobs (setting `integration`, `newton` before steady
+  harness 3) keep their own ids, definitions and results.
   A direct root that the integration from the initial state does not reach is
   AMICI's failure, recorded with its reason and not scored.
 - TNF 2021 is the file's own seven-dose `parameter_scan`, each dose from free TNF and

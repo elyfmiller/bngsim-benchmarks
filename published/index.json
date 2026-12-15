@@ -418,8 +418,12 @@
     "failures": 22,
     "not_filed": 22
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members",
+    "harness changed: all 10 members",
+    "setting changed: all 10 members"
+   ],
    "notes": []
   },
   {
@@ -497,8 +501,12 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members",
+    "harness changed: all 10 members",
+    "setting changed: all 10 members"
+   ],
    "notes": []
   },
   {
