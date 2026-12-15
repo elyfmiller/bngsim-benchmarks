@@ -624,6 +624,21 @@ def test_a_core_count_with_a_group_missing_says_which():
     assert "| 4088 | 80 | 3 | 51-52 | groups 2 of 3 not passed |" in text
 
 
+def test_a_core_count_whose_groups_timed_different_numbers_of_conditions_says_so():
+    """60 cores' group 2 re-run after the arm went from 2 conditions to 3, groups 1 and 3
+    not yet (the odd group in the middle, so a check of only the first and last group
+    misses it): that core count's line says so, and the rest of the table still renders.
+    Worked by hand: 20 cores, one group of rounds [10, 20], is 10 + 20 = 30 s."""
+    g1 = _group_row(1, 3, [[10.0, 20.0]] * 3, cores=60)
+    g2 = _group_row(2, 3, [[10.0, 20.0, 30.0]] * 3, cores=60)
+    g3 = _group_row(3, 3, [[10.0, 20.0]] * 3, cores=60)
+    g20 = _group_row(1, 1, [[10.0, 20.0]] * 3, cores=20)
+    text = "\n".join(sens.report_lines("timing", [g1, g2, g3, g20]))
+    assert ("| 4088 | 60 | 3 | 68-69 | groups timed different numbers of conditions "
+            "(2, 3) |") in text
+    assert "| 4088 | 20 | 1 | 204-205 | 30 [" in text
+
+
 def test_a_figure_that_leaves_out_a_group_says_how_many():
     """Group 2's adjoint was dropped and the group still passed. Worked by hand: the
     adjoint is the median of groups 1 and 3 (150 and 160: 155, range 150-160) and the

@@ -920,7 +920,7 @@ def report_lines(rows: list[dict[str, Any]]) -> list[str]:
     """The sharded table: per problem, point and core count, once every group has passed,
     the sharded row's wall-clock seconds (``combined``) beside the adjoint's, their
     ratio, the core-seconds, and the agreement; a core count with a group missing says
-    which, and an adjoint or agreement figure that leaves out a group whose adjoint was
+    which, one whose groups timed different numbers of conditions says so, and an adjoint or agreement figure that leaves out a group whose adjoint was
     dropped says how many groups it covers."""
     shown = [r for r in rows if r.get("shard") and r.get("outcome") == "PASS"]
     if not shown:
@@ -956,6 +956,15 @@ def report_lines(rows: list[dict[str, Any]]) -> list[str]:
             if missing:
                 lines.append(f"| {n_p} | {cores} | {want} | {per} | groups "
                              f"{', '.join(map(str, missing))} of {want} not passed | "
+                             "| | | | | | | | | |")
+                continue
+            # A group re-run after the arm's conditions changed, beside one not yet
+            # re-run: their rounds cannot be combined.
+            counts = sorted({len(r["shard"]["rounds"][0]) if r["shard"]["rounds"] else 0
+                             for r in groups})
+            if len(counts) > 1:
+                lines.append(f"| {n_p} | {cores} | {want} | {per} | groups timed different "
+                             f"numbers of conditions ({', '.join(map(str, counts))}) | "
                              "| | | | | | | | | |")
                 continue
             c = combined([r["shard"] for r in groups])
