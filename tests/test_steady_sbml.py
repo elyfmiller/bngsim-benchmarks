@@ -185,7 +185,7 @@ def test_ss_sbml_is_a_registered_suite_of_sbml_models():
 def test_an_sbml_problem_gets_jobs_with_the_sbml_definition(sbml_spec, write_spec):
     correctness, timing = [j for j in steady.jobs(specs.load(write_spec(sbml_spec)))
                            if j.setting == steady.SETTING]
-    assert correctness.id == f"steady_state/toy_model/{steady.engines_id()}/newton/correctness"
+    assert correctness.id == f"steady_state/toy_model/{steady.engines_id()}/integration/correctness"
     assert timing.requires == correctness.id
     for job in (correctness, timing):
         d = job.definition
@@ -480,7 +480,7 @@ def test_timing_skips_a_reference_that_does_not_apply(not_applicable, tmp_path):
     assert rec["not_applicable"] == {"run_network": "no faithful BNGL form"}
     assert "run_network" not in rec["measurements"]["times"]
     assert set(rec["measurements"]["times"]) == {
-        "bngsim", "bngsim_integration", "roadrunner", "copasi", "amici"}
+        "bngsim", "bngsim_newton", "roadrunner", "copasi", "amici"}
 
 
 def test_every_reference_has_an_sbml_engine_in_the_same_order():

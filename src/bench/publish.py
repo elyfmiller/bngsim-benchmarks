@@ -299,7 +299,7 @@ def engine_config(rec: dict[str, Any], engine: str) -> dict[str, Any]:
     for group in groups:
         cfg = (m.get(group) or {}).get(engine)
         if isinstance(cfg, dict):
-            # A correctness job's bngsim_integration (steady) keeps its config inside.
+            # A correctness job's bngsim_newton (steady) keeps its config inside.
             return cfg.get("config") if isinstance(cfg.get("config"), dict) else cfg
     cfg = m.get(engine)
     if isinstance(cfg, dict) and isinstance(cfg.get("config"), dict):

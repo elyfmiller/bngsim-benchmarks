@@ -19,8 +19,8 @@ Newest bngsim release on PyPI: 0.20.0 (looked up 2026-12-15). Skipped on purpose
 | [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [2](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
 | [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
 | [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [3](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
-| [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [22](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
-| [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [9](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [22](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
+| [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [9](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
 | [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [psa-net](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
 | [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 15 jobs (10 auto + 5 fitted) | 0.20.0, 2026-12-15 | [correct 15 of 15 jobs; wrong 0](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [9](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
@@ -436,10 +436,12 @@ BNGsim's `compute_all_sensitivities` split into parameter chunks on one `.net`: 
 | [sharding](sharding/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz \| x86_64 \| Linux | 16 (6 problems) | 42 | 8 PASS | 4.4× | [sharding.csv](sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv) |
 
 <details>
-<summary>Why 4 snapshots are out of date</summary>
+<summary>Why 6 snapshots are out of date</summary>
 
 - [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md): timing check changed: all 10 members
 - [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md): timing check changed: all 10 members
+- [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members; harness changed: all 10 members; setting changed: all 10 members
+- [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members; harness changed: all 10 members; setting changed: all 10 members
 - [psa-net](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
 - [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md): timing check changed: all 10 members
 </details>

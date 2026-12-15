@@ -1,8 +1,9 @@
-"""Steady state of BNGL models: BNGsim's nonlinear solver against reference engines.
+"""Steady state of BNGL models: BNGsim's steady-state solve against reference engines.
 
-The system under test is BNGsim's steady-state solve, ``Simulator.steady_state(
-method="newton")``: a CVODE burst carries the state from the declared initial state
-into the basin of the steady state it reaches, and KINSOL polishes the root there.
+The system under test is BNGsim's steady-state solve at its default,
+``Simulator.steady_state(method="integration")``: CVODE integrates from the declared
+initial state until the state stops moving (``BNGSIM_METHOD``; the default since
+lanl/bngsim#28). Every engine runs at its own default steady-state method.
 On one problem it is compared with every reference in ``REFERENCE_ENGINES``, each
 reading the same generated network:
 
@@ -63,14 +64,15 @@ not scored. BNGsim passes when its state passes both engine-free checks and agre
 with every reference left, at every point. A disagreement is ``DIFF`` even when some
 reference failed, so a wrong answer is never timed.
 
-BNGsim's own integration path, ``steady_state(method="integration")``, is run and
-checked the same way, and recorded beside the verdict without gating it: it is a
-cost comparison (the default method), not the solver under test.
+BNGsim's opt-in Newton solve, ``steady_state(method="newton")`` (the same CVODE
+burst, then a KINSOL polish), is run and checked the same way as ``bngsim_newton``,
+and recorded beside the verdict without gating it: a cost comparison, not the solver
+under test.
 
 **Timing.** Every engine solves every point of the protocol in one timed repetition,
 interleaved round-robin (``bench.timing``), and reports its absolute time with a
-bootstrap CI, and the time per point. BNGsim's Newton solve, BNGsim's integration to
-steady state, run_network's integration to the horizon, and the SBML engines'
+bootstrap CI, and the time per point. BNGsim's integration to steady state, BNGsim's
+Newton solve, run_network's integration to the horizon, and the SBML engines'
 steady-state solvers are timed together; the one-time cost -- BNGsim's load and
 simulator build, libRoadRunner's SBML load, AMICI's compile, COPASI's import -- is
 measured once, cold, beside it. A reference the correctness job recorded as failed
@@ -128,9 +130,17 @@ CAPABILITY = "steady_state"
 # 2: AMICI's compiled model comes from the store of compiled models when it holds
 #    it (bench.amici_cache), as in ode 8; its record says so, and its cold_seconds
 #    is then the import and the solves. Both formats.
-HARNESS_VERSION = "2"
-# The job id's setting: BNGsim's Newton solve (integration burst, KINSOL polish).
-SETTING = "newton"
+# 3: the solver under test is BNGsim's default, steady_state(method="integration"),
+#    as every reference runs at its own default; its opt-in Newton solve is the
+#    comparator (bngsim_newton). The job id's setting moves from newton to
+#    integration with it. Both formats.
+HARNESS_VERSION = "3"
+# BNGsim's steady-state method under test: its default (lanl/bngsim#28), and the job
+# id's setting. Its opt-in Newton solve (integration burst, KINSOL polish) is run
+# beside it as a comparator, checked and timed, never scored.
+BNGSIM_METHOD = "integration"
+COMPARATOR_METHOD = "newton"
+SETTING = BNGSIM_METHOD
 # AMICI's direct-Newton modes are an additive job family of the same suites, not
 # extra engines in the legacy jobs: the legacy jobs keep their ids, definitions,
 # results and outcomes, and the direct jobs carry their own setting and harness.
@@ -186,7 +196,7 @@ LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]
 
 # How each engine is asked for its steady state. In every definition, so changing
 # one restales the results it produced.
-BNGSIM_SETTINGS = {"method": "newton", "max_time": "t_end", "rtol": "protocol",
+BNGSIM_SETTINGS = {"method": f"{BNGSIM_METHOD} (BNGsim's default)", "max_time": "t_end", "rtol": "protocol",
                    "atol": "protocol (exact)", "mask": "write-only accumulators excluded"}
 REFERENCE_SETTINGS = {
     "run_network": {"method": "cvode (dense)", "horizon": "t_end", "grid": "n_steps"},
@@ -217,7 +227,7 @@ DIRECT_REFERENCE_SETTINGS = {
     "amici_newton": {"mode": "integrateIfNewtonFails", **AMICI_DIRECT_SETTINGS},
     "amici_newton_only": {"mode": "newtonOnly", **AMICI_DIRECT_SETTINGS},
 }
-COMPARATORS = ("bngsim_integration",)
+COMPARATORS = ("bngsim_newton",)
 
 
 def protocol(problem: Problem) -> dict[str, Any]:
@@ -714,10 +724,10 @@ class BngsimSteady:
     """BNGsim's steady state on the ``.net``: one loaded model, every point solved
     after ``set_param`` and ``reset`` -- the declared initial state at that point.
 
-    ``method="newton"`` is the solver under test; ``"integration"`` is BNGsim's
-    integration to steady state, a cost comparator. Both are held to the protocol's
-    integration tolerances (``atol`` exactly, as run_network holds it) and given the
-    protocol's horizon as ``max_time``. A write-only accumulator, which has no
+    ``method="integration"``, BNGsim's default, is the solver under test;
+    ``"newton"``, its opt-in KINSOL polish, is a cost comparator. Both are held to
+    the protocol's integration tolerances (``atol`` exactly, as run_network holds it)
+    and given the protocol's horizon as ``max_time``. A write-only accumulator, which has no
     steady value, is left out of the convergence test with ``mask`` (BNGsim's own
     recipe); a solve BNGsim reports as not converged is a failure.
     """
@@ -1265,7 +1275,7 @@ INTEGRATION_REFERENCE = RunNetworkSteady.NAME
 
 BUILD_STAGE = {
     "bngsim": "load + simulator build",
-    "bngsim_integration": "load + simulator build",
+    "bngsim_newton": "load + simulator build",
     "run_network": "integration (subprocesses)",
     "roadrunner": "SBML load (LLVM JIT) + moiety analysis",
     "amici": "SBML import + C++ compile",
@@ -1504,21 +1514,21 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
 
     states: dict[str, np.ndarray] = {}
     bn_error = None
-    out = isolated("bngsim", _cold_bngsim(prep, "newton"))
+    out = isolated("bngsim", _cold_bngsim(prep, BNGSIM_METHOD))
     if "error" in out:
         bn_error = out["error"]
     else:
         info["bngsim"] = out["config"]
         states["bngsim"] = out["trajectory"]
 
-    # BNGsim's integration path: checked and recorded, not scored.
-    out = isolated("bngsim_integration", _cold_bngsim(prep, "integration"))
+    # BNGsim's opt-in Newton solve: checked and recorded, not scored.
+    out = isolated("bngsim_newton", _cold_bngsim(prep, COMPARATOR_METHOD))
     comparator: dict[str, Any] = {}
     if "error" in out:
         comparator["error"] = out["error"]
     else:
         comparator["config"] = out["config"]
-        states["bngsim_integration"] = out["trajectory"]
+        states["bngsim_newton"] = out["trajectory"]
 
     references: dict[str, Any] = {}
     ref_errors: dict[str, str] = {}
@@ -1593,15 +1603,15 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
                 verdicts[name]["stability"] = {"point": p, "bngsim": stability(bn[p], p, prep),
                                                name: stability(x[p], p, prep)}
         verdicts["engine_free"] = checks["bngsim"]
-    if "bngsim_integration" in states:
-        comparator["engine_free"] = _summary(checks["bngsim_integration"])
+    if "bngsim_newton" in states:
+        comparator["engine_free"] = _summary(checks["bngsim_newton"])
         if "bngsim" in states:
-            comparator["vs_bngsim"] = _summary(agreement(states["bngsim_integration"],
+            comparator["vs_bngsim"] = _summary(agreement(states["bngsim_newton"],
                                                          states["bngsim"], atol, names, sinks))
         if branch is not None:
-            comparator["vs_integration"] = _summary(agreement(states["bngsim_integration"],
+            comparator["vs_integration"] = _summary(agreement(states["bngsim_newton"],
                                                               branch, atol, names, sinks))
-    info["bngsim_integration"] = comparator
+    info["bngsim_newton"] = comparator
     info["states"] = _states_record(states, prep)
 
     passed = bool(verdicts) and all(v.get("passed") for v in verdicts.values())
@@ -1660,7 +1670,7 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     # empty compile cache the worker gave this job. Its states anchor the rest.
     first_seconds: dict[str, float] = {}
     t0 = time.perf_counter()
-    bngsim_engine = _build_bngsim(prep, "newton")
+    bngsim_engine = _build_bngsim(prep, BNGSIM_METHOD)
     t1 = time.perf_counter()
     anchor = bngsim_engine.solve_all()
     first_seconds["bngsim"] = time.perf_counter() - t1
@@ -1670,16 +1680,16 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
     engines: dict[str, Any] = {"bngsim": bngsim_engine}
     errors: dict[str, str] = {}
     references: dict[str, Any] = {}
-    _progress("bngsim_integration: build + trial solve")
+    _progress("bngsim_newton: build + trial solve")
     try:
-        integ = _build_bngsim(prep, "integration")
+        newton = _build_bngsim(prep, COMPARATOR_METHOD)
         t1 = time.perf_counter()
-        integ.solve_all()
-        first_seconds["bngsim_integration"] = time.perf_counter() - t1
-        engines["bngsim_integration"] = integ
-        references["bngsim_integration"] = integ.config()
+        newton.solve_all()
+        first_seconds["bngsim_newton"] = time.perf_counter() - t1
+        engines["bngsim_newton"] = newton
+        references["bngsim_newton"] = newton.config()
     except Exception as exc:  # noqa: BLE001
-        errors["bngsim_integration"] = f"{type(exc).__name__}: {exc}"[:400]
+        errors["bngsim_newton"] = f"{type(exc).__name__}: {exc}"[:400]
     # A reference whose answer the correctness job did not accept has no time worth
     # measuring: record why and time the rest. The others get a trial solve of every
     # point, in a forked child (``isolated_trial``) forked where the in-process build
