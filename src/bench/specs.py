@@ -646,32 +646,53 @@ def _validate_sens_sample(s: Any, where: str, errs: list[str]) -> None:
 # protocol.sens.np_sweep (bench.capabilities.sens_np): the seed of the parameter
 # subsets, the points (numbers of parameters, increasing, none above the sensitivity
 # set), and the time-course arm: how many simulation conditions, and its output grid,
-# log-spaced from ``first`` to ``last`` at ``per_decade`` points a decade.
+# log-spaced from ``first`` to ``last`` at ``per_decade`` points a decade. Optionally its
+# sharded jobs (bench.capabilities.sens_np_shard): their numbers of parameters, as the
+# sweep's points, the numbers of cores (one shard each, none more than the smallest
+# point), and the most shards one node runs.
 _NP_SWEEP_KEYS = {"seed", "points", "course"}
+_NP_SWEEP_OPTIONAL = {"shard"}
 _NP_COURSE_KEYS = {"conditions", "times"}
 _NP_TIMES_KEYS = {"first", "last", "per_decade"}
+_NP_SHARD_KEYS = {"points", "cores", "node_cpus"}
+
+
+def _validate_np_points(points: Any, where: str, errs: list[str], n_set: int | None) -> None:
+    if not (isinstance(points, list) and points
+            and all(_int_in(n, 1, 10**6) for n in points)):
+        errs.append(f"{where}: a non-empty list of positive integers")
+    elif any(b <= a for a, b in zip(points, points[1:])):
+        errs.append(f"{where}: must increase")
+    elif n_set is not None and points[-1] > n_set:
+        errs.append(f"{where}: {points[-1]} is more than the {n_set} parameters "
+                    "of the sensitivity set")
 
 
 def _validate_np_sweep(s: Any, where: str, errs: list[str], n_set: int | None) -> None:
     if not isinstance(s, dict):
         errs.append(f"{where}: must be a mapping")
         return
-    for k in sorted(set(s) - _NP_SWEEP_KEYS):
+    for k in sorted(set(s) - _NP_SWEEP_KEYS - _NP_SWEEP_OPTIONAL):
         errs.append(f"{where}: unknown key {k!r}")
     for k in sorted(_NP_SWEEP_KEYS - set(s)):
         errs.append(f"{where}: missing {k!r}")
     if "seed" in s and not _int_in(s["seed"], 0, 2**32 - 1):
         errs.append(f"{where}.seed: an integer from 0 to 4294967295")
-    points = s.get("points")
     if "points" in s:
-        if not (isinstance(points, list) and points
-                and all(_int_in(n, 1, 10**6) for n in points)):
-            errs.append(f"{where}.points: a non-empty list of positive integers")
-        elif any(b <= a for a, b in zip(points, points[1:])):
-            errs.append(f"{where}.points: must increase")
-        elif n_set is not None and points[-1] > n_set:
-            errs.append(f"{where}.points: {points[-1]} is more than the {n_set} parameters "
-                        "of the sensitivity set")
+        _validate_np_points(s["points"], f"{where}.points", errs, n_set)
+    if "shard" in s:
+        shard = s["shard"]
+        if not isinstance(shard, dict) or set(shard) != _NP_SHARD_KEYS:
+            errs.append(f"{where}.shard: a mapping of points, cores and node_cpus")
+        else:
+            n = len(errs)
+            _validate_np_points(shard["points"], f"{where}.shard.points", errs, n_set)
+            _validate_np_points(shard["cores"], f"{where}.shard.cores", errs, None)
+            if len(errs) == n and shard["cores"][-1] > shard["points"][0]:
+                errs.append(f"{where}.shard.cores: {shard['cores'][-1]} cores is more than "
+                            f"the {shard['points'][0]} parameters of the smallest point")
+            if not _int_in(shard["node_cpus"], 1, 10**6):
+                errs.append(f"{where}.shard.node_cpus: a positive integer")
     course = s.get("course")
     if "course" not in s:
         return

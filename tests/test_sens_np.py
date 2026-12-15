@@ -47,9 +47,11 @@ def test_froehlich_gets_one_timing_job_per_point_after_its_auto_jobs():
     every = sens.jobs(p)
     auto = sens_sbml.jobs(p)
     assert len(auto) == 2 and every[:2] == auto
-    sweep = every[2:]
+    sweep = every[2:8]
     assert [j.setting for j in sweep] == [f"course-np={n}" for n in (10, 30, 100, 300, 1000,
                                                                        4088)]
+    # Then the sharded jobs (tests/test_sens_np_shard.py).
+    assert [j.id for j in every[8:]] == SHARDED
     assert len({j.id for j in sweep}) == 6
     assert {(j.kind, j.engines, j.requires) for j in sweep} == {
         (jobs_mod.TIMING, "bngsim-vs-amici", auto[0].id)}
@@ -218,6 +220,10 @@ def test_the_six_points_pack_into_one_task_of_a_3_day_allocation():
 FROEHLICH_AUTO = ["sens/pan_cancer_drug_response_froehlich2018/bngsim-vs-amici-fd_roadrunner/"
                   f"auto/{kind}" for kind in ("correctness", "timing")]
 POINT = "sens/pan_cancer_drug_response_froehlich2018/bngsim-vs-amici/course-np={}/timing"
+# The sharded jobs (bench.capabilities.sens_np_shard), opt-in by their own text.
+SHARDED = ["sens/pan_cancer_drug_response_froehlich2018/bngsim-vs-amici/"
+           f"course-shard-np=4088-cores={c}-group={g}of{n}/timing"
+           for c, n in ((20, 1), (40, 2), (60, 3), (80, 3)) for g in range(1, n + 1)]
 
 
 def test_the_points_are_opt_in_only_a_pattern_with_course_np_runs_them():
@@ -227,7 +233,8 @@ def test_the_points_are_opt_in_only_a_pattern_with_course_np_runs_them():
         return [j.id for j in jobs_mod.select(every, patterns, **kw)]
     # The ids spelled out, not derived from the code under test.
     assert ids(None, every=True) == [*FROEHLICH_AUTO, *(POINT.format(n) for n in
-                                                        (10, 100, 1000, 30, 300, 4088))]
+                                                        (10, 100, 1000, 30, 300, 4088)),
+                                     *SHARDED]
     # No pattern leaves the showcase out; naming the problem takes its auto jobs.
     assert ids(None) == []
     assert ids(["froehlich2018"]) == FROEHLICH_AUTO
@@ -237,7 +244,7 @@ def test_the_points_are_opt_in_only_a_pattern_with_course_np_runs_them():
     assert ids(["course-np=10"]) == [FROEHLICH_AUTO[0],
                                      *(POINT.format(n) for n in (10, 100, 1000))]
     # ``every`` (bench gather, bench list) takes them with the problem's id too.
-    assert len(ids(["froehlich2018"], every=True)) == 8
+    assert len(ids(["froehlich2018"], every=True)) == 17
 
 
 def test_gather_and_list_take_the_points_and_a_run_of_every_job_does_not(tmp_path, monkeypatch,
@@ -261,11 +268,13 @@ def test_gather_and_list_take_the_points_and_a_run_of_every_job_does_not(tmp_pat
     monkeypatch.setattr(gather, "gather", lambda jobs, *a: seen.extend(j.id for j in jobs) or {})
     monkeypatch.setattr(results, "fingerprints_now", lambda: {})
     assert cli.cmd_gather(args) == 0
-    assert seen == [*FROEHLICH_AUTO, *(POINT.format(n) for n in (10, 100, 1000, 30, 300, 4088))]
-    # bench list shows them all, the points marked.
+    assert seen == [*FROEHLICH_AUTO, *(POINT.format(n) for n in (10, 100, 1000, 30, 300, 4088)),
+                    *SHARDED]
+    # bench list shows them all, the points and the sharded jobs marked.
     assert cli.cmd_list(args) == 0
     out = capsys.readouterr().out
-    assert "8 jobs:" in out and out.count("opt-in: a pattern with 'course-np='") == 6
+    assert "17 jobs:" in out and out.count("opt-in: a pattern with 'course-np='") == 6
+    assert out.count("opt-in: a pattern with 'course-shard-np='") == 9
 
 
 def test_a_pattern_that_matches_the_points_without_naming_them_says_so(tmp_path, capsys):
@@ -281,12 +290,13 @@ def test_a_pattern_that_matches_the_points_without_naming_them_says_so(tmp_path,
         got = [j.id for j in cli._load_jobs(Namespace(problems=d, patterns=patterns,
                                                       jobs_from=None))]
         return got, capsys.readouterr().err
-    note = "opt-in jobs the patterns match are left out; a pattern with 'course-np='"
-    # The points' own engines: they alone match, none is named.
-    assert load(["froehlich2018/bngsim-vs-amici/"]) == ([], f"note: 6 {note} names them "
+    note = ("opt-in jobs the patterns match are left out; a pattern with 'course-np=', "
+            "'course-shard-np='")
+    # The points' own engines: they alone match (and the sharded jobs), none is named.
+    assert load(["froehlich2018/bngsim-vs-amici/"]) == ([], f"note: 15 {note} names them "
                                                          "(bench list marks them)\n")
     got, err = load(["froehlich2018"])
-    assert got == FROEHLICH_AUTO and err.startswith(f"note: 6 {note}")
+    assert got == FROEHLICH_AUTO and err.startswith(f"note: 15 {note}")
     # One point named and the 4088 point matched: one job left out.
     got, err = load(["course-np=10/", "np=4088/"])
     assert got == [FROEHLICH_AUTO[0], POINT.format(10)]

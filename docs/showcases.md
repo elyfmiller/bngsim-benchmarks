@@ -62,6 +62,13 @@ name one with its `course-np=` text, for example:
 bench run course-np=10/
 ```
 
+The sweep's sharded points are opt-in as well, by their `course-shard-np=` text. Each
+needs a node's CPUs to itself (see the README):
+
+```sh
+bench run course-shard-np=4088-cores=20-
+```
+
 ## Adding a showcase
 
 1. Keep the problem in `problems/core/` with its pinned source, verification and full
