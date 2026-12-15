@@ -61,7 +61,7 @@
   {
    "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
    "failures": 25,
-   "not_filed": 25,
+   "not_filed": 23,
    "to_check": 0
   }
  ],
@@ -628,7 +628,7 @@
     "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
    ],
    "issue": [
-    "not filed yet"
+    "https://github.com/AMICI-dev/AMICI/issues/3765"
    ]
   },
   {
@@ -652,7 +652,7 @@
     "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
    ],
    "issue": [
-    "not filed yet"
+    "https://github.com/AMICI-dev/AMICI/issues/3765"
    ]
   },
   {

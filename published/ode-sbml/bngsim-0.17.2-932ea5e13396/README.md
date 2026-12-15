@@ -47,7 +47,7 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 | engine | # | model | what | symptom | upstream issue |
 |---|--:|---|---|---|---|
 | AMICI 1.1.0 | 1 | brain_energy_metabolism_winter2017 | crash | AttributeError: 'Compartment' object has no attribute 'getValue' | [AMICI-dev/AMICI#3620](https://github.com/AMICI-dev/AMICI/issues/3620) |
-| AMICI 1.1.0 | 9 | insulin_signalling_oxidative_stress_smith2013 | DIFF (attributed) | AMICI is the outlier: libRoadRunner and run_network agree with BNGsim (to 1.1e-5 and 2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not | [AMICI-dev/AMICI#3508](https://github.com/AMICI-dev/AMICI/issues/3508) |
+| AMICI 1.1.0 | 9 | insulin_signalling_oxidative_stress_smith2013 | DIFF (attributed) | AMICI is the outlier: libRoadRunner and run_network agree with BNGsim (to 1.1e-5 and 2.8e-5 of a species' peak) and give the first insulin dose, which AMICI does not | [AMICI-dev/AMICI#3508](https://github.com/AMICI-dev/AMICI/issues/3508), [AMICI-dev/AMICI#3508](https://github.com/AMICI-dev/AMICI/issues/3508) |
 | AMICI 1.1.0 | 10 | segment_polarity_network_vondassow2000 | crash | AMICI simulation failed with status -10 | not filed yet |
 | COPASI 4.48.311 (BASICO 0.92) | 6 | shear_stress_nitric_oxide_koo2013 | missing output | the time course returned is not at the requested times: 1001 times from 0 to 1000, where the protocol has 1001 from 0 to 12000 | [copasi/basico#91](https://github.com/copasi/basico/issues/91) |
 | run_network (BioNetGen 2.9.3) | 10 | segment_polarity_network_vondassow2000 | crash | run_network failed: Error in CVODE integration (error code -4). | not filed yet |

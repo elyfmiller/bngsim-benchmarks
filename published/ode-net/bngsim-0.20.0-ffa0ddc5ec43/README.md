@@ -35,12 +35,12 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 
 ## What the reference engines got wrong
 
-2 failures, each the reference's own, not BNGsim's: AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) 2 (2 not filed yet). Every suite's: [reference-failures.md](../../reference-failures.md).
+2 failures, each the reference's own, not BNGsim's: AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) 2. Every suite's: [reference-failures.md](../../reference-failures.md).
 
 | engine | # | model | what | symptom | upstream issue |
 |---|--:|---|---|---|---|
-| AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) | 9 | mapk_adaptive_resistance_frohlich2023 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | not filed yet |
-| AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) | 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | not filed yet |
+| AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) | 9 | mapk_adaptive_resistance_frohlich2023 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | [AMICI-dev/AMICI#3765](https://github.com/AMICI-dev/AMICI/issues/3765) |
+| AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) | 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | [AMICI-dev/AMICI#3765](https://github.com/AMICI-dev/AMICI/issues/3765) |
 
 ## Timing
 

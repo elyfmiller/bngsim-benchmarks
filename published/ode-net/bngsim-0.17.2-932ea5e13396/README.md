@@ -35,14 +35,14 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 
 ## What the reference engines got wrong
 
-4 failures, each the reference's own, not BNGsim's: AMICI 1.1.0 4 (4 not filed yet). Every suite's: [reference-failures.md](../../reference-failures.md).
+4 failures, each the reference's own, not BNGsim's: AMICI 1.1.0 4 (2 not filed yet). Every suite's: [reference-failures.md](../../reference-failures.md).
 
 | engine | # | model | what | symptom | upstream issue |
 |---|--:|---|---|---|---|
 | AMICI 1.1.0 | 1 | noise_resistant_circadian_oscillator_vilar2002 | crash | AMICI simulation failed with status -1 | not filed yet |
 | AMICI 1.1.0 | 3 | cell_cycle_oscillator_lang2024 | crash | AMICI simulation failed with status -1 | not filed yet |
-| AMICI 1.1.0 | 9 | mapk_adaptive_resistance_frohlich2023 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | not filed yet |
-| AMICI 1.1.0 | 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | not filed yet |
+| AMICI 1.1.0 | 9 | mapk_adaptive_resistance_frohlich2023 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | [AMICI-dev/AMICI#3765](https://github.com/AMICI-dev/AMICI/issues/3765) |
+| AMICI 1.1.0 | 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | timeout | no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile) | [AMICI-dev/AMICI#3765](https://github.com/AMICI-dev/AMICI/issues/3765) |
 
 Not the engines' failures but our harness's own: it ran the engine wrongly, or not the way the engine can run the protocol.
 
