@@ -275,6 +275,26 @@ def test_the_index_and_landing_page_have_a_separate_sharding_track(tmp_path):
     assert sharding.index(tmp_path / "empty") == []
 
 
+def test_the_landing_page_embeds_the_sharding_figure(tmp_path):
+    from bench import plots
+
+    problems, _jobs, _dest = _publish(tmp_path)
+    out = tmp_path / "published"
+    idx = summary.index(out, problems, jobs_mod.jobs_for(problems), release=None, root=REPO)
+    assert "](sharding/figures/speedup.svg)" in summary.index_readme(idx, out)
+    (path, svg), = plots.sharding_generated(out, idx["sharding"]).items()
+    assert path == out / "sharding" / "figures" / "speedup.svg"
+    assert "Wall-clock speedup" in svg and "Parallel efficiency" in svg
+    # One series per member and setting, from the snapshot's own rows.
+    rows = list(csv.DictReader((out / idx["sharding"][0]["csv"]).open()))
+    series = plots._sharding_series(rows)
+    assert {(s["problem"], s["setting"]) for s in series} == {
+        (r["problem"], r["setting"]) for r in rows if r["timing_outcome"] == "PASS"}
+    for s in series:
+        assert s["efficiency"] == [v / w for v, w in zip(s["speedup"], s["workers"])]
+    assert plots.sharding_generated(out, []) == {}
+
+
 def test_publish_index_command_writes_the_sharding_section(tmp_path):
     _publish(tmp_path)
     out = tmp_path / "published"
@@ -285,6 +305,7 @@ def test_publish_index_command_writes_the_sharding_section(tmp_path):
     assert [e["snapshot"] for e in idx["sharding"]] == [
         f"sharding/{BNGSIM.snapshot}"]
     assert "## Parameter sharding" in (out / "README.md").read_text()
+    assert (out / "sharding" / "figures" / "speedup.svg").is_file()
 
 
 def test_sharding_publish_command(tmp_path, monkeypatch):

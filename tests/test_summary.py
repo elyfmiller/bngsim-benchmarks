@@ -33,6 +33,8 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     snaps = [p for v in summary.snapshots(PUBLISHED).values() for p in v]
     extra = sum(len(extra_csvs(specs.SUITES[p.parent.name][0])) for p in snaps)
     n_figures = len(plots.FIGURES) if (PUBLISHED / "sweeps").is_dir() else 0
+    # The parameter-sharding figure, with a sharding snapshot.
+    n_figures += 1 if list((PUBLISHED / "sharding").glob("*/sharding.csv")) else 0
     assert len(files) == 3 * len(snaps) + extra + 5 + n_figures
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "

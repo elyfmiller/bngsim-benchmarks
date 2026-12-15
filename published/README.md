@@ -449,6 +449,10 @@ BNGsim's `compute_all_sensitivities` split into parameter chunks on one `.net`: 
 |---|---|---|--:|--:|--:|---|---|
 | [sharding](sharding/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz \| x86_64 \| Linux | 16 (6 problems) | 42 | 8 PASS | 4.4× | [sharding.csv](sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv) |
 
+The newest snapshot's configurations, from its `sharding.csv`: (a) the wall-clock speedup over the coupled serial solve and (b) the parallel efficiency, speedup per worker, against the number of workers (one parameter chunk each). A member keeps its colour and marker in both panels; `auto` is solid, `fitted` dashed. Above 1× in (a), sharding beats the serial solve; on the dotted line, it scales perfectly.
+
+![Parameter sharding: speedup and parallel efficiency against workers](sharding/figures/speedup.svg)
+
 <details>
 <summary>Why 6 snapshots are out of date</summary>
 
