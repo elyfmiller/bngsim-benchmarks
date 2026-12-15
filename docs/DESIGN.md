@@ -14,7 +14,8 @@ Implemented so far:
 - Slurm submission as job arrays, `bench submit` (8);
 - the interleaved timing protocol (7);
 - one capability: ODE simulation of BNGL and SBML models, comparing BNGsim against
-  a registry of reference engines (`run_network`, libRoadRunner, COPASI and AMICI),
+  a registry of reference engines (`run_network`, libRoadRunner, COPASI, AMICI and
+  BioNetGen 3),
   on two core suites, `ode-net` and `ode-sbml` (section 3.2).
 - a second capability: exact stochastic simulation (SSA) of BNGL and SBML models,
   comparing BNGsim's ensembles against `run_network`, libRoadRunner and COPASI, and
@@ -70,8 +71,8 @@ The suite is built so that anyone can run it:
 
 | Capability | Correctness reference | Cost comparison |
 |---|---|---|
-| ODE simulation, BNGL models | BioNetGen `run_network`; libRoadRunner (SBML exported from the generated network) | `run_network`; libRoadRunner |
-| ODE simulation, SBML models | libRoadRunner | libRoadRunner; AMICI; COPASI (core only) |
+| ODE simulation, BNGL models | BioNetGen `run_network`; BioNetGen 3 (the same `.net`, through its `readFile` action); libRoadRunner (SBML exported from the generated network) | `run_network`; BioNetGen 3; libRoadRunner |
+| ODE simulation, SBML models | libRoadRunner; `run_network` and BioNetGen 3 on a network derived from the SBML, where it has a faithful BNGL form | libRoadRunner; AMICI; COPASI (core only); BioNetGen 3 |
 | ODE settings: dense, KLU, automatic; compiled vs interpreted | each other | forced dense and forced KLU vs automatic |
 | Re-simulation of a loaded model with new parameters | — | `run_network`, libRoadRunner, AMICI |
 | Exact stochastic simulation (SSA) | `run_network` SSA, libRoadRunner and COPASI (ensemble statistics, §5.3); exact moments of first-order networks; DSMTS analytic moments | `run_network` SSA; libRoadRunner; COPASI (core only) |
@@ -138,7 +139,7 @@ Each suite has its own models, rather than one shared set serving every feature:
   would be a compromise that serves none of them well.
 - **Each format is its own code path, with its own references.** bngsim reads `.net`,
   SBML and Antimony through separate readers, and the reference engines differ by
-  format: `run_network` reads only `.net`; COPASI, AMICI and libRoadRunner read SBML
+  format: `run_network` and BioNetGen 3 read `.net`; COPASI, AMICI and libRoadRunner read SBML
   (Antimony through libantimony, as tellurium reads it for libRoadRunner). One format
   per suite keeps every row of a suite against the
   same engines, and a slow or wrong reader shows up as that suite's result.
@@ -979,7 +980,9 @@ reason, or that stored no trajectories, is left to re-run.
   to repeat, so its pre-sim is the timing node's; a stored compile it does import is
   reported, labelled, and left out of the pre-sim's total. An
   engine run as a fresh subprocess per solve (run_network) has its load inside every
-  rep, and is labelled so rather than split.
+  rep, and is labelled so rather than split. So has BioNetGen 3, in process: it reads
+  its `.net` again in every solve, since it has no public way to keep a network it
+  read and solve it again (a parameter change regenerates the network too).
 - **A timing is reported only beside a current correctness result that lets it run**
   (PASS or REFERENCE_FAILED, §5.2), or beside a DIFF every disagreement of which a
   reviewed attribution puts on the reference (published/attributions.yaml), where

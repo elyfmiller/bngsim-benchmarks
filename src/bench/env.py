@@ -344,6 +344,48 @@ def amici_version() -> str | None:
     return ident["label"] if "label" in ident else ident.get("version")
 
 
+# BioNetGen 3's PyPI distribution and import name: PyBioNetGen's, at a 3.x version.
+BNG3_DIST = "bionetgen"
+
+
+@lru_cache(maxsize=1)
+def bng3_identity() -> dict[str, Any]:
+    """Version of BioNetGen 3 (RuleWorld/BNG3), a reference ODE engine.
+
+    Its PyPI package is ``bionetgen``, the name PyBioNetGen (BNG2's Python wrapper)
+    has below 3.0, so a 2.x or 0.x ``bionetgen`` is not BNG3: reported as an error,
+    as a missing package is. Read from package metadata, without the import (the
+    adapter imports it where it runs). ``{version: None, error}`` when absent -- the
+    environment is pinned to install it, so that is a broken environment.
+    """
+    try:
+        from importlib.metadata import version
+
+        v = version(BNG3_DIST)
+    except Exception as exc:  # noqa: BLE001 - any failure means "absent/unreadable"
+        return {"version": None, "error": f"{type(exc).__name__}: {exc}"}
+    if not re.match(r"\s*([3-9]|\d{2,})\.", v):
+        return {"version": None,
+                "error": f"`{BNG3_DIST}` {v} is PyBioNetGen, not BioNetGen 3 (3.x)"}
+    return {"version": v}
+
+
+def bng3_version() -> str | None:
+    """The BNG3 a result names and is keyed on (a job's ``reference_versions``)."""
+    return bng3_identity().get("version")
+
+
+def import_bng3():
+    """Import and return BioNetGen 3's ``bionetgen`` module, refusing PyBioNetGen
+    (which shares the import name) so it can never stand in for BNG3."""
+    ident = bng3_identity()
+    if not ident.get("version"):
+        raise RuntimeError(f"BioNetGen 3 is not installed: {ident.get('error')}")
+    import bionetgen
+
+    return bionetgen
+
+
 @lru_cache(maxsize=1)
 def antimony_identity() -> dict[str, Any]:
     """Version of libantimony (the ``antimony`` package), which converts an
@@ -885,6 +927,7 @@ def environment() -> dict[str, Any]:
         "roadrunner": roadrunner_identity(),
         "copasi": copasi_identity(),
         "amici": amici_identity(),
+        "bng3": bng3_identity(),
         "nfsim": nfsim_identity(),
         "rulemonkey": rulemonkey_identity(),
         "loader": glibc_identity(),

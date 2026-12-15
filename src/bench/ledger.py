@@ -33,7 +33,7 @@ AMICI_PIN = ("AMICI is pinned to 1.1.0, one release below the latest, on purpose
              "[pixi.toml](https://github.com/lanl/bngsim-benchmarks/blob/"
              "616cca6eb9f78eaa139de92bffbf3265896a51a4/pixi.toml#L81-L93) says.")
 # The engines as their failures are grouped, in this order; any other after, by name.
-ORDER = ("run_network", "nfsim", "rulemonkey", "roadrunner", "copasi", "amici")
+ORDER = ("run_network", "nfsim", "rulemonkey", "roadrunner", "copasi", "amici", "bng3")
 
 
 def _issues(text: str | None) -> list[str]:
@@ -204,7 +204,7 @@ def markdown(led: dict[str, Any]) -> str:
     pinned = ", ".join(f"{name} {v}" for name, v in (
         ("BioNetGen (run_network, NFsim)", (pins.get("bionetgen") or {}).get("version")),
         ("libRoadRunner", pins.get("roadrunner")), ("COPASI", pins.get("copasi")),
-        ("AMICI", pins.get("amici")),
+        ("AMICI", pins.get("amici")), ("BNG3", pins.get("bng3")),
         ("RuleMonkey", (pins.get("rulemonkey") or {}).get("version"))) if v)
     total = sum(e["failures"] for e in led["engines"])
     unfiled = sum(e["not_filed"] for e in led["engines"])

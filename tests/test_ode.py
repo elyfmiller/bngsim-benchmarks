@@ -88,10 +88,11 @@ def test_reference_versions_are_part_of_the_ode_freshness_key(spec_data, write_s
     monkeypatch.setattr(ode.env, "roadrunner_identity", lambda: {"version": "9.9.9"})
     monkeypatch.setattr(ode.env, "copasi_identity", lambda: {"version": "4.48.311"})
     monkeypatch.setattr(ode.env, "amici_identity", lambda: {"version": "1.1.0"})
+    monkeypatch.setattr(ode.env, "bng3_identity", lambda: {"version": "3.0.0a1"})
     problem = specs.load(write_spec(spec_data))
     correctness, _ = ode.jobs(problem)
     assert correctness.definition["reference_versions"] == {
-        "roadrunner": "9.9.9", "copasi": "4.48.311", "amici": "1.1.0",
+        "roadrunner": "9.9.9", "copasi": "4.48.311", "amici": "1.1.0", "bng3": "3.0.0a1",
     }
     assert "reference_versions" in correctness.canonical()
 

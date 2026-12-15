@@ -11,6 +11,11 @@ reference ODE engine in ``REFERENCE_ENGINES``:
   library driven through BASICO, reading the same exported SBML.
 - **amici** -- AMICI's CVODES, which compiles the exported SBML to a C++/SWIG
   extension once and then integrates the forward problem.
+- **bng3** -- BioNetGen 3 (RuleWorld/BNG3), the C++ successor to BioNetGen 2,
+  reading the same ``.net`` as run_network through BNGL actions (``readFile`` +
+  ``simulate``) executed in-process, and integrating it with its own (``native``)
+  CVODE; never its optional BNGsim backend. Every run reads the ``.net`` again:
+  its Python API keeps no network loaded from a ``.net`` (``Bng3ODE``).
 
 Further SBML-reading references drop in the same way, with the same
 warm/run/config contract; nothing else changes when one is added. Adding one
@@ -68,8 +73,8 @@ before it is built in the timing process, so a reference that crashes or hangs
 there is recorded and dropped as well.
 
 **Column alignment** is the one real correctness risk, and it is self-checking:
-run_network reads the same ``.net`` as BNGsim, so its columns share that order by
-construction; an SBML engine's columns are aligned to BNGsim's ``species_names``
+run_network and BNG3 read the same ``.net`` as BNGsim, so their columns share that
+order by construction; an SBML engine's columns are aligned to BNGsim's ``species_names``
 by a species-name -> SBML-id map (not by position), guarding on an equal count.
 If an alignment were wrong, the verdict would fail.
 
@@ -99,7 +104,9 @@ run_network: if the SBML has no faithful BNGL form, or BNGsim on the derived
 network does not reproduce BNGsim on the SBML, run_network is *not applicable*
 to the model. That is recorded with its reason, and it is left out of the count
 of references, not counted as a failure. A run_network failure after a faithful
-derivation is a reference failure like any other.
+derivation is a reference failure like any other. BNG3 runs the same phases on the
+same derived network (``Bng3SBML``), so it applies exactly where run_network's
+derivation does.
 
 **Antimony models** (the ode-antimony suite) are converted at job time from a
 member of the other two ODE suites (a spec's ``derived`` block): a BNGL member
@@ -510,6 +517,7 @@ def jobs(problem: Problem) -> list[Job]:
             "roadrunner": env.roadrunner_identity().get("version"),
             "copasi": env.copasi_identity().get("version"),
             "amici": env.amici_version(),
+            "bng3": env.bng3_version(),
         },
     }
     if fmt == "sbml":
@@ -1041,13 +1049,155 @@ class AmiciODE:
         }
 
 
+# BNG3 ignores, without an error, a ``simulate`` option it does not read, so its
+# actions name only options its ODE path reads (ActionDispatch.cpp, v3.0.0a1):
+# method, backend, prefix, t_start, t_end, n_steps, sample_times, atol, rtol,
+# max_step. That path reads no step count (``max_num_steps`` is read only by other
+# actions). ``backend`` is named, as ``native``, so BIONETGEN_FINITE_BACKEND (which
+# the action reads when the option is absent) can never select its BNGsim backend.
+BNG3_SEDML = {"max_step": "simulate action max_step (CVODE maximum step size)",
+              "max_steps": ("not applied: BNG3's simulate action reads no step count on "
+                            "its ODE path (an unread option is ignored, not refused)"),
+              "reduced_model": "full network (BNG3's time course takes no reduction)"}
+
+# BNG3 picks CVODE's linear solver by the network's size, and no ``simulate`` option
+# makes it dense on a large one (``sparse`` only moves a small one to GMRES):
+# OdeIntegrator.cpp, v3.0.0a1, dense below 500 species, else GMRES without a
+# preconditioner (a matrix-free Newton-Krylov solve, no Jacobian), retried once dense
+# when CVODE fails, up to 2,000 species. run_network, by contrast, is run dense on
+# every size (``-b`` only where the model asks for it).
+BNG3_DENSE_BELOW = 500
+BNG3_DENSE_RETRY_UP_TO = 2000
+
+
+def bng3_linear_solver(n_species: int) -> str:
+    """The linear solver BNG3 3.0.0a1 picks for a network of ``n_species`` (its
+    actions name no ``sparse``)."""
+    if n_species < BNG3_DENSE_BELOW:
+        return "dense"
+    if n_species <= BNG3_DENSE_RETRY_UP_TO:
+        return "GMRES, no preconditioner (BNG3's choice from 500 species; dense if CVODE fails)"
+    return "GMRES, no preconditioner (BNG3's choice from 500 species; no dense retry above 2,000)"
+
+
+def bng3_actions(net: Path, prefix: Path, *, t_start: float, rtol: float, atol: float,
+                 t_end: float | None = None, n_steps: int | None = None,
+                 times: list[float] | None = None, max_step: float | None = None) -> str:
+    """The BNGL actions that run one ODE time course of the ``.net`` in BNG3: read
+    the network, then simulate it, writing ``<prefix>.cdat``. Output on ``n_steps``
+    equal steps to ``t_end``, or at ``times`` (``sample_times``, which BNG3 reads as
+    the output rows, the start included)."""
+    for p in (net, prefix):
+        if '"' in str(p):
+            raise RuntimeError(f"cannot quote the path {p} in a BNGL action")
+    opts = ['method=>"ode"', 'backend=>"native"', f'prefix=>"{prefix}"',
+            f"t_start=>{float(t_start)!r}"]
+    if times is not None:
+        opts.append("sample_times=>[" + ",".join(repr(float(t)) for t in times) + "]")
+    else:
+        opts += [f"t_end=>{float(t_end)!r}", f"n_steps=>{int(n_steps)}"]
+    opts += [f"atol=>{float(atol)!r}", f"rtol=>{float(rtol)!r}"]
+    if max_step is not None:
+        opts.append(f"max_step=>{float(max_step)!r}")
+    return ("begin actions\n"
+            f'  readFile({{file=>"{net}"}})\n'
+            f"  simulate({{{','.join(opts)}}})\n"
+            "end actions\n")
+
+
+class _Bng3Actions:
+    """One BNG3 time course of a ``.net``, as BNGL actions executed in-process.
+
+    BNG3's Python API loads only BNGL (``bionetgen.load`` rejects a ``.net``, and a
+    model whose actions ``readFile`` a ``.net`` holds no network ``simulate()`` can
+    use), so a network reaches it as it reaches a BNGL user: an action file that
+    reads the ``.net`` and simulates it, loaded once and executed per run
+    (``BioNetGenModel.execute``). Every run therefore reads and compiles the network
+    again, like run_network's fresh process, without the process start.
+    """
+
+    def __init__(self, net: Path, prefix: Path, **settings):
+        bionetgen = env.import_bng3()
+        self.prefix = Path(prefix).resolve()
+        self.prefix.parent.mkdir(parents=True, exist_ok=True)
+        self.cdat = Path(f"{self.prefix}.cdat")
+        self.net = net = Path(net).resolve()
+        # What picks its linear solver (``bng3_linear_solver``).
+        self.n_species = len(net_species(net.read_text(encoding="utf-8").splitlines()))
+        # What the record shows: the same actions, the paths by their names only.
+        self.recorded = bng3_actions(Path(net.name), Path(self.prefix.name), **settings)
+        self.bngl = Path(f"{self.prefix}_actions.bngl")
+        self.bngl.write_text(bng3_actions(net, self.prefix, **settings), encoding="utf-8")
+        t0 = time.perf_counter()
+        self.model = bionetgen.load(str(self.bngl))
+        self.load_seconds = time.perf_counter() - t0
+
+    def launch(self) -> Path:
+        """Execute the actions; the ``.cdat`` they wrote (an earlier run's is removed
+        first, so it cannot stand in for this one's)."""
+        self.cdat.unlink(missing_ok=True)
+        self.model.execute()
+        if not self.cdat.exists():
+            raise RuntimeError("BNG3 produced no .cdat")
+        return self.cdat
+
+
+class Bng3ODE:
+    """BioNetGen 3 (RuleWorld/BNG3) as a reference engine, reading the same ``.net``
+    as BNGsim and run_network.
+
+    Its own CVODE integrates the network (BNG3's ``native`` backend, named in the
+    action, never its optional BNGsim backend: ``bng3_actions``), set up as
+    run_network's is (BDF, Newton, CVODE's difference-quotient Jacobian), with the
+    linear solver BNG3 picks by size: dense below 500 species, as run_network runs,
+    GMRES from 500 (``bng3_linear_solver``; a model's ``sparse`` option is not
+    passed). Columns are the ``.net``'s species order, BNGsim's, as run_network's are, so no
+    name map is needed. Timed in-process, the network read again in every run
+    (``_Bng3Actions``).
+    """
+
+    NAME = "bng3"
+    INPUT = "net"
+
+    def __init__(self, net: Path, proto: dict[str, Any], out_prefix: Path, *,
+                 sparse: bool, timeout: float):
+        self.proto = proto
+        self.engine = _Bng3Actions(
+            net, out_prefix, t_start=float(proto["t_start"]), t_end=float(proto["t_end"]),
+            n_steps=int(proto["n_steps"]), rtol=float(proto["rtol"]),
+            atol=float(proto["atol"]), max_step=proto.get("max_step"))
+        self.load_seconds = self.engine.load_seconds
+
+    def launch(self) -> Path:
+        return self.engine.launch()
+
+    def run(self) -> np.ndarray:
+        return read_dat(self.launch())[1]
+
+    # Every run reads the network again; there is no cheaper warm run.
+    warm = run
+
+    @staticmethod
+    def trajectory(values: np.ndarray) -> np.ndarray:
+        return np.array(values)
+
+    def config(self) -> dict[str, Any]:
+        return {"integrator": "CVODE (BNG3's native backend)",
+                "linear_solver": bng3_linear_solver(self.engine.n_species),
+                "version": env.bng3_version(),
+                "input": ".net, by BNGL actions (readFile + simulate)",
+                "actions": self.engine.recorded,
+                **sedml_settings(self.proto, BNG3_SEDML)}
+
+
 # The reference engines BNGsim is compared against, in a fixed order. run_network
-# builds from the ``.net``; roadrunner, copasi and amici from the SBML.
+# and bng3 build from the ``.net``; roadrunner, copasi and amici from the SBML.
 REFERENCE_ENGINES: dict[str, type] = {
     RunNetworkODE.NAME: RunNetworkODE,
     RoadRunnerODE.NAME: RoadRunnerODE,
     CopasiODE.NAME: CopasiODE,
     AmiciODE.NAME: AmiciODE,
+    Bng3ODE.NAME: Bng3ODE,
 }
 
 
@@ -1581,6 +1731,14 @@ class RunNetworkSBML:
         path.write_text("".join(_set_net_values(self.lines, self.rows, values)), encoding="utf-8")
         return path
 
+    def _solve(self, j: int, net: Path, phase: dict[str, Any], prefix: Path):
+        """One phase: its output times, every species' values, and what the record
+        shows of the call."""
+        p = self.proto
+        cmd = _phase_command(net, phase, float(p["rtol"]), float(p["atol"]), prefix)
+        t, values, _ = _run_network(cmd, prefix, timeout=self.timeout)
+        return t, values, _summarized_command(recorded_command(cmd), phase)
+
     def run(self):
         p = self.proto
         outputs = []
@@ -1589,14 +1747,13 @@ class RunNetworkSBML:
         for j, phase in enumerate(self.phases):
             net = self._phase_net(j, state, phase["changes"])
             prefix = Path(f"{self.out_prefix}_p{j}")
-            cmd = _phase_command(net, phase, float(p["rtol"]), float(p["atol"]), prefix)
-            t, values, _ = _run_network(cmd, prefix, timeout=self.timeout)
+            t, values, recorded = self._solve(j, net, phase, prefix)
             if values.shape[1] != len(self.rows):
-                raise RuntimeError(f"run_network wrote {values.shape[1]} species columns, "
+                raise RuntimeError(f"{self.NAME} wrote {values.shape[1]} species columns, "
                                    f"the derived network has {len(self.rows)}")
             outputs.append((t, values))
             state = values[-1]
-            commands.append(_summarized_command(recorded_command(cmd), phase))
+            commands.append(recorded)
         self.commands = commands
         times, rows = stitch(outputs, self.phases, output_times(p), _time_scale(p))
         return times, rows[:, self.columns]
@@ -1616,6 +1773,49 @@ class RunNetworkSBML:
                 "phases": len(self.phases), "commands": self.commands,
                 "boundary_times": self.boundary,
                 **sedml_settings(self.proto, RUN_NETWORK_SEDML)}
+
+
+class Bng3SBML(RunNetworkSBML):
+    """BNG3 on the network derived from the SBML, through the same phases as
+    run_network: each phase's ``.net`` (the state the last phase left, and any value
+    the protocol sets in between) read and simulated by BNGL actions
+    (``_Bng3Actions``). It shares run_network's derivation and so its applicability
+    (``_not_applicable``). BNG3 reads SBML itself only through its Atomizer, which
+    would test that import rather than its solver, so it is not used here."""
+
+    NAME = "bng3"
+    INPUT = "derived"
+
+    def __init__(self, derived: dict[str, Any], proto: dict[str, Any], out_prefix: Path, *,
+                 timeout: float):
+        super().__init__(derived, proto, out_prefix, timeout=timeout)
+        env.import_bng3()
+        # One loaded action file per phase: a phase reads the same path every run,
+        # rewritten by ``_phase_net`` with that run's state before it is executed (a
+        # phase handed another path is loaded again, so it never reads a stale one).
+        self._actions: dict[int, _Bng3Actions] = {}
+
+    def _solve(self, j: int, net: Path, phase: dict[str, Any], prefix: Path):
+        p = self.proto
+        engine = self._actions.get(j)
+        if engine is None or engine.net != Path(net).resolve():
+            t0, t1 = float(phase["t_start"]), float(phase["t_end"])
+            grid = ({"t_end": t1, "n_steps": int(phase["n"])} if "dt" in phase
+                    else {"times": [t0, *(float(t) for t in phase["times"])]})
+            engine = _Bng3Actions(net, prefix, t_start=t0, rtol=float(p["rtol"]),
+                                  atol=float(p["atol"]), max_step=p.get("max_step"), **grid)
+            self._actions[j] = engine
+        t, values, _ = read_dat(engine.launch())
+        return t, values, engine.recorded
+
+    def config(self) -> dict[str, Any]:
+        return {"integrator": "CVODE (BNG3's native backend)",
+                "linear_solver": bng3_linear_solver(len(self.rows)),
+                "version": env.bng3_version(),
+                "input": "network derived from the SBML, by BNGL actions (readFile + simulate)",
+                "phases": len(self.phases), "actions": self.commands,
+                "boundary_times": self.boundary,
+                **sedml_settings(self.proto, BNG3_SEDML)}
 
 
 def _bngsim_net_phases(net: Path, phases: list[dict[str, Any]], proto: dict[str, Any],
@@ -1792,7 +1992,17 @@ SBML_REFERENCE_ENGINES: dict[str, type] = {
     RoadRunnerSBML.NAME: RoadRunnerSBML,
     CopasiSBML.NAME: CopasiSBML,
     AmiciSBML.NAME: AmiciSBML,
+    Bng3SBML.NAME: Bng3SBML,
 }
+
+
+def _derived_readers() -> list[str]:
+    """The references of an SBML model that read the network derived from it:
+    run_network, which it is derived for, and every other registered reference that
+    reads it (BNG3). They apply only where a faithful network can be derived
+    (``_not_applicable``)."""
+    return ["run_network", *(n for n, c in SBML_REFERENCE_ENGINES.items()
+                             if n != "run_network" and getattr(c, "INPUT", None) == "derived")]
 
 
 # --------------------------------------------------------------------------- #
@@ -2221,6 +2431,7 @@ BUILD_STAGE = {
     "roadrunner": "SBML load (LLVM JIT)",
     "copasi": "SBML load",
     "amici": "SBML import + C++ compile",
+    "bng3": "read .net + solve (in-process)",
 }
 
 
@@ -2565,24 +2776,30 @@ def stored_trajectories(prep: dict[str, Any], bn: np.ndarray | None,
 def _not_applicable(prep: dict[str, Any], workdir: Path, budget: float,
                     timeout: float) -> dict[str, str]:
     """References that do not apply to this model, each with its reason; for an
-    SBML model, run_network when no faithful network can be derived. Records the
-    derivation in the measurements either way, and on success leaves the derived
-    network in ``prep`` for run_network to read. run_network cannot cap its step, so
-    on a model whose SED-ML caps it (``max_step``) it is not run, and no network is
-    derived for it."""
+    SBML model, the references that read the network derived from it (run_network
+    and BNG3: ``_derived_readers``) when no faithful network can be derived. Records
+    the derivation in the measurements either way, and on success leaves the derived
+    network in ``prep`` for them to read. run_network cannot cap its step, so on a
+    model whose SED-ML caps it (``max_step``) it is not run, and no network is
+    derived for it; BNG3, which reads the network derived for run_network, then has
+    none to read."""
     if prep.get("format") != "sbml":
         return {}
     if prep["proto"].get("max_step") is not None:
         reason = RUN_NETWORK_NO_MAX_STEP.format(h=float(prep["proto"]["max_step"]))
         prep["info"]["derived_network"] = {"skipped": reason}
         _progress(f"run_network: not applicable ({reason})")
-        return {"run_network": reason}
+        out = {"run_network": reason}
+        for name in _derived_readers():
+            out.setdefault(name, "no network is derived from the SBML, since run_network, "
+                                 f"which it is derived for, does not apply ({reason})")
+        return out
     derived = _derive_isolated(prep, workdir, budget, timeout)
     prep["info"]["derived_network"] = derived.get("info", {})
     if derived.get("applicable"):
         prep["derived"] = derived
         return {}
-    return {"run_network": str(derived.get("reason"))}
+    return {name: str(derived.get("reason")) for name in _derived_readers()}
 
 
 def _reference_verdict(bn: np.ndarray, ref: np.ndarray, atol: float, config: dict[str, Any],

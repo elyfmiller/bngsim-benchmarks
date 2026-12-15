@@ -246,15 +246,23 @@ def read_dat(path: Path) -> tuple[np.ndarray, np.ndarray, list[str]]:
     return data[:, 0].copy(), data[:, 1:], names
 
 
+# The role of an engine timed in-process that reads its input again in every run
+# (BNG3, by BNGL actions: ``ode.Bng3ODE``), so its load is inside every timed rep.
+READS_INPUT_EACH_RUN = "in-process, reads the .net in every run"
+
+
 def engine_role(name: str) -> str:
     """How an engine is timed, for the human-readable timing record (``gather``
     reads it). Derived from the engine name so it never drifts from a registry:
-    run_network is a fresh subprocess per run; every other reference (and BNGsim)
-    is an in-process library timed warm."""
+    run_network is a fresh subprocess per run; BNG3 runs in-process but reads the
+    ``.net`` in every run; every other reference (and BNGsim) is an in-process
+    library timed warm."""
     if name == "bngsim":
         return "warm, in-process (system under test)"
     if name == "run_network":
         return "fresh subprocess"
+    if name == "bng3":
+        return READS_INPUT_EACH_RUN
     return "warm, in-process"
 
 

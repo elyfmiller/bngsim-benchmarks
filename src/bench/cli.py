@@ -735,6 +735,29 @@ def _check_roadrunner_loads(env) -> bool:
     return True
 
 
+def _check_bng3_loads(env) -> bool:
+    """Whether BioNetGen 3, a reference ODE engine, imports here.
+
+    The environment is pinned to install it (``bionetgen`` 3.x on PyPI, imported as
+    ``bionetgen``); a missing or unimportable package, or PyBioNetGen in its place
+    (the same name below 3.0), is a broken environment, so this FAILs rather than
+    warns. The import confirms its C++ extension loads on this host.
+    """
+    ident = env.bng3_identity()
+    if not ident.get("version"):
+        print(f"FAIL BNG3: {ident.get('error') or 'not installed'} "
+              "(pinned in pixi.toml as `bionetgen`)")
+        return False
+    try:
+        env.import_bng3()
+    except Exception as exc:  # noqa: BLE001
+        print(f"FAIL BNG3 {ident['version']} does not import: "
+              f"{type(exc).__name__}: {exc}")
+        return False
+    print(f"OK   BNG3 {ident['version']} imports")
+    return True
+
+
 def _check_copasi_loads(env) -> bool:
     """Whether COPASI, the SBML reference ODE engine driven through BASICO, works here.
 
@@ -1046,6 +1069,7 @@ def cmd_doctor(args) -> int:
     ok = _check_roadrunner_loads(env) and ok
     ok = _check_copasi_loads(env) and ok
     ok = _check_amici_loads(env) and ok
+    ok = _check_bng3_loads(env) and ok
     if not g.get("error"):
         ok = _check_nfsim_loads(env) and ok
     ok = _check_rulemonkey_runs(env) and ok

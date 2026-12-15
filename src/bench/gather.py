@@ -462,6 +462,9 @@ def _sens_presim(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
 # The role ``run_timing`` records for an engine run as a fresh process per solve: its
 # load is inside every timed rep, so there is no separate pre-sim number to report.
 _FRESH_SUBPROCESS = "fresh subprocess"
+# The same for an in-process engine that reads its input again in every run (BNG3:
+# ``capabilities._common.READS_INPUT_EACH_RUN``).
+_READS_INPUT_EACH_RUN = "in-process, reads the .net in every run"
 _IN_SIM = "in sim"
 
 
@@ -493,6 +496,8 @@ def _presim_cells(d: dict[str, Any] | None) -> tuple[str, str]:
     input step is named after the parts, outside the total."""
     if d and d.get("role") == _FRESH_SUBPROCESS:
         return _IN_SIM, "fresh subprocess per rep"
+    if d and d.get("role") == _READS_INPUT_EACH_RUN:
+        return _IN_SIM, "reads the .net in every rep"
     parts = []
     for key in _PRESIM_PARTS:
         v = (d or {}).get(key)
@@ -965,7 +970,8 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
               "as measured when that build was made (on the CPU named), reused from the "
               "store of compiled models; its load was measured here, and no pre-sim "
               "total is made of the two. *in sim*: "
-              "the engine runs as a fresh subprocess per solve, so its load is inside "
+              "the engine runs as a fresh subprocess per solve (run_network), or reads "
+              "its .net again in every solve (BNG3), so its load is inside "
               "every sim rep. *sim* is the warm-solve median over the rounds, with a "
               "bootstrap 95% CI; *crash*: the reference failed to run and was dropped "
               "from the timed set (its error is in the JSON row); *timeout*: it ran "
