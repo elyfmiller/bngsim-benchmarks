@@ -221,15 +221,14 @@ def copasi_identity() -> dict[str, Any]:
 
 
 # AMICI builds the environment may pin that are not releases: a tag of a fork that is
-# an AMICI release plus upstream fixes and nothing else (see pixi.toml), by the commit
-# the tag names -> the upstream pull requests it backports. Such a build keeps the
-# release's version.txt, so ``amici.__version__`` cannot tell it from the release;
-# where it was installed from can (``amici_identity``).
-AMICI_BACKPORTS: dict[str, tuple[str, ...]] = {
-    # wshlavacek/AMICI v1.2.0-bench.2: AMICI 1.2.0 plus these three.
-    "f9f0dfe35e1299145da0379797f565e71eed5e5d": (
-        "AMICI-dev/AMICI#3566", "AMICI-dev/AMICI#3615", "AMICI-dev/AMICI#3627"),
-}
+# an AMICI release plus upstream fixes and nothing else, by the commit the tag names ->
+# the upstream pull requests it backports. Such a build keeps the release's
+# version.txt, so ``amici.__version__`` cannot tell it from the release; where it was
+# installed from can (``amici_identity``). Empty while the environment pins a release
+# (AMICI 1.3.0, from PyPI: see pixi.toml). Its last entry was wshlavacek/AMICI
+# v1.2.0-bench.2 (f9f0dfe3), AMICI 1.2.0 plus AMICI-dev/AMICI#3566, #3615 and #3627,
+# all three of which 1.3.0 carries; results keyed on that build keep its label.
+AMICI_BACKPORTS: dict[str, tuple[str, ...]] = {}
 
 
 def _direct_url(dist) -> dict[str, Any] | None:
@@ -278,10 +277,11 @@ def _repo_name(url: str) -> str:
 def amici_label(version: str, url: str, tag: str | None, commit: str) -> str:
     """What a result names an AMICI built from git: the release it is, what it adds,
     and where it came from, e.g. ``1.2.0 + backported fixes (wshlavacek/AMICI
-    v1.2.0-bench.2, f9f0dfe3)``. "Backported fixes" for a commit in AMICI_BACKPORTS,
-    "unreleased changes" for any other. Shared by ``amici_identity`` (from the
-    install) and ``bench.staleness.pins`` (from pixi.toml and pixi.lock), so the two
-    agree on what the environment pins."""
+    v1.2.0-bench.2, f9f0dfe3)`` (the fork the environment pinned before AMICI 1.3.0).
+    "Backported fixes" for a commit in AMICI_BACKPORTS, "unreleased changes" for any
+    other. Shared by ``amici_identity`` (from the install) and
+    ``bench.staleness.pins`` (from pixi.toml and pixi.lock), so the two agree on what
+    the environment pins."""
     what = "backported fixes" if commit in AMICI_BACKPORTS else "unreleased changes"
     where = " ".join(x for x in (_repo_name(url), tag) if x)
     return f"{version} + {what} ({where}, {commit[:8]})"
@@ -296,9 +296,11 @@ def amici_identity() -> dict[str, Any]:
     compiled SWIG core). ``{version: None, error}`` when absent -- the environment
     is pinned to install it, so that is a broken environment, reported as such.
 
-    The environment builds AMICI 1.2.0 plus upstream fixes from a tag of a fork
-    (see ``pixi.toml``) whose version is the release's, so the version alone would
-    read as stock 1.2.0. For an install from git, ``source`` records the repository,
+    The environment installs a release (AMICI 1.3.0, from PyPI: see ``pixi.toml``),
+    which its version names. A build from git keeps the version of the release it
+    started from, so the version alone would read as that release (as the fork the
+    environment pinned before 1.3.0, 1.2.0 plus backported fixes, would have read as
+    stock 1.2.0). For an install from git, ``source`` records the repository,
     tag, commit and subdirectory (from the distribution's ``direct_url.json``),
     ``patched`` is True, ``backports`` names the upstream pull requests the commit
     carries (AMICI_BACKPORTS; None for a commit the harness does not know) and

@@ -342,9 +342,9 @@ def sbml2amici(sbml: Path, options: dict[str, Any]):
     """A compile function for ``amici_cache.build``: ``sbml2amici`` with exactly the
     keyed ``options`` (and no output)."""
     def compile(name: str, outdir: Path) -> None:
-        import amici
+        from amici.importers.sbml import SbmlImporter
 
-        amici.SbmlImporter(str(sbml)).sbml2amici(name, str(outdir), verbose=False, **options)
+        SbmlImporter(str(sbml)).sbml2amici(name, str(outdir), verbose=False, **options)
     return compile
 
 
@@ -932,17 +932,17 @@ class AmiciODE:
     the same independent-integration-from-initial-state contract roadrunner's
     ``reset()`` does. (The reused-solver root-finding leak of the AMICI 1.2.0
     release, AMICI-dev/AMICI#3512, could not reach a run this way, and is fixed in
-    the build besides.)
+    1.3.0, the release the environment pins, besides.)
 
     Columns are read as **amounts** (``rdata.x``, the model state) and aligned to
     BNGsim's order by SBML id via the name map, never by position; BNG-derived SBML
     has a unit compartment, so an amount equals a concentration numerically and is
-    what BNGsim's ``.species`` reports. The build is AMICI 1.2.0 plus backported
-    upstream fixes (see ``pixi.toml``), named by ``env.amici_version()`` as such, never
-    as the 1.2.0 it reports. A non-finite output with a success status
-    (AMICI-dev/AMICI#3513, still open) is raised as AMICI's failure. The 1.x API is
-    snake_case throughout, with the solver enums living in ``amici.sim.sundials``
-    (not top-level ``amici``).
+    what BNGsim's ``.species`` reports. The build is the AMICI 1.3.0 release (see
+    ``pixi.toml``), named by ``env.amici_version()``. A non-finite output with a
+    success status (AMICI-dev/AMICI#3513, closed as fixed in 1.3.0; kept as a
+    defence) is raised as AMICI's failure. The 1.x API is snake_case throughout,
+    with the solver enums living in ``amici.sim.sundials`` (not top-level
+    ``amici``).
     """
 
     NAME = "amici"
@@ -1009,9 +1009,10 @@ class AmiciODE:
             raise RuntimeError(amici_failure(rdata, solver, self._budget))
         x = np.asarray(rdata.x)
         # A success status does not by itself guarantee finite output
-        # (AMICI-dev/AMICI#3513, open: NaN with status 0), and a silent NaN would
-        # slip past the verdict's NaN-skipping error metric, so every state at every
-        # output time must be finite, or this run is AMICI's failure.
+        # (AMICI-dev/AMICI#3513: NaN with status 0, closed as fixed in 1.3.0; kept as
+        # a defence), and a silent NaN would slip past the verdict's NaN-skipping error
+        # metric, so every state at every output time must be finite, or this run is
+        # AMICI's failure.
         require_finite_amici("rdata.x", x, times=rdata.ts)
         return rdata, x
 

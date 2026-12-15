@@ -57,9 +57,13 @@ def bngsim_oracle(case: oc.Case, net_path: Path, *, rtol: float = oc.RTOL,
 
 def _amici_oracle_model(case: oc.Case, sbml: Path):
     options = {"generate_sensitivity_code": True}
+    # An output directory per case, as each fixture has: the oracles' SBML share one
+    # directory of the cache, and AMICI (since 1.3.0) clears an import's output
+    # directory first and refuses one that holds another model's files (a shared
+    # ``amici_oracle`` an older AMICI filled with every case's package).
     build = amici_cache.build(
         inputs={"sbml": sbml}, sbml=sbml, options=options,
-        module=f"bench_sens_conf_{case.id}", outdir=sbml.parent / "amici_oracle",
+        module=f"bench_sens_conf_{case.id}", outdir=sbml.parent / f"amici_oracle_{case.id}",
         compile=sbml2amici(sbml, options), load=import_amici_module, label=sbml.name)
     return build
 

@@ -13,6 +13,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from conftest import fake_amici_sbml_importer
+
 from bench import jobs, specs
 from bench.capabilities import _common, ode
 
@@ -471,7 +473,7 @@ class _FakeAmici(types.ModuleType):
             def sbml2amici(self, name, outdir, **kwargs):
                 outer.sbml2amici_calls.append((name, outdir, kwargs))
 
-        self.SbmlImporter = _Importer
+        self._sbml_importer = _Importer
 
         class _Module:
             def get_model(self):
@@ -502,6 +504,7 @@ def fake_amici(monkeypatch):
     monkeypatch.setitem(sys.modules, "amici", fake)
     monkeypatch.setitem(sys.modules, "amici.sim", types.ModuleType("amici.sim"))
     monkeypatch.setitem(sys.modules, "amici.sim.sundials", fake._sundials)
+    fake_amici_sbml_importer(monkeypatch, fake._sbml_importer)
     return fake
 
 
@@ -559,6 +562,7 @@ def _install_fake_amici(monkeypatch, fake):
     monkeypatch.setitem(sys.modules, "amici", fake)
     monkeypatch.setitem(sys.modules, "amici.sim", types.ModuleType("amici.sim"))
     monkeypatch.setitem(sys.modules, "amici.sim.sundials", fake._sundials)
+    fake_amici_sbml_importer(monkeypatch, fake._sbml_importer)
 
 
 @pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
@@ -731,9 +735,10 @@ def test_amici_names_every_way_it_reports_a_used_up_budget(tmp_path):
 
     def runs(stage):
         import amici
+        from amici.importers.sbml import SbmlImporter
         from amici.sim import sundials as ss
 
-        amici.SbmlImporter(str(xml)).sbml2amici("rev", str(tmp_path / "rev"), verbose=False)
+        SbmlImporter(str(xml)).sbml2amici("rev", str(tmp_path / "rev"), verbose=False)
         model = amici.import_model_module("rev", str(tmp_path / "rev")).get_model()
         out = {}
 

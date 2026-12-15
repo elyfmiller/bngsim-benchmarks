@@ -913,7 +913,7 @@ class _Captured(Exception):
 def capture(monkeypatch, tmp_path):
     """Run an adapter's constructor up to its build: record the options it keys and
     every keyword its compile passes to AMICI's importer, then stop."""
-    amici = pytest.importorskip("amici")
+    sbml_importers = pytest.importorskip("amici.importers.sbml")
     seen: dict = {}
 
     class Importer:
@@ -923,7 +923,7 @@ def capture(monkeypatch, tmp_path):
         def sbml2amici(self, name, outdir, **kwargs):
             seen["kwargs"] = kwargs
 
-    monkeypatch.setattr(amici, "SbmlImporter", Importer)
+    monkeypatch.setattr(sbml_importers, "SbmlImporter", Importer)
 
     def fake_build(**kw):
         seen["options"] = kw["options"]
@@ -1112,16 +1112,18 @@ def test_a_parallel_import_is_any_stated_number_but_one(value, parallel):
 
 
 @pytest.mark.integration
-def test_amicis_import_pool_does_not_differentiate_as_its_importer_does():
-    """Why every build imports serially: AMICI's pool workers lack its Pow-derivative
-    patch. If this fails, the pinned AMICI applies it there too: check that a parallel
-    import makes the same builds (docs/BUILD_NOTES.md) before letting one run."""
+def test_amicis_import_pool_differentiates_as_its_importer_does():
+    """Why every build imported serially: AMICI 1.2.0's pool workers lacked its
+    Pow-derivative patch. 1.3.0's apply it (this test asserted they did not, until
+    then). Builds still import serially: check that a parallel import makes the same
+    builds (docs/BUILD_NOTES.md) before letting one run. If this fails, the pinned AMICI
+    has lost the patch in its workers again."""
     pytest.importorskip("amici")
     code = (REPO / "tests" / "amici_pool_derivative.py")
     out = subprocess.run([sys.executable, str(code)], capture_output=True, text=True,
                          timeout=600, check=True).stdout.strip().splitlines()[-1]
-    assert json.loads(out) == {"importer_patched": True, "workers_patched": [False, False],
-                               "worker_divides_by_x": True, "importer_divides_by_x": False}
+    assert json.loads(out) == {"importer_patched": True, "workers_patched": [True, True],
+                               "worker_divides_by_x": False, "importer_divides_by_x": False}
 
 
 # --------------------------------------------------------------------------- #

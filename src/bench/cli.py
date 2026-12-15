@@ -785,6 +785,7 @@ def _check_copasi_loads(env) -> bool:
 _AMICI_SELFTEST = r'''
 import sys, tempfile, numpy as np
 import amici
+from amici.importers.sbml import SbmlImporter
 from amici.sim.sundials import run_simulation, SensitivityOrder, LinearMultistepMethod
 
 # A trivial irreversible conversion A -> B, k=1, as SBML. Compiling and running
@@ -814,7 +815,7 @@ SBML = """<?xml version="1.0" encoding="UTF-8"?>
 with tempfile.TemporaryDirectory() as d:
     xml = d + "/m.xml"
     open(xml, "w").write(SBML)
-    amici.SbmlImporter(xml).sbml2amici("st", d + "/st", generate_sensitivity_code=False, verbose=False)
+    SbmlImporter(xml).sbml2amici("st", d + "/st", generate_sensitivity_code=False, verbose=False)
     model = amici.import_model_module("st", d + "/st").get_model()
     model.set_timepoints(np.linspace(0.0, 1.0, 3))
     solver = model.create_solver()
@@ -854,7 +855,7 @@ def _check_amici_loads(env) -> bool:
         # result could not name the AMICI it ran.
         print(f"FAIL AMICI {ident['version']}: {ident['error']}")
         return False
-    # The patched build reports the release's version; name it by its label.
+    # A build from git reports its release's version; name it by its label.
     ident = {**ident, "version": ident.get("label") or ident["version"]}
 
     def _no_core() -> None:  # pragma: no cover - POSIX child setup
