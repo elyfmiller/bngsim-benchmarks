@@ -222,8 +222,12 @@ TIMING_PROTOCOL = {"warmup_rounds": 1, "min_rounds": 5, "max_rounds": 20, "budge
 # interleave's warm-up times; what is timed is unchanged. 3: AMICI's pre-sim may come
 # from a stored build (bench.amici_cache): a timing records whether it did
 # (``codegen_cache_hit``) and where its compile seconds come from
-# (``codegen_seconds_source``); what is timed is unchanged.
-REPRO_CHECK_VERSION = 3
+# (``codegen_seconds_source``); what is timed is unchanged. 4: BNGsim records its
+# species alone (``run(record="species")``, lanl/bngsim#2164, bngsim 0.20.0 on): its
+# solve no longer evaluates every observable and function at each output row, which
+# no comparison reads and no reference does; its species are byte for byte the same,
+# so correctness results stand.
+REPRO_CHECK_VERSION = 4
 # Worst a kept repetition may disagree with the first run, as a fraction of each
 # species' peak, before the timing is not trusted. bngsim reproduces its first run
 # to ~3e-9; a reset that solves another trajectory is off by >=10% of the peak, so
@@ -576,6 +580,27 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
 # --------------------------------------------------------------------------- #
 # The system under test and the reference engines
 # --------------------------------------------------------------------------- #
+def _bngsim_record(sim) -> str:
+    """What a BNGsim solve records: ``"species"`` where its ``Simulator.run`` takes
+    ``record`` (bngsim 0.20.0 on, lanl/bngsim#2164), ``"all"`` before. Every
+    comparison reads the species alone, and every reference returns only the species
+    it is asked for, so a solve need not evaluate each observable and function at
+    every output row; the species are the same either way."""
+    import inspect
+
+    try:
+        takes = "record" in inspect.signature(type(sim).run).parameters
+    except (TypeError, ValueError):
+        takes = False
+    return "species" if takes else "all"
+
+
+def _bngsim_record_kw(sim) -> dict[str, str]:
+    """The ``run`` keyword for :func:`_bngsim_record`'s choice (none for ``"all"``,
+    the default, so an older bngsim is called as before)."""
+    return {"record": "species"} if _bngsim_record(sim) == "species" else {}
+
+
 class BngsimODE:
     """One loaded BNGsim model, ready to integrate the protocol repeatedly.
 
@@ -602,6 +627,7 @@ class BngsimODE:
             rtol=float(p["rtol"]),
             atol=self.atol,
             **_bngsim_steps(p),
+            **_bngsim_record_kw(self.sim),
         )
 
     def warm(self):
@@ -625,6 +651,7 @@ class BngsimODE:
             "load_seconds": self.load_seconds,
             "jacobian_seconds": float(self.sim.last_jacobian_sec),
             "codegen_seconds": float(self.sim.last_codegen_sec),
+            "record": _bngsim_record(self.sim),
             # CVODE's counters for this solve, as bngsim reports them.
             "solver_stats": solver_stats([result]),
             **sedml_settings(self.proto, BNGSIM_SEDML),
@@ -1093,10 +1120,10 @@ def _bngsim_sbml_run(sim, proto: dict[str, Any], *, rtol: float, atol):
     start is a first sample time at the integration start, dropped afterwards."""
     t0, t1 = float(proto["t_start"]), float(proto["t_end"])
     grid = output_times(proto)
-    steps = _bngsim_steps(proto)
+    kw = {**_bngsim_steps(proto), **_bngsim_record_kw(sim)}
     if _close(grid[0], t0, _time_scale(proto)):
-        return sim.run(t_span=(t0, t1), n_points=grid.size, rtol=rtol, atol=atol, **steps)
-    return sim.run(sample_times=[t0, *grid.tolist()], rtol=rtol, atol=atol, **steps)
+        return sim.run(t_span=(t0, t1), n_points=grid.size, rtol=rtol, atol=atol, **kw)
+    return sim.run(sample_times=[t0, *grid.tolist()], rtol=rtol, atol=atol, **kw)
 
 
 def _leading_rows(proto: dict[str, Any]) -> int:

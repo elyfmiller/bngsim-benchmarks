@@ -223,6 +223,34 @@ def test_bngsim_integrates_from_t_start_when_the_output_starts_later(fake_bngsim
     assert eng.trajectory(result).shape == (4, 1)
 
 
+class _FakeSimWithRecord(_FakeSim):
+    """A bngsim (0.20.0 on) whose run takes ``record`` (lanl/bngsim#2164)."""
+
+    def run(self, t_span=None, n_points=None, *, sample_times=None, rtol=None, atol=None,
+            record="all", **kw):
+        return super().run(t_span, n_points, sample_times=sample_times, rtol=rtol, atol=atol,
+                           record=record, **kw)
+
+
+def test_bngsim_records_its_species_alone_where_it_can(fake_bngsim):
+    # Every comparison reads the species alone, so a bngsim that can skip the
+    # observables and functions at each output row is asked to, on both grids.
+    fake_bngsim.Simulator = _FakeSimWithRecord
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto())
+    result = eng.run()
+    ode.BngsimSBML(Path("m.xml"), ["A"], _proto(output_start=4, n_steps=3)).run()
+    assert [c["record"] for c in _FakeSim.calls] == ["species", "species"]
+    assert _FakeSim.calls[1]["sample_times"] == [0.0, 4.0, 6.0, 8.0, 10.0]
+    assert eng.config(result)["record"] == "species"
+
+
+def test_an_older_bngsim_is_called_without_record(fake_bngsim):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto())
+    result = eng.run()
+    assert "record" not in _FakeSim.calls[0]
+    assert eng.config(result)["record"] == "all"
+
+
 def test_bngsim_without_a_compared_species_fails_loudly(fake_bngsim):
     eng = ode.BngsimSBML(Path("m.xml"), ["A", "Z"], _proto())
     with pytest.raises(RuntimeError, match="no column for 1 compared SBML species"):
