@@ -186,7 +186,7 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "timing check changed: all 10 members"
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
    ],
    "notes": []
   },
@@ -266,7 +266,7 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "timing check changed: all 10 members"
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
    ],
    "notes": []
   },
