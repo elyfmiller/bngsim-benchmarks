@@ -1459,6 +1459,8 @@ def _sharding_section(entries: list[dict[str, Any]]) -> list[str]:
     """The landing page's parameter-sharding section, empty when there is none."""
     if not entries:
         return []
+    from . import plots
+
     rows = []
     for e in entries:
         b = e.get("bngsim") or {}
@@ -1487,6 +1489,15 @@ def _sharding_section(entries: list[dict[str, Any]]) -> list[str]:
             *_table(["snapshot", "BNGsim", "timing node", "jobs", "configurations",
                      "correctness", "best speedup", "data"],
                     "lllrrrll", rows),
+            "",
+            (f"The newest snapshot's configurations, from its `sharding.csv`: (a) the "
+             "wall-clock speedup over the coupled serial solve and (b) the parallel "
+             "efficiency, speedup per worker, against the number of workers (one "
+             "parameter chunk each). A member keeps its colour and marker in both "
+             "panels; `auto` is solid, `fitted` dashed. Above 1× in (a), sharding "
+             "beats the serial solve; on the dotted line, it scales perfectly."),
+            "",
+            f"![{plots.SHARDING_TITLE}](sharding/{plots.FIGURE_DIR}/{plots.SHARDING_FIGURE})",
             ""]
 
 
@@ -1787,6 +1798,8 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
     from . import plots
 
     files.update(plots.generated(published))
+    # The parameter-sharding figure, from the newest snapshot's committed CSV.
+    files.update(plots.sharding_generated(published, idx.get("sharding") or []))
     return files
 
 
