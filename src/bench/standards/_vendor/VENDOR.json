@@ -1,8 +1,8 @@
 {
  "schema": 1,
  "source": "lanl/bngsim",
- "ref": "v0.19.0",
- "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+ "ref": "v0.20.0",
+ "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83",
  "note": "Adapted only imports and output/cache paths; the grading and scoring logic is upstream's.",
  "files": {
   "_effort.py": {
@@ -17,18 +17,18 @@
   },
   "_engines.py": {
    "upstream": "benchmarks/suites/sbml_test_suite/_engines.py",
-   "upstream_sha256": "d031c108d2b2d75086513c8b5860a9bb3e4bd2cd57df26aeac70add1bc71e2b4",
-   "sha256": "8ad54b9fae8196058ca0c9cf4fe6bc10ad20468ba973da9135b21b5cadda04c4"
+   "upstream_sha256": "730435189c6ce2487e011c957e3e69054739fd6fe0fc899cd03e3004628e1b54",
+   "sha256": "8ed5b32e5a388a0e4bc292fd68e16bdb34e4ae9c6b43279437b34dbf44c28016"
   },
   "fair.py": {
    "upstream": "benchmarks/suites/sbml_test_suite/run.py",
-   "upstream_sha256": "7c2a67c1fc05a64489ee803f2b072a5c61a06c18758c76768ba9772720f0abc7",
-   "sha256": "150f32420a04abc888c0a74f52a46407be78c3090b1d9fbcf656bb3dfd9528a4"
+   "upstream_sha256": "f6a0580330a5798b1063ec4064c62a83d7616634ce5c457e418753f173f8d381",
+   "sha256": "61ca0faf808d47e43cd68cf6290dd4e9a723f9568536fe17a86f0e51d1c8ac27"
   },
   "score.py": {
    "upstream": "benchmarks/suites/sbml_test_suite/testrunner/score.py",
-   "upstream_sha256": "d02f6c58d5d7395b452018cffbb7e736b73f58b62dfa25169ce1e3c62b3086b9",
-   "sha256": "c466b209c500e55d9fb2bb3f06626ed6039a969d16374e1c7cf7317a6bcd4fdc"
+   "upstream_sha256": "ab761f41d0f698787c95e89acd27c6eb6e925271ebd77e1b9d6e9d45d6223c99",
+   "sha256": "5bd7b7ca01a33cd0b7f5985934ef30f5fe0373d20037fdfa2b611aafd9f3e078"
   },
   "bngsim-unsupported-tags.txt": {
    "upstream": "benchmarks/suites/sbml_test_suite/testrunner/bngsim-unsupported-tags.txt",

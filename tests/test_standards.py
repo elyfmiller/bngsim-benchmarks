@@ -16,7 +16,22 @@ import pytest
 from bench import standards
 
 
-def _case(root: Path, cid: str = "00001", *, steps: int = 10, wrong: bool = False) -> Path:
+# k = 0.5 * (avogadro - 6.02214e23) / 1.79e17: exactly 0.5 with the SBML spec's
+# 6.02214179e23, but about 0.21 with the SI 6.02214076e23, so the case matches
+# its reference only in the SBML Test Suite's conventions.
+_AVOGADRO_K = """<listOfParameters><parameter id="k" constant="true"/></listOfParameters>
+<listOfInitialAssignments><initialAssignment symbol="k">
+<math xmlns="http://www.w3.org/1998/Math/MathML"><apply><times/><cn>0.5</cn>
+<apply><divide/><apply><minus/>
+<csymbol encoding="text" definitionURL="http://www.sbml.org/sbml/symbols/avogadro">avogadro</csymbol>
+<cn type="e-notation">6.02214<sep/>23</cn></apply>
+<cn type="e-notation">1.79<sep/>17</cn></apply></apply></math>
+</initialAssignment></listOfInitialAssignments>"""
+_PLAIN_K = '<listOfParameters><parameter id="k" value="0.5" constant="true"/></listOfParameters>'
+
+
+def _case(root: Path, cid: str = "00001", *, steps: int = 10, wrong: bool = False,
+          avogadro: bool = False) -> Path:
     suite = root / "cases" / "semantic"
     case = suite / cid
     case.mkdir(parents=True)
@@ -38,7 +53,7 @@ def _case(root: Path, cid: str = "00001", *, steps: int = 10, wrong: bool = Fals
 <listOfSpecies><species id="S" compartment="c" initialConcentration="1"
  hasOnlySubstanceUnits="false" boundaryCondition="false" constant="false"/>
 </listOfSpecies>
-<listOfParameters><parameter id="k" value="0.5" constant="true"/></listOfParameters>
+""" + (_AVOGADRO_K if avogadro else _PLAIN_K) + """
 <listOfReactions><reaction id="r" reversible="false">
 <listOfReactants><speciesReference species="S" stoichiometry="1" constant="true"/>
 </listOfReactants>
@@ -61,6 +76,15 @@ def test_the_vendored_unsupported_manifest_is_the_installed_bngsim_ssot():
     from bngsim import _sbml_unsupported
 
     assert standards.MANIFEST.read_text() == _sbml_unsupported.manifest_text()
+
+
+def test_the_vendored_harness_matches_its_recorded_source():
+    record = json.loads((standards.VENDOR / "VENDOR.json").read_text())
+    assert record["source"] == standards.HARNESS_SOURCE
+    assert (record["ref"], record["commit"]) == (standards.HARNESS_REF,
+                                                 standards.HARNESS_COMMIT)
+    for name, entry in record["files"].items():
+        assert standards.sha256_file(standards.VENDOR / name) == entry["sha256"], name
 
 
 def test_pin_verification_and_manifest_detect_changes(tmp_path, monkeypatch):
@@ -117,6 +141,34 @@ def test_the_fair_runner_and_official_scorer_on_a_synthetic_case(tmp_path):
     assert row["current"] and row["name"] == standards.NAME
 
 
+def test_bngsim_runs_and_is_recorded_in_the_sbml_test_suite_conventions(tmp_path, monkeypatch):
+    # The flag wins over the environment: BNGSIM_SBML_TEST_SUITE=0 does not turn
+    # the conventions off for this track.
+    monkeypatch.setenv("BNGSIM_SBML_TEST_SUITE", "0")
+    suite = _case(tmp_path, avogadro=True)
+    args = _args(tmp_path, suite)
+    assert standards.CONVENTIONS == "sbml-test-suite"
+    assert standards.run(args) == 0
+    assert standards.score(args) == 0
+    out = args.results
+    fair = json.loads((out / "sbml_test_suite_results.json").read_text())
+    official = json.loads((out / "score_results.json").read_text())
+    record = json.loads((out / "record.json").read_text())
+    assert fair["sbml_test_suite"] is True and official["sbml_test_suite"] is True
+    assert official["_meta"]["conventions"] == "sbml-test-suite"
+    assert record["conventions"] == "sbml-test-suite"
+    assert record["harness"]["ref"] == "v0.20.0"
+    # The avogadro case passes only because the spec's constant was in effect.
+    assert fair["summary"]["bngsim"]["pass"] == 1
+    assert official["counts"] == {"Match": 1}
+    from bench.standards._vendor.fair import run_case
+
+    assert run_case(suite / "00001", "00001", ["bngsim"],
+                    sbml_test_suite=True)["status"] == "pass"
+    assert run_case(suite / "00001", "00001", ["bngsim"],
+                    sbml_test_suite=False)["status"] == "value_mismatch"
+
+
 def test_a_wrong_reference_is_a_no_match_and_a_bad_settings_is_a_harness_error(tmp_path):
     suite = _case(tmp_path, wrong=True)
     args = _args(tmp_path, suite)
@@ -149,9 +201,32 @@ def test_publish_writes_a_scrubbed_snapshot_and_index(tmp_path):
     [entry] = standards.index(tmp_path / "published")
     assert entry["name"] == standards.NAME
     assert entry["counts"]["official"]["match"] == 1
-    assert "standards conformance artifact" in (
-        tmp_path / "published" / "standards" / standards.NAME / dest.name
-        / "README.md").read_text()
+    readme = (tmp_path / "published" / "standards" / standards.NAME / dest.name
+              / "README.md").read_text()
+    assert "standards conformance artifact" in readme
+    assert "## Conventions: `sbml-test-suite`" in readme
+    assert "deliberate non-default mode" in readme and "6.02214179e23" in readme
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["conventions"] == "sbml-test-suite" == entry["conventions"]
+    assert manifest["harness"]["ref"] == "v0.20.0"
+
+
+def test_publish_refuses_results_that_disagree_on_the_conventions(tmp_path):
+    from conftest import REPO
+
+    suite = _case(tmp_path)
+    args = _args(tmp_path, suite)
+    standards.run(args)
+    standards.score(args)
+    # A score from an older runner (no sbml_test_suite field: BNGsim's own
+    # conventions) beside a fair run in the suite's conventions.
+    path = args.results / "score_results.json"
+    official = json.loads(path.read_text())
+    del official["sbml_test_suite"]
+    path.write_text(json.dumps(official))
+    with pytest.raises(RuntimeError, match="disagree on BNGsim's conventions"):
+        standards.publish(types.SimpleNamespace(
+            results=args.results, out=tmp_path / "published", root=REPO))
 
 
 def test_standards_are_not_core_suites():

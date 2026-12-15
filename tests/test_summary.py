@@ -971,3 +971,19 @@ def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_drive
     # rm_driver's times are there, named for what it is.
     assert "| rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact) |" \
         in readme.split("## Timing", 1)[1]
+
+
+def test_the_standards_section_says_which_set_runs_in_the_suite_conventions():
+    entry = {"snapshot": "standards/x/b", "bngsim": {"version": "0.20.0",
+             "build_commit": "ffa0ddc5ec43"}, "standard": {"describe": "d", "commit": "c"},
+             "counts": {}}
+    lines = "\n".join(summary._standards_section([
+        {**entry, "name": "sbml-semantic", "conventions": "sbml-test-suite"},
+        {**entry, "name": "sens-conformance", "conventions": "bngsim"},
+        {**entry, "name": "dsmts"}]))
+    assert ("sbml-semantic: BNGsim runs in its SBML Test Suite conventions mode, "
+            "a deliberate non-default mode") in lines
+    assert "sens-conformance:" not in lines and "dsmts:" not in lines
+    # A section whose sets all run at BNGsim's defaults has no such note.
+    assert "conventions mode" not in "\n".join(summary._standards_section(
+        [{**entry, "name": "dsmts"}]))
