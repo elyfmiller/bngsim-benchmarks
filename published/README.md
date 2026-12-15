@@ -6,10 +6,10 @@ Our latest results, one snapshot per suite, each with its own summary (follow th
 
 Over the 13 published suites (130 models, 185 correctness jobs):
 
-- **BNGsim correct: 183 of 185 jobs** (142 with every reference agreeing; 41 where a reference failed or was refuted and every other one agrees)
-- **BNGsim wrong: 2** (a disagreement that stands, an error or a timeout; each suite's summary names and links each one)
+- **BNGsim correct: 185 of 185 jobs** (142 with every reference agreeing; 41 where a reference failed or was refuted and every other one agrees; 2 where every disagreement is the reference's, or a convention's, by a reviewed attribution ([attributions.yaml](attributions.yaml)))
+- **BNGsim wrong: 0** (a disagreement that stands, an error or a timeout; each suite's summary names and links each one)
 - **BNGsim declines: 0** (it refuses the model or protocol, saying why)
-- Reference engines: 43 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
+- Reference engines: 46 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
 
 Newest bngsim release on PyPI: 0.20.0 (looked up 2026-12-15). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
 
@@ -18,7 +18,7 @@ Newest bngsim release on PyPI: 0.20.0 (looked up 2026-12-15). Skipped on purpose
 | [fit-net](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [2](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
-| [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 8 of 10 jobs; wrong 2](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [3](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [22](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [9](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
@@ -109,7 +109,7 @@ BNGsim's median warm solve is in seconds; each reference column is that referenc
 
 </details>
 
-<details><summary><strong>ssa-sbml</strong> — 8 of 10 correct; 2 wrong</summary>
+<details><summary><strong>ssa-sbml</strong> — 10 of 10 correct</summary>
 
 [Full snapshot](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 

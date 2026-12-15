@@ -325,20 +325,20 @@
    },
    "bngsim_result": {
     "jobs": 10,
-    "correct": 8,
+    "correct": 10,
     "pass": 8,
     "reference_failed": 0,
-    "attributed": 0,
+    "attributed": 2,
     "harness_agreed": 0,
-    "wrong": 2,
+    "wrong": 0,
     "declines": 0,
     "not_judged": 0,
     "harness": 0,
     "pending": 0
    },
    "reference_failures": {
-    "failures": 0,
-    "not_filed": 0
+    "failures": 3,
+    "not_filed": 3
    },
    "status": "CURRENT",
    "reasons": [],

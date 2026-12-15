@@ -572,6 +572,10 @@ SSA rounds to 1. Each result records the reason.
   fires an event when a count steps off a whole-number threshold on the false side (with the
   thresholds moved by one half, it agrees). Each is attributed in
   [published/attributions.yaml](../published/attributions.yaml) and has an upstream kit.
+  The bngsim 0.20.0 release run (2026-12-15) reran these with libRoadRunner 2.12.0 and
+  COPASI 4.49.313 and found the same DIFFs. BNGsim's ensembles were 0.19.0's to the last
+  digit, and each DIFF is attributed again for the new versions
+  ([re-check](evidence/ssa_sbml_events.md#re-check-on-the-bngsim-0200-run)).
 
 ## ss-net: steady state on the `.net` generated from published BNGL
 

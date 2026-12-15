@@ -35,8 +35,8 @@
   },
   {
    "label": "libRoadRunner 2.12.0",
-   "failures": 5,
-   "not_filed": 5,
+   "failures": 7,
+   "not_filed": 7,
    "to_check": 0
   },
   {
@@ -47,8 +47,8 @@
   },
   {
    "label": "COPASI 4.49.313 (BASICO 0.93)",
-   "failures": 13,
-   "not_filed": 13,
+   "failures": 14,
+   "not_filed": 14,
    "to_check": 0
   },
   {
@@ -185,6 +185,56 @@
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ssa-sbml",
+   "position": 4,
+   "problem": "mirna_positive_feedback_osteoarthritis_proctor2017",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml",
+   "setting": "auto",
+   "engine": "roadrunner",
+   "variants": [
+    "roadrunner"
+   ],
+   "engine_version": "2.12.0",
+   "label": "libRoadRunner 2.12.0",
+   "kind": "DIFF (attributed)",
+   "symptom": "libRoadRunner 2.12.0 still fires the time event (time > 3600) at its first reaction after t = 3600, as 2.11.0 did: its ensemble's final means and variances, and its verdict against BNGsim (TF1_mRNA at t = 3744, z 6.41, one cell flagged, p 0.0005), are 2.11.0's to the last digit, where an independent exact SSA agrees with BNGsim and COPASI (p 0.14, 0.91) and refutes libRoadRunner (p 0.0005)",
+   "error": null,
+   "evidence": [
+    "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/jobs/ssa/mirna_positive_feedback_osteoarthritis_proctor2017/bngsim-vs-run_network-roadrunner-copasi/auto/correctness.json",
+    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#re-check-on-the-bngsim-0200-run"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ssa-sbml",
+   "position": 9,
+   "problem": "telomere_uncapping_checkpoint_proctor2007",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
+   "setting": "auto",
+   "engine": "roadrunner",
+   "variants": [
+    "roadrunner"
+   ],
+   "engine_version": "2.12.0",
+   "label": "libRoadRunner 2.12.0",
+   "kind": "DIFF (attributed)",
+   "symptom": "libRoadRunner 2.12.0 still fires an event whose trigger is already true at t = 0 according to how the run before ended, as 2.11.0 did: against BNGsim it again flags 5 cells, the worst recovery at t = 432 (z 59.97, where 2.11.0's was 59.93), where an independent exact SSA gives 0.065 and BNGsim 0.064 (BNGsim 0.20.0's ensemble is 0.19.0's, which agrees with that SSA, p 0.10)",
+   "error": null,
+   "evidence": [
+    "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/jobs/ssa/telomere_uncapping_checkpoint_proctor2007/bngsim-vs-run_network-roadrunner-copasi/auto/correctness.json",
+    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#re-check-on-the-bngsim-0200-run"
    ],
    "issue": [
     "not filed yet"
@@ -502,6 +552,31 @@
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ssa-sbml",
+   "position": 9,
+   "problem": "telomere_uncapping_checkpoint_proctor2007",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.313 (BASICO 0.93)",
+   "label": "COPASI 4.49.313 (BASICO 0.93)",
+   "kind": "DIFF (attributed)",
+   "symptom": "COPASI 4.49.313 still fires an event when a count steps off a whole-number threshold on the false side, as 4.49.312 did: its ensemble's final means and variances, and its verdict against BNGsim (budscar at t = 39744, z 86.4, 2990 mean cells flagged), are 4.49.312's to the last digit; budscar at t = 43200 is 13.1 where an independent exact SSA gives 7.77 and BNGsim 7.76 (BNGsim 0.20.0's ensemble is 0.19.0's, which agrees with that SSA, p 0.10)",
+   "error": null,
+   "evidence": [
+    "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/jobs/ssa/telomere_uncapping_checkpoint_proctor2007/bngsim-vs-run_network-roadrunner-copasi/auto/correctness.json",
+    "https://github.com/lanl/bngsim-benchmarks/blob/main/docs/evidence/ssa_sbml_events.md#re-check-on-the-bngsim-0200-run"
    ],
    "issue": [
     "not filed yet"
