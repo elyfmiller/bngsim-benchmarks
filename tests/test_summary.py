@@ -100,10 +100,12 @@ def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
         assert f"<summary><strong>{e['suite']}</strong>" in text
         assert f"[Full snapshot]({e['snapshot']}/)" in text
     # Timing implies correctness in a core suite, so the compact tables are the
-    # timing tables; a missing timing says why instead of a bare dash.
+    # timing tables; a missing timing says why instead of a bare dash. Which statuses
+    # occur changes from release to release (0.20.0 has no UNSUPPORTED timing).
     assert "### Correctness" not in text
-    assert "withheld: correctness UNSUPPORTED" in text
-    assert "withheld: correctness DIFF" in text
+    assert "withheld: correctness" in text
+    assert not any(line.startswith("|") and "| withheld |" in line
+                   for line in text.splitlines())
     # The reference columns are ratios, not seconds: make that impossible to
     # misread as a faster reference when the number is large.
     assert "each reference column is that reference's time divided by BNGsim's" in text
@@ -111,7 +113,7 @@ def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
     # End-to-end fit quality belongs beside the time; fixed-point rows have no
     # single objective to show.
     assert "| BNGsim objective | bionetgen objective |" in text
-    assert ("| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 38.6 | 4.0 | "
+    assert ("| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 39.1 | 3.9 | "
             "17.1718 | 14.2364 |") in text
     assert "fixed-point rows compare 21 shared parameter vectors" in text
     # A synthetic index has no snapshots to read and stays self-contained.

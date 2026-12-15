@@ -40,12 +40,14 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "fit-net/bngsim-0.19.0-a8bc81b4e217",
-   "older": [],
-   "published": "2026-12-13T22:59:54Z",
+   "snapshot": "fit-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "older": [
+    "fit-net/bngsim-0.19.0-a8bc81b4e217"
+   ],
+   "published": "2026-12-15T14:01:34Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -69,11 +71,11 @@
      "vivarium": false
     },
     "codegen_compiler": {
-     "command": "cc",
-     "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -103,13 +105,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "PyBNF interpreter changed: all 10 members",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -120,14 +117,15 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "ode-net/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "ode-net/bngsim-0.17.2-932ea5e13396"
+    "ode-net/bngsim-0.17.2-932ea5e13396",
+    "ode-net/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-13T22:15:52Z",
+   "published": "2026-12-15T14:01:57Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -155,7 +153,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -165,15 +163,15 @@
    "correctness": {
     "jobs": 10,
     "outcomes": {
-     "PASS": 9,
-     "REFERENCE_FAILED": 1
+     "PASS": 8,
+     "REFERENCE_FAILED": 2
     }
    },
    "bngsim_result": {
     "jobs": 10,
     "correct": 10,
-    "pass": 9,
-    "reference_failed": 1,
+    "pass": 8,
+    "reference_failed": 2,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
@@ -186,14 +184,8 @@
     "failures": 2,
     "not_filed": 2
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -204,14 +196,15 @@
     "sbml"
    ],
    "members": 10,
-   "snapshot": "ode-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "ode-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396"
+    "ode-sbml/bngsim-0.17.2-932ea5e13396",
+    "ode-sbml/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-13T22:15:54Z",
+   "published": "2026-12-15T14:02:18Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -239,7 +232,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -269,14 +262,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -287,12 +274,14 @@
     "sbml"
    ],
    "members": 10,
-   "snapshot": "ssa-sbml/bngsim-0.19.0-a8bc81b4e217",
-   "older": [],
-   "published": "2026-12-07T01:28:05Z",
+   "snapshot": "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "older": [
+    "ssa-sbml/bngsim-0.19.0-a8bc81b4e217"
+   ],
+   "published": "2026-12-15T14:02:40Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -320,7 +309,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -336,29 +325,23 @@
    },
    "bngsim_result": {
     "jobs": 10,
-    "correct": 10,
+    "correct": 8,
     "pass": 8,
     "reference_failed": 0,
-    "attributed": 2,
+    "attributed": 0,
     "harness_agreed": 0,
-    "wrong": 0,
+    "wrong": 2,
     "declines": 0,
     "not_judged": 0,
     "harness": 0,
     "pending": 0
    },
    "reference_failures": {
-    "failures": 3,
-    "not_filed": 3
+    "failures": 0,
+    "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -369,12 +352,14 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "ss-net/bngsim-0.19.0-a8bc81b4e217",
-   "older": [],
-   "published": "2026-12-14T16:50:18Z",
+   "snapshot": "ss-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "older": [
+    "ss-net/bngsim-0.19.0-a8bc81b4e217"
+   ],
+   "published": "2026-12-15T14:03:09Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -397,18 +382,12 @@
      "tracking_atol": true,
      "vivarium": false
     },
-    "codegen_compiler": [
-     {
-      "command": "cc",
-      "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
-     },
-     {
-      "command": "x86_64-conda-linux-gnu-gcc",
-      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-     }
-    ]
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -439,14 +418,8 @@
     "failures": 22,
     "not_filed": 22
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -457,14 +430,15 @@
     "sbml"
    ],
    "members": 10,
-   "snapshot": "ss-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "ss-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "ss-sbml/bngsim-0.17.2-932ea5e13396"
+    "ss-sbml/bngsim-0.17.2-932ea5e13396",
+    "ss-sbml/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-13T22:15:56Z",
+   "published": "2026-12-15T14:03:34Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -487,18 +461,12 @@
      "tracking_atol": true,
      "vivarium": false
     },
-    "codegen_compiler": [
-     {
-      "command": "cc",
-      "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
-     },
-     {
-      "command": "x86_64-conda-linux-gnu-gcc",
-      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-     }
-    ]
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -529,14 +497,8 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -547,12 +509,14 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "ssa-net/bngsim-0.19.0-a8bc81b4e217",
-   "older": [],
-   "published": "2026-12-07T01:28:14Z",
+   "snapshot": "ssa-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "older": [
+    "ssa-net/bngsim-0.19.0-a8bc81b4e217"
+   ],
+   "published": "2026-12-15T14:03:58Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -580,7 +544,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -610,14 +574,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -709,14 +667,15 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sens-net/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "sens-net/bngsim-0.17.2-932ea5e13396"
+    "sens-net/bngsim-0.17.2-932ea5e13396",
+    "sens-net/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-13T22:15:57Z",
+   "published": "2026-12-15T14:04:26Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -744,7 +703,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -754,20 +713,19 @@
    "correctness": {
     "jobs": 15,
     "outcomes": {
-     "PASS": 3,
-     "REFERENCE_FAILED": 8,
-     "UNSUPPORTED": 4
+     "PASS": 7,
+     "REFERENCE_FAILED": 8
     }
    },
    "bngsim_result": {
     "jobs": 15,
-    "correct": 11,
-    "pass": 3,
+    "correct": 15,
+    "pass": 7,
     "reference_failed": 8,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
-    "declines": 4,
+    "declines": 0,
     "not_judged": 0,
     "harness": 0,
     "pending": 0
@@ -776,13 +734,8 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -793,12 +746,14 @@
     "antimony"
    ],
    "members": 10,
-   "snapshot": "ode-antimony/bngsim-0.19.0-a8bc81b4e217",
-   "older": [],
-   "published": "2026-12-13T22:15:59Z",
+   "snapshot": "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43",
+   "older": [
+    "ode-antimony/bngsim-0.19.0-a8bc81b4e217"
+   ],
+   "published": "2026-12-15T14:04:50Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -826,7 +781,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -836,15 +791,15 @@
    "correctness": {
     "jobs": 20,
     "outcomes": {
-     "PASS": 18,
-     "REFERENCE_FAILED": 2
+     "PASS": 19,
+     "REFERENCE_FAILED": 1
     }
    },
    "bngsim_result": {
     "jobs": 20,
     "correct": 20,
-    "pass": 18,
-    "reference_failed": 2,
+    "pass": 19,
+    "reference_failed": 1,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
@@ -854,17 +809,11 @@
     "pending": 0
    },
    "reference_failures": {
-    "failures": 2,
+    "failures": 1,
     "not_filed": 1
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins copasi 4.49.313 (snapshot: 4.49.312)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -875,14 +824,15 @@
     "sbml"
    ],
    "members": 10,
-   "snapshot": "sens-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sens-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "sens-sbml/bngsim-0.17.2-932ea5e13396"
+    "sens-sbml/bngsim-0.17.2-932ea5e13396",
+    "sens-sbml/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-13T22:16:00Z",
+   "published": "2026-12-15T14:05:13Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -910,7 +860,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -940,14 +890,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "the environment pins petab 0.11.0 (snapshot: 0.10.0)",
-    "the environment pins roadrunner 2.12.0 (snapshot: 2.11.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -958,14 +902,15 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "nf-xml-aggregation/bngsim-0.17.2-932ea5e13396"
+    "nf-xml-aggregation/bngsim-0.17.2-932ea5e13396",
+    "nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-07T01:28:25Z",
+   "published": "2026-12-15T14:05:36Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -993,7 +938,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -1003,18 +948,17 @@
    "correctness": {
     "jobs": 20,
     "outcomes": {
-     "DIFF": 1,
-     "PASS": 19
+     "PASS": 20
     }
    },
    "bngsim_result": {
     "jobs": 20,
-    "correct": 19,
-    "pass": 19,
+    "correct": 20,
+    "pass": 20,
     "reference_failed": 0,
     "attributed": 0,
     "harness_agreed": 0,
-    "wrong": 1,
+    "wrong": 0,
     "declines": 0,
     "not_judged": 0,
     "harness": 0,
@@ -1024,12 +968,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -1040,14 +980,15 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43",
    "older": [
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396"
+    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396",
+    "nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217"
    ],
-   "published": "2026-12-07T01:28:27Z",
+   "published": "2026-12-15T14:06:02Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1075,7 +1016,7 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -1086,19 +1027,18 @@
     "jobs": 20,
     "outcomes": {
      "PASS": 16,
-     "REFERENCE_FAILED": 2,
-     "UNSUPPORTED": 2
+     "REFERENCE_FAILED": 4
     }
    },
    "bngsim_result": {
     "jobs": 20,
-    "correct": 18,
+    "correct": 20,
     "pass": 16,
-    "reference_failed": 2,
+    "reference_failed": 4,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
-    "declines": 2,
+    "declines": 0,
     "not_judged": 0,
     "harness": 0,
     "pending": 0
@@ -1107,12 +1047,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   }
  ],
@@ -1196,10 +1132,10 @@
   },
   {
    "name": "dsmts",
-   "snapshot": "standards/dsmts/bngsim-0.19.0-a8bc81b4e217-dsmts-473e119d",
+   "snapshot": "standards/dsmts/bngsim-0.20.0-ffa0ddc5ec43-dsmts-473e119d",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "stale": false
    },
    "standard": {
@@ -1223,7 +1159,7 @@
     "z_failures": 29,
     "y_failures": 3
    },
-   "published": "2026-12-14T05:37:25.204499+00:00"
+   "published": "2026-12-15T14:06:24.703004+00:00"
   }
  ],
  "sweeps": [
@@ -2383,6 +2319,65 @@
    "created": "2026-12-13T04:43:22+00:00"
   },
   {
+   "sweep": "structure-biomodels",
+   "title": "Each biomodels model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-biomodels/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "biomodels",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/rr_parity/ode_jobs.json",
+      "parity_checks/rr_parity/temp_biomodels_manifest.json"
+     ]
+    },
+    "n_models": 992,
+    "n_excluded": 331
+   },
+   "rows": 992,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 26,
+    "EXCEPTION": 8,
+    "PASS": 958
+   },
+   "created": "2026-12-15T14:07:37+00:00"
+  },
+  {
    "sweep": "structure-bngl-nf",
    "title": "Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
    "snapshot": "sweeps/structure-bngl-nf/bngsim-0.19.0-a8bc81b4e217",
@@ -2439,6 +2434,64 @@
     "TIMEOUT": 1
    },
    "created": "2026-12-13T04:43:23+00:00"
+  },
+  {
+   "sweep": "structure-bngl-nf",
+   "title": "Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-bngl-nf/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-nf",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/bng_parity/manifest.json",
+      "parity_checks/bng_parity/jobs.json"
+     ]
+    },
+    "n_models": 227,
+    "n_excluded": 8
+   },
+   "rows": 227,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "PASS": 226,
+    "TIMEOUT": 1
+   },
+   "created": "2026-12-15T14:07:44+00:00"
   },
   {
    "sweep": "structure-bngl-ode",
@@ -2499,6 +2552,66 @@
     "PASS": 563
    },
    "created": "2026-12-13T04:43:22+00:00"
+  },
+  {
+   "sweep": "structure-bngl-ode",
+   "title": "Each bngl-ode model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-bngl-ode/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-ode",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/bng_parity/manifest.json",
+      "benchmarks/suites/ode_fullnet/nets_manifest.json",
+      "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+     ]
+    },
+    "n_models": 585,
+    "n_excluded": 7
+   },
+   "rows": 585,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 17,
+    "EXCEPTION": 5,
+    "PASS": 563
+   },
+   "created": "2026-12-15T14:07:41+00:00"
   },
   {
    "sweep": "structure-bngl-ssa",
@@ -2573,6 +2686,78 @@
    "created": "2026-12-13T04:43:24+00:00"
   },
   {
+   "sweep": "structure-bngl-ssa",
+   "title": "Each bngl-ssa model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-bngl-ssa/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-ssa",
+    "built_from": {
+     "corpus": "bngl-ode",
+     "bngl_ode_built_from": {
+      "repo": "lanl/bngsim",
+      "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+      "files": [
+       "parity_checks/bng_parity/manifest.json",
+       "benchmarks/suites/ode_fullnet/nets_manifest.json",
+       "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+      ]
+     },
+     "tool": "tools/build_ssa_subset.py",
+     "ssa_track": {
+      "repo": "lanl/bngsim",
+      "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+      "files": [
+       "parity_checks/bng_parity/manifest.json",
+       "parity_checks/bng_parity/jobs.json"
+      ]
+     }
+    },
+    "n_models": 425,
+    "n_excluded": 270
+   },
+   "rows": 425,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 4,
+    "EXCEPTION": 4,
+    "PASS": 417
+   },
+   "created": "2026-12-15T14:07:47+00:00"
+  },
+  {
    "sweep": "structure-ssys",
    "title": "Each ssys model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
    "snapshot": "sweeps/structure-ssys/bngsim-0.19.0-a8bc81b4e217",
@@ -2630,6 +2815,65 @@
     "PASS": 117
    },
    "created": "2026-12-13T04:43:24+00:00"
+  },
+  {
+   "sweep": "structure-ssys",
+   "title": "Each ssys model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-ssys/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "ssys",
+    "built_from": {
+     "repo": "lanl/ssys",
+     "commit": "138ca971485ff0fb24b805f25c1ee52bdb079cb3",
+     "files": [
+      "test_models1/*.ant",
+      "test_models2/*.ant",
+      "test_models3/*.ant",
+      "test_models4/*.ant"
+     ]
+    },
+    "n_models": 117,
+    "n_excluded": 0
+   },
+   "rows": 117,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "PASS": 117
+   },
+   "created": "2026-12-15T14:07:50+00:00"
   }
  ],
  "sharding": [

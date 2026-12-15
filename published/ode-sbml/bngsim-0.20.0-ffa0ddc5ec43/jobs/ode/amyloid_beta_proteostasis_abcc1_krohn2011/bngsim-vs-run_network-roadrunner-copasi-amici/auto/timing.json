@@ -1,0 +1,748 @@
+{
+ "capability": "ode",
+ "engines": "bngsim-vs-run_network-roadrunner-copasi-amici",
+ "environment": {
+  "amici": {
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "patched": true,
+   "source": {
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist",
+    "tag": "v1.2.0-bench.2",
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git"
+   },
+   "version": "1.2.0"
+  },
+  "bionetgen": {
+   "fetched": true,
+   "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+   "version": "2.9.5"
+  },
+  "bngsim": {
+   "build_commit": "ffa0ddc5ec43",
+   "codegen_compiler": {
+    "command": "x86_64-conda-linux-gnu-gcc",
+    "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+   },
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": true,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": false,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "stale": false,
+   "version": "0.20.0"
+  },
+  "copasi": {
+   "basico": "0.93",
+   "version": "4.49.313"
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "forced_env": {
+    "BNGSIM_CODEGEN_JIT": "cc",
+    "BNGSIM_CODEGEN_STRICT": "1"
+   },
+   "parity_core": {
+    "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83",
+    "ref": "v0.20.0",
+    "upstream": "lanl/bngsim"
+   }
+  },
+  "harness_source": {
+   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "dirty": false,
+   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+  },
+  "host": {
+   "boost": null,
+   "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
+   "governor": "performance",
+   "logical_cpus": 72,
+   "machine": "x86_64",
+   "microcode": "0xb000038",
+   "no_turbo": "0",
+   "release": "4.18.0-553.184.1.el8_10.x86_64",
+   "system": "Linux",
+   "usable_cpus": 1
+  },
+  "loader": {
+   "glibc_version": "2.34",
+   "libstdcxx_version": "3.4.29",
+   "rpms": [
+    "9049801a0f9865ffbdb16835c2345c46c00b671582377ae7f7cf1a9a8798bfb5",
+    "c2396f89268ca7d21f0571bfd38ad33657b4a845e446d8662d41c432f1c194de"
+   ],
+   "swapped": true,
+   "tag": "rocky-9.5"
+  },
+  "nfsim": {
+   "bundled_with": "BioNetGen 2.9.5",
+   "path": "./.cache/bionetgen/BioNetGen-2.9.5/bin/NFsim",
+   "sha256": "78f28f937ec5dcef3afc72ae4eb6855e9d8050ed5ab5ea6365ab3e2a2ec0001c",
+   "version": "2.0.1"
+  },
+  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
+  "python": "3.12.16",
+  "roadrunner": {
+   "version": "2.12.0"
+  },
+  "rulemonkey": {
+   "built": true,
+   "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
+   "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
+   "path": "./.cache/rulemonkey/RuleMonkey-3.13.0/bin/rm_driver",
+   "sha256": "9b96fa6b2a9ac4812243bbf9d87b19edc2545de1f9a9896dfe40de7730ace7bf",
+   "version": "3.13.0"
+  },
+  "text_encoding": "utf-8"
+ },
+ "job_id": "ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+ "key": "06d46c1e860766012e66e61503f811b89bea3c54b7bba9c55b6508dff23a49a3",
+ "key_parts": {
+  "environment": {
+   "bionetgen": {
+    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "version": "2.9.5"
+   },
+   "bngsim": {
+    "build_commit": "ffa0ddc5ec43",
+    "version": "0.20.0"
+   },
+   "harness": {
+    "bench": "0.1.0",
+    "forced_env": {
+     "BNGSIM_CODEGEN_JIT": "cc",
+     "BNGSIM_CODEGEN_STRICT": "1"
+    },
+    "parity_core": {
+     "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83",
+     "ref": "v0.20.0",
+     "upstream": "lanl/bngsim"
+    }
+   },
+   "loader": {
+    "glibc_version": "2.34",
+    "libstdcxx_version": "3.4.29",
+    "tag": "rocky-9.5"
+   },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux"
+  },
+  "job": {
+   "definition": {
+    "harness": "ode/bngsim-vs-run_network-roadrunner-copasi-amici/8",
+    "input": {
+     "format": "sbml",
+     "harness": "4"
+    },
+    "protocol": {
+     "atol": 1e-09,
+     "n_steps": 1000,
+     "output_start": 0,
+     "rtol": 1e-06,
+     "t_end": 150,
+     "t_start": 0
+    },
+    "reference_versions": {
+     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "copasi": "4.49.313",
+     "roadrunner": "2.12.0"
+    },
+    "setting": {
+     "codegen": "auto",
+     "solver": "auto"
+    },
+    "source_sha256": "dcca78cd2447fd268837641b641213d03857ef3120b4cd0261b4b97a99885d67",
+    "timing": {
+     "budget_seconds": 120.0,
+     "max_rounds": 20,
+     "min_rounds": 5,
+     "warmup_rounds": 1
+    },
+    "timing_check": 3
+   },
+   "id": "ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing"
+  }
+ },
+ "kind": "timing",
+ "measurements": {
+  "bngsim": {
+   "atol": "float (per-species ceiling)",
+   "codegen_backend": "cc",
+   "codegen_cache_hit": true,
+   "codegen_seconds": 0.0017782198265194893,
+   "input": "sbml (Model.from_sbml)",
+   "jacobian": "analytical",
+   "jacobian_seconds": 0.16179516771808267,
+   "linear_solver": "KLU",
+   "load_seconds": 0.28289267513900995,
+   "solver_stats": {
+    "linear_solver": 1,
+    "n_dense_blas_factorizations": 0,
+    "n_err_test_fails": 23,
+    "n_jac_evals": 70,
+    "n_jac_formations": 9,
+    "n_jac_rhs_evals": 0,
+    "n_nonlin_conv_fails": 0,
+    "n_nonlin_iters": 655,
+    "n_rhs_evals": 658,
+    "n_roundoff_steps": 0,
+    "n_sens_err_test_fails": 0,
+    "n_sens_nonlin_conv_fails": 0,
+    "n_steps": 489,
+    "solves": 1,
+    "steady_state_reached": 0
+   }
+  },
+  "bngsim_cold_seconds": 0.47597745386883616,
+  "derived_network": {
+   "bngsim_only": [
+    "2 assignment-rule species (e.g. 'insoluble_obs', 'soluble_obs') are written $-fixed as __ar_<rule> beside the function or observable that carries their rule: bngsim reads the pair as the rule, but BNG2.pl holds each species' own column at its initial value (its rate laws read the rule, so only those"
+   ],
+   "conversion_seconds": 0.2819456337019801,
+   "converter_notes": [
+    "BIOMD0000000618_url.xml: a model only bngsim reads back as written \u2014 2 assignment-rule species (e.g. 'insoluble_obs', 'soluble_obs') are written $-fixed as __ar_<rule> beside the function or observable that carries their rule: bngsim reads the pair as the rule, but BNG2.pl holds each species' own co"
+   ],
+   "faithfulness": {
+    "atol": 1e-18,
+    "max_err_over_peak": 0.0,
+    "passed": true,
+    "rows_not_compared": [],
+    "rtol": 1e-10,
+    "species_check": {
+     "floor": 1e-17,
+     "n_fail": 0,
+     "passed": true,
+     "tol": 0.01,
+     "worst": {
+      "allowed": 0.016173662791064115,
+      "err": 0.0,
+      "err_over_peak": 0.0,
+      "index": 0,
+      "peak": 1.6173662791064116,
+      "score": 0.0,
+      "species": "M",
+      "t": 0.0
+     }
+    }
+   },
+   "netgen_seconds": 0.7549068918451667,
+   "network": {
+    "reactions": 50,
+    "species": 52
+   },
+   "phases": 1,
+   "seconds": 4.001571312081069
+  },
+  "engine_roles": {
+   "amici": "warm, in-process",
+   "bngsim": "warm, in-process (system under test)",
+   "copasi": "warm, in-process",
+   "roadrunner": "warm, in-process",
+   "run_network": "fresh subprocess"
+  },
+  "first_solve": {
+   "amici": {
+    "seconds": 0.0921242032200098,
+    "source": "after build",
+    "warmup_round": false
+   },
+   "bngsim": {
+    "seconds": 0.011678481008857489,
+    "source": "after build",
+    "warmup_round": false
+   },
+   "copasi": {
+    "seconds": 0.09306948306038976,
+    "source": "after build",
+    "warmup_round": false
+   },
+   "roadrunner": {
+    "seconds": 0.016627388074994087,
+    "source": "after build",
+    "warmup_round": false
+   },
+   "run_network": {
+    "seconds": 0.16085018310695887,
+    "source": "fresh subprocess",
+    "warmup_round": false
+   }
+  },
+  "network": {
+   "reactions": 0,
+   "species": 52
+  },
+  "references": {
+   "amici": {
+    "codegen_build": {
+     "compiled_for_timing": {
+      "budget_seconds": 120.0,
+      "stored_build_not_used": {
+       "built": "2026-12-15T01:29:20+00:00",
+       "compile_seconds": 33.61054805805907,
+       "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz"
+      }
+     },
+     "harness_seconds": 0.6032131649553776,
+     "key": "cc7fcf954553373e3402bb792e7eea4a",
+     "key_seconds": 0.6032131649553776
+    },
+    "codegen_cache_hit": false,
+    "codegen_seconds": 29.252943699248135,
+    "codegen_seconds_source": "measured",
+    "integrator": "CVODES BDF",
+    "integrator_settings": {
+     "linear_multistep_method": "BDF",
+     "linear_solver": "KLU",
+     "max_steps": 10000,
+     "nonlinear_solver_iteration": "newton"
+    },
+    "load_seconds": 0.460945731960237,
+    "output": "amount",
+    "sensitivities": "none",
+    "solver_stats": {
+     "n_err_test_fails": 4,
+     "n_nonlin_conv_fails": 0,
+     "n_rhs_evals": 1360,
+     "n_steps": 1289,
+     "solves": 1
+    },
+    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   },
+   "copasi": {
+    "integrator_settings": {
+     "Absolute Tolerance": 1e-09,
+     "Integrate Reduced Model": false,
+     "Max Internal Step Size": 0.0,
+     "Max Internal Steps": 100000,
+     "Relative Tolerance": 1e-06,
+     "name": "Deterministic (LSODA)"
+    },
+    "load_seconds": 0.2648046649992466,
+    "method": "deterministic (LSODA)",
+    "output": "amount",
+    "version": "4.49.313"
+   },
+   "roadrunner": {
+    "integrator": "cvode",
+    "integrator_settings": {
+     "absolute_tolerance": 1e-09,
+     "initial_time_step": 0.0,
+     "maximum_adams_order": 12,
+     "maximum_bdf_order": 5,
+     "maximum_num_steps": 20000,
+     "maximum_time_step": 0.0,
+     "minimum_time_step": 0.0,
+     "multiple_steps": false,
+     "name": "cvode",
+     "relative_tolerance": 1e-06,
+     "stiff": true,
+     "variable_step_size": false
+    },
+    "load_seconds": 0.11064468463882804,
+    "output": "concentration",
+    "reset": "resetAll",
+    "version": "2.12.0"
+   },
+   "run_network": {
+    "boundary_times": [],
+    "commands": [
+     [
+      "-o",
+      "$TMPDIR/bench-job-3jy26kme/run_network_p0",
+      "-p",
+      "cvode",
+      "-a",
+      "1e-09",
+      "-r",
+      "1e-06",
+      "--cdat",
+      "1",
+      "--fdat",
+      "0",
+      "-g",
+      "$TMPDIR/bench-job-3jy26kme/derived/netgen/model.net",
+      "$TMPDIR/bench-job-3jy26kme/derived/netgen/model.net",
+      "0.15",
+      "1000"
+     ]
+    ],
+    "input": "network derived from the SBML",
+    "phases": 1,
+    "solver": "dense"
+   }
+  },
+  "repetitions": {
+   "engines": {
+    "amici": {
+     "seconds": [
+      0.07871577702462673,
+      0.05135696101933718,
+      0.05127703491598368,
+      0.04944211104884744,
+      0.050290624145418406,
+      0.050705099012702703,
+      0.05030957981944084,
+      0.050811247900128365,
+      0.05172493867576122,
+      0.05070873908698559,
+      0.049618224147707224,
+      0.051841890905052423,
+      0.050878854002803564,
+      0.04930308926850557,
+      0.049948698841035366,
+      0.050198683980852365,
+      0.049802016001194715,
+      0.049779368098825216,
+      0.04955162759870291,
+      0.049315929878503084
+     ],
+     "warmup_seconds": [
+      0.07793730637058616
+     ]
+    },
+    "bngsim": {
+     "seconds": [
+      0.005133096594363451,
+      0.0035009090788662434,
+      0.0034539871849119663,
+      0.00345628522336483,
+      0.003641311079263687,
+      0.00376330129802227,
+      0.0034420941956341267,
+      0.0034438460133969784,
+      0.003833822440356016,
+      0.004028399009257555,
+      0.0035315919667482376,
+      0.0037623210810124874,
+      0.004429555963724852,
+      0.003487749956548214,
+      0.0038231629878282547,
+      0.00373926293104887,
+      0.003595300018787384,
+      0.0035343309864401817,
+      0.003561585210263729,
+      0.003769615199416876
+     ],
+     "warmup_seconds": [
+      0.006547119934111834
+     ]
+    },
+    "copasi": {
+     "seconds": [
+      0.09263721201568842,
+      0.05806949594989419,
+      0.057745985221117735,
+      0.056637451983988285,
+      0.05719070602208376,
+      0.056877495255321264,
+      0.0586990537121892,
+      0.05729126185178757,
+      0.05686101084575057,
+      0.0580933946184814,
+      0.05863310769200325,
+      0.05771459685638547,
+      0.057393367402255535,
+      0.05706122703850269,
+      0.05692919436842203,
+      0.05737348087131977,
+      0.05846781935542822,
+      0.05696697300300002,
+      0.05722832400351763,
+      0.05744361225515604
+     ],
+     "warmup_seconds": [
+      0.09242749586701393
+     ]
+    },
+    "roadrunner": {
+     "seconds": [
+      0.010669153649359941,
+      0.009805752895772457,
+      0.0068998089991509914,
+      0.006999323144555092,
+      0.006982618942856789,
+      0.007033405359834433,
+      0.006966474000364542,
+      0.006977117154747248,
+      0.007003633305430412,
+      0.007427702192217112,
+      0.007023760117590427,
+      0.006910356227308512,
+      0.006904243025928736,
+      0.0069858720526099205,
+      0.007103652693331242,
+      0.006940471939742565,
+      0.007513762917369604,
+      0.007414858788251877,
+      0.007072501815855503,
+      0.007103332318365574
+     ],
+     "warmup_seconds": [
+      0.011207259725779295
+     ]
+    },
+    "run_network": {
+     "seconds": [
+      0.15216913493350148,
+      0.15680343098938465,
+      0.10471352376043797,
+      0.10147361736744642,
+      0.10539779206737876,
+      0.10318743530660868,
+      0.1023238617926836,
+      0.10190808959305286,
+      0.10381830018013716,
+      0.10151477623730898,
+      0.10244796285405755,
+      0.10410191584378481,
+      0.10100549692288041,
+      0.10387739585712552,
+      0.10207703802734613,
+      0.10328116128221154,
+      0.10242549190297723,
+      0.1034785807132721,
+      0.10022073704749346,
+      0.10093553876504302
+     ],
+     "warmup_seconds": [
+      0.16003322321921587
+     ]
+    }
+   },
+   "order": "bngsim run_network roadrunner copasi amici",
+   "rounds": 20,
+   "warmup_rounds": 1
+  },
+  "reproducibility": {
+   "amici": {
+    "max_err_over_peak": 0.0,
+    "n_reps": 19,
+    "passed": true,
+    "per_rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "tol": 1e-06,
+    "worst_rep": 0
+   },
+   "bngsim": {
+    "max_err_over_peak": 0.0,
+    "n_reps": 20,
+    "passed": true,
+    "per_rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "tol": 1e-06,
+    "worst_rep": 0
+   },
+   "copasi": {
+    "max_err_over_peak": 0.0,
+    "n_reps": 19,
+    "passed": true,
+    "per_rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "tol": 1e-06,
+    "worst_rep": 0
+   },
+   "roadrunner": {
+    "max_err_over_peak": 0.0,
+    "n_reps": 19,
+    "passed": true,
+    "per_rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "tol": 1e-06,
+    "worst_rep": 0
+   },
+   "run_network": {
+    "max_err_over_peak": 0.0,
+    "n_reps": 19,
+    "passed": true,
+    "per_rep": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "tol": 1e-06,
+    "worst_rep": 0
+   }
+  },
+  "sbml": {
+   "compared_species": 50,
+   "events": 0,
+   "not_compared": {
+    "assignment_rule": [
+     "soluble_obs",
+     "insoluble_obs"
+    ],
+    "constant": []
+   },
+   "reactions": 0,
+   "species": 52
+  },
+  "times": {
+   "amici": {
+    "ci_high": 0.050845050951465964,
+    "ci_low": 0.049790692050009966,
+    "confidence": 0.95,
+    "median_seconds": 0.050300101982429624,
+    "rounds": 20
+   },
+   "bngsim": {
+    "ci_high": 0.003766458248719573,
+    "ci_low": 0.0035162505228072405,
+    "confidence": 0.95,
+    "median_seconds": 0.0036183055490255356,
+    "rounds": 20
+   },
+   "copasi": {
+    "ci_high": 0.05790774058550596,
+    "ci_low": 0.057125966530293226,
+    "confidence": 0.95,
+    "median_seconds": 0.05738342413678765,
+    "rounds": 20
+   },
+   "roadrunner": {
+    "ci_high": 0.007103652693331242,
+    "ci_low": 0.006979868048802018,
+    "confidence": 0.95,
+    "median_seconds": 0.00701369671151042,
+    "rounds": 20
+   },
+   "run_network": {
+    "ci_high": 0.10384784801863134,
+    "ci_low": 0.1019925638101995,
+    "confidence": 0.95,
+    "median_seconds": 0.10281769908033311,
+    "rounds": 20
+   }
+  }
+ },
+ "memory": {
+  "ran_alone": true,
+  "rss_children_bytes": 430575616,
+  "rss_self_bytes": 430575616,
+  "scratch_bytes": 9412608
+ },
+ "outcome": "PASS",
+ "peak_rss_bytes": 430575616,
+ "pinned_cpu": 0,
+ "problem": "amyloid_beta_proteostasis_abcc1_krohn2011",
+ "schema": 1,
+ "setting": "auto",
+ "started": "2026-12-15T07:05:32.329033+00:00",
+ "wall_seconds": 48.414388191886246,
+ "whole_node": false
+}
