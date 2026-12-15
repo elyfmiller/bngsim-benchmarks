@@ -6,28 +6,28 @@ Our latest results, one snapshot per suite, each with its own summary (follow th
 
 Over the 13 published suites (130 models, 185 correctness jobs):
 
-- **BNGsim correct: 178 of 185 jobs** (137 with every reference agreeing; 39 where a reference failed or was refuted and every other one agrees; 2 where every disagreement is the reference's, or a convention's, by a reviewed attribution ([attributions.yaml](attributions.yaml)))
-- **BNGsim wrong: 1** (a disagreement that stands, an error or a timeout; each suite's summary names and links each one)
-- **BNGsim declines: 6** (it refuses the model or protocol, saying why)
-- Reference engines: 47 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
+- **BNGsim correct: 183 of 185 jobs** (142 with every reference agreeing; 41 where a reference failed or was refuted and every other one agrees)
+- **BNGsim wrong: 2** (a disagreement that stands, an error or a timeout; each suite's summary names and links each one)
+- **BNGsim declines: 0** (it refuses the model or protocol, saying why)
+- Reference engines: 43 failures of their own, by engine, with the upstream issue of each: [reference-failures.md](reference-failures.md)
 
 Newest bngsim release on PyPI: 0.20.0 (looked up 2026-12-15). Skipped on purpose ([skipped-releases.json](skipped-releases.json), no snapshot is out of date for these): 0.17.3.
 
 | suite | models / jobs | snapshot | BNGsim result | reference failures | status |
 |---|---|---|---|--:|---|
-| [fit-net](fit-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-13, **provisional** | [correct 10 of 10 jobs; wrong 0](fit-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](fit-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ode-net](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-13, **provisional** | [correct 10 of 10 jobs; wrong 0](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [2](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ode-sbml](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-13, **provisional** | [correct 10 of 10 jobs; wrong 0](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ssa-sbml](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [3](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.19.0, 2026-12-14, **provisional** | [correct 20 of 20 jobs; wrong 0](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [22](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ss-sbml](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.19.0, 2026-12-13, **provisional** | [correct 20 of 20 jobs; wrong 0](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [9](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ssa-net](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
+| [fit-net](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [2](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 8 of 10 jobs; wrong 2](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [22](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 amici-direct + 10 newton) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [9](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 | [psa-net](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-07, **provisional** | [correct 10 of 10 jobs; wrong 0](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [sens-net](sens-net/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 15 jobs (10 auto + 5 fitted) | 0.19.0, 2026-12-13, **provisional** | [correct 11 of 15 jobs; wrong 0; declines 4](sens-net/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [9](sens-net/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [ode-antimony](ode-antimony/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 self-consistency + 10 with references) | 0.19.0, 2026-12-13, **provisional** | [correct 20 of 20 jobs; wrong 0](ode-antimony/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [2](ode-antimony/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [sens-sbml](sens-sbml/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 10 jobs | 0.19.0, 2026-12-13, **provisional** | [correct 10 of 10 jobs; wrong 0](sens-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](sens-sbml/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 nf_exact + 10 nf_reject) | 0.19.0, 2026-12-07, **provisional** | [correct 19 of 20 jobs; wrong 1](nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
-| [nf-xml-signaling](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md) | 10 / 20 jobs (10 nf_exact + 10 nf_reject) | 0.19.0, 2026-12-07, **provisional** | [correct 18 of 20 jobs; wrong 0; declines 2](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md#bngsims-result) | [0](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md#what-the-reference-engines-got-wrong) | **OUT OF DATE** |
+| [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 15 jobs (10 auto + 5 fitted) | 0.20.0, 2026-12-15 | [correct 15 of 15 jobs; wrong 0](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [9](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 self-consistency + 10 with references) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [1](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 10 jobs | 0.20.0, 2026-12-15 | [correct 10 of 10 jobs; wrong 0](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 nf_exact + 10 nf_reject) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
+| [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 / 20 jobs (10 nf_exact + 10 nf_reject) | 0.20.0, 2026-12-15 | [correct 20 of 20 jobs; wrong 0](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md#bngsims-result) | [0](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md#what-the-reference-engines-got-wrong) | CURRENT |
 
 *models / jobs*: the suite's members, then its correctness jobs, with the settings or reference sets that make more than one job per member. The BNGsim result column is a tally of those jobs.
 
@@ -38,178 +38,178 @@ Compact correctness and timing tables for every published suite, collapsed so th
 
 <details><summary><strong>fit-net</strong> — 10 of 10 correct</summary>
 
-[Full snapshot](fit-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](fit-net/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why. For end-to-end rows, the objective columns are the final/best objective each fit found (lower is better); fixed-point rows compare 21 shared parameter vectors, so no single objective is shown.
 
 | # | model | setting | BNGsim (s) | bionetgen / BNGsim | BNGsim objective | bionetgen objective |
 |--:|---|---|--:|--:|--:|--:|
-| 1 | fit_igf1r_erickson2019 | end-to-end | 1154 | 11 | 5.69274 | 5.69274 |
-| 1 | fit_igf1r_erickson2019 | fixed-points | 0.152 | 17 | – | – |
-| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | end-to-end | 1236 | 7.7 | 0.381339 | 0.381321 |
-| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | fixed-points | 0.0789 | 19 | – | – |
-| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 38.6 | 4.0 | 17.1718 | 14.2364 |
-| 3 | fit_p38atf2_binding_kirsch2020 | fixed-points | 0.0427 | 18 | – | – |
-| 4 | fit_ppatf2_phospho_kirsch2020 | end-to-end | 24.6 | 4.4 | 0.0121369 | 0.0121369 |
-| 4 | fit_ppatf2_phospho_kirsch2020 | fixed-points | 0.0509 | 18 | – | – |
-| 5 | fit_nyc_multiphase_lin2021 | end-to-end | 423 | 4.5 | 1020.47 | 1098.17 |
-| 5 | fit_nyc_multiphase_lin2021 | fixed-points | 0.0622 | 12 | – | – |
-| 6 | fit_egfr_simpull_salazarcavazos2019 | end-to-end | 145 | 7.1 | 360.472 | 360.472 |
-| 6 | fit_egfr_simpull_salazarcavazos2019 | fixed-points | 0.113 | 11 | – | – |
-| 7 | fit_tumor_growth_zhang2023 | end-to-end | 786 | 18 | 1.86279 | 1.86279 |
-| 7 | fit_tumor_growth_zhang2023 | fixed-points | 0.0815 | 38 | – | – |
-| 8 | fit_cstar_trka_rukhlenko2022 | end-to-end | 67.4 | 3.3 | 2.14670 | 2.14739 |
-| 8 | fit_cstar_trka_rukhlenko2022 | fixed-points | 0.0940 | 10 | – | – |
-| 9 | fit_cstar_trkb_rukhlenko2022 | end-to-end | 82.1 | 3.2 | 21.9420 | 21.9420 |
-| 9 | fit_cstar_trkb_rukhlenko2022 | fixed-points | 0.131 | 9.5 | – | – |
-| 10 | fit_cstar_skmel133_rukhlenko2022 | end-to-end | 65.6 | 4.8 | 1678.15 | 1678.15 |
-| 10 | fit_cstar_skmel133_rukhlenko2022 | fixed-points | 0.127 | 12 | – | – |
+| 1 | fit_igf1r_erickson2019 | end-to-end | 1136 | 11 | 5.69274 | 5.69274 |
+| 1 | fit_igf1r_erickson2019 | fixed-points | 0.119 | 20 | – | – |
+| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | end-to-end | 1231 | 7.4 | 0.381339 | 0.381321 |
+| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | fixed-points | 0.0685 | 20 | – | – |
+| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 39.1 | 3.9 | 17.1718 | 14.2364 |
+| 3 | fit_p38atf2_binding_kirsch2020 | fixed-points | 0.0380 | 19 | – | – |
+| 4 | fit_ppatf2_phospho_kirsch2020 | end-to-end | 24.6 | 4.1 | 0.0121369 | 0.0121369 |
+| 4 | fit_ppatf2_phospho_kirsch2020 | fixed-points | 0.0457 | 18 | – | – |
+| 5 | fit_nyc_multiphase_lin2021 | end-to-end | 386 | 4.7 | 1020.47 | 1098.17 |
+| 5 | fit_nyc_multiphase_lin2021 | fixed-points | 0.0683 | 10 | – | – |
+| 6 | fit_egfr_simpull_salazarcavazos2019 | end-to-end | 146 | 6.8 | 360.472 | 360.472 |
+| 6 | fit_egfr_simpull_salazarcavazos2019 | fixed-points | 0.0955 | 12 | – | – |
+| 7 | fit_tumor_growth_zhang2023 | end-to-end | 780 | 18 | 1.86279 | 1.86279 |
+| 7 | fit_tumor_growth_zhang2023 | fixed-points | 0.0834 | 37 | – | – |
+| 8 | fit_cstar_trka_rukhlenko2022 | end-to-end | 68.7 | 3.2 | 2.14670 | 2.14739 |
+| 8 | fit_cstar_trka_rukhlenko2022 | fixed-points | 0.0980 | 9.9 | – | – |
+| 9 | fit_cstar_trkb_rukhlenko2022 | end-to-end | 81.2 | 3.2 | 21.9420 | 21.9420 |
+| 9 | fit_cstar_trkb_rukhlenko2022 | fixed-points | 0.134 | 9.4 | – | – |
+| 10 | fit_cstar_skmel133_rukhlenko2022 | end-to-end | 64.2 | 4.9 | 1678.15 | 1678.15 |
+| 10 | fit_cstar_skmel133_rukhlenko2022 | fixed-points | 0.0965 | 15 | – | – |
 
 </details>
 
 <details><summary><strong>ode-net</strong> — 10 of 10 correct</summary>
 
-[Full snapshot](ode-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ode-net/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim |
 |--:|---|--:|--:|--:|--:|--:|
-| 1 | cell_cycle_mitotic_oscillator_lang2024 | 0.00606 | 4.8 | 1.2 | 8.7 | 9.9 |
-| 2 | tcr_signaling_bistability_lipniacki2008 | 0.00604 | 6.1 | 0.91 | 6.4 | 5.7 |
-| 3 | scaffolded_mapk_cascade_kocieniewski2012 | 0.0122 | 5.6 | 0.78 | 23 | 5.0 |
-| 4 | mek_isoform_erk_feedback_miller2026_kocieniewski2013 | 0.0435 | 3.3 | 0.74 | 39 | 2.0 |
-| 5 | shp2_regulation_and_function_barua2007 | 0.0138 | 6.1 | 2.0 | 41 | 3.2 |
-| 6 | early_fceri_signaling_faeder2003 | 0.382 | 2.5 | 1.2 | 21 | 0.56 |
-| 7 | combinatorial_egfr_signaling_blinov2006 | 0.597 | 0.99 | 1.5 | 6.6 | 2.6 |
-| 8 | endothelial_vegfr2_and_cd47_signaling_zhang2023 | 0.542 | 148 | 26 | 236 | 3.2 |
-| 9 | mapk_adaptive_resistance_frohlich2023 | 20.6 | 6.4 | 6.7 | 68 | 0.14 |
-| 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | 251 | 1.6 | 0.85 | timeout | timeout |
+| 1 | cell_cycle_mitotic_oscillator_lang2024 | 0.00349 | 8.3 | 1.4 | 16 | 17 |
+| 2 | tcr_signaling_bistability_lipniacki2008 | 0.00462 | 7.8 | 0.98 | 8.5 | 7.8 |
+| 3 | scaffolded_mapk_cascade_kocieniewski2012 | 0.00770 | 8.5 | 1.5 | 36 | 8.0 |
+| 4 | mek_isoform_erk_feedback_miller2026_kocieniewski2013 | 0.0120 | 12 | 2.8 | 143 | 7.1 |
+| 5 | shp2_regulation_and_function_barua2007 | 0.00654 | 12 | 2.4 | 86 | 6.6 |
+| 6 | early_fceri_signaling_faeder2003 | 0.181 | 5.3 | 2.2 | 44 | 1.2 |
+| 7 | combinatorial_egfr_signaling_blinov2006 | 0.259 | 2.3 | 2.4 | 15 | 6.0 |
+| 8 | endothelial_vegfr2_and_cd47_signaling_zhang2023 | 0.383 | 209 | 3.8 | 306 | 4.5 |
+| 9 | mapk_adaptive_resistance_frohlich2023 | 1.38 | 95 | 18 | 989 | timeout |
+| 10 | ksr1_raf_mek_inhibitor_response_imoto2026 | 4.32 | 88 | 47 | 339 | timeout |
 
 </details>
 
 <details><summary><strong>ode-sbml</strong> — 10 of 10 correct</summary>
 
-[Full snapshot](ode-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim |
 |--:|---|--:|--:|--:|--:|--:|
-| 1 | tau_network_ultrasensitivity_yuraszeck2010 | 0.0129 | 9.9 | 0.57 | 4.2 | 12 |
-| 2 | pi3k_akt_mapk_melanoma_pappalardo2016 | 0.0189 | 9.2 | 0.38 | 2.5 | 7.8 |
-| 3 | amyloid_beta_proteostasis_abcc1_krohn2011 | 0.0154 | 6.8 | 0.41 | 3.4 | 3.3 |
-| 4 | p53_cell_fate_irradiation_hat2016 | 0.0396 | not applicable | 0.35 | 2.7 | 4.1 |
-| 5 | cell_cycle_dna_damage_iwamoto2011 | 0.0175 | 10 | 0.61 | 5.3 | 12 |
-| 6 | map3k8_vemurafenib_resistance_giani2019 | 0.0206 | 11 | 0.54 | 4.8 | 11 |
-| 7 | alpha_synuclein_parkinsons_bst_sass2009 | 0.0118 | 14 | 0.42 | 4.4 | 31 |
-| 8 | glucose_phosphotransferase_system_nishio2008 | 0.0332 | 6.0 | 0.32 | 3.5 | 5.9 |
-| 9 | hepatocyte_calcium_propagation_verma2016 | 0.0303 | 6.8 | 0.74 | 4.1 | 0.57 |
-| 10 | alpha_synuclein_neuronal_homeostasis_ouzounoglou2014 | 0.00638 | 25 | 1.5 | 17 | 17 |
+| 1 | tau_network_ultrasensitivity_yuraszeck2010 | 0.00384 | 33 | 1.2 | 15 | 39 |
+| 2 | pi3k_akt_mapk_melanoma_pappalardo2016 | 0.00722 | 24 | 0.79 | 6.6 | 21 |
+| 3 | amyloid_beta_proteostasis_abcc1_krohn2011 | 0.00362 | 28 | 1.9 | 16 | 14 |
+| 4 | p53_cell_fate_irradiation_hat2016 | 0.0161 | not applicable | 0.66 | 6.3 | 10 |
+| 5 | cell_cycle_dna_damage_iwamoto2011 | 0.00678 | 26 | 1.0 | 13 | 30 |
+| 6 | map3k8_vemurafenib_resistance_giani2019 | 0.0102 | 22 | 0.77 | 8.8 | 22 |
+| 7 | alpha_synuclein_parkinsons_bst_sass2009 | 0.00463 | 36 | 0.74 | 12 | 82 |
+| 8 | glucose_phosphotransferase_system_nishio2008 | 0.00909 | 21 | 0.81 | 12 | 22 |
+| 9 | hepatocyte_calcium_propagation_verma2016 | 0.00909 | 22 | 1.2 | 12 | 1.9 |
+| 10 | alpha_synuclein_neuronal_homeostasis_ouzounoglou2014 | 0.00316 | 50 | 1.8 | 34 | 34 |
 
 </details>
 
-<details><summary><strong>ssa-sbml</strong> — 10 of 10 correct</summary>
+<details><summary><strong>ssa-sbml</strong> — 8 of 10 correct; 2 wrong</summary>
 
-[Full snapshot](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim |
 |--:|---|--:|--:|--:|--:|
-| 1 | dimerisation_dsmts_003_06 | 0.0398 | 29 | 0.90 | 0.94 |
-| 2 | abeta_dimer_aggregation_proctor2012 | 14.7 | not applicable | 1.4 | 1.6 |
-| 3 | repressilator_elowitz2000 | 35.8 | not applicable | 0.82 | 0.17 |
-| 4 | mirna_positive_feedback_osteoarthritis_proctor2017 | withheld: correctness DIFF, attributed to the reference; no timing was run | – | – | – |
-| 5 | noise_resistant_circadian_oscillator_vilar2002_sbml | 12.5 | 2.7 | 5.0 | 1.8 |
-| 6 | p21_ros_senescence_passos2010 | 167 | not applicable | 0.65 | 0.36 |
-| 7 | ras_camp_pka_oscillations_besozzi2012 | 39.1 | not applicable | 1.2 | 0.43 |
-| 8 | ubiquitin_proteasome_system_proctor2007 | 13.0 | not applicable | 0.60 | 0.57 |
-| 9 | telomere_uncapping_checkpoint_proctor2007 | withheld: correctness DIFF, attributed to the reference; no timing was run | – | – | – |
-| 10 | uchl1_protein_aggregation_proctor2010 | 41.0 | not applicable | 0.70 | 0.23 |
+| 1 | dimerisation_dsmts_003_06 | 0.0399 | 30 | 0.82 | 0.97 |
+| 2 | abeta_dimer_aggregation_proctor2012 | 15.2 | not applicable | 0.51 | 1.6 |
+| 3 | repressilator_elowitz2000 | 35.7 | not applicable | 0.36 | 0.17 |
+| 4 | mirna_positive_feedback_osteoarthritis_proctor2017 | withheld: correctness DIFF | – | – | – |
+| 5 | noise_resistant_circadian_oscillator_vilar2002_sbml | 12.5 | 2.7 | 2.2 | 1.7 |
+| 6 | p21_ros_senescence_passos2010 | 172 | not applicable | 0.42 | 0.34 |
+| 7 | ras_camp_pka_oscillations_besozzi2012 | 39.4 | not applicable | 0.79 | 0.43 |
+| 8 | ubiquitin_proteasome_system_proctor2007 | 13.1 | not applicable | 0.46 | 0.54 |
+| 9 | telomere_uncapping_checkpoint_proctor2007 | withheld: correctness DIFF | – | – | – |
+| 10 | uchl1_protein_aggregation_proctor2010 | 41.4 | not applicable | 0.67 | 0.24 |
 
 </details>
 
 <details><summary><strong>ss-net</strong> — 20 of 20 correct</summary>
 
-[Full snapshot](ss-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ss-net/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | setting | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim | amici_newton / BNGsim | amici_newton_only / BNGsim |
 |--:|---|---|--:|--:|--:|--:|--:|--:|--:|
-| 1 | genetic_switch_gardner2000 | amici-direct | 0.179 | 7.3 | crash | crash | 1.6 | 1.9 | crash |
-| 1 | genetic_switch_gardner2000 | newton | 0.183 | 7.1 | crash | crash | 1.6 | – | – |
-| 2 | lac_operon_dreisigmeyer2008 | amici-direct | 0.169 | 9.4 | 0.49 | 1.1 | 0.91 | 0.93 | crash |
-| 2 | lac_operon_dreisigmeyer2008 | newton | 0.169 | 9.4 | 0.49 | 1.1 | 0.95 | – | – |
-| 3 | kinetic_proofreading_hlavacek2001 | amici-direct | 0.0712 | 3.9 | 0.043 | 0.84 | 0.92 | crash | crash |
-| 3 | kinetic_proofreading_hlavacek2001 | newton | 0.0696 | 4.1 | 0.047 | 0.89 | 0.84 | – | – |
-| 4 | tnf_tnfr1_sequential_binding_mcmillan2021 | amici-direct | 0.0237 | 4.5 | 0.074 | 1.9 | 1.2 | 2.1 | crash |
-| 4 | tnf_tnfr1_sequential_binding_mcmillan2021 | newton | 0.0251 | 4.6 | 0.083 | 1.8 | 1.2 | – | – |
-| 5 | tcr_signaling_bistability_lipniacki2008 | amici-direct | 0.294 | 1.5 | crash | crash | 0.28 | 0.39 | crash |
-| 5 | tcr_signaling_bistability_lipniacki2008 | newton | 0.302 | 1.5 | crash | crash | 0.27 | – | – |
-| 6 | scaffolded_mapk_cascade_kocieniewski2012 | amici-direct | 0.851 | 2.7 | 0.33 | crash | 0.41 | 0.54 | crash |
-| 6 | scaffolded_mapk_cascade_kocieniewski2012 | newton | 0.831 | 2.8 | 0.35 | crash | 0.42 | – | – |
-| 7 | camkii_holoenzyme_activation_michalski2012_pp1 | amici-direct | 1.34 | 1.8 | crash | 10 | 0.92 | crash | crash |
-| 7 | camkii_holoenzyme_activation_michalski2012_pp1 | newton | 1.33 | 1.8 | crash | 11 | 0.94 | – | – |
-| 8 | membrane_anchored_multisite_phosphorylation_dushek2011 | amici-direct | 1.16 | 3.4 | crash | crash | 0.42 | crash | crash |
-| 8 | membrane_anchored_multisite_phosphorylation_dushek2011 | newton | 1.17 | 3.4 | crash | crash | 0.41 | – | – |
-| 9 | shp2_regulation_and_function_barua2007 | amici-direct | 0.338 | 2.5 | 0.44 | 1048 | crash | crash | crash |
-| 9 | shp2_regulation_and_function_barua2007 | newton | 0.338 | 2.5 | 0.44 | 1052 | crash | – | – |
-| 10 | beta_catenin_destruction_complex_barua2013 | amici-direct | 29.0 | 0.64 | crash | crash | 0.062 | crash | crash |
-| 10 | beta_catenin_destruction_complex_barua2013 | newton | 29.2 | 0.63 | crash | crash | 0.061 | – | – |
+| 1 | genetic_switch_gardner2000 | amici-direct | 0.152 | 8.3 | crash | crash | 2.0 | 2.3 | crash |
+| 1 | genetic_switch_gardner2000 | newton | 0.154 | 8.3 | crash | crash | 2.0 | – | – |
+| 2 | lac_operon_dreisigmeyer2008 | amici-direct | 0.118 | 13 | 0.66 | 1.6 | 1.3 | 1.3 | crash |
+| 2 | lac_operon_dreisigmeyer2008 | newton | 0.119 | 13 | 0.65 | 1.5 | 1.3 | – | – |
+| 3 | kinetic_proofreading_hlavacek2001 | amici-direct | 0.0389 | 7.0 | 0.058 | 1.4 | 1.3 | crash | crash |
+| 3 | kinetic_proofreading_hlavacek2001 | newton | 0.0457 | 5.9 | 0.067 | 1.3 | 1.2 | – | – |
+| 4 | tnf_tnfr1_sequential_binding_mcmillan2021 | amici-direct | 0.00936 | 7.8 | 0.10 | 3.4 | 1.8 | 3.0 | crash |
+| 4 | tnf_tnfr1_sequential_binding_mcmillan2021 | newton | 0.0171 | 6.8 | 0.10 | 3.1 | 1.8 | – | – |
+| 5 | tcr_signaling_bistability_lipniacki2008 | amici-direct | 0.118 | 3.7 | crash | crash | 0.72 | 1.0 | crash |
+| 5 | tcr_signaling_bistability_lipniacki2008 | newton | 0.117 | 3.8 | crash | crash | 0.79 | – | – |
+| 6 | scaffolded_mapk_cascade_kocieniewski2012 | amici-direct | 0.546 | 4.3 | 0.50 | crash | 0.64 | 0.85 | crash |
+| 6 | scaffolded_mapk_cascade_kocieniewski2012 | newton | 0.542 | 4.3 | 0.48 | crash | 0.64 | – | – |
+| 7 | camkii_holoenzyme_activation_michalski2012_pp1 | amici-direct | 0.765 | 3.1 | crash | 19 | 1.6 | crash | crash |
+| 7 | camkii_holoenzyme_activation_michalski2012_pp1 | newton | 0.766 | 3.1 | crash | 18 | 1.6 | – | – |
+| 8 | membrane_anchored_multisite_phosphorylation_dushek2011 | amici-direct | 1.02 | 3.9 | crash | crash | 0.48 | crash | crash |
+| 8 | membrane_anchored_multisite_phosphorylation_dushek2011 | newton | 1.01 | 3.9 | crash | crash | 0.47 | – | – |
+| 9 | shp2_regulation_and_function_barua2007 | amici-direct | 0.241 | 3.5 | 0.58 | 1476 | crash | crash | crash |
+| 9 | shp2_regulation_and_function_barua2007 | newton | 0.240 | 3.6 | 0.58 | 1483 | crash | – | – |
+| 10 | beta_catenin_destruction_complex_barua2013 | amici-direct | 25.2 | 0.73 | crash | crash | 0.071 | crash | crash |
+| 10 | beta_catenin_destruction_complex_barua2013 | newton | 25.3 | 0.73 | crash | crash | 0.071 | – | – |
 
 </details>
 
 <details><summary><strong>ss-sbml</strong> — 20 of 20 correct</summary>
 
-[Full snapshot](ss-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | setting | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim | amici_newton / BNGsim | amici_newton_only / BNGsim |
 |--:|---|---|--:|--:|--:|--:|--:|--:|--:|
-| 1 | inflammation_rheumatoid_arthritis_baker2013 | amici-direct | 0.0287 | 8.4 | 0.60 | 0.93 | 1.0 | 1.5 | crash |
-| 1 | inflammation_rheumatoid_arthritis_baker2013 | newton | 0.0310 | 8.3 | 0.56 | 0.95 | 1.0 | – | – |
-| 2 | negative_feedback_homeostasis_tyson2003 | amici-direct | 0.0118 | 12 | 126 | 1.0 | 0.82 | 0.51 | 0.51 |
-| 2 | negative_feedback_homeostasis_tyson2003 | newton | 0.0116 | 15 | 132 | 1.1 | 0.83 | – | – |
-| 3 | mutual_activation_switch_tyson2003 | amici-direct | 0.0124 | 12 | 121 | 1.5 | 0.87 | 1.3 | crash |
-| 3 | mutual_activation_switch_tyson2003 | newton | 0.0126 | 13 | 121 | 1.6 | 0.86 | – | – |
-| 4 | mutual_inhibition_toggle_switch_tyson2003 | amici-direct | 0.0111 | 14 | 138 | 1.3 | 0.90 | 0.85 | crash |
-| 4 | mutual_inhibition_toggle_switch_tyson2003 | newton | 0.0112 | 14 | 140 | 1.3 | 0.90 | – | – |
-| 5 | mapk_double_phosphorylation_ordered_markevich2004 | amici-direct | 0.0186 | 9.4 | 73 | 1.7 | 0.82 | crash | crash |
-| 5 | mapk_double_phosphorylation_ordered_markevich2004 | newton | 0.0186 | 9.5 | 74 | 1.7 | 0.83 | – | – |
-| 6 | mapk_double_phosphorylation_two_kinases_markevich2004 | amici-direct | 0.0162 | 10 | 88 | 1.7 | 0.87 | 2.7 | crash |
-| 6 | mapk_double_phosphorylation_two_kinases_markevich2004 | newton | 0.0161 | 11 | 88 | 1.7 | 0.86 | – | – |
-| 7 | embryonic_stem_cell_switch_chickarmane2006 | amici-direct | 0.0272 | 8.0 | 78 | 1.5 | 0.73 | 0.57 | crash |
-| 7 | embryonic_stem_cell_switch_chickarmane2006 | newton | 0.0267 | 8.5 | 79 | 1.4 | 0.72 | – | – |
-| 8 | mapk_double_phosphorylation_random_markevich2004 | amici-direct | 0.0754 | 2.8 | 112 | 2.4 | 0.54 | 0.79 | crash |
-| 8 | mapk_double_phosphorylation_random_markevich2004 | newton | 0.0752 | 2.9 | 112 | 2.4 | 0.56 | – | – |
-| 9 | histone_h4_acetylation_motifs_blasi2016 | amici-direct | 0.00336 | 9.4 | 0.11 | 12 | 0.50 | crash | crash |
-| 9 | histone_h4_acetylation_motifs_blasi2016 | newton | 0.00275 | 10 | 0.11 | 12 | 0.51 | – | – |
-| 10 | carbohydrate_flux_oxidative_stress_ralser2007 | amici-direct | 0.393 | 2.7 | 0.35 | 41 | 0.23 | 0.31 | crash |
-| 10 | carbohydrate_flux_oxidative_stress_ralser2007 | newton | 0.414 | 2.6 | 0.34 | 38 | 0.21 | – | – |
+| 1 | inflammation_rheumatoid_arthritis_baker2013 | amici-direct | 0.0235 | 9.3 | 0.69 | 1.1 | 1.2 | 1.7 | crash |
+| 1 | inflammation_rheumatoid_arthritis_baker2013 | newton | 0.0252 | 9.5 | 0.70 | 1.2 | 1.2 | – | – |
+| 2 | negative_feedback_homeostasis_tyson2003 | amici-direct | 0.0153 | 13 | 14 | 1.3 | 1.0 | 0.59 | 0.58 |
+| 2 | negative_feedback_homeostasis_tyson2003 | newton | 0.0154 | 14 | 14 | 1.2 | 0.96 | – | – |
+| 3 | mutual_activation_switch_tyson2003 | amici-direct | 0.0155 | 13 | 14 | 1.9 | 1.0 | 1.6 | crash |
+| 3 | mutual_activation_switch_tyson2003 | newton | 0.0158 | 13 | 14 | 2.0 | 1.1 | – | – |
+| 4 | mutual_inhibition_toggle_switch_tyson2003 | amici-direct | 0.0145 | 15 | 15 | 1.5 | 1.0 | 1.0 | crash |
+| 4 | mutual_inhibition_toggle_switch_tyson2003 | newton | 0.0146 | 15 | 15 | 1.5 | 1.0 | – | – |
+| 5 | mapk_double_phosphorylation_ordered_markevich2004 | amici-direct | 0.0206 | 13 | 12 | 2.4 | 1.2 | crash | crash |
+| 5 | mapk_double_phosphorylation_ordered_markevich2004 | newton | 0.0205 | 12 | 11 | 2.4 | 1.1 | – | – |
+| 6 | mapk_double_phosphorylation_two_kinases_markevich2004 | amici-direct | 0.0225 | 11 | 10 | 1.8 | 0.90 | 2.9 | crash |
+| 6 | mapk_double_phosphorylation_two_kinases_markevich2004 | newton | 0.0222 | 11 | 10 | 1.8 | 0.91 | – | – |
+| 7 | embryonic_stem_cell_switch_chickarmane2006 | amici-direct | 0.0239 | 13 | 12 | 2.6 | 1.4 | 1.0 | crash |
+| 7 | embryonic_stem_cell_switch_chickarmane2006 | newton | 0.0159 | 13 | 11 | 2.6 | 1.3 | – | – |
+| 8 | mapk_double_phosphorylation_random_markevich2004 | amici-direct | 0.0620 | 3.5 | 12 | 2.9 | 0.67 | 0.98 | crash |
+| 8 | mapk_double_phosphorylation_random_markevich2004 | newton | 0.0621 | 3.4 | 12 | 3.0 | 0.65 | – | – |
+| 9 | histone_h4_acetylation_motifs_blasi2016 | amici-direct | 0.00196 | 17 | 0.20 | 22 | 0.92 | crash | crash |
+| 9 | histone_h4_acetylation_motifs_blasi2016 | newton | 0.00138 | 18 | 0.19 | 23 | 0.92 | – | – |
+| 10 | carbohydrate_flux_oxidative_stress_ralser2007 | amici-direct | 0.130 | 8.1 | 1.1 | 124 | 0.68 | 0.94 | crash |
+| 10 | carbohydrate_flux_oxidative_stress_ralser2007 | newton | 0.128 | 8.2 | 1.2 | 127 | 0.69 | – | – |
 
 </details>
 
 <details><summary><strong>ssa-net</strong> — 10 of 10 correct</summary>
 
-[Full snapshot](ssa-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | BNGsim (s) | run_network / BNGsim | roadrunner / BNGsim | copasi / BNGsim |
 |--:|---|--:|--:|--:|--:|
-| 1 | bursty_autoregulated_gene_expression_lin2016 | 0.0409 | 31 | 1.4 | 3.5 |
-| 2 | demographic_noise_predator_prey_cycles_mckane2005 | 0.265 | 4.4 | 4.7 | 2.0 |
-| 3 | three_stage_stochastic_gene_expression_shahrezaei2008 | 0.0446 | 29 | 2.5 | 4.2 |
-| 4 | kinetic_proofreading_hlavacek2001 | 0.993 | 5.6 | 5.0 | 2.0 |
-| 5 | noise_resistant_circadian_oscillator_vilar2002 | 1.27 | 2.9 | 5.3 | 1.8 |
-| 6 | two_state_gene_expression_noise_munsky2012 | 0.131 | 7.3 | 1.6 | 7.2 |
-| 7 | tcr_signaling_bistability_lipniacki2008 | 49.6 | 0.95 | 4.3 | 0.61 |
-| 8 | prion_nucleated_polymerization_rubenstein2007 | 6.98 | 1.7 | 2.7 | 1.7 |
-| 9 | membrane_anchored_multisite_phosphorylation_dushek2011 | 0.0947 | 18 | 8.1 | 135 |
-| 10 | early_fceri_signaling_faeder2003 | 2.28 | 3.0 | 18 | 12 |
+| 1 | bursty_autoregulated_gene_expression_lin2016 | 0.0410 | 31 | 1.4 | 3.2 |
+| 2 | demographic_noise_predator_prey_cycles_mckane2005 | 0.260 | 4.5 | 1.7 | 2.2 |
+| 3 | three_stage_stochastic_gene_expression_shahrezaei2008 | 0.0439 | 30 | 1.7 | 4.3 |
+| 4 | kinetic_proofreading_hlavacek2001 | 0.985 | 5.6 | 2.2 | 2.1 |
+| 5 | noise_resistant_circadian_oscillator_vilar2002 | 1.27 | 2.9 | 2.4 | 1.9 |
+| 6 | two_state_gene_expression_noise_munsky2012 | 0.132 | 7.2 | 0.82 | 7.1 |
+| 7 | tcr_signaling_bistability_lipniacki2008 | 49.0 | 0.96 | 3.4 | 0.62 |
+| 8 | prion_nucleated_polymerization_rubenstein2007 | 7.39 | 1.6 | 2.3 | 1.5 |
+| 9 | membrane_anchored_multisite_phosphorylation_dushek2011 | 0.0951 | 18 | 7.3 | 145 |
+| 10 | early_fceri_signaling_faeder2003 | 2.27 | 3.1 | 18 | 12 |
 
 </details>
 
@@ -234,133 +234,133 @@ BNGsim's median warm solve is in seconds; each reference column is that referenc
 
 </details>
 
-<details><summary><strong>sens-net</strong> — 11 of 15 correct; 4 declines</summary>
+<details><summary><strong>sens-net</strong> — 15 of 15 correct</summary>
 
-[Full snapshot](sens-net/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](sens-net/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | setting | BNGsim (s) | amici / BNGsim | copasi / BNGsim | run_network_central_fd / BNGsim |
 |--:|---|---|--:|--:|--:|--:|
-| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 0.0212 | 2.0 | crash | 13 |
-| 2 | igf1r_ligand_binding_erickson2019 | auto | 0.0252 | 1.8 | crash | 9.4 |
-| 2 | igf1r_ligand_binding_erickson2019 | fitted | 0.0202 | 1.6 | crash | 7.2 |
-| 3 | atf2_phosphoswitch_kirsch2020 | auto | 0.0537 | 2.5 | not applicable | 23 |
-| 3 | atf2_phosphoswitch_kirsch2020 | fitted | 0.0155 | 3.4 | not applicable | 14 |
-| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 0.206 | 5.6 | timeout | 18 |
-| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | fitted | 0.0776 | 6.0 | crash | 12 |
-| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 0.509 | 3.6 | not applicable | 17 |
-| 6 | shp2_regulation_and_function_barua2007 | auto | 0.111 | 6.4 | timeout | 35 |
-| 7 | cstar_trka_ngf_rukhlenko2022 | auto | withheld: correctness UNSUPPORTED | – | – | – |
-| 7 | cstar_trka_ngf_rukhlenko2022 | fitted | withheld: correctness UNSUPPORTED | – | – | – |
-| 8 | cstar_trkb_bdnf_rukhlenko2022 | auto | withheld: correctness UNSUPPORTED | – | – | – |
-| 8 | cstar_trkb_bdnf_rukhlenko2022 | fitted | withheld: correctness UNSUPPORTED | – | – | – |
-| 9 | cell_cycle_oscillator_lang2024 | auto | 12.5 | crash | timeout | 9.1 |
-| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 8.63 | 2.5 | timeout | 20 |
+| 1 | nfkb_reduced_onoff_jaruszewiczblonska2023 | auto | 0.0155 | 2.8 | crash | 17 |
+| 2 | igf1r_ligand_binding_erickson2019 | auto | 0.0106 | 4.2 | crash | 21 |
+| 2 | igf1r_ligand_binding_erickson2019 | fitted | 0.00547 | 5.9 | crash | 24 |
+| 3 | atf2_phosphoswitch_kirsch2020 | auto | 0.0548 | 2.5 | not applicable | 21 |
+| 3 | atf2_phosphoswitch_kirsch2020 | fitted | 0.0152 | 3.4 | not applicable | 15 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | auto | 0.191 | 6.0 | timeout | 19 |
+| 4 | multisite_egfr_phosphorylation_salazarcavazos2020 | fitted | 0.0571 | 8.1 | crash | 16 |
+| 5 | cstar_skmel133_melanoma_rukhlenko2022 | auto | 0.404 | 4.6 | not applicable | 22 |
+| 6 | shp2_regulation_and_function_barua2007 | auto | 0.0939 | 7.7 | timeout | 43 |
+| 7 | cstar_trka_ngf_rukhlenko2022 | auto | 2.92 | 1.7 | not applicable | 14 |
+| 7 | cstar_trka_ngf_rukhlenko2022 | fitted | 0.317 | 2.9 | not applicable | 11 |
+| 8 | cstar_trkb_bdnf_rukhlenko2022 | auto | 5.50 | 1.6 | not applicable | 17 |
+| 8 | cstar_trkb_bdnf_rukhlenko2022 | fitted | 0.625 | 2.7 | not applicable | 13 |
+| 9 | cell_cycle_oscillator_lang2024 | auto | 8.74 | crash | timeout | 13 |
+| 10 | combinatorial_egfr_signaling_blinov2006 | auto | 5.81 | 3.6 | timeout | 29 |
 
 </details>
 
 <details><summary><strong>ode-antimony</strong> — 20 of 20 correct</summary>
 
-[Full snapshot](ode-antimony/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | BNGsim (s) | roadrunner / BNGsim | copasi / BNGsim | amici / BNGsim |
 |--:|---|--:|--:|--:|--:|
-| 1 | cell_cycle_mitotic_oscillator_lang2024_antimony | 0.0145 | 0.50 | 3.7 | 4.2 |
-| 2 | pi3k_akt_mapk_melanoma_pappalardo2016_antimony | 0.0188 | 0.40 | crash | 7.8 |
-| 3 | scaffolded_mapk_cascade_kocieniewski2012_antimony | 0.0151 | 0.63 | 19 | 3.9 |
-| 4 | p53_cell_fate_irradiation_hat2016_antimony | 0.0319 | 0.44 | 3.9 | 5.0 |
-| 5 | shp2_regulation_and_function_barua2007_antimony | 0.0233 | 1.2 | 24 | 1.9 |
-| 6 | map3k8_vemurafenib_resistance_giani2019_antimony | 0.0213 | 0.57 | 4.3 | 11 |
-| 7 | combinatorial_egfr_signaling_blinov2006_antimony | 0.599 | 1.5 | 6.5 | 2.6 |
-| 8 | glucose_phosphotransferase_system_nishio2008_antimony | 0.0328 | 0.36 | 3.5 | 6.0 |
-| 9 | mapk_adaptive_resistance_frohlich2023_antimony | 21.2 | 6.5 | 66 | timeout |
-| 10 | alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony | 0.00610 | 1.5 | 18 | 17 |
+| 1 | cell_cycle_mitotic_oscillator_lang2024_antimony | 0.00625 | 0.82 | 8.7 | 9.2 |
+| 2 | pi3k_akt_mapk_melanoma_pappalardo2016_antimony | 0.00725 | 0.80 | crash | 21 |
+| 3 | scaffolded_mapk_cascade_kocieniewski2012_antimony | 0.00825 | 1.4 | 34 | 7.1 |
+| 4 | p53_cell_fate_irradiation_hat2016_antimony | 0.0147 | 0.72 | 7.3 | 11 |
+| 5 | shp2_regulation_and_function_barua2007_antimony | 0.00983 | 1.6 | 57 | 4.4 |
+| 6 | map3k8_vemurafenib_resistance_giani2019_antimony | 0.0104 | 0.76 | 8.6 | 22 |
+| 7 | combinatorial_egfr_signaling_blinov2006_antimony | 0.265 | 2.4 | 14 | 5.9 |
+| 8 | glucose_phosphotransferase_system_nishio2008_antimony | 0.00898 | 0.82 | 13 | 22 |
+| 9 | mapk_adaptive_resistance_frohlich2023_antimony | 1.76 | 14 | 801 | timeout |
+| 10 | alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony | 0.00306 | 1.8 | 34 | 35 |
 
 </details>
 
 <details><summary><strong>sens-sbml</strong> — 10 of 10 correct</summary>
 
-[Full snapshot](sens-sbml/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | BNGsim (s) | amici / BNGsim | copasi / BNGsim | roadrunner_central_fd / BNGsim |
 |--:|---|--:|--:|--:|--:|
-| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 0.00551 | 2.6 | not applicable | 3.3 |
-| 2 | stat5_dimerization_isoforms_boehm2014 | 0.00933 | 1.3 | not applicable | 0.99 |
-| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 0.0497 | 1.8 | not applicable | 2.5 |
-| 4 | akt_pathway_low_pass_filter_fujita2010 | 0.105 | 1.7 | not applicable | 1.4 |
-| 5 | il13_signaling_lymphoma_raia2011 | 0.0767 | 2.7 | not applicable | 2.0 |
-| 6 | covid19_italy_interventions_giordano2020 | 0.630 | 0.070 | not applicable | 0.26 |
-| 7 | histone_h3_k27_k36_methylation_zheng2012 | 0.0589 | 1.5 | not applicable | 2.8 |
-| 8 | jak2_stat5_dual_feedback_bachmann2011 | 1.62 | 1.0 | not applicable | 1.2 |
-| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 15.0 | 0.73 | not applicable | 1.2 |
-| 10 | smad_complex_gene_expression_lucarelli2018 | 1.51 | 1.7 | not applicable | 2.3 |
+| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 0.00515 | 2.8 | not applicable | 4.1 |
+| 2 | stat5_dimerization_isoforms_boehm2014 | 0.00432 | 2.9 | not applicable | 2.3 |
+| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 0.0464 | 2.0 | not applicable | 2.9 |
+| 4 | akt_pathway_low_pass_filter_fujita2010 | 0.0707 | 2.6 | not applicable | 2.2 |
+| 5 | il13_signaling_lymphoma_raia2011 | 0.0595 | 3.4 | not applicable | 2.6 |
+| 6 | covid19_italy_interventions_giordano2020 | 0.0345 | 1.3 | not applicable | 4.2 |
+| 7 | histone_h3_k27_k36_methylation_zheng2012 | 0.0569 | 1.5 | not applicable | 3.0 |
+| 8 | jak2_stat5_dual_feedback_bachmann2011 | 1.06 | 1.5 | not applicable | 1.6 |
+| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 14.3 | 0.77 | not applicable | 0.79 |
+| 10 | smad_complex_gene_expression_lucarelli2018 | 1.13 | 2.2 | not applicable | 2.7 |
 
 </details>
 
-<details><summary><strong>nf-xml-aggregation</strong> — 19 of 20 correct; 1 wrong</summary>
+<details><summary><strong>nf-xml-aggregation</strong> — 20 of 20 correct</summary>
 
-[Full snapshot](nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | setting | BNGsim (s) | nfsim / BNGsim |
 |--:|---|---|--:|--:|
-| 1 | blbr_heterogeneity_goldstein1980 | nf_exact | 6.43 | 1.6 |
-| 1 | blbr_heterogeneity_goldstein1980 | nf_reject | 4.92 | 2.1 |
-| 2 | prion_nucleated_polymerization_rubenstein2007 | nf_exact | 35.7 | 0.46 |
-| 2 | prion_nucleated_polymerization_rubenstein2007 | nf_reject | 17.4 | 0.93 |
-| 3 | tnf_tnfr1_sequential_binding_mcmillan2021 | nf_exact | 33.8 | 0.60 |
-| 3 | tnf_tnfr1_sequential_binding_mcmillan2021 | nf_reject | 14.3 | 1.3 |
-| 4 | tlbr_solution_macken1982 | nf_exact | 1.82 | 4.5 |
-| 4 | tlbr_solution_macken1982 | nf_reject | withheld: correctness DIFF | – |
-| 5 | tlbr_yang2008 | nf_exact | 2.71 | 3.5 |
-| 5 | tlbr_yang2008 | nf_reject | 4.05 | 2.4 |
+| 1 | blbr_heterogeneity_goldstein1980 | nf_exact | 5.53 | 1.8 |
+| 1 | blbr_heterogeneity_goldstein1980 | nf_reject | 5.34 | 1.9 |
+| 2 | prion_nucleated_polymerization_rubenstein2007 | nf_exact | 27.0 | 0.59 |
+| 2 | prion_nucleated_polymerization_rubenstein2007 | nf_reject | 18.9 | 0.84 |
+| 3 | tnf_tnfr1_sequential_binding_mcmillan2021 | nf_exact | 25.7 | 0.72 |
+| 3 | tnf_tnfr1_sequential_binding_mcmillan2021 | nf_reject | 15.3 | 1.2 |
+| 4 | tlbr_solution_macken1982 | nf_exact | 1.81 | 4.2 |
+| 4 | tlbr_solution_macken1982 | nf_reject | 2.42 | 3.2 |
+| 5 | tlbr_yang2008 | nf_exact | 2.72 | 3.4 |
+| 5 | tlbr_yang2008 | nf_reject | 4.28 | 2.2 |
 | 6 | blbr_dembo1978 | nf_exact | 20.0 | 1.4 |
-| 6 | blbr_dembo1978 | nf_reject | 27.3 | 1.0 |
-| 7 | blbr_rings_posner1995 | nf_exact | 28.4 | 1.1 |
-| 7 | blbr_rings_posner1995 | nf_reject | 38.3 | 0.83 |
-| 8 | tlbr_steric_monine2010 | nf_exact | 9.97 | 3.5 |
-| 8 | tlbr_steric_monine2010 | nf_reject | 36.2 | 0.96 |
-| 9 | blbr_cooperativity_posner2004 | nf_exact | 22.4 | 0.95 |
-| 9 | blbr_cooperativity_posner2004 | nf_reject | 18.6 | 1.2 |
-| 10 | egfr_oligomerization_mitra2019 | nf_exact | 112 | 0.51 |
-| 10 | egfr_oligomerization_mitra2019 | nf_reject | 69.8 | 0.81 |
+| 6 | blbr_dembo1978 | nf_reject | 31.0 | 0.91 |
+| 7 | blbr_rings_posner1995 | nf_exact | 27.2 | 1.2 |
+| 7 | blbr_rings_posner1995 | nf_reject | 39.8 | 0.79 |
+| 8 | tlbr_steric_monine2010 | nf_exact | 10.0 | 3.5 |
+| 8 | tlbr_steric_monine2010 | nf_reject | 39.6 | 0.87 |
+| 9 | blbr_cooperativity_posner2004 | nf_exact | 19.4 | 1.1 |
+| 9 | blbr_cooperativity_posner2004 | nf_reject | 18.3 | 1.2 |
+| 10 | egfr_oligomerization_mitra2019 | nf_exact | 91.4 | 0.63 |
+| 10 | egfr_oligomerization_mitra2019 | nf_reject | 73.7 | 0.76 |
 
 </details>
 
-<details><summary><strong>nf-xml-signaling</strong> — 18 of 20 correct; 2 declines</summary>
+<details><summary><strong>nf-xml-signaling</strong> — 20 of 20 correct</summary>
 
-[Full snapshot](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/) · correctness, records and every timing quantity.
+[Full snapshot](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/) · correctness, records and every timing quantity.
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why.
 
 | # | model | setting | BNGsim (s) | nfsim / BNGsim | rulemonkey / BNGsim |
 |--:|---|---|--:|--:|--:|
-| 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_exact | 4.88 | 13 | – |
-| 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_reject | 6.23 | 8.8 | – |
-| 2 | lambda_switch_cortes2017_pergenome | nf_exact | 24.3 | 0.74 | – |
-| 2 | lambda_switch_cortes2017_pergenome | nf_reject | 14.4 | 1.3 | – |
-| 3 | lambda_switch_arkin1998_fullcircuit_exact | nf_exact | 12.5 | 0.77 | – |
-| 3 | lambda_switch_arkin1998_fullcircuit_exact | nf_reject | 10.2 | 0.95 | – |
-| 4 | p53_nhej_dolan2015 | nf_exact | 12.9 | 2.3 | – |
-| 4 | p53_nhej_dolan2015 | nf_reject | 8.61 | 3.5 | – |
-| 5 | early_fceri_signaling_faeder2003 | nf_exact | 21.5 | 0.47 | – |
-| 5 | early_fceri_signaling_faeder2003 | nf_reject | 12.2 | 0.83 | – |
-| 6 | car_cd3zeta_phosphorylation_rohrs2018 | nf_exact | 6.35 | 0.89 | – |
-| 6 | car_cd3zeta_phosphorylation_rohrs2018 | nf_reject | 4.69 | 1.2 | – |
-| 7 | camkii_holoenzyme_activation_michalski2012_nfsim | nf_exact | 2.87 | 3.1 | – |
-| 7 | camkii_holoenzyme_activation_michalski2012_nfsim | nf_reject | 3.44 | 2.6 | – |
-| 8 | tcr_signaling_chylek2014 | nf_exact | withheld: correctness UNSUPPORTED | – | – |
-| 8 | tcr_signaling_chylek2014 | nf_reject | 20.2 | 0.76 | unsupported |
-| 9 | erbb_receptor_signaling_creamer2012 | nf_exact | withheld: correctness UNSUPPORTED | – | – |
-| 9 | erbb_receptor_signaling_creamer2012 | nf_reject | 16.8 | 1.1 | unsupported |
-| 10 | tcr_signaling_bistability_lipniacki2008 | nf_exact | 65.2 | 0.51 | – |
-| 10 | tcr_signaling_bistability_lipniacki2008 | nf_reject | 33.0 | 0.99 | – |
+| 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_exact | 2.94 | 18 | – |
+| 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_reject | 7.52 | 6.6 | – |
+| 2 | lambda_switch_cortes2017_pergenome | nf_exact | 21.0 | 0.83 | – |
+| 2 | lambda_switch_cortes2017_pergenome | nf_reject | 15.6 | 1.1 | – |
+| 3 | lambda_switch_arkin1998_fullcircuit_exact | nf_exact | 12.3 | 0.78 | – |
+| 3 | lambda_switch_arkin1998_fullcircuit_exact | nf_reject | 9.56 | 1.0 | – |
+| 4 | p53_nhej_dolan2015 | nf_exact | 13.0 | 2.3 | – |
+| 4 | p53_nhej_dolan2015 | nf_reject | 2.48 | 12 | – |
+| 5 | early_fceri_signaling_faeder2003 | nf_exact | 19.0 | 0.52 | – |
+| 5 | early_fceri_signaling_faeder2003 | nf_reject | 14.0 | 0.71 | – |
+| 6 | car_cd3zeta_phosphorylation_rohrs2018 | nf_exact | 4.12 | 1.3 | – |
+| 6 | car_cd3zeta_phosphorylation_rohrs2018 | nf_reject | 3.26 | 1.7 | – |
+| 7 | camkii_holoenzyme_activation_michalski2012_nfsim | nf_exact | 1.91 | 4.5 | – |
+| 7 | camkii_holoenzyme_activation_michalski2012_nfsim | nf_reject | 3.34 | 2.5 | – |
+| 8 | tcr_signaling_chylek2014 | nf_exact | 23.7 | 0.64 | unsupported |
+| 8 | tcr_signaling_chylek2014 | nf_reject | 19.7 | 0.77 | unsupported |
+| 9 | erbb_receptor_signaling_creamer2012 | nf_exact | 26.3 | 0.68 | unsupported |
+| 9 | erbb_receptor_signaling_creamer2012 | nf_reject | 18.2 | 0.99 | unsupported |
+| 10 | tcr_signaling_bistability_lipniacki2008 | nf_exact | 64.6 | 0.50 | – |
+| 10 | tcr_signaling_bistability_lipniacki2008 | nf_reject | 42.0 | 0.78 | – |
 
 </details>
 
@@ -373,7 +373,7 @@ Whole published conformance sets, outside the 10-member core suites. Each snapsh
 |---|---|---|--:|--:|
 | [sbml-semantic](standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 1577 | 1578 |
 | [sens-conformance](standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | 6 analytic oracles + 7 AMICI fixtures (f9f0dfe3) | 12 | 12 |
-| [dsmts](standards/dsmts/bngsim-0.19.0-a8bc81b4e217-dsmts-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
+| [dsmts](standards/dsmts/bngsim-0.20.0-ffa0ddc5ec43-dsmts-473e119d/README.md) | 0.20.0, ffa0ddc5ec43 | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
 
 
 ## Sweeps
@@ -431,21 +431,9 @@ BNGsim's `compute_all_sensitivities` split into parameter chunks on one `.net`: 
 | [sharding](sharding/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz \| x86_64 \| Linux | 16 (6 problems) | 42 | 8 PASS | 4.4× | [sharding.csv](sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv) |
 
 <details>
-<summary>Why 13 snapshots are out of date</summary>
+<summary>Why 1 snapshot is out of date</summary>
 
-- [fit-net](fit-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); PyBNF interpreter changed: all 10 members; vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ode-net](ode-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ode-sbml](ode-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ssa-sbml](ssa-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ss-net](ss-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ss-sbml](ss-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ssa-net](ssa-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
 - [psa-net](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [sens-net](sens-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [ode-antimony](ode-antimony/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins copasi 4.49.313 (snapshot: 4.49.312); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [sens-sbml](sens-sbml/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); the environment pins petab 0.11.0 (snapshot: 0.10.0); the environment pins roadrunner 2.12.0 (snapshot: 2.11.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
-- [nf-xml-signaling](nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))
 </details>
 
 *BNGsim*: correct where it agrees with every reference that ran (a reference that crashed, timed out or was refuted by two others is the reference's failure, and so is a disagreement a reviewed attribution puts on the reference); wrong where a disagreement stands, or it failed or ran out of time; declines where it refuses the model or protocol in its own words. *reference failures*: what the reference engines got wrong on their own, in the suite's summary and, every suite's, in [reference-failures.md](reference-failures.md).
