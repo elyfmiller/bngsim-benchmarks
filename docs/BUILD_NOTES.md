@@ -39,6 +39,7 @@ untouched; this is additive.
 | **BNGsim** (system under test) | PyPI wheels for x86-64 and, since 0.17.3, aarch64 (`manylinux_2_28`; not yet tried here); **aarch64 builds from the `v0.19.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
 | **run_network** (BioNetGen) | no aarch64 prebuilt; **build from 2.9.3 source** | moderate CMake | no |
 | **AMICI** | no wheels anywhere; **built from source** on every platform: the environment pins a git tag of a fork, 1.2.0 plus upstream fixes (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
+| **BioNetGen 3** (BNG3) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`bionetgen==3.0.0a1` on PyPI; not yet tried on aarch64 here) | none | no |
 | **COPASI** (via BASICO) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`python-copasi`); `copasi-basico` is pure Python | none — no build on any platform | no |
 | **libRoadRunner** | **no aarch64 wheel and no sdist on PyPI**; **built from source (done)** | moderate CMake | yes — satisfied by a prebuilt conda-forge LLVM |
 
@@ -622,6 +623,39 @@ AMICI's main branch has the same worker code (December 2026). The same holds for
 with sensitivities (`dwdp.cpp` and `dydp.cpp` differ as well). A parallel import could be
 used once AMICI applies the patch in the pool's workers too, after the three-model check
 passes.
+
+## BioNetGen 3 (BNG3)
+
+A reference ODE engine on both ODE suites (`Bng3ODE` and `Bng3SBML` in
+`bench.capabilities.ode`). It is installed from PyPI with no build: `pixi.toml` pins
+`bionetgen==3.0.0a1`, whose wheels cover linux-64, osx-arm64 and linux-aarch64.
+
+- **The package name is PyBioNetGen's.** RuleWorld publishes BNG3 as `bionetgen` 3.x;
+  every version below 3 is PyBioNetGen, a different program. `env.bng3_identity()`
+  reports anything below 3 as an error that names PyBioNetGen, and `bench doctor`
+  prints it, so an out-of-tree environment that picked up PyBioNetGen fails there,
+  not in a job.
+- **It reads the `.net` through BNGL actions.** BNG3's Python `load()` parses BNGL
+  only, so the adapter writes `readFile({file=>"model.net"})` and
+  `simulate({method=>"ode", backend=>"native", ...})` and executes them. The
+  actions are kept in the job's record. BNG3's `simulate` action ignores an option it
+  does not read without an error, so the adapter names only options it reads
+  (`tests/test_ode_bng3.py` holds the list).
+- **Its own solvers, never BNGsim.** The wheel is built without BNG3's optional
+  BNGsim backend, and the actions name `backend=>"native"`, so that
+  `BIONETGEN_FINITE_BACKEND` cannot select it in a build that has it. Its native
+  ODE path drives SUNDIALS CVODE as run_network does (BDF, Newton, CVODE's
+  difference-quotient Jacobian), so on a dense solve the two take much the same
+  steps.
+- **It picks its own linear solver by size.** Below 500 species it is dense, as
+  run_network is run; from 500 it is GMRES with no preconditioner, retried once
+  dense when CVODE fails up to 2,000 species, and no `simulate` option makes it
+  dense (3.0.0a1, `cpp/engine/OdeIntegrator.cpp`). The record names the one it
+  picks (`ode.bng3_linear_solver`). Setting `BNG3_CVODE_STATS` makes BNG3 print
+  CVODE's counters to stderr, linear iterations included, which tells the two
+  apart.
+- **No PSA reference.** BNG3's Python wrapper does not pass `seed` to its PSA or PLA
+  methods in 3.0.0a1, so a run cannot be reproduced; it is not used as one.
 
 ## Network-free references: standalone NFsim and RuleMonkey
 

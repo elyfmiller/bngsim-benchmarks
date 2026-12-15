@@ -125,6 +125,15 @@ python-copasi = "==4.49.313"
 # Move to the first AMICI release that carries all three fixes, and drop the fork
 # (and its entry in bench.env.AMICI_BACKPORTS).
 amici = { git = "https://github.com/wshlavacek/AMICI.git", tag = "v1.2.0-bench.2", subdirectory = "python/sdist" }
+# BioNetGen 3 (RuleWorld/BNG3), a fifth reference ODE engine: the C++ successor to
+# BioNetGen 2 that RuleWorld moved new development to (BNG2, NFsim and PyBioNetGen
+# went bug-fix only on 2026-12-15). Its PyPI package keeps PyBioNetGen's name,
+# `bionetgen`, at a 3.x version, so nothing else in this environment may install
+# PyBioNetGen. 3.0.0a1 is an alpha pre-release, pinned exactly; it ships wheels for
+# both platforms here, and for linux-aarch64 too (manylinux_2_28). The adapter runs
+# BNG3's own solvers (its `native` backend), never its optional BNGsim backend
+# (see ode.py).
+bionetgen = "==3.0.0a1"
 # The SWIG every AMICI build in this environment uses: AMICI requires `swig` from
 # PyPI, whose `bin/swig` and `bin/swig4.0` replace the conda ones, so this is the
 # SWIG its core's build finds (CMake takes `swig4.0`; the build is not isolated:

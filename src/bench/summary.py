@@ -93,7 +93,7 @@ RESULT_WORDS = {
 ROWLESS_DIFF = frozenset({"sens"})
 REFERENCE_FAILURES = "reference-failures.md"
 ENGINE_NAMES = {"bionetgen": "BioNetGen", "roadrunner": "libRoadRunner", "copasi": "COPASI",
-                "amici": "AMICI", "nfsim": "NFsim", "rulemonkey": "RuleMonkey",
+                "amici": "AMICI", "bng3": "BNG3", "nfsim": "NFsim", "rulemonkey": "RuleMonkey",
                 "antimony": "Antimony", "petab": "PEtab"}
 # A per-reference status as a table cell (correctness.csv's ``status``).
 STATUS_CELLS = {"ok": "ok", "crash": "crash", "timeout": "timeout", "n/a": "unsupported",

@@ -452,8 +452,8 @@ BNGsim's `compute_all_sensitivities` split into parameter chunks on one `.net`: 
 <details>
 <summary>Why 6 snapshots are out of date</summary>
 
-- [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md): timing check changed: all 10 members
-- [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md): timing check changed: all 10 members
+- [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members
+- [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members
 - [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members; harness changed: all 10 members; setting changed: all 10 members
 - [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members; harness changed: all 10 members; setting changed: all 10 members
 - [psa-net](psa-net/bngsim-0.19.0-a8bc81b4e217/README.md): bngsim 0.20.0 is on PyPI (snapshot: 0.19.0); the environment pins bngsim 0.20.0 (snapshot: 0.19.0); vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))

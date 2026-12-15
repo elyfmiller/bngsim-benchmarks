@@ -80,7 +80,7 @@ VERSION_KEYS = {"run_network": "bionetgen"}
 # Each engine as people name it, with its version (and the wrapper it is driven
 # through, where there is one).
 LABELS = {"run_network": "run_network (BioNetGen {v})", "roadrunner": "libRoadRunner {v}",
-          "copasi": "COPASI {v}", "amici": "AMICI {v}", "nfsim": "NFsim {v}",
+          "copasi": "COPASI {v}", "amici": "AMICI {v}", "bng3": "BNG3 {v}", "nfsim": "NFsim {v}",
           "rulemonkey": "rm_driver {v} (RuleMonkey's own driver; BNGsim's nf_exact code)",
           "bngsim": "BNGsim {v}"}
 

@@ -57,6 +57,7 @@ PIXI_PACKAGES = {
     "roadrunner": "libroadrunner",
     "copasi": "python-copasi",
     "amici": "amici",
+    "bng3": "bionetgen",
     "petab": "petab",
     "antimony": "antimony",
 }

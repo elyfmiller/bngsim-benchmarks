@@ -977,9 +977,13 @@ def test_run_network_cannot_cap_its_step_so_it_does_not_apply(monkeypatch, tmp_p
     monkeypatch.setattr(ode, "_derive_isolated", lambda *a: derived.append(a))
     prep = {**_sbml_prep(), "proto": _proto(**CAPPED)}
     na = ode._not_applicable(prep, tmp_path, 30.0, 30.0)
-    assert na == {"run_network": "UNSUPPORTED: the SED-ML caps the integrator's step "
-                                 "(KISAO:0000467, max_step = 1), and run_network has no "
-                                 "option to cap it"}
+    reason = ("UNSUPPORTED: the SED-ML caps the integrator's step (KISAO:0000467, "
+              "max_step = 1), and run_network has no option to cap it")
+    # BNG3 could cap its step, but it reads the network derived for run_network, and
+    # none is derived.
+    assert na == {"run_network": reason,
+                  "bng3": "no network is derived from the SBML, since run_network, which "
+                          f"it is derived for, does not apply ({reason})"}
     assert derived == []  # no network is derived for an engine that will not run
     assert prep["info"]["derived_network"] == {"skipped": na["run_network"]}
     # A step count alone does not stop it: it is recorded as not applied.
