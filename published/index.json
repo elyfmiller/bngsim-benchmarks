@@ -2319,6 +2319,65 @@
    "created": "2026-12-13T04:43:22+00:00"
   },
   {
+   "sweep": "structure-biomodels",
+   "title": "Each biomodels model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-biomodels/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "biomodels",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/rr_parity/ode_jobs.json",
+      "parity_checks/rr_parity/temp_biomodels_manifest.json"
+     ]
+    },
+    "n_models": 992,
+    "n_excluded": 331
+   },
+   "rows": 992,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 26,
+    "EXCEPTION": 8,
+    "PASS": 958
+   },
+   "created": "2026-12-15T14:07:37+00:00"
+  },
+  {
    "sweep": "structure-bngl-nf",
    "title": "Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
    "snapshot": "sweeps/structure-bngl-nf/bngsim-0.19.0-a8bc81b4e217",
@@ -2375,6 +2434,64 @@
     "TIMEOUT": 1
    },
    "created": "2026-12-13T04:43:23+00:00"
+  },
+  {
+   "sweep": "structure-bngl-nf",
+   "title": "Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-bngl-nf/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-nf",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/bng_parity/manifest.json",
+      "parity_checks/bng_parity/jobs.json"
+     ]
+    },
+    "n_models": 227,
+    "n_excluded": 8
+   },
+   "rows": 227,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "PASS": 226,
+    "TIMEOUT": 1
+   },
+   "created": "2026-12-15T14:07:44+00:00"
   },
   {
    "sweep": "structure-bngl-ode",
@@ -2435,6 +2552,66 @@
     "PASS": 563
    },
    "created": "2026-12-13T04:43:22+00:00"
+  },
+  {
+   "sweep": "structure-bngl-ode",
+   "title": "Each bngl-ode model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-bngl-ode/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-ode",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/bng_parity/manifest.json",
+      "benchmarks/suites/ode_fullnet/nets_manifest.json",
+      "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+     ]
+    },
+    "n_models": 585,
+    "n_excluded": 7
+   },
+   "rows": 585,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 17,
+    "EXCEPTION": 5,
+    "PASS": 563
+   },
+   "created": "2026-12-15T14:07:41+00:00"
   },
   {
    "sweep": "structure-bngl-ssa",
@@ -2509,6 +2686,78 @@
    "created": "2026-12-13T04:43:24+00:00"
   },
   {
+   "sweep": "structure-bngl-ssa",
+   "title": "Each bngl-ssa model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-bngl-ssa/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-ssa",
+    "built_from": {
+     "corpus": "bngl-ode",
+     "bngl_ode_built_from": {
+      "repo": "lanl/bngsim",
+      "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+      "files": [
+       "parity_checks/bng_parity/manifest.json",
+       "benchmarks/suites/ode_fullnet/nets_manifest.json",
+       "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+      ]
+     },
+     "tool": "tools/build_ssa_subset.py",
+     "ssa_track": {
+      "repo": "lanl/bngsim",
+      "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+      "files": [
+       "parity_checks/bng_parity/manifest.json",
+       "parity_checks/bng_parity/jobs.json"
+      ]
+     }
+    },
+    "n_models": 425,
+    "n_excluded": 270
+   },
+   "rows": 425,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 4,
+    "EXCEPTION": 4,
+    "PASS": 417
+   },
+   "created": "2026-12-15T14:07:47+00:00"
+  },
+  {
    "sweep": "structure-ssys",
    "title": "Each ssys model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
    "snapshot": "sweeps/structure-ssys/bngsim-0.19.0-a8bc81b4e217",
@@ -2566,6 +2815,65 @@
     "PASS": 117
    },
    "created": "2026-12-13T04:43:24+00:00"
+  },
+  {
+   "sweep": "structure-ssys",
+   "title": "Each ssys model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
+   "snapshot": "sweeps/structure-ssys/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "structure.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "ssys",
+    "built_from": {
+     "repo": "lanl/ssys",
+     "commit": "138ca971485ff0fb24b805f25c1ee52bdb079cb3",
+     "files": [
+      "test_models1/*.ant",
+      "test_models2/*.ant",
+      "test_models3/*.ant",
+      "test_models4/*.ant"
+     ]
+    },
+    "n_models": 117,
+    "n_excluded": 0
+   },
+   "rows": 117,
+   "timed": 0,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "PASS": 117
+   },
+   "created": "2026-12-15T14:07:50+00:00"
   }
  ],
  "sharding": [
