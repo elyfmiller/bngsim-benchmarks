@@ -1673,13 +1673,16 @@ def _seconds_of(v: Any) -> float | None:
 
 def cold_seconds(current: dict[str, Any], engine: str) -> float:
     """An engine's cold build and first solve in a correctness record
-    (``measurements.references``), or, where the record has none for it, the whole job's
-    wall time, which holds it."""
+    (``measurements.references``, or the PSA harness's ``measurements.engines``), or,
+    where the record has none for it, the whole job's wall time, which holds it."""
     m = current.get("measurements")
-    refs = m.get("references") if isinstance(m, dict) else None
-    ref = refs.get(engine) if isinstance(refs, dict) else None
-    return (_seconds_of(ref.get("cold_seconds")) if isinstance(ref, dict) else None) \
-        or _seconds_of(current.get("wall_seconds")) or 0.0
+    for field in ("references", "engines"):
+        engines = m.get(field) if isinstance(m, dict) else None
+        rec = engines.get(engine) if isinstance(engines, dict) else None
+        seconds = _seconds_of(rec.get("cold_seconds")) if isinstance(rec, dict) else None
+        if seconds is not None:
+            return seconds
+    return _seconds_of(current.get("wall_seconds")) or 0.0
 
 
 def out_of_date(est: dict[str, dict[str, Any]], results: Path) -> dict[str, dict[str, Any]]:
