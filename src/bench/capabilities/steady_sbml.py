@@ -421,7 +421,7 @@ class BngsimSteadySBML(steady.BngsimSteady):
 
     def state(self, result) -> np.ndarray:
         if self.columns is None:
-            self.columns = ode._bngsim_columns(result, self.species_ids)
+            self.columns = ode._bngsim_columns(result, self.species_ids, self.model)
         return np.array(result.concentrations, dtype=float)[self.columns]
 
     def config(self) -> dict[str, Any]:

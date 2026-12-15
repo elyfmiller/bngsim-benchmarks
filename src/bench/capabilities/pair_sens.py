@@ -159,7 +159,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
-        definition={**base, **amici, **net_reader_key(fmt),
+        definition={**base, **amici, **net_reader_key(fmt), **ode.bngsim_names_key(fmt),
                     "verdict": {"sens": VERDICT, "ode": ode.VERDICT_VERSION},
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters), "tight": TIGHT,

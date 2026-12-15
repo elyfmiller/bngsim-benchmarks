@@ -220,6 +220,31 @@ def prepare_network(problem: Problem, ctx: dict[str, Any], netgen_call: str, *,
 
 
 # --------------------------------------------------------------------------- #
+# BNGsim's names of SBML ids
+# --------------------------------------------------------------------------- #
+def bngsim_names(model, ids, known, kind: str = "species") -> dict[str, str]:
+    """BNGsim's name for each SBML id of ``ids``: the id itself where ``known``
+    (BNGsim's names) holds it. Otherwise the name BNGsim gave the id in its place:
+    from bngsim 0.20.0 an id that its expression evaluator keeps for itself
+    (``null``, ``time``, ``t``, ``In``, ``IF``, ...) is held as ``_ant_<id>``, in
+    ``species_names``, ``param_names``, a result's columns and its
+    ``sensitivity_params``, and ``describe(limit=None)`` gives each such ``kind``
+    entry (``species`` or ``parameters``) its ``id`` in the file. ``describe`` is
+    read only when an id is not known. An entry with no ``id`` (one not renamed, or
+    an older bngsim) leaves its name as the id, as does a model without
+    ``describe``, and an id found nowhere is its own name, for the caller to report
+    as missing."""
+    ids = list(ids)
+    if all(i in known for i in ids):
+        return {i: i for i in ids}
+    describe = getattr(model, "describe", None)
+    entries = (describe(limit=None).get(kind) or []) if describe is not None else []
+    renamed = {e["id"]: e["name"] for e in entries
+               if e.get("id") is not None and e.get("name") is not None}
+    return {i: i if i in known else renamed.get(i, i) for i in ids}
+
+
+# --------------------------------------------------------------------------- #
 # BioNetGen output
 # --------------------------------------------------------------------------- #
 def recorded_command(cmd: list[str]) -> list[str]:

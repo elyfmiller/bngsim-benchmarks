@@ -1116,6 +1116,31 @@ def test_only_rows_whose_sedml_sets_a_step_count_are_keyed_by_amicis_budget(tmp_
         assert keyed == {("biomd0000000002", k) for k in kinds}, name
 
 
+def test_how_bngsims_names_meet_sbml_ids_keys_the_sbml_and_antimony_correctness_jobs(
+        tmp_path, monkeypatch):
+    # bngsim 0.20.0's rows of a model with an id it renamed (_ant_null for null) were
+    # BNGsim EXCEPTIONs; the harness now finds the id (ode.bngsim_names_key). Timing
+    # runs only after a PASS, the .net path reads no SBML id, and structure looks
+    # nothing up by id: only these correctness jobs are keyed.
+    from bench.capabilities import bngsim_settings, ode
+    from test_sweeps_bng import _bngl_entry
+
+    monkeypatch.setattr(bngsim_settings, "klu_ordering_option", lambda: None)
+    roots = {"biomodels": _corpus(tmp_path / "s", "biomodels", [_sbml_entry(1)]),
+             "ssys": _corpus(tmp_path / "a", "ssys", [_ant_entry("test_models1/m01.ant")]),
+             "bngl-ode": _corpus(tmp_path / "b", "bngl-ode", [_bngl_entry(1)])}
+    keyed = set()
+    for name, sw in sweeps.SWEEPS.items():
+        if sw.corpus not in roots:
+            continue
+        for j in sweeps.jobs(sw, roots[sw.corpus])[1]:
+            if j.definition.get("bngsim_names") == ode.BNGSIM_NAMES:
+                keyed.add((name, j.kind))
+    assert keyed == {(n, "correctness") for n in (
+        "rr-sbml", "amici-sbml", "settings-ode-sbml", "settings-sens-sbml",
+        "rr-antimony", "amici-antimony")}
+
+
 def test_the_sensitivity_path_hands_amici_the_sedml_step_count():
     from bench.capabilities import pair_sens
 
