@@ -232,6 +232,59 @@ libRoadRunner, the other 3073, vs the independent SSA: DIFF, p = 0.0005, z_max =
   as `Rad17Utelo == 0`. G2 is 0 or 1, since exactly one of G1, S, G2 and M is 1, so `G2 > 0.5`
   is the same as `G2 == 1`. So COPASI's whole DIFF is how it handles a whole-number threshold.
 
+## Re-check on the bngsim 0.20.0 run
+
+The bngsim 0.20.0 release run (harness 318bcce, 2026-12-15) ran libRoadRunner 2.12.0 and
+COPASI 4.49.313. The attributions above name 2.11.0 and 4.49.312, so they no longer applied,
+and both members read DIFF again. [same_ensembles.py](same_ensembles.py) compares the two
+published snapshots, with no new run:
+
+    python3 docs/evidence/same_ensembles.py published/ssa-sbml/bngsim-0.19.0-a8bc81b4e217 \
+        published/ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43 mirna_positive_feedback_osteoarthritis_proctor2017
+    python3 docs/evidence/same_ensembles.py published/ssa-sbml/bngsim-0.19.0-a8bc81b4e217 \
+        published/ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43 telomere_uncapping_checkpoint_proctor2007
+
+```
+mirna_positive_feedback_osteoarthritis_proctor2017
+  bngsim 0.19.0 -> 0.20.0: final means and variances the same
+  copasi 4.49.312 -> 4.49.313: final means and variances the same
+  roadrunner 2.11.0 -> 2.12.0: final means and variances the same
+  copasi vs bngsim:
+    old: PASS, worst miR_gene_TF1 mean at t = 4320.0, z 3.002299890495274, flagged 0 mean / 0 variance, p 0.43478260869565216
+    new: PASS, worst miR_gene_TF1 mean at t = 4320.0, z 3.002299890495274, flagged 0 mean / 0 variance, p 0.43478260869565216  (the same)
+  roadrunner vs bngsim:
+    old: DIFF, worst TF1_mRNA mean at t = 3744.0, z 6.411461357402222, flagged 1 mean / 0 variance, p 0.0005
+    new: DIFF, worst TF1_mRNA mean at t = 3744.0, z 6.411461357402222, flagged 1 mean / 0 variance, p 0.0005  (the same)
+telomere_uncapping_checkpoint_proctor2007
+  bngsim 0.19.0 -> 0.20.0: final means and variances the same
+  copasi 4.49.312 -> 4.49.313: final means and variances the same
+  roadrunner 2.11.0 -> 2.12.0: final means and variances DIFFERENT
+  copasi vs bngsim:
+    old: DIFF, worst budscar mean at t = 39744.0, z 86.42974643176315, flagged 2990 mean / 1266 variance, p 0.0005
+    new: DIFF, worst budscar mean at t = 39744.0, z 86.42974643176315, flagged 2990 mean / 1266 variance, p 0.0005  (the same)
+  roadrunner vs bngsim:
+    old: DIFF, worst recovery mean at t = 432.0, z 59.93335311760549, flagged 5 mean / 0 variance, p 0.0005
+    new: DIFF, worst recovery mean at t = 432.0, z 59.9723188393577, flagged 5 mean / 0 variance, p 0.0005
+```
+
+- **BNGsim 0.20.0 ran the same ensembles as 0.19.0**, from the same seeds. Its final means
+  and variances match to the last digit on both members. COPASI's ensembles did not change
+  either, and its verdicts against BNGsim, which test every cell, also match to the last
+  digit. So BNGsim's ensemble did not change in any tested cell, and the independent exact
+  SSA's agreement with BNGsim 0.19.0 (p 0.14 and 0.10) holds for 0.20.0. The independent SSA
+  was not run again.
+- **libRoadRunner 2.12.0, member 4**: its ensemble and its verdict are 2.11.0's. It still
+  fires the 3600 s event late.
+- **libRoadRunner 2.12.0, member 9**: its ensemble moved slightly. 16 of 53 species
+  differ at t = 43200, each by less than 0.05 in its mean. Its DIFF is the one attributed:
+  5 mean cells flagged, the worst recovery at t = 432 (z 59.97, against 59.93).
+- **COPASI 4.49.313, member 9**: its ensemble and its verdict are 4.49.312's. It still fires
+  on whole-number thresholds.
+
+Each DIFF is attributed again for the new reference version in
+[published/attributions.yaml](../../published/attributions.yaml), and the member 9 entries
+name BNGsim 0.20.0.
+
 ## Upstream
 
 - libRoadRunner, time events: [upstream/roadrunner/gillespie-time-event-late](../../upstream/roadrunner/gillespie-time-event-late/)
