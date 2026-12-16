@@ -40,46 +40,78 @@ INDEX_SCHEMA = 2
 README = "README.md"
 INDEX_JSON = "index.json"
 
-# One line per suite, for people (the suites themselves are specs.SUITES).
+# What each suite tests, in complete sentences for readers without context (the suites
+# themselves are specs.SUITES). Where a suite tests a model more than one way, the
+# description says what each setting named in its table means.
+_NET = "reaction networks (.net files) that BioNetGen generates from published BNGL models"
+_SS_SETTINGS = ("Each model has two tests of the same BNGsim calculation. The amici-direct "
+                "test adds AMICI's two Newton-solver modes to the reference simulators of "
+                "the other test.")
+_NF_SETTINGS = ("Each model is tested with both of BNGsim's network-free methods: "
+                "nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, "
+                "which uses the built-in RuleMonkey code.")
 DESCRIPTIONS = {
-    "fit-net": "PyBioNetFit (PyBNF) parameter fitting on curated BNGL-Models jobs: "
-               "fixed-point objective agreement, paired cost per objective evaluation, "
-               "and end-to-end fits on the bngsim and legacy BioNetGen backends",
-    "ode-net": "ODE on the `.net` generated from published BNGL",
-    "ode-sbml": "ODE on published SBML, read as it is",
-    "ssa-sbml": "exact SSA on published SBML, amounts as molecule counts",
-    "ss-net": "steady state on the `.net` generated from published BNGL",
-    "ss-sbml": "steady state on published SBML, read as it is",
-    "ssa-net": "exact SSA on the `.net` generated from published BNGL",
-    "psa-net": "partial scaling (PSA) on the `.net` generated from published BNGL",
-    "sens-net": "forward sensitivities on the `.net` generated from published BNGL",
-    "ode-antimony": "ODE on Antimony converted from ode-net and ode-sbml members",
-    "sens-sbml": "forward sensitivities on SBML, from PEtab benchmark problems",
-    "nf-xml-aggregation": "network-free on BNG-XML from published BNGL: multivalent aggregation",
-    "nf-xml-signaling": "network-free on BNG-XML from published BNGL: signaling and gene circuits",
+    "fit-net": "This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or "
+               "BioNetGen simulating the model, on curated fitting problems from "
+               "BNGL-Models.",
+    "ode-net": "This suite tests simulation with ordinary differential equations (ODEs) "
+               f"of {_NET}.",
+    "ode-sbml": "This suite tests ODE simulation of published SBML models, read as they "
+                "are.",
+    "ssa-sbml": "This suite tests exact stochastic simulation (Gillespie's algorithm) of "
+                "published SBML models, with amounts taken as molecule counts.",
+    "ss-net": f"This suite tests steady-state calculation for {_NET}. {_SS_SETTINGS}",
+    "ss-sbml": "This suite tests steady-state calculation for published SBML models, read "
+               f"as they are. {_SS_SETTINGS}",
+    "ssa-net": f"This suite tests exact stochastic simulation (Gillespie's algorithm) of "
+               f"{_NET}.",
+    "psa-net": "This suite tests partial scaling (PSA), an approximate stochastic method, "
+               f"on {_NET}.",
+    "sens-net": f"This suite tests forward sensitivity analysis of {_NET}. This method "
+                "computes the derivatives of a model's solution with respect to its "
+                "parameters by solving extra equations along with the model. "
+                "Sensitivities are computed for every independent parameter (auto) and, "
+                "where the original study fitted fewer than 10 parameters, separately "
+                "for those (fitted).",
+    "ode-antimony": "This suite tests ODE simulation of Antimony files converted from "
+                    "ode-net and ode-sbml models. Each model has two tests: BNGsim on the "
+                    "Antimony file against BNGsim on the original file (self-consistency), "
+                    "and BNGsim against the reference simulators (with references).",
+    "sens-sbml": "This suite tests forward sensitivity analysis of SBML models from the "
+                 "PEtab benchmark collection.",
+    "nf-xml-aggregation": "This suite tests network-free simulation of multivalent "
+                          "aggregation models, read from the BioNetGen XML files "
+                          "generated from published BNGL models. Network-free "
+                          "simulation applies the rules of a model directly, without "
+                          f"generating its reaction network. {_NF_SETTINGS}",
+    "nf-xml-signaling": "This suite tests network-free simulation of signaling and gene "
+                        "circuit models, read from the BioNetGen XML files generated from "
+                        f"published BNGL models. {_NF_SETTINGS}",
 }
 
 # Job outcomes in the order a tally lists them; any other comes after, by name.
 OUTCOMES = ("PASS", "REFERENCE_FAILED", "DIFF", "UNSUPPORTED", "EXCEPTION", "TIMEOUT",
             "BAD_TEST", "NOT_APPLICABLE", "PENDING")
 OUTCOME_MEANINGS = {
-    "PASS": "BNGsim agrees with every reference (counted BNGsim correct)",
-    "REFERENCE_FAILED": "BNGsim ran and agrees with every reference that ran; another "
-                        "reference failed on its own, or disagreed and two others refute it "
-                        "(counted BNGsim correct; the failure is the reference's)",
-    "DIFF": "BNGsim disagrees with a reference that ran and is not refuted, whatever else "
-            "failed (counted BNGsim wrong, unless every such disagreement is attributed to "
-            "the reference by published/attributions.yaml, then BNGsim correct)",
-    "UNSUPPORTED": "BNGsim declines the model or protocol as unsupported, saying why "
-                   "(counted BNGsim declines)",
-    "EXCEPTION": "BNGsim failed on a model a reference ran (counted BNGsim wrong)",
-    "TIMEOUT": "BNGsim ran out of time (counted BNGsim wrong)",
-    "BAD_TEST": "the model could not be prepared, or every engine failed (not judged)",
-    "NOT_APPLICABLE": "no reference applies to the model (a derived-network reader such "
-                      "as BNG3 on SBML with no faithful BNGL form): nothing to compare "
-                      "(not judged)",
-    "PENDING": "the job had no result yet when its snapshot was published, which is "
-               "marked partial (counted pending, in no other count)",
+    "PASS": "BNGsim agreed with every reference simulator. Counted as correct.",
+    "REFERENCE_FAILED": "BNGsim agreed with every reference simulator that gave an answer. "
+                        "Another crashed, timed out or was contradicted by two other "
+                        "simulators. Counted as correct.",
+    "DIFF": "BNGsim disagreed with a reference simulator that no other simulator "
+            "contradicts. Counted as wrong, unless a review traced every such disagreement "
+            "to the reference simulator (published/attributions.yaml); then counted as "
+            "correct.",
+    "UNSUPPORTED": "BNGsim declined the model or protocol and said why. Counted as "
+                   "declined.",
+    "EXCEPTION": "BNGsim failed on a model that a reference simulator ran. Counted as "
+                 "wrong.",
+    "TIMEOUT": "BNGsim did not finish in the time allowed. Counted as wrong.",
+    "BAD_TEST": "The model could not be prepared, or every simulator failed. Not judged.",
+    "NOT_APPLICABLE": "No reference simulator can run the model (for example, BNG3 on an "
+                      "SBML model with no faithful BNGL form), so there is nothing to "
+                      "compare. Not judged.",
+    "PENDING": "The test had no result yet when the suite's results were published, and "
+               "the results are marked partial. Counted only as pending.",
 }
 # What BNGsim's result on a job is, for people, from the job's correctness.csv rows
 # (``bngsim_result``). The outcome codes stay in the CSVs; the tables say these.
@@ -681,11 +713,11 @@ def _header(snap: Snapshot, provisional: str | None = None) -> list[str]:
     lines = [
         f"# {snap.suite}: bngsim {b.get('version')} ({b.get('build_commit')})",
         "",
-        f"{what[:1].upper()}{what[1:]}. {n} models, each run by BNGsim and by reference "
-        "engines that check it.",
-        "Generated by `bench publish` from this directory's `manifest.json`, "
-        "`correctness.csv` and `timing.csv`; do not edit. Column meanings: "
-        f"[{FORMAT_DOC}](../../../{FORMAT_DOC}).",
+        f"{what} It has {n} models, each run by BNGsim and by the reference simulators "
+        "that check it.",
+        "This page is generated by `bench publish` from the `manifest.json`, "
+        "`correctness.csv` and `timing.csv` files in this directory, so it should not be "
+        f"edited by hand. The columns are described in [{FORMAT_DOC}](../../../{FORMAT_DOC}).",
         "",
         f"- BNGsim: {b.get('version')}, build {b.get('build_commit')}{_build_text(b)}",
         f"- Environment: {engines}" if engines else "- Environment: (not recorded)",
@@ -694,14 +726,14 @@ def _header(snap: Snapshot, provisional: str | None = None) -> list[str]:
         f"- Published: {_when(m.get('published'))}",
     ]
     if provisional:
-        lines.append(f"- **Provisional**: {provisional}")
+        lines.append(f"- Provisional: {provisional}")
     if m.get("partial"):
         p = pending_jobs(m)
         n = p["correctness"] + p["timing"]
-        lines.append(f"- **Partial**: published before every job had a result; {n} "
-                     f"job{'s are' if n != 1 else ' is'} pending ({p['correctness']} "
-                     f"correctness, {p['timing']} timing): no result, no numbers, in no "
-                     "total, and marked pending in the tables below")
+        lines.append(f"- Partial: {n} test{'s' if n != 1 else ''} ({p['correctness']} "
+                     f"of correctness, {p['timing']} of timing) had no result when these "
+                     "results were published. They are marked pending in the tables below "
+                     "and left out of every total.")
     return lines
 
 
@@ -1349,12 +1381,12 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
 
 
 def _job_recipe(manifest: dict[str, Any]) -> str:
-    """What a suite's correctness jobs are, in the reader's terms.
+    """What a suite's correctness tests are, in the reader's terms.
 
-    ``10 jobs`` when each member has one; otherwise the settings that make more
-    (``20 jobs (10 nf_exact + 10 nf_reject)``, ``15 jobs (10 auto + 5 fitted)``),
-    or, where one setting has two jobs per member, what the second one is
-    (``20 jobs (10 self-consistency + 10 with references)`` for ode-antimony).
+    ``10 tests`` when each member has one; otherwise the settings that make more
+    (``20 tests (10 nf_exact, 10 nf_reject)``, ``15 tests (10 auto, 5 fitted)``),
+    or, where one setting has two tests per member, what the second one is
+    (``20 tests (10 self-consistency, 10 with references)`` for ode-antimony).
     """
     jobs = [j for j in manifest.get("jobs") or [] if j.get("kind") == "correctness"]
     n = len(jobs)
@@ -1362,22 +1394,23 @@ def _job_recipe(manifest: dict[str, Any]) -> str:
                        if len((j.get("job_id") or "").split("/")) > 3 else ""
                        for j in jobs)
     if len(settings) > 1:
-        return f"{n} jobs (" + " + ".join(f"{count} {name}" for name, count in settings.items()) + ")"
+        return f"{n} tests (" + ", ".join(f"{count} {name}" for name, count in settings.items()) + ")"
     own = sum("bngsim-vs-bngsim" in (j.get("job_id") or "") for j in jobs)
     if own:
-        return f"{n} jobs ({own} self-consistency + {n - own} with references)"
-    return f"{n} jobs"
+        return f"{n} tests ({own} self-consistency, {n - own} with references)"
+    return f"{n} tests"
 
 
 def _result_cell(t: dict[str, int]) -> str:
-    """``correct 9 of 10 jobs; wrong 1``, declines and not judged only where there are any."""
-    cell = f"correct {t[CORRECT]} of {t['jobs']} jobs; wrong {t[WRONG]}"
+    """``9 of 10 correct, 1 wrong``, with declined, not judged and pending only where
+    there are any."""
+    cell = f"{t[CORRECT]} of {t['jobs']} correct, {t[WRONG]} wrong"
     if t.get(DECLINES):
-        cell += f"; declines {t[DECLINES]}"
+        cell += f", {t[DECLINES]} declined"
     if t.get("not_judged"):
-        cell += f"; not judged {t['not_judged']}"
+        cell += f", {t['not_judged']} not judged"
     if t.get(PENDING):
-        cell += f"; pending {t[PENDING]}"
+        cell += f", {t[PENDING]} pending"
     return cell
 
 
@@ -1453,19 +1486,23 @@ def _sweeps_section(entries: list[dict[str, Any]], figures: list[str]) -> list[s
                      f"[view](sweeps/{plots.FIGURE_DIR}/{figure})"
                      if figure in figures else "–"])
     lines = ["", "## Sweeps", "",
-             "Whole-corpus comparisons, outside the suites and their totals: one point per "
-             "model whose answers agree, BNGsim's time against another simulator's or "
-             "another BNGsim setting's, on logarithmic axes. Each figure's sweeps, their "
-             "protocol and every outcome are in the table below the figures.", ""]
+             "A sweep compares BNGsim with another simulator, or compares two settings of "
+             "BNGsim, on every model in a large collection (a corpus), such as BioModels. "
+             "Sweeps are not counted in the totals above. In each timing figure, a point is "
+             "one model on which the two answers agreed, and the axes are logarithmic. The "
+             "table below the figures lists the sweeps.", ""]
     for name in figures:
-        sweeps = ", ".join(e["sweep"] for e in entries if e.get("figure") == name)
-        lines += [f"**{plots.FIGURES[name]}**" + (f" ({sweeps})" if sweeps else ""), "",
-                  f"![{plots.FIGURES[name]}](sweeps/{plots.FIGURE_DIR}/{name})", ""]
-    lines += ["<details><summary>The sweeps behind the figures: "
-              f"{len(entries)} sweep{'s' if len(entries) != 1 else ''}</summary>", "",
-              "*agree*: rows of the sweep's `rows.csv` whose outcome is PASS; *timed*: rows "
-              "with a timing; each sweep's summary gives its protocol and the full outcome "
-              "and attribution breakdown.", "",
+        names = [e["sweep"] for e in entries if e.get("figure") == name]
+        sweeps = f" Sweep{'s' if len(names) != 1 else ''}: {_join(names)}." if names else ""
+        lines += [f"**{plots.FIGURES[name]}.**{sweeps}",
+                  "", f"![{plots.FIGURES[name]}](sweeps/{plots.FIGURE_DIR}/{name})", ""]
+    lines += ["<details><summary>The "
+              f"{len(entries)} sweep{'s' if len(entries) != 1 else ''} behind the "
+              "figures</summary>", "",
+              "Agree gives the number of models on which the answers agreed (the rows of "
+              "the sweep's rows.csv with the outcome PASS), and timed gives the number with "
+              "a time. The summary of each sweep says how it was run and gives every "
+              "outcome.", "",
               *_table(["sweep", "corpus (models)", "agree", "timed", "data", "figure"],
                       "llrrll", rows),
               "", "</details>"]
@@ -1521,7 +1558,8 @@ COLUMNS = {"run_network": "run_network", "roadrunner": "RoadRunner", "copasi": "
            "roadrunner_central_fd": "RoadRunner (central FD)",
            "run_network_central_fd": "run_network (central FD)"}
 # The fitting suite times PyBioNetFit on two backends, BNGsim and legacy BioNetGen.
-FIT_COLUMNS = {"bngsim": "BNGsim backend (s)", "bionetgen": "BioNetGen backend"}
+FIT_COLUMNS = {"bngsim": "PyBNF with BNGsim (s)", "bionetgen": "PyBNF with BioNetGen"}
+FIT_OBJECTIVES = {"bngsim": "objective with BNGsim", "bionetgen": "objective with BioNetGen"}
 # BNGsim's verdict on a member in a setting, as the ``ok`` column says it, worst first
 # where the member has more than one job there.
 OK_CELLS = {WRONG: "✗", DECLINES: "declines", NOT_JUDGED: "–", PENDING: "pending",
@@ -1530,16 +1568,21 @@ OK_CELLS = {WRONG: "✗", DECLINES: "declines", NOT_JUDGED: "–", PENDING: "pen
 NOT_TIMED_CELLS = {"crash": "crash", "timeout": "timeout", "n/a": "unsupported",
                    "not_applicable": "–", "withheld": "withheld", "pending": "pending"}
 SUITES_INTRO = (
-    "One table per suite, one row per model (and setting, where the suite has more than "
-    "one). *ok*: BNGsim's verdict on the job: ✓ correct, ✗ wrong, *declines* (it refuses "
-    "the model or protocol, saying why). Every time is the median warm solve in seconds "
-    "on the timing node; beside a reference's, in parentheses, its time divided by "
-    "BNGsim's (above 1×, BNGsim is the faster). ✗ after a time: that simulator's answer "
-    "was wrong. A word in place of a time says why there is none: *wrong answer*, "
-    "*crash*, *timeout*, *unsupported* (the simulator, or our harness for it, cannot run "
-    "the model faithfully), *withheld* (BNGsim's answer had not been cleared by the "
-    "correctness job when the timing ran), – (the simulator does not apply). A model "
-    "links to its file; its id is the link's title.")
+    "Each table below covers one suite, and the suite's name links to its full results, "
+    "which give the record of every test and the verdict on each reference simulator. A "
+    "table has one row per model, or one row per model and setting where the suite tests "
+    "a model in more than one way. The ok column gives "
+    "BNGsim's result: ✓ (correct), ✗ (wrong) or declines (BNGsim declined the model and "
+    "said why). Unless a note under a table says otherwise, each time is the median of "
+    "repeated runs, in seconds, after a first run that is not timed; it excludes setup, "
+    "such as reading and compiling the model. After a reference simulator's time, in "
+    "parentheses, is that time divided by BNGsim's, so a ratio above 1× means that BNGsim "
+    "was faster. A ✗ after a time marks a wrong answer. A cell without a time says why "
+    "there is none: wrong answer, crash, timeout, unsupported (the simulator, or our code "
+    "for running it, cannot run the model faithfully), withheld (BNGsim's answer had not "
+    "yet passed its correctness test when the timing ran) or – (the simulator does not "
+    "apply). Each model name links to the model file, and the link's tooltip gives the "
+    "model's identifier.")
 
 
 def _model_cell(snap: Snapshot, problem: str, labels: dict[str, str]) -> str:
@@ -1656,8 +1699,9 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
               names.get("bngsim", "BNGsim (s)"), *(names.get(engines[i], engines[i])
                                                    for i in keep)]
     if capability == "fit":
-        header += ["objective, BNGsim", *(f"objective, {names.get(engines[i], engines[i])}"
-                                          for i in keep)]
+        header += [FIT_OBJECTIVES["bngsim"],
+                   *(FIT_OBJECTIVES.get(engines[i], f"objective with {engines[i]}")
+                     for i in keep)]
         rows = [r[:lead] + [r[lead + i] for i in keep] + [r[lead + len(engines)]]
                 + [r[lead + len(engines) + 1 + i] for i in keep] for r in rows]
     else:
@@ -1666,17 +1710,20 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
     notes = []
     kept = {engines[i] for i in keep}
     if any("_central_fd" in e for e in kept):
-        notes.append("*(central FD)*: central finite differences, 2N plain solves by that "
-                     "engine for N parameters, computed from its timed plain solve, the way "
-                     "a user of that engine gets the same sensitivities.")
+        notes.append("Central FD means central finite differences. For N parameters, they "
+                     "take 2N ordinary simulations, which is how a user of that simulator "
+                     "would obtain the same sensitivities. The time given is 2N times the "
+                     "simulator's measured simulation time.")
     if "rulemonkey" in kept:
-        notes.append("rm_driver is RuleMonkey's own driver, running the code BNGsim runs "
-                     "as `nf_exact`: its time is shown without a ratio. NFsim is standalone "
-                     "NFsim, a fresh process for every trajectory.")
+        notes.append("rm_driver is RuleMonkey's own driver, which runs the same code that "
+                     "BNGsim uses for nf_exact, so its time is given without a ratio. NFsim "
+                     "is the standalone NFsim program, started as a new process for each "
+                     "trajectory.")
     if capability == "fit":
-        notes.append("*fixed-points*: one objective evaluation at each of 21 shared "
-                     "parameter vectors; *end-to-end*: one whole fit at a fixed iteration "
-                     "budget, with the best objective it found (lower is better).")
+        notes.append("In the fixed-points setting, the objective function is evaluated once "
+                     "at each of 21 shared parameter sets. In the end-to-end setting, one "
+                     "whole fit is run for a fixed number of iterations, and the objective "
+                     "columns give the best value found (lower is better).")
     return _table(header, align, rows), notes
 
 
@@ -1742,13 +1789,15 @@ def _psa_cell(exact: float | None, level: dict[str, Any]) -> str:
 
 
 PSA_NOTE = (
-    "Correctness is checked against run_network's PSA at the same population level "
-    "N_c (the suite's verdict); accuracy against BNGsim's own exact SSA: ≈ where the "
-    "ensemble means agree with exact SSA's (a permutation max-T test on every species "
-    "and time, Westfall-Young, α = 0.001), ≠ where they differ. bngsim documents N_c of "
-    "100 to 1000 as PSA's working range; below it a difference from exact SSA is "
-    "expected, and the suite flags one only from N_c = 100. Each time is one trajectory's "
-    "median; in parentheses, exact SSA's time over it: the speedup scaling bought.")
+    "Correctness is checked against run_network's PSA at the same population level, N_c. "
+    "Accuracy is checked against BNGsim's exact stochastic simulation: ≈ means that the "
+    "ensemble means agree with those of exact simulation, and ≠ means that they differ "
+    "(a permutation max-T test over every species and time, with the Westfall-Young "
+    "correction and α = 0.001). BNGsim's documentation gives N_c = 100 to 1000 as the "
+    "working range of PSA. Below this range, a difference from exact simulation is "
+    "expected, so the suite flags a difference only for N_c of 100 or more. Each time is "
+    "the median for one trajectory. In parentheses is the exact simulation's time divided "
+    "by it, which is the speedup gained by scaling.")
 
 
 def _psa_compact(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -1818,22 +1867,20 @@ def _suite_section(snap: Snapshot, entry: dict[str, Any],
     """One suite on the landing page: what it is, BNGsim's result, its table."""
     t = entry.get("bngsim_result") or {}
     what = DESCRIPTIONS.get(snap.suite, snap.suite)
-    result = f"BNGsim correct on {t.get(CORRECT, 0)} of {t.get('jobs', 0)} jobs"
-    extra = [f"{t[k]} {word}" for k, word in ((WRONG, "wrong"), (DECLINES, "declines"),
+    result = f"BNGsim was correct in {t.get(CORRECT, 0)} of {t.get('jobs', 0)} tests"
+    extra = [f"{t[k]} {word}" for k, word in ((WRONG, "wrong"), (DECLINES, "declined"),
                                               ("not_judged", "not judged"),
                                               (PENDING, "pending")) if t.get(k)]
     if extra:
         result += f" ({', '.join(extra)})"
-    marks = "".join(f" **{word.capitalize()}.**" for word, on in
+    marks = "".join(f" These results are {word}." for word, on in
                     (("provisional", entry.get("provisional")),
                      ("partial", entry.get("partial"))) if on)
     caps = snap.manifest.get("capabilities") or []
     table, notes = (_psa_compact if "psa" in caps else _suite_table)(snap, labels)
-    return ["", f"### {snap.suite}", "",
-            f"{what[:1].upper()}{what[1:]}: {entry.get('members')} models, "
-            f"{entry.get('job_recipe')}. {result}.{marks} "
-            f"[Full results]({entry['snapshot']}/{README}): every job's record, each "
-            "reference's verdict and every timing.", "",
+    return ["", f"### [{snap.suite}]({entry['snapshot']}/{README})", "",
+            f"{what} The suite has {entry.get('members')} models and "
+            f"{entry.get('job_recipe')}. {result}.{marks}", "",
             *table, *(x for note in notes for x in ("", note))]
 
 
@@ -1851,6 +1898,18 @@ def _suites_section(entries: list[dict[str, Any]], labels: dict[str, str],
     return lines
 
 
+def _join(items: list[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``: a list in a sentence, without a serial comma."""
+    items = list(items)
+    if len(items) < 2:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def _tests(n: int) -> str:
+    return f"{n} test{'s' if n != 1 else ''}"
+
+
 def _correctness_section(entries: list[dict[str, Any]],
                          simulators: list[dict[str, Any]]) -> list[str]:
     """The landing page's correctness: BNGsim's result over the suites shown, then each
@@ -1862,35 +1921,44 @@ def _correctness_section(entries: list[dict[str, Any]],
     for e in entries:
         total.update(e["bngsim_result"])
         n_members += e["members"]
-    parts = []
-    if total["pass"]:
-        parts.append(f"{total['pass']} with every reference agreeing")
-    if total["reference_failed"]:
-        parts.append(f"{total['reference_failed']} where a reference failed or was "
-                     "refuted and every other one agrees")
-    if total["attributed"]:
-        parts.append(f"{total['attributed']} where every disagreement is the reference's, "
-                     "or a convention's, by a reviewed attribution "
-                     f"([{attribution.FILE}]({attribution.FILE}))")
-    if total["harness_agreed"]:
-        parts.append(f"{total['harness_agreed']} where another reference agrees and a "
-                     "disagreement is our harness's "
-                     f"([{attribution.FILE}]({attribution.FILE}))")
+    # Why BNGsim's answers count as correct: one sentence per kind, the first one
+    # saying "of these tests".
+    kinds = [(total["pass"], "every reference simulator agreed with BNGsim."),
+             (total["reference_failed"],
+              "a reference simulator failed (it crashed, timed out or was contradicted by "
+              "two other simulators), and the others agreed with BNGsim."),
+             (total["attributed"],
+              "a review traced every disagreement to a reference simulator or to a "
+              f"difference in conventions ([{attribution.FILE}]({attribution.FILE}))."),
+             (total["harness_agreed"],
+              "another reference simulator agreed with BNGsim, and a review traced the "
+              f"disagreement to our test code ([{attribution.FILE}]({attribution.FILE})).")]
+    why = [f"In {n}{' of these tests' if not i else ''}, {text}"
+           for i, (n, text) in enumerate((n, t) for n, t in kinds if n)]
+    n_suites = len(entries)
     lines = ["", "## Correctness", "",
-             "Correctness first, speed second: every time on this page is of an answer "
-             f"checked here. Over {len(entries)} suite{'s' if len(entries) != 1 else ''} "
-             f"({n_members} models, "
-             f"{total['jobs']} correctness jobs), each job one model run by BNGsim and by "
-             "every reference simulator that applies to it:", "",
-             f"- **BNGsim correct: {total[CORRECT]} of {total['jobs']} jobs**"
-             + (f" ({'; '.join(parts)})" if parts else ""),
-             f"- **BNGsim wrong: {total[WRONG]}** (a disagreement that stands, an error or a "
-             "timeout; each suite's full results name and link each one)",
-             f"- **BNGsim declines: {total[DECLINES]}** (it refuses the model or protocol, "
-             "saying why)",
-             *([f"- Not judged: {total['not_judged']}"] if total["not_judged"] else []),
-             *([f"- Pending: {total[PENDING]} (jobs of a partial snapshot with no result "
-                "yet, counted in no total above)"] if total[PENDING] else [])]
+             f"We checked BNGsim's answers in {total['jobs']} tests of {n_members} models "
+             f"in {n_suites} suite{'s' if n_suites != 1 else ''}. Each test runs one model "
+             "with BNGsim and with every reference simulator that can run it. Every time "
+             "on this page is for an answer that passed this check.", "",
+             f"- BNGsim was correct in {total[CORRECT]} of {total['jobs']} tests."
+             + "".join(f" {w}" for w in why),
+             (f"- BNGsim was wrong in {_tests(total[WRONG])}. " if total[WRONG]
+              else "- BNGsim was never wrong. ")
+             + "A result counts as wrong if a disagreement stands or if BNGsim fails or "
+             "runs out of time."
+             + (" The full results for each suite list every wrong result."
+                if total[WRONG] else ""),
+             (f"- BNGsim declined {_tests(total[DECLINES])}. " if total[DECLINES]
+              else "- BNGsim declined no tests. ")
+             + "BNGsim declines a model or protocol that it does not support, and it "
+             "says why.",
+             *([f"- {_tests(total['not_judged'])} could not be judged, because the model "
+                "could not be prepared or no reference simulator can run it."]
+               if total["not_judged"] else []),
+             *([f"- {_tests(total[PENDING])} had no result when the results were "
+                "published. These tests are left out of the counts above."]
+               if total[PENDING] else [])]
     if simulators:
         cols = [k for k in SIM_RESULTS if k != "not judged"
                 or any(s.get(k) for s in simulators)]
@@ -1900,25 +1968,29 @@ def _correctness_section(entries: list[dict[str, Any]],
             rows.append([name + (" †" if s.get("same_lineage") else ""),
                          ", ".join(s.get("versions") or []) or "–", str(s["jobs"]),
                          *(str(s.get(k, 0)) for k in cols)])
-        lines += ["", "Every simulator on the same jobs, each counted once per job "
-                  "whichever of its modes ran:", "",
-                  *_table(["simulator", "version", "jobs", *cols], "llr" + "r" * len(cols),
+        lines += ["", "The table below gives the results of every simulator in the same "
+                  "tests. A simulator is counted once in each test, whichever of its modes "
+                  "ran.", "",
+                  *_table(["simulator", "version", "tests", *cols], "llr" + "r" * len(cols),
                           rows),
                   "",
-                  "*jobs*: the correctness jobs it ran in (a simulator is not run where it "
-                  "cannot apply, such as an SBML engine on BNG-XML). *correct*: for BNGsim, "
-                  "the suites' verdict; for a reference, it ran and agreed with BNGsim's "
-                  "checked answer. *wrong answer*: it disagreed with BNGsim while two other "
-                  "simulators agree with BNGsim (refuted), a reviewed attribution puts the "
-                  "disagreement on it, it returned no value for a compared species or "
-                  "time, or what it returned fails an engine-free check. *crash*, "
-                  "*timeout*: it did not finish. *unsupported*: it, or our harness for it, "
-                  "declines the model or protocol as one it cannot run faithfully. Each "
-                  "reference failure, with its upstream issue: "
+                  "A simulator is run only in the tests to which it applies; for example, "
+                  "an SBML simulator is not run on a BioNetGen XML file. For BNGsim, "
+                  "correct means that the test judged its answer correct. For a reference "
+                  "simulator, correct means that it ran and agreed with BNGsim's checked "
+                  "answer. Wrong answer means that it disagreed with BNGsim while two other "
+                  "simulators agreed with BNGsim, that a review traced a disagreement to it, "
+                  "that it returned no value for a compared species or time, or that its "
+                  "steady state failed our direct check of the model's rates of change. "
+                  "Crash and timeout mean that it did not finish. Unsupported means that "
+                  "the simulator, or our code for running it, cannot run the model or "
+                  "protocol faithfully. Each failure of a reference simulator is listed, "
+                  "with its report to the simulator's developers, in "
                   f"[{REFERENCE_FAILURES}]({REFERENCE_FAILURES})."
-                  + (" † rm_driver is RuleMonkey's own driver, running the code BNGsim runs "
-                     "as `nf_exact`: a same-lineage cross-check, not an independent "
-                     "simulator." if any(s.get("same_lineage") for s in simulators) else "")]
+                  + (" † rm_driver is RuleMonkey's own driver. It runs the same code that "
+                     "BNGsim uses for nf_exact, so it checks that code, but it is not an "
+                     "independent simulator."
+                     if any(s.get("same_lineage") for s in simulators) else "")]
     return lines
 
 
@@ -1928,23 +2000,37 @@ def _sharding_section(entry: dict[str, Any] | None) -> list[str]:
         return []
     from . import plots
 
+    outcomes = {k: n for k, n in (entry.get("correctness") or {}).items() if n}
+    n = sum(outcomes.values())
+    if not outcomes:
+        checked = "No correctness test has a result yet."
+    elif set(outcomes) == {"PASS"}:
+        checked = f"All {n} correctness tests passed." if n != 1 else \
+            "The one correctness test passed."
+    else:
+        checked = (f"Of the {n} correctness tests, "
+                   + _join([f"{c} had the outcome {k}" for k, c in sorted(outcomes.items())])
+                   + ".")
     return ["", "## Parameter sharding", "",
-            "BNGsim's forward sensitivities split into parameter chunks solved in "
-            "parallel, each configuration checked against the coupled serial solve "
-            "and timed against it on a whole node; BNGsim-only, outside the suites and "
-            "their totals. Correctness: "
-            + (", ".join(f"{n} {k}" for k, n in sorted((entry.get("correctness") or {})
-                                                       .items())) or "–")
-            + f". [Full results]({entry['snapshot']}/{README}); data: "
-            f"[{Path(entry['csv']).name}]({entry['csv']}).", "",
-            f"**{plots.SHARDING_BENEFIT_TITLE}**: the members where sharding pays, a "
-            f"wall-clock speedup of at least {plots.SHARDING_BENEFIT:g}× over the coupled "
-            "serial solve on two or more workers; the CPU time is every worker's.", "",
+            "BNGsim computes sensitivities, the derivatives of a model's solution with "
+            "respect to its parameters, by solving one extra set of equations for each "
+            "parameter along with the model. It can divide the parameters into "
+            "groups and solve the groups in parallel, which we call parameter sharding. "
+            "We checked each way of dividing the parameters against the undivided "
+            "calculation on one core, and we timed it against that calculation on a whole "
+            "computer. These tests run only BNGsim and are not counted in the totals above. "
+            f"{checked} The [full results]({entry['snapshot']}/{README}) and the data "
+            f"([{Path(entry['csv']).name}]({entry['csv']})) give every configuration.", "",
+            f"**{plots.SHARDING_BENEFIT_TITLE}.** This figure shows the models for which "
+            "sharding pays, that is, for which it is at least "
+            f"{plots.SHARDING_BENEFIT:g} times faster than the undivided calculation with two "
+            "or more workers (parallel processes). The CPU time is summed over all "
+            "workers.", "",
             f"![{plots.SHARDING_BENEFIT_TITLE}](sharding/{plots.FIGURE_DIR}/"
             f"{plots.SHARDING_BENEFIT_FIGURE})", "",
-            f"**{plots.SHARDING_TITLE}**: every member, including the small ones where "
-            "sharding costs more than it saves (below 1× in (a)); on the dotted line it "
-            "scales perfectly.", "",
+            f"**{plots.SHARDING_TITLE}.** This figure shows every model, including the small "
+            "ones for which sharding costs more than it saves (a speedup below 1 in panel "
+            "a). Points on the dotted line show perfect scaling.", "",
             f"![{plots.SHARDING_TITLE}](sharding/{plots.FIGURE_DIR}/{plots.SHARDING_FIGURE})"]
 
 
@@ -1969,16 +2055,25 @@ def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
     # own README: everywhere else every engine runs at its defaults.
     suite_conventions = sorted({e["name"] for e in entries
                                 if e.get("conventions") == "sbml-test-suite"})
-    note = ([f"{', '.join(suite_conventions)}: BNGsim runs in its SBML Test Suite "
-             "conventions mode, a deliberate non-default mode, because the suite's "
-             "expected values follow the SBML spec's constants (its `avogadro`). "
-             "Its README says what the mode changes.", ""]
+    note = ([f"For {_join(suite_conventions)}, BNGsim runs in its SBML Test Suite mode, "
+             "which is not its default. We use this mode because the expected results of "
+             "the test suite use the constants of the SBML specification (for example, "
+             "its value of Avogadro's number). The set's page says what the mode changes. "
+             "Everywhere else, every simulator runs with its default settings.", ""]
             if suite_conventions else [])
     return ["", "## Standards conformance", "",
-            "Whole published conformance sets, outside the suites and their totals. Each "
-            "snapshot has the per-case rows and both scoring vocabularies.", "",
+            "We also ran published test sets in full. These results are not counted in the "
+            "totals above. Match is the number of test cases that the official scoring of "
+            "a test set accepts, and pass is the number that pass under the grading of "
+            "BNGsim's own test runner. The page for each set gives the result for every "
+            "test case.", "",
             *note,
-            *_table(["standard", "suite", "official Match", "fair pass"], "llrr", rows)]
+            *_table(["test set", "version", "match", "pass"], "llrr", rows)]
+
+
+def _count_cell(recipe: str) -> str:
+    """A job recipe in a column headed "tests": ``20 (10 auto, 10 fitted)``."""
+    return re.sub(r"^(\d+) tests?\b", r"\1", recipe or "")
 
 
 def _status_section(idx: dict[str, Any], seen: str, version: str | None) -> list[str]:
@@ -1987,60 +2082,57 @@ def _status_section(idx: dict[str, Any], seen: str, version: str | None) -> list
     rows, stale = [], []
     for e in idx["suites"]:
         if e.get("snapshot") is None:
-            rows.append([e["suite"], "–", "–", "–", "not published"])
+            rows.append([e["suite"], "–", "–", "–", "–", "not published"])
             continue
         readme = f"{e['snapshot']}/{README}"
         b = e.get("bngsim") or {}
         if e["status"] == staleness.CURRENT:
-            status = "CURRENT" + (f" ({'; '.join(e['notes'])})" if e.get("notes") else "")
+            status = "current" + (f" ({'; '.join(e['notes'])})" if e.get("notes") else "")
         else:
-            status = f"**{e['status']}**"
+            status = str(e["status"]).lower()
             stale.append(f"- {e['suite']} (bngsim {b.get('version')}): "
-                         + "; ".join(e["reasons"]))
+                         + "; ".join(e["reasons"]) + ".")
+        published = f"{b.get('version')}, {str(e.get('published') or '')[:10]}"
         if e.get("shown"):
             p = e.get("pending") or {}
             n_pending = (p.get("correctness") or 0) + (p.get("timing") or 0)
-            marks = "".join(f", **{word}**" for word, on in
-                            (("provisional", e.get("provisional")),
-                             ("partial", e.get("partial"))) if on) \
-                + (f" ({n_pending} job{'s' if n_pending != 1 else ''} pending)"
-                   if e.get("partial") else "")
-            rows.append([f"[{e['suite']}]({readme})", f"{e['members']} / {e['job_recipe']}",
-                         f"{b.get('version')}, {str(e.get('published') or '')[:10]}{marks}",
+            published += "".join(f", {word}" for word, on in
+                                 (("provisional", e.get("provisional")),
+                                  ("partial", e.get("partial"))) if on) \
+                + (f" ({_tests(n_pending)} pending)" if e.get("partial") else "")
+            rows.append([f"[{e['suite']}]({readme})", str(e["members"]),
+                         _count_cell(e["job_recipe"]), published,
                          _result_cell(e["bngsim_result"]), status])
         else:
-            rows.append([e["suite"], f"{e['members']} / {e['job_recipe']}",
-                         f"{b.get('version')}, {str(e.get('published') or '')[:10]}",
-                         f"not run on {version} yet: not shown", status])
+            rows.append([e["suite"], str(e["members"]), _count_cell(e["job_recipe"]), published,
+                         f"not yet run with {version}", status])
     legend = [f"- {o}: {OUTCOME_MEANINGS[o]}" for o in OUTCOMES]
-    return ["", "## Snapshot status", "", seen, "",
-            *_table(["suite", "models / jobs", "bngsim, published", "BNGsim result", "status"],
-                    "lllll", rows),
-            "",
-            "*models / jobs*: the suite's members, then its correctness jobs, with the "
-            "settings or reference sets that make more than one job per member.",
+    return ["", "## Status", "", seen, "",
+            *_table(["suite", "models", "tests", "bngsim, published", "BNGsim's result",
+                     "status"], "lrllll", rows),
             "",
             *(["<details>",
-               f"<summary>Why {len(stale)} snapshot"
-               f"{'s are' if len(stale) != 1 else ' is'} out of date</summary>", "",
+               f"<summary>Why the results of {len(stale)} suite"
+               f"{'s are' if len(stale) != 1 else ' are'} out of date</summary>", "",
                *stale, "", "</details>", ""] if stale else []),
-            "A snapshot is OUT OF DATE when a newer bngsim release is on PyPI, or when what "
-            "it measured differs from what the repository would measure now: the suite's "
-            "members, a model file, a protocol, a verdict or the harness (problems/ and the "
-            "code), or the engine versions the environment pins. Regenerating this page "
-            "(`bench publish --index`) does not re-run the jobs; it only re-renders the "
-            "summaries. `bench staleness` says why; a weekly workflow runs it and keeps "
-            "one issue open while a suite is out of date. Publishing a snapshot replaces "
-            "the one before it: this directory holds one bngsim release's results, and "
-            "git history holds the rest.",
+            "A suite's results are out of date when a newer bngsim release is on PyPI or "
+            "when the repository would now test something different: the suite's models, "
+            "a model file, a protocol, the way an answer is judged, our test code "
+            "(problems/ and the code) or the version of a simulator. Regenerating this page "
+            "(`bench publish --index`) does not rerun any test. `bench staleness` reports "
+            "why results are out of date; a weekly workflow runs it and keeps an issue open "
+            "while any suite is out of date. New results for a suite replace the old ones, "
+            "so this directory holds the results of one bngsim release, and git history "
+            "holds the rest.",
             "",
-            "*BNGsim result*: correct where it agrees with every reference that ran (a "
-            "reference that crashed, timed out or was refuted by two others is the "
-            "reference's failure, and so is a disagreement a reviewed attribution puts on "
-            "the reference); wrong where a disagreement stands, or it failed or ran out of "
-            "time; declines where it refuses the model or protocol in its own words. "
-            "Outcome codes (one per correctness job, in each snapshot's correctness.csv), "
-            "and how the summaries count them:",
+            "BNGsim's result counts a test as correct if BNGsim agreed with every reference "
+            "simulator that ran. A failure of a reference simulator (a crash, a timeout or "
+            "an answer contradicted by two other simulators) does not count against "
+            "BNGsim, and neither does a disagreement that a review traced to the reference "
+            "simulator. A test counts as wrong if a disagreement stands or if BNGsim failed "
+            "or ran out of time, and as declined if BNGsim declined the model or protocol "
+            "and said why. The outcome of each test is recorded as one of the following "
+            "codes in the suite's correctness.csv.",
             "",
             *legend]
 
@@ -2055,12 +2147,14 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
     correctness first, then each suite's table, the sweeps' figures, parameter
     sharding and the standards; every snapshot's status last."""
     rel = idx.get("bngsim_release") or {}
-    seen = (f"Newest bngsim release on PyPI: {rel['version']} (looked up {rel['checked']})."
-            if rel.get("version") else "Newest bngsim release on PyPI: not looked up.")
+    seen = (f"The newest bngsim release on PyPI is {rel['version']} (checked on "
+            f"{rel['checked']})." if rel.get("version")
+            else "We have not checked for the newest bngsim release on PyPI.")
     if idx.get("skipped_releases"):
-        seen += (f" Skipped on purpose ([{staleness.SKIPPED_FILE}]({staleness.SKIPPED_FILE}), "
-                 "no snapshot is out of date for these): "
-                 + ", ".join(idx["skipped_releases"]) + ".")
+        skipped = idx["skipped_releases"]
+        seen += (f" We skipped {_join(skipped)} on purpose "
+                 f"([{staleness.SKIPPED_FILE}]({staleness.SKIPPED_FILE})), so no results "
+                 f"are out of date because of {'it' if len(skipped) == 1 else 'them'}.")
     shown_release = idx.get("shown_release") or {}
     # With no suite published, the newest release of the rest.
     version = shown_release.get("version") or newest_version(
@@ -2070,20 +2164,19 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
     sweeps = [e for e in _shown(idx.get("sweeps") or [], version) if not e.get("partial")]
     sharding = _shown(idx.get("sharding") or [], version)[-1:]
     hidden = [e["suite"] for e in idx["suites"] if e.get("snapshot") and not e.get("shown")]
-    hidden += [f"{e['name']} (standards)" for e in idx.get("standards") or []
+    hidden += [f"the {e['name']} test set" for e in idx.get("standards") or []
                if e not in standards]
     hidden += sorted({e["sweep"] for e in idx.get("sweeps") or []}
                      - {e["sweep"] for e in sweeps})
     if idx.get("sharding") and not sharding:
-        hidden.append("parameter sharding")
+        hidden.append("the parameter-sharding study")
     from . import plots
 
     # A figure with a full sweep behind it has data (``plots.available``).
     figures = [name for name in plots.FIGURES if any(e.get("figure") == name for e in sweeps)]
     labels = idx.get("labels") or {}
-    provisional = [f"**Provisional: the results of bngsim {v} are provisional**: "
-                   f"{why.rstrip('.')}. "
-                   f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE}).)"
+    provisional = [f"The results for bngsim {v} are provisional: {why.rstrip('.')} "
+                   f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE}))."
                    for v, why in sorted((idx.get("provisional_releases") or {}).items(),
                                         key=lambda kv: staleness.release_key(kv[0]) or ())
                    if v == version]
@@ -2093,23 +2186,26 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
         ("Correctness", "correctness", suites), ("Suites", "suites", suites),
         ("Sweeps", "sweeps", sweeps), ("Parameter sharding", "parameter-sharding", sharding),
         ("Standards conformance", "standards-conformance", standards),
-        ("Snapshot status", "snapshot-status", True)) if on]
+        ("Status", "status", True)) if on]
     lines = ["# Benchmark results", ""]
     if version:
-        lines += [f"Every result on this page is for **bngsim {version}**"
-                  + (f" (build {builds})" if builds else "")
-                  + (", checked against the reference simulators under "
-                     "[Correctness](#correctness)" if suites else "")
-                  + (f"; every time is from one node type, {nodes}" if nodes else "") + "."
-                  + (f" Not yet run on {version}, so not shown: {', '.join(hidden)}."
-                     if hidden else ""), ""]
+        lines += [f"This page reports results for bngsim {version}"
+                  + (f" (build {builds})" if builds else "") + "."
+                  + (" We ran each model with BNGsim and with every other simulator able to "
+                     "run it (the reference simulators), and we compared their answers. We "
+                     "timed only answers that passed this check." if suites else "")
+                  + (f" All times were measured on one type of computer: {nodes}."
+                     if nodes else "")
+                  + (f" We have not yet run {_join(hidden)} with bngsim {version}, so "
+                     f"{'its results are' if len(hidden) == 1 else 'their results are'} "
+                     "not shown." if hidden else ""), ""]
     else:
         lines += ["No results are published yet.", ""]
     lines += [
-        f"Generated by `bench publish --index` from the snapshots, `problems/`, "
-        f"[{attribution.FILE}]({attribution.FILE}) and the code; do not edit. "
-        f"Machine-readable: [{INDEX_JSON}]({INDEX_JSON}); the files: "
-        f"[{FORMAT_DOC}](../{FORMAT_DOC}).",
+        "This page is generated by `bench publish --index` from the published results, "
+        f"`problems/`, [{attribution.FILE}]({attribution.FILE}) and the code, so it should "
+        f"not be edited by hand. The same results are in [{INDEX_JSON}]({INDEX_JSON}) in "
+        f"machine-readable form, and [{FORMAT_DOC}](../{FORMAT_DOC}) describes the files.",
         "",
         *(x for line in provisional for x in (line, "")),
         "Contents: " + " · ".join(f"[{t}](#{a})" for t, a in contents),

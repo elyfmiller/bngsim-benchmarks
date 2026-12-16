@@ -270,15 +270,16 @@ def test_the_index_and_landing_page_have_a_separate_sharding_track(tmp_path):
     # With no suite published, the page shows the sharding snapshot's release.
     text = summary.index_readme(idx, out)
     assert "## Parameter sharding" in text
-    assert f"Every result on this page is for **bngsim {BNGSIM.version}**" in text
-    assert f"[Full results](sharding/{BNGSIM.snapshot}/README.md)" in text
+    assert f"This page reports results for bngsim {BNGSIM.version}." in text
+    assert f"[full results](sharding/{BNGSIM.snapshot}/README.md)" in text
     assert f"[sharding.csv](sharding/{BNGSIM.snapshot}/sharding.csv)" in text
     # Another release's sharding is named as not yet run, not shown.
     other = dict(idx, shown_release={"version": "9.9.9"},
                  suites=[dict(e, shown=False) for e in idx["suites"]])
     other_text = summary.index_readme(other, out)
     assert "## Parameter sharding" not in other_text
-    assert "Not yet run on 9.9.9, so not shown: parameter sharding." in other_text
+    assert ("We have not yet run the parameter-sharding study with bngsim 9.9.9, so its "
+            "results are not shown.") in other_text
     # With no snapshot, there is no entry and no section.
     assert sharding.index(tmp_path / "empty") == []
 

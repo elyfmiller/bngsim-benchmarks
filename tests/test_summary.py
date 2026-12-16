@@ -100,17 +100,17 @@ def test_the_landing_page_has_a_compact_table_for_every_shown_suite():
     for e in idx["suites"]:
         if not e.get("shown"):
             continue
-        assert f"\n### {e['suite']}\n" in text
-        assert f"[Full results]({e['snapshot']}/README.md)" in text
+        assert f"\n### [{e['suite']}]({e['snapshot']}/README.md)\n" in text
     # Every simulator's own time in seconds, its ratio to BNGsim's in parentheses; a
     # short model label, the id in the link's title.
     assert "| model | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI |" in text
-    assert ("| model | setting | ok | BNGsim backend (s) | BioNetGen backend | "
-            "objective, BNGsim | objective, BioNetGen backend |") in text
+    assert ("| model | setting | ok | PyBNF with BNGsim (s) | PyBNF with BioNetGen | "
+            "objective with BNGsim | objective with BioNetGen |") in text
     assert "|  | end-to-end |  | 39.1 | 153 (3.9×) | 17.1718 | 14.2364 |" in text
     assert "[Kirsch 2020 (binding)](https://github.com/" in text
     assert '"fit_p38atf2_binding_kirsch2020") | fixed-points | ✓ | 0.0380 | 0.726 (19×) |' in text
-    assert "*fixed-points*: one objective evaluation at each of 21 shared parameter vectors" in text
+    assert ("In the fixed-points setting, the objective function is evaluated once at each "
+            "of 21 shared parameter sets.") in text
     # A reference with no time says why: here, how it failed.
     assert "| newton | ✓ | 0.154 | 1.27 (8.3×) | wrong answer | wrong answer |" in text
     # The model's id does not take a column of its own.
@@ -264,13 +264,15 @@ def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp
     others = [e for e in idx["suites"] if e["suite"] != "ode-net"]
     assert {e["status"] for e in others} == {staleness.NOT_PUBLISHED}
     text = summary.index_readme(idx)
-    assert f"Newest bngsim release on PyPI: {NEXT} (looked up 2026-11-25)." in text
+    assert (f"The newest bngsim release on PyPI is {NEXT} (checked on 2026-11-25)."
+            in text)
     readme = f"ode-net/{BNGSIM.snapshot}/README.md"
-    assert (f"| [ode-net]({readme}) | 10 / 10 jobs | {PIN}, 2026-11-23 | "
-            f"correct 10 of 10 jobs; wrong 0 | **OUT OF DATE** |") in text
+    assert (f"| [ode-net]({readme}) | 10 | 10 | {PIN}, 2026-11-23 | "
+            "10 of 10 correct, 0 wrong | out of date |") in text
     assert f"bngsim {NEXT} is on PyPI (snapshot: {PIN})" in text
-    assert "| ss-net | – | – | – | not published |" in text
-    assert "- **BNGsim correct: 10 of 10 jobs** (10 with every reference agreeing)" in text
+    assert "| ss-net | – | – | – | – | not published |" in text
+    assert ("- BNGsim was correct in 10 of 10 tests. In 10 of these tests, every reference "
+            "simulator agreed with BNGsim.") in text
     assert entry["bngsim_result"]["correct"] == 10 and entry["bngsim_result"]["wrong"] == 0
     assert entry["reference_failures"] == {"failures": 10, "not_filed": 10}
     md = summary.staleness_markdown(idx, shown=False, link_base="https://x/published")
@@ -283,13 +285,13 @@ def test_the_landing_page_distinguishes_suite_models_from_correctness_jobs(
     idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
     entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
     entry["correctness"]["jobs"] = 20
-    entry["job_recipe"] = "20 jobs (10 auto + 10 fitted)"
+    entry["job_recipe"] = "20 tests (10 auto, 10 fitted)"
     entry["bngsim_result"].update(jobs=20, correct=19, wrong=1)
     text = summary.index_readme(idx)
-    assert "Over 1 suite (10 models, 20 correctness jobs)" in text
-    assert "| 10 / 20 jobs (10 auto + 10 fitted) |" in text
-    assert "| correct 19 of 20 jobs; wrong 1 |" in text
-    assert "*models / jobs*: the suite's members, then its correctness jobs" in text
+    assert "We checked BNGsim's answers in 20 tests of 10 models in 1 suite." in text
+    assert "- BNGsim was wrong in 1 test." in text
+    assert "| 10 | 20 (10 auto, 10 fitted) |" in text
+    assert "| 19 of 20 correct, 1 wrong |" in text
 
 def test_the_landing_page_has_a_separate_sweeps_table():
     idx = {
@@ -309,7 +311,7 @@ def test_the_landing_page_has_a_separate_sweeps_table():
         ],
     }
     text = summary.index_readme(idx)
-    assert "## Sweeps" in text and "Every result on this page is for **bngsim 0.19.0**" in text
+    assert "## Sweeps" in text and "This page reports results for bngsim 0.19.0." in text
     assert f"![{plots.FIGURES['rr-parity.svg']}](sweeps/figures/rr-parity.svg)" in text
     assert ("| [rr-sbml](sweeps/rr-sbml/bngsim-x/summary.md) | biomodels (992) | "
             "923 of 992 | 923 of 992 | [rows.csv](sweeps/rr-sbml/bngsim-x/rows.csv) | "
@@ -322,10 +324,10 @@ def test_the_landing_page_has_a_separate_sweeps_table():
 
 def test_the_job_recipe_names_the_settings_behind_extra_jobs():
     expected = {
-        "nf-xml-aggregation": "20 jobs (10 nf_exact + 10 nf_reject)",
-        "nf-xml-signaling": "20 jobs (10 nf_exact + 10 nf_reject)",
-        "sens-net": "15 jobs (10 auto + 5 fitted)",
-        "ode-antimony": "20 jobs (10 self-consistency + 10 with references)",
+        "nf-xml-aggregation": "20 tests (10 nf_exact, 10 nf_reject)",
+        "nf-xml-signaling": "20 tests (10 nf_exact, 10 nf_reject)",
+        "sens-net": "15 tests (10 auto, 5 fitted)",
+        "ode-antimony": "20 tests (10 self-consistency, 10 with references)",
     }
     for suite, recipe in expected.items():
         snap = summary.read_snapshot(summary.snapshots(PUBLISHED)[suite][-1])
@@ -356,11 +358,11 @@ def test_the_landing_page_shows_one_release_and_names_suites_not_yet_run_on_it(
     assert hidden["snapshot"] == f"ss-net/{old.name}" and hidden["shown"] is False
 
     landing = files[out / summary.README]
-    assert f"Every result on this page is for **bngsim {PIN}**" in landing
-    assert f"Not yet run on {PIN}, so not shown: ss-net." in landing
-    assert "### ode-net" in landing and "### ss-net" not in landing
-    assert f"| 0.0.1, 2026-11-22 | not run on {PIN} yet: not shown | **OUT OF DATE** |" \
-        in landing
+    assert f"This page reports results for bngsim {PIN}" in landing
+    assert (f"We have not yet run ss-net with bngsim {PIN}, so its results are not shown."
+            in landing)
+    assert "### [ode-net](" in landing and "### [ss-net](" not in landing
+    assert f"| 0.0.1, 2026-11-22 | not yet run with {PIN} | out of date |" in landing
     assert f"](ss-net/{old.name}" not in landing
     assert "archive" not in landing.lower()
     assert not any("archive" in str(path) for path in files)
@@ -376,7 +378,11 @@ def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, wr
     assert (entry["status"], entry["reasons"]) == (staleness.CURRENT, [])
     assert entry["notes"] == [f"bngsim {NEXT} skipped: {why}"]
     assert idx["skipped_releases"] == {NEXT: why}
-    assert f"| CURRENT (bngsim {NEXT} skipped: {why}) |" in summary.index_readme(idx)
+    text = summary.index_readme(idx)
+    assert f"| current (bngsim {NEXT} skipped: {why}) |" in text
+    assert (f"We skipped {NEXT} on purpose ([{staleness.SKIPPED_FILE}]"
+            f"({staleness.SKIPPED_FILE})), so no results are out of date because of it."
+            in text)
 
 
 def _pending_model_07(jobs, results):
@@ -395,9 +401,9 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     assert "- **BNGsim wrong: 0**" in text and "Not judged" not in text
     assert ("- Pending: 1 (a partial snapshot: no result yet, counted in no total above):\n"
             f"  - #7 model_07: `{NO_RESULT_YET}`\n") in text
-    assert ("- **Partial**: published before every job had a result; 2 jobs are pending (1 "
-            "correctness, 1 timing): no result, no numbers, in no total, and marked pending in "
-            "the tables below") in text
+    assert ("- Partial: 2 tests (1 of correctness, 1 of timing) had no result when these "
+            "results were published. They are marked pending in the tables below and left "
+            "out of every total.") in text
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 PENDING." in text
     assert ("| 7 | [model_07](https://github.com/owner/models/blob/" + "a" * 40
             + "/models/m7/m7.bngl) | 9 / 14 | pending |  |  |") in text
@@ -414,11 +420,11 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     t = entry["bngsim_result"]
     assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
     text = summary.index_readme(idx)
-    assert (f"| 10 / 10 jobs | {PIN}, 2026-11-23, **partial** (2 jobs pending) | correct 9 of 9 "
-            "jobs; wrong 0; pending 1 |") in text
-    assert "| **OUT OF DATE** |" in text
+    assert (f"| 10 | 10 | {PIN}, 2026-11-23, partial (2 tests pending) | 9 of 9 correct, "
+            "0 wrong, 1 pending | out of date |") in text
     assert "partial: no result yet for model_07" in text
-    assert "- Pending: 1 (jobs of a partial snapshot with no result yet" in text
+    assert ("- 1 test had no result when the results were published. These tests are left "
+            "out of the counts above.") in text
 
 
 def test_a_partial_snapshot_with_only_a_timing_pending_is_counted_too(spec_data, write_spec,
@@ -434,8 +440,9 @@ def test_a_partial_snapshot_with_only_a_timing_pending_is_counted_too(spec_data,
     assert entry["bngsim_result"]["jobs"] == 10 and entry["bngsim_result"]["pending"] == 0
     assert entry["reasons"] == ["partial: no result yet for model_03"]
     text = (dest / "README.md").read_text()
-    assert "1 job is pending (0 correctness, 1 timing)" in text and "- Pending:" not in text
-    assert "**partial** (1 job pending)" in summary.index_readme(idx)
+    assert "1 test (0 of correctness, 1 of timing) had no result" in text
+    assert "- Pending:" not in text
+    assert "partial (1 test pending)" in summary.index_readme(idx)
 
 
 def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data, write_spec,
@@ -451,17 +458,17 @@ def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data,
     assert (entry["provisional"], entry["partial"]) == (True, False)
     assert entry["status"] == staleness.CURRENT
     readme = files[out / summary.README]
-    assert (f"**Provisional: the results of bngsim {PIN} are provisional**: {why}. "
-            f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE}).)") in readme
-    assert f"| 10 / 10 jobs | {PIN}, 2026-11-23, **provisional** | correct 10 of 10 jobs;" in readme
-    assert f"- **Provisional**: {why}." in files[dest / summary.README].splitlines()
+    assert (f"The results for bngsim {PIN} are provisional: {why} "
+            f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE})).") in readme
+    assert f"| 10 | 10 | {PIN}, 2026-11-23, provisional | 10 of 10 correct," in readme
+    assert f"- Provisional: {why}." in files[dest / summary.README].splitlines()
     # Another release's results being provisional marks nothing here.
     (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({NEXT: why}))
     files = summary.generated(out, problems, jobs, release=None, root=REPO)
     entry = next(e for e in json.loads(files[out / summary.INDEX_JSON])["suites"]
                  if e["suite"] == "ode-net")
     assert entry["provisional"] is False
-    assert "**Provisional**" not in files[dest / summary.README]
+    assert "Provisional" not in files[dest / summary.README]
     # Nor on the results page, which shows only bngsim {PIN}.
     assert "are provisional" not in files[out / summary.README]
 
@@ -1084,9 +1091,9 @@ def test_the_standards_section_says_which_set_runs_in_the_suite_conventions():
         {**entry, "name": "sbml-semantic", "conventions": "sbml-test-suite"},
         {**entry, "name": "sens-conformance", "conventions": "bngsim"},
         {**entry, "name": "dsmts"}]))
-    assert ("sbml-semantic: BNGsim runs in its SBML Test Suite conventions mode, "
-            "a deliberate non-default mode") in lines
-    assert "sens-conformance:" not in lines and "dsmts:" not in lines
+    assert ("For sbml-semantic, BNGsim runs in its SBML Test Suite mode, which is not its "
+            "default.") in lines
+    assert "For sens-conformance" not in lines and "For dsmts" not in lines
     # A section whose sets all run at BNGsim's defaults has no such note.
-    assert "conventions mode" not in "\n".join(summary._standards_section(
+    assert "SBML Test Suite mode" not in "\n".join(summary._standards_section(
         [{**entry, "name": "dsmts"}]))
