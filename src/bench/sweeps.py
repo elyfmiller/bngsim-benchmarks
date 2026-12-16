@@ -10,8 +10,9 @@ their own directory (``results/sweeps/`` by default) and its reports and publish
 rows are its own (``bench sweep gather``, ``bench sweep publish``).
 
 Every model yields, per sweep, one **parity finding** (BNGsim against the other
-engine; for the AMICI sweeps, on the trajectories and the forward sensitivities)
-and a **pair of absolute timings** (BNGsim's and the other engine's, each its
+engine; the AMICI sensitivity sweeps compare trajectories and full forward
+sensitivities, the plain AMICI ODE sweeps trajectories alone) and a **pair of
+absolute timings** (BNGsim's and the other engine's, each its
 pre-simulation cost -- load, code generation, compile -- beside its warm solve),
 the same two numbers the suites report. A DIFF carries an **attribution** -- which
 engine is wrong -- found by arbitration inside the correctness job: a third engine,
@@ -140,14 +141,25 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "roadrunner", arbiters=("amici", "copasi")),
     Sweep("rr-net", "BNGsim vs libRoadRunner: ODE on SBML exported from BNG .net",
           "bngl-ode", "ode", "roadrunner", arbiters=("run_network", "copasi")),
-    Sweep("amici-sbml", "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
+    # AMICI is paired twice on each corpus: plain ODE (``pair_ode``) and full
+    # forward sensitivities (``pair_sens``). The original AMICI sweep names stay
+    # on the sensitivity sweeps, so their results and published sections remain
+    # current; the plain-ODE sweeps have names of their own.
+    Sweep("amici-ode-sbml", "BNGsim vs AMICI: plain ODE on BioModels SBML",
+          "biomodels", "ode", "amici", arbiters=("roadrunner", "copasi")),
+    Sweep("amici-sbml", "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
           "biomodels", "sens", "amici", arbiters=("roadrunner", "fd_roadrunner")),
-    Sweep("amici-net", "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported "
+    Sweep("amici-ode-net", "BNGsim vs AMICI: plain ODE on BNG .net networks (AMICI reads "
+          "the exported SBML)", "bngl-ode", "ode", "amici",
+          arbiters=("run_network", "copasi")),
+    Sweep("amici-net", "BNGsim vs AMICI: full forward sensitivities on SBML exported "
           "from BNG .net", "bngl-ode", "sens", "amici",
           arbiters=("run_network", "run_network_fd")),
     Sweep("rr-antimony", "BNGsim vs libRoadRunner: ODE on the Antimony models of lanl/ssys",
           "ssys", "ode", "roadrunner", arbiters=("amici", "copasi")),
-    Sweep("amici-antimony", "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony "
+    Sweep("amici-ode-antimony", "BNGsim vs AMICI: plain ODE on the Antimony models of "
+          "lanl/ssys", "ssys", "ode", "amici", arbiters=("roadrunner", "copasi")),
+    Sweep("amici-antimony", "BNGsim vs AMICI: full forward sensitivities on the Antimony "
           "models of lanl/ssys", "ssys", "sens", "amici",
           arbiters=("roadrunner", "fd_roadrunner")),
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "

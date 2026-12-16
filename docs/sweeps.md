@@ -18,14 +18,22 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 |---|---|---|---|---|---|---|
 | `rr-sbml` | BNGsim vs libRoadRunner | `biomodels` (992) | the SBML | the SBML | ODE trajectories | warm solve, first solve, pre-sim |
 | `rr-net` | BNGsim vs libRoadRunner | `bngl-ode` (585) | the BNG-generated `.net` | SBML exported from the `.net` | ODE trajectories | warm solve, first solve, pre-sim |
-| `amici-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
-| `amici-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
+| `amici-ode-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | plain ODE trajectories | warm solve, first solve, pre-sim |
+| `amici-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
+| `amici-ode-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | plain ODE trajectories | warm solve, first solve, pre-sim |
+| `amici-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
 | `rr-antimony` | BNGsim vs libRoadRunner | `ssys` (117) | the Antimony text (`Model.from_antimony`) | libantimony's SBML of the same text | ODE trajectories | warm solve, first solve, pre-sim |
-| `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities | forward-sensitivity solve (and the plain solve), first solve, pre-sim |
+| `amici-ode-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | plain ODE trajectories | warm solve, first solve, pre-sim |
+| `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
 | `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | BNGsim's warm solve against a fresh run_network process per solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
 | `bngsim-runnetwork-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
 | `bngsim-nfsim` | BNGsim's NFsim (`nf_reject`) vs standalone NFsim 2.0.1 (driven by BNG2.pl) | `bngl-nf` (227) | BNG-XML | BNG-XML (through BNG2.pl) | ensembles of the observables | time per trajectory of `nf_reject` and NFsim |
+
+AMICI is the one engine with two sweeps on each of its corpora: `amici-ode-*` for
+plain ODE integration and `amici-*` for full forward sensitivities. The sensitivity
+sweeps keep their original names, so their results and published sections stay
+current; the plain-ODE sweeps have names of their own.
 
 Why each:
 
@@ -35,21 +43,29 @@ Why each:
   trajectories, at tolerances tight enough that a pass is an agreement of two
   converged solutions, and what each costs to load and to solve, warm, on the same
   models.
+- **amici-ode-sbml, amici-ode-net.** AMICI is also an independent ODE integrator, so
+  these sweeps compare plain ODE trajectories with it over the same corpora as the
+  sensitivity sweeps, with the ODE sweeps' verdicts and arbiters. They answer the
+  integration question on every model, including one with no parameter to
+  differentiate, and keep that cost apart from a sensitivity solve's.
 - **amici-sbml, amici-net.** Parameter fitting needs gradients, and AMICI is a widely
   used engine for the forward sensitivities of SBML models. These sweeps compare BNGsim's CVODES forward
   sensitivities with AMICI's on every model, with respect to every parameter there is
   to differentiate (§3), and the cost of a forward-sensitivity solve on each side.
   AMICI's code generation and C++ compile are its pre-simulation cost, measured cold
-  and reported apart from the solve.
-- **rr-antimony, amici-antimony.** Antimony is the text form many modelers write ODE
-  models in, and BNGsim reads it itself (`Model.from_antimony`), where libRoadRunner
-  and AMICI are given the SBML libantimony writes from it (what tellurium and AMICI's
-  own `antimony2sbml` hand them). These two sweeps run the rr and AMICI pairs, with
-  the same verdicts, arbiters and timing, on every model of a public corpus written
-  directly in Antimony: lanl/ssys's 117 test models, ODE systems from the S-system
-  and power-law literature and from systems biology, most of them written as rate
-  rules rather than reactions, which neither the BioModels nor the BNGL corpora
-  exercise much. Each engine's record says which path it read.
+  and reported apart from the solve. A model with no parameter to differentiate has
+  no sensitivity comparison: it falls back to the plain ODE pair, and its row says
+  so (`compared` is `trajectories`, and it is not counted in the sensitivity ratios).
+- **rr-antimony, amici-ode-antimony, amici-antimony.** Antimony is the text form many
+  modelers write ODE models in, and BNGsim reads it itself (`Model.from_antimony`),
+  where libRoadRunner and AMICI are given the SBML libantimony writes from it (what
+  tellurium and AMICI's own `antimony2sbml` hand them). These sweeps run the rr and
+  AMICI pairs, plain ODE and forward sensitivities, with the same verdicts, arbiters
+  and timing, on every model of a public corpus written directly in Antimony:
+  lanl/ssys's 117 test models, ODE systems from the S-system and power-law literature
+  and from systems biology, most of them written as rate rules rather than reactions,
+  which neither the BioModels nor the BNGL corpora exercise much. Each engine's
+  record says which path it read.
 - **rm-nfsim.** BNGsim simulates a rule-based model without a network in two ways:
   rejection of null events (the NFsim it embeds, `nf_reject`) and exact event times
   (the RuleMonkey it embeds, `nf_exact`). They are different algorithms for the same
@@ -195,20 +211,22 @@ unchanged:
   per-engine wall budget of 20 minutes (an engine over it is a recorded TIMEOUT:
   REFERENCE_FAILED for the other engine, TIMEOUT for BNGsim), then the verdict: the
   ODE gate (bngsim's vendored deterministic verdict AND the per-species check, DESIGN
-  §6.4); for the AMICI sweeps, that gate on the trajectories AND the sensitivity
-  column verdict (DESIGN §5.6) on the semi-scaled `p dy/dp`; for the network-free
-  sweeps (`rm-nfsim`, `bngsim-nfsim`), the permutation max-T test on means and
-  variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50 for a
+  §6.4); for the AMICI sensitivity sweeps, that gate on the trajectories AND the
+  sensitivity column verdict (DESIGN §5.6) on the semi-scaled `p dy/dp`; for the
+  network-free sweeps (`rm-nfsim`, `bngsim-nfsim`), the permutation max-T test on
+  means and variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50
+  for a
   model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
   minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
   subset's ensemble sizes (§2). The outcome vocabulary is the suites', with one
   reference: a BNGsim that ran out of its budget is TIMEOUT whatever the other engine
   did (one other engine failing beside it is no evidence that the model is at fault;
   BAD_TEST is left for a BNGsim error beside the other engine's, and for a model the
-  harness cannot prepare). In the AMICI and network-free sweeps BNGsim's refusal of a
-  protocol in its own words is UNSUPPORTED, also whatever the other engine did, as in
-  the nf suites (a model the AMICI sweeps compare on its trajectories alone takes the
-  ODE sweeps' rule, which has no such refusal). In `bngsim-nfsim` the `bngsim` side is
+  harness cannot prepare). In the AMICI sensitivity and network-free sweeps BNGsim's
+  refusal of a protocol in its own words is UNSUPPORTED, also whatever the other
+  engine did, as in the nf suites (a model an AMICI sensitivity sweep compares on its
+  trajectories alone takes the ODE sweeps' rule, which has no such refusal). In
+  `bngsim-nfsim` the `bngsim` side is
   `nf_reject` (EXCEPTION means BNGsim's NFsim failed, REFERENCE_FAILED standalone
   NFsim); in `rm-nfsim` both sides are BNGsim's, so a failure of either is BNGsim's
   (TIMEOUT, UNSUPPORTED or EXCEPTION, never BAD_TEST or REFERENCE_FAILED). A record
@@ -223,10 +241,11 @@ unchanged:
   engine failed or was refuted, or where BNGsim failed, is not timed (its row says
   why it is withheld). The engines are interleaved round-robin on one pinned core
   (DESIGN §7), each built once cold first, its first solve timed apart, then timed
-  warm, every kept repetition checked against the first run; the AMICI sweeps
-  interleave each side's plain solve beside its sensitivity solve. Measuring stops
-  early once the ratios the sweep's rows report are known closely enough: from the
-  fifth measured round on (the suites' minimum, so each engine's interval in the rows
+  warm, every kept repetition checked against the first run; the AMICI sensitivity
+  sweeps interleave each side's plain solve beside its sensitivity solve. Measuring
+  stops early once the ratios the sweep's rows report are known closely enough: from
+  the fifth measured round on (the suites' minimum, so each engine's interval in the
+  rows
   rests on as many rounds as before), as soon as the 95% bootstrap interval of every
   such ratio (whole rounds resampled, the same rounds for both engines, as each
   engine's own interval is) has a half-width of at most 2% of the ratio
@@ -263,7 +282,7 @@ unchanged:
   evaluations, where the engine reports them) are recorded beside its times, as in
   the suites.
 
-**The sensitivity set** of the AMICI sweeps is every parameter there is to
+**The sensitivity set** of the AMICI sensitivity sweeps is every parameter there is to
 differentiate, the full forward sensitivities with no subset: on a `.net`, every
 parameter written as a number that reaches a reaction rate or an initial amount
 (`independent`, as the sens-net suite differentiates); in SBML, every constant global
@@ -290,7 +309,10 @@ BNGsim's), and rr-sbml runs it on its own time course.
 
 **AMICI's compiled models.** AMICI's code generation and compile depend only on what
 it is given, and take from seconds to hours, so a sweep's AMICI build is stored and
-reused like every other job's (`bench.amici_cache`): the correctness job compiles a
+reused like every other job's (`bench.amici_cache`). The plain-ODE sweeps compile it
+without sensitivity code and the sensitivity sweeps with it; the build's options are
+part of its cache key, so the two never share a build or a pre-sim. The correctness
+job compiles a
 model once, and every later correctness run with the same inputs and AMICI build
 imports it (on the pilot's smallest models, a correctness job of 23 s became one of
 3 s). The timing job compiles it again, on the timing node, so its pre-sim is that
@@ -315,8 +337,9 @@ the pre-sim ratio with its 95% CI. A row holds
   `published/attributions.yaml` says about the row (`reviewed_attribution`,
   `reviewed_reason`, `evidence`, `issue`, `bngsim_issue`; its entries name the sweep
   as their `suite`);
-- per timed engine (`bngsim_`, `other_`, and in the AMICI sweeps `bngsim_ode_`,
-  `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`; in `bngsim-nfsim`
+- per timed engine (`bngsim_`, `other_`, and in the AMICI sensitivity sweeps
+  `bngsim_ode_`, `other_ode_`; in `rm-nfsim` `nf_exact_`, `nf_reject_`, `nfsim_`; in
+  `bngsim-nfsim`
   `nf_reject_`, `nfsim_`): `version`,
   `presim_s`, `codegen_from` and `codegen_built_on`, `first_solve_s`, `solve_s` with
   `solve_ci_low` and
@@ -331,9 +354,10 @@ the pre-sim ratio with its 95% CI. A row holds
   reproduced, both engines of the headline ratio timed, the timing current, and,
   in the run_network sweeps, run_network launched from its scratch copy), and the
   derived ratios (`ratio_<a>_over_<b>`) where it does. In the
-  AMICI sweeps the plain solves timed beside the sensitivity solves are checked in
-  the timing job against them (finite, the same trajectory by the ODE gate, every
-  repetition reproducing the first): `plain_checked`, and `ratio_other_ode_over_bngsim_ode`
+  AMICI sensitivity sweeps the plain solves timed beside the sensitivity solves are
+  checked in the timing job against them (finite, the same trajectory by the ODE gate,
+  every repetition reproducing the first): `plain_checked`, and
+  `ratio_other_ode_over_bngsim_ode`
   only where it is true (a record from before the check, or one whose AMICI was not
   timed, leaves it empty). A model compared on its trajectories alone (no sensitivity
   set) is timed on its plain ODE solves, which its row holds under `bngsim_ode_` and
@@ -362,12 +386,15 @@ tables never include a sweep.
 A DIFF is never masked. What the sweep adds, in the same correctness job, is **which
 engine is wrong**, by checks that each may name a side (`bench.arbitration`):
 
-| Check | ODE sweeps | AMICI sweeps | rm-nfsim | bngsim-nfsim | bngsim-runnetwork-ssa |
+| Check | ODE sweeps (including the plain AMICI sweeps) | AMICI sensitivity sweeps | rm-nfsim | bngsim-nfsim | bngsim-runnetwork-ssa |
 |---|---|---|---|---|---|
 | a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` (libRoadRunner in `bngsim-runnetwork`) and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote | `rm_driver` (RuleMonkey's own driver, no code in common with NFsim) and exact SSA by run_network where the network is finite; BNGsim's `nf_exact` beside them, recorded without a vote | COPASI's and libRoadRunner's exact SSA on the exported SBML (each where it simulates the jump process exactly), and the exact moments where every propensity is at most linear |
 | a **tight-tolerance re-run** of both sides (rtol a thousandth, at least 1e-12; atol a thousandth) | yes | yes | -- | -- | -- |
 | a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes (not in `bngsim-runnetwork`: run_network cannot cap its step) | -- | -- | -- | -- |
 | a **fresh draw** of both ensembles from new seeds | -- | -- | yes | yes | yes |
+
+The plain AMICI sweeps use the ODE column with their own third engines: libRoadRunner
+and COPASI on SBML and Antimony, run_network and COPASI on a `.net`.
 
 A third engine agreeing with one side and not the other votes against the other. A
 re-run whose two sides agree gives the converged answer; a side whose protocol run is
@@ -379,16 +406,17 @@ different sides -- and the record says which, for manual triage. Every check's
 evidence, settings and trajectories are kept.
 
 **Refutation**, the suites' rule, turns a disagreement that is plainly the other
-engine's own into its failure. In the ODE sweeps, where at least two arbiters agree
-with BNGsim and disagree with the other engine, and none agrees with it
-(`ode.refute`), the other engine's verdict records `refuted_by` and the outcome is
-REFERENCE_FAILED, as for a crash. In the AMICI sweeps, a sensitivity disagreement the
-finite differences refute -- on every column AMICI fails, they agree with BNGsim and
-disagree with AMICI, two independent engines against one (`sensitivity.refuted`) -- is
-AMICI's, and REFERENCE_FAILED when the trajectories agree; a trajectory disagreement
-has one third engine there, short of the two the ODE rule needs, so it stays DIFF
-with its attribution. In `rm-nfsim` both sides are BNGsim's, so a disagreement is
-never a reference's failure: it stays DIFF, with the side the tiebreaker puts it on.
+engine's own into its failure. In the ODE sweeps (including the plain AMICI sweeps),
+where at least two arbiters agree with BNGsim and disagree with the other engine, and
+none agrees with it (`ode.refute`), the other engine's verdict records `refuted_by`
+and the outcome is REFERENCE_FAILED, as for a crash. In the AMICI sensitivity sweeps,
+a sensitivity disagreement the finite differences refute -- on every column AMICI
+fails, they agree with BNGsim and disagree with AMICI, two independent engines against
+one (`sensitivity.refuted`) -- is AMICI's, and REFERENCE_FAILED when the trajectories
+agree; a trajectory disagreement has one third engine there, short of the two the ODE
+rule needs, so it stays DIFF with its attribution. In `rm-nfsim` both sides are
+BNGsim's, so a disagreement is never a reference's failure: it stays DIFF, with the
+side the tiebreaker puts it on.
 The stochastic suites refute no reference, so neither do `bngsim-nfsim` and
 `bngsim-runnetwork-ssa`: a disagreement stays DIFF, with its attribution.
 

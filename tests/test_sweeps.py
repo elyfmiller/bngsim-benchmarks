@@ -1137,8 +1137,8 @@ def test_how_bngsims_names_meet_sbml_ids_keys_the_sbml_and_antimony_correctness_
             if j.definition.get("bngsim_names") == ode.BNGSIM_NAMES:
                 keyed.add((name, j.kind))
     assert keyed == {(n, "correctness") for n in (
-        "rr-sbml", "amici-sbml", "settings-ode-sbml", "settings-sens-sbml",
-        "rr-antimony", "amici-antimony")}
+        "rr-sbml", "amici-ode-sbml", "amici-sbml", "settings-ode-sbml",
+        "settings-sens-sbml", "rr-antimony", "amici-ode-antimony", "amici-antimony")}
 
 
 def test_the_sensitivity_path_hands_amici_the_sedml_step_count():

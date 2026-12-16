@@ -40,6 +40,9 @@ FIGURE_FOR = {
     "rr-net": "rr-parity.svg",
     "rr-sbml": "rr-parity.svg",
     "rr-antimony": "rr-parity.svg",
+    "amici-ode-net": "amici-parity.svg",
+    "amici-ode-sbml": "amici-parity.svg",
+    "amici-ode-antimony": "amici-parity.svg",
     "amici-net": "amici-parity.svg",
     "amici-sbml": "amici-parity.svg",
     "amici-antimony": "amici-parity.svg",
@@ -226,16 +229,36 @@ def _rr(published: Path) -> str:
 
 
 def _amici(published: Path) -> str:
-    # The plain-ODE columns: the sensitivity solve is a different quantity and
-    # must not be mixed into this figure.
-    return _pair_grid(published, [
+    # Top: the dedicated plain-ODE sweeps. Bottom: the plain solves the sensitivity
+    # sweeps time beside their sensitivity solves (a sensitivity solve is a
+    # different quantity and is not mixed into this figure).
+    plain = [
+        ("amici-ode-net", "other_solve_s", "bngsim_solve_s",
+         "(a) amici-ode-net: BNGL (.net)"),
+        ("amici-ode-sbml", "other_solve_s", "bngsim_solve_s",
+         "(b) amici-ode-sbml: BioModels SBML"),
+        ("amici-ode-antimony", "other_solve_s", "bngsim_solve_s",
+         "(c) amici-ode-antimony: Antimony (ssys)"),
+    ]
+    sens = [
         ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(a) amici-net: BNGL (.net)"),
+         "(d) amici-net: BNGL (.net)"),
         ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(b) amici-sbml: BioModels SBML"),
+         "(e) amici-sbml: BioModels SBML"),
         ("amici-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(c) amici-antimony: Antimony (ssys)"),
-    ], shared=True, reference="AMICI", flag="plain_checked")
+         "(f) amici-antimony: Antimony (ssys)"),
+    ]
+    points = [_points(_rows(published, sweep), xkey, ykey)
+              for sweep, xkey, ykey, _ in plain]
+    points += [_points(_rows(published, sweep), xkey, ykey, flag="plain_checked")
+               for sweep, xkey, ykey, _ in sens]
+    limits = _limits([v for pairs in points for pair in pairs for v in pair])
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(2, 3, figsize=(10.5, 6.8), constrained_layout=True)
+        for ax, pair, (_, _, _, title) in zip(axes.flat, points, plain + sens):
+            _scatter(ax, pair, title=title, xlabel="AMICI warm solve (s)",
+                     ylabel="BNGsim warm solve (s)", limits=limits)
+    return _svg(fig)
 
 
 def _network_free(published: Path) -> str:
