@@ -234,19 +234,19 @@ def _amici(published: Path) -> str:
     # different quantity and is not mixed into this figure).
     plain = [
         ("amici-ode-net", "other_solve_s", "bngsim_solve_s",
-         "(a) amici-ode-net: BNGL (.net)"),
+         "(a) amici-ode-net\nBNGL (.net): plain ODE"),
         ("amici-ode-sbml", "other_solve_s", "bngsim_solve_s",
-         "(b) amici-ode-sbml: BioModels SBML"),
+         "(b) amici-ode-sbml\nBioModels SBML: plain ODE"),
         ("amici-ode-antimony", "other_solve_s", "bngsim_solve_s",
-         "(c) amici-ode-antimony: Antimony (ssys)"),
+         "(c) amici-ode-antimony\nAntimony (ssys): plain ODE"),
     ]
     sens = [
         ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(d) amici-net: BNGL (.net)"),
+         "(d) amici-net\nBNGL (.net): forward sensitivities (plain solves)"),
         ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(e) amici-sbml: BioModels SBML"),
+         "(e) amici-sbml\nBioModels SBML: forward sensitivities (plain solves)"),
         ("amici-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(f) amici-antimony: Antimony (ssys)"),
+         "(f) amici-antimony\nAntimony (ssys): forward sensitivities (plain solves)"),
     ]
     points = [_points(_rows(published, sweep), xkey, ykey)
               for sweep, xkey, ykey, _ in plain]
@@ -258,6 +258,9 @@ def _amici(published: Path) -> str:
         for ax, pair, (_, _, _, title) in zip(axes.flat, points, plain + sens):
             _scatter(ax, pair, title=title, xlabel="AMICI warm solve (s)",
                      ylabel="BNGsim warm solve (s)", limits=limits)
+        fig.suptitle("Top: plain ODE sweeps. Bottom: forward-sensitivity sweeps\n"
+                     "(points are the plain solves timed beside the sensitivity solves).",
+                     fontsize=8)
     return _svg(fig)
 
 

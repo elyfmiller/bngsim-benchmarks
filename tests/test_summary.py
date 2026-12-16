@@ -124,6 +124,14 @@ def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
          "suites": [], "standards": [], "sweeps": []})
 
 
+def test_the_amici_figure_distinguishes_plain_ode_from_sensitivity_sweeps():
+    files = plots.generated(PUBLISHED)
+    text = files[PUBLISHED / "sweeps" / plots.FIGURE_DIR / "amici-parity.svg"]
+    assert "plain ODE" in text
+    assert "forward sensitivities" in text
+    assert "plain solves" in text
+
+
 def test_the_sweep_figures_are_generated_and_embedded():
     files = plots.generated(PUBLISHED)
     assert set(files) == {PUBLISHED / "sweeps" / plots.FIGURE_DIR / name
