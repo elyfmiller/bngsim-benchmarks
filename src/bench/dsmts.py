@@ -520,5 +520,8 @@ def publish(args) -> Path:
     (dest / "manifest.json").write_text(
         json.dumps(manifest, indent=1, default=str) + "\n", encoding="utf-8"
     )
+    from .publish import replace_older
+
+    replace_older(dest)
     print(f"published {NAME} -> {dest}")
     return dest

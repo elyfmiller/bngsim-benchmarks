@@ -1,6 +1,7 @@
 id: fit_ppatf2_phospho_kirsch2020
 layer: application
 title: Kirsch 2020 pp-ATF2 phosphorylation fit
+label: "Kirsch 2020 (phosphorylation)"
 source:
   repo: wshlavacek/BNGL-Models
   commit: e1ea38cf2f14aad7d770188a142118ab61c02ace

@@ -1,6 +1,7 @@
 id: fit_p38atf2_binding_kirsch2020
 layer: application
 title: Kirsch 2020 p38-ATF2 binding fit
+label: "Kirsch 2020 (binding)"
 source:
   repo: wshlavacek/BNGL-Models
   commit: e1ea38cf2f14aad7d770188a142118ab61c02ace

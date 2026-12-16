@@ -926,6 +926,12 @@ def publish(name: str, load, args, fps, *, allow_partial: bool = False) -> Path:
     (out / "provenance.json").write_text(json.dumps(prov, indent=1, default=str) + "\n",
                                          encoding="utf-8")
     (out / "summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+    # A full-corpus snapshot replaces every other one of its sweep; a pilot
+    # (partial) is published beside the full one without removing it.
+    if not prov["partial"]:
+        from .publish import replace_older
+
+        replace_older(out)
     return out
 
 

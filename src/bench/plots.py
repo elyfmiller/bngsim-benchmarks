@@ -518,6 +518,11 @@ def _structure(published: Path) -> str:
 # --------------------------------------------------------------------------- #
 SHARDING_FIGURE = "speedup.svg"
 SHARDING_TITLE = "Parameter sharding: speedup and parallel efficiency against workers"
+SHARDING_BENEFIT_FIGURE = "benefit.svg"
+SHARDING_BENEFIT_TITLE = "Parameter sharding where it pays: wall and CPU time against workers"
+# The best wall-clock speedup over the serial solve from which a member is one where
+# sharding pays, and is drawn in the benefit figure.
+SHARDING_BENEFIT = 1.5
 # One hue per member, in the members' order: the reference categorical palette's
 # first six slots (validated for CVD separation on white). Contrast against white
 # is below 3:1 for four of them, so each member also has its own marker, and the
@@ -542,16 +547,31 @@ def _sharding_series(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
         key = (row.get("problem") or "", row.get("setting") or "")
         s = series.setdefault(key, {"problem": key[0], "setting": key[1],
                                     "parameters": row.get("parameters") or "?",
-                                    "points": {}})
+                                    "points": {}, "wall_at": {}, "cpu_at": {},
+                                    "serial": _number(row, "serial_s")})
         s["points"][int(workers)] = speedup
+        s["wall_at"][int(workers)] = _number(row, "wall_s")
+        s["cpu_at"][int(workers)] = _number(row, "cpu_s")
     for s in series.values():
         s["workers"] = sorted(s["points"])
         s["speedup"] = [s["points"][w] for w in s["workers"]]
         s["efficiency"] = [s["points"][w] / w for w in s["workers"]]
+        s["wall"] = [s["wall_at"][w] for w in s["workers"]]
+        s["cpu"] = [s["cpu_at"][w] for w in s["workers"]]
+        # The best speedup on two or more workers: one chunk is not sharding, even
+        # where its solve beats the coupled one.
+        s["best"] = max((v for w, v in zip(s["workers"], s["speedup"]) if w >= 2),
+                        default=0.0)
     return list(series.values())
 
 
-def sharding_figure(rows: list[dict[str, str]], *, label: str = "") -> str:
+def _series_label(s: dict[str, Any], labels: dict[str, str] | None) -> str:
+    return (f"{(labels or {}).get(s['problem'], s['problem'])} ({s['setting']}, "
+            f"{s['parameters']} parameters)")
+
+
+def sharding_figure(rows: list[dict[str, str]], *, label: str = "",
+                    labels: dict[str, str] | None = None) -> str:
     """Two panels on one snapshot's ``sharding.csv``: (a) wall-clock speedup over
     the coupled serial solve against the number of workers, with the linear ideal
     and break-even lines; (b) parallel efficiency (speedup per worker). A member
@@ -586,7 +606,7 @@ def sharding_figure(rows: list[dict[str, str]], *, label: str = "") -> str:
         ax_e.axhline(1.0, color="0.55", lw=0.9, ls=":", zorder=1)
         ax_e.text(top, 1.0, "ideal ", fontsize=7, color="0.35", ha="right", va="bottom")
 
-        handles, labels = [], []
+        handles, names = [], []
         for s in series:
             color, marker = colors[s["problem"]]
             style = SETTING_STYLES.get(s["setting"], "-.")
@@ -595,7 +615,7 @@ def sharding_figure(rows: list[dict[str, str]], *, label: str = "") -> str:
             (h,) = ax_s.plot(s["workers"], s["speedup"], **kw)
             ax_e.plot(s["workers"], s["efficiency"], **kw)
             handles.append(h)
-            labels.append(f"{s['problem']} ({s['setting']}, {s['parameters']} parameters)")
+            names.append(_series_label(s, labels))
 
         ax_s.set_yscale("log", base=2)
         ax_s.set_ylim(lo, hi)
@@ -617,17 +637,101 @@ def sharding_figure(rows: list[dict[str, str]], *, label: str = "") -> str:
             ax.set_axisbelow(True)
             for side in ("top", "right"):
                 ax.spines[side].set_visible(False)
-        fig.legend(handles, labels, loc="outside lower center", ncol=2, fontsize=7,
+        fig.legend(handles, names, loc="outside lower center", ncol=2, fontsize=7,
                    frameon=False, handlelength=3.2)
         if label:
             fig.suptitle(label, fontsize=9)
     return _svg(fig)
 
 
-def sharding_generated(published: Path | str,
-                       entries: list[dict[str, Any]]) -> dict[Path, str]:
-    """The sharding figure, from the newest snapshot's committed ``sharding.csv``
-    (``entries`` as ``bench.sharding.index`` orders them); none without one."""
+def _plain_tick(value: float, _pos: Any = None) -> str:
+    """A log axis's tick as a plain number, labelled at 1, 2, 3 and 5 of each decade."""
+    if value <= 0:
+        return ""
+    lead = round(value / 10 ** math.floor(math.log10(value) + 1e-9))
+    return f"{value:g}" if lead in (1, 2, 3, 5) else ""
+
+
+def benefit_figure(rows: list[dict[str, str]], *, label: str = "",
+                   labels: dict[str, str] | None = None) -> str:
+    """One panel per member where sharding pays (a best wall-clock speedup of at least
+    SHARDING_BENEFIT on two or more workers), on one snapshot's ``sharding.csv``: the wall-clock time of each
+    configuration and the CPU time it spent (every worker thread), against the number
+    of workers, with the coupled serial solve and the ideal, the serial time divided by
+    the workers. The members it leaves out are in ``sharding_figure``."""
+    series = [s for s in _sharding_series(rows) if s["best"] >= SHARDING_BENEFIT]
+    series.sort(key=lambda s: -s["best"])
+    n = max(len(series), 1)
+    cols = min(n, 3)
+    nrows = math.ceil(n / cols)
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(nrows, cols, figsize=(3.6 * cols, 3.2 * nrows + 0.5),
+                                 layout="constrained", squeeze=False)
+        flat = [ax for row in axes for ax in row]
+        for ax in flat[len(series):]:
+            ax.set_axis_off()
+        if not series:
+            ax = flat[0]
+            ax.set_axis_on()
+            ax.text(0.5, 0.5, f"no member reaches {SHARDING_BENEFIT:g}×", ha="center",
+                    va="center", transform=ax.transAxes, fontsize=8, color="0.4")
+            ax.set_xticks([])
+            ax.set_yticks([])
+            return _svg(fig)
+        handles = []
+        for i, (ax, s) in enumerate(zip(flat, series)):
+            color = SERIES_COLORS[i % len(SERIES_COLORS)]
+            top = max(s["workers"])
+            xs = list(range(1, top + 1))
+            serial = s["serial"]
+            values = [v for v in s["wall"] + s["cpu"] if v] + ([serial] if serial else [])
+            if serial:
+                ideal = ax.plot(xs, [serial / w for w in xs], color="0.55", lw=0.9, ls=":",
+                                zorder=1, label="ideal: serial ÷ workers")[0]
+                line = ax.axhline(serial, color="0.55", lw=0.9, zorder=1,
+                                  label="coupled serial solve")
+                values.append(serial / top)
+            wall = ax.plot(s["workers"], s["wall"], color=color, marker="o", lw=1.6, ms=5,
+                           markeredgecolor="white", markeredgewidth=0.6, zorder=3,
+                           label="wall clock")[0]
+            cpu = ax.plot(s["workers"], s["cpu"], color=color, marker="s", lw=1.2, ms=4,
+                          ls="--", markerfacecolor="white", zorder=3,
+                          label="CPU, all workers")[0]
+            if not handles:
+                handles = [wall, cpu] + ([line, ideal] if serial else [])
+            ax.set_yscale("log")
+            ax.set_ylim(min(values) / 1.4, max(values) * 1.4)
+            ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(_plain_tick))
+            ax.yaxis.set_minor_formatter(matplotlib.ticker.FuncFormatter(_plain_tick))
+            ax.set_xlim(0.7, top + 0.3)
+            ax.set_xticks(xs)
+            ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+            ax.set_xlabel("workers (parameter chunks)", fontsize=8)
+            ax.set_ylabel("seconds", fontsize=8)
+            best_at = next(w for w, v in zip(s["workers"], s["speedup"])
+                           if w >= 2 and v == s["best"])
+            name = (labels or {}).get(s["problem"], s["problem"])
+            ax.set_title(f"({chr(97 + i)}) {name}: {s['parameters']} parameters\n"
+                         f"best {s['best']:.1f}× on {best_at} workers ({s['setting']})",
+                         fontsize=8.5, pad=5)
+            ax.tick_params(labelsize=7)
+            ax.grid(axis="y", which="major", color="0.9", lw=0.6)
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+        fig.legend(handles, [h.get_label() for h in handles], loc="outside lower center",
+                   ncol=4, fontsize=7, frameon=False, handlelength=3.0)
+        if label:
+            fig.suptitle(label, fontsize=9)
+    return _svg(fig)
+
+
+def sharding_generated(published: Path | str, entries: list[dict[str, Any]], *,
+                       labels: dict[str, str] | None = None) -> dict[Path, str]:
+    """The sharding figures, from the newest snapshot's committed ``sharding.csv``
+    (``entries`` as ``bench.sharding.index`` orders them): every member's speedup and
+    efficiency, and the members where sharding pays; none without a snapshot.
+    ``labels``: how the legends name each problem (its id where not given)."""
     if not entries:
         return {}
     published = Path(published)
@@ -636,12 +740,32 @@ def sharding_generated(published: Path | str,
     b = latest.get("bngsim") or {}
     label = (f"bngsim {b.get('version')} ({str(b.get('build_commit'))[:12]}), "
              f"{latest.get('node_type') or 'no timing node'}")
-    return {published / "sharding" / FIGURE_DIR / SHARDING_FIGURE:
-            sharding_figure(rows, label=label)}
+    where = published / "sharding" / FIGURE_DIR
+    return {where / SHARDING_FIGURE: sharding_figure(rows, label=label, labels=labels),
+            where / SHARDING_BENEFIT_FIGURE: benefit_figure(rows, label=label, labels=labels)}
+
+
+# The sweeps whose targeted partial build feeds the LAPACK routing figure.
+LAPACK_SWEEPS = ("settings-ode-sbml", "settings-ode-net")
+
+
+def available(published: Path | str) -> list[str]:
+    """The sweep figures with data under ``published``, in FIGURES' order: those with
+    a published sweep behind them (the LAPACK routing figure, a targeted build)."""
+    published = Path(published)
+    out = []
+    for name in FIGURES:
+        if name == "lapack-routing.svg":
+            found = any(_targeted_rows(published, s) for s in LAPACK_SWEEPS)
+        else:
+            found = any(_rows(published, s) for s, f in FIGURE_FOR.items() if f == name)
+        if found:
+            out.append(name)
+    return out
 
 
 def generated(published: Path | str) -> dict[Path, str]:
-    """Every sweep figure under ``published``, as SVG text."""
+    """Every sweep figure with data under ``published`` (``available``), as SVG text."""
     published = Path(published)
     if not (published / "sweeps").is_dir():
         return {}
@@ -656,8 +780,10 @@ def generated(published: Path | str) -> dict[Path, str]:
         "structure.svg": _structure,
     }
     return {published / "sweeps" / FIGURE_DIR / name: makers[name](published)
-            for name in FIGURES}
+            for name in available(published)}
 
 
-__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "SHARDING_FIGURE", "SHARDING_TITLE",
+__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "SHARDING_BENEFIT",
+           "SHARDING_BENEFIT_FIGURE", "SHARDING_BENEFIT_TITLE", "SHARDING_FIGURE",
+           "SHARDING_TITLE", "available", "benefit_figure",
            "figure_for", "generated", "sharding_figure", "sharding_generated"]

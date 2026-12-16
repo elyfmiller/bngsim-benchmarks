@@ -267,10 +267,18 @@ def test_the_index_and_landing_page_have_a_separate_sharding_track(tmp_path):
     # A sharding manifest is not a core-suite snapshot.
     assert summary.snapshots(out) == {}
 
+    # With no suite published, the page shows the sharding snapshot's release.
     text = summary.index_readme(idx, out)
     assert "## Parameter sharding" in text
-    assert f"[sharding](sharding/{BNGSIM.snapshot}/README.md)" in text
+    assert f"Every result on this page is for **bngsim {BNGSIM.version}**" in text
+    assert f"[Full results](sharding/{BNGSIM.snapshot}/README.md)" in text
     assert f"[sharding.csv](sharding/{BNGSIM.snapshot}/sharding.csv)" in text
+    # Another release's sharding is named as not yet run, not shown.
+    other = dict(idx, shown_release={"version": "9.9.9"},
+                 suites=[dict(e, shown=False) for e in idx["suites"]])
+    other_text = summary.index_readme(other, out)
+    assert "## Parameter sharding" not in other_text
+    assert "Not yet run on 9.9.9, so not shown: parameter sharding." in other_text
     # With no snapshot, there is no entry and no section.
     assert sharding.index(tmp_path / "empty") == []
 
@@ -281,10 +289,17 @@ def test_the_landing_page_embeds_the_sharding_figure(tmp_path):
     problems, _jobs, _dest = _publish(tmp_path)
     out = tmp_path / "published"
     idx = summary.index(out, problems, jobs_mod.jobs_for(problems), release=None, root=REPO)
-    assert "](sharding/figures/speedup.svg)" in summary.index_readme(idx, out)
-    (path, svg), = plots.sharding_generated(out, idx["sharding"]).items()
-    assert path == out / "sharding" / "figures" / "speedup.svg"
+    text = summary.index_readme(idx, out)
+    # The members sharding helps first, then every member.
+    assert text.index("](sharding/figures/benefit.svg)") \
+        < text.index("](sharding/figures/speedup.svg)")
+    figures = plots.sharding_generated(out, idx["sharding"])
+    assert set(figures) == {out / "sharding" / "figures" / "speedup.svg",
+                            out / "sharding" / "figures" / "benefit.svg"}
+    svg = figures[out / "sharding" / "figures" / "speedup.svg"]
     assert "Wall-clock speedup" in svg and "Parallel efficiency" in svg
+    benefit = figures[out / "sharding" / "figures" / "benefit.svg"]
+    assert "<svg" in benefit and "</svg>" in benefit
     # One series per member and setting, from the snapshot's own rows.
     rows = list(csv.DictReader((out / idx["sharding"][0]["csv"]).open()))
     series = plots._sharding_series(rows)
@@ -306,6 +321,7 @@ def test_publish_index_command_writes_the_sharding_section(tmp_path):
         f"sharding/{BNGSIM.snapshot}"]
     assert "## Parameter sharding" in (out / "README.md").read_text()
     assert (out / "sharding" / "figures" / "speedup.svg").is_file()
+    assert (out / "sharding" / "figures" / "benefit.svg").is_file()
 
 
 def test_sharding_publish_command(tmp_path, monkeypatch):

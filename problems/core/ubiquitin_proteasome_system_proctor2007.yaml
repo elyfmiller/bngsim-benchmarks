@@ -13,6 +13,7 @@
 id: ubiquitin_proteasome_system_proctor2007
 layer: core
 title: Ubiquitin-proteasome system and age-related decline
+label: "Proctor 2007 (proteasome)"
 source:
   repo: sys-bio/temp-biomodels
   commit: 6a09daf46af1bb89e4857436b623a7b8720863ad
