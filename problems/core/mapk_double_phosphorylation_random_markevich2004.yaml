@@ -12,6 +12,7 @@
 id: mapk_double_phosphorylation_random_markevich2004
 layer: core
 title: "Bistability from multisite phosphorylation: MAPK double phosphorylation, random elementary-step form"
+label: "Markevich 2004 (random)"
 source:
   repo: sys-bio/temp-biomodels
   commit: 6a09daf46af1bb89e4857436b623a7b8720863ad

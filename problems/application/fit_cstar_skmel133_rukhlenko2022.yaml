@@ -1,6 +1,7 @@
 id: fit_cstar_skmel133_rukhlenko2022
 layer: application
 title: Rukhlenko 2022 cSTAR SKMEL-133 inhibitor-panel fit
+label: "Rukhlenko 2022 (SKMEL-133)"
 source:
   repo: wshlavacek/BNGL-Models
   commit: e1ea38cf2f14aad7d770188a142118ab61c02ace

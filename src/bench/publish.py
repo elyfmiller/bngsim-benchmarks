@@ -748,6 +748,23 @@ def _write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.write_text(csv_text(columns, rows), encoding="utf-8", newline="")
 
 
+def replace_older(dest: Path) -> list[Path]:
+    """Remove every other snapshot beside ``dest``, the one just written.
+
+    published/ holds one snapshot per suite, sweep, standard and study: the
+    results of one bngsim release, not a history of them. A superseded snapshot
+    stays in git history; nothing on the results page reads it. Returns the
+    directories removed.
+    """
+    dest = Path(dest).resolve()
+    removed = []
+    for sibling in sorted(dest.parent.glob("bngsim-*")):
+        if sibling.is_dir() and sibling.resolve() != dest:
+            shutil.rmtree(sibling)
+            removed.append(sibling)
+    return removed
+
+
 def attributed_diff(suite: str, problem: Any, rec: dict[str, Any] | None,
                     setting: str | None, notes: attribution.Notes) -> bool:
     """Whether ``rec``, a correctness result, is a DIFF every disagreement of which
@@ -1182,6 +1199,7 @@ def publish(
     from .summary import README, read_snapshot, snapshot_readme
 
     (dest / README).write_text(snapshot_readme(read_snapshot(dest)), encoding="utf-8")
+    replace_older(dest)
     return dest
 
 

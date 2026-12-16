@@ -1,13 +1,13 @@
 # Published results
 
-`published/` holds our own results, one snapshot per suite and BNGsim build, written by
-`bench publish SUITE` and committed. Anyone can re-run the same suite (`bench run
+`published/` holds our own results, one snapshot per suite, of one BNGsim release and
+build, written by `bench publish SUITE` and committed. Anyone can re-run the same suite (`bench run
 SUITE`, or `bench submit SUITE` on a Slurm cluster) and compare what they get with what
 is here.
 
 ```
-published/README.md      every suite: only its latest snapshot, tally and status (generated)
-published/archive/README.md  every superseded snapshot, at its original path (generated)
+published/README.md      the results page: the newest release's results, every
+                         suite's status (generated)
 published/index.json     the same, machine-readable (generated)
 published/reference-failures.md   every reference-engine failure, by engine, each with
                                   its upstream issue or "not filed yet" (generated)
@@ -32,17 +32,25 @@ published/<suite>/bngsim-<version>-<build commit>/
 published/sharding/bngsim-<version>-<build commit>/
     manifest.json        bngsim, host/node, members, protocol, jobs, file hashes
     sharding.csv         one row per (problem, setting, shard configuration)
-    README.md            the best wall configuration and speedup per member
+    README.md            the two figures and the best wall configuration and
+                         speedup per member
+published/sharding/figures/speedup.svg   every member's speedup and efficiency (generated)
+published/sharding/figures/benefit.svg   the members sharding helps: wall and CPU time
+                                         against workers (generated)
     jobs/<job id>.json   every sharding job's full scrubbed result record
 ```
 
-The landing page (`published/README.md`) shows only each suite's latest snapshot, and
-its totals are over those snapshots alone. A superseded snapshot stays unchanged at
-its original path, so existing links keep working; `published/archive/README.md`
-lists every one of them, apart from the latest results.
+Publishing a snapshot replaces the one before it (`publish.replace_older`), in every
+track: a suite, a full sweep, a standards set, parameter sharding. `published/` holds
+one bngsim release's results, not a history of them; git history holds the rest. The
+results page (`published/README.md`) shows one release, the newest any suite was
+published on (`shown_release`), and its totals are over the suites of that release
+alone. A suite, sweep, standards set or sharding study whose snapshot is of an older
+release is named at the top as not yet run on it, and is not shown until it is
+published again.
 
-The READMEs, the archive and index.json are generated, never edited: see Summaries
-and staleness below.
+The READMEs and index.json are generated, never edited: see Summaries and staleness
+below.
 
 A snapshot is complete: every job of the suite has a current result, all from one
 BNGsim build, and every timing from one node type. `bench publish` refuses otherwise.
@@ -317,7 +325,7 @@ drift from the data:
   is counted apart, as the reference's, and never in BNGsim's column. The outcome codes
   are unchanged in the CSV and named under the table.
 - `published/README.md` and `published/index.json`: every suite of `specs.SUITES`, its
-  latest snapshot (by `published` time), the tally of its correctness outcomes, BNGsim's
+  snapshot (the latest by `published` time, should more than one be present), the tally of its correctness outcomes, BNGsim's
   result (`bngsim_result`: `jobs`, `correct`, of them `pass`, `reference_failed`,
   `attributed` and `harness_agreed`, `wrong`, `declines`, `not_judged`, and `pending`, not among `jobs`),
   whether its release's results are `provisional` and whether the snapshot is
@@ -325,27 +333,40 @@ drift from the data:
   (`correctness`, `timing`), the reference engines' failures
   (`reference_failures`: `failures`, `not_filed`), and its status: `CURRENT` (with a
   note for a newer bngsim release skipped on purpose), `OUT OF DATE` with every reason,
-  or `NOT PUBLISHED`. The README leads with the totals over every published suite,
-  then a collapsible **Suite tables** section with each suite's compact
-  timing/speedup table (BNGsim's time in seconds, each reference as its time
-  divided by BNGsim's; a timing is published only where BNGsim's correctness job
-  passed, or its references failed; a missing timing says why). For `fit-net`,
-  the end-to-end rows also show each backend's final/best objective; fixed-point
-  rows compare the shared parameter vectors and have no single objective. Then
-  come separate standards and sweeps sections.
+  or `NOT PUBLISHED`, and whether the results page shows it (`shown`: its release is
+  `shown_release`'s `version`).
+
+  The README shows one release (`shown_release`: its `version`, the `builds` and the
+  `node_types` of the suites shown). It leads with **Correctness**: BNGsim's result
+  totalled over the suites shown, then every simulator's result on the same jobs
+  (`simulators`, from `summary.simulator_tally`: per simulator, its `versions`, the
+  `jobs` it ran in and how many were `correct`, a `wrong answer`, a `crash`, a
+  `timeout`, `unsupported` or `not judged`, each simulator counted once per job, at the
+  worst result of its modes; rm_driver marked as BNGsim's own code lineage). Then
+  **Suites**: one compact table per suite, one row per model (and setting), the model
+  named by its short label (`labels`, from a problem's `label`, else its first
+  publication's first author and year, unique within a suite, else its id) linking to
+  its file with the id as the link's title; BNGsim's verdict (*ok*); BNGsim's time in
+  seconds and each reference's, its time divided by BNGsim's in parentheses; and, in
+  place of a time, why there is none (a reference's wrong answer, crash, timeout or
+  unsupported model, or a withheld BNGsim timing). A timing is published only where
+  BNGsim's correctness job passed, or its references failed. For `fit-net`, the
+  end-to-end rows also show each backend's final/best objective; fixed-point rows
+  compare the shared parameter vectors and have no single objective. A `psa` suite's
+  table shows BNGsim's time at each N_c beside its exact SSA, with whether the scaled
+  means agree with the exact ones. Then **Sweeps** (the figures first, the table of the
+  sweeps behind them folded), **Parameter sharding** and **Standards conformance**, and
+  last **Snapshot status**, every suite's snapshot, whether it is shown and why it is
+  out of date.
   `index.json` records those tracks in their own `standards`, `sweeps` and
-  `sharding` arrays (below), so none enters the core `suites` totals. `index.json`
-  also records the newest bngsim release seen on PyPI
+  `sharding` arrays (below), so none enters the core `suites` totals. Its `schema` is
+  2. `index.json` also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
   whose results are provisional (`provisional_releases`, each with why, also said at the
   top of the README and in each such snapshot's README header).
-- `published/archive/README.md`: every superseded snapshot, linked at its original
-  path, and no current one; the landing page links it but includes none of its rows or
-  totals.
-
 - `published/reference-failures.md` and `.json` (`bench.ledger`): every failure of a
-  reference engine on its own in the latest snapshot of each published suite (the rows
+  reference engine on its own in the snapshot of each suite the results page shows (the rows
   of each snapshot's "What the reference engines got wrong", one per engine version,
   model and kind of failure, a reference's variants of one job together), then the
   `screening` findings of `attributions.yaml` for models no published snapshot holds,
@@ -472,10 +493,15 @@ jobs/<job id>.json   every correctness and timing record, scrubbed by the same
 `bench publish --index` adds a `sharding` array to `index.json` (one entry per
 snapshot: build, node, job/configuration counts, outcomes, the best speedup and
 the per-member best configurations) and a **Parameter sharding** section to
-`published/README.md`. The snapshots themselves are written only by
-`bench sharding publish`; `--index` does not re-render them. A sharding manifest
-is not a core-suite manifest, so `summary.snapshots` (and the core suite tables,
-archive and totals) leaves it out.
+`published/README.md`, shown when the snapshot is of the release the page shows,
+with two figures, regenerated by `--index`: `benefit.svg`, the members where
+sharding pays (a wall-clock speedup of at least 1.5× over the coupled serial
+solve on two or more workers), their wall and CPU time against workers beside the
+serial time and the ideal, and `speedup.svg`, every member's speedup and parallel
+efficiency, including the small ones where sharding costs more than it saves. The
+snapshots themselves are written only by `bench sharding publish`; `--index` does
+not re-render them. A sharding manifest is not a core-suite manifest, so
+`summary.snapshots` (and the core suite tables and totals) leaves it out.
 
 ## Standards snapshots
 

@@ -38,6 +38,73 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 
 Nothing: every reference that applies ran and agreed with BNGsim, or disagreed with it where BNGsim is counted wrong above.
 
+## Partial scaling
+
+What scaling bought on each member, and what it cost in accuracy. *N_c*: the population level below which a reaction channel is not scaled (∞: BNGsim's exact SSA, the baseline). *scaled*: the reaction channels scaled in some trajectory, of the network's; *max m̄*: the largest mean firing multiplicity; *predicted*: bngsim's own estimate of the speedup (the median event-rate ratio); *BNGsim (s)*: one trajectory's median time; *speedup*: exact SSA's time over it. *max |z|* and *p*: the permutation max-T test of the ensemble means against exact SSA's (Westfall-Young, α = 0.001); *vs exact SSA*: its result. *vs run_network*: the suite's correctness check, BNGsim's PSA against run_network's at the same N_c. bngsim documents N_c of 100 to 1000 as PSA's working range: below it, a difference from exact SSA is expected, and the suite flags one only from N_c = 100.
+
+| model | N_c | scaled | max m̄ | predicted | BNGsim (s) | speedup | max \|z\| | p | vs exact SSA | vs run_network |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|---|---|
+| #1 Lin 2016 | ∞ (exact SSA) | – | – | – | 0.362 | 1× | – | – | – | – |
+|  | 10 | 1 of 4 | 74 | 1.7× | 0.279 | 1.3× | 9.2 | 0.00050 | differs | agrees |
+|  | 30 | 1 of 4 | 20 | 1.5× | 0.281 | 1.3× | 3.9 | 0.017 | agrees | agrees |
+|  | 100 | 1 of 4 | 5.8 | 1.3× | 0.321 | 1.1× | 3.3 | 0.17 | agrees | agrees |
+|  | 300 | 1 of 4 | 1.7 | 1.0× | 0.384 | 0.94× | 2.8 | 0.71 | agrees | agrees |
+|  | 1000 | 0 of 4 | 1.0 | 1.0× | 0.401 | 0.90× | 2.6 | 0.83 | agrees | agrees |
+| #2 Samoilov 2005 | ∞ (exact SSA) | – | – | – | 1.45 | 1× | – | – | – | – |
+|  | 10 | 3 of 10 | 1.0 | 1.0× | 5.55 | 0.26× | 3.3 | 0.44 | agrees | agrees |
+|  | 30 | 0 of 10 | 1.0 | 1.0× | 5.60 | 0.26× | 2.9 | 0.87 | agrees | agrees |
+|  | 100 | 0 of 10 | 1.0 | 1.0× | 5.51 | 0.26× | 3.2 | 0.57 | agrees | agrees |
+|  | 300 | 0 of 10 | 1.0 | 1.0× | 5.46 | 0.26× | 3.1 | 0.67 | agrees | agrees |
+|  | 1000 | 0 of 10 | 1.0 | 1.0× | 5.47 | 0.26× | 3.0 | 0.77 | agrees | agrees |
+| #3 Vilar 2002 | ∞ (exact SSA) | – | – | – | 0.624 | 1× | – | – | – | – |
+|  | 10 | 8 of 16 | 62 | 1.7× | 1.44 | 0.43× | 8.9 | 0.00050 | differs | agrees |
+|  | 30 | 7 of 16 | 20 | 1.3× | 1.94 | 0.32× | 4.0 | 0.098 | agrees | agrees |
+|  | 100 | 3 of 16 | 5.7 | 1.2× | 2.03 | 0.31× | 3.6 | 0.39 | agrees | agrees |
+|  | 300 | 3 of 16 | 2.0 | 1.1× | 2.13 | 0.29× | 3.4 | 0.49 | agrees | agrees |
+|  | 1000 | 2 of 16 | 1.0 | 1.0× | 2.32 | 0.27× | 3.1 | 0.87 | agrees | agrees |
+| #4 Kochanczyk 2017 | ∞ (exact SSA) | – | – | – | 163 | 1× | – | – | – | – |
+|  | 10 | 46 of 65 | 94837 | 36× | 6.24 | 26× | 3.9 | 0.25 | agrees | agrees |
+|  | 30 | 38 of 65 | 32942 | 30× | 7.50 | 22× | 3.1 | 0.91 | agrees | agrees |
+|  | 100 | 35 of 65 | 9926 | 25× | 9.91 | 16× | 3.2 | 0.74 | agrees | agrees |
+|  | 300 | 35 of 65 | 3214 | 18× | 14.3 | 11× | 3.9 | 0.22 | agrees | agrees |
+|  | 1000 | 32 of 65 | 959 | 9.0× | 30.3 | 5.4× | 3.2 | 0.95 | agrees | agrees |
+| #5 Lipniacki 2008 | ∞ (exact SSA) | – | – | – | 50.5 | 1× | – | – | – | – |
+|  | 10 | 16 of 97 | 5638 | 69× | 1.15 | 44× | 4.0 | 0.13 | agrees | agrees |
+|  | 30 | 15 of 97 | 1868 | 34× | 2.14 | 24× | 3.2 | 1.0 | agrees | agrees |
+|  | 100 | 15 of 97 | 665 | 14× | 4.90 | 10× | 3.2 | 0.91 | agrees | agrees |
+|  | 300 | 15 of 97 | 212 | 7.7× | 8.89 | 5.7× | 3.6 | 0.51 | agrees | agrees |
+|  | 1000 | 11 of 97 | 61 | 3.9× | 26.2 | 1.9× | 3.5 | 0.71 | agrees | agrees |
+| #6 Rohrs 2018 | ∞ (exact SSA) | – | – | – | 9.03 | 1× | – | – | – | – |
+|  | 10 | 192 of 192 | 2.0 | 2.0× | 7.12 | 1.3× | 3.3 | 0.65 | agrees | agrees |
+|  | 30 | 0 of 192 | 1.0 | 1.0× | 13.9 | 0.65× | 3.9 | 0.26 | agrees | agrees |
+|  | 100 | 0 of 192 | 1.0 | 1.0× | 13.7 | 0.66× | 3.4 | 0.91 | agrees | agrees |
+|  | 300 | 0 of 192 | 1.0 | 1.0× | 14.0 | 0.64× | 3.7 | 0.43 | agrees | agrees |
+|  | 1000 | 0 of 192 | 1.0 | 1.0× | 14.0 | 0.64× | 3.6 | 0.50 | agrees | agrees |
+| #7 Kocieniewski 2012 | ∞ (exact SSA) | – | – | – | 52.9 | 1× | – | – | – | – |
+|  | 10 | 200 of 487 | 3467 | 3.3× | 38.2 | 1.4× | 4.2 | 0.12 | agrees | agrees |
+|  | 30 | 114 of 487 | 1095 | 2.4× | 50.6 | 1.0× | 3.9 | 0.35 | agrees | agrees |
+|  | 100 | 74 of 487 | 315 | 2.3× | 53.8 | 0.98× | 3.4 | 0.95 | agrees | agrees |
+|  | 300 | 74 of 487 | 102 | 2.2× | 60.1 | 0.88× | 3.9 | 0.35 | agrees | agrees |
+|  | 1000 | 30 of 487 | 30 | 1.8× | 76.5 | 0.69× | 3.8 | 0.45 | agrees | agrees |
+| #8 Rubenstein 2007 | ∞ (exact SSA) | – | – | – | 4.93 | 1× | – | – | – | – |
+|  | 10 | 609 of 3843 | 781 | 19× | 2.11 | 2.3× | 4.0 | 0.14 | agrees | agrees |
+|  | 30 | 179 of 3843 | 248 | 16× | 2.60 | 1.9× | 3.6 | 0.65 | agrees | agrees |
+|  | 100 | 2 of 3843 | 73 | 13× | 2.30 | 2.1× | 4.5 | 0.017 | agrees | agrees |
+|  | 300 | 2 of 3843 | 24 | 10× | 1.87 | 2.6× | 3.9 | 0.29 | agrees | agrees |
+|  | 1000 | 2 of 3843 | 6.9 | 4.7× | 2.57 | 1.9× | 3.7 | 0.61 | agrees | agrees |
+| #9 Faeder 2003 | ∞ (exact SSA) | – | – | – | 2.29 | 1× | – | – | – | – |
+|  | 10 | 0 of 3680 | 1.0 | 1.0× | 6.49 | 0.35× | 4.0 | 0.080 | agrees | agrees |
+|  | 30 | 0 of 3680 | 1.0 | 1.0× | 6.20 | 0.37× | 4.8 | 0.0030 | agrees | agrees |
+|  | 100 | 0 of 3680 | 1.0 | 1.0× | 6.27 | 0.37× | 3.5 | 0.71 | agrees | agrees |
+|  | 300 | 0 of 3680 | 1.0 | 1.0× | 6.39 | 0.36× | 3.3 | 0.87 | agrees | agrees |
+|  | 1000 | 0 of 3680 | 1.0 | 1.0× | 6.40 | 0.36× | 4.0 | 0.15 | agrees | agrees |
+| #10 Blinov 2006 | ∞ (exact SSA) | – | – | – | 94.7 | 1× | – | – | – | – |
+|  | 10 | 1743 of 3749 | 3211 | 24× | 9.42 | 10× | 4.1 | 0.42 | agrees | agrees |
+|  | 30 | 852 of 3749 | 1094 | 12× | 17.5 | 5.4× | 3.9 | 0.74 | agrees | agrees |
+|  | 100 | 356 of 3749 | 331 | 5.7× | 34.7 | 2.7× | 3.8 | 0.74 | agrees | agrees |
+|  | 300 | 123 of 3749 | 110 | 3.1× | 60.2 | 1.6× | 3.9 | 0.83 | agrees | agrees |
+|  | 1000 | 50 of 3749 | 32 | 2.1× | 104 | 0.91× | 4.1 | 0.30 | agrees | agrees |
+
 ## Timing
 
 Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.

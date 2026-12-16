@@ -569,6 +569,9 @@ def publish(args) -> Path:
                                         encoding="utf-8")
     _write_csv(dest / "conformance.csv", rows)
     (dest / "README.md").write_text(_readme(manifest, rows), encoding="utf-8")
+    from ..publish import replace_older
+
+    replace_older(dest)
     print(f"published {NAME} -> {dest}")
     return dest
 

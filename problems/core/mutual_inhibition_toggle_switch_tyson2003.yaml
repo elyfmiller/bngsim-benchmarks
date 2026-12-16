@@ -13,6 +13,7 @@
 id: mutual_inhibition_toggle_switch_tyson2003
 layer: core
 title: "Mutual inhibition: a toggle switch (sniffers, buzzers, toggles and blinkers)"
+label: "Tyson 2003 (inhibition)"
 source:
   repo: sys-bio/temp-biomodels
   commit: 6a09daf46af1bb89e4857436b623a7b8720863ad

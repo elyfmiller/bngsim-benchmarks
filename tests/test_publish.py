@@ -767,3 +767,20 @@ def test_forbidden_tokens_skip_plain_word_scheduler_names_but_keep_distinctive_o
     cfg.write_text("partition: skylake-gold\nqos: long\n", encoding="utf-8")
     tokens = publish_mod.forbidden_tokens([], cfg)
     assert "skylake-gold" in tokens and "long" not in tokens
+
+
+def test_publishing_replaces_the_snapshot_before_it(tmp_path):
+    """published/ holds one snapshot per suite: the one just written replaces every
+    other beside it, and nothing else in the suite's directory is touched."""
+    from bench.publish import replace_older
+
+    suite = tmp_path / "ode-net"
+    old, older, new = (suite / f"bngsim-{v}" for v in ("0.19.0-a", "0.17.2-b", "0.20.0-c"))
+    for d in (old, older, new):
+        (d / "jobs").mkdir(parents=True)
+        (d / "manifest.json").write_text("{}")
+    (suite / "notes.txt").write_text("kept")
+    assert replace_older(new) == [older, old]
+    assert sorted(p.name for p in suite.iterdir()) == ["bngsim-0.20.0-c", "notes.txt"]
+    assert (new / "manifest.json").is_file()
+    assert replace_older(new) == []

@@ -365,6 +365,12 @@ references: {ode/run_network: <path to stored reference output>}
 Stored references let anyone check BNGsim without installing BioNetGen, AMICI or
 COPASI. Re-generating the references is a separate job type.
 
+A problem may also give a `label`, at most 32 characters, the short name the results
+tables use for it (`Kirsch 2020 (binding)`). Without one, a table names it by its
+first publication's first author and year (`Dushek 2011`); a label is needed only where
+two members of one suite would otherwise share a name. Labels must be unique within a
+suite, or the table falls back to the problem's id.
+
 ### 5.2 Jobs
 
 A job is the unit of work:
