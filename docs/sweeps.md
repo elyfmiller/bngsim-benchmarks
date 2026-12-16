@@ -108,7 +108,10 @@ Why each:
   ratios. BNG3 re-reads the `.net` in every run, so its timed solve includes that
   input work, like run_network's fresh process but without the process start.
   There is no BNG3 Antimony sweep: BNG3 reads no Antimony (the core ode-antimony
-  suite likewise leaves BNG3 out).
+  suite likewise leaves BNG3 out). The separate SBML processing study
+  ([sbml_success.md](sbml_success.md), `tests/test_sbml_success.py`) measures
+  BNG3's own SBML conversion (`from_sbml` + `write_net`) beside BNGsim's, and
+  every simulator's success with its own denominator.
 
 For **every model** a sweep records one **parity finding** and, where the two engines
 agree, each timed engine's absolute times: its one-time *pre-simulation* cost (load,
