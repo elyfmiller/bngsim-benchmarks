@@ -25,14 +25,14 @@ from .summary import _read_csv  # noqa: E402
 
 FIGURE_DIR = "figures"
 FIGURES = {
-    "legacy-parity.svg": "BNGsim vs the legacy BioNetGen stack",
-    "bng3-parity.svg": "BNGsim vs BioNetGen 3 (BNG3)",
-    "rr-parity.svg": "BNGsim vs libRoadRunner",
-    "amici-parity.svg": "BNGsim vs AMICI",
-    "network-free.svg": "BNGsim's network-free engines and standalone NFsim",
-    "settings.svg": "BNGsim settings against their defaults",
-    "lapack-routing.svg": "KLU vs built-in and BLAS/LAPACK dense",
-    "structure.svg": "Model structure across the sweep corpora",
+    "legacy-parity.svg": "BNGsim compared with BioNetGen 2 (run_network and NFsim)",
+    "bng3-parity.svg": "BNGsim compared with BioNetGen 3 (BNG3)",
+    "rr-parity.svg": "BNGsim compared with libRoadRunner",
+    "amici-parity.svg": "BNGsim compared with AMICI",
+    "network-free.svg": "BNGsim's network-free methods compared with each other and with NFsim",
+    "settings.svg": "BNGsim's default settings compared with the alternatives",
+    "lapack-routing.svg": "The KLU sparse solver compared with dense solvers",
+    "structure.svg": "Size and structure of the models in each corpus",
 }
 FIGURE_FOR = {
     "bngsim-run_network": "legacy-parity.svg",
@@ -517,9 +517,9 @@ def _structure(published: Path) -> str:
 # Parameter sharding (published/sharding/, bench.sharding)
 # --------------------------------------------------------------------------- #
 SHARDING_FIGURE = "speedup.svg"
-SHARDING_TITLE = "Parameter sharding: speedup and parallel efficiency against workers"
+SHARDING_TITLE = "Speedup and parallel efficiency of parameter sharding"
 SHARDING_BENEFIT_FIGURE = "benefit.svg"
-SHARDING_BENEFIT_TITLE = "Parameter sharding where it pays: wall and CPU time against workers"
+SHARDING_BENEFIT_TITLE = "Wall-clock and CPU time of parameter sharding where it pays"
 # The best wall-clock speedup over the serial solve from which a member is one where
 # sharding pays, and is drawn in the benefit figure.
 SHARDING_BENEFIT = 1.5

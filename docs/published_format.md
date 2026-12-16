@@ -356,8 +356,9 @@ drift from the data:
   table shows BNGsim's time at each N_c beside its exact SSA, with whether the scaled
   means agree with the exact ones. Then **Sweeps** (the figures first, the table of the
   sweeps behind them folded), **Parameter sharding** and **Standards conformance**, and
-  last **Snapshot status**, every suite's snapshot, whether it is shown and why it is
-  out of date.
+  last **Status**, every suite's snapshot, whether it is shown and why it is out of
+  date. Each suite's heading links to its full results. The page calls a correctness
+  job a test.
   `index.json` records those tracks in their own `standards`, `sweeps` and
   `sharding` arrays (below), so none enters the core `suites` totals. Its `schema` is
   2. `index.json` also records the newest bngsim release seen on PyPI
