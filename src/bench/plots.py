@@ -523,6 +523,13 @@ SHARDING_BENEFIT_TITLE = "Wall-clock and CPU time of parameter sharding where it
 # The best wall-clock speedup over the serial solve from which a member is one where
 # sharding pays, and is drawn in the benefit figure.
 SHARDING_BENEFIT = 1.5
+# The speedup over the serial solve from which one chunk alone, on one worker, is
+# reported as faster than the serial solve: the two paths integrate the same equations
+# with the same solver, so a gap is in what surrounds the integration, not parallel
+# work. bngsim 0.19.0 on the Xeon node ran one chunk 1.05-1.55x faster on the largest
+# networks with identical CVODES step and evaluation counts; the same release on
+# macOS arm64 did not (0.95-0.99x).
+ONE_CHUNK_GAP = 1.03
 # One hue per member, in the members' order: the reference categorical palette's
 # first six slots (validated for CVD separation on white). Contrast against white
 # is below 3:1 for four of them, so each member also has its own marker, and the
@@ -535,7 +542,13 @@ SETTING_STYLES = {"auto": "-", "fitted": "--"}
 
 def _sharding_series(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
     """One series per (problem, setting), in the CSV's member order: every timed
-    configuration's worker count, speedup over the serial solve and efficiency."""
+    configuration's worker count, speedup over the serial solve, and parallel
+    efficiency against the same calculation in one chunk on one worker,
+    ``T(1 chunk) / (workers x T(workers))``, the standard definition. Against the
+    serial solve instead, a difference between the serial and sharded code paths
+    (``one_chunk``, the one-chunk speedup over the serial solve) would read as
+    parallel efficiency above 1. Without a one-chunk point, efficiency falls back to
+    speedup over the serial solve per worker."""
     series: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
         if row.get("timing_outcome") != "PASS":
@@ -555,7 +568,10 @@ def _sharding_series(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
     for s in series.values():
         s["workers"] = sorted(s["points"])
         s["speedup"] = [s["points"][w] for w in s["workers"]]
-        s["efficiency"] = [s["points"][w] / w for w in s["workers"]]
+        # speedup_w / (w * speedup_1) = T_1 / (w * T_w), the serial time cancelling.
+        s["one_chunk"] = s["points"].get(1)
+        base = s["one_chunk"] or 1.0
+        s["efficiency"] = [s["points"][w] / (w * base) for w in s["workers"]]
         s["wall"] = [s["wall_at"][w] for w in s["workers"]]
         s["cpu"] = [s["cpu_at"][w] for w in s["workers"]]
         # The best speedup on two or more workers: one chunk is not sharding, even
@@ -574,7 +590,9 @@ def sharding_figure(rows: list[dict[str, str]], *, label: str = "",
                     labels: dict[str, str] | None = None) -> str:
     """Two panels on one snapshot's ``sharding.csv``: (a) wall-clock speedup over
     the coupled serial solve against the number of workers, with the linear ideal
-    and break-even lines; (b) parallel efficiency (speedup per worker). A member
+    and break-even lines; (b) parallel efficiency against one chunk on one worker
+    (``_sharding_series``), so 1 is perfect scaling whatever the one-chunk run costs
+    beside the serial solve. A member
     keeps its colour and marker in both; ``auto`` is solid, ``fitted`` dashed."""
     series = _sharding_series(rows)
     colors: dict[str, tuple[str, str]] = {}
@@ -626,8 +644,9 @@ def sharding_figure(rows: list[dict[str, str]], *, label: str = "",
         ax_s.set_title("(a) Wall-clock speedup", fontsize=9, pad=5)
         effs = [v for s in series for v in s["efficiency"]]
         ax_e.set_ylim(0.0, max(1.1, math.ceil(max(effs) * 10) / 10 + 0.05))
-        ax_e.set_ylabel("parallel efficiency (speedup ÷ workers)", fontsize=8)
-        ax_e.set_title("(b) Parallel efficiency", fontsize=9, pad=5)
+        ax_e.set_ylabel("parallel efficiency: one-chunk time ÷ (workers × time)",
+                        fontsize=8)
+        ax_e.set_title("(b) Parallel efficiency, against one chunk", fontsize=9, pad=5)
         for ax in (ax_s, ax_e):
             ax.set_xlim(0.7, top + 0.3)
             ax.set_xticks(xs)
@@ -642,6 +661,15 @@ def sharding_figure(rows: list[dict[str, str]], *, label: str = "",
         if label:
             fig.suptitle(label, fontsize=9)
     return _svg(fig)
+
+
+def one_chunk_gaps(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """The members whose one chunk on one worker ran at least ONE_CHUNK_GAP times as
+    fast as the serial solve, fastest first: part of their speedup over the serial
+    solve is not parallel work."""
+    out = [s for s in _sharding_series(rows)
+           if s["one_chunk"] is not None and s["one_chunk"] >= ONE_CHUNK_GAP]
+    return sorted(out, key=lambda s: -s["one_chunk"])
 
 
 def _plain_tick(value: float, _pos: Any = None) -> str:
@@ -783,7 +811,8 @@ def generated(published: Path | str) -> dict[Path, str]:
             for name in available(published)}
 
 
-__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "SHARDING_BENEFIT",
+__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "ONE_CHUNK_GAP", "SHARDING_BENEFIT",
            "SHARDING_BENEFIT_FIGURE", "SHARDING_BENEFIT_TITLE", "SHARDING_FIGURE",
            "SHARDING_TITLE", "available", "benefit_figure",
-           "figure_for", "generated", "sharding_figure", "sharding_generated"]
+           "figure_for", "generated", "one_chunk_gaps", "sharding_figure",
+           "sharding_generated"]

@@ -307,8 +307,42 @@ def test_the_landing_page_embeds_the_sharding_figure(tmp_path):
     assert {(s["problem"], s["setting"]) for s in series} == {
         (r["problem"], r["setting"]) for r in rows if r["timing_outcome"] == "PASS"}
     for s in series:
-        assert s["efficiency"] == [v / w for v, w in zip(s["speedup"], s["workers"])]
+        one = s["one_chunk"]
+        assert one == s["speedup"][s["workers"].index(1)]
+        assert s["efficiency"] == [v / (w * one) for v, w in zip(s["speedup"], s["workers"])]
+        assert s["efficiency"][0] == 1.0
     assert plots.sharding_generated(out, []) == {}
+
+
+def test_efficiency_is_against_one_chunk_and_names_a_one_chunk_gap(tmp_path):
+    """A one-chunk run faster than the serial solve is a code-path difference, not
+    parallel work: efficiency is measured against it, and the landing page names it."""
+    from bench import plots
+
+    def row(problem, workers, speedup):
+        return {"problem": problem, "setting": "auto", "parameters": "6",
+                "timing_outcome": "PASS", "n_workers": str(workers),
+                "speedup_vs_serial": str(speedup), "wall_s": "1", "cpu_s": "1",
+                "serial_s": "1"}
+
+    rows = [row("fast_path", 1, 1.5), row("fast_path", 2, 2.4),
+            row("even", 1, 1.0), row("even", 2, 1.6)]
+    series = {s["problem"]: s for s in plots._sharding_series(rows)}
+    assert series["fast_path"]["efficiency"] == [1.0, 2.4 / (2 * 1.5)]
+    assert series["even"]["efficiency"] == [1.0, 0.8]
+    assert [g["problem"] for g in plots.one_chunk_gaps(rows)] == ["fast_path"]
+    snap = tmp_path / "sharding" / "snap"
+    snap.mkdir(parents=True)
+    with (snap / "sharding.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    entry = {"snapshot": "sharding/snap", "csv": "sharding/snap/sharding.csv",
+             "correctness": {"PASS": 2}}
+    text = "\n".join(summary._sharding_section(entry, tmp_path))
+    assert "fast_path (auto, 6 parameters), one group on one worker" in text
+    assert "1.50 times as fast" in text and "even (auto" not in text
+    assert "one group on one worker" not in "\n".join(summary._sharding_section(entry))
 
 
 def test_publish_index_command_writes_the_sharding_section(tmp_path):
