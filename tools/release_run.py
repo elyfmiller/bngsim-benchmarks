@@ -2150,9 +2150,7 @@ def submit_own(run: Run, units: list[list[str]], configs: tuple[Path | None, Pat
                ) -> list[dict]:
     """The models with a node of their own: one array (each unit's correctness and
     timing jobs, one unit a task, on the timing nodes: ``configs`` are the timing
-    configs; a model whose correctness result is already current has each timing job a
-    unit, so a task, of its own: ``bench.slurm.units``), and the units too long for it in
-    a second one on the long timing config.
+    configs), and the units too long for it in a second one on the long timing config.
     A task times its model as soon as its correctness has passed; the chain job does
     not wait for these arrays (the run report says they are still running), and a
     collect job writes the report again once they end (``_submit_own_collect``). Each
