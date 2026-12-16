@@ -1,7 +1,8 @@
 """A sweep's ODE pair: BNGsim against one other engine, with arbitration on a DIFF.
 
-The ODE sweeps (``rr-sbml``, ``rr-net``, ``bngsim-runnetwork``; ``bench.sweeps``)
-compare BNGsim with one reference engine over a corpus, reusing the ``ode``
+The ODE sweeps (``rr-sbml``, ``rr-net``, ``amici-ode-sbml``, ``amici-ode-net``,
+``amici-ode-antimony``, ``bngsim-runnetwork``; ``bench.sweeps``) compare BNGsim with
+one reference engine over a corpus, reusing the ``ode``
 capability's engines, model preparation, per-engine isolation and verdict unchanged:
 
 - an SBML corpus model is read as it is, by BNGsim (``Model.from_sbml``) and by the
@@ -167,7 +168,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     # set_amici_max_steps): it keys the jobs AMICI runs in, as the pair's engine or an
     # arbiter.
     amici = amici_budget_key(proto) if "amici" in (sweep.pair, *sweep.arbiters) else {}
-    est_c, est_t = planning_seconds(problem)
+    est_c, est_t = planning_seconds(problem, sweep)
     correctness = Job(
         sweep.name, problem.id, sweep.engines, "auto", CORRECTNESS,
         definition={**base, **amici, **ode.bngsim_names_key(fmt),
@@ -193,12 +194,24 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     return [correctness, timing]
 
 
-def planning_seconds(problem: Problem) -> tuple[float, float]:
+def planning_seconds(problem: Problem, sweep=None) -> tuple[float, float]:
     """Rough estimates (correctness, timing): two engines cold, a few seconds of
-    preparation, and growth with the network as in ``ode.planning_seconds``."""
+    preparation, and growth with the network as in ``ode.planning_seconds``.
+
+    Where AMICI is the pair it compiles on every job, so its code generation and
+    C++ compile dominate the estimate (``pair_sens.planning_seconds``, which also
+    covers a sensitivity build); the generic two-engine estimate would pack far
+    too many of a full sweep's jobs into one allocation.
+    """
     reactions = problem.size.get("reactions") or 10 * problem.size.get("species", 30)
     correctness = 10.0 + 0.001 * reactions ** 1.5
-    return correctness, 20.0 + 1.5 * correctness
+    timing = 20.0 + 1.5 * correctness
+    if sweep is not None and sweep.pair == "amici":
+        from .pair_sens import planning_seconds as amici_planning
+
+        ac, at = amici_planning(problem)
+        return max(correctness, ac), max(timing, at)
+    return correctness, timing
 
 
 def _budget(ctx: dict[str, Any]) -> float:

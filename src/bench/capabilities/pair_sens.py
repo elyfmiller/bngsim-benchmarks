@@ -1,6 +1,7 @@
 """A sweep's AMICI pair: BNGsim against AMICI on trajectories AND forward sensitivities.
 
-The AMICI sweeps (``amici-sbml``, ``amici-net``; ``bench.sweeps``) compare, per model,
+The AMICI sensitivity sweeps (``amici-sbml``, ``amici-net``, ``amici-antimony``;
+``bench.sweeps``; their plain-ODE counterparts are ``amici-ode-*``) compare, per model,
 BNGsim's CVODES forward sensitivities (its default, staggered corrector) with AMICI's,
 and the state trajectories both solve alongside them, reusing the ``sens``
 capability's engines and verdict:
