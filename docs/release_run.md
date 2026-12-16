@@ -165,6 +165,29 @@ not plan again (or, before the sweeps' driver, no sweeps at all). go does not la
 sweeps into such a run: it says so and exits 1 (`--no-sweeps` leaves them out), and
 `tools/sweeps_run.py launch` refuses such a worktree too.
 
+## 0.1 Smoke test: setup and submission, no evals
+
+A full release run is expensive, and a setup mistake should not be found by a failed
+array. To validate everything up to submission without running a correctness or timing
+job, launch into a **scratch run path** with `--dry-run --test-only`:
+
+```
+tools/release_run.py launch 0.20.0 --run /path/to/smoke-run-bngsim-0.20.0 \
+    --dry-run --test-only
+tools/sweeps_run.py launch 0.20.0 --run /path/to/smoke-run-bngsim-0.20.0 \
+    --dry-run --test-only
+```
+
+This creates a scratch worktree at `origin/main`, installs its locked environment,
+provisions PyBNF, fetches the models and sweep corpora, runs doctor, writes every
+submission and chain script, and asks Slurm about each with `sbatch --test-only`. It
+submits nothing and writes no result. The scratch path must not be the real run's:
+`--run` keeps the dry run's `RUN.json` and `SWEEPS.json` away from
+`<home>/run-bngsim-VERSION`, which a later real launch needs empty. Remove the scratch
+worktree when it has served its purpose. For an execution smoke test of a few real jobs
+(worker, result writing, rescore and gather), use `bench run` and `bench sweep run
+--sample 1` in a scratch worktree, not a release run.
+
 ## 1. Notice a release: `check`
 
 `check` compares the newest final bngsim release on PyPI with what `origin/main` pins
@@ -281,8 +304,10 @@ refuses unless `origin/main` pins VERSION (`--commit` names another commit). The
    and run its environment, so a merge to main during the run cannot change what a
    later task runs. The results go in its `results/`; `status`,
    `publish` and `bench` itself find them there.
-2. `bench fetch-bionetgen` and `bench fetch-models` for every suite, then `bench doctor`,
-   which must say READY (its output: `release-run/doctor-<partition>.txt`).
+2. `bench fetch-bionetgen`, then `tools/provision_pybnf.py` when `fit-net` is selected
+   (its separate `.venv-pybnf`, without which `bench submit` refuses a fit-net job), and
+   `bench fetch-models` for every suite, then `bench doctor`, which must say READY (its
+   output: `release-run/doctor-<partition>.txt`).
 3. **Correctness, on any node.** `bench submit --kind correctness` with
    `slurm.correctness.yaml`, for every suite and for the DSMTS conformance set (the
    `dsmts/` pattern, which names its opt-in jobs). `--kind correctness` packs no timing

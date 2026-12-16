@@ -65,10 +65,23 @@ def test_amici_direct_newton_modes_are_an_additive_family():
     assert "amici_newton" not in steady.REFERENCE_SETTINGS
 
 
+def test_bngsim_is_judged_at_its_default_steady_state_method():
+    # Every engine runs at its own default; BNGsim's is integration (lanl/bngsim#28).
+    assert steady.SETTING == steady.BNGSIM_METHOD == "integration"
+    assert steady.COMPARATOR_METHOD == "newton" and steady.COMPARATORS == ("bngsim_newton",)
+    assert steady.BNGSIM_SETTINGS["method"].startswith("integration")
+    bngsim = pytest.importorskip("bngsim")
+    import inspect
+
+    default = inspect.signature(bngsim.Simulator.steady_state).parameters["method"].default
+    assert default == steady.BNGSIM_METHOD, (
+        f"bngsim {bngsim.__version__}'s steady_state default is now {default!r}")
+
+
 def test_registry_emits_one_correctness_and_one_timing_job(ss_spec, write_spec):
     problem = specs.load(write_spec(ss_spec))
     correctness, timing = _legacy(steady.jobs(problem))
-    assert correctness.id == f"steady_state/toy_model/{steady.engines_id()}/newton/correctness"
+    assert correctness.id == f"steady_state/toy_model/{steady.engines_id()}/integration/correctness"
     assert timing.requires == correctness.id
     # Defaults are part of the definition, so changing one restales the results.
     proto = correctness.definition["protocol"]
@@ -447,19 +460,22 @@ def _prep(pts=SCAN):
             **steady.network_checks(BINDING, pts, NAMES)}
 
 
-def _fake_bngsim(states=None, boom=None, sleep=0.0, integration=None):
+def _fake_bngsim(states=None, boom=None, sleep=0.0, comparator=None):
+    """BNGsim's steady state: ``states`` from the method under test, ``comparator``
+    (else ``states``) from its Newton comparator; ``boom`` and ``sleep`` hit the
+    method under test only."""
     class FakeBngsim:
         def __init__(self, net, proto, pts, method, keep=None):
             self.method = method
-            if boom and method == "newton":
+            if boom and method == steady.BNGSIM_METHOD:
                 raise RuntimeError(boom)
 
         def solve_all(self, detailed=False):
-            if sleep and self.method == "newton":
+            if sleep and self.method == steady.BNGSIM_METHOD:
                 import time
                 time.sleep(sleep)
-            if self.method == "integration" and integration is not None:
-                return np.array(integration)
+            if self.method == steady.COMPARATOR_METHOD and comparator is not None:
+                return np.array(comparator)
             return np.array(exact_states() if states is None else states)
 
         def config(self):
@@ -520,7 +536,10 @@ def test_correctness_passes_when_every_engine_reaches_the_steady_state(monkeypat
     for name, v in rec["verdicts"].items():
         assert v["passed"], name
     m = rec["measurements"]
-    assert m["bngsim_integration"]["vs_bngsim"]["passed"]
+    assert m["bngsim_newton"]["vs_bngsim"]["passed"]
+    # BNGsim is judged at its default method; its Newton solve is only recorded.
+    assert m["bngsim"]["method"] == "integration"
+    assert m["bngsim_newton"]["config"]["method"] == "newton"
     np.testing.assert_allclose(m["states"]["bngsim"]["values"], exact_states())
     assert set(m["reference_checks"]) == {"run_network", "roadrunner", "copasi", "amici"}
     json.dumps(rec)  # every number is a plain number
@@ -547,7 +566,7 @@ def test_a_reference_that_did_not_take_the_dose_is_off_the_laws_and_not_scored(
                                   settled=1e-6 if name == "run_network" else None)
             for name, cls in _refs().items()}
     refs["copasi"] = _fake_reference(states=stale)
-    _install(monkeypatch, refs, bngsim=_fake_bngsim(states=right, integration=right), pts=pts)
+    _install(monkeypatch, refs, bngsim=_fake_bngsim(states=right, comparator=right), pts=pts)
     rec = steady.run_correctness(None, None, _ctx(tmp_path))
     assert rec["outcome"] == "REFERENCE_FAILED"
     assert rec["copasi_error"].startswith("OFF_MANIFOLD: at point 0 (A0=4)")
@@ -593,7 +612,7 @@ def test_the_toggles_saddle_is_named_as_such(monkeypatch, tmp_path):
                 "point_nets": [Path("m.net")], **steady.network_checks(TOGGLE, [{}], names)}
 
     monkeypatch.setattr(steady, "_prepare", prep)
-    monkeypatch.setattr(steady, "BngsimSteady", _fake_bngsim(states=[u], integration=[u]))
+    monkeypatch.setattr(steady, "BngsimSteady", _fake_bngsim(states=[u], comparator=[u]))
     monkeypatch.setattr(steady, "REFERENCE_ENGINES", {
         "run_network": _fake_reference(states=[u], input_="net", settled=1e-6),
         "roadrunner": _fake_reference(states=[saddle])})
@@ -628,7 +647,7 @@ def test_bngsim_off_the_laws_fails_the_engine_free_verdict(monkeypatch, tmp_path
     stale = np.array([binding_state(1.0, a0=2.0)] * 2)
     pts = [{"A0": 4.0}, {"A0": 2.0}]
     refs = {name: _fake_reference(states=stale, input_=cls.INPUT) for name, cls in _refs().items()}
-    _install(monkeypatch, refs, bngsim=_fake_bngsim(states=stale, integration=stale), pts=pts)
+    _install(monkeypatch, refs, bngsim=_fake_bngsim(states=stale, comparator=stale), pts=pts)
     rec = steady.run_correctness(None, None, _ctx(tmp_path))
     assert rec["outcome"] == "DIFF"
     assert not rec["verdicts"]["engine_free"]["passed"]
@@ -669,7 +688,7 @@ def test_timing_interleaves_every_engine_and_reports_per_point_times(monkeypatch
     rec = steady.run_timing(_timing_job(), None, _ctx(tmp_path))
     m = rec["measurements"]
     assert rec["outcome"] == "PASS", rec
-    assert set(m["times"]) == {"bngsim", "bngsim_integration", "run_network", "roadrunner",
+    assert set(m["times"]) == {"bngsim", "bngsim_newton", "run_network", "roadrunner",
                                "copasi", "amici"}
     assert m["n_points"] == 3
     for name, t in m["times"].items():
@@ -741,7 +760,7 @@ def test_timing_skips_a_reference_correctness_rejected_and_drops_one_that_crashe
                                 amici=_fake_reference(boom="compile")))
     rec = steady.run_timing(_timing_job(requires=corr), None,
                             _ctx(tmp_path, results_dir=str(tmp_path)))
-    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_integration", "run_network",
+    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_newton", "run_network",
                                                  "copasi"}
     assert rec["roadrunner_error"].startswith("failed in the correctness job, so not timed")
     assert "compile" in rec["amici_error"]
@@ -765,7 +784,7 @@ def test_timing_drops_a_reference_that_kills_its_process_in_its_trial(monkeypatc
 
     _install(monkeypatch, _refs(copasi=Segfault))
     rec = steady.run_timing(_timing_job(), None, _ctx(tmp_path))
-    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_integration", "run_network",
+    assert set(rec["measurements"]["times"]) == {"bngsim", "bngsim_newton", "run_network",
                                                  "roadrunner", "amici"}
     assert rec["copasi_error"] == f"crashed: killed by signal {int(signal.SIGSEGV)}"
     # A survivor's configuration is taken after it solved (run_network's settling).

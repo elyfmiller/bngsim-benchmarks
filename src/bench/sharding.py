@@ -387,9 +387,17 @@ def snapshot_readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str
         "configuration is timed only where its stitched tensor reproduced the "
         "serial tensor; speedup is serial wall over the configuration's wall."),
         "",
-        "## Best wall configuration per member",
-        "",
     ]
+    from . import plots
+
+    # The figures ``bench publish --index`` draws from the newest snapshot's CSV.
+    lines += [f"**{plots.SHARDING_BENEFIT_TITLE}** (members with a wall-clock speedup "
+              f"of at least {plots.SHARDING_BENEFIT:g}× on two or more workers)", "",
+              f"![{plots.SHARDING_BENEFIT_TITLE}](../{plots.FIGURE_DIR}/"
+              f"{plots.SHARDING_BENEFIT_FIGURE})", "",
+              f"**{plots.SHARDING_TITLE}** (every member)", "",
+              f"![{plots.SHARDING_TITLE}](../{plots.FIGURE_DIR}/{plots.SHARDING_FIGURE})", "",
+              "## Best wall configuration per member", ""]
     groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for row in rows:
         groups.setdefault((row.get("problem") or "", row.get("setting") or ""),
@@ -586,6 +594,9 @@ def publish(problems: list[specs.Problem], jobs: list[Job], results_dir: Path,
     manifest["files"] = _hash_files(dest, written)
     (dest / MANIFEST).write_text(json.dumps(manifest, indent=1, default=str) + "\n",
                                  encoding="utf-8")
+    from .publish import replace_older
+
+    replace_older(dest)
     return dest
 
 

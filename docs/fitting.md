@@ -1,4 +1,4 @@
-# `fit-net`: parameter fitting with PyBNF
+# `fit-net`: parameter fitting with PyBioNetFit (PyBNF)
 
 `fit-net` is the application-layer suite of `docs/DESIGN.md` §3.5. Its members
 are published fitting jobs from `wshlavacek/BNGL-Models` `pybnf-jobs/`, not the
@@ -50,24 +50,26 @@ Each member has four jobs:
 | `end-to-end` | timing | `bngsim` | one fit at the committed budget |
 | `end-to-end` | timing | `bionetgen` | the same fit on the legacy backend |
 
+The `engines`/`bngl_backend` values are machine identifiers: `bionetgen` is
+PyBioNetFit's legacy BioNetGen backend (BNG2.pl), not the PyBioNetGen library.
 The two end-to-end jobs share a setting so their results sit in one table; each
 has its own timeout and failure record. End-to-end jobs are `whole_node`: they
 use the recorded `parallel_count`, not one pinned CPU.
 
 ### Fixed points
 
-The fixed-point driver (`bench.fitting_driver`) runs in the separate PyBNF
-interpreter. It loads the job once per backend, builds PyBNF's real backend
-models with `Algorithm._initialize_models` (`BngsimModel` for bngsim,
-`NetModel` for bionetgen), and evaluates each point through `core.Job` and
-`evaluate_multiple`, the same path a fit uses. A session is persistent, so a
+The fixed-point driver (`bench.fitting_driver`) runs in the separate
+PyBioNetFit interpreter. It loads the job once per backend, builds PyBioNetFit's
+real backend models with `Algorithm._initialize_models` (`BngsimModel` for
+`bngsim`, `NetModel` for the `bionetgen` backend), and evaluates each point
+through `core.Job` and `evaluate_multiple`, the same path a fit uses. A session is persistent, so a
 timing measures objective evaluations, not process start-up or network
 generation. The correctness record stores both objective vectors, so
 `bench rescore` can re-score it.
 
 The verdict is `|a-b| <= 1e-8 + 1e-5 * max(|a|,|b|)` at every point. A missing
-or non-finite objective fails. A BNGsim failure is `EXCEPTION`, a bionetgen
-failure `REFERENCE_FAILED`, and a disagreement `DIFF`.
+or non-finite objective fails. A BNGsim failure is `EXCEPTION`, a PyBioNetFit
+(`bionetgen` backend) failure `REFERENCE_FAILED`, and a disagreement `DIFF`.
 
 Timing interleaves one pass over all 21 points per backend per round, divides
 by the point count, and reports the per-evaluation median with a bootstrap CI.
@@ -76,7 +78,8 @@ kept pass must reproduce the first pass's objective vector.
 
 ### End-to-end fits
 
-Each backend runs `python -m pybnf -c <conf>` in a staged copy of the job. The
+Each PyBioNetFit backend runs `python -m pybnf -c <conf>` in a staged copy
+of the job. The
 conf is rewritten only for:
 
 - `bngl_backend` (`bngsim` or `bionetgen`);
@@ -95,7 +98,8 @@ not a gate, because a multimodal fit can legitimately vary.
 
 ## Environment
 
-PyBNF is not in the pixi environment. Provision its interpreter:
+PyBioNetFit (the `pybnf` package) is not in the pixi environment. Provision
+its interpreter:
 
 ```sh
 python tools/provision_pybnf.py

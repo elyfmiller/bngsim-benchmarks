@@ -8,8 +8,8 @@ job with the same key imports it instead of building it again:
 
 - the sha256 of each input file's bytes (the SBML; for a PEtab problem, every
   PEtab table too),
-- the AMICI build (``env.amici_version()``, which names a patched build by its
-  fork commit),
+- the AMICI build (``env.amici_version()``: a release by its version, a build from
+  git by its source and commit),
 - every option the adapter passes to the importer (``generate_sensitivity_code``,
   ``compute_conservation_laws``, the observation model, fixed parameters, the
   module name, ...),
@@ -17,7 +17,7 @@ job with the same key imports it instead of building it again:
 - every environment variable AMICI's import or its model build reads that changes
   what it makes (``BUILD_ENV``: compiler and linker flags, AMICI's debug, coverage
   and common-subexpression switches, its experimental conservation-law algorithm,
-  and ``GITHUB_ACTIONS``, which AMICI 1.2.0's SBML importer treats as that switch),
+  and ``GITHUB_ACTIONS``, which AMICI's SBML importer treats as that switch),
   each as set or unset,
 - the tools that generate and build the code (``TOOLS``: sympy and libSBML, whose
   versions a lock update can move without moving AMICI's; SWIG and CMake, by their
@@ -149,7 +149,8 @@ NOT_STORED = ("lib64", "lib", "__pycache__")
 # AMICI_CXXFLAGS/AMICI_LDFLAGS and the compiler's and linker's own flags (CMake
 # reads these); a debug or coverage build (setup.template.py); common-subexpression
 # extraction (cxxcodeprinter.py); the conservation-law algorithm for non-constant
-# species, which AMICI 1.2.0's SBML importer also switches on under GITHUB_ACTIONS.
+# species, which AMICI's SBML importer (1.2.0 and 1.3.0) also switches on under
+# GITHUB_ACTIONS.
 BUILD_ENV = ("AMICI_CXXFLAGS", "AMICI_LDFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS",
              "ENABLE_AMICI_DEBUGGING", "ENABLE_GCOV_COVERAGE", "AMICI_EXTRACT_CSE",
              "AMICI_EXPERIMENTAL_SBML_NONCONST_CLS", "GITHUB_ACTIONS")
@@ -158,11 +159,13 @@ BUILD_ENV = ("AMICI_CXXFLAGS", "AMICI_LDFLAGS", "CXXFLAGS", "CPPFLAGS", "LDFLAGS
 PACKAGES = ("sympy", "python-libsbml")
 TOOLS = (*PACKAGES, "swig", "cmake")
 # How many processes AMICI's model import differentiates in (amici._symbolic.sympy_utils;
-# unset is 1). Every build here is serial: AMICI's import pool's workers do not apply its
-# patch of sympy's Pow derivative (``_monkeypatch_sympy`` patches the importing process
-# only), so a parallel import generates other code, which can divide by a base that is
-# zero: with 8 processes, one of three small models built different derivatives (dwdw)
-# and its simulation failed where the serial build's ran (docs/BUILD_NOTES.md).
+# unset is 1). Every build here is serial: AMICI 1.2.0's import pool's workers did not
+# apply its patch of sympy's Pow derivative (``_monkeypatch_sympy`` patched the importing
+# process only), so a parallel import generated other code, which could divide by a base
+# that is zero: with 8 processes, one of three small models built different derivatives
+# (dwdw) and its simulation failed where the serial build's ran (docs/BUILD_NOTES.md).
+# 1.3.0's workers apply the patch; builds stay serial until a parallel import is checked
+# to make the same builds.
 IMPORT_NPROCS_VAR = "AMICI_IMPORT_NPROCS"
 IMPORT_NPROCS = "1"
 

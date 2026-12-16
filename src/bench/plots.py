@@ -25,24 +25,30 @@ from .summary import _read_csv  # noqa: E402
 
 FIGURE_DIR = "figures"
 FIGURES = {
-    "legacy-parity.svg": "BNGsim vs the legacy BioNetGen stack",
-    "rr-parity.svg": "BNGsim vs libRoadRunner",
-    "amici-parity.svg": "BNGsim vs AMICI",
-    "network-free.svg": "BNGsim's network-free engines and standalone NFsim",
-    "settings.svg": "BNGsim settings against their defaults",
-    "lapack-routing.svg": "KLU vs built-in and BLAS/LAPACK dense",
-    "structure.svg": "Model structure across the sweep corpora",
+    "legacy-parity.svg": "BNGsim compared with BioNetGen 2 (run_network and NFsim)",
+    "bng3-parity.svg": "BNGsim compared with BioNetGen 3 (BNG3)",
+    "rr-parity.svg": "BNGsim compared with libRoadRunner",
+    "amici-parity.svg": "BNGsim compared with AMICI",
+    "network-free.svg": "BNGsim's network-free methods compared with each other and with NFsim",
+    "settings.svg": "BNGsim's default settings compared with the alternatives",
+    "lapack-routing.svg": "The KLU sparse solver compared with dense solvers",
+    "structure.svg": "Size and structure of the models in each corpus",
 }
 FIGURE_FOR = {
-    "bngsim-runnetwork": "legacy-parity.svg",
-    "bngsim-runnetwork-ssa": "legacy-parity.svg",
+    "bngsim-run_network": "legacy-parity.svg",
+    "bngsim-run_network-ssa": "legacy-parity.svg",
+    "bngsim-bng3-net": "bng3-parity.svg",
+    "bngsim-bng3-sbml": "bng3-parity.svg",
     "bngsim-nfsim": "legacy-parity.svg",
     "rr-net": "rr-parity.svg",
     "rr-sbml": "rr-parity.svg",
     "rr-antimony": "rr-parity.svg",
-    "amici-net": "amici-parity.svg",
-    "amici-sbml": "amici-parity.svg",
-    "amici-antimony": "amici-parity.svg",
+    "amici-ode-net": "amici-parity.svg",
+    "amici-ode-sbml": "amici-parity.svg",
+    "amici-ode-antimony": "amici-parity.svg",
+    "amici-sens-net": "amici-parity.svg",
+    "amici-sens-sbml": "amici-parity.svg",
+    "amici-sens-antimony": "amici-parity.svg",
     "rm-nfsim": "network-free.svg",
     "settings-ode-net": "settings.svg",
     "settings-ode-sbml": "settings.svg",
@@ -183,11 +189,11 @@ def _svg(fig) -> str:
 
 def _legacy(published: Path) -> str:
     panels = [
-        ("bngsim-runnetwork", "other_solve_s", "bngsim_solve_s",
-         "(a) bngsim-runnetwork: ODE",
-         "run_network warm solve (s)", "BNGsim warm solve (s)"),
-        ("bngsim-runnetwork-ssa", "other_solve_s", "bngsim_solve_s",
-         "(b) bngsim-runnetwork-ssa: SSA",
+        ("bngsim-run_network", "other_solve_s", "bngsim_solve_s",
+         "(a) bngsim-run_network: ODE",
+         "run_network time / solve, start-up included (s)", "BNGsim warm solve (s)"),
+        ("bngsim-run_network-ssa", "other_solve_s", "bngsim_solve_s",
+         "(b) bngsim-run_network-ssa: SSA",
          "run_network time / replicate (s)", "BNGsim time / replicate (s)"),
         ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s",
          "(c) bngsim-nfsim: network-free",
@@ -198,6 +204,24 @@ def _legacy(published: Path) -> str:
         for ax, (sweep, xkey, ykey, title, xlabel, ylabel) in zip(axes, panels):
             _scatter(ax, _points(_rows(published, sweep), xkey, ykey), title=title,
                      xlabel=xlabel, ylabel=ylabel)
+    return _svg(fig)
+
+
+def _bng3(published: Path) -> str:
+    """BNG3 against BNGsim on the same ``.net``, and on the network derived from
+    BioModels SBML (BNG3 reads no SBML itself, and no Antimony)."""
+    panels = [
+        ("bngsim-bng3-net", "(a) bngsim-bng3-net: BNGL (.net)"),
+        ("bngsim-bng3-sbml", "(b) bngsim-bng3-sbml: BioModels SBML (derived .net)"),
+    ]
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.6), constrained_layout=True)
+        for ax, (sweep, title) in zip(axes, panels):
+            _scatter(ax, _points(_rows(published, sweep), "other_solve_s",
+                                 "bngsim_solve_s"),
+                     title=title,
+                     xlabel="BNG3 solve, reading the .net each run (s)",
+                     ylabel="BNGsim warm solve (s)")
     return _svg(fig)
 
 
@@ -226,16 +250,39 @@ def _rr(published: Path) -> str:
 
 
 def _amici(published: Path) -> str:
-    # The plain-ODE columns: the sensitivity solve is a different quantity and
-    # must not be mixed into this figure.
-    return _pair_grid(published, [
-        ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(a) amici-net: BNGL (.net)"),
-        ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(b) amici-sbml: BioModels SBML"),
-        ("amici-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(c) amici-antimony: Antimony (ssys)"),
-    ], shared=True, reference="AMICI", flag="plain_checked")
+    # Top: the dedicated plain-ODE sweeps. Bottom: the plain solves the sensitivity
+    # sweeps time beside their sensitivity solves (a sensitivity solve is a
+    # different quantity and is not mixed into this figure).
+    plain = [
+        ("amici-ode-net", "other_solve_s", "bngsim_solve_s",
+         "(a) amici-ode-net\nBNGL (.net): plain ODE"),
+        ("amici-ode-sbml", "other_solve_s", "bngsim_solve_s",
+         "(b) amici-ode-sbml\nBioModels SBML: plain ODE"),
+        ("amici-ode-antimony", "other_solve_s", "bngsim_solve_s",
+         "(c) amici-ode-antimony\nAntimony (ssys): plain ODE"),
+    ]
+    sens = [
+        ("amici-sens-net", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(d) amici-sens-net\nBNGL (.net): forward sensitivities"),
+        ("amici-sens-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(e) amici-sens-sbml\nBioModels SBML: forward sensitivities"),
+        ("amici-sens-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(f) amici-sens-antimony\nAntimony (ssys): forward sensitivities"),
+    ]
+    points = [_points(_rows(published, sweep), xkey, ykey)
+              for sweep, xkey, ykey, _ in plain]
+    points += [_points(_rows(published, sweep), xkey, ykey, flag="plain_checked")
+               for sweep, xkey, ykey, _ in sens]
+    limits = _limits([v for pairs in points for pair in pairs for v in pair])
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(2, 3, figsize=(10.5, 6.8), constrained_layout=True)
+        for ax, pair, (_, _, _, title) in zip(axes.flat, points, plain + sens):
+            _scatter(ax, pair, title=title, xlabel="AMICI warm solve (s)",
+                     ylabel="BNGsim warm solve (s)", limits=limits)
+        fig.suptitle("Top: plain ODE sweeps. Bottom: forward-sensitivity sweeps\n"
+                     "(points are ODE-solve times, not the sensitivity solve itself).",
+                     fontsize=8)
+    return _svg(fig)
 
 
 def _network_free(published: Path) -> str:
@@ -466,13 +513,265 @@ def _structure(published: Path) -> str:
     return _svg(fig)
 
 
+# --------------------------------------------------------------------------- #
+# Parameter sharding (published/sharding/, bench.sharding)
+# --------------------------------------------------------------------------- #
+SHARDING_FIGURE = "speedup.svg"
+SHARDING_TITLE = "Speedup and parallel efficiency of parameter sharding"
+SHARDING_BENEFIT_FIGURE = "benefit.svg"
+SHARDING_BENEFIT_TITLE = "Wall-clock and CPU time of parameter sharding where it pays"
+# The best wall-clock speedup over the serial solve from which a member is one where
+# sharding pays, and is drawn in the benefit figure.
+SHARDING_BENEFIT = 1.5
+# One hue per member, in the members' order: the reference categorical palette's
+# first six slots (validated for CVD separation on white). Contrast against white
+# is below 3:1 for four of them, so each member also has its own marker, and the
+# snapshot's tables carry every value.
+SERIES_COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17",
+                 "#6a4ce2", "#ec4647"]
+SERIES_MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
+SETTING_STYLES = {"auto": "-", "fitted": "--"}
+
+
+def _sharding_series(rows: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """One series per (problem, setting), in the CSV's member order: every timed
+    configuration's worker count, speedup over the serial solve and efficiency."""
+    series: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in rows:
+        if row.get("timing_outcome") != "PASS":
+            continue
+        workers = _number(row, "n_workers")
+        speedup = _number(row, "speedup_vs_serial")
+        if workers is None or speedup is None:
+            continue
+        key = (row.get("problem") or "", row.get("setting") or "")
+        s = series.setdefault(key, {"problem": key[0], "setting": key[1],
+                                    "parameters": row.get("parameters") or "?",
+                                    "points": {}, "wall_at": {}, "cpu_at": {},
+                                    "serial": _number(row, "serial_s")})
+        s["points"][int(workers)] = speedup
+        s["wall_at"][int(workers)] = _number(row, "wall_s")
+        s["cpu_at"][int(workers)] = _number(row, "cpu_s")
+    for s in series.values():
+        s["workers"] = sorted(s["points"])
+        s["speedup"] = [s["points"][w] for w in s["workers"]]
+        s["efficiency"] = [s["points"][w] / w for w in s["workers"]]
+        s["wall"] = [s["wall_at"][w] for w in s["workers"]]
+        s["cpu"] = [s["cpu_at"][w] for w in s["workers"]]
+        # The best speedup on two or more workers: one chunk is not sharding, even
+        # where its solve beats the coupled one.
+        s["best"] = max((v for w, v in zip(s["workers"], s["speedup"]) if w >= 2),
+                        default=0.0)
+    return list(series.values())
+
+
+def _series_label(s: dict[str, Any], labels: dict[str, str] | None) -> str:
+    return (f"{(labels or {}).get(s['problem'], s['problem'])} ({s['setting']}, "
+            f"{s['parameters']} parameters)")
+
+
+def sharding_figure(rows: list[dict[str, str]], *, label: str = "",
+                    labels: dict[str, str] | None = None) -> str:
+    """Two panels on one snapshot's ``sharding.csv``: (a) wall-clock speedup over
+    the coupled serial solve against the number of workers, with the linear ideal
+    and break-even lines; (b) parallel efficiency (speedup per worker). A member
+    keeps its colour and marker in both; ``auto`` is solid, ``fitted`` dashed."""
+    series = _sharding_series(rows)
+    colors: dict[str, tuple[str, str]] = {}
+    for s in series:
+        if s["problem"] not in colors:
+            i = len(colors) % len(SERIES_COLORS)
+            colors[s["problem"]] = (SERIES_COLORS[i], SERIES_MARKERS[i])
+    with plt.rc_context(RC):
+        fig, (ax_s, ax_e) = plt.subplots(1, 2, figsize=(10.5, 4.9), layout="constrained")
+        if not series:
+            for ax in (ax_s, ax_e):
+                ax.text(0.5, 0.5, "no timed configurations", ha="center", va="center",
+                        transform=ax.transAxes, fontsize=8, color="0.4")
+                ax.set_xticks([])
+                ax.set_yticks([])
+            return _svg(fig)
+        top = max(w for s in series for w in s["workers"])
+        xs = list(range(1, top + 1))
+        speeds = [v for s in series for v in s["speedup"]]
+        lo = 2.0 ** math.floor(math.log2(min(speeds + [1.0])))
+        hi = 2.0 ** math.ceil(math.log2(max(speeds + [float(top)])))
+
+        ax_s.plot(xs, xs, color="0.55", lw=0.9, ls=":", zorder=1)
+        ax_s.text(top, top, " ideal (linear)", fontsize=7, color="0.35",
+                  ha="right", va="bottom", rotation=0)
+        ax_s.axhline(1.0, color="0.55", lw=0.9, zorder=1)
+        ax_s.text(top + 0.3, 1.0, "serial solve ", fontsize=7, color="0.35",
+                  ha="right", va="top")
+        ax_e.axhline(1.0, color="0.55", lw=0.9, ls=":", zorder=1)
+        ax_e.text(top, 1.0, "ideal ", fontsize=7, color="0.35", ha="right", va="bottom")
+
+        handles, names = [], []
+        for s in series:
+            color, marker = colors[s["problem"]]
+            style = SETTING_STYLES.get(s["setting"], "-.")
+            kw = dict(color=color, marker=marker, ls=style, lw=1.6, ms=5,
+                      markeredgecolor="white", markeredgewidth=0.6, zorder=3)
+            (h,) = ax_s.plot(s["workers"], s["speedup"], **kw)
+            ax_e.plot(s["workers"], s["efficiency"], **kw)
+            handles.append(h)
+            names.append(_series_label(s, labels))
+
+        ax_s.set_yscale("log", base=2)
+        ax_s.set_ylim(lo, hi)
+        ticks = [2.0 ** k for k in range(int(math.log2(lo)), int(math.log2(hi)) + 1)]
+        ax_s.set_yticks(ticks, [f"{t:g}×" for t in ticks])
+        ax_s.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax_s.set_ylabel("speedup over the serial solve (wall)", fontsize=8)
+        ax_s.set_title("(a) Wall-clock speedup", fontsize=9, pad=5)
+        effs = [v for s in series for v in s["efficiency"]]
+        ax_e.set_ylim(0.0, max(1.1, math.ceil(max(effs) * 10) / 10 + 0.05))
+        ax_e.set_ylabel("parallel efficiency (speedup ÷ workers)", fontsize=8)
+        ax_e.set_title("(b) Parallel efficiency", fontsize=9, pad=5)
+        for ax in (ax_s, ax_e):
+            ax.set_xlim(0.7, top + 0.3)
+            ax.set_xticks(xs)
+            ax.set_xlabel("workers (parameter chunks)", fontsize=8)
+            ax.tick_params(labelsize=7)
+            ax.grid(axis="y", color="0.9", lw=0.6)
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+        fig.legend(handles, names, loc="outside lower center", ncol=2, fontsize=7,
+                   frameon=False, handlelength=3.2)
+        if label:
+            fig.suptitle(label, fontsize=9)
+    return _svg(fig)
+
+
+def _plain_tick(value: float, _pos: Any = None) -> str:
+    """A log axis's tick as a plain number, labelled at 1, 2, 3 and 5 of each decade."""
+    if value <= 0:
+        return ""
+    lead = round(value / 10 ** math.floor(math.log10(value) + 1e-9))
+    return f"{value:g}" if lead in (1, 2, 3, 5) else ""
+
+
+def benefit_figure(rows: list[dict[str, str]], *, label: str = "",
+                   labels: dict[str, str] | None = None) -> str:
+    """One panel per member where sharding pays (a best wall-clock speedup of at least
+    SHARDING_BENEFIT on two or more workers), on one snapshot's ``sharding.csv``: the wall-clock time of each
+    configuration and the CPU time it spent (every worker thread), against the number
+    of workers, with the coupled serial solve and the ideal, the serial time divided by
+    the workers. The members it leaves out are in ``sharding_figure``."""
+    series = [s for s in _sharding_series(rows) if s["best"] >= SHARDING_BENEFIT]
+    series.sort(key=lambda s: -s["best"])
+    n = max(len(series), 1)
+    cols = min(n, 3)
+    nrows = math.ceil(n / cols)
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(nrows, cols, figsize=(3.6 * cols, 3.2 * nrows + 0.5),
+                                 layout="constrained", squeeze=False)
+        flat = [ax for row in axes for ax in row]
+        for ax in flat[len(series):]:
+            ax.set_axis_off()
+        if not series:
+            ax = flat[0]
+            ax.set_axis_on()
+            ax.text(0.5, 0.5, f"no member reaches {SHARDING_BENEFIT:g}×", ha="center",
+                    va="center", transform=ax.transAxes, fontsize=8, color="0.4")
+            ax.set_xticks([])
+            ax.set_yticks([])
+            return _svg(fig)
+        handles = []
+        for i, (ax, s) in enumerate(zip(flat, series)):
+            color = SERIES_COLORS[i % len(SERIES_COLORS)]
+            top = max(s["workers"])
+            xs = list(range(1, top + 1))
+            serial = s["serial"]
+            values = [v for v in s["wall"] + s["cpu"] if v] + ([serial] if serial else [])
+            if serial:
+                ideal = ax.plot(xs, [serial / w for w in xs], color="0.55", lw=0.9, ls=":",
+                                zorder=1, label="ideal: serial ÷ workers")[0]
+                line = ax.axhline(serial, color="0.55", lw=0.9, zorder=1,
+                                  label="coupled serial solve")
+                values.append(serial / top)
+            wall = ax.plot(s["workers"], s["wall"], color=color, marker="o", lw=1.6, ms=5,
+                           markeredgecolor="white", markeredgewidth=0.6, zorder=3,
+                           label="wall clock")[0]
+            cpu = ax.plot(s["workers"], s["cpu"], color=color, marker="s", lw=1.2, ms=4,
+                          ls="--", markerfacecolor="white", zorder=3,
+                          label="CPU, all workers")[0]
+            if not handles:
+                handles = [wall, cpu] + ([line, ideal] if serial else [])
+            ax.set_yscale("log")
+            ax.set_ylim(min(values) / 1.4, max(values) * 1.4)
+            ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(_plain_tick))
+            ax.yaxis.set_minor_formatter(matplotlib.ticker.FuncFormatter(_plain_tick))
+            ax.set_xlim(0.7, top + 0.3)
+            ax.set_xticks(xs)
+            ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+            ax.set_xlabel("workers (parameter chunks)", fontsize=8)
+            ax.set_ylabel("seconds", fontsize=8)
+            best_at = next(w for w, v in zip(s["workers"], s["speedup"])
+                           if w >= 2 and v == s["best"])
+            name = (labels or {}).get(s["problem"], s["problem"])
+            ax.set_title(f"({chr(97 + i)}) {name}: {s['parameters']} parameters\n"
+                         f"best {s['best']:.1f}× on {best_at} workers ({s['setting']})",
+                         fontsize=8.5, pad=5)
+            ax.tick_params(labelsize=7)
+            ax.grid(axis="y", which="major", color="0.9", lw=0.6)
+            ax.set_axisbelow(True)
+            for side in ("top", "right"):
+                ax.spines[side].set_visible(False)
+        fig.legend(handles, [h.get_label() for h in handles], loc="outside lower center",
+                   ncol=4, fontsize=7, frameon=False, handlelength=3.0)
+        if label:
+            fig.suptitle(label, fontsize=9)
+    return _svg(fig)
+
+
+def sharding_generated(published: Path | str, entries: list[dict[str, Any]], *,
+                       labels: dict[str, str] | None = None) -> dict[Path, str]:
+    """The sharding figures, from the newest snapshot's committed ``sharding.csv``
+    (``entries`` as ``bench.sharding.index`` orders them): every member's speedup and
+    efficiency, and the members where sharding pays; none without a snapshot.
+    ``labels``: how the legends name each problem (its id where not given)."""
+    if not entries:
+        return {}
+    published = Path(published)
+    latest = entries[-1]
+    rows = _read_csv(published / latest["csv"])
+    b = latest.get("bngsim") or {}
+    label = (f"bngsim {b.get('version')} ({str(b.get('build_commit'))[:12]}), "
+             f"{latest.get('node_type') or 'no timing node'}")
+    where = published / "sharding" / FIGURE_DIR
+    return {where / SHARDING_FIGURE: sharding_figure(rows, label=label, labels=labels),
+            where / SHARDING_BENEFIT_FIGURE: benefit_figure(rows, label=label, labels=labels)}
+
+
+# The sweeps whose targeted partial build feeds the LAPACK routing figure.
+LAPACK_SWEEPS = ("settings-ode-sbml", "settings-ode-net")
+
+
+def available(published: Path | str) -> list[str]:
+    """The sweep figures with data under ``published``, in FIGURES' order: those with
+    a published sweep behind them (the LAPACK routing figure, a targeted build)."""
+    published = Path(published)
+    out = []
+    for name in FIGURES:
+        if name == "lapack-routing.svg":
+            found = any(_targeted_rows(published, s) for s in LAPACK_SWEEPS)
+        else:
+            found = any(_rows(published, s) for s, f in FIGURE_FOR.items() if f == name)
+        if found:
+            out.append(name)
+    return out
+
+
 def generated(published: Path | str) -> dict[Path, str]:
-    """Every sweep figure under ``published``, as SVG text."""
+    """Every sweep figure with data under ``published`` (``available``), as SVG text."""
     published = Path(published)
     if not (published / "sweeps").is_dir():
         return {}
     makers = {
         "legacy-parity.svg": _legacy,
+        "bng3-parity.svg": _bng3,
         "rr-parity.svg": _rr,
         "amici-parity.svg": _amici,
         "network-free.svg": _network_free,
@@ -481,7 +780,10 @@ def generated(published: Path | str) -> dict[Path, str]:
         "structure.svg": _structure,
     }
     return {published / "sweeps" / FIGURE_DIR / name: makers[name](published)
-            for name in FIGURES}
+            for name in available(published)}
 
 
-__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "figure_for", "generated"]
+__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "SHARDING_BENEFIT",
+           "SHARDING_BENEFIT_FIGURE", "SHARDING_BENEFIT_TITLE", "SHARDING_FIGURE",
+           "SHARDING_TITLE", "available", "benefit_figure",
+           "figure_for", "generated", "sharding_figure", "sharding_generated"]

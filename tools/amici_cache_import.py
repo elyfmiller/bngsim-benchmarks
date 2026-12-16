@@ -117,7 +117,7 @@ def source_parts(src: Path, record: dict) -> tuple[dict, str]:
     if not module:
         raise ImportRefused(f"{src / 'BUILD.json'} names no model_name (sbml2amici.model_name)")
     # The AMICI label is the BUILD.json's own, trusted as written (the build itself
-    # checks only AMICI's release number, 1.2.0, at import); the compiler is the one
+    # checks only AMICI's release number at import); the compiler is the one
     # its CMake cache names, asked for its version; the ABI its extension's suffix.
     # The tools' versions and the build environment are not in a hand-made BUILD.json:
     # this environment's stand for them (ASSUMED), and the stored BUILD.json says so.

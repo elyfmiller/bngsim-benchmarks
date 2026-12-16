@@ -16,6 +16,7 @@
 id: telomere_uncapping_checkpoint_proctor2007
 layer: core
 title: Checkpoint response to telomere uncapping in budding yeast
+label: "Proctor 2007 (telomere)"
 source:
   repo: sys-bio/temp-biomodels
   commit: 6a09daf46af1bb89e4857436b623a7b8720863ad

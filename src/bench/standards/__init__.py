@@ -3,9 +3,14 @@
 The SBML Test Suite is used whole, as its maintainers publish it. It is a
 conformance set, not a representative model suite: 1,823 case directories, one
 pinned git commit, one result artifact with per-case outcomes. This module
-vendors bngsim 0.19.0's fair runner and official-equivalent scorer (the code
+vendors bngsim 0.20.0's fair runner and official-equivalent scorer (the code
 the pinned wheel does not ship), fetches the suite at its pin, runs it, records
 provenance/freshness, and publishes a scrubbed conformance snapshot.
+
+BNGsim runs here in the SBML Test Suite's conventions (``CONVENTIONS``), not at
+its defaults: the one place in the bench that does so, because this track tests
+conformance to the SBML specification and the suite's expected values follow the
+spec's constants.
 
 Nothing here is a ``Problem`` or a core ``SUITES`` entry: ``bench list``,
 ``bench run`` and the core suites are unchanged. The commands are
@@ -29,7 +34,7 @@ from .. import env
 from ..jobs import canonical_json, digest
 
 NAME = "sbml-semantic"
-TITLE = "SBML Test Suite semantic cases (TimeCourse), bngsim's own conventions"
+TITLE = "SBML Test Suite semantic cases (TimeCourse), in the suite's conventions"
 SOURCE = "sbmlteam/sbml-test-suite"
 URL = "https://github.com/sbmlteam/sbml-test-suite"
 SUITE_COMMIT = "473e119dd57226c3a7a729d598f9007f06f781c3"
@@ -42,16 +47,43 @@ N_CASE_DIRS = 1823
 N_IN_SCOPE = 1789
 N_OUT_OF_SCOPE = N_CASE_DIRS - N_IN_SCOPE
 HARNESS_SOURCE = "lanl/bngsim"
-HARNESS_REF = "v0.19.0"
-HARNESS_COMMIT = "a8bc81b4e21741d0b060edaec2fffc0a428074cd"
+HARNESS_REF = "v0.20.0"
+HARNESS_COMMIT = "ffa0ddc5ec437847fc1930d5a5e821580dc19a83"
+# The conventions BNGsim loads every case in. "sbml-test-suite" is bngsim's
+# SBML Test Suite conventions mode (`Model.from_sbml(..., sbml_test_suite=True)`,
+# the runners' `--sbml-test-suite`): the `avogadro` csymbol reads as the SBML
+# spec's 6.02214179e23 rather than the SI 6.02214076e23, and an empty
+# AlgebraicRule is refused, as the suite's tag-level declaration says. It is a
+# deliberate non-default mode. Every other track runs each engine at its own
+# defaults; this one measures conformance to the spec, whose constants the
+# suite's expected values follow. "bngsim" (BNGsim's own defaults) is what the
+# 0.19.0 snapshot recorded, before the mode existed.
+CONVENTIONS = "sbml-test-suite"
+CONVENTIONS_TEXT = {
+    "sbml-test-suite": (
+        "BNGsim ran in its SBML Test Suite conventions mode (`sbml_test_suite=True`, "
+        "the runners' `--sbml-test-suite`), not at its defaults. This is a deliberate "
+        "non-default mode: every other track in this repository runs each engine at "
+        "its own defaults, but this one tests conformance to the SBML specification, "
+        "and the suite's expected values follow the spec's constants. In this mode the "
+        "`avogadro` csymbol reads as the spec's 6.02214179e23 instead of BNGsim's "
+        "default, the SI value 6.02214076e23 (cases 00960, 00961 and 01323), and an "
+        "empty `AlgebraicRule` is refused, as the suite's tag-level `AlgebraicRule` "
+        "declaration says (case 01244). Nothing else about the load or the run "
+        "changes."),
+    "bngsim": (
+        "BNGsim ran at its own defaults (`bngsim` conventions), not in the SBML Test "
+        "Suite's conventions mode: the `avogadro` csymbol is the SI 6.02214076e23 and "
+        "an empty `AlgebraicRule` is a no-op."),
+}
 SBML_PREF = ["l3v2", "l3v1", "l2v5", "l2v4", "l2v3", "l2v2", "l2v1", "l1v2"]
 STANDARDS = {
     NAME: {"title": TITLE, "source": SOURCE, "commit": SUITE_COMMIT,
            "describe": SUITE_DESCRIBE, "license": SUITE_LICENSE},
     "sens-conformance": {
         "title": "AMICI sensitivity edge cases (analytic oracles + AMICI fixtures)",
-        "source": "wshlavacek/AMICI",
-        "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+        "source": "AMICI-dev/AMICI",
+        "commit": "5dd7069c62d4550e5da9c95b04e95122780edf97",
         "describe": "6 analytic oracles + 7 AMICI fixtures",
         "license": "AMICI's own test models"},
     "dsmts": {
@@ -254,6 +286,13 @@ def _selection(args) -> dict[str, Any]:
             "tag_prefix": getattr(args, "tag_prefix", "") or ""}
 
 
+def payload_conventions(payload: dict[str, Any]) -> str:
+    """The conventions a runner payload says BNGsim ran in: its
+    ``sbml_test_suite`` flag, which the v0.20.0 runners write. A payload without
+    it comes from an older runner, which had only BNGsim's own conventions."""
+    return "sbml-test-suite" if payload.get("sbml_test_suite") is True else "bngsim"
+
+
 def _key(suite: dict[str, Any], manifest: dict[str, Any], selection: dict[str, Any],
          conventions: str) -> str:
     bng = env.bngsim_identity()
@@ -332,7 +371,7 @@ def run(args) -> int:
     fair = _load_fair()
     fair.SUITE_DIR = suite_path
     argv = ["run.py", "--engines", args.engines, "--mode", args.mode,
-            "--effort", args.effort, "--results-dir", str(out)]
+            "--effort", args.effort, "--results-dir", str(out), "--sbml-test-suite"]
     if args.quick:
         argv += ["--quick", str(args.quick)]
     if args.case:
@@ -347,9 +386,13 @@ def run(args) -> int:
         sys.argv = old
     payload_path = out / "sbml_test_suite_results.json"
     payload = json.loads(payload_path.read_text(encoding="utf-8"))
+    if "bngsim" in (payload.get("engines") or []) and \
+            payload_conventions(payload) != CONVENTIONS:
+        raise RuntimeError(f"{payload_path}: the fair runner did not record the "
+                           f"{CONVENTIONS} conventions")
     files = {"fair": {"path": payload_path.name, "sha256": sha256_file(payload_path)}}
     rec = _record(out / "record.json", suite=suite, manifest=manifest,
-                  selection=_selection(args), conventions="bngsim", fair=payload,
+                  selection=_selection(args), conventions=CONVENTIONS, fair=payload,
                   files=files)
     print(f"record: {out / 'record.json'} (key {rec['key'][:12]})")
     return 0
@@ -365,7 +408,7 @@ def score(args) -> int:
     json_path = out / "score_results.json"
     score = _load_score()
     argv = ["score.py", "--suite-dir", str(suite_path), "--manifest", str(MANIFEST),
-            "--json", str(json_path), "--effort", args.effort]
+            "--json", str(json_path), "--effort", args.effort, "--sbml-test-suite"]
     if args.quick:
         argv += ["--quick", str(args.quick)]
     if args.case:
@@ -379,6 +422,9 @@ def score(args) -> int:
     if rc:
         return int(rc or 1)
     payload = json.loads(json_path.read_text(encoding="utf-8"))
+    if payload_conventions(payload) != CONVENTIONS:
+        raise RuntimeError(f"{json_path}: the scorer did not record the "
+                           f"{CONVENTIONS} conventions")
     bng = env.bngsim_identity()
     payload["_meta"] = {
         "bngsim_version": bng.get("version"),
@@ -388,12 +434,12 @@ def score(args) -> int:
         "n_case_dirs": len(payload.get("cases") or []),
         "n_case_dirs_total": N_CASE_DIRS,
         "date": dt.datetime.now(dt.UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "conventions": "bngsim",
+        "conventions": CONVENTIONS,
     }
     json_path.write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
     files = {"official": {"path": json_path.name, "sha256": sha256_file(json_path)}}
     rec = _record(out / "record.json", suite=suite, manifest=manifest,
-                  selection=_selection(args), conventions="bngsim",
+                  selection=_selection(args), conventions=CONVENTIONS,
                   official=payload, files=files)
     print(f"record: {out / 'record.json'} (key {rec['key'][:12]})")
     return 0
@@ -475,6 +521,15 @@ def publish(args) -> Path:
                            "must have written results before publishing")
     fair = json.loads(fair_path.read_text(encoding="utf-8"))
     official = json.loads(official_path.read_text(encoding="utf-8"))
+    # One conventions mode for the whole snapshot: the record's, which both
+    # payloads must say they ran in, so a fair run and a score from different
+    # modes (or an older runner) are never published together.
+    said = {"record.json": record.get("conventions") or "bngsim",
+            fair_path.name: payload_conventions(fair),
+            official_path.name: payload_conventions(official)}
+    if len(set(said.values())) != 1:
+        raise RuntimeError(f"the results disagree on BNGsim's conventions: {said}; "
+                           "re-run `bench standards run` and `bench standards score`")
     # The scorer records where its inputs were. Those are local paths, not
     # provenance a reader needs; replace them with stable names before the
     # generic scrub, so a cache outside the checkout cannot leave a
@@ -514,6 +569,9 @@ def publish(args) -> Path:
                                         encoding="utf-8")
     _write_csv(dest / "conformance.csv", rows)
     (dest / "README.md").write_text(_readme(manifest, rows), encoding="utf-8")
+    from ..publish import replace_older
+
+    replace_older(dest)
     print(f"published {NAME} -> {dest}")
     return dest
 
@@ -538,6 +596,7 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
     fair = Counter(r["status"] for r in rows)
     bng = manifest.get("bngsim") or {}
     standard = manifest.get("standard") or {}
+    conventions = manifest.get("conventions") or "bngsim"
     lines = [
         f"# {NAME}",
         "",
@@ -546,8 +605,11 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
         "",
         "This is a standards conformance artifact, not a core suite. The suite is "
         "used whole at its pinned commit; the per-case rows are in "
-        "`conformance.csv`. `bngsim` conventions (the pinned release's own SBML "
-        "semantics), not the SBML Test Suite's post-0.19.0 conventions mode.",
+        "`conformance.csv`.",
+        "",
+        f"## Conventions: `{conventions}`",
+        "",
+        CONVENTIONS_TEXT.get(conventions, f"BNGsim ran in the `{conventions}` conventions."),
         "",
         "## Official-equivalent score",
         "",
@@ -570,7 +632,8 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
 
 
 __all__ = ["NAME", "STANDARDS", "SUITE_COMMIT", "SUITE_DESCRIBE", "N_CASE_DIRS",
-           "N_IN_SCOPE", "N_OUT_OF_SCOPE", "HARNESS_COMMIT", "MANIFEST", "suite_dir",
+           "N_IN_SCOPE", "N_OUT_OF_SCOPE", "HARNESS_COMMIT", "CONVENTIONS",
+           "payload_conventions", "MANIFEST", "suite_dir",
            "verify_pin", "fetch", "case_files", "manifest_digest", "write_manifest",
            "verify_manifest", "run", "score", "publish", "index",
            "conformance_rows", "OFFICIAL_OUTCOME"]

@@ -61,7 +61,7 @@ def test_every_failure_has_an_issue_or_says_not_filed_yet(tmp_path):
     assert "| COPASI 4.48.311 (BASICO 0.92) | 1 | 1 | 0 |" in text
     assert "edgepop" not in text  # our harness's failure is not the engine's
     assert "[AMICI-dev/AMICI#1](https://github.com/AMICI-dev/AMICI/issues/1)" in text
-    assert "one release below the latest, on purpose" in text
+    assert "pins AMICI 1.3.0, its latest release" in text
     assert "## BNGsim's own failures" in text
 
 

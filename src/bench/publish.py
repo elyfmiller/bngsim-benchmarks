@@ -115,7 +115,8 @@ EXTRA_CSVS = {SOLVER_STATS_CSV: ("ode", "sens"), PSA_CSV: ("psa",)}
 # other engine (a record from before they were recorded).
 NO_COUNTERS = {"roadrunner": "libRoadRunner exposes no solver counters",
                "copasi": "COPASI exposes no solver counters",
-               "run_network": "run_network's counters are not read"}
+               "run_network": "run_network's counters are not read",
+               "bng3": "BNG3's simulate action reports no solver counters"}
 NOT_RECORDED = "not recorded"
 # On a record from before the solves to a steady state were counted apart (#106), of a
 # problem that had them, what each family's counters hold: by the problem's
@@ -299,7 +300,7 @@ def engine_config(rec: dict[str, Any], engine: str) -> dict[str, Any]:
     for group in groups:
         cfg = (m.get(group) or {}).get(engine)
         if isinstance(cfg, dict):
-            # A correctness job's bngsim_integration (steady) keeps its config inside.
+            # A correctness job's bngsim_newton (steady) keeps its config inside.
             return cfg.get("config") if isinstance(cfg.get("config"), dict) else cfg
     cfg = m.get(engine)
     if isinstance(cfg, dict) and isinstance(cfg.get("config"), dict):
@@ -747,6 +748,23 @@ def _write_csv(path: Path, columns: list[str], rows: list[dict]) -> None:
     path.write_text(csv_text(columns, rows), encoding="utf-8", newline="")
 
 
+def replace_older(dest: Path) -> list[Path]:
+    """Remove every other snapshot beside ``dest``, the one just written.
+
+    published/ holds one snapshot per suite, sweep, standard and study: the
+    results of one bngsim release, not a history of them. A superseded snapshot
+    stays in git history; nothing on the results page reads it. Returns the
+    directories removed.
+    """
+    dest = Path(dest).resolve()
+    removed = []
+    for sibling in sorted(dest.parent.glob("bngsim-*")):
+        if sibling.is_dir() and sibling.resolve() != dest:
+            shutil.rmtree(sibling)
+            removed.append(sibling)
+    return removed
+
+
 def attributed_diff(suite: str, problem: Any, rec: dict[str, Any] | None,
                     setting: str | None, notes: attribution.Notes) -> bool:
     """Whether ``rec``, a correctness result, is a DIFF every disagreement of which
@@ -865,14 +883,14 @@ def snapshot_extra_tables(path: Path) -> dict[str, list[dict]]:
 # Engines every manifest names, from each record's environment.
 ENGINES = ("bionetgen", "roadrunner", "copasi", "amici")
 # Engines a manifest names only where the suite uses them, after ENGINES.
-USED_ENGINES = ("nfsim", "rulemonkey", "antimony", "petab")
+USED_ENGINES = ("nfsim", "rulemonkey", "bng3", "antimony", "petab")
 
 
 def _used_engines(rec: dict[str, Any]) -> dict[str, Any]:
     """The USED_ENGINES one record's job used, with the version it ran: NFsim (the
-    binary BioNetGen bundles) and RuleMonkey (rm_driver) where the job's engines name
-    them, Antimony where its input was converted with it, PEtab where its definition
-    keys on it."""
+    binary BioNetGen bundles), RuleMonkey (rm_driver) and BNG3 where the job's engines
+    name them, Antimony where its input was converted with it, PEtab where its
+    definition keys on it."""
     parts = str(rec.get("job_id") or "").split("/")
     named = set(parts[2].split("-")) if len(parts) > 2 else set()
     definition = ((rec.get("key_parts") or {}).get("job") or {}).get("definition") or {}
@@ -881,6 +899,8 @@ def _used_engines(rec: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     if "nfsim" in named:
         out["nfsim"] = (environment.get("nfsim") or {}).get("version")
+    if "bng3" in named:
+        out["bng3"] = (environment.get("bng3") or {}).get("version")
     if "rulemonkey" in named or "rulemonkey" in refs:
         out["rulemonkey"] = ((environment.get("rulemonkey") or {}).get("version")
                              or (refs.get("rulemonkey") or {}).get("version"))
@@ -1179,6 +1199,7 @@ def publish(
     from .summary import README, read_snapshot, snapshot_readme
 
     (dest / README).write_text(snapshot_readme(read_snapshot(dest)), encoding="utf-8")
+    replace_older(dest)
     return dest
 
 

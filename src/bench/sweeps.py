@@ -10,8 +10,9 @@ their own directory (``results/sweeps/`` by default) and its reports and publish
 rows are its own (``bench sweep gather``, ``bench sweep publish``).
 
 Every model yields, per sweep, one **parity finding** (BNGsim against the other
-engine; for the AMICI sweeps, on the trajectories and the forward sensitivities)
-and a **pair of absolute timings** (BNGsim's and the other engine's, each its
+engine; the AMICI sensitivity sweeps compare trajectories and full forward
+sensitivities, the plain AMICI ODE sweeps trajectories alone) and a **pair of
+absolute timings** (BNGsim's and the other engine's, each its
 pre-simulation cost -- load, code generation, compile -- beside its warm solve),
 the same two numbers the suites report. A DIFF carries an **attribution** -- which
 engine is wrong -- found by arbitration inside the correctness job: a third engine,
@@ -140,14 +141,23 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "roadrunner", arbiters=("amici", "copasi")),
     Sweep("rr-net", "BNGsim vs libRoadRunner: ODE on SBML exported from BNG .net",
           "bngl-ode", "ode", "roadrunner", arbiters=("run_network", "copasi")),
-    Sweep("amici-sbml", "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
+    # AMICI is paired twice on each corpus: plain ODE (``amici-ode-*``) and full
+    # forward sensitivities (``amici-sens-*``), so the names say which is which.
+    Sweep("amici-ode-sbml", "BNGsim vs AMICI: plain ODE on BioModels SBML",
+          "biomodels", "ode", "amici", arbiters=("roadrunner", "copasi")),
+    Sweep("amici-sens-sbml", "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
           "biomodels", "sens", "amici", arbiters=("roadrunner", "fd_roadrunner")),
-    Sweep("amici-net", "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported "
+    Sweep("amici-ode-net", "BNGsim vs AMICI: plain ODE on BNG .net networks (AMICI reads "
+          "the exported SBML)", "bngl-ode", "ode", "amici",
+          arbiters=("run_network", "copasi")),
+    Sweep("amici-sens-net", "BNGsim vs AMICI: full forward sensitivities on SBML exported "
           "from BNG .net", "bngl-ode", "sens", "amici",
           arbiters=("run_network", "run_network_fd")),
     Sweep("rr-antimony", "BNGsim vs libRoadRunner: ODE on the Antimony models of lanl/ssys",
           "ssys", "ode", "roadrunner", arbiters=("amici", "copasi")),
-    Sweep("amici-antimony", "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony "
+    Sweep("amici-ode-antimony", "BNGsim vs AMICI: plain ODE on the Antimony models of "
+          "lanl/ssys", "ssys", "ode", "amici", arbiters=("roadrunner", "copasi")),
+    Sweep("amici-sens-antimony", "BNGsim vs AMICI: full forward sensitivities on the Antimony "
           "models of lanl/ssys", "ssys", "sens", "amici",
           arbiters=("roadrunner", "fd_roadrunner")),
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "
@@ -155,11 +165,18 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "nf", "nf_reject", arbiters=("nfsim", "run_network"),
           cross_checks=("rulemonkey",), system="nf_exact"),
     # BNGsim against BioNetGen's own simulators, on BioNetGen's own inputs.
-    Sweep("bngsim-runnetwork", "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
+    Sweep("bngsim-run_network", "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
           "bngl-ode", "ode", "run_network", arbiters=("roadrunner", "copasi")),
-    Sweep("bngsim-runnetwork-ssa", "BNGsim vs BioNetGen's run_network: exact SSA on the BNG "
+    Sweep("bngsim-run_network-ssa", "BNGsim vs BioNetGen's run_network: exact SSA on the BNG "
           ".net networks small enough for an ensemble", "bngl-ssa", "ssa", "run_network",
           arbiters=("copasi", "roadrunner")),
+    # BNG3 reads a .net directly. On BioModels SBML it reads the network derived for
+    # run_network (there is no BNG3 Antimony sweep: BNG3 reads no Antimony).
+    Sweep("bngsim-bng3-net", "BNGsim vs BioNetGen 3: ODE on BNG .net networks",
+          "bngl-ode", "ode", "bng3", arbiters=("roadrunner", "copasi")),
+    Sweep("bngsim-bng3-sbml", "BNGsim vs BioNetGen 3: ODE on BioModels SBML, through the "
+          "network derived from it", "biomodels", "ode", "bng3",
+          arbiters=("roadrunner", "copasi")),
     Sweep("bngsim-nfsim", "BNGsim's NFsim (nf_reject) vs standalone NFsim, as BioNetGen runs "
           "it: network-free on BNG-XML", "bngl-nf", "nf", "nfsim",
           arbiters=("rulemonkey", "run_network"), cross_checks=("nf_exact",),

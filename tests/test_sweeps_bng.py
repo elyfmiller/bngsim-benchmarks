@@ -41,15 +41,15 @@ def _isolated(name, fn):
 
 
 # --------------------------------------------------------------------------- #
-# bngsim-runnetwork: the ODE pair with run_network as the other engine
+# bngsim-run_network: the ODE pair with run_network as the other engine
 # --------------------------------------------------------------------------- #
-def test_bngsim_runnetwork_jobs_name_run_network_and_its_version(tmp_path):
-    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+def test_bngsim_run_network_jobs_name_run_network_and_its_version(tmp_path):
+    sw = sweeps.SWEEPS["bngsim-run_network"]
     assert (sw.corpus, sw.kind, sw.pair) == ("bngl-ode", "ode", "run_network")
     root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_start=0.0, t_end=1.0, n_steps=10)])
     _, js = sweeps.jobs(sw, root)
     c, t = js
-    assert c.id == "bngsim-runnetwork/m1/bngsim-vs-run_network/auto/correctness"
+    assert c.id == "bngsim-run_network/m1/bngsim-vs-run_network/auto/correctness"
     assert "run_network" in c.definition["reference_versions"]
     assert c.definition["arbitration"]["arbiters"] == ["roadrunner", "copasi"]
     assert t.requires == c.id and t.requires_outcomes == ("PASS",)
@@ -76,7 +76,7 @@ def test_run_network_is_not_asked_to_cap_its_step(monkeypatch, tmp_path):
 
     prep = {"format": "bngl", "proto": {"t_start": 0.0, "t_end": 1.0, "n_steps": 2,
                                         "rtol": 1e-9, "atol": 1e-12}}
-    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    sw = sweeps.SWEEPS["bngsim-run_network"]
     a, _ = pair_ode.arbitrate(prep, off, 2 * off, sw, _isolated, tmp_path, 1.0, Judge())
     checks = {c["check"]: c for c in a["checks"]}
     assert checks["capped step"]["votes"] == []
@@ -91,6 +91,9 @@ def test_run_network_has_no_presim_apart_from_its_solve():
 
     pre = pair_ode._presim("run_network", {"command": []})
     assert pre["total_seconds"] is None and "inside every solve" in pre["role"]
+    # BNG3 is timed in-process, but its .net read is inside every timed run too.
+    pre = pair_ode._presim("bng3", {})
+    assert pre["total_seconds"] is None and "reads the .net" in pre["role"]
     assert pair_ode._presim("roadrunner", {"load_seconds": 0.5})["total_seconds"] == 0.5
 
 
@@ -238,7 +241,7 @@ def test_bngsim_nfsim_rows_time_two_engines_per_trajectory():
 
 
 # --------------------------------------------------------------------------- #
-# bngsim-runnetwork-ssa: exact SSA on the subset
+# bngsim-run_network-ssa: exact SSA on the subset
 # --------------------------------------------------------------------------- #
 def _ssa_entry(i: int) -> dict:
     e = _bngl_entry(i, t_end=10.0, n_steps=20, replicates=100, timing_replicates=20)
@@ -249,12 +252,12 @@ def _ssa_entry(i: int) -> dict:
 def test_ssa_sweep_jobs_and_rows(tmp_path):
     from bench import sweep_report
 
-    sw = sweeps.SWEEPS["bngsim-runnetwork-ssa"]
+    sw = sweeps.SWEEPS["bngsim-run_network-ssa"]
     assert (sw.corpus, sw.kind, sw.pair) == ("bngl-ssa", "ssa", "run_network")
     assert "structure-bngl-ssa" in sweeps.STRUCTURE
     root = _corpus(tmp_path, "bngl-ssa", [_ssa_entry(1)])
     probs, (c, t) = sweeps.jobs(sw, root)
-    assert c.id == "bngsim-runnetwork-ssa/m1/bngsim-vs-run_network/auto/correctness"
+    assert c.id == "bngsim-run_network-ssa/m1/bngsim-vs-run_network/auto/correctness"
     assert c.definition["protocol"]["seed"] == sweeps.SSA_SEED
     assert c.definition["model_preparation"]  # whole counts, for every engine
     assert c.definition["verdict"]["alpha"] == 1e-3
@@ -296,7 +299,7 @@ def test_ssa_arbitration_votes_and_skips_what_does_not_apply(monkeypatch, tmp_pa
                         "UNSUPPORTED: A + A" if name == "roadrunner" else None)
     prep = {"proto": {"t_end": 2.0, "n_steps": 2, "seed": 1}, "species_names": ["A"],
             "network": None, "info": {"netfile_error": "unreadable"}}
-    a, arrays = pair_ssa.arbitrate(prep, stacks, sweeps.SWEEPS["bngsim-runnetwork-ssa"],
+    a, arrays = pair_ssa.arbitrate(prep, stacks, sweeps.SWEEPS["bngsim-run_network-ssa"],
                                    _isolated, tmp_path, 1.0, n, 1)
     checks = {c["check"]: c for c in a["checks"]}
     assert checks["fresh draw"]["votes"] == []
@@ -368,7 +371,8 @@ def test_the_committed_ssa_subset_keeps_to_its_rule():
     assert all(e.get("reason") for e in doc["excluded"])
 
 
-@pytest.mark.parametrize("name", ["bngsim-runnetwork", "bngsim-runnetwork-ssa", "bngsim-nfsim"])
+@pytest.mark.parametrize("name", ["bngsim-run_network", "bngsim-run_network-ssa",
+                                 "bngsim-bng3-net", "bngsim-bng3-sbml", "bngsim-nfsim"])
 def test_the_new_sweeps_are_pairwise_and_have_reports(name):
     from bench import sweep_report
 
@@ -382,7 +386,7 @@ def test_a_timing_whose_other_engine_failed_is_not_counted(tmp_path):
     from bench import sweep_report
     from bench.results import freshness_key, key_parts, result_path
 
-    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    sw = sweeps.SWEEPS["bngsim-run_network"]
     root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_start=0.0, t_end=1.0, n_steps=10)])
     probs, (c, t) = sweeps.jobs(sw, root)
     results = tmp_path / "r"
@@ -421,10 +425,14 @@ def test_a_ratio_against_a_fresh_process_is_not_called_a_warm_solve():
     S = sweeps.SWEEPS
     assert sr.ratio_label(S["rr-net"], "other", "bngsim") == "warm solve"
     assert sr.ratio_label(S["rm-nfsim"], "nf_reject", "nf_exact") == "warm solve"
-    assert sr.ratio_label(S["bngsim-runnetwork"], "other", "bngsim") == (
+    assert sr.ratio_label(S["bngsim-run_network"], "other", "bngsim") == (
         "per solve, run_network a fresh process each (start-up included)")
-    assert sr.ratio_label(S["bngsim-runnetwork-ssa"], "other", "bngsim") == (
+    assert sr.ratio_label(S["bngsim-run_network-ssa"], "other", "bngsim") == (
         "per trajectory, run_network a fresh process each (start-up included)")
+    assert sr.ratio_label(S["bngsim-bng3-net"], "other", "bngsim") == (
+        "per solve, bng3 reading the .net in every run (input included)")
+    assert sr.ratio_label(S["bngsim-bng3-sbml"], "other", "bngsim") == (
+        "per solve, bng3 reading the .net in every run (input included)")
     assert sr.ratio_label(S["bngsim-nfsim"], "nfsim", "nf_reject") == (
         "per trajectory, nfsim a fresh process each (start-up included)")
     assert sr.ratio_label(S["rm-nfsim"], "nfsim", "nf_exact").startswith("per trajectory, nfsim")
@@ -459,11 +467,19 @@ def test_the_summary_leads_with_the_own_solve_against_a_fresh_process():
 
 def test_only_the_run_network_sweeps_key_their_timed_unit(tmp_path):
     entry = _bngl_entry(1, t_start=0.0, t_end=1.0, n_steps=10)
-    for name, unit in (("bngsim-runnetwork", {"run_network": 2}), ("rr-net", None)):
+    for name, unit in (("bngsim-run_network", {"run_network": 2}),
+                       ("bngsim-bng3-net", None), ("rr-net", None)):
         _, (c, t) = sweeps.jobs(sweeps.SWEEPS[name], _corpus(tmp_path / name, "bngl-ode",
                                                               [entry]))
         assert t.definition.get("timed_unit") == unit and "timed_unit" not in c.definition
-    _, (c, t) = sweeps.jobs(sweeps.SWEEPS["bngsim-runnetwork-ssa"],
+    # BNG3 re-reads its .net in-process; it is not a fresh subprocess to stage.
+    sbml = {"id": "m1", "source": {"repo": "r", "commit": "a" * 40, "path": "m.xml",
+                                    "sha256": "1" * 64, "format": "sbml"},
+            "protocol": {"t_start": 0.0, "t_end": 1.0, "n_steps": 10}}
+    _, (c, t) = sweeps.jobs(sweeps.SWEEPS["bngsim-bng3-sbml"],
+                            _corpus(tmp_path / "bng3-sbml", "biomodels", [sbml]))
+    assert "timed_unit" not in t.definition and "timed_unit" not in c.definition
+    _, (c, t) = sweeps.jobs(sweeps.SWEEPS["bngsim-run_network-ssa"],
                             _corpus(tmp_path / "ssa", "bngl-ssa", [_ssa_entry(1)]))
     assert t.definition["timed_unit"] == {"run_network": 2} and "timed_unit" not in c.definition
 
@@ -658,7 +674,7 @@ def test_run_networks_ode_timing_holds_its_process_alone(tmp_path, monkeypatch, 
     monkeypatch.setattr(pair_ode, "isolated_trial", lambda fn, budget, d: (fn(), (None, {}))[1])
     job = SimpleNamespace(definition={"timing": TIMING_ONCE})
     ctx = {"workdir": str(tmp_path / "work"), "subprocess_timeout": 60.0}
-    rec = pair_ode.run_timing(job, None, ctx, sweeps.SWEEPS["bngsim-runnetwork"])
+    rec = pair_ode.run_timing(job, None, ctx, sweeps.SWEEPS["bngsim-run_network"])
     assert rec["outcome"] == "PASS", rec
     m = rec["measurements"]
     # The read of its output is outside the timed call (it would be >= 0.2 s inside).
@@ -715,7 +731,7 @@ def test_run_networks_ssa_timing_holds_its_processes_alone(tmp_path, monkeypatch
     monkeypatch.setattr(pair_ssa, "isolated_trial", lambda fn, budget, d: (fn(), (None, {}))[1])
     job = SimpleNamespace(definition={"timing": TIMING_ONCE})
     ctx = {"workdir": str(tmp_path / "work"), "subprocess_timeout": 60.0}
-    rec = pair_ssa.run_timing(job, None, ctx, sweeps.SWEEPS["bngsim-runnetwork-ssa"])
+    rec = pair_ssa.run_timing(job, None, ctx, sweeps.SWEEPS["bngsim-run_network-ssa"])
     assert rec["outcome"] == "PASS", rec
     m = rec["measurements"]
     assert m["times"]["run_network"]["median_seconds"] < _SlowRead.READ_S / 2
@@ -803,12 +819,12 @@ def test_an_ssa_launch_does_not_take_an_earlier_launchs_output(tmp_path, monkeyp
 
 def _rn_rows(tmp_path, launch: dict | None = None, *, stale: bool = False,
              error: str | None = None):
-    """One bngsim-runnetwork row, both engines timed, from a timing record with this
+    """One bngsim-run_network row, both engines timed, from a timing record with this
     ``run_network_launch``; ``stale``, keyed on another definition."""
     from bench import sweep_report
     from bench.results import freshness_key, key_parts, result_path
 
-    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    sw = sweeps.SWEEPS["bngsim-run_network"]
     root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_start=0.0, t_end=1.0, n_steps=10)])
     probs, (c, t) = sweeps.jobs(sw, root)
     results = tmp_path / "r"
@@ -854,7 +870,7 @@ def test_a_timing_that_is_not_current_is_not_counted(tmp_path):
 
 
 def _rn_section(tmp_path, timings: list[dict]):
-    """A bngsim-runnetwork corpus of one model per entry of ``timings``, each with a
+    """A bngsim-run_network corpus of one model per entry of ``timings``, each with a
     current PASS correctness record and a PASS timing record with that entry's
     ``node_type`` (the timing fingerprint's), ``launch`` and ``stale``; and the
     arguments to publish it with."""
@@ -862,7 +878,7 @@ def _rn_section(tmp_path, timings: list[dict]):
 
     from bench.results import freshness_key, key_parts, result_path
 
-    sw = sweeps.SWEEPS["bngsim-runnetwork"]
+    sw = sweeps.SWEEPS["bngsim-run_network"]
     root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(i + 1, t_start=0.0, t_end=1.0,
                                                       n_steps=10) for i in range(len(timings))])
     _, js = sweeps.jobs(sw, root)
@@ -949,12 +965,12 @@ def test_the_readers_fixed_species_rule_keys_only_a_net_sens_correctness_job(tmp
     from bench import netfile
 
     root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_end=1.0, n_steps=2)])
-    for name in ("amici-net", "settings-sens-net"):
+    for name in ("amici-sens-net", "settings-sens-net"):
         _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
         by_kind = {j.kind: j for j in js}
         assert by_kind["correctness"].definition["fixed_species"] == netfile.FIXED_SPECIES
         assert "fixed_species" not in by_kind["timing"].definition
-    _, js = sweeps.jobs(sweeps.SWEEPS["bngsim-runnetwork-ssa"],
+    _, js = sweeps.jobs(sweeps.SWEEPS["bngsim-run_network-ssa"],
                         _corpus(tmp_path / "ssa", "bngl-ssa",
                                 [_bngl_entry(2, t_end=1.0, n_steps=2, replicates=10)]))
     assert not any("fixed_species" in j.definition for j in js)

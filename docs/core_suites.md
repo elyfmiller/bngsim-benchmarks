@@ -19,6 +19,16 @@ reproducible. Where no such alternative exists, the suite keeps its most informa
 members and says why below. A member where BNGsim is the one that is wrong would stay: it
 is a bug to fix in BNGsim (none is, in the deterministic suites).
 
+**BNG3 is an alternate simulator in the ODE core suites.** `ode-net` and `ode-sbml`
+both append `bng3` to their engine set (`ode.engines_id()`), so every member is
+checked against BioNetGen 3 as well as BioNetGen 2's run_network, libRoadRunner,
+COPASI and AMICI. BNG3 reads the generated `.net` directly on `ode-net` and the
+network derived from the SBML for run_network on `ode-sbml`; it is not an
+`ode-antimony` engine because BNG3 reads no Antimony. Its version is part of those
+jobs' `reference_versions`, so a BNG3 upgrade re-runs them. The pairwise
+whole-corpus versions of these checks are `bngsim-bng3-net` and `bngsim-bng3-sbml`
+([sweeps.md](sweeps.md)).
+
 ## ode-net: ODE on the `.net` generated from published BNGL
 
 Members are ordered by network size. Positions 1, 3, 5, 7 and 9 also seed the Antimony
@@ -600,9 +610,14 @@ otherwise it is the verification's.
 
 ### Protocol and comparison
 
-- The system under test is BNGsim's `steady_state(method="newton")` (a CVODE burst,
-  then KINSOL); BNGsim's integration to steady state is run and recorded beside it,
-  not scored. The references are run_network integrating to the protocol's horizon
+- The system under test is BNGsim's steady-state solve at its default,
+  `steady_state(method="integration")` (CVODE until the state stops moving; the
+  default since lanl/bngsim#28), as every engine runs at its own default. BNGsim's
+  opt-in Newton solve (the same CVODE burst, then KINSOL) is run and recorded beside
+  it as `bngsim_newton`, not scored. Before steady harness 3 (bngsim 0.20.0's
+  published run and earlier) the roles were the other way round: Newton was judged
+  and timed as `bngsim`, and integration recorded as `bngsim_integration`. The
+  references are run_network integrating to the protocol's horizon
   (the integration reference, which must have settled), libRoadRunner's
   `steadyState`, COPASI's steady-state task and AMICI's steady state by simulation, on
   the SBML exported from the same `.net`; and two engine-free checks, the residual and
@@ -625,7 +640,8 @@ otherwise it is the verification's.
   write-only sink is excluded on AMICI's reduced solver-state vector
   (`get_state_ids_solver`), as BNGsim's mask excludes it, and a sink a conservation
   law eliminated is an error rather than a different subspace. The direct jobs
-  are additive: the legacy `newton` jobs keep their ids, definitions and results.
+  are additive: the legacy jobs (setting `integration`, `newton` before steady
+  harness 3) keep their own ids, definitions and results.
   A direct root that the integration from the initial state does not reach is
   AMICI's failure, recorded with its reason and not scored.
 - TNF 2021 is the file's own seven-dose `parameter_scan`, each dose from free TNF and
@@ -1552,7 +1568,8 @@ The application suite of DESIGN §3.5, not a core suite: ten curated
 BNGL-Models `pybnf-jobs/` at positions 1–10. Each member is a whole pinned job
 (model, conf and data), with a fixed-point table of the published parameter
 point plus 20 seeded draws. Four jobs per member: fixed-point correctness
-(objective agreement between the bngsim and legacy BioNetGen backends),
-fixed-point timing (paired cost per objective evaluation), and one end-to-end
-fit per backend at the committed budget. See `docs/fitting.md` for the members,
-the protocol, the PyBNF interpreter and the validation status.
+(objective agreement between PyBioNetFit's bngsim and legacy BioNetGen
+backends), fixed-point timing (paired cost per objective evaluation), and one
+end-to-end fit per backend at the committed budget. See `docs/fitting.md` for
+the members, the protocol, the PyBioNetFit interpreter and the validation
+status.

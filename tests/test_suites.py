@@ -107,7 +107,7 @@ def test_a_member_of_two_suites_gives_each_suite_only_its_capabilitys_jobs(
     ss_jobs = jobs_mod.select(every, cli._expand_suites(["ss-net"], problems))
     assert {j.capability for j in ode_jobs} == {"ode"} and len(ode_jobs) == 2 * 10
     assert {j.capability for j in ss_jobs} == {"steady_state"} and len(ss_jobs) == 4 * 10
-    assert {j.setting for j in ss_jobs} == {"newton", "amici-direct"}
+    assert {j.setting for j in ss_jobs} == {"integration", "amici-direct"}
     assert "model_01" in {j.problem for j in ode_jobs} & {j.problem for j in ss_jobs}
 
 

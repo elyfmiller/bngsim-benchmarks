@@ -44,8 +44,9 @@ LEDGER = Path("published") / "reference-failures.json"
 PLAN = "PLAN.md"
 SECTIONS = ("published", "screening", "bngsim_own")
 # Where each kind of kit runs on the cluster (``verify``): the benchmark's own pixi
-# environment (AMICI 1.2.0 with backported fixes, COPASI 4.49.313 since main 61c1d7d), the
-# AMICI worktree it was built in first, or BioNetGen's command line.
+# environment (AMICI 1.3.0 since 2026-12-15, 1.2.0 with backported fixes before;
+# COPASI 4.49.313 since main 61c1d7d), the AMICI worktree it was built in first, or
+# BioNetGen's command line.
 HOME = Path.home()
 ENVS = {
     "bench": {"manifest": os.environ.get("UPSTREAM_KITS_BENCH_MANIFEST",

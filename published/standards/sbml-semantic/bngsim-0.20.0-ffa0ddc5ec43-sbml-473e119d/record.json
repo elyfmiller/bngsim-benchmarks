@@ -1,0 +1,183 @@
+{
+ "schema": 1,
+ "kind": "standard",
+ "name": "sbml-semantic",
+ "standard": {
+  "source": "sbmlteam/sbml-test-suite",
+  "describe": "3.4.0-36-g473e119dd",
+  "license": "LGPL-2.1-or-later",
+  "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+  "actual_commit": "473e119dd57226c3a7a729d598f9007f06f781c3"
+ },
+ "conventions": "sbml-test-suite",
+ "harness": {
+  "source": "lanl/bngsim",
+  "ref": "v0.20.0",
+  "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83",
+  "bench": "0.1.0"
+ },
+ "bngsim": {
+  "version": "0.20.0",
+  "build_commit": "ffa0ddc5ec43",
+  "stale": false
+ },
+ "environment": {
+  "bngsim": {
+   "version": "0.20.0",
+   "build_commit": "ffa0ddc5ec43",
+   "stale": false,
+   "features": {
+    "antimony": true,
+    "antimony_import": true,
+    "bngl": false,
+    "codegen": true,
+    "cross_compartment_sensitivities": true,
+    "effective_ic_sensitivity": true,
+    "event_sensitivities": true,
+    "klu": true,
+    "lapack_dense": true,
+    "libsbml": true,
+    "mir": true,
+    "nfsim": true,
+    "output_sensitivities": true,
+    "per_species_atol": true,
+    "rulemonkey": true,
+    "sbml_import": true,
+    "sbml_psa": true,
+    "sbml_ssa": true,
+    "tracking_atol": true,
+    "vivarium": false
+   },
+   "codegen_compiler": {
+    "command": "cc",
+    "version": "clang version 21.1.8"
+   }
+  },
+  "bionetgen": {
+   "error": "no BNG2.pl under ./.cache/bionetgen/BioNetGen-2.9.5"
+  },
+  "roadrunner": {
+   "version": "2.12.0"
+  },
+  "copasi": {
+   "version": "4.49.313",
+   "basico": "0.93"
+  },
+  "amici": {
+   "version": "1.2.0",
+   "source": {
+    "url": "https://github.com/wshlavacek/AMICI.git",
+    "vcs": "git",
+    "tag": "v1.2.0-bench.2",
+    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "subdirectory": "python/sdist"
+   },
+   "patched": true,
+   "backports": [
+    "AMICI-dev/AMICI#3566",
+    "AMICI-dev/AMICI#3615",
+    "AMICI-dev/AMICI#3627"
+   ],
+   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
+  },
+  "nfsim": {
+   "version": null,
+   "error": "no NFsim under ./.cache/bionetgen/BioNetGen-2.9.5/bin"
+  },
+  "rulemonkey": {
+   "version": null,
+   "error": "rm_driver not found (run `bench fetch-rulemonkey`, or set BENCH_RULEMONKEY_PATH)"
+  },
+  "loader": {
+   "swapped": false
+  },
+  "harness": {
+   "bench": "0.1.0",
+   "parity_core": {
+    "upstream": "lanl/bngsim",
+    "ref": "v0.20.0",
+    "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83"
+   },
+   "forced_env": {
+    "BNGSIM_CODEGEN_STRICT": "1",
+    "BNGSIM_CODEGEN_JIT": "cc"
+   }
+  },
+  "harness_source": {
+   "commit": "9026ab657206b33529b340f952303add5d9c8ef6",
+   "dirty": true,
+   "source_sha256": "c5c682285a1b08ccc3140d0c820a2fba3c909ebc22670ddf5653eef90641c131"
+  },
+  "host": {
+   "system": "Darwin",
+   "release": "25.6.0",
+   "machine": "arm64",
+   "cpu_model": "Apple M1 Max",
+   "logical_cpus": 10,
+   "microcode": null,
+   "governor": null,
+   "no_turbo": null,
+   "boost": null
+  },
+  "node_type": "Apple M1 Max | arm64 | Darwin",
+  "python": "3.12.16",
+  "text_encoding": "utf-8"
+ },
+ "selection": {
+  "effort": "high",
+  "quick": 0,
+  "case": "",
+  "tag_prefix": ""
+ },
+ "manifest": {
+  "sha256": "99c2576a56a75cde3abe9c9165e172c12e4d0c01699c35d7b1b4f52feb6d9d43",
+  "case_dirs": 1823,
+  "stored": true
+ },
+ "key": "402ec0c704df2d9e92332c15435d576870a84ff5679c0618900342b8812f907b",
+ "files": {
+  "fair": {
+   "path": "sbml_test_suite_results.json",
+   "sha256": "1c147cbd3bf259a375ced38081bf68ce74a98697d3b94f4929279b57f44b5fd4"
+  },
+  "official": {
+   "path": "score_results.json",
+   "sha256": "026d39321a7b1f06d3b9fcad93d0d62ebb98acfe3a6dd26c0a57d6f28be5aa6f"
+  }
+ },
+ "summary": {
+  "fair": {
+   "n_cases": 1823,
+   "n_in_scope": 1789,
+   "n_out_of_scope": 34,
+   "summary": {
+    "bngsim": {
+     "tested": 1789,
+     "pass": 1580,
+     "load_fail": 176,
+     "sim_fail": 33,
+     "value_mismatch": 0,
+     "var_missing": 0,
+     "shape_mismatch": 0,
+     "harness_error": 0,
+     "wall_s_passing": 13.330539206741378,
+     "wall_s_total": 13.567959832260385,
+     "available": true
+    }
+   }
+  },
+  "official": {
+   "counts": {
+    "Match": 1580,
+    "Unsupported": 243
+   },
+   "attempted": 1580,
+   "match": 1580,
+   "timecourse_total": 1789,
+   "timecourse_match": 1580
+  }
+ }
+}

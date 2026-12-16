@@ -185,8 +185,8 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
 from ._common import (amici_solver_settings, amici_solver_stats, amici_steady_stats,
-                      correctness_failures, correctness_timeouts, engine_role, first_solves,
-                      isolated_trial, merge_solver_stats, reproducibility,
+                      bngsim_names, correctness_failures, correctness_timeouts, engine_role,
+                      first_solves, isolated_trial, merge_solver_stats, reproducibility,
                       require_finite_amici, roadrunner_settings, run_isolated, solver_stats,
                       threads)
 
@@ -736,11 +736,16 @@ class BngsimPetab:
         self.rtol = float(self.proto["rtol"])
         names = list(self.model.species_names)
         pos = {n: i for i, n in enumerate(names)}
-        missing = [s for s in prep["states"] if s not in pos]
+        # Each state species and each parameter of the set by BNGsim's name: its SBML
+        # id, or the name BNGsim gave an id it renamed (``bngsim_names``).
+        state = bngsim_names(self.model, prep["states"], pos)
+        missing = [s for s in prep["states"] if state[s] not in pos]
         if missing:
             raise RuntimeError(f"BNGsim reports no species for {len(missing)} state species "
                                f"(e.g. {missing[:3]})")
-        self.columns = [pos[s] for s in prep["states"]]
+        self.columns = [pos[state[s]] for s in prep["states"]]
+        self.param_name = bngsim_names(self.model, self.params, set(self.model.param_names),
+                                       kind="parameters")
         self.factor = prep["amount_factor"]
         self.species_index = pos
         self.stats: dict[str, Any] = {}
@@ -781,9 +786,12 @@ class BngsimPetab:
             size = info["compartments"][d["compartment"]]["size"] if d["hosu"] else 1.0
             self.model.set_concentration(s, float(v / size))
             p = named.get(s)
-            rows[s] = {p: 1.0 / size} if p in self.params else {}
+            rows[s] = {self.param_name[p]: 1.0 / size} if p in self.params else {}
         if self.params:
-            self.model.declare_ic_sensitivity(rows)
+            # By BNGsim's names: unlike set_concentration, declare_ic_sensitivity reads
+            # no SBML id that BNGsim renamed (``bngsim_names``).
+            name = bngsim_names(self.model, rows, self.species_index)
+            self.model.declare_ic_sensitivity({name[s]: row for s, row in rows.items()})
 
     def _start(self, cond) -> None:
         """A condition's parameters, ``reset()``, then its species."""
@@ -971,7 +979,7 @@ class BngsimPetab:
                     self._no_sensitivities.setflags(write=False)
                 return x, self._no_sensitivities
             names = list(ss.sensitivity_params)
-            if names != self.params:
+            if not self._asked_for(names):
                 raise RuntimeError(f"bngsim returned steady-state sensitivities for "
                                    f"{names[:5]}..., not the {n_p} parameters asked for")
             s = np.asarray(ss.sensitivity, dtype=float)[self.columns, :][None, :, :]
@@ -983,12 +991,18 @@ class BngsimPetab:
         if not self.params:
             return x, np.zeros((x.shape[0], x.shape[1], 0))
         names = list(result.sensitivity_params)
-        if names != self.params:
+        if not self._asked_for(names):
             raise RuntimeError(f"bngsim returned sensitivities for {names[:5]}..., not "
                                f"the {n_p} parameters asked for")
         s = np.asarray(result.sensitivities, dtype=float)[lead, self.columns, :]
         self.stats = dict(getattr(result, "solver_stats", None) or {})
         return x, s * self.factor[None, :, None]
+
+    def _asked_for(self, names: list[str]) -> bool:
+        """Whether ``names``, a result's ``sensitivity_params``, are the parameters of
+        the set in order: by SBML id, or by the name BNGsim gave an id it renamed
+        (``bngsim_names``), which is the name it reports."""
+        return names == self.params or names == [self.param_name[p] for p in self.params]
 
     def tensors(self, results) -> tuple[list[np.ndarray], list[np.ndarray]]:
         X, S = [], []

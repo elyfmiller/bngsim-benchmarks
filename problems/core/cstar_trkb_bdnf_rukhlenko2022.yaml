@@ -19,6 +19,7 @@
 id: cstar_trkb_bdnf_rukhlenko2022
 layer: core
 title: "cSTAR core signalling network, TrkB (BDNF), DMSO arm"
+label: "Rukhlenko 2022 (TrkB)"
 source:
   repo: wshlavacek/BNGL-Models
   commit: e1ea38cf2f14aad7d770188a142118ab61c02ace

@@ -81,7 +81,7 @@ def test_sweep_jobs_are_their_own_and_never_a_suites(tmp_path):
 def test_amici_and_rr_sweeps_on_one_corpus_have_distinct_jobs(tmp_path):
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
     _, rr = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
-    _, am = sweeps.jobs(sweeps.SWEEPS["amici-sbml"], root)
+    _, am = sweeps.jobs(sweeps.SWEEPS["amici-sens-sbml"], root)
     assert not {j.id for j in rr} & {j.id for j in am}
     assert am[0].definition["protocol"]["parameters"]["max"] == sweeps.SENS_MAX_PARAMETERS
 
@@ -94,7 +94,7 @@ def test_amici_sweeps_key_the_patched_build_not_just_its_version(monkeypatch, tm
     monkeypatch.setattr(env, "amici_version", lambda: label)
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
 
-    _, sens = sweeps.jobs(sweeps.SWEEPS["amici-sbml"], root)
+    _, sens = sweeps.jobs(sweeps.SWEEPS["amici-sens-sbml"], root)
     assert sens[0].definition["reference_versions"]["amici"] == label
 
     _, ode = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
@@ -103,7 +103,7 @@ def test_amici_sweeps_key_the_patched_build_not_just_its_version(monkeypatch, tm
 
 def test_problem_for_finds_a_sweep_jobs_problem(tmp_path):
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
-    probs, js = sweeps.load_all(root, ["rr-sbml", "amici-sbml"])
+    probs, js = sweeps.load_all(root, ["rr-sbml", "amici-sens-sbml"])
     for j in js:
         assert sweeps.problem_for(j, probs).capabilities == (j.capability,)
 
@@ -387,7 +387,7 @@ def test_sens_arbitration_names_amici_when_finite_differences_and_tight_runs_sid
     assert xv["passed"] and not c.passed
     verdict = {"trajectory": {"passed": True}, "sensitivity": sv_json}
     a, arrays = pair_sens.arbitrate(prep, bn, am, verdict,
-                                    SimpleNamespace(name="amici-sbml", pair="amici"),
+                                    SimpleNamespace(name="amici-sens-sbml", pair="amici"),
                                     isolated, tmp_path, 1.0, j)
     assert a["status"] == "attributed" and a["wrong"] == "amici", a
     assert set(a["basis"]) == {"third engine fd_roadrunner (sensitivities)",
@@ -803,7 +803,7 @@ def test_amici_sweep_bngsim_out_of_budget_beside_an_amici_failure_is_a_timeout(
                         lambda fn, budget, w: {"error": errors[fn], "seconds": 0.0})
     rec = pair_sens.run_correctness(SimpleNamespace(kind="correctness"), None,
                                     {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
-                                    sweeps.SWEEPS["amici-sbml"])
+                                    sweeps.SWEEPS["amici-sens-sbml"])
     assert rec["outcome"] == "TIMEOUT" and rec["amici_error"].endswith("status -1")
 
 
@@ -825,7 +825,7 @@ def _sens_rows(n=3, **extra):
 def test_the_pre_sim_ratio_leaves_out_compiles_from_a_stored_build():
     from bench import sweep_report
 
-    sw = sweeps.SWEEPS["amici-sbml"]
+    sw = sweeps.SWEEPS["amici-sens-sbml"]
     text = "\n".join(sweep_report.render(sw, _sens_rows()))
     assert "pre-simulation, geometric mean" not in text
     assert "not reported; every one of the 3 timed models' compiles came from a stored build" \
@@ -840,7 +840,7 @@ def test_the_pre_sim_ratio_leaves_out_compiles_from_a_stored_build():
 def test_each_mean_counts_the_ratios_it_holds():
     from bench import sweep_report
 
-    sw = sweeps.SWEEPS["amici-sbml"]
+    sw = sweeps.SWEEPS["amici-sens-sbml"]
     rows = _sens_rows()
     rows[0]["ratio_other_ode_over_bngsim_ode"] = 2.0  # a plain ratio on one model alone
     text = "\n".join(sweep_report.render(sw, rows))
@@ -864,7 +864,7 @@ def test_an_amici_sweeps_plain_ratio_counts_only_where_its_plain_solves_were_che
         tmp_path, plain_check, checked):
     from bench import sweep_report
 
-    sw = sweeps.SWEEPS["amici-sbml"]
+    sw = sweeps.SWEEPS["amici-sens-sbml"]
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
     probs, js = sweeps.jobs(sw, root)
     c, t = js
@@ -882,7 +882,7 @@ def test_a_model_compared_on_trajectories_alone_puts_its_ode_times_in_the_plain_
         tmp_path):
     from bench import sweep_report
 
-    sw = sweeps.SWEEPS["amici-sbml"]
+    sw = sweeps.SWEEPS["amici-sens-sbml"]
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
     probs, js = sweeps.jobs(sw, root)
     c, t = js
@@ -984,7 +984,7 @@ def test_the_amici_sweeps_timing_checks_its_plain_solves(monkeypatch, tmp_path):
     job = SimpleNamespace(kind="timing", requires=None, definition={"timing": {
         "warmup_rounds": 1, "min_rounds": 2, "max_rounds": 2, "budget_seconds": 0.0}})
     rec = pair_sens.run_timing(job, None, {"workdir": str(tmp_path)},
-                               sweeps.SWEEPS["amici-net"])
+                               sweeps.SWEEPS["amici-sens-net"])
     pc = rec["measurements"]["plain_check"]
     assert pc["bngsim_ode"]["passed"] and pc["bngsim_ode"]["reproducible"]
     assert pc["amici_ode"]["agrees"] is False and not pc["amici_ode"]["passed"]
@@ -1012,7 +1012,7 @@ def test_publish_checks_the_build_and_node_of_every_timing_it_shows(tmp_path):
 
     from bench import sweep_cli, sweep_report
 
-    sw = sweeps.SWEEPS["amici-sbml"]
+    sw = sweeps.SWEEPS["amici-sens-sbml"]
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), _sbml_entry(2)])
     _, js = sweeps.jobs(sw, root)
     results, fps = tmp_path / "r", _fps()
@@ -1029,10 +1029,10 @@ def test_publish_checks_the_build_and_node_of_every_timing_it_shows(tmp_path):
     _write(results, traj_row["correctness"], "PASS", fps, environment=other, **traj)
     _write(results, traj_row["timing"], "PASS", fps, environment=other, **traj,
            measurements=_timing_record({"bngsim": 0.5, "amici": 1.5}))
-    args = argparse.Namespace(names=["amici-sbml"], root=root, results=results, sample=None,
+    args = argparse.Namespace(names=["amici-sens-sbml"], root=root, results=results, sample=None,
                               match=[], jobs_from=None, out=tmp_path / "pub")
     with pytest.raises(sweep_report.PublishError, match="2 builds and 2 node types"):
-        sweep_report.publish("amici-sbml", sweep_cli.load, args, fps)
+        sweep_report.publish("amici-sens-sbml", sweep_cli.load, args, fps)
 
 
 def test_a_record_labelled_before_the_current_rule_is_flagged_and_not_current(tmp_path):
@@ -1077,7 +1077,7 @@ def test_bngsims_refusal_subclasses_are_refusals():
                           "the state is held within a few ulp of the surface")
 
 
-def test_bngsim_runnetwork_ssa_bngsim_out_of_budget_beside_run_network_is_a_timeout(
+def test_bngsim_run_network_ssa_bngsim_out_of_budget_beside_run_network_is_a_timeout(
         monkeypatch, tmp_path):
     from types import SimpleNamespace
 
@@ -1094,7 +1094,7 @@ def test_bngsim_runnetwork_ssa_bngsim_out_of_budget_beside_run_network_is_a_time
                         lambda fn, budget, w: {"error": out, "seconds": 0.0})
     rec = pair_ssa.run_correctness(SimpleNamespace(kind="correctness"), None,
                                    {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
-                                   sweeps.SWEEPS["bngsim-runnetwork-ssa"])
+                                   sweeps.SWEEPS["bngsim-run_network-ssa"])
     assert rec["outcome"] == "TIMEOUT" and rec["run_network_error"] == out
 
 
@@ -1109,11 +1109,37 @@ def test_only_rows_whose_sedml_sets_a_step_count_are_keyed_by_amicis_budget(tmp_
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1), capped])
     # The correctness jobs only: a row is timed after a PASS, whose AMICI solve
     # finished within any budget (and AMICI only arbitrates rr-sbml).
-    for name, kinds in (("amici-sbml", ("correctness",)), ("rr-sbml", ("correctness",))):
+    for name, kinds in (("amici-sens-sbml", ("correctness",)), ("rr-sbml", ("correctness",))):
         _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
         keyed = {(j.problem, j.kind) for j in js
                  if j.definition.get("amici_step_budget") == AMICI_STEP_BUDGET}
         assert keyed == {("biomd0000000002", k) for k in kinds}, name
+
+
+def test_how_bngsims_names_meet_sbml_ids_keys_the_sbml_and_antimony_correctness_jobs(
+        tmp_path, monkeypatch):
+    # bngsim 0.20.0's rows of a model with an id it renamed (_ant_null for null) were
+    # BNGsim EXCEPTIONs; the harness now finds the id (ode.bngsim_names_key). Timing
+    # runs only after a PASS, the .net path reads no SBML id, and structure looks
+    # nothing up by id: only these correctness jobs are keyed.
+    from bench.capabilities import bngsim_settings, ode
+    from test_sweeps_bng import _bngl_entry
+
+    monkeypatch.setattr(bngsim_settings, "klu_ordering_option", lambda: None)
+    roots = {"biomodels": _corpus(tmp_path / "s", "biomodels", [_sbml_entry(1)]),
+             "ssys": _corpus(tmp_path / "a", "ssys", [_ant_entry("test_models1/m01.ant")]),
+             "bngl-ode": _corpus(tmp_path / "b", "bngl-ode", [_bngl_entry(1)])}
+    keyed = set()
+    for name, sw in sweeps.SWEEPS.items():
+        if sw.corpus not in roots:
+            continue
+        for j in sweeps.jobs(sw, roots[sw.corpus])[1]:
+            if j.definition.get("bngsim_names") == ode.BNGSIM_NAMES:
+                keyed.add((name, j.kind))
+    assert keyed == {(n, "correctness") for n in (
+        "rr-sbml", "amici-ode-sbml", "amici-sens-sbml", "bngsim-bng3-sbml",
+        "settings-ode-sbml", "settings-sens-sbml", "rr-antimony", "amici-ode-antimony",
+        "amici-sens-antimony")}
 
 
 def test_the_sensitivity_path_hands_amici_the_sedml_step_count():
@@ -1246,7 +1272,7 @@ def test_a_sweep_timing_record_says_how_many_rounds_ran_and_why(monkeypatch, tmp
     monkeypatch.setattr(pair_sens, "_amici", lambda prep, w: Engine())
     monkeypatch.setattr(pair_sens, "_AmiciPlain",
                         lambda am: SimpleNamespace(run=lambda: _after_a_tick(X)))
-    sw = sweeps.SWEEPS["amici-net"]
+    sw = sweeps.SWEEPS["amici-sens-net"]
     # The rule a job carries, with an interval no timing can miss: it stops at round 5.
     timing = {**sweeps.timing_protocol(sw, pair_sens.TIMING_PROTOCOL), "ci_half_width": 1e9}
     job = SimpleNamespace(kind="timing", requires=None, definition={"timing": timing})

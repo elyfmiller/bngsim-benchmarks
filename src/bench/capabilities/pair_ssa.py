@@ -1,6 +1,6 @@
 """The exact-SSA sweep's pair: BNGsim against BioNetGen's run_network on the same network.
 
-The ``bngsim-runnetwork-ssa`` sweep (``bench.sweeps``) compares BNGsim's exact SSA
+The ``bngsim-run_network-ssa`` sweep (``bench.sweeps``) compares BNGsim's exact SSA
 (``Simulator(method="ssa")``) with run_network's direct method (``-p ssa``, a fresh
 process per trajectory, as BNG2.pl runs ``simulate({method=>"ssa"})``) on every model
 of the ``bngl-ssa`` corpus: the ``bngl-ode`` models whose network is small enough for

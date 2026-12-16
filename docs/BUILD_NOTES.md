@@ -38,7 +38,8 @@ untouched; this is additive.
 | --- | --- | --- | --- |
 | **BNGsim** (system under test) | PyPI wheels for x86-64 and, since 0.17.3, aarch64 (`manylinux_2_28`; not yet tried here); **aarch64 builds from the `v0.19.0` git checkout** | moderate CMake (SUNDIALS vendored) | no |
 | **run_network** (BioNetGen) | no aarch64 prebuilt; **build from 2.9.3 source** | moderate CMake | no |
-| **AMICI** | no wheels anywhere; **built from source** on every platform: the environment pins a git tag of a fork, 1.2.0 plus upstream fixes (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
+| **AMICI** | no wheels anywhere; **built from source** on every platform: the environment pins the 1.3.0 release's PyPI sdist (x86-64 and aarch64 alike) | moderate (SUNDIALS vendored); needs a C/C++ toolchain | no |
+| **BioNetGen 3** (BNG3) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`bionetgen==3.0.0a1` on PyPI; not yet tried on aarch64 here) | none | no |
 | **COPASI** (via BASICO) | **prebuilt `manylinux_2_28` wheels on x86-64 _and_ aarch64** (`python-copasi`); `copasi-basico` is pure Python | none — no build on any platform | no |
 | **libRoadRunner** | **no aarch64 wheel and no sdist on PyPI**; **built from source (done)** | moderate CMake | yes — satisfied by a prebuilt conda-forge LLVM |
 
@@ -48,15 +49,12 @@ at the exact version libRoadRunner wants (13.0.x), and RoadRunner's
 `FindLLVM.cmake` discovers it through `llvm-config`. Installing that prebuilt
 LLVM turns what used to be a multi-hour build into an ordinary ~6-minute CMake
 build. run_network builds from source with no LLVM dependency; AMICI compiles
-from source (no LLVM) on both platforms, from the fork tag `pixi.toml` pins — on an
-out-of-tree env, install it from that git source, not from PyPI, so its
-`direct_url.json` names the patched build, and without build isolation, after
-`swig==4.5.1`, `setuptools`, `numpy`, `cmake-build-extension==0.6.0` and (Linux)
+from source (no LLVM) on both platforms, from the PyPI sdist `pixi.toml` pins — on an
+out-of-tree env, install it without build isolation, after `swig==4.5.1`,
+`setuptools`, `numpy`, `cmake-build-extension==0.6.0` and (Linux)
 `scipy-openblas64==0.3.30.0.1`, so its core's SWIG is the env's (`uv pip install
---no-build-isolation
-"git+https://github.com/wshlavacek/AMICI.git@v1.2.0-bench.2#subdirectory=python/sdist"`;
-see the AMICI section below); COPASI needs no build at all — its aarch64 wheel
-installs like any other.
+--no-build-isolation amici==1.3.0`; see the AMICI section below); COPASI needs no
+build at all — its aarch64 wheel installs like any other.
 
 ## aarch64 cluster tooling
 
@@ -352,10 +350,9 @@ the two platform legs stay comparable.
   (what BNGsim reports), while COPASI's particle *number* is that amount times
   Avogadro.
 - **AMICI** publishes no wheels, only a PyPI sdist, so it is built from source on
-  every platform. The environment builds it from a git tag rather than the sdist
-  (see the version note below): pixi clones the tag and builds its `python/sdist`
-  directory, the tree AMICI's sdist is made from, compiling the C++/SWIG core
-  locally on x86-64 and aarch64 alike (SUNDIALS is vendored; no LLVM). It also
+  every platform: pixi builds the pinned release's sdist (see the version note
+  below), compiling the C++/SWIG core locally on x86-64 and aarch64 alike
+  (SUNDIALS is vendored; no LLVM). It also
   compiles a fresh C++ module per model at runtime via `sbml2amici`, using
   `$CC`/`$CXX` — so the conda-toolchain ABI discipline that the BNGsim core needs
   (build against the env's own `libstdc++`, not the system GCC 8.5) applies to
@@ -368,8 +365,9 @@ the two platform legs stay comparable.
       target — are what the compile sees, not the node's system packages.
     - **AMICI's core is built without build isolation, against one pinned SWIG**
       (`[pypi-options] no-build-isolation = ["amici"]`; `swig = "==4.5.1"` both as a
-      conda and as a PyPI dependency). 1.2.0 refuses to compile a model whose SWIG
-      differs from the one its core was built with (`AmiciVersionError`, AMICI #3487).
+      conda and as a PyPI dependency). AMICI (since 1.2.0; 1.3.0 still) refuses to
+      compile a model whose SWIG differs from the one its core was built with
+      (`AmiciVersionError`, AMICI #3487).
       Isolated, the core's build drew whatever `swig` PyPI served at install time,
       while every model compiles with the env's own; built in the env, both are the
       pinned 4.5.1 (the core's CMake finds the env's `swig4.0`, each model takes its
@@ -396,15 +394,13 @@ the two platform legs stay comparable.
       compiling `hdf5.cpp`. OFF skips an unused native dependency and makes the
       build self-contained. It must hold both at install time and when each
       model's `sbml2amici` reconfigures, hence global rather than linux-64-only.
-  - **Version: AMICI 1.2.0 plus backported upstream fixes.** The latest release,
-    1.2.0, has bugs that break the suite (a solver-reuse regression, and an import
-    failure on one of its models), fixed on AMICI's main but not yet released; the
-    environment builds 1.2.0 with those fixes and nothing else, from
-    the tag `v1.2.0-bench.2` of the fork `github.com/wshlavacek/AMICI`
-    (`pixi.toml` names the tag, `pixi.lock` pins its commit, `f9f0dfe3`;
-    `git diff v1.2.0 v1.2.0-bench.2` is the upstream changes only). The fixes,
-    backported as their source and changelog changes (their test-file changes did
-    not apply to 1.2.0):
+  - **Version: AMICI 1.3.0, the latest release** (2026-12-15), from PyPI. Until
+    then the environment built 1.2.0 plus three upstream fixes 1.2.0 lacked (a
+    solver-reuse regression, a stale stop time, and an import failure on one of its
+    models), from the tag `v1.2.0-bench.2` of the fork `github.com/wshlavacek/AMICI`
+    (commit `f9f0dfe3`). 1.3.0 carries all three: its release notes list them, and
+    each merge commit is an ancestor of the `v1.3.0` tag. So the fork and its
+    `env.AMICI_BACKPORTS` entry are gone. The fixes:
       - AMICI-dev/AMICI#3566, reactivate root functions when a solver is reused
         (fixes #3512: a reused `Solver` kept a root function that sat at zero
         through one simulation inactive in the next, so it missed an event in its
@@ -416,35 +412,69 @@ the two platform legs stay comparable.
         compartment imports (fixes #3620: Winter 2017, BIOMD0000000627, failed to
         import with `'Compartment' object has no attribute 'getValue'`).
 
-    The tag keeps the release's `version.txt`, so `amici.__version__` reads
-    `1.2.0` (a local version label such as `1.2.0+bench.1` breaks every model
-    compile: AMICI writes the first three dot-fields of its version, `1.2.0+bench`,
-    into each model's `find_package`, which CMake rejects). The build is named by
-    where it was installed from instead: `env.amici_identity()` reads the git
-    source (URL, tag, commit, subdirectory) from the installed distribution's
-    `direct_url.json`, records `patched: true` and the upstream pull requests the
-    commit carries (`env.AMICI_BACKPORTS`), and names it `1.2.0 + backported fixes
-    (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)`. That label, never the bare
-    version, is what every result is keyed on (`reference_versions`) and what
-    staleness reasons and the published environment line show; `bench staleness`
-    derives the same label from `pixi.toml` and `pixi.lock`. A git install that
-    records no commit cannot be identified, and `bench doctor` FAILs it. **Still
-    open** upstream, with no fix: #3513, an output time within rounding of a
-    previous output time or of an event time comes back NaN with
-    `rdata.status == 0` (a success status on wrong output). Every AMICI adapter
-    (ode, steady, sens and their SBML paths) checks everything it reads from AMICI
-    and raises `AmiciNonFiniteOutput` on a NaN or infinity ("non-finite output with
+    Installed from a package index, AMICI writes no `direct_url.json`, and
+    `env.amici_identity()` names it by its version, `1.3.0`: that is what every
+    result is keyed on (`reference_versions`) and what staleness reasons and the
+    published environment line show. Every result keyed on the fork's label, `1.2.0
+    + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)`, is out of date
+    against it. A build from git still reports the version of the release it
+    started from, so `env.amici_identity()` still names one by its source instead
+    (URL, tag, commit and subdirectory, from `direct_url.json`; `patched: true`):
+    `<version> + backported fixes (...)` for a commit in `env.AMICI_BACKPORTS`,
+    which is empty now, `<version> + unreleased changes (...)` for any other, never
+    the bare version. Such a build must keep the release's `version.txt` (a local
+    version label such as `1.2.0+bench.1` breaks every model compile: AMICI writes
+    the first three dot-fields of its version, `1.2.0+bench`, into each model's
+    `find_package`, which CMake rejects). A git install that records no commit
+    cannot be identified, and `bench doctor` FAILs it.
+
+    AMICI-dev/AMICI#3513 (an output time within rounding of a previous output time
+    or of an event time came back NaN with `rdata.status == 0`, a success status on
+    wrong output) was closed as completed on 2026-12-15, after a maintainer
+    re-checked it on 1.3.0. The guard stays, as a defence: every AMICI adapter (ode,
+    steady, sens and their SBML paths) checks everything it reads from AMICI and
+    raises `AmiciNonFiniteOutput` on a NaN or infinity ("non-finite output with
     status success (AMICI-dev/AMICI#3513)"), so such a run is recorded as AMICI's
     failure, never a pass or a DIFF of BNGsim. The adapters also build a fresh
-    `create_solver()` per run, so #3512 could not reach them in any case. Move to
-    the first AMICI release that carries all three fixes, and drop the fork and
-    its `AMICI_BACKPORTS` entry.
+    `create_solver()` per run, so #3512 could not reach them in any case.
+
+    What else 1.3.0 changes, and how the harness meets it:
+      - A model import now owns its output directory: it removes a previous import
+        there and raises `FileExistsError` if the directory holds other top-level
+        entries (a `.amici_model.json` marker records what AMICI wrote; a
+        directory from an older AMICI is recognized by its `setup.py`, as one
+        model's). No adapter writes anything else into one: the SBML sits beside
+        it, and the store of compiled models (below) writes `model.xml` and
+        `BUILD.json` beside its `amici_model/`, never in it. The ode, steady, sens
+        and sens-sbml directories (`amici_model`, `amici_steady`,
+        `amici_sens_model`, `amici_petab_model`) are in the job's scratch, made new
+        for each job, and builds that share one (a sens-sbml engine's parts, a
+        timing job's trial and timed builds) run one after another, the earlier one
+        in a forked child that has exited, so clearing it costs nothing. The sens-conformance cases' SBML share one directory of the
+        cache, which outlives a run, so each case compiles into its own
+        (`amici_oracle_<case>`, as each fixture has `amici_<fixture>`): the single
+        `amici_oracle` an older AMICI filled with every case's package would be
+        refused. The store keeps only the model's package, not the marker, and
+        `import_model_module` does not read the marker, so a stored build imports
+        as before.
+      - `amici.SbmlImporter` and `amici.MeasurementChannel` are deprecated, and so
+        is reaching a submodule after a bare `import amici`: the adapters import
+        `SbmlImporter` from `amici.importers.sbml` and `MeasurementChannel` from
+        `amici.importers.utils` (the vendored `src/bench/standards/_vendor/` is
+        left as it came).
+      - PEtab support needs petab (libpetab-python) >= 0.11.0, and 1.3.0 needs
+        sbmlmath >= 0.5.0 and NumPy >= 2.2: the lock already holds petab 0.11.0
+        (pinned), sbmlmath 0.5.0/0.6.0 and NumPy 2.5.
+      - AMICI's own test models (`amici/testing/models.py`, the sens-conformance
+        fixtures' source) differ from the fork's only in their import lines;
+        `sens_conformance.fixtures.FIXTURE_SOURCE` names v1.3.0's commit
+        (`5dd7069c`) and that file's sha256.
 
     The core and every model are built with the env's one pinned `swig` (see the
     build-isolation note above), and `bench doctor`'s AMICI self-test (a compile and
     a run) checks that they still agree. pixi does not rebuild an installed AMICI
     when only its build options change, and uv reuses a cached wheel of the same
-    commit: to rebuild, uninstall it from the env (`uv pip uninstall --python
+    version: to rebuild, uninstall it from the env (`uv pip uninstall --python
     .pixi/envs/default/bin/python amici`) and install with an empty cache
     (`PIXI_CACHE_DIR=<empty dir> pixi install --locked`), or clear
     `~/.cache/rattler/cache/uv-cache/{sdists,builds}-*` for amici (it keys the sdist
@@ -468,13 +498,13 @@ imports it instead:
   from) and `BUILD.json` (the key's parts, the compile's seconds as measured when it
   was made, how it ran in parallel, the CPU it was made on, the date).
 - **The key** is the sha256 of: each input file's bytes (the SBML; for a sens-sbml
-  PEtab problem every PEtab table); the AMICI build (`env.amici_version()`, which
-  names the fork commit); every keyword the adapter gives the importer (the module
+  PEtab problem every PEtab table); the AMICI build (`env.amici_version()`: a
+  release by its version, a build from git by its source and commit); every keyword the adapter gives the importer (the module
   name, `generate_sensitivity_code`, `compute_conservation_laws`, the observation
   model by its channels' fields, the fixed parameters; a test ties each adapter's
   keywords to its key); the compiler (`$CXX --version`'s first line, not its path,
   so another environment of the same lock shares builds); every environment variable
-  AMICI 1.2.0 reads that changes what it makes, as set or unset (`AMICI_CXXFLAGS`,
+  AMICI reads that changes what it makes (1.2.0 and 1.3.0 alike), as set or unset (`AMICI_CXXFLAGS`,
   `AMICI_LDFLAGS`, `CXXFLAGS`, `CPPFLAGS`, `LDFLAGS`, `ENABLE_AMICI_DEBUGGING`,
   `ENABLE_GCOV_COVERAGE`, `AMICI_EXTRACT_CSE`, `AMICI_EXPERIMENTAL_SBML_NONCONST_CLS`,
   and `GITHUB_ACTIONS`, under which its SBML importer turns that last switch on);
@@ -566,7 +596,7 @@ and its SBML export) and refuses, naming the parts that differ, unless the SBML 
 byte for byte the build's and the importer's keywords, module name, AMICI build,
 compiler (the one the build's CMake cache names) and Python ABI are this
 environment's. Two things it takes on trust: BUILD.json's `amici` label (the build
-itself checks only AMICI's release number, `1.2.0`, when it is imported), and, unless
+itself checks only AMICI's release number when it is imported), and, unless
 BUILD.json gives them, the tools' versions and the build environment, which are
 taken from the environment the import runs in and listed in the stored BUILD.json
 under `assumed_from_import_environment`. It writes to the store jobs use (`--cache`'s
@@ -618,10 +648,45 @@ The reason:
   (infinite at `x = 0`). In the importing process it is
   `10**h*(x/10**K)**(10**h - 1)/10**K`.
 
-AMICI's main branch has the same worker code (December 2026). The same holds for a build
-with sensitivities (`dwdp.cpp` and `dydp.cpp` differ as well). A parallel import could be
-used once AMICI applies the patch in the pool's workers too, after the three-model check
-passes.
+AMICI's main branch had the same worker code (early December 2026). The same holds for a
+build with sensitivities (`dwdp.cpp` and `dydp.cpp` differ as well). AMICI 1.3.0's pool
+workers apply the patch too: `tests/amici_pool_derivative.py` finds them patched and
+their derivative of the power no longer divides by `x` (on 1.2.0 they did not, and it
+did). Builds still import serially: a parallel import could be used after the
+three-model check passes on 1.3.0, which has not been run.
+
+## BioNetGen 3 (BNG3)
+
+A reference ODE engine on both ODE suites (`Bng3ODE` and `Bng3SBML` in
+`bench.capabilities.ode`). It is installed from PyPI with no build: `pixi.toml` pins
+`bionetgen==3.0.0a1`, whose wheels cover linux-64, osx-arm64 and linux-aarch64.
+
+- **The package name is PyBioNetGen's.** RuleWorld publishes BNG3 as `bionetgen` 3.x;
+  every version below 3 is PyBioNetGen, a different program. `env.bng3_identity()`
+  reports anything below 3 as an error that names PyBioNetGen, and `bench doctor`
+  prints it, so an out-of-tree environment that picked up PyBioNetGen fails there,
+  not in a job.
+- **It reads the `.net` through BNGL actions.** BNG3's Python `load()` parses BNGL
+  only, so the adapter writes `readFile({file=>"model.net"})` and
+  `simulate({method=>"ode", backend=>"native", ...})` and executes them. The
+  actions are kept in the job's record. BNG3's `simulate` action ignores an option it
+  does not read without an error, so the adapter names only options it reads
+  (`tests/test_ode_bng3.py` holds the list).
+- **Its own solvers, never BNGsim.** The wheel is built without BNG3's optional
+  BNGsim backend, and the actions name `backend=>"native"`, so that
+  `BIONETGEN_FINITE_BACKEND` cannot select it in a build that has it. Its native
+  ODE path drives SUNDIALS CVODE as run_network does (BDF, Newton, CVODE's
+  difference-quotient Jacobian), so on a dense solve the two take much the same
+  steps.
+- **It picks its own linear solver by size.** Below 500 species it is dense, as
+  run_network is run; from 500 it is GMRES with no preconditioner, retried once
+  dense when CVODE fails up to 2,000 species, and no `simulate` option makes it
+  dense (3.0.0a1, `cpp/engine/OdeIntegrator.cpp`). The record names the one it
+  picks (`ode.bng3_linear_solver`). Setting `BNG3_CVODE_STATS` makes BNG3 print
+  CVODE's counters to stderr, linear iterations included, which tells the two
+  apart.
+- **No PSA reference.** BNG3's Python wrapper does not pass `seed` to its PSA or PLA
+  methods in 3.0.0a1, so a run cannot be reproduced; it is not used as one.
 
 ## Network-free references: standalone NFsim and RuleMonkey
 

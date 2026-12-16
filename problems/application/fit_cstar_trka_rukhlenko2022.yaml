@@ -1,6 +1,7 @@
 id: fit_cstar_trka_rukhlenko2022
 layer: application
 title: Rukhlenko 2022 cSTAR TrkA/NGF fit
+label: "Rukhlenko 2022 (TrkA)"
 source:
   repo: wshlavacek/BNGL-Models
   commit: e1ea38cf2f14aad7d770188a142118ab61c02ace

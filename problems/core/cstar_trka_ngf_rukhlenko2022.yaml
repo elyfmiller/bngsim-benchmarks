@@ -19,6 +19,7 @@
 id: cstar_trka_ngf_rukhlenko2022
 layer: core
 title: "cSTAR core signalling network, TrkA (NGF), DMSO arm"
+label: "Rukhlenko 2022 (TrkA)"
 source:
   repo: wshlavacek/BNGL-Models
   commit: e1ea38cf2f14aad7d770188a142118ab61c02ace

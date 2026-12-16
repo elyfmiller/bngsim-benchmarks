@@ -56,6 +56,8 @@ SUITES: dict[str, tuple[str, tuple[str, ...]]] = {
 
 # A PEtab problem's tables (a spec's ``petab:`` block): the YAML is optional.
 PETAB_ROLES = ("yaml", "conditions", "measurements", "observables", "parameters")
+# The longest ``label`` a problem may give itself: a table column, not a title.
+LABEL_MAX = 32
 PETAB_REQUIRED = ("conditions", "measurements", "observables", "parameters")
 
 # Formats a member may be converted to from its pinned source (a spec's ``derived``
@@ -105,6 +107,8 @@ class Problem:
     # routine suites (docs/showcases.md): the jobs stay available by name, while
     # suite selection, publication, staleness and release runs do not take them.
     showcase: tuple[str, ...] = ()
+    # A short name for the results tables, where "Author Year" is ambiguous.
+    label: str = ""
 
     def protocol_for(self, capability: str) -> dict[str, Any]:
         return self.protocol[capability]
@@ -1043,7 +1047,7 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
     allowed = {
         "id", "layer", "title", "source", "publications", "verification",
         "capabilities", "protocol", "size", "suites", "petab", "derived",
-        "showcase",
+        "showcase", "label",
     }
     for k in sorted(set(data) - allowed):
         errs.append(f"unknown key {k!r}")
@@ -1061,6 +1065,15 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
     title = data.get("title")
     if not isinstance(title, str) or not title.strip():
         errs.append("title: required")
+
+    # The short name the results tables give the model, where its first
+    # publication's "Author Year" is not enough to tell it from another member
+    # (bench.summary.model_label).
+    label = data.get("label", "")
+    if not isinstance(label, str) or (data.get("label") is not None and not label.strip()) \
+            or len(label) > LABEL_MAX:
+        errs.append(f"label: a short name, at most {LABEL_MAX} characters")
+        label = ""
 
     source = data.get("source")
     if not isinstance(source, dict):
@@ -1217,6 +1230,7 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
         petab={k: {kk: str(vv) for kk, vv in v.items()} for k, v in petab.items()},
         derived=dict(derived) if isinstance(derived, dict) else {},
         showcase=tuple(showcase),
+        label=label.strip(),
     )
 
 

@@ -164,16 +164,27 @@ def _git_direct_url(commit=_PATCHED_COMMIT, tag="v1.2.0-bench.2"):
 
 
 def test_amici_from_pypi_is_named_by_its_version(monkeypatch):
-    # An install from a package index writes no direct_url.json: the version names it.
-    ident = _amici_identity_of(monkeypatch, _FakeDist("1.2.0"))
-    assert ident == {"version": "1.2.0"}
+    # An install from a package index (the environment's: AMICI 1.3.0) writes no
+    # direct_url.json: the version names it.
+    ident = _amici_identity_of(monkeypatch, _FakeDist("1.3.0"))
+    assert ident == {"version": "1.3.0"}
     monkeypatch.setattr(env, "amici_identity", lambda: ident)
-    assert env.amici_version() == "1.2.0"
+    assert env.amici_version() == "1.3.0"
 
 
-def test_the_patched_amici_is_named_by_its_git_source_never_as_the_release(monkeypatch):
-    # The fork's tag keeps the release's version.txt, so the version reads 1.2.0; the
-    # install's direct_url.json says it is 1.2.0 plus backported fixes, from where.
+_BACKPORTS = ("AMICI-dev/AMICI#3566", "AMICI-dev/AMICI#3615", "AMICI-dev/AMICI#3627")
+
+
+def test_the_environment_pins_no_patched_amici_build():
+    # 1.3.0 carries every fix the fork backported: no fork commit is named any more.
+    assert env.AMICI_BACKPORTS == {}
+
+
+def test_a_patched_amici_is_named_by_its_git_source_never_as_the_release(monkeypatch):
+    # A fork's tag (as the environment pinned before 1.3.0) keeps the release's
+    # version.txt, so the version reads 1.2.0; the install's direct_url.json says it
+    # is 1.2.0 plus backported fixes, from where.
+    monkeypatch.setitem(env.AMICI_BACKPORTS, _PATCHED_COMMIT, _BACKPORTS)
     ident = _amici_identity_of(monkeypatch, _FakeDist(
         "1.2.0", {"direct_url.json": _git_direct_url()}))
     label = "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
@@ -220,10 +231,15 @@ def test_amici_identity_ignores_an_unreadable_direct_url(monkeypatch, text):
     assert ident == {"version": "1.2.0"}
 
 
-def test_the_label_names_the_build_the_environment_pins():
-    assert env.amici_label("1.2.0", "https://github.com/wshlavacek/AMICI.git",
-                           "v1.2.0-bench.2", _PATCHED_COMMIT) == \
-        "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+def test_the_label_names_a_git_build_by_what_it_carries(monkeypatch):
+    def label():
+        return env.amici_label("1.2.0", "https://github.com/wshlavacek/AMICI.git",
+                               "v1.2.0-bench.2", _PATCHED_COMMIT)
+
+    # The fork the environment pinned before 1.3.0 is no longer a known commit.
+    assert label() == "1.2.0 + unreleased changes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    monkeypatch.setitem(env.AMICI_BACKPORTS, _PATCHED_COMMIT, _BACKPORTS)
+    assert label() == "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
 
 
 def test_amici_identity_reports_absence_as_an_error(monkeypatch):

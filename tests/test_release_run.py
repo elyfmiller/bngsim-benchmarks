@@ -160,7 +160,7 @@ name = "x"
 
 [pypi-dependencies]
 bngsim = "==0.18.0"
-amici = "==1.1.0"
+amici = "==1.3.0"
 """
 SPECS = 'SUITES = {\n    "ode-net": ("ode", ("bngl",)),\n    "ssa-net": ("ssa", ("bngl",)),\n}\n'
 
@@ -493,6 +493,49 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     m = json.loads((run / "RUN.json").read_text())
     assert m["round"] == 2 and m["submissions"][-1]["role"] == "chain"
     assert m["submissions"][-1]["round"] == 2
+
+
+def test_sweeps_driver_reenters_the_environment_with_yaml(monkeypatch):
+    """sweeps_run.py re-execs on a compute node with a clean environment, which hides
+    a user-site PyYAML; it must re-enter the pixi environment as release_run does."""
+    sr = rr._sweeps_run()
+    seen = []
+    monkeypatch.setattr(rr, "_in_an_environment_with_yaml", lambda *a: seen.append(a))
+    monkeypatch.setattr(sr, "cmd_launch", lambda args: 0)
+    assert sr.main(["launch", "0.19.0"]) == 0
+    assert seen == [(Path(sr.__file__).resolve(), ["launch", "0.19.0"])]
+
+
+def test_prepare_env_provisions_pybnf_for_fit_net_only(tmp_path, shell):
+    """A fresh run worktree has no .venv-pybnf; launch must create it before doctor,
+    or fit-net's submission fails (the 0.20.0 re-run's first launch did)."""
+    run = rr.Run(tmp_path / "run", manifest={
+        "suites": ["fit-net"], "bench": "fakebench", "python": "fakepython"})
+    run.path.mkdir()
+    (run.state / "logs").mkdir(parents=True)
+    (run.path / rr.CORRECTNESS_CONFIG).write_text(yaml.safe_dump(CORR_CFG))
+    calls = []
+    shell.on(lambda a: a[0] == "fakepython",
+             lambda a, kw: calls.append(a) or rr.Done(0, "provisioned\n"))
+    shell.on(lambda a: a[0] == "fakebench", lambda a, kw: rr.Done(0, "READY\n"))
+    args = argparse.Namespace(no_install=True, allow_not_ready=False)
+
+    rr._prepare_env(run, args)
+    assert calls == [["fakepython", "tools/provision_pybnf.py"]]
+
+    # A resume with the environment installed reuses the interpreter it made.
+    py = run.path / ".venv-pybnf" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.write_text("", encoding="utf-8")
+    calls.clear()
+    rr._prepare_env(run, args, install=False)
+    assert calls == []
+
+    # The other suites need no PyBNF interpreter.
+    run.manifest["suites"] = ["ode-net"]
+    calls.clear()
+    rr._prepare_env(run, args)
+    assert calls == []
 
 
 def test_launch_refuses_a_commit_that_does_not_pin_the_release(tmp_path, shell, capsys):
@@ -854,7 +897,7 @@ def test_bump_pins_locks_doctors_and_commits_on_a_new_branch(tmp_path, shell, ca
                             capture_output=True, text=True, check=True).stdout.strip()
     assert branch == "bump-bngsim-0.19.0"
     toml = (wt / "pixi.toml").read_text()
-    assert 'bngsim = "==0.19.0"' in toml and 'amici = "==1.1.0"' in toml
+    assert 'bngsim = "==0.19.0"' in toml and 'amici = "==1.3.0"' in toml
     body = subprocess.run(["git", "-C", str(wt), "log", "-1", "--format=%b", "HEAD~1"],
                           capture_output=True, text=True, check=True).stdout
     assert "from 0.18.0 to 0.19.0" in body and "Only bngsim's entries change." in body
@@ -1254,7 +1297,7 @@ def test_engine_pins_read_the_checkouts_own_files():
                           (REPO / "src/bench/fetch.py").read_text())
     from bench import fetch as bench_fetch
     assert pins["bionetgen"]["version"] == bench_fetch.BIONETGEN_VERSION
-    assert pins["amici"]["version"] == "1.2.0" and "fork tag" in pins["amici"]["how"]
+    assert pins["amici"] == {"engine": "AMICI", "version": "1.3.0", "how": "pinned in pixi.toml"}
     assert pins["python-libsbml"]["how"] == "pinned in pixi.toml"
     assert rr.release_key(pins["python-libsbml"]["version"])
     manifest = tomllib_loads((REPO / "pixi.toml").read_text())
@@ -1274,7 +1317,10 @@ def tomllib_loads(text):
 
 PINS = {"libroadrunner": {"engine": "libRoadRunner", "version": "2.12.0", "how": "pinned"},
         "python-copasi": {"engine": "COPASI", "version": "4.49.313", "how": "pinned"},
-        "amici": {"engine": "AMICI", "version": "1.2.0", "how": "fork tag v1.2.0-bench.2"},
+        # As AMICI was pinned before 1.3.0: a fork's patched build (engine_pins gives
+        # such a pin the fixes it backports).
+        "amici": {"engine": "AMICI", "version": "1.2.0", "how": "fork tag v1.2.0-bench.2",
+                  "fixes": [3566, 3615]},
         "bionetgen": {"engine": "BioNetGen (with NFsim)", "version": "2.9.5", "how": "fetch.py"}}
 
 
@@ -1297,6 +1343,21 @@ def test_engine_report_says_who_is_behind_and_keeps_amici_on_its_patches():
     assert any(ln.startswith("BioNetGen (with NFsim): could not check (OSError") for ln in lines)
     assert any(ln.startswith("AMICI 1.2.0 (fork tag v1.2.0-bench.2): the pin is a patched")
                for ln in lines)
+
+
+def test_an_amici_release_pin_is_behind_only_when_a_newer_release_is_out():
+    # Pinned to a release (as now, 1.3.0), AMICI is checked as any engine is: no
+    # backported fixes to look up, and nothing to say while it is the newest.
+    pins = {"amici": {"engine": "AMICI", "version": "1.3.0", "how": "pinned in pixi.toml"}}
+    fetch = fake_fetch()
+    row = rr.engine_report(pins, fetch)[0]
+    assert row["latest"] == "1.3.0" and not row["behind"] and row["note"] == ""
+    assert "fixes" not in row and not any("/pulls/" in u for u in fetch.calls)
+    assert rr.engine_lines([row]) == []
+    row = rr.engine_report(pins, fake_fetch(latest={"amici": "1.4.0"}))[0]
+    assert row["behind"]
+    assert rr.engine_lines([row]) == ["AMICI 1.4.0 is out; the suite runs 1.3.0 "
+                                      "(pinned in pixi.toml)"]
 
 
 def test_check_exits_12_when_only_engines_are_behind(tmp_path, shell, local_main, capsys):

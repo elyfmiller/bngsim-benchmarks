@@ -1,5 +1,5 @@
 {
- "schema": 1,
+ "schema": 2,
  "bngsim_release": {
   "version": "0.20.0",
   "releases": [
@@ -25,6 +25,15 @@
   ],
   "checked": "2026-12-15"
  },
+ "shown_release": {
+  "version": "0.20.0",
+  "builds": [
+   "ffa0ddc5ec43"
+  ],
+  "node_types": [
+   "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux"
+  ]
+ },
  "skipped_releases": {
   "0.17.3": "skipped by decision 2026-11-25; the next measured release is 0.17.4"
  },
@@ -34,16 +43,14 @@
  "suites": [
   {
    "suite": "fit-net",
-   "description": "PyBNF parameter fitting on curated BNGL-Models jobs: fixed-point objective agreement, paired cost per objective evaluation, and end-to-end fits on the bngsim and legacy BioNetGen backends",
+   "description": "This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or BioNetGen simulating the model, on curated fitting problems from BNGL-Models.",
    "capability": "fit",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "fit-net/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "fit-net/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:01:34Z",
    "bngsim": {
     "version": "0.20.0",
@@ -75,13 +82,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -111,17 +119,14 @@
   },
   {
    "suite": "ode-net",
-   "description": "ODE on the `.net` generated from published BNGL",
+   "description": "This suite tests simulation with ordinary differential equations (ODEs) of reaction networks (.net files) that BioNetGen generates from published BNGL models.",
    "capability": "ode",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ode-net/bngsim-0.17.2-932ea5e13396",
-    "ode-net/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:01:57Z",
    "bngsim": {
     "version": "0.20.0",
@@ -153,13 +158,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -182,25 +188,24 @@
    },
    "reference_failures": {
     "failures": 2,
-    "not_filed": 2
+    "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
+   ],
    "notes": []
   },
   {
    "suite": "ode-sbml",
-   "description": "ODE on published SBML, read as it is",
+   "description": "This suite tests ODE simulation of published SBML models, read as they are.",
    "capability": "ode",
    "formats": [
     "sbml"
    ],
    "members": 10,
    "snapshot": "ode-sbml/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ode-sbml/bngsim-0.17.2-932ea5e13396",
-    "ode-sbml/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:02:18Z",
    "bngsim": {
     "version": "0.20.0",
@@ -232,13 +237,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -262,22 +268,22 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
+   ],
    "notes": []
   },
   {
    "suite": "ssa-sbml",
-   "description": "exact SSA on published SBML, amounts as molecule counts",
+   "description": "This suite tests exact stochastic simulation (Gillespie's algorithm) of published SBML models, with amounts taken as molecule counts.",
    "capability": "ssa",
    "formats": [
     "sbml"
    ],
    "members": 10,
    "snapshot": "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ssa-sbml/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:02:40Z",
    "bngsim": {
     "version": "0.20.0",
@@ -309,13 +315,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -346,16 +353,14 @@
   },
   {
    "suite": "ss-net",
-   "description": "steady state on the `.net` generated from published BNGL",
+   "description": "This suite tests steady-state calculation for reaction networks (.net files) that BioNetGen generates from published BNGL models. Each model has two tests of the same BNGsim calculation. The amici-direct test adds AMICI's two Newton-solver modes to the reference simulators of the other test.",
    "capability": "steady_state",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "ss-net/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ss-net/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:03:09Z",
    "bngsim": {
     "version": "0.20.0",
@@ -387,13 +392,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 jobs (10 amici-direct + 10 newton)",
+   "job_recipe": "20 tests (10 amici-direct, 10 newton)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -418,23 +424,25 @@
     "failures": 22,
     "not_filed": 22
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members",
+    "harness changed: all 10 members",
+    "setting changed: all 10 members",
+    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
+   ],
    "notes": []
   },
   {
    "suite": "ss-sbml",
-   "description": "steady state on published SBML, read as it is",
+   "description": "This suite tests steady-state calculation for published SBML models, read as they are. Each model has two tests of the same BNGsim calculation. The amici-direct test adds AMICI's two Newton-solver modes to the reference simulators of the other test.",
    "capability": "steady_state",
    "formats": [
     "sbml"
    ],
    "members": 10,
    "snapshot": "ss-sbml/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ss-sbml/bngsim-0.17.2-932ea5e13396",
-    "ss-sbml/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:03:34Z",
    "bngsim": {
     "version": "0.20.0",
@@ -466,13 +474,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 jobs (10 amici-direct + 10 newton)",
+   "job_recipe": "20 tests (10 amici-direct, 10 newton)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -497,22 +506,25 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members",
+    "harness changed: all 10 members",
+    "setting changed: all 10 members",
+    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
+   ],
    "notes": []
   },
   {
    "suite": "ssa-net",
-   "description": "exact SSA on the `.net` generated from published BNGL",
+   "description": "This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction networks (.net files) that BioNetGen generates from published BNGL models.",
    "capability": "ssa",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "ssa-net/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ssa-net/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:03:58Z",
    "bngsim": {
     "version": "0.20.0",
@@ -544,13 +556,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -580,16 +593,14 @@
   },
   {
    "suite": "psa-net",
-   "description": "partial scaling (PSA) on the `.net` generated from published BNGL",
+   "description": "This suite tests partial scaling (PSA), an approximate stochastic method, on reaction networks (.net files) that BioNetGen generates from published BNGL models.",
    "capability": "psa",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "psa-net/bngsim-0.19.0-a8bc81b4e217",
-   "older": [
-    "psa-net/bngsim-0.17.2-932ea5e13396"
-   ],
+   "shown": false,
    "published": "2026-12-07T01:28:19Z",
    "bngsim": {
     "version": "0.19.0",
@@ -621,13 +632,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": true,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -661,17 +673,14 @@
   },
   {
    "suite": "sens-net",
-   "description": "forward sensitivities on the `.net` generated from published BNGL",
+   "description": "This suite tests forward sensitivity analysis of reaction networks (.net files) that BioNetGen generates from published BNGL models. This method computes the derivatives of a model's solution with respect to its parameters by solving extra equations along with the model. Sensitivities are computed for every independent parameter (auto) and, where the original study fitted fewer than 10 parameters, separately for those (fitted).",
    "capability": "sens",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "sens-net/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "sens-net/bngsim-0.17.2-932ea5e13396",
-    "sens-net/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:04:26Z",
    "bngsim": {
     "version": "0.20.0",
@@ -703,13 +712,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "15 jobs (10 auto + 5 fitted)",
+   "job_recipe": "15 tests (10 auto, 5 fitted)",
    "correctness": {
     "jobs": 15,
     "outcomes": {
@@ -734,22 +744,22 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
+   ],
    "notes": []
   },
   {
    "suite": "ode-antimony",
-   "description": "ODE on Antimony converted from ode-net and ode-sbml members",
+   "description": "This suite tests ODE simulation of Antimony files converted from ode-net and ode-sbml models. Each model has two tests: BNGsim on the Antimony file against BNGsim on the original file (self-consistency), and BNGsim against the reference simulators (with references).",
    "capability": "ode",
    "formats": [
     "antimony"
    ],
    "members": 10,
    "snapshot": "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "ode-antimony/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:04:50Z",
    "bngsim": {
     "version": "0.20.0",
@@ -781,13 +791,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 jobs (10 self-consistency + 10 with references)",
+   "job_recipe": "20 tests (10 self-consistency, 10 with references)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -812,23 +823,23 @@
     "failures": 1,
     "not_filed": 1
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "timing check changed: all 10 members",
+    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
+   ],
    "notes": []
   },
   {
    "suite": "sens-sbml",
-   "description": "forward sensitivities on SBML, from PEtab benchmark problems",
+   "description": "This suite tests forward sensitivity analysis of SBML models from the PEtab benchmark collection.",
    "capability": "sens",
    "formats": [
     "sbml"
    ],
    "members": 10,
    "snapshot": "sens-sbml/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "sens-sbml/bngsim-0.17.2-932ea5e13396",
-    "sens-sbml/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:05:13Z",
    "bngsim": {
     "version": "0.20.0",
@@ -860,13 +871,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "10 jobs",
+   "job_recipe": "10 tests",
    "correctness": {
     "jobs": 10,
     "outcomes": {
@@ -890,23 +902,22 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "CURRENT",
-   "reasons": [],
+   "status": "OUT OF DATE",
+   "reasons": [
+    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
+   ],
    "notes": []
   },
   {
    "suite": "nf-xml-aggregation",
-   "description": "network-free on BNG-XML from published BNGL: multivalent aggregation",
+   "description": "This suite tests network-free simulation of multivalent aggregation models, read from the BioNetGen XML files generated from published BNGL models. Network-free simulation applies the rules of a model directly, without generating its reaction network. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code.",
    "capability": "nf",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "nf-xml-aggregation/bngsim-0.17.2-932ea5e13396",
-    "nf-xml-aggregation/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:05:36Z",
    "bngsim": {
     "version": "0.20.0",
@@ -938,13 +949,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 jobs (10 nf_exact + 10 nf_reject)",
+   "job_recipe": "20 tests (10 nf_exact, 10 nf_reject)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -974,17 +986,14 @@
   },
   {
    "suite": "nf-xml-signaling",
-   "description": "network-free on BNG-XML from published BNGL: signaling and gene circuits",
+   "description": "This suite tests network-free simulation of signaling and gene circuit models, read from the BioNetGen XML files generated from published BNGL models. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code.",
    "capability": "nf",
    "formats": [
     "bngl"
    ],
    "members": 10,
    "snapshot": "nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43",
-   "older": [
-    "nf-xml-signaling/bngsim-0.17.2-932ea5e13396",
-    "nf-xml-signaling/bngsim-0.19.0-a8bc81b4e217"
-   ],
+   "shown": true,
    "published": "2026-12-15T14:06:02Z",
    "bngsim": {
     "version": "0.20.0",
@@ -1016,13 +1025,14 @@
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
     }
    },
+   "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
    "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 jobs (10 nf_exact + 10 nf_reject)",
+   "job_recipe": "20 tests (10 nf_exact, 10 nf_reject)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -1052,13 +1062,243 @@
    "notes": []
   }
  ],
+ "simulators": [
+  {
+   "simulator": "bngsim",
+   "name": "BNGsim",
+   "versions": [
+    "0.20.0"
+   ],
+   "same_lineage": false,
+   "jobs": 175,
+   "correct": 175,
+   "wrong answer": 0,
+   "crash": 0,
+   "timeout": 0,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "run_network",
+   "name": "BioNetGen run_network",
+   "versions": [
+    "2.9.5"
+   ],
+   "same_lineage": false,
+   "jobs": 100,
+   "correct": 100,
+   "wrong answer": 0,
+   "crash": 0,
+   "timeout": 0,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "roadrunner",
+   "name": "libRoadRunner",
+   "versions": [
+    "2.12.0"
+   ],
+   "same_lineage": false,
+   "jobs": 100,
+   "correct": 88,
+   "wrong answer": 8,
+   "crash": 4,
+   "timeout": 0,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "copasi",
+   "name": "COPASI",
+   "versions": [
+    "4.49.313"
+   ],
+   "same_lineage": false,
+   "jobs": 98,
+   "correct": 79,
+   "wrong answer": 6,
+   "crash": 9,
+   "timeout": 4,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "amici",
+   "name": "AMICI",
+   "versions": [
+    "1.2.0 + backported fixes"
+   ],
+   "same_lineage": false,
+   "jobs": 95,
+   "correct": 71,
+   "wrong answer": 3,
+   "crash": 18,
+   "timeout": 3,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "nfsim",
+   "name": "NFsim",
+   "versions": [
+    "2.0.1"
+   ],
+   "same_lineage": false,
+   "jobs": 40,
+   "correct": 40,
+   "wrong answer": 0,
+   "crash": 0,
+   "timeout": 0,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "bionetgen",
+   "name": "PyBioNetFit + BioNetGen",
+   "versions": [
+    "2.9.5"
+   ],
+   "same_lineage": false,
+   "jobs": 10,
+   "correct": 10,
+   "wrong answer": 0,
+   "crash": 0,
+   "timeout": 0,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "rulemonkey",
+   "name": "rm_driver (RuleMonkey)",
+   "versions": [
+    "3.13.0"
+   ],
+   "same_lineage": true,
+   "jobs": 40,
+   "correct": 36,
+   "wrong answer": 0,
+   "crash": 0,
+   "timeout": 0,
+   "unsupported": 4,
+   "not judged": 0
+  }
+ ],
+ "labels": {
+  "abeta_dimer_aggregation_proctor2012": "Proctor 2012",
+  "akt_pathway_low_pass_filter_fujita2010": "Fujita 2010",
+  "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014": "Ouzounoglou 2014",
+  "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony": "Ouzounoglou 2014",
+  "alpha_synuclein_parkinsons_bst_sass2009": "Sass 2009",
+  "amyloid_beta_proteostasis_abcc1_krohn2011": "Krohn 2011",
+  "atf2_phosphoswitch_kirsch2020": "Kirsch 2020",
+  "beta_catenin_destruction_complex_barua2013": "Barua 2013",
+  "blbr_cooperativity_posner2004": "Posner 2004",
+  "blbr_dembo1978": "Dembo 1978",
+  "blbr_heterogeneity_goldstein1980": "Goldstein 1980",
+  "blbr_rings_posner1995": "Posner 1995",
+  "bursty_autoregulated_gene_expression_lin2016": "Lin 2016",
+  "camkii_holoenzyme_activation_michalski2012_nfsim": "Michalski 2012",
+  "camkii_holoenzyme_activation_michalski2012_pp1": "Michalski 2012",
+  "car_cd3zeta_phosphorylation_rohrs2018": "Rohrs 2018",
+  "carbohydrate_flux_oxidative_stress_ralser2007": "Ralser 2007",
+  "cell_cycle_dna_damage_iwamoto2011": "Iwamoto 2011",
+  "cell_cycle_mitotic_oscillator_lang2024": "Lang 2024",
+  "cell_cycle_mitotic_oscillator_lang2024_antimony": "Lang 2024",
+  "cell_cycle_oscillator_lang2024": "Lang 2024",
+  "combinatorial_egfr_signaling_blinov2006": "Blinov 2006",
+  "combinatorial_egfr_signaling_blinov2006_antimony": "Blinov 2006",
+  "covid19_italy_interventions_giordano2020": "Giordano 2020",
+  "cstar_skmel133_melanoma_rukhlenko2022": "Rukhlenko 2022 (SKMEL-133)",
+  "cstar_trka_ngf_rukhlenko2022": "Rukhlenko 2022 (TrkA)",
+  "cstar_trkb_bdnf_rukhlenko2022": "Rukhlenko 2022 (TrkB)",
+  "demographic_noise_predator_prey_cycles_mckane2005": "McKane 2005",
+  "dimerisation_dsmts_003_06": "Evans 2008",
+  "early_fceri_signaling_faeder2003": "Faeder 2003",
+  "egfr_oligomerization_mitra2019": "Mitra 2019",
+  "embryonic_stem_cell_switch_chickarmane2006": "Chickarmane 2006",
+  "endothelial_vegfr2_and_cd47_signaling_zhang2023": "Zhang 2023",
+  "erbb_receptor_signaling_creamer2012": "Creamer 2012",
+  "fit_cstar_skmel133_rukhlenko2022": "Rukhlenko 2022 (SKMEL-133)",
+  "fit_cstar_trka_rukhlenko2022": "Rukhlenko 2022 (TrkA)",
+  "fit_cstar_trkb_rukhlenko2022": "Rukhlenko 2022 (TrkB)",
+  "fit_egfr_simpull_salazarcavazos2019": "Salazar-Cavazos 2019",
+  "fit_igf1r_erickson2019": "Erickson 2019",
+  "fit_nfkb_reduced_onoff_jaruszewiczblonska2023": "Jaruszewicz-Blonska 2023",
+  "fit_nyc_multiphase_lin2021": "Lin 2021",
+  "fit_p38atf2_binding_kirsch2020": "Kirsch 2020 (binding)",
+  "fit_ppatf2_phospho_kirsch2020": "Kirsch 2020 (phosphorylation)",
+  "fit_tumor_growth_zhang2023": "Zhang 2023",
+  "genetic_switch_gardner2000": "Gardner 2000",
+  "glucose_phosphotransferase_system_nishio2008": "Nishio 2008",
+  "glucose_phosphotransferase_system_nishio2008_antimony": "Nishio 2008",
+  "hepatocyte_calcium_propagation_verma2016": "Verma 2016",
+  "histone_h3_k27_k36_methylation_zheng2012": "Zheng 2012",
+  "histone_h4_acetylation_motifs_blasi2016": "Blasi 2016",
+  "igf1r_ligand_binding_erickson2019": "Erickson 2019",
+  "il13_signaling_lymphoma_raia2011": "Raia 2011",
+  "inflammation_rheumatoid_arthritis_baker2013": "Baker 2013",
+  "insulin_signalling_oxidative_stress_smith2013_petab": "Smith 2013",
+  "ip3_receptor_type2_dynamics_sneyd2002": "Sneyd 2002",
+  "jak2_stat5_dual_feedback_bachmann2011": "Bachmann 2011",
+  "kinetic_proofreading_hlavacek2001": "Hlavacek 2001",
+  "ksr1_raf_mek_inhibitor_response_imoto2026": "Imoto 2026",
+  "lac_operon_dreisigmeyer2008": "Dreisigmeyer 2008",
+  "lambda_switch_arkin1998_fullcircuit_exact": "Arkin 1998",
+  "lambda_switch_cortes2017_pergenome": "Cortes 2017",
+  "map3k8_vemurafenib_resistance_giani2019": "Gian\u00ec 2019",
+  "map3k8_vemurafenib_resistance_giani2019_antimony": "Gian\u00ec 2019",
+  "mapk_adaptive_resistance_frohlich2023": "Fr\u00f6hlich 2023",
+  "mapk_adaptive_resistance_frohlich2023_antimony": "Fr\u00f6hlich 2023",
+  "mapk_double_phosphorylation_ordered_markevich2004": "Markevich 2004 (ordered)",
+  "mapk_double_phosphorylation_random_markevich2004": "Markevich 2004 (random)",
+  "mapk_double_phosphorylation_two_kinases_markevich2004": "Markevich 2004 (two kinases)",
+  "mek_isoform_erk_feedback_miller2026_kocieniewski2013": "Kocieniewski 2013",
+  "membrane_anchored_multisite_phosphorylation_dushek2011": "Dushek 2011",
+  "mirna_positive_feedback_osteoarthritis_proctor2017": "Proctor 2017",
+  "multisite_egfr_phosphorylation_salazarcavazos2020": "Salazar-Cavazos 2020",
+  "mutual_activation_switch_tyson2003": "Tyson 2003 (activation)",
+  "mutual_inhibition_toggle_switch_tyson2003": "Tyson 2003 (inhibition)",
+  "negative_feedback_homeostasis_tyson2003": "Tyson 2003 (negative feedback)",
+  "nfkb_reduced_onoff_jaruszewiczblonska2023": "Jaruszewicz-Blonska 2023",
+  "noise_resistant_circadian_oscillator_vilar2002": "Vilar 2002",
+  "noise_resistant_circadian_oscillator_vilar2002_sbml": "Vilar 2002",
+  "p21_ros_senescence_passos2010": "Passos 2010",
+  "p53_cell_fate_irradiation_hat2016": "Hat 2016",
+  "p53_cell_fate_irradiation_hat2016_antimony": "Hat 2016",
+  "p53_nhej_dolan2015": "Dolan 2015",
+  "pi3k_akt_mapk_melanoma_pappalardo2016": "Pappalardo 2016",
+  "pi3k_akt_mapk_melanoma_pappalardo2016_antimony": "Pappalardo 2016",
+  "prion_nucleated_polymerization_rubenstein2007": "Rubenstein 2007",
+  "ras_camp_pka_oscillations_besozzi2012": "Besozzi 2012",
+  "repressilator_elowitz2000": "Elowitz 2000",
+  "scaffolded_mapk_cascade_kocieniewski2012": "Kocieniewski 2012",
+  "scaffolded_mapk_cascade_kocieniewski2012_antimony": "Kocieniewski 2012",
+  "shp2_regulation_and_function_barua2007": "Barua 2007",
+  "shp2_regulation_and_function_barua2007_antimony": "Barua 2007",
+  "smad_complex_gene_expression_lucarelli2018": "Lucarelli 2018",
+  "sphingolipid_rheostat_apoptosis_armistead2024": "Armistead 2024",
+  "stat5_dimerization_isoforms_boehm2014": "Boehm 2014",
+  "tau_network_ultrasensitivity_yuraszeck2010": "Yuraszeck 2010",
+  "tcr_signaling_bistability_lipniacki2008": "Lipniacki 2008",
+  "tcr_signaling_chylek2014": "Chylek 2014",
+  "telomere_uncapping_checkpoint_proctor2007": "Proctor 2007 (telomere)",
+  "three_stage_stochastic_gene_expression_shahrezaei2008": "Shahrezaei 2008",
+  "tlbr_solution_macken1982": "Macken 1982",
+  "tlbr_steric_monine2010": "Monine 2010",
+  "tlbr_yang2008": "Yang 2008",
+  "tnf_tnfr1_sequential_binding_mcmillan2021": "McMillan 2021",
+  "two_state_gene_expression_noise_munsky2012": "Munsky 2012",
+  "ubiquitin_proteasome_system_proctor2007": "Proctor 2007 (proteasome)",
+  "uchl1_protein_aggregation_proctor2010": "Proctor 2010"
+ },
  "standards": [
   {
    "name": "sbml-semantic",
-   "snapshot": "standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d",
+   "snapshot": "standards/sbml-semantic/bngsim-0.20.0-ffa0ddc5ec43-sbml-473e119d",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "stale": false
    },
    "standard": {
@@ -1068,7 +1308,7 @@
     "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
     "actual_commit": "473e119dd57226c3a7a729d598f9007f06f781c3"
    },
-   "conventions": "bngsim",
+   "conventions": "sbml-test-suite",
    "counts": {
     "fair": {
      "n_cases": 1823,
@@ -1077,33 +1317,31 @@
      "summary": {
       "bngsim": {
        "tested": 1789,
-       "pass": 1578,
-       "load_fail": 175,
+       "pass": 1580,
+       "load_fail": 176,
        "sim_fail": 33,
-       "value_mismatch": 3,
+       "value_mismatch": 0,
        "var_missing": 0,
        "shape_mismatch": 0,
        "harness_error": 0,
-       "wall_s_passing": 19.212223167996854,
-       "wall_s_total": 19.68515657680109,
+       "wall_s_passing": 13.330539206741378,
+       "wall_s_total": 13.567959832260385,
        "available": true
       }
      }
     },
     "official": {
      "counts": {
-      "Match": 1577,
-      "Unsupported": 242,
-      "NoMatch": 3,
-      "CannotSolve": 1
+      "Match": 1580,
+      "Unsupported": 243
      },
      "attempted": 1580,
-     "match": 1577,
+     "match": 1580,
      "timecourse_total": 1789,
-     "timecourse_match": 1577
+     "timecourse_match": 1580
     }
    },
-   "published": "2026-12-13T08:36:01.976492+00:00"
+   "published": "2026-12-15T22:39:53.796109+00:00"
   },
   {
    "name": "sens-conformance",
@@ -1164,13 +1402,13 @@
  ],
  "sweeps": [
   {
-   "sweep": "amici-antimony",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony models of lanl/ssys",
-   "snapshot": "sweeps/amici-antimony/bngsim-0.19.0-a8bc81b4e217",
+   "sweep": "amici-sens-antimony",
+   "title": "BNGsim vs AMICI: full forward sensitivities on the Antimony models of lanl/ssys",
+   "snapshot": "sweeps/amici-sens-antimony/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "amici-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1222,16 +1460,16 @@
     "EXCEPTION": 7,
     "PASS": 109
    },
-   "created": "2026-12-13T04:42:35+00:00"
+   "created": "2026-12-15T19:21:47+00:00"
   },
   {
-   "sweep": "amici-net",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported from BNG .net",
-   "snapshot": "sweeps/amici-net/bngsim-0.19.0-a8bc81b4e217",
+   "sweep": "amici-sens-net",
+   "title": "BNGsim vs AMICI: full forward sensitivities on SBML exported from BNG .net",
+   "snapshot": "sweeps/amici-sens-net/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "amici-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1278,23 +1516,23 @@
    "untimed": 0,
    "partial": false,
    "outcomes": {
-    "BAD_TEST": 20,
+    "BAD_TEST": 19,
     "DIFF": 7,
     "PASS": 460,
-    "REFERENCE_FAILED": 79,
+    "REFERENCE_FAILED": 80,
     "TIMEOUT": 1,
     "UNSUPPORTED": 18
    },
-   "created": "2026-12-13T04:42:32+00:00"
+   "created": "2026-12-15T19:21:42+00:00"
   },
   {
-   "sweep": "amici-sbml",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
-   "snapshot": "sweeps/amici-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "sweep": "amici-sens-sbml",
+   "title": "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
+   "snapshot": "sweeps/amici-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "amici-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1340,24 +1578,24 @@
    "untimed": 0,
    "partial": false,
    "outcomes": {
-    "BAD_TEST": 130,
+    "BAD_TEST": 125,
     "DIFF": 31,
     "EXCEPTION": 11,
     "PASS": 718,
-    "REFERENCE_FAILED": 60,
+    "REFERENCE_FAILED": 65,
     "TIMEOUT": 1,
     "UNSUPPORTED": 41
    },
-   "created": "2026-12-13T04:42:28+00:00"
+   "created": "2026-12-15T19:21:37+00:00"
   },
   {
    "sweep": "bngsim-nfsim",
    "title": "BNGsim's NFsim (nf_reject) vs standalone NFsim, as BioNetGen runs it: network-free on BNG-XML",
-   "snapshot": "sweeps/bngsim-nfsim/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/bngsim-nfsim/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "legacy-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1399,25 +1637,24 @@
     "n_excluded": 8
    },
    "rows": 227,
-   "timed": 207,
+   "timed": 211,
    "untimed": 0,
    "partial": false,
    "outcomes": {
-    "BAD_TEST": 1,
-    "PASS": 207,
-    "REFERENCE_FAILED": 4,
+    "DIFF": 1,
+    "PASS": 211,
     "TIMEOUT": 15
    },
-   "created": "2026-12-13T04:42:46+00:00"
+   "created": "2026-12-15T19:22:04+00:00"
   },
   {
-   "sweep": "bngsim-runnetwork",
+   "sweep": "bngsim-run_network",
    "title": "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
-   "snapshot": "sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/bngsim-run_network/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "legacy-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1470,16 +1707,16 @@
     "PASS": 560,
     "REFERENCE_FAILED": 5
    },
-   "created": "2026-12-13T04:42:41+00:00"
+   "created": "2026-12-15T19:21:56+00:00"
   },
   {
-   "sweep": "bngsim-runnetwork-ssa",
+   "sweep": "bngsim-run_network-ssa",
    "title": "BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble",
-   "snapshot": "sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/bngsim-run_network-ssa/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "legacy-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1539,20 +1776,20 @@
    "partial": false,
    "outcomes": {
     "BAD_TEST": 4,
-    "DIFF": 1,
+    "DIFF": 2,
     "PASS": 416,
-    "TIMEOUT": 4
+    "TIMEOUT": 3
    },
-   "created": "2026-12-13T04:42:44+00:00"
+   "created": "2026-12-15T19:22:00+00:00"
   },
   {
    "sweep": "rm-nfsim",
    "title": "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs nf_reject), standalone NFsim the tiebreaker and timed beside them",
-   "snapshot": "sweeps/rm-nfsim/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/rm-nfsim/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "network-free.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1594,24 +1831,24 @@
     "n_excluded": 8
    },
    "rows": 227,
-   "timed": 204,
+   "timed": 208,
    "untimed": 0,
    "partial": false,
    "outcomes": {
-    "EXCEPTION": 3,
-    "PASS": 204,
-    "TIMEOUT": 20
+    "EXCEPTION": 1,
+    "PASS": 208,
+    "TIMEOUT": 18
    },
-   "created": "2026-12-13T04:42:37+00:00"
+   "created": "2026-12-15T19:21:50+00:00"
   },
   {
    "sweep": "rr-antimony",
    "title": "BNGsim vs libRoadRunner: ODE on the Antimony models of lanl/ssys",
-   "snapshot": "sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/rr-antimony/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "rr-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1662,16 +1899,16 @@
     "EXCEPTION": 8,
     "PASS": 109
    },
-   "created": "2026-12-13T04:42:34+00:00"
+   "created": "2026-12-15T19:21:44+00:00"
   },
   {
    "sweep": "rr-net",
    "title": "BNGsim vs libRoadRunner: ODE on SBML exported from BNG .net",
-   "snapshot": "sweeps/rr-net/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/rr-net/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "rr-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1724,16 +1961,16 @@
     "PASS": 560,
     "REFERENCE_FAILED": 5
    },
-   "created": "2026-12-13T04:42:20+00:00"
+   "created": "2026-12-15T19:21:29+00:00"
   },
   {
    "sweep": "rr-sbml",
    "title": "BNGsim vs libRoadRunner: ODE on BioModels SBML",
-   "snapshot": "sweeps/rr-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/rr-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "rr-parity.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1775,83 +2012,26 @@
     "n_excluded": 331
    },
    "rows": 992,
-   "timed": 923,
+   "timed": 926,
    "untimed": 0,
    "partial": false,
    "outcomes": {
     "BAD_TEST": 33,
-    "DIFF": 17,
+    "DIFF": 15,
     "EXCEPTION": 12,
-    "PASS": 923,
-    "REFERENCE_FAILED": 7
+    "PASS": 926,
+    "REFERENCE_FAILED": 6
    },
-   "created": "2026-12-13T04:42:15+00:00"
-  },
-  {
-   "sweep": "rr-sbml",
-   "title": "BNGsim vs libRoadRunner: ODE on BioModels SBML",
-   "snapshot": "sweeps/rr-sbml/bngsim-0.19.0-1e6b59e88440",
-   "figure": "lapack-routing.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "1e6b59e88440",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": true,
-     "libsbml": true,
-     "mir": false,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "cc",
-     "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "biomodels",
-    "built_from": {
-     "repo": "lanl/bngsim",
-     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-     "files": [
-      "parity_checks/rr_parity/ode_jobs.json",
-      "parity_checks/rr_parity/temp_biomodels_manifest.json"
-     ]
-    },
-    "n_models": 992,
-    "n_excluded": 331
-   },
-   "rows": 9,
-   "timed": 9,
-   "untimed": 0,
-   "partial": true,
-   "outcomes": {
-    "PASS": 9
-   },
-   "created": "2026-12-13T22:54:31+00:00"
+   "created": "2026-12-15T19:21:24+00:00"
   },
   {
    "sweep": "settings-ode-net",
    "title": "BNGsim's ODE settings against its defaults on BNG .net networks",
-   "snapshot": "sweeps/settings-ode-net/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/settings-ode-net/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "settings.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -1903,74 +2083,16 @@
     "EXCEPTION": 1,
     "PASS": 564
    },
-   "created": "2026-12-13T04:43:05+00:00"
-  },
-  {
-   "sweep": "settings-ode-net",
-   "title": "BNGsim's ODE settings against its defaults on BNG .net networks",
-   "snapshot": "sweeps/settings-ode-net/bngsim-0.19.0-1e6b59e88440",
-   "figure": "lapack-routing.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "1e6b59e88440",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": true,
-     "libsbml": true,
-     "mir": false,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "cc",
-     "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "bngl-ode",
-    "built_from": {
-     "repo": "lanl/bngsim",
-     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-     "files": [
-      "parity_checks/bng_parity/manifest.json",
-      "benchmarks/suites/ode_fullnet/nets_manifest.json",
-      "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
-     ]
-    },
-    "n_models": 585,
-    "n_excluded": 7
-   },
-   "rows": 8,
-   "timed": 8,
-   "untimed": 0,
-   "partial": true,
-   "outcomes": {
-    "PASS": 8
-   },
-   "created": "2026-12-13T22:54:29+00:00"
+   "created": "2026-12-15T19:22:22+00:00"
   },
   {
    "sweep": "settings-ode-sbml",
    "title": "BNGsim's ODE settings against its defaults on BioModels SBML",
-   "snapshot": "sweeps/settings-ode-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/settings-ode-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "settings.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -2021,73 +2143,16 @@
     "EXCEPTION": 19,
     "PASS": 942
    },
-   "created": "2026-12-13T04:42:59+00:00"
-  },
-  {
-   "sweep": "settings-ode-sbml",
-   "title": "BNGsim's ODE settings against its defaults on BioModels SBML",
-   "snapshot": "sweeps/settings-ode-sbml/bngsim-0.19.0-1e6b59e88440",
-   "figure": "lapack-routing.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "1e6b59e88440",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": true,
-     "libsbml": true,
-     "mir": false,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "cc",
-     "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "biomodels",
-    "built_from": {
-     "repo": "lanl/bngsim",
-     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-     "files": [
-      "parity_checks/rr_parity/ode_jobs.json",
-      "parity_checks/rr_parity/temp_biomodels_manifest.json"
-     ]
-    },
-    "n_models": 992,
-    "n_excluded": 331
-   },
-   "rows": 9,
-   "timed": 9,
-   "untimed": 0,
-   "partial": true,
-   "outcomes": {
-    "PASS": 9
-   },
-   "created": "2026-12-13T22:54:29+00:00"
+   "created": "2026-12-15T19:22:15+00:00"
   },
   {
    "sweep": "settings-sens-net",
    "title": "BNGsim's sensitivity corrector against its default on BNG .net networks",
-   "snapshot": "sweeps/settings-sens-net/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/settings-sens-net/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "settings.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -2130,73 +2195,49 @@
     "n_excluded": 7
    },
    "rows": 585,
-   "timed": 542,
+   "timed": 543,
    "untimed": 0,
    "partial": false,
    "outcomes": {
     "BAD_TEST": 21,
     "DIFF": 4,
-    "EXCEPTION": 3,
-    "PASS": 538,
+    "EXCEPTION": 2,
+    "PASS": 539,
     "TIMEOUT": 1,
     "UNSUPPORTED": 18
    },
-   "created": "2026-12-13T04:43:20+00:00"
+   "created": "2026-12-15T19:22:37+00:00"
   },
   {
    "sweep": "settings-sens-sbml",
    "title": "BNGsim's sensitivity corrector against its default on BioModels SBML",
-   "snapshot": "sweeps/settings-sens-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/settings-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "settings.svg",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
-    "features": [
-     {
-      "antimony": true,
-      "antimony_import": true,
-      "bngl": true,
-      "codegen": true,
-      "cross_compartment_sensitivities": true,
-      "effective_ic_sensitivity": true,
-      "event_sensitivities": true,
-      "klu": true,
-      "lapack_dense": false,
-      "libsbml": true,
-      "mir": true,
-      "nfsim": true,
-      "output_sensitivities": true,
-      "per_species_atol": true,
-      "rulemonkey": true,
-      "sbml_import": true,
-      "sbml_psa": true,
-      "sbml_ssa": true,
-      "tracking_atol": true,
-      "vivarium": false
-     },
-     {
-      "antimony": true,
-      "antimony_import": true,
-      "bngl": false,
-      "codegen": true,
-      "cross_compartment_sensitivities": true,
-      "effective_ic_sensitivity": true,
-      "event_sensitivities": true,
-      "klu": true,
-      "lapack_dense": false,
-      "libsbml": true,
-      "mir": true,
-      "nfsim": true,
-      "output_sensitivities": true,
-      "per_species_atol": true,
-      "rulemonkey": true,
-      "sbml_import": true,
-      "sbml_psa": true,
-      "sbml_ssa": true,
-      "tracking_atol": true,
-      "vivarium": false
-     }
-    ],
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
     "codegen_compiler": {
      "command": "x86_64-conda-linux-gnu-gcc",
      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
@@ -2216,107 +2257,18 @@
     "n_excluded": 331
    },
    "rows": 992,
-   "timed": 804,
+   "timed": 809,
    "untimed": 0,
    "partial": false,
    "outcomes": {
     "BAD_TEST": 111,
     "DIFF": 6,
-    "EXCEPTION": 35,
-    "PASS": 800,
+    "EXCEPTION": 29,
+    "PASS": 804,
     "TIMEOUT": 1,
-    "UNSUPPORTED": 39
+    "UNSUPPORTED": 41
    },
-   "created": "2026-12-13T04:43:14+00:00"
-  },
-  {
-   "sweep": "structure-biomodels",
-   "title": "Each biomodels model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
-   "snapshot": "sweeps/structure-biomodels/bngsim-0.19.0-a8bc81b4e217",
-   "figure": "structure.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
-    "features": [
-     {
-      "antimony": true,
-      "antimony_import": true,
-      "bngl": true,
-      "codegen": true,
-      "cross_compartment_sensitivities": true,
-      "effective_ic_sensitivity": true,
-      "event_sensitivities": true,
-      "klu": true,
-      "lapack_dense": false,
-      "libsbml": true,
-      "mir": true,
-      "nfsim": true,
-      "output_sensitivities": true,
-      "per_species_atol": true,
-      "rulemonkey": true,
-      "sbml_import": true,
-      "sbml_psa": true,
-      "sbml_ssa": true,
-      "tracking_atol": true,
-      "vivarium": false
-     },
-     {
-      "antimony": true,
-      "antimony_import": true,
-      "bngl": false,
-      "codegen": true,
-      "cross_compartment_sensitivities": true,
-      "effective_ic_sensitivity": true,
-      "event_sensitivities": true,
-      "klu": true,
-      "lapack_dense": false,
-      "libsbml": true,
-      "mir": true,
-      "nfsim": true,
-      "output_sensitivities": true,
-      "per_species_atol": true,
-      "rulemonkey": true,
-      "sbml_import": true,
-      "sbml_psa": true,
-      "sbml_ssa": true,
-      "tracking_atol": true,
-      "vivarium": false
-     }
-    ],
-    "codegen_compiler": [
-     {
-      "command": "x86_64-conda-linux-gnu-gcc",
-      "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-     },
-     {
-      "command": "x86_64-conda-linux-gnu-gcc",
-      "version": null
-     }
-    ]
-   },
-   "corpus": {
-    "name": "biomodels",
-    "built_from": {
-     "repo": "lanl/bngsim",
-     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-     "files": [
-      "parity_checks/rr_parity/ode_jobs.json",
-      "parity_checks/rr_parity/temp_biomodels_manifest.json"
-     ]
-    },
-    "n_models": 992,
-    "n_excluded": 331
-   },
-   "rows": 992,
-   "timed": 0,
-   "untimed": 0,
-   "partial": false,
-   "outcomes": {
-    "BAD_TEST": 26,
-    "EXCEPTION": 8,
-    "PASS": 958
-   },
-   "created": "2026-12-13T04:43:22+00:00"
+   "created": "2026-12-15T19:22:30+00:00"
   },
   {
    "sweep": "structure-biomodels",
@@ -2380,64 +2332,6 @@
   {
    "sweep": "structure-bngl-nf",
    "title": "Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
-   "snapshot": "sweeps/structure-bngl-nf/bngsim-0.19.0-a8bc81b4e217",
-   "figure": "structure.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": false,
-     "libsbml": true,
-     "mir": true,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "x86_64-conda-linux-gnu-gcc",
-     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "bngl-nf",
-    "built_from": {
-     "repo": "lanl/bngsim",
-     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-     "files": [
-      "parity_checks/bng_parity/manifest.json",
-      "parity_checks/bng_parity/jobs.json"
-     ]
-    },
-    "n_models": 227,
-    "n_excluded": 8
-   },
-   "rows": 227,
-   "timed": 0,
-   "untimed": 0,
-   "partial": false,
-   "outcomes": {
-    "PASS": 226,
-    "TIMEOUT": 1
-   },
-   "created": "2026-12-13T04:43:23+00:00"
-  },
-  {
-   "sweep": "structure-bngl-nf",
-   "title": "Each bngl-nf model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
    "snapshot": "sweeps/structure-bngl-nf/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "structure.svg",
    "bngsim": {
@@ -2492,66 +2386,6 @@
     "TIMEOUT": 1
    },
    "created": "2026-12-15T14:07:44+00:00"
-  },
-  {
-   "sweep": "structure-bngl-ode",
-   "title": "Each bngl-ode model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
-   "snapshot": "sweeps/structure-bngl-ode/bngsim-0.19.0-a8bc81b4e217",
-   "figure": "structure.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": false,
-     "libsbml": true,
-     "mir": true,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "x86_64-conda-linux-gnu-gcc",
-     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "bngl-ode",
-    "built_from": {
-     "repo": "lanl/bngsim",
-     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-     "files": [
-      "parity_checks/bng_parity/manifest.json",
-      "benchmarks/suites/ode_fullnet/nets_manifest.json",
-      "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
-     ]
-    },
-    "n_models": 585,
-    "n_excluded": 7
-   },
-   "rows": 585,
-   "timed": 0,
-   "untimed": 0,
-   "partial": false,
-   "outcomes": {
-    "BAD_TEST": 17,
-    "EXCEPTION": 5,
-    "PASS": 563
-   },
-   "created": "2026-12-13T04:43:22+00:00"
   },
   {
    "sweep": "structure-bngl-ode",
@@ -2612,78 +2446,6 @@
     "PASS": 563
    },
    "created": "2026-12-15T14:07:41+00:00"
-  },
-  {
-   "sweep": "structure-bngl-ssa",
-   "title": "Each bngl-ssa model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
-   "snapshot": "sweeps/structure-bngl-ssa/bngsim-0.19.0-a8bc81b4e217",
-   "figure": "structure.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": false,
-     "libsbml": true,
-     "mir": true,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "x86_64-conda-linux-gnu-gcc",
-     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "bngl-ssa",
-    "built_from": {
-     "corpus": "bngl-ode",
-     "bngl_ode_built_from": {
-      "repo": "lanl/bngsim",
-      "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-      "files": [
-       "parity_checks/bng_parity/manifest.json",
-       "benchmarks/suites/ode_fullnet/nets_manifest.json",
-       "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
-      ]
-     },
-     "tool": "tools/build_ssa_subset.py",
-     "ssa_track": {
-      "repo": "lanl/bngsim",
-      "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-      "files": [
-       "parity_checks/bng_parity/manifest.json",
-       "parity_checks/bng_parity/jobs.json"
-      ]
-     }
-    },
-    "n_models": 425,
-    "n_excluded": 270
-   },
-   "rows": 425,
-   "timed": 0,
-   "untimed": 0,
-   "partial": false,
-   "outcomes": {
-    "BAD_TEST": 4,
-    "EXCEPTION": 4,
-    "PASS": 417
-   },
-   "created": "2026-12-13T04:43:24+00:00"
   },
   {
    "sweep": "structure-bngl-ssa",
@@ -2756,65 +2518,6 @@
     "PASS": 417
    },
    "created": "2026-12-15T14:07:47+00:00"
-  },
-  {
-   "sweep": "structure-ssys",
-   "title": "Each ssys model's structure (size, Jacobian sparsity, conservation laws, stiffness at t0)",
-   "snapshot": "sweeps/structure-ssys/bngsim-0.19.0-a8bc81b4e217",
-   "figure": "structure.svg",
-   "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
-    "features": {
-     "antimony": true,
-     "antimony_import": true,
-     "bngl": true,
-     "codegen": true,
-     "cross_compartment_sensitivities": true,
-     "effective_ic_sensitivity": true,
-     "event_sensitivities": true,
-     "klu": true,
-     "lapack_dense": false,
-     "libsbml": true,
-     "mir": true,
-     "nfsim": true,
-     "output_sensitivities": true,
-     "per_species_atol": true,
-     "rulemonkey": true,
-     "sbml_import": true,
-     "sbml_psa": true,
-     "sbml_ssa": true,
-     "tracking_atol": true,
-     "vivarium": false
-    },
-    "codegen_compiler": {
-     "command": "x86_64-conda-linux-gnu-gcc",
-     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
-    }
-   },
-   "corpus": {
-    "name": "ssys",
-    "built_from": {
-     "repo": "lanl/ssys",
-     "commit": "138ca971485ff0fb24b805f25c1ee52bdb079cb3",
-     "files": [
-      "test_models1/*.ant",
-      "test_models2/*.ant",
-      "test_models3/*.ant",
-      "test_models4/*.ant"
-     ]
-    },
-    "n_models": 117,
-    "n_excluded": 0
-   },
-   "rows": 117,
-   "timed": 0,
-   "untimed": 0,
-   "partial": false,
-   "outcomes": {
-    "PASS": 117
-   },
-   "created": "2026-12-13T04:43:24+00:00"
   },
   {
    "sweep": "structure-ssys",

@@ -327,7 +327,7 @@ issues:
       rejected as the species T
     about: bngsim
     status: "check: confirm this is the reserved-id defect of lanl/bngsim#2157 and add the model there, or file its parameter-sensitivity variant"
-    suites: ["amici-sbml", "settings-sens-sbml"]
+    suites: ["amici-sens-sbml", "settings-sens-sbml"]
     problems: ["biomd0000000760"]
     error: "ParameterError: sensitivity_params"
   - summary: >-
@@ -335,7 +335,7 @@ issues:
       trajectories and its central finite differences independently agree with BNGsim
     about: amici
     status: "check: minimize the conditional-rate mechanism and file an AMICI issue, or link an existing one"
-    suites: ["amici-net"]
+    suites: ["amici-sens-net"]
     problems: ["rulehub.examples.biology.kirchannelregulation.kir-channel-regulation",
                "rulehub.examples.physics.phnbodygravity.ph_nbody_gravity",
                "rulehub.examples.physics.phschrodinger.ph_schrodinger",
@@ -361,7 +361,7 @@ issues:
       BNGsim and COPASI fire them (the t = 0, 2, 4 doses of BIOMD0000000816/817)
     about: amici
     status: "check: settle SBML equality-trigger semantics against the models' intent with a minimal SBML repro before calling this an AMICI defect or a convention"
-    suites: ["amici-sbml"]
+    suites: ["amici-sens-sbml"]
     problems: ["biomd0000000816", "biomd0000000817", "biomd0000000928",
                "biomd0000000994", "biomd0000000995", "biomd0000000996"]
   - summary: >-
@@ -370,7 +370,7 @@ issues:
       trajectory and can select the other state of a bistable model
     about: bngsim
     status: "check: reproduce each with a standalone BNGsim script and file the sensitivity/state-trajectory defects"
-    suites: ["amici-sbml", "settings-sens-net", "settings-ode-net"]
+    suites: ["amici-sens-sbml", "settings-sens-net", "settings-ode-net"]
     problems: ["biomd0000000362", "biomd0000000856",
                "rulehub.tutorials.nativetutorials.toggle.toggle",
                "bngl_models.my_models.ode.examplemodel4_v6",
@@ -381,7 +381,7 @@ issues:
       when these records were made and is being rerun after the fd_params fix
     about: bngsim
     status: "check: use the repaired independent finite differences to confirm and file the BNGsim sensitivity defects"
-    suites: ["amici-sbml", "settings-sens-sbml"]
+    suites: ["amici-sens-sbml", "settings-sens-sbml"]
     problems: ["biomd0000000336", "biomd0000000407", "biomd0000000810",
                "biomd0000000923"]
 

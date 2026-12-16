@@ -220,6 +220,31 @@ def prepare_network(problem: Problem, ctx: dict[str, Any], netgen_call: str, *,
 
 
 # --------------------------------------------------------------------------- #
+# BNGsim's names of SBML ids
+# --------------------------------------------------------------------------- #
+def bngsim_names(model, ids, known, kind: str = "species") -> dict[str, str]:
+    """BNGsim's name for each SBML id of ``ids``: the id itself where ``known``
+    (BNGsim's names) holds it. Otherwise the name BNGsim gave the id in its place:
+    from bngsim 0.20.0 an id that its expression evaluator keeps for itself
+    (``null``, ``time``, ``t``, ``In``, ``IF``, ...) is held as ``_ant_<id>``, in
+    ``species_names``, ``param_names``, a result's columns and its
+    ``sensitivity_params``, and ``describe(limit=None)`` gives each such ``kind``
+    entry (``species`` or ``parameters``) its ``id`` in the file. ``describe`` is
+    read only when an id is not known. An entry with no ``id`` (one not renamed, or
+    an older bngsim) leaves its name as the id, as does a model without
+    ``describe``, and an id found nowhere is its own name, for the caller to report
+    as missing."""
+    ids = list(ids)
+    if all(i in known for i in ids):
+        return {i: i for i in ids}
+    describe = getattr(model, "describe", None)
+    entries = (describe(limit=None).get(kind) or []) if describe is not None else []
+    renamed = {e["id"]: e["name"] for e in entries
+               if e.get("id") is not None and e.get("name") is not None}
+    return {i: i if i in known else renamed.get(i, i) for i in ids}
+
+
+# --------------------------------------------------------------------------- #
 # BioNetGen output
 # --------------------------------------------------------------------------- #
 def recorded_command(cmd: list[str]) -> list[str]:
@@ -246,15 +271,23 @@ def read_dat(path: Path) -> tuple[np.ndarray, np.ndarray, list[str]]:
     return data[:, 0].copy(), data[:, 1:], names
 
 
+# The role of an engine timed in-process that reads its input again in every run
+# (BNG3, by BNGL actions: ``ode.Bng3ODE``), so its load is inside every timed rep.
+READS_INPUT_EACH_RUN = "in-process, reads the .net in every run"
+
+
 def engine_role(name: str) -> str:
     """How an engine is timed, for the human-readable timing record (``gather``
     reads it). Derived from the engine name so it never drifts from a registry:
-    run_network is a fresh subprocess per run; every other reference (and BNGsim)
-    is an in-process library timed warm."""
+    run_network is a fresh subprocess per run; BNG3 runs in-process but reads the
+    ``.net`` in every run; every other reference (and BNGsim) is an in-process
+    library timed warm."""
     if name == "bngsim":
         return "warm, in-process (system under test)"
     if name == "run_network":
         return "fresh subprocess"
+    if name == "bng3":
+        return READS_INPUT_EACH_RUN
     return "warm, in-process"
 
 
@@ -426,9 +459,10 @@ def isolated_trial(trial, budget: float, workdir: Path) -> tuple[str | None, dic
 # --------------------------------------------------------------------------- #
 # AMICI's output
 # --------------------------------------------------------------------------- #
-# AMICI-dev/AMICI#3513, open upstream with no fix in the AMICI the environment
-# builds: an output time within rounding of a previous output time or of an event
-# time comes back as a row of NaN while the run reports AMICI_SUCCESS (status 0).
+# AMICI-dev/AMICI#3513: an output time within rounding of a previous output time or
+# of an event time came back as a row of NaN while the run reported AMICI_SUCCESS
+# (status 0). Closed as completed on 2026-12-15, after a maintainer re-checked it on
+# AMICI 1.3.0, the release the environment pins; the guard stays, as a defence.
 # A NaN with a success status is a wrong answer AMICI does not report, and the
 # comparisons cannot be trusted to catch it (the vendored verdict skips NaN cells,
 # a gradient or likelihood check skips a non-finite reference value), so every

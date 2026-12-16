@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from conftest import fake_amici_sbml_importer
+
 from bench import gather, jobs, specs
 from bench.capabilities import ode
 
@@ -223,10 +225,111 @@ def test_bngsim_integrates_from_t_start_when_the_output_starts_later(fake_bngsim
     assert eng.trajectory(result).shape == (4, 1)
 
 
+class _FakeSimWithRecord(_FakeSim):
+    """A bngsim (0.20.0 on) whose run takes ``record`` (lanl/bngsim#2164)."""
+
+    def run(self, t_span=None, n_points=None, *, sample_times=None, rtol=None, atol=None,
+            record="all", **kw):
+        return super().run(t_span, n_points, sample_times=sample_times, rtol=rtol, atol=atol,
+                           record=record, **kw)
+
+
+def test_bngsim_records_its_species_alone_where_it_can(fake_bngsim):
+    # Every comparison reads the species alone, so a bngsim that can skip the
+    # observables and functions at each output row is asked to, on both grids.
+    fake_bngsim.Simulator = _FakeSimWithRecord
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto())
+    result = eng.run()
+    ode.BngsimSBML(Path("m.xml"), ["A"], _proto(output_start=4, n_steps=3)).run()
+    assert [c["record"] for c in _FakeSim.calls] == ["species", "species"]
+    assert _FakeSim.calls[1]["sample_times"] == [0.0, 4.0, 6.0, 8.0, 10.0]
+    assert eng.config(result)["record"] == "species"
+
+
+def test_an_older_bngsim_is_called_without_record(fake_bngsim):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A"], _proto())
+    result = eng.run()
+    assert "record" not in _FakeSim.calls[0]
+    assert eng.config(result)["record"] == "all"
+
+
 def test_bngsim_without_a_compared_species_fails_loudly(fake_bngsim):
     eng = ode.BngsimSBML(Path("m.xml"), ["A", "Z"], _proto())
     with pytest.raises(RuntimeError, match="no column for 1 compared SBML species"):
         eng.trajectory(eng.run())
+
+
+# bngsim 0.20.0 holds an SBML id its expression evaluator keeps for itself (null,
+# time, t, In, ...) as _ant_<id>, in species_names and a result's columns alike, and
+# describe(limit=None) gives each such species its id in the file.
+class _RenamingModel:
+    """A model that renamed the SBML species ``null``; ``ids`` False is an older
+    bngsim, whose describe() gives no entry an id. It counts its describe() calls."""
+
+    def __init__(self, path=None, ids=True):
+        self.path, self.ids, self.described = path, ids, 0
+
+    def describe(self, *, limit=50):
+        assert limit is None  # every species, not the first 50
+        self.described += 1
+        renamed = {"name": "_ant_null", "id": "null"} if self.ids else {"name": "_ant_null"}
+        return {"species": [{"name": "B"}, renamed, {"name": "A"}], "parameters": []}
+
+
+class _FakeRenamingSim(_FakeSim):
+    """Columns B, _ant_null (the SBML's null, at 3 t) and A."""
+
+    def run(self, *args, **kw):
+        result = super().run(*args, **kw)
+        result.species_names = ["B", "_ant_null", "A"]
+        result.species[:, 1] = 3 * result.time
+        return result
+
+
+@pytest.fixture
+def renaming_bngsim(fake_bngsim):
+    fake_bngsim.Model = types.SimpleNamespace(from_sbml=_RenamingModel,
+                                              from_antimony=_RenamingModel)
+    fake_bngsim.Simulator = _FakeRenamingSim
+    return fake_bngsim
+
+
+@pytest.mark.parametrize("engine", [ode.BngsimSBML, ode.BngsimAntimony])
+def test_bngsim_finds_a_species_it_renamed_by_its_sbml_id(renaming_bngsim, engine):
+    eng = engine(Path("m.xml"), ["A", "null", "B"], _proto())
+    result = eng.run()
+    traj = eng.trajectory(result)
+    np.testing.assert_allclose(traj, np.column_stack([result.time, 3 * result.time,
+                                                      2 * result.time]))
+    assert eng.columns == [2, 1, 0] and eng.model.described == 1
+
+
+def test_bngsim_reads_describe_only_for_an_id_it_does_not_report(renaming_bngsim):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A", "B"], _proto())
+    eng.trajectory(eng.run())
+    assert eng.columns == [2, 0] and eng.model.described == 0
+
+
+def test_an_older_bngsim_that_names_no_ids_reports_the_species_missing(renaming_bngsim):
+    renaming_bngsim.Model = types.SimpleNamespace(
+        from_sbml=lambda path: _RenamingModel(path, ids=False))
+    eng = ode.BngsimSBML(Path("m.xml"), ["A", "null"], _proto())
+    with pytest.raises(RuntimeError, match=r"no column for 1 compared SBML species "
+                                           r"\(e.g. \['null'\]\)"):
+        eng.trajectory(eng.run())
+
+
+def test_bngsims_steady_state_and_ssa_engines_find_a_renamed_species_too():
+    from bench.capabilities import ssa_sbml, steady_sbml
+
+    result = types.SimpleNamespace(species_names=["B", "_ant_null", "A"],
+                                   concentrations=[2.0, 3.0, 1.0])
+    steady = steady_sbml.BngsimSteadySBML.__new__(steady_sbml.BngsimSteadySBML)
+    steady.__dict__.update(species_ids=["null", "A"], columns=None, model=_RenamingModel())
+    np.testing.assert_array_equal(steady.state(result), [3.0, 1.0])
+    ssa = ssa_sbml.BngsimSSASBML.__new__(ssa_sbml.BngsimSSASBML)
+    ssa.__dict__.update(species=["A", "null"], _columns=None, model=_RenamingModel())
+    assert ssa._cols(result) == [2, 1]
 
 
 class _FakeRR:
@@ -356,7 +459,8 @@ class _FakeAmiciModel:
 def fake_amici_sbml(monkeypatch):
     model = _FakeAmiciModel(["B", "A"])
     mod = types.ModuleType("amici")
-    mod.SbmlImporter = lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None)
+    fake_amici_sbml_importer(
+        monkeypatch, lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None))
     mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
     monkeypatch.setitem(sys.modules, "amici", mod)
     return model
@@ -949,9 +1053,13 @@ def test_run_network_cannot_cap_its_step_so_it_does_not_apply(monkeypatch, tmp_p
     monkeypatch.setattr(ode, "_derive_isolated", lambda *a: derived.append(a))
     prep = {**_sbml_prep(), "proto": _proto(**CAPPED)}
     na = ode._not_applicable(prep, tmp_path, 30.0, 30.0)
-    assert na == {"run_network": "UNSUPPORTED: the SED-ML caps the integrator's step "
-                                 "(KISAO:0000467, max_step = 1), and run_network has no "
-                                 "option to cap it"}
+    reason = ("UNSUPPORTED: the SED-ML caps the integrator's step (KISAO:0000467, "
+              "max_step = 1), and run_network has no option to cap it")
+    # BNG3 could cap its step, but it reads the network derived for run_network, and
+    # none is derived.
+    assert na == {"run_network": reason,
+                  "bng3": "no network is derived from the SBML, since run_network, which "
+                          f"it is derived for, does not apply ({reason})"}
     assert derived == []  # no network is derived for an engine that will not run
     assert prep["info"]["derived_network"] == {"skipped": na["run_network"]}
     # A step count alone does not stop it: it is recorded as not applied.
@@ -1021,7 +1129,8 @@ def test_amici_reads_an_amount_as_its_concentration(tmp_path, monkeypatch):
     sbml.write_text(_AMOUNTS_SBML)
     model = _FakeAmiciModel(["D", "v", "C", "B", "A"])
     mod = types.ModuleType("amici")
-    mod.SbmlImporter = lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None)
+    fake_amici_sbml_importer(
+        monkeypatch, lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None))
     mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
     monkeypatch.setitem(sys.modules, "amici", mod)
     monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
@@ -1041,8 +1150,8 @@ def test_amici_imports_without_its_reduction_where_the_sedml_says_so(monkeypatch
     calls = []
     model = _FakeAmiciModel(["B", "A"])
     mod = types.ModuleType("amici")
-    mod.SbmlImporter = lambda path: types.SimpleNamespace(
-        sbml2amici=lambda *a, **k: calls.append(k))
+    fake_amici_sbml_importer(monkeypatch, lambda path: types.SimpleNamespace(
+        sbml2amici=lambda *a, **k: calls.append(k)))
     mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
     monkeypatch.setitem(sys.modules, "amici", mod)
     monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
