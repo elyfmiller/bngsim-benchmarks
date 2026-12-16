@@ -369,9 +369,11 @@ BNGsim's median warm solve is in seconds; each reference column is that referenc
 
 Whole published conformance sets, outside the 10-member core suites. Each snapshot has the per-case rows and both scoring vocabularies.
 
+sbml-semantic: BNGsim runs in its SBML Test Suite conventions mode, a deliberate non-default mode, because the suite's expected values follow the SBML spec's constants (its `avogadro`). Its README says what the mode changes.
+
 | standard | BNGsim | suite | official Match | fair pass |
 |---|---|---|--:|--:|
-| [sbml-semantic](standards/sbml-semantic/bngsim-0.19.0-a8bc81b4e217-sbml-473e119d/README.md) | 0.19.0, a8bc81b4e217 | 3.4.0-36-g473e119dd (473e119d) | 1577 | 1578 |
+| [sbml-semantic](standards/sbml-semantic/bngsim-0.20.0-ffa0ddc5ec43-sbml-473e119d/README.md) | 0.20.0, ffa0ddc5ec43 | 3.4.0-36-g473e119dd (473e119d) | 1580 | 1580 |
 | [sens-conformance](standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217/README.md) | 0.19.0, a8bc81b4e217 | 6 analytic oracles + 7 AMICI fixtures (f9f0dfe3) | 12 | 12 |
 | [dsmts](standards/dsmts/bngsim-0.20.0-ffa0ddc5ec43-dsmts-473e119d/README.md) | 0.20.0, ffa0ddc5ec43 | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
 

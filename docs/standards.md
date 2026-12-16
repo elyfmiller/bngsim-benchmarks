@@ -13,7 +13,7 @@ case directories; 1,789 are in-scope `TimeCourse` cases and 34 are out of scope.
 The upstream `SUITE_PIN.json` says 1,824, an off-by-one; the tree and both
 runners use 1,823.
 
-The harness is vendored from `lanl/bngsim` tag `v0.19.0` (the release the bench
+The harness is vendored from `lanl/bngsim` tag `v0.20.0` (the release the bench
 environment pins), because bngsim's wheel does not ship `benchmarks/`:
 
 - `fair.py` (upstream `run.py`) runs every engine through one shared grading
@@ -25,8 +25,33 @@ environment pins), because bngsim's wheel does not ship `benchmarks/`:
   unsupported-tag manifest pinned to `bngsim._sbml_unsupported`.
 
 The vendored files keep their upstream names and are recorded in
-`src/bench/standards/_vendor/`. They use package-relative imports and write only
-to the bench's cache/results directories.
+`src/bench/standards/_vendor/VENDOR.json` (upstream path, commit and SHA-256 of
+each). They use package-relative imports and write only to the bench's
+cache/results directories.
+
+### Conventions: the SBML Test Suite's, not BNGsim's defaults
+
+This track runs BNGsim in its SBML Test Suite conventions mode. It is a
+deliberate non-default BNGsim mode, and the one exception to the bench's rule
+that every engine runs at its own defaults: this track tests conformance to the
+SBML specification, and the suite's expected values follow the spec's constants.
+`bench standards run` and `bench standards score` pass the vendored runners'
+`--sbml-test-suite` flag, so every case loads with
+`bngsim.Model.from_sbml(..., sbml_test_suite=True)` whatever
+`BNGSIM_SBML_TEST_SUITE` says. In this mode (bngsim 0.20.0, lanl/bngsim#2177
+and lanl/bngsim#2196):
+
+- the `avogadro` csymbol reads as the spec's 6.02214179e23 instead of BNGsim's
+  default, the SI-exact 6.02214076e23 (the suite's references bake in the
+  pre-2019 value; cases 00960, 00961 and 01323 resolve it to full precision);
+- an empty `AlgebraicRule` is refused rather than treated as a no-op, so the
+  manifest's tag-level `AlgebraicRule` declaration is exact (case 01244).
+
+Nothing else changes. The fair payload and the official score each record
+`sbml_test_suite: true`; `record.json`, `score_results.json`'s `_meta` and the
+published `manifest.json` record `conventions: sbml-test-suite`; the snapshot
+README says so. `bench standards publish` refuses results whose record and
+payloads disagree on the conventions.
 
 ### Commands
 
@@ -59,23 +84,31 @@ Published snapshots are `published/standards/sbml-semantic/<build>/` with
 
 ### Measured result
 
-On the pinned bngsim 0.19.0 build `a8bc81b4e217` and suite `473e119d`, run here
-on 2026-12-13:
+On the pinned bngsim 0.20.0 build `ffa0ddc5ec43` and suite `473e119d`, in the
+SBML Test Suite's conventions, run here on 2026-12-15:
 
 | fair status | cases | official outcome | cases |
 |---|---:|---|---:|
-| pass | 1578 | Match | 1577 |
-| load_fail | 175 | NoMatch | 3 |
-| sim_fail | 33 | CannotSolve | 1 |
-| value_mismatch | 3 | Unsupported | 242 |
+| pass | 1580 | Match | 1580 |
+| load_fail | 176 | NoMatch | 0 |
+| sim_fail | 33 | CannotSolve | 0 |
+| value_mismatch | 0 | Unsupported | 243 |
 | harness_error | 0 | Error | 0 |
 
 1,789 cases are in scope; 34 are out of scope. Official Match/attempted is
-1577/1580 (99.8%); Match over in-scope TimeCourse is 1577/1789 (88.1%). The three
-NoMatch cases are the suite's pre-2019 Avogadro constant against bngsim's
-SI-exact default; `01244` is CannotSolve because `AlgebraicRule` is declared
-unsupported. The fair harness passes `01244`. These are bngsim-conventions
-results, not the post-0.19.0 SBML-Test-Suite conventions mode.
+1580/1580; Match over in-scope TimeCourse is 1580/1789 (88.3%). This is the
+result bngsim 0.20.0 reports for its conventions mode.
+
+The previous snapshot, bngsim 0.19.0 (`a8bc81b4e217`) at BNGsim's own defaults,
+was 1577 Match, 3 NoMatch, 1 CannotSolve and 242 Unsupported (fair: 1578 pass,
+3 value_mismatch). Exactly four cases differ, all from the conventions:
+
+| case | 0.19.0, BNGsim defaults | 0.20.0, suite conventions | why |
+|---|---|---|---|
+| 00960 | NoMatch (value_mismatch) | Match (pass) | spec `avogadro` |
+| 00961 | NoMatch (value_mismatch) | Match (pass) | spec `avogadro` |
+| 01323 | NoMatch (value_mismatch) | Match (pass) | spec `avogadro` |
+| 01244 | CannotSolve (pass) | Unsupported (load_fail) | empty `AlgebraicRule` refused |
 
 ## DSMTS stochastic cases (`dsmts`)
 

@@ -9,16 +9,15 @@
   "fbc"
  ],
  "effort": "high",
+ "sbml_test_suite": true,
  "counts": {
-  "Match": 1577,
-  "Unsupported": 242,
-  "NoMatch": 3,
-  "CannotSolve": 1
+  "Match": 1580,
+  "Unsupported": 243
  },
  "attempted": 1580,
- "match": 1577,
+ "match": 1580,
  "timecourse_total": 1789,
- "timecourse_match": 1577,
+ "timecourse_match": 1580,
  "cases": [
   {
    "case": "00001",
@@ -32,7 +31,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.160080297948329e-06,
+   "max_err": 2.1600803800794083e-06,
    "detail": ""
   },
   {
@@ -79,7 +78,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.068516762204244e-08,
+   "max_err": 8.068516469228861e-08,
    "detail": ""
   },
   {
@@ -172,7 +171,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.284654956305561e-06,
+   "max_err": 9.28465495525037e-06,
    "detail": ""
   },
   {
@@ -236,7 +235,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.690913602139582e-06,
+   "max_err": 2.69091359796933e-06,
    "detail": ""
   },
   {
@@ -251,7 +250,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.3764808501942265e-08,
+   "max_err": 5.376480225989888e-08,
    "detail": ""
   },
   {
@@ -283,7 +282,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.993267556045631e-08,
+   "max_err": 3.9932678987878434e-08,
    "detail": ""
   },
   {
@@ -298,7 +297,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.0402987311316354e-05,
+   "max_err": 2.0402987310786958e-05,
    "detail": ""
   },
   {
@@ -313,7 +312,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.9557473303401736e-07,
+   "max_err": 1.9557473852150403e-07,
    "detail": ""
   },
   {
@@ -345,7 +344,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6875860077347683e-07,
+   "max_err": 1.6875860099015895e-07,
    "detail": ""
   },
   {
@@ -568,7 +567,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.3764808501942265e-08,
+   "max_err": 5.376480791307025e-08,
    "detail": ""
   },
   {
@@ -619,7 +618,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2747748734876596e-06,
+   "max_err": 1.2747256058150889e-06,
    "detail": ""
   },
   {
@@ -682,7 +681,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.160080297948329e-06,
+   "max_err": 2.1600803800794083e-06,
    "detail": ""
   },
   {
@@ -697,7 +696,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.584108088691834e-06,
+   "max_err": 1.5841080885623264e-06,
    "detail": ""
   },
   {
@@ -712,7 +711,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.986388464717949e-08,
+   "max_err": 6.986388590143757e-08,
    "detail": ""
   },
   {
@@ -742,7 +741,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.7821623905923928e-06,
+   "max_err": 2.782162390342528e-06,
    "detail": ""
   },
   {
@@ -757,7 +756,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.3764808501942265e-08,
+   "max_err": 5.376480225989888e-08,
    "detail": ""
   },
   {
@@ -789,7 +788,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.750908591116304e-08,
+   "max_err": 7.750908688167099e-08,
    "detail": ""
   },
   {
@@ -841,7 +840,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.713757434995583e-07,
+   "max_err": 5.713757433082082e-07,
    "detail": ""
   },
   {
@@ -859,7 +858,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.635901325260335e-07,
+   "max_err": 2.6359013264232244e-07,
    "detail": ""
   },
   {
@@ -876,7 +875,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.185085701583931e-07,
+   "max_err": 5.185083843409538e-07,
    "detail": ""
   },
   {
@@ -893,7 +892,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.234505862793734e-07,
+   "max_err": 2.2343023639642814e-07,
    "detail": ""
   },
   {
@@ -989,7 +988,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.5539907901372032e-07,
+   "max_err": 1.553989757132308e-07,
    "detail": ""
   },
   {
@@ -1005,7 +1004,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.9203118176162739e-07,
+   "max_err": 1.9203118145782179e-07,
    "detail": ""
   },
   {
@@ -1037,7 +1036,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.992720167723919e-08,
+   "max_err": 6.992719633899321e-08,
    "detail": ""
   },
   {
@@ -1053,7 +1052,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.270150482655883e-07,
+   "max_err": 1.270150490698461e-07,
    "detail": ""
   },
   {
@@ -1125,7 +1124,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.684147581940999e-08,
+   "max_err": 5.684147360829822e-08,
    "detail": ""
   },
   {
@@ -1208,7 +1207,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.588272396125427e-06,
+   "max_err": 2.5882723738835235e-06,
    "detail": ""
   },
   {
@@ -1240,7 +1239,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.537115921373188e-07,
+   "max_err": 2.53711584208313e-07,
    "detail": ""
   },
   {
@@ -1256,7 +1255,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3995314772638556e-07,
+   "max_err": 1.3995332238008294e-07,
    "detail": ""
   },
   {
@@ -1292,7 +1291,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6496223660868603e-06,
+   "max_err": 2.649622369654128e-06,
    "detail": ""
   },
   {
@@ -1341,7 +1340,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.836771318705346e-07,
+   "max_err": 1.8367713299476234e-07,
    "detail": ""
   },
   {
@@ -1391,7 +1390,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7720190351864512e-07,
+   "max_err": 1.7720190109281542e-07,
    "detail": ""
   },
   {
@@ -1459,7 +1458,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.642380126108537e-07,
+   "max_err": 2.642380136726885e-07,
    "detail": ""
   },
   {
@@ -1475,7 +1474,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.642380126108537e-07,
+   "max_err": 2.642380136726885e-07,
    "detail": ""
   },
   {
@@ -1492,7 +1491,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.642380126108537e-07,
+   "max_err": 2.642380136726885e-07,
    "detail": ""
   },
   {
@@ -1660,7 +1659,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.545419537010877e-07,
+   "max_err": 1.5453764171941102e-07,
    "detail": ""
   },
   {
@@ -1676,7 +1675,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3619810749981988e-07,
+   "max_err": 1.3619810648976366e-07,
    "detail": ""
   },
   {
@@ -1693,7 +1692,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3619810749981988e-07,
+   "max_err": 1.3619810648976366e-07,
    "detail": ""
   },
   {
@@ -1801,7 +1800,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6938673721200828e-07,
+   "max_err": 1.693867533449841e-07,
    "detail": ""
   },
   {
@@ -1837,7 +1836,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.234505862793734e-07,
+   "max_err": 2.2345058179133613e-07,
    "detail": ""
   },
   {
@@ -1991,7 +1990,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.992720167723919e-08,
+   "max_err": 6.992719646919432e-08,
    "detail": ""
   },
   {
@@ -2096,7 +2095,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2592642643111854e-07,
+   "max_err": 1.2592642658932044e-07,
    "detail": ""
   },
   {
@@ -2130,7 +2129,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.921505569714086e-08,
+   "max_err": 6.921503546299278e-08,
    "detail": ""
   },
   {
@@ -2170,7 +2169,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.5188231370137856e-07,
+   "max_err": 3.5188231470685495e-07,
    "detail": ""
   },
   {
@@ -2190,7 +2189,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.466532736616393e-08,
+   "max_err": 7.466532590224336e-08,
    "detail": ""
   },
   {
@@ -2425,7 +2424,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.171086142800631e-07,
+   "max_err": 1.1710861543914832e-07,
    "detail": ""
   },
   {
@@ -2442,7 +2441,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.171086142800631e-07,
+   "max_err": 1.1710861543914832e-07,
    "detail": ""
   },
   {
@@ -2459,7 +2458,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.171086142800631e-07,
+   "max_err": 1.1710861543914832e-07,
    "detail": ""
   },
   {
@@ -2527,7 +2526,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.642380126108537e-07,
+   "max_err": 2.642380136726885e-07,
    "detail": ""
   },
   {
@@ -2544,7 +2543,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2747748734876596e-06,
+   "max_err": 1.2747256058150889e-06,
    "detail": ""
   },
   {
@@ -2561,7 +2560,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.596269745031559e-07,
+   "max_err": 3.5962697260461527e-07,
    "detail": ""
   },
   {
@@ -2596,7 +2595,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.596269745031559e-07,
+   "max_err": 3.5962697260461527e-07,
    "detail": ""
   },
   {
@@ -2632,7 +2631,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.190134053181986e-07,
+   "max_err": 1.1901340520614745e-07,
    "detail": ""
   },
   {
@@ -2668,7 +2667,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.617337090392762e-07,
+   "max_err": 2.6173370995211586e-07,
    "detail": ""
   },
   {
@@ -3043,7 +3042,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1524453250440416e-06,
+   "max_err": 1.1524453243782977e-06,
    "detail": ""
   },
   {
@@ -3073,7 +3072,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3728303213712901e-05,
+   "max_err": 1.3728303152869659e-05,
    "detail": ""
   },
   {
@@ -3088,7 +3087,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.847566578601977e-05,
+   "max_err": 1.8475665796685208e-05,
    "detail": ""
   },
   {
@@ -3316,7 +3315,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.77797060754421e-07,
+   "max_err": 2.777970598400055e-07,
    "detail": ""
   },
   {
@@ -3396,7 +3395,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.637582699524856e-08,
+   "max_err": 7.637582667683945e-08,
    "detail": ""
   },
   {
@@ -3412,7 +3411,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.830019988153384e-08,
+   "max_err": 8.830019618070806e-08,
    "detail": ""
   },
   {
@@ -3492,7 +3491,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.497914244166519e-08,
+   "max_err": 6.497914280434302e-08,
    "detail": ""
   },
   {
@@ -3540,7 +3539,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.801710731427978e-08,
+   "max_err": 5.80171667007327e-08,
    "detail": ""
   },
   {
@@ -3556,7 +3555,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.8151295488790812e-07,
+   "max_err": 1.8151295079688828e-07,
    "detail": ""
   },
   {
@@ -3572,7 +3571,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.0864994236270814e-07,
+   "max_err": 2.0864994471933425e-07,
    "detail": ""
   },
   {
@@ -3604,7 +3603,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7751081590240886e-07,
+   "max_err": 1.7751081649578718e-07,
    "detail": ""
   },
   {
@@ -3636,7 +3635,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1222526080378504e-07,
+   "max_err": 1.1222524947612552e-07,
    "detail": ""
   },
   {
@@ -3652,7 +3651,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.150355361956516e-08,
+   "max_err": 7.15035431444109e-08,
    "detail": ""
   },
   {
@@ -3716,7 +3715,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.298373770474012e-05,
+   "max_err": 9.29837377065772e-05,
    "detail": ""
   },
   {
@@ -3732,7 +3731,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.458566041066568e-07,
+   "max_err": 1.4585658673562915e-07,
    "detail": ""
   },
   {
@@ -3780,7 +3779,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0003332447459292e-07,
+   "max_err": 1.0003332403938455e-07,
    "detail": ""
   },
   {
@@ -3796,7 +3795,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2337384486139608e-07,
+   "max_err": 1.2337384361068242e-07,
    "detail": ""
   },
   {
@@ -3812,7 +3811,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2945123412598544e-07,
+   "max_err": 1.2945123370825995e-07,
    "detail": ""
   },
   {
@@ -3828,7 +3827,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.466883364234842e-08,
+   "max_err": 8.466883341026242e-08,
    "detail": ""
   },
   {
@@ -3946,7 +3945,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.036818078733232e-08,
+   "max_err": 7.03681813534407e-08,
    "detail": ""
   },
   {
@@ -3963,7 +3962,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.26472560045668e-08,
+   "max_err": 6.264725628655852e-08,
    "detail": ""
   },
   {
@@ -3980,7 +3979,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.029432084544323e-07,
+   "max_err": 1.029432083381602e-07,
    "detail": ""
   },
   {
@@ -4014,7 +4013,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.884382106659258e-08,
+   "max_err": 6.884382063066894e-08,
    "detail": ""
   },
   {
@@ -4031,7 +4030,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.9417888855001563e-07,
+   "max_err": 1.941788873943364e-07,
    "detail": ""
   },
   {
@@ -4048,7 +4047,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.113653836179786e-08,
+   "max_err": 7.113653299654331e-08,
    "detail": ""
   },
   {
@@ -4081,7 +4080,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.447346212282769e-07,
+   "max_err": 8.447346687163321e-07,
    "detail": ""
   },
   {
@@ -4097,7 +4096,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.456275413540273e-08,
+   "max_err": 7.45627647616547e-08,
    "detail": ""
   },
   {
@@ -4113,7 +4112,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.270150482655883e-07,
+   "max_err": 1.270150490698461e-07,
    "detail": ""
   },
   {
@@ -4129,7 +4128,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.775867515863824e-07,
+   "max_err": 8.775867341782966e-07,
    "detail": ""
   },
   {
@@ -4145,7 +4144,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.4300932539205e-08,
+   "max_err": 7.430093048230633e-08,
    "detail": ""
   },
   {
@@ -4161,7 +4160,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2701388096568153e-07,
+   "max_err": 1.2701388128738464e-07,
    "detail": ""
   },
   {
@@ -4178,7 +4177,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.367314671110028e-07,
+   "max_err": 8.367314050473955e-07,
    "detail": ""
   },
   {
@@ -4212,7 +4211,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.819868686501944e-08,
+   "max_err": 7.819868015732588e-08,
    "detail": ""
   },
   {
@@ -4228,7 +4227,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2592642643111854e-07,
+   "max_err": 1.2592642658932044e-07,
    "detail": ""
   },
   {
@@ -4244,7 +4243,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0691253912575004e-07,
+   "max_err": 1.069125403621961e-07,
    "detail": ""
   },
   {
@@ -4277,7 +4276,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.912668186739123e-06,
+   "max_err": 4.912668186520108e-06,
    "detail": ""
   },
   {
@@ -4293,7 +4292,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.8144564137257293e-07,
+   "max_err": 3.814456416777397e-07,
    "detail": ""
   },
   {
@@ -4310,7 +4309,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.4229819305541825e-07,
+   "max_err": 1.4229818189148126e-07,
    "detail": ""
   },
   {
@@ -4326,7 +4325,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.18957716637778e-07,
+   "max_err": 4.18957714579156e-07,
    "detail": ""
   },
   {
@@ -4342,7 +4341,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.5759805991215546e-07,
+   "max_err": 2.575980597038799e-07,
    "detail": ""
   },
   {
@@ -4359,7 +4358,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.1790842925921954e-07,
+   "max_err": 4.1790842874456407e-07,
    "detail": ""
   },
   {
@@ -4637,7 +4636,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0492664977517939e-07,
+   "max_err": 1.0492665262721996e-07,
    "detail": ""
   },
   {
@@ -4655,7 +4654,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.834238951964325e-07,
+   "max_err": 4.834240227023977e-07,
    "detail": ""
   },
   {
@@ -4674,7 +4673,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.60661331070205e-08,
+   "max_err": 6.60659145234141e-08,
    "detail": ""
   },
   {
@@ -4711,7 +4710,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.492925075293448e-07,
+   "max_err": 5.492924344541184e-07,
    "detail": ""
   },
   {
@@ -4730,7 +4729,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.840094113486085e-07,
+   "max_err": 4.840093812995243e-07,
    "detail": ""
   },
   {
@@ -4748,7 +4747,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6673994798574035e-07,
+   "max_err": 2.6682106626718633e-07,
    "detail": ""
   },
   {
@@ -4767,7 +4766,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.2236275137434652e-07,
+   "max_err": 2.22362754021376e-07,
    "detail": ""
   },
   {
@@ -4893,7 +4892,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.540398585503367e-07,
+   "max_err": 2.540398590040947e-07,
    "detail": ""
   },
   {
@@ -4927,7 +4926,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0335026628146485e-07,
+   "max_err": 1.0335023082099606e-07,
    "detail": ""
   },
   {
@@ -4944,7 +4943,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0335026628146485e-07,
+   "max_err": 1.0335023082099606e-07,
    "detail": ""
   },
   {
@@ -5092,7 +5091,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.623152336014132e-07,
+   "max_err": 6.623152641687432e-07,
    "detail": ""
   },
   {
@@ -5113,7 +5112,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.893682880605328e-07,
+   "max_err": 4.893682841420524e-07,
    "detail": ""
   },
   {
@@ -5134,7 +5133,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.031156897143806e-07,
+   "max_err": 6.031156806070824e-07,
    "detail": ""
   },
   {
@@ -5155,7 +5154,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.242262239853144e-07,
+   "max_err": 7.242262188481535e-07,
    "detail": ""
   },
   {
@@ -5176,7 +5175,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.2718075933253756e-07,
+   "max_err": 3.271862964843561e-07,
    "detail": ""
   },
   {
@@ -5197,7 +5196,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.3812722928728317e-07,
+   "max_err": 3.3812723295187814e-07,
    "detail": ""
   },
   {
@@ -5218,7 +5217,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.2881792990171317e-07,
+   "max_err": 3.2881793098384434e-07,
    "detail": ""
   },
   {
@@ -5260,7 +5259,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.2046376341542434e-07,
+   "max_err": 3.2046376305931035e-07,
    "detail": ""
   },
   {
@@ -5325,7 +5324,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.640057169500715e-08,
+   "max_err": 7.640057307251492e-08,
    "detail": ""
   },
   {
@@ -5341,7 +5340,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.080421903602806e-07,
+   "max_err": 5.080421933073062e-07,
    "detail": ""
   },
   {
@@ -5358,7 +5357,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.571384341675007e-08,
+   "max_err": 7.571384481496084e-08,
    "detail": ""
   },
   {
@@ -5458,7 +5457,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.743836523720143e-07,
+   "max_err": 4.743836487809044e-07,
    "detail": ""
   },
   {
@@ -5492,7 +5491,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.93421966213422e-06,
+   "max_err": 3.934240586846698e-06,
    "detail": ""
   },
   {
@@ -5611,7 +5610,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6922362433567548e-06,
+   "max_err": 1.6922454735373126e-06,
    "detail": ""
   },
   {
@@ -5628,7 +5627,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.4834802202912579e-06,
+   "max_err": 1.4834734880400804e-06,
    "detail": ""
   },
   {
@@ -5662,7 +5661,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6922362433567548e-06,
+   "max_err": 1.6922454735373126e-06,
    "detail": ""
   },
   {
@@ -5763,7 +5762,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024923864389118e-08,
+   "max_err": 7.02492365141457e-08,
    "detail": ""
   },
   {
@@ -5779,7 +5778,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.944978789440432e-07,
+   "max_err": 1.94497888509452e-07,
    "detail": ""
   },
   {
@@ -5795,7 +5794,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3176464600666454e-07,
+   "max_err": 1.317646576821712e-07,
    "detail": ""
   },
   {
@@ -5811,7 +5810,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.5383014244297545e-08,
+   "max_err": 4.538301552401037e-08,
    "detail": ""
   },
   {
@@ -5827,7 +5826,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.4856999304671854e-07,
+   "max_err": 1.4856998148521337e-07,
    "detail": ""
   },
   {
@@ -5843,7 +5842,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6189543874831174e-07,
+   "max_err": 2.618953967455014e-07,
    "detail": ""
   },
   {
@@ -5860,7 +5859,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024938745984603e-08,
+   "max_err": 7.024938533010056e-08,
    "detail": ""
   },
   {
@@ -5877,7 +5876,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.071975502040178e-08,
+   "max_err": 6.071975583541213e-08,
    "detail": ""
   },
   {
@@ -5894,7 +5893,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2887876950848098e-07,
+   "max_err": 1.28878770927825e-07,
    "detail": ""
   },
   {
@@ -5911,7 +5910,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2887808577184256e-07,
+   "max_err": 1.288780871911866e-07,
    "detail": ""
   },
   {
@@ -5928,7 +5927,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.699390218357541e-08,
+   "max_err": 6.699390194514787e-08,
    "detail": ""
   },
   {
@@ -5945,7 +5944,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.058244921289272e-07,
+   "max_err": 3.058245072309432e-07,
    "detail": ""
   },
   {
@@ -5961,7 +5960,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.262058272883445e-08,
+   "max_err": 7.262058109477671e-08,
    "detail": ""
   },
   {
@@ -5977,7 +5976,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.262285665618555e-08,
+   "max_err": 7.262285502212781e-08,
    "detail": ""
   },
   {
@@ -5994,7 +5993,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.262058272883445e-08,
+   "max_err": 7.262058109477671e-08,
    "detail": ""
   },
   {
@@ -6010,7 +6009,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.044177642346372e-08,
+   "max_err": 9.044178327149283e-08,
    "detail": ""
   },
   {
@@ -6026,7 +6025,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.805792798051751e-08,
+   "max_err": 9.80579286256739e-08,
    "detail": ""
   },
   {
@@ -6043,7 +6042,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0039725954730431e-07,
+   "max_err": 1.0039726009861331e-07,
    "detail": ""
   },
   {
@@ -6059,7 +6058,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024976748627817e-08,
+   "max_err": 7.024976535653269e-08,
    "detail": ""
   },
   {
@@ -6075,7 +6074,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.210645077297263e-08,
+   "max_err": 9.210638487163672e-08,
    "detail": ""
   },
   {
@@ -6092,7 +6091,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.606796764703743e-08,
+   "max_err": 9.606796650327682e-08,
    "detail": ""
   },
   {
@@ -6109,7 +6108,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.0886378076181874e-07,
+   "max_err": 2.0886378926972916e-07,
    "detail": ""
   },
   {
@@ -6126,7 +6125,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.878805731759367e-07,
+   "max_err": 3.8788054972821215e-07,
    "detail": ""
   },
   {
@@ -6143,7 +6142,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.0986888411896846e-07,
+   "max_err": 4.0986886392252847e-07,
    "detail": ""
   },
   {
@@ -6160,7 +6159,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3256403243307353e-06,
+   "max_err": 1.3256401633773118e-06,
    "detail": ""
   },
   {
@@ -6177,7 +6176,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.132250434366029e-07,
+   "max_err": 4.1322453770946065e-07,
    "detail": ""
   },
   {
@@ -6194,7 +6193,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.932024863442582e-07,
+   "max_err": 5.932025350576681e-07,
    "detail": ""
   },
   {
@@ -6228,7 +6227,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.075207148708676e-08,
+   "max_err": 5.075207281100029e-08,
    "detail": ""
   },
   {
@@ -6279,7 +6278,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.075207148708676e-08,
+   "max_err": 5.075207281100029e-08,
    "detail": ""
   },
   {
@@ -6330,7 +6329,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.211340990319014e-08,
+   "max_err": 5.211340951271568e-08,
    "detail": ""
   },
   {
@@ -6364,7 +6363,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.015299599658557e-07,
+   "max_err": 5.015299511707592e-07,
    "detail": ""
   },
   {
@@ -6381,7 +6380,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.1329598890921598e-07,
+   "max_err": 2.1329597784645384e-07,
    "detail": ""
   },
   {
@@ -6398,7 +6397,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.7540509942505756e-07,
+   "max_err": 2.7540508374933173e-07,
    "detail": ""
   },
   {
@@ -6451,7 +6450,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.902039241872882e-08,
+   "max_err": 6.902039399963223e-08,
    "detail": ""
   },
   {
@@ -6468,7 +6467,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.124386294304907e-08,
+   "max_err": 8.124484767473997e-08,
    "detail": ""
   },
   {
@@ -6488,7 +6487,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.602884175364165e-07,
+   "max_err": 3.6028842675373636e-07,
    "detail": ""
   },
   {
@@ -6504,7 +6503,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.131075223699163e-08,
+   "max_err": 9.131074533411183e-08,
    "detail": ""
   },
   {
@@ -6557,7 +6556,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024734463474834e-08,
+   "max_err": 7.02473453002938e-08,
    "detail": ""
   },
   {
@@ -6615,7 +6614,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.537445858267587e-08,
+   "max_err": 8.537444999108589e-08,
    "detail": ""
   },
   {
@@ -6705,7 +6704,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.139434945599411e-07,
+   "max_err": 2.1394349237606236e-07,
    "detail": ""
   },
   {
@@ -6722,7 +6721,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.830544460059527e-07,
+   "max_err": 1.8305445762565383e-07,
    "detail": ""
   },
   {
@@ -6754,7 +6753,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.945309418563488e-06,
+   "max_err": 4.945309434315484e-06,
    "detail": ""
   },
   {
@@ -6770,7 +6769,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.000835463660901184,
+   "max_err": 0.0008354636608971206,
    "detail": ""
   },
   {
@@ -6786,7 +6785,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0010561391430204427,
+   "max_err": 0.0010561391429848713,
    "detail": ""
   },
   {
@@ -6803,7 +6802,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.811218807246208e-08,
+   "max_err": 7.81121862251187e-08,
    "detail": ""
   },
   {
@@ -6820,7 +6819,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.025475527591562e-08,
+   "max_err": 8.0254750338177e-08,
    "detail": ""
   },
   {
@@ -6838,7 +6837,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2163559342672381e-07,
+   "max_err": 1.21635591125598e-07,
    "detail": ""
   },
   {
@@ -6856,7 +6855,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.3773305916952118e-07,
+   "max_err": 2.3773305676725459e-07,
    "detail": ""
   },
   {
@@ -6873,7 +6872,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.966138538574678e-08,
+   "max_err": 7.966138171336324e-08,
    "detail": ""
   },
   {
@@ -6890,7 +6889,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.078558284745586e-08,
+   "max_err": 7.078558441139307e-08,
    "detail": ""
   },
   {
@@ -6906,7 +6905,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0325949106372051e-07,
+   "max_err": 1.032594896336805e-07,
    "detail": ""
   },
   {
@@ -6922,7 +6921,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.222378511462598e-07,
+   "max_err": 1.2223781987024958e-07,
    "detail": ""
   },
   {
@@ -6939,7 +6938,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.412235169164153e-08,
+   "max_err": 7.41223502426989e-08,
    "detail": ""
   },
   {
@@ -6956,7 +6955,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2844143309799688e-07,
+   "max_err": 1.2844143330554452e-07,
    "detail": ""
   },
   {
@@ -6973,7 +6972,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.615122006108001e-08,
+   "max_err": 9.61512208848511e-08,
    "detail": ""
   },
   {
@@ -6991,7 +6990,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.925238199972803e-08,
+   "max_err": 7.925238318407876e-08,
    "detail": ""
   },
   {
@@ -7007,7 +7006,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.983848899797987e-08,
+   "max_err": 7.983848400335987e-08,
    "detail": ""
   },
   {
@@ -7023,7 +7022,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2207445405994846e-07,
+   "max_err": 1.220744593895418e-07,
    "detail": ""
   },
   {
@@ -7040,7 +7039,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.1468033748365422e-07,
+   "max_err": 2.1468033661010273e-07,
    "detail": ""
   },
   {
@@ -7057,7 +7056,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0006628929038011423,
+   "max_err": 0.0006628929037963145,
    "detail": ""
   },
   {
@@ -7075,7 +7074,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0001946185580676824,
+   "max_err": 0.00019461855807784305,
    "detail": ""
   },
   {
@@ -7092,7 +7091,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.850497015192704e-06,
+   "max_err": 4.850497016486645e-06,
    "detail": ""
   },
   {
@@ -7109,7 +7108,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.00021249686726913065,
+   "max_err": 0.00021249686725447858,
    "detail": ""
   },
   {
@@ -7126,7 +7125,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.00351126913860593,
+   "max_err": 0.0035112691383468613,
    "detail": ""
   },
   {
@@ -7143,7 +7142,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0011916101354543134,
+   "max_err": 0.001191610135366927,
    "detail": ""
   },
   {
@@ -7229,7 +7228,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.111279696380467e-08,
+   "max_err": 8.111279754504689e-08,
    "detail": ""
   },
   {
@@ -7280,7 +7279,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.96349763274437e-08,
+   "max_err": 7.96349747708988e-08,
    "detail": ""
   },
   {
@@ -7314,7 +7313,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1772671622057387e-07,
+   "max_err": 1.1772692270720798e-07,
    "detail": ""
   },
   {
@@ -7332,7 +7331,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.707407381081197e-07,
+   "max_err": 5.707407337972145e-07,
    "detail": ""
   },
   {
@@ -7349,7 +7348,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6787355535453783e-06,
+   "max_err": 1.6787356936413716e-06,
    "detail": ""
   },
   {
@@ -7402,7 +7401,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.145661269845132e-07,
+   "max_err": 2.145661261109617e-07,
    "detail": ""
   },
   {
@@ -7419,7 +7418,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.591663807997474e-08,
+   "max_err": 6.591678795659808e-08,
    "detail": ""
   },
   {
@@ -7439,7 +7438,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.727668824770047e-08,
+   "max_err": 7.727544998653268e-08,
    "detail": ""
   },
   {
@@ -7455,7 +7454,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.8416979872623566e-07,
+   "max_err": 2.841697482881036e-07,
    "detail": ""
   },
   {
@@ -7509,7 +7508,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.1390268508222078e-07,
+   "max_err": 2.1390268289834204e-07,
    "detail": ""
   },
   {
@@ -7569,7 +7568,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0005205978764813164,
+   "max_err": 0.0005205978764724458,
    "detail": ""
   },
   {
@@ -7663,7 +7662,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.160073993326789e-06,
+   "max_err": 2.1600740754578683e-06,
    "detail": ""
   },
   {
@@ -7708,7 +7707,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.479712644271392e-08,
+   "max_err": 6.479712707157581e-08,
    "detail": ""
   },
   {
@@ -7738,7 +7737,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.686373113808087e-08,
+   "max_err": 3.6863739586386653e-08,
    "detail": ""
   },
   {
@@ -7855,7 +7854,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6368271341500953e-07,
+   "max_err": 1.6368271326508506e-07,
    "detail": ""
   },
   {
@@ -7888,7 +7887,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.511192080132198e-08,
+   "max_err": 6.511191632215664e-08,
    "detail": ""
   },
   {
@@ -7905,7 +7904,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.584108088691834e-06,
+   "max_err": 1.5841080885623264e-06,
    "detail": ""
   },
   {
@@ -7922,7 +7921,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.479712644271392e-08,
+   "max_err": 6.479712707157581e-08,
    "detail": ""
   },
   {
@@ -7939,7 +7938,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.7821623905923928e-06,
+   "max_err": 2.782162390342528e-06,
    "detail": ""
   },
   {
@@ -7956,7 +7955,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.750908591116304e-08,
+   "max_err": 7.750908688167099e-08,
    "detail": ""
   },
   {
@@ -7973,7 +7972,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.584108088691834e-06,
+   "max_err": 1.5841080885623264e-06,
    "detail": ""
   },
   {
@@ -7990,7 +7989,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.479712644271392e-08,
+   "max_err": 6.479712707157581e-08,
    "detail": ""
   },
   {
@@ -8024,7 +8023,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.754476938294995e-08,
+   "max_err": 7.754476954470127e-08,
    "detail": ""
   },
   {
@@ -8041,7 +8040,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.5824278927048047e-06,
+   "max_err": 1.5824278919277594e-06,
    "detail": ""
   },
   {
@@ -8058,7 +8057,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.065225428826484e-08,
+   "max_err": 5.065225401874333e-08,
    "detail": ""
   },
   {
@@ -8075,7 +8074,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.065225428826484e-08,
+   "max_err": 5.065225401874333e-08,
    "detail": ""
   },
   {
@@ -8092,7 +8091,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.065225428826484e-08,
+   "max_err": 5.065225401874333e-08,
    "detail": ""
   },
   {
@@ -8110,7 +8109,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6368271341500953e-07,
+   "max_err": 1.6368271326508506e-07,
    "detail": ""
   },
   {
@@ -8145,7 +8144,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.511192080132198e-08,
+   "max_err": 6.511191632215664e-08,
    "detail": ""
   },
   {
@@ -8181,7 +8180,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3187271637294687e-07,
+   "max_err": 1.318727368946605e-07,
    "detail": ""
   },
   {
@@ -8217,7 +8216,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6599908273611903e-06,
+   "max_err": 2.6599908277477368e-06,
    "detail": ""
   },
   {
@@ -8235,7 +8234,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.97640489309187e-07,
+   "max_err": 2.9764049143470937e-07,
    "detail": ""
   },
   {
@@ -8253,7 +8252,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7777972652551566e-07,
+   "max_err": 1.7777972663794674e-07,
    "detail": ""
   },
   {
@@ -8412,7 +8411,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.7834143562596566e-07,
+   "max_err": 3.7834145450163167e-07,
    "detail": ""
   },
   {
@@ -8429,7 +8428,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.02974531925091e-07,
+   "max_err": 3.0297461521767945e-07,
    "detail": ""
   },
   {
@@ -8447,7 +8446,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.02974531925091e-07,
+   "max_err": 3.0297461521767945e-07,
    "detail": ""
   },
   {
@@ -8465,7 +8464,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.02974531925091e-07,
+   "max_err": 3.0297461521767945e-07,
    "detail": ""
   },
   {
@@ -8554,7 +8553,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.646109802601683e-08,
+   "max_err": 2.6461097802415506e-08,
    "detail": ""
   },
   {
@@ -8714,7 +8713,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.96928234241239e-07,
+   "max_err": 4.969282344513513e-07,
    "detail": ""
   },
   {
@@ -8731,7 +8730,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6368271341500953e-07,
+   "max_err": 1.6368271326508506e-07,
    "detail": ""
   },
   {
@@ -9707,7 +9706,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.0291740660180154e-07,
+   "max_err": 2.0291740610130321e-07,
    "detail": ""
   },
   {
@@ -9722,7 +9721,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.143986406203944e-08,
+   "max_err": 6.143986334940419e-08,
    "detail": ""
   },
   {
@@ -9738,7 +9737,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.240519389193607e-08,
+   "max_err": 9.240519371080622e-08,
    "detail": ""
   },
   {
@@ -9754,7 +9753,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0253304123139569e-07,
+   "max_err": 1.0253305005478641e-07,
    "detail": ""
   },
   {
@@ -9769,7 +9768,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.8646701601520488e-07,
+   "max_err": 1.8646701500719097e-07,
    "detail": ""
   },
   {
@@ -9816,7 +9815,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6399660099078177e-06,
+   "max_err": 1.6399660357540053e-06,
    "detail": ""
   },
   {
@@ -9832,7 +9831,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.111736500785119e-08,
+   "max_err": 5.111736443829418e-08,
    "detail": ""
   },
   {
@@ -9862,7 +9861,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.7821623905923928e-06,
+   "max_err": 2.782162390342528e-06,
    "detail": ""
   },
   {
@@ -9877,7 +9876,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.5279224928156006e-08,
+   "max_err": 5.527922187367886e-08,
    "detail": ""
   },
   {
@@ -10001,7 +10000,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.992720167723919e-08,
+   "max_err": 6.992719633899321e-08,
    "detail": ""
   },
   {
@@ -10017,7 +10016,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.270150482655883e-07,
+   "max_err": 1.270150490698461e-07,
    "detail": ""
   },
   {
@@ -10049,7 +10048,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.173551404725108e-07,
+   "max_err": 1.1735513817899694e-07,
    "detail": ""
   },
   {
@@ -10065,7 +10064,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.111736500785119e-08,
+   "max_err": 5.111736443829418e-08,
    "detail": ""
   },
   {
@@ -10116,7 +10115,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.288556312239799e-07,
+   "max_err": 1.2885563184690296e-07,
    "detail": ""
   },
   {
@@ -10134,7 +10133,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.239219338754935e-07,
+   "max_err": 3.2392189779361974e-07,
    "detail": ""
   },
   {
@@ -10230,7 +10229,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.611967780093064e-07,
+   "max_err": 2.611967773992955e-07,
    "detail": ""
   },
   {
@@ -10373,7 +10372,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1474441875867276e-06,
+   "max_err": 1.14744552413532e-06,
    "detail": ""
   },
   {
@@ -10391,7 +10390,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.589876806718751e-07,
+   "max_err": 6.776008300907697e-07,
    "detail": ""
   },
   {
@@ -10426,7 +10425,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2938108951632616e-06,
+   "max_err": 1.2938122213545589e-06,
    "detail": ""
   },
   {
@@ -10444,7 +10443,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.100981766972476e-07,
+   "max_err": 5.270709168593568e-07,
    "detail": ""
   },
   {
@@ -10671,7 +10670,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.589876806718751e-07,
+   "max_err": 6.776008300907697e-07,
    "detail": ""
   },
   {
@@ -10708,7 +10707,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2938108951632616e-06,
+   "max_err": 1.2938122213545589e-06,
    "detail": ""
   },
   {
@@ -10727,7 +10726,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.100981766972476e-07,
+   "max_err": 5.270709168593568e-07,
    "detail": ""
   },
   {
@@ -10871,7 +10870,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.475449754470551e-07,
+   "max_err": 4.4754496178847824e-07,
    "detail": ""
   },
   {
@@ -10922,7 +10921,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.355513565743525e-07,
+   "max_err": 4.355508621091454e-07,
    "detail": ""
   },
   {
@@ -10977,7 +10976,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1648437318875374e-06,
+   "max_err": 1.1648423007176393e-06,
    "detail": ""
   },
   {
@@ -11033,7 +11032,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.731236682510583e-07,
+   "max_err": 6.731236699107647e-07,
    "detail": ""
   },
   {
@@ -11051,7 +11050,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.757064759264054e-07,
+   "max_err": 6.757064768537744e-07,
    "detail": ""
   },
   {
@@ -11248,7 +11247,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.2928602862514414e-07,
+   "max_err": 2.2928601936889875e-07,
    "detail": ""
   },
   {
@@ -11910,7 +11909,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6496223660868603e-06,
+   "max_err": 2.649622369654128e-06,
    "detail": ""
   },
   {
@@ -11985,7 +11984,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1474441875867276e-06,
+   "max_err": 1.14744552413532e-06,
    "detail": ""
   },
   {
@@ -12004,7 +12003,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.100981766972476e-07,
+   "max_err": 5.270709168593568e-07,
    "detail": ""
   },
   {
@@ -12055,7 +12054,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.980329184555722e-07,
+   "max_err": 5.98032922107111e-07,
    "detail": ""
   },
   {
@@ -12093,7 +12092,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.253676280503868e-07,
+   "max_err": 8.254377320884075e-07,
    "detail": ""
   },
   {
@@ -12184,7 +12183,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.490390626265363e-07,
+   "max_err": 2.4903906006161475e-07,
    "detail": ""
   },
   {
@@ -12293,7 +12292,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.2031652887109594e-07,
+   "max_err": 4.2031624911944826e-07,
    "detail": ""
   },
   {
@@ -12313,7 +12312,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.3295408091997893e-07,
+   "max_err": 2.329540745010305e-07,
    "detail": ""
   },
   {
@@ -12354,7 +12353,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.773082765657919e-07,
+   "max_err": 1.773082754756987e-07,
    "detail": ""
   },
   {
@@ -12440,7 +12439,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.355513565743525e-07,
+   "max_err": 4.355508621091454e-07,
    "detail": ""
   },
   {
@@ -12475,7 +12474,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.48264387022153e-07,
+   "max_err": 1.4826438684910744e-07,
    "detail": ""
   },
   {
@@ -12568,7 +12567,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.3538359985039052e-07,
+   "max_err": 1.3538360736545043e-07,
    "detail": ""
   },
   {
@@ -12624,7 +12623,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2003235877394208e-05,
+   "max_err": 1.2003235995368646e-05,
    "detail": ""
   },
   {
@@ -12660,7 +12659,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.430402333264937e-08,
+   "max_err": 5.4304024638363034e-08,
    "detail": ""
   },
   {
@@ -12677,7 +12676,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.86289887638696e-07,
+   "max_err": 1.8628989923161125e-07,
    "detail": ""
   },
   {
@@ -12694,7 +12693,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.600599746478665e-07,
+   "max_err": 5.600598836260341e-07,
    "detail": ""
   },
   {
@@ -12711,7 +12710,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.8709203265815622e-07,
+   "max_err": 1.8709203592576385e-07,
    "detail": ""
   },
   {
@@ -12728,7 +12727,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.3518020865905376e-07,
+   "max_err": 3.351802095818573e-07,
    "detail": ""
   },
   {
@@ -12745,7 +12744,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6163689375353725e-07,
+   "max_err": 2.6163692861863774e-07,
    "detail": ""
   },
   {
@@ -12763,7 +12762,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1474441875867276e-06,
+   "max_err": 1.14744552413532e-06,
    "detail": ""
   },
   {
@@ -12782,7 +12781,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.589876806718751e-07,
+   "max_err": 6.776008300907697e-07,
    "detail": ""
   },
   {
@@ -12800,7 +12799,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.957654868522913e-08,
+   "max_err": 9.957655524029116e-08,
    "detail": ""
   },
   {
@@ -12818,7 +12817,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.127350753333946e-08,
+   "max_err": 8.127350059488985e-08,
    "detail": ""
   },
   {
@@ -12836,7 +12835,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.871024130000414e-08,
+   "max_err": 6.871024077303634e-08,
    "detail": ""
   },
   {
@@ -12854,7 +12853,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024938745984603e-08,
+   "max_err": 7.024938533010056e-08,
    "detail": ""
   },
   {
@@ -12873,7 +12872,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024938745984603e-08,
+   "max_err": 7.024938533010056e-08,
    "detail": ""
   },
   {
@@ -12892,7 +12891,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024938745984603e-08,
+   "max_err": 7.024938533010056e-08,
    "detail": ""
   },
   {
@@ -12911,7 +12910,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.956810552296521e-08,
+   "max_err": 7.956810673222892e-08,
    "detail": ""
   },
   {
@@ -12930,7 +12929,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.956810552296521e-08,
+   "max_err": 7.956810673222892e-08,
    "detail": ""
   },
   {
@@ -12949,7 +12948,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.834187704576411e-08,
+   "max_err": 6.834187660959313e-08,
    "detail": ""
   },
   {
@@ -13022,7 +13021,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.9235079511079739e-07,
+   "max_err": 1.923507953374545e-07,
    "detail": ""
   },
   {
@@ -13040,7 +13039,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.5685306419183968e-07,
+   "max_err": 1.568530630999003e-07,
    "detail": ""
   },
   {
@@ -13057,7 +13056,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1257911046111036e-07,
+   "max_err": 1.1257910760860562e-07,
    "detail": ""
   },
   {
@@ -13074,7 +13073,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.964515921616657e-08,
+   "max_err": 7.964515908813335e-08,
    "detail": ""
   },
   {
@@ -13091,7 +13090,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.650474970075678e-08,
+   "max_err": 8.650475132611442e-08,
    "detail": ""
   },
   {
@@ -13108,7 +13107,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.249381386026064e-07,
+   "max_err": 5.249281885462268e-07,
    "detail": ""
   },
   {
@@ -13126,7 +13125,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2938108951632616e-06,
+   "max_err": 1.2938122213545589e-06,
    "detail": ""
   },
   {
@@ -13145,7 +13144,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.100981766972476e-07,
+   "max_err": 5.270709168593568e-07,
    "detail": ""
   },
   {
@@ -13163,7 +13162,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.145661269845132e-07,
+   "max_err": 2.145661261109617e-07,
    "detail": ""
   },
   {
@@ -13181,7 +13180,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.145661269845132e-07,
+   "max_err": 2.145661261109617e-07,
    "detail": ""
   },
   {
@@ -13198,7 +13197,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.0757479330218877e-07,
+   "max_err": 2.075747906208003e-07,
    "detail": ""
   },
   {
@@ -13215,7 +13214,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.8697063070769907e-07,
+   "max_err": 1.8697064712500634e-07,
    "detail": ""
   },
   {
@@ -13232,7 +13231,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.061600370032771e-07,
+   "max_err": 1.0616004253276117e-07,
    "detail": ""
   },
   {
@@ -13250,7 +13249,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.1399966237984653e-07,
+   "max_err": 2.1399966150629504e-07,
    "detail": ""
   },
   {
@@ -13397,7 +13396,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.96644799156699e-08,
+   "max_err": 6.966447411532164e-08,
    "detail": ""
   },
   {
@@ -13415,7 +13414,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6235878935040562e-06,
+   "max_err": 1.6235878927656135e-06,
    "detail": ""
   },
   {
@@ -13433,7 +13432,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.750908591116304e-08,
+   "max_err": 7.750908688167099e-08,
    "detail": ""
   },
   {
@@ -13489,7 +13488,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024923864389118e-08,
+   "max_err": 7.02492365141457e-08,
    "detail": ""
   },
   {
@@ -13507,7 +13506,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.024923864389118e-08,
+   "max_err": 7.02492365141457e-08,
    "detail": ""
   },
   {
@@ -13524,7 +13523,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.072054041867298e-08,
+   "max_err": 6.072054123368335e-08,
    "detail": ""
   },
   {
@@ -13626,7 +13625,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.575794228239891e-07,
+   "max_err": 1.5757942213522074e-07,
    "detail": ""
   },
   {
@@ -13659,7 +13658,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.881081582563557e-07,
+   "max_err": 3.881122994895751e-07,
    "detail": ""
   },
   {
@@ -13676,7 +13675,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.083822121632662e-08,
+   "max_err": 8.083822201573346e-08,
    "detail": ""
   },
   {
@@ -13736,7 +13735,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.40324312452401e-08,
+   "max_err": 9.403243068735303e-08,
    "detail": ""
   },
   {
@@ -13751,7 +13750,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.5392333092213737e-06,
+   "max_err": 3.5392332676237665e-06,
    "detail": ""
   },
   {
@@ -13766,7 +13765,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.83460866060071e-08,
+   "max_err": 7.834609136517223e-08,
    "detail": ""
   },
   {
@@ -13781,7 +13780,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.2703400696338837e-07,
+   "max_err": 2.2703399303276468e-07,
    "detail": ""
   },
   {
@@ -13796,7 +13795,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.461635772391219e-07,
+   "max_err": 1.4616357744775526e-07,
    "detail": ""
   },
   {
@@ -13921,7 +13920,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.008683699826775e-08,
+   "max_err": 8.008683751415638e-08,
    "detail": ""
   },
   {
@@ -14334,7 +14333,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.316220258494351e-07,
+   "max_err": 3.316186768489589e-07,
    "detail": ""
   },
   {
@@ -15048,7 +15047,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1802447896197792e-07,
+   "max_err": 1.1802448542932464e-07,
    "detail": ""
   },
   {
@@ -15065,7 +15064,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.7391213269845775e-07,
+   "max_err": 3.739120828827875e-07,
    "detail": ""
   },
   {
@@ -15082,7 +15081,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.741292043749449e-07,
+   "max_err": 8.741290351097692e-07,
    "detail": ""
   },
   {
@@ -15099,7 +15098,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.462170167097235e-08,
+   "max_err": 7.46217144206556e-08,
    "detail": ""
   },
   {
@@ -15118,7 +15117,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0012465440409711712,
+   "max_err": 0.0012465440409885008,
    "detail": ""
   },
   {
@@ -15152,7 +15151,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.033411857366695e-07,
+   "max_err": 6.033411810398098e-07,
    "detail": ""
   },
   {
@@ -15169,7 +15168,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.693272209913523e-07,
+   "max_err": 5.693272100351072e-07,
    "detail": ""
   },
   {
@@ -15756,7 +15755,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.160080297948329e-06,
+   "max_err": 2.1600803800794083e-06,
    "detail": ""
   },
   {
@@ -15774,7 +15773,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.160080297948329e-06,
+   "max_err": 2.1600803800794083e-06,
    "detail": ""
   },
   {
@@ -16179,7 +16178,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -16196,7 +16195,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -16298,8 +16297,8 @@
     "InitialValueReassigned"
    ],
    "matches_unsupported": false,
-   "outcome": "NoMatch",
-   "max_err": 0.024647044733464626,
+   "outcome": "Match",
+   "max_err": 1.462367073462551e-11,
    "detail": ""
   },
   {
@@ -16312,8 +16311,8 @@
     "InitialValueReassigned"
    ],
    "matches_unsupported": false,
-   "outcome": "NoMatch",
-   "max_err": 0.024647044733464626,
+   "outcome": "Match",
+   "max_err": 1.462367073462551e-11,
    "detail": ""
   },
   {
@@ -16331,7 +16330,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -16365,7 +16364,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.761375085548742e-14,
+   "max_err": 6.724379202776973e-14,
    "detail": ""
   },
   {
@@ -16385,7 +16384,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -17072,7 +17071,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.1146235804751107e-06,
+   "max_err": 3.1146226477063834e-06,
    "detail": ""
   },
   {
@@ -17089,7 +17088,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 9.418632217138754e-07,
+   "max_err": 9.418631739779315e-07,
    "detail": ""
   },
   {
@@ -17106,7 +17105,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.9203118176162739e-07,
+   "max_err": 1.9203118115401616e-07,
    "detail": ""
   },
   {
@@ -17142,7 +17141,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.587317359406693e-07,
+   "max_err": 1.5873177616229287e-07,
    "detail": ""
   },
   {
@@ -17160,7 +17159,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.9203118085021056e-07,
+   "max_err": 1.9203118145782179e-07,
    "detail": ""
   },
   {
@@ -17177,7 +17176,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.6115857505386266e-06,
+   "max_err": 3.6115858659830776e-06,
    "detail": ""
   },
   {
@@ -17195,7 +17194,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 0.0026376764417741024,
+   "max_err": 0.002637676367495105,
    "detail": ""
   },
   {
@@ -17212,7 +17211,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.633640269417745e-08,
+   "max_err": 7.633640285338201e-08,
    "detail": ""
   },
   {
@@ -17229,7 +17228,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.571269747767323e-07,
+   "max_err": 1.5712697393353233e-07,
    "detail": ""
   },
   {
@@ -17246,7 +17245,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.5147355066162004e-05,
+   "max_err": 2.514735497724009e-05,
    "detail": ""
   },
   {
@@ -17263,7 +17262,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.1245701576720797e-07,
+   "max_err": 1.1245701898370388e-07,
    "detail": ""
   },
   {
@@ -17280,7 +17279,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.4886525184831688e-07,
+   "max_err": 1.488652523493672e-07,
    "detail": ""
   },
   {
@@ -17299,7 +17298,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.0340675241177515e-06,
+   "max_err": 1.0340673134129356e-06,
    "detail": ""
   },
   {
@@ -17317,7 +17316,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.6119929003483344e-07,
+   "max_err": 2.611992886623089e-07,
    "detail": ""
   },
   {
@@ -17335,7 +17334,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.079026754163668e-07,
+   "max_err": 7.079026248654405e-07,
    "detail": ""
   },
   {
@@ -17353,7 +17352,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.934215516291233e-06,
+   "max_err": 3.934227764489767e-06,
    "detail": ""
   },
   {
@@ -17774,7 +17773,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.316220258494351e-07,
+   "max_err": 3.316186768489589e-07,
    "detail": ""
   },
   {
@@ -18128,7 +18127,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 8.008683699826775e-08,
+   "max_err": 8.008683751415638e-08,
    "detail": ""
   },
   {
@@ -18203,7 +18202,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 5.684147581940999e-08,
+   "max_err": 5.684147360829822e-08,
    "detail": ""
   },
   {
@@ -18262,7 +18261,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.5188231370137856e-07,
+   "max_err": 3.5188231470685495e-07,
    "detail": ""
   },
   {
@@ -18282,7 +18281,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.466532736616393e-08,
+   "max_err": 7.466532590224336e-08,
    "detail": ""
   },
   {
@@ -18322,7 +18321,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.602884175364165e-07,
+   "max_err": 3.6028842675373636e-07,
    "detail": ""
   },
   {
@@ -18382,7 +18381,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 7.727668824770047e-08,
+   "max_err": 7.727544998653268e-08,
    "detail": ""
   },
   {
@@ -18664,7 +18663,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.3295408091997893e-07,
+   "max_err": 2.329540745010305e-07,
    "detail": ""
   },
   {
@@ -18705,7 +18704,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.773082765657919e-07,
+   "max_err": 1.773082754756987e-07,
    "detail": ""
   },
   {
@@ -18790,7 +18789,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.355513565743525e-07,
+   "max_err": 4.355508621091454e-07,
    "detail": ""
   },
   {
@@ -21546,9 +21545,9 @@
     "NoMathML"
    ],
    "matches_unsupported": true,
-   "outcome": "CannotSolve",
+   "outcome": "Unsupported",
    "max_err": 0.0,
-   "detail": ""
+   "detail": "load_fail: Failed to load SBML file 01244-sbml-l3v2.xml: Model contains an empty AlgebraicRule. bngsim can simulate it as a no-op, but the SBML Test Suite's conv"
   },
   {
    "case": "01245",
@@ -22682,7 +22681,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.42860369184878e-08,
+   "max_err": 0.0,
    "detail": ""
   },
   {
@@ -22793,8 +22792,8 @@
     "InitialValueReassigned"
    ],
    "matches_unsupported": false,
-   "outcome": "NoMatch",
-   "max_err": 1.7103552374386766e-07,
+   "outcome": "Match",
+   "max_err": 4.402884869693507e-10,
    "detail": ""
   },
   {
@@ -24179,7 +24178,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 3.849126904547037e-06,
+   "max_err": 3.849126880757562e-06,
    "detail": ""
   },
   {
@@ -26698,7 +26697,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 2.275957200481571e-14,
+   "max_err": 2.349972068789915e-14,
    "detail": ""
   },
   {
@@ -27302,7 +27301,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.778282605124334e-06,
+   "max_err": 1.7782826053563257e-06,
    "detail": ""
   },
   {
@@ -27354,7 +27353,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.4683511149315768e-09,
+   "max_err": 1.468350932641094e-09,
    "detail": ""
   },
   {
@@ -27797,7 +27796,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -27837,7 +27836,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -27857,7 +27856,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.764933210937535e-14,
+   "max_err": 6.74245834977163e-14,
    "detail": ""
   },
   {
@@ -28543,7 +28542,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.740728003317652e-14,
+   "max_err": 6.764393856990658e-14,
    "detail": ""
   },
   {
@@ -28568,7 +28567,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 6.740728003317652e-14,
+   "max_err": 6.764393856990658e-14,
    "detail": ""
   },
   {
@@ -28843,7 +28842,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7103549466951524e-07,
+   "max_err": 0.0,
    "detail": ""
   },
   {
@@ -29258,7 +29257,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7103549466951524e-07,
+   "max_err": 0.0,
    "detail": ""
   },
   {
@@ -29272,7 +29271,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.6824177439147905e-07,
+   "max_err": 8.853778695774351e-16,
    "detail": ""
   },
   {
@@ -30316,7 +30315,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7103549537973587e-07,
+   "max_err": 3.6871367807005974e-16,
    "detail": ""
   },
   {
@@ -30334,7 +30333,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.2837119568116645e-07,
+   "max_err": 7.329859414860308e-10,
    "detail": ""
   },
   {
@@ -31055,7 +31054,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.46678895869795e-07,
+   "max_err": 7.816507061132738e-16,
    "detail": ""
   },
   {
@@ -31071,7 +31070,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.46678895869795e-07,
+   "max_err": 7.816507061132738e-16,
    "detail": ""
   },
   {
@@ -31327,7 +31326,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7103549462182445e-07,
+   "max_err": 8.302693226998784e-10,
    "detail": ""
   },
   {
@@ -31346,7 +31345,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7020522553330852e-07,
+   "max_err": 8.302693226998784e-10,
    "detail": ""
   },
   {
@@ -31365,7 +31364,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 1.7103549462182445e-07,
+   "max_err": 2.4005988074007656e-10,
    "detail": ""
   },
   {
@@ -31385,7 +31384,7 @@
    ],
    "matches_unsupported": false,
    "outcome": "Match",
-   "max_err": 4.7949896053722796e-08,
+   "max_err": 4.794989546160385e-08,
    "detail": ""
   },
   {
@@ -32082,13 +32081,13 @@
   }
  ],
  "_meta": {
-  "bngsim_version": "0.19.0",
-  "bngsim_build_commit": "a8bc81b4e217",
+  "bngsim_version": "0.20.0",
+  "bngsim_build_commit": "ffa0ddc5ec43",
   "suite_describe": "3.4.0-36-g473e119dd",
   "suite_commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
   "n_case_dirs": 1823,
   "n_case_dirs_total": 1823,
-  "date": "2026-12-13 08:35 UTC",
-  "conventions": "bngsim"
+  "date": "2026-12-15 22:38 UTC",
+  "conventions": "sbml-test-suite"
  }
 }

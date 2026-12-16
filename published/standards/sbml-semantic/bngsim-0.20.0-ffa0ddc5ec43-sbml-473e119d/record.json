@@ -9,22 +9,22 @@
   "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
   "actual_commit": "473e119dd57226c3a7a729d598f9007f06f781c3"
  },
- "conventions": "bngsim",
+ "conventions": "sbml-test-suite",
  "harness": {
   "source": "lanl/bngsim",
-  "ref": "v0.19.0",
-  "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+  "ref": "v0.20.0",
+  "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83",
   "bench": "0.1.0"
  },
  "bngsim": {
-  "version": "0.19.0",
-  "build_commit": "a8bc81b4e217",
+  "version": "0.20.0",
+  "build_commit": "ffa0ddc5ec43",
   "stale": false
  },
  "environment": {
   "bngsim": {
-   "version": "0.19.0",
-   "build_commit": "a8bc81b4e217",
+   "version": "0.20.0",
+   "build_commit": "ffa0ddc5ec43",
    "stale": false,
    "features": {
     "antimony": true,
@@ -35,7 +35,7 @@
     "effective_ic_sensitivity": true,
     "event_sensitivities": true,
     "klu": true,
-    "lapack_dense": false,
+    "lapack_dense": true,
     "libsbml": true,
     "mir": true,
     "nfsim": true,
@@ -50,17 +50,17 @@
    },
    "codegen_compiler": {
     "command": "cc",
-    "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+    "version": "clang version 21.1.8"
    }
   },
   "bionetgen": {
-   "error": "BNGPATH is not set"
+   "error": "no BNG2.pl under ./.cache/bionetgen/BioNetGen-2.9.5"
   },
   "roadrunner": {
-   "version": "2.11.0"
+   "version": "2.12.0"
   },
   "copasi": {
-   "version": "4.49.312",
+   "version": "4.49.313",
    "basico": "0.93"
   },
   "amici": {
@@ -80,9 +80,12 @@
    ],
    "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
   },
+  "bng3": {
+   "version": "3.0.0a1"
+  },
   "nfsim": {
    "version": null,
-   "error": "BNGPATH is not set"
+   "error": "no NFsim under ./.cache/bionetgen/BioNetGen-2.9.5/bin"
   },
   "rulemonkey": {
    "version": null,
@@ -95,8 +98,8 @@
    "bench": "0.1.0",
    "parity_core": {
     "upstream": "lanl/bngsim",
-    "ref": "v0.19.0",
-    "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd"
+    "ref": "v0.20.0",
+    "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83"
    },
    "forced_env": {
     "BNGSIM_CODEGEN_STRICT": "1",
@@ -104,25 +107,24 @@
    }
   },
   "harness_source": {
-   "commit": "ee92db4ddd384df621316b49630c9293ee40a1ae",
+   "commit": "9026ab657206b33529b340f952303add5d9c8ef6",
    "dirty": true,
-   "source_sha256": "cd3a8db5853c7c310b71ab954dbfc3f40980560d70bed3a22334f02e047c29ee"
+   "source_sha256": "c5c682285a1b08ccc3140d0c820a2fba3c909ebc22670ddf5653eef90641c131"
   },
   "host": {
-   "system": "Linux",
-   "release": "4.18.0-553.184.1.el8_10.x86_64",
-   "machine": "x86_64",
-   "cpu_model": "Intel(R) Xeon(R) CPU E7-8890 v4 @ 2.20GHz",
-   "logical_cpus": 192,
-   "microcode": "0xb000036",
+   "system": "Darwin",
+   "release": "25.6.0",
+   "machine": "arm64",
+   "cpu_model": "Apple M1 Max",
+   "logical_cpus": 10,
+   "microcode": null,
    "governor": null,
    "no_turbo": null,
-   "boost": null,
-   "usable_cpus": 192
+   "boost": null
   },
-  "node_type": "Intel(R) Xeon(R) CPU E7-8890 v4 @ 2.20GHz | x86_64 | Linux",
+  "node_type": "Apple M1 Max | arm64 | Darwin",
   "python": "3.12.16",
-  "text_encoding": "UTF-8"
+  "text_encoding": "utf-8"
  },
  "selection": {
   "effort": "high",
@@ -135,15 +137,15 @@
   "case_dirs": 1823,
   "stored": true
  },
- "key": "8e96d77fca8f1172eb01bbf723c3137020406b84f94709fc21f8b75fb0f00182",
+ "key": "402ec0c704df2d9e92332c15435d576870a84ff5679c0618900342b8812f907b",
  "files": {
   "fair": {
    "path": "sbml_test_suite_results.json",
-   "sha256": "53eb2a9f796d57ea1c839c23f4c9a7a68720c4d12bf44350c83c97dd8b1d8f14"
+   "sha256": "1c147cbd3bf259a375ced38081bf68ce74a98697d3b94f4929279b57f44b5fd4"
   },
   "official": {
    "path": "score_results.json",
-   "sha256": "8e5210313ea47aabd57ea7a0f841ba5806b2eff0c1a5c6a3d5c745d93c666dd5"
+   "sha256": "026d39321a7b1f06d3b9fcad93d0d62ebb98acfe3a6dd26c0a57d6f28be5aa6f"
   }
  },
  "summary": {
@@ -154,30 +156,28 @@
    "summary": {
     "bngsim": {
      "tested": 1789,
-     "pass": 1578,
-     "load_fail": 175,
+     "pass": 1580,
+     "load_fail": 176,
      "sim_fail": 33,
-     "value_mismatch": 3,
+     "value_mismatch": 0,
      "var_missing": 0,
      "shape_mismatch": 0,
      "harness_error": 0,
-     "wall_s_passing": 19.212223167996854,
-     "wall_s_total": 19.68515657680109,
+     "wall_s_passing": 13.330539206741378,
+     "wall_s_total": 13.567959832260385,
      "available": true
     }
    }
   },
   "official": {
    "counts": {
-    "Match": 1577,
-    "Unsupported": 242,
-    "NoMatch": 3,
-    "CannotSolve": 1
+    "Match": 1580,
+    "Unsupported": 243
    },
    "attempted": 1580,
-   "match": 1577,
+   "match": 1580,
    "timecourse_total": 1789,
-   "timecourse_match": 1577
+   "timecourse_match": 1580
   }
  }
 }

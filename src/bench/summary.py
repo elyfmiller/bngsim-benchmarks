@@ -1520,9 +1520,19 @@ def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
                      f"{b.get('version')}, {str(b.get('build_commit'))[:12]}",
                      f"{std.get('describe')} ({str(std.get('commit'))[:8]})",
                      str(match), str(passed)])
+    # A set that runs BNGsim outside its defaults says so here, not only in its
+    # own README: everywhere else every engine runs at its defaults.
+    suite_conventions = sorted({e["name"] for e in entries
+                                if e.get("conventions") == "sbml-test-suite"})
+    note = ([f"{', '.join(suite_conventions)}: BNGsim runs in its SBML Test Suite "
+             "conventions mode, a deliberate non-default mode, because the suite's "
+             "expected values follow the SBML spec's constants (its `avogadro`). "
+             "Its README says what the mode changes.", ""]
+            if suite_conventions else [])
     return ["", "## Standards conformance", "",
             "Whole published conformance sets, outside the 10-member core suites. "
             "Each snapshot has the per-case rows and both scoring vocabularies.", "",
+            *note,
             *_table(["standard", "BNGsim", "suite", "official Match", "fair pass"],
                     "lllrr", rows),
             ""]

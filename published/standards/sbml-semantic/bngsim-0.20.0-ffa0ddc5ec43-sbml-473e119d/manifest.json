@@ -2,10 +2,10 @@
  "schema": 1,
  "kind": "standard",
  "name": "sbml-semantic",
- "published": "2026-12-13T08:36:01.976492+00:00",
+ "published": "2026-12-15T22:39:53.796109+00:00",
  "bngsim": {
-  "version": "0.19.0",
-  "build_commit": "a8bc81b4e217",
+  "version": "0.20.0",
+  "build_commit": "ffa0ddc5ec43",
   "stale": false
  },
  "standard": {
@@ -15,7 +15,7 @@
   "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
   "actual_commit": "473e119dd57226c3a7a729d598f9007f06f781c3"
  },
- "conventions": "bngsim",
+ "conventions": "sbml-test-suite",
  "counts": {
   "fair": {
    "n_cases": 1823,
@@ -24,36 +24,34 @@
    "summary": {
     "bngsim": {
      "tested": 1789,
-     "pass": 1578,
-     "load_fail": 175,
+     "pass": 1580,
+     "load_fail": 176,
      "sim_fail": 33,
-     "value_mismatch": 3,
+     "value_mismatch": 0,
      "var_missing": 0,
      "shape_mismatch": 0,
      "harness_error": 0,
-     "wall_s_passing": 19.212223167996854,
-     "wall_s_total": 19.68515657680109,
+     "wall_s_passing": 13.330539206741378,
+     "wall_s_total": 13.567959832260385,
      "available": true
     }
    }
   },
   "official": {
    "counts": {
-    "Match": 1577,
-    "Unsupported": 242,
-    "NoMatch": 3,
-    "CannotSolve": 1
+    "Match": 1580,
+    "Unsupported": 243
    },
    "attempted": 1580,
-   "match": 1577,
+   "match": 1580,
    "timecourse_total": 1789,
-   "timecourse_match": 1577
+   "timecourse_match": 1580
   }
  },
  "harness": {
   "source": "lanl/bngsim",
-  "ref": "v0.19.0",
-  "commit": "a8bc81b4e21741d0b060edaec2fffc0a428074cd",
+  "ref": "v0.20.0",
+  "commit": "ffa0ddc5ec437847fc1930d5a5e821580dc19a83",
   "bench": "0.1.0"
  },
  "selection": {
@@ -68,14 +66,23 @@
   "stored": true
  },
  "files": {
+  "score_results.json": {
+   "sha256": "b1776996fefc725f4d2b5c1fda8917bf23193f482a2aecf11c1ac6c5a8aa31a0"
+  },
   "record.json": {
-   "sha256": "9024ea691ca22e132c9b2d1d97b341902b8caafa7fadebe9f97d5358c96fc0c6"
+   "sha256": "1b1bfc1625db3ae9d2afeca1b45c4bc2cf1d40b230c5ff8639081b3c35b071aa"
   },
   "sbml_test_suite_results.json": {
-   "sha256": "b71eadd669e0d3a2c8ee934d8b22c5511b44a4a8e0561e0226581c4bf2bc7322"
+   "sha256": "c0df2a07513c52f7ff3147c7ea098135d525bfa127dbe3c8d1fa40efa6fce90c"
   },
-  "score_results.json": {
-   "sha256": "36eec528e428ec72e0e4cbb0c7cff6a93d5516be9c1a1866065b8bacf379413f"
+  "README.md": {
+   "sha256": "33826132601bde9dbb54334d68a2523d6f2c818ca1bae789396805eeb8e2addf"
+  },
+  "manifest.json": {
+   "sha256": "826e008b65f44befbd290a2d18803b2d75eb3a06857386de9e009c9f71079d2d"
+  },
+  "conformance.csv": {
+   "sha256": "0498ff45587f75d17b34a58528577231bb8fad3f8b30bd33d90f508e677c36ed"
   }
  }
 }
