@@ -219,12 +219,12 @@ def jobs(problem: Problem, sweep) -> list[Job]:
         "protocol": proto,
         "variants": _definition_variants(vs),
     }
-    reader: dict[str, Any] = {}
+    reader: dict[str, Any] = ode.bngsim_names_key(fmt)
     if kind == "sens":
         from .pair_sens import PARAMETER_RULE_VERSION, net_reader_key
 
         base["parameter_rule"] = PARAMETER_RULE_VERSION[fmt]
-        reader = net_reader_key(fmt)
+        reader.update(net_reader_key(fmt))
     est_c, est_t = planning_seconds(problem, kind, len(vs))
     engines = "bngsim-settings"
     correctness = Job(sweep.name, problem.id, engines, "auto", CORRECTNESS,

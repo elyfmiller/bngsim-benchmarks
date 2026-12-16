@@ -8,6 +8,7 @@ import dataclasses
 import json
 import math
 import re
+import sys
 import types
 from pathlib import Path
 
@@ -1207,7 +1208,8 @@ def _writing_bngsim(refusal=None, params=("k1", "k2")):
         proto={"preeq_max_time": 1e6}, params=list(params), model=Model(), sim=Sim(),
         rtol=1e-8, atol=1e-10, columns=[0, 1], factor=np.array([1.0, 2.0]), stats={},
         preeq=[], steady=[], run_stats=[], steady_stats=[], _refusal=_Refusal,
-        _no_sensitivities=None)
+        _no_sensitivities=None, species_index={"A": 0, "N": 1},
+        param_name={p: p for p in params})
     return eng, calls
 
 
@@ -1266,6 +1268,87 @@ def test_any_other_failure_of_the_carried_run_is_not_unsupported(refusal):
     with pytest.raises(type(refusal)) as err:
         eng._condition(RESET)
     assert err.value is refusal
+
+
+def _renaming_bngsim(monkeypatch, ids=True):
+    """A BngsimPetab built on a made-up bngsim 0.20.0 that renamed the SBML species
+    ``null`` and parameter ``time`` (``_ant_null``, ``_ant_time``: words its expression
+    evaluator keeps for itself), as species_names, param_names and a result's
+    sensitivity_params report them; describe(limit=None) gives each its SBML id
+    (``ids`` False: an older bngsim, which gives none). It records the calls."""
+    calls = []
+
+    class Model:
+        species_names = ["A", "_ant_null"]
+        param_names = ["k1", "_ant_time", "cell"]
+
+        def describe(self, *, limit=50):
+            assert limit is None
+            calls.append(("describe",))
+
+            def entry(name, sid):
+                return {"name": name, "id": sid} if ids else {"name": name}
+
+            return {"species": [{"name": "A"}, entry("_ant_null", "null")],
+                    "parameters": [{"name": "k1"}, entry("_ant_time", "time")]}
+
+        def set_param(self, p, v):
+            calls.append(("set_param", p, v))
+
+        def reset(self):
+            calls.append(("reset",))
+
+        def set_concentration(self, name, value):
+            calls.append(("conc", name, value))
+
+        def declare_ic_sensitivity(self, rows):
+            calls.append(("ic", rows))
+
+    class Simulator:
+        def __init__(self, model, method, **kw):
+            self.params = kw.get("sensitivity_params", [])
+
+        def run(self, **kw):
+            t = list(kw["sample_times"])
+            return types.SimpleNamespace(
+                time=np.array(t), species=np.ones((len(t), 2)),
+                sensitivities=np.zeros((len(t), 2, 2)), sensitivity_params=["k1", "_ant_time"],
+                solver_stats={})
+
+    mod = types.ModuleType("bngsim")
+    mod.Model = types.SimpleNamespace(from_sbml=lambda path: Model())
+    mod.Simulator, mod.ExactAtol = Simulator, float
+    monkeypatch.setitem(sys.modules, "bngsim", mod)
+    model = {"species": {"A": {"compartment": "cell", "hosu": False},
+                         "null": {"compartment": "cell", "hosu": False}},
+             "compartments": {"cell": {"size": 1.0}}}
+    prep = {"proto": {"rtol": 1e-8, "atol": 1e-10, "preeq_max_time": 1e6},
+            "params": ["k1", "time"], "files": {"sbml": Path("model.xml")},
+            "states": ["A", "null"], "amount_factor": np.ones(2),
+            "petab": types.SimpleNamespace(model=model)}
+    return sens_sbml.BngsimPetab(prep), calls
+
+
+def test_bngsim_addresses_a_species_and_parameter_it_renamed_by_their_new_names(monkeypatch):
+    eng, calls = _renaming_bngsim(monkeypatch)
+    assert eng.columns == [0, 1]
+    assert eng.param_name == {"k1": "k1", "time": "_ant_time"}
+    cond = Condition(sim="c1", preeq=None, times=np.array([1.0, 2.0]),
+                     parameters={"time": 0.5}, preeq_parameters=None, species={"null": 2.0},
+                     preeq_species={}, species_parameters={"null": "time"})
+    x, s = eng.tensor(eng._condition(cond))
+    # set_param and set_concentration read the SBML id; declare_ic_sensitivity reads
+    # BNGsim's names alone; the result's sensitivity_params are its names.
+    assert [c for c in calls if c[0] != "describe"] == [
+        ("set_param", "time", 0.5), ("reset",), ("conc", "null", 2.0),
+        ("ic", {"_ant_null": {"_ant_time": 1.0}})]
+    assert x.shape == (2, 2) and s.shape == (2, 2, 2)
+
+
+def test_an_older_bngsim_that_names_no_ids_reports_the_state_species_missing(monkeypatch):
+    with pytest.raises(RuntimeError, match=r"BNGsim reports no species for 1 state species "
+                                           r"\(e.g. \['null'\]\)"):
+        _renaming_bngsim(monkeypatch, ids=False)
 
 
 def test_the_finite_differences_move_a_species_whose_cell_names_the_moved_parameter():

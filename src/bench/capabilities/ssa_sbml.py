@@ -322,7 +322,7 @@ class BngsimSSASBML(BngsimSSA):
 
     def _cols(self, result) -> list[int]:
         if self._columns is None:
-            self._columns = ode._bngsim_columns(result, self.species)
+            self._columns = ode._bngsim_columns(result, self.species, self.model)
         return self._columns
 
     def _check_times(self, result) -> None:

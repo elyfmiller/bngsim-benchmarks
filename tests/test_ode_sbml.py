@@ -257,6 +257,79 @@ def test_bngsim_without_a_compared_species_fails_loudly(fake_bngsim):
         eng.trajectory(eng.run())
 
 
+# bngsim 0.20.0 holds an SBML id its expression evaluator keeps for itself (null,
+# time, t, In, ...) as _ant_<id>, in species_names and a result's columns alike, and
+# describe(limit=None) gives each such species its id in the file.
+class _RenamingModel:
+    """A model that renamed the SBML species ``null``; ``ids`` False is an older
+    bngsim, whose describe() gives no entry an id. It counts its describe() calls."""
+
+    def __init__(self, path=None, ids=True):
+        self.path, self.ids, self.described = path, ids, 0
+
+    def describe(self, *, limit=50):
+        assert limit is None  # every species, not the first 50
+        self.described += 1
+        renamed = {"name": "_ant_null", "id": "null"} if self.ids else {"name": "_ant_null"}
+        return {"species": [{"name": "B"}, renamed, {"name": "A"}], "parameters": []}
+
+
+class _FakeRenamingSim(_FakeSim):
+    """Columns B, _ant_null (the SBML's null, at 3 t) and A."""
+
+    def run(self, *args, **kw):
+        result = super().run(*args, **kw)
+        result.species_names = ["B", "_ant_null", "A"]
+        result.species[:, 1] = 3 * result.time
+        return result
+
+
+@pytest.fixture
+def renaming_bngsim(fake_bngsim):
+    fake_bngsim.Model = types.SimpleNamespace(from_sbml=_RenamingModel,
+                                              from_antimony=_RenamingModel)
+    fake_bngsim.Simulator = _FakeRenamingSim
+    return fake_bngsim
+
+
+@pytest.mark.parametrize("engine", [ode.BngsimSBML, ode.BngsimAntimony])
+def test_bngsim_finds_a_species_it_renamed_by_its_sbml_id(renaming_bngsim, engine):
+    eng = engine(Path("m.xml"), ["A", "null", "B"], _proto())
+    result = eng.run()
+    traj = eng.trajectory(result)
+    np.testing.assert_allclose(traj, np.column_stack([result.time, 3 * result.time,
+                                                      2 * result.time]))
+    assert eng.columns == [2, 1, 0] and eng.model.described == 1
+
+
+def test_bngsim_reads_describe_only_for_an_id_it_does_not_report(renaming_bngsim):
+    eng = ode.BngsimSBML(Path("m.xml"), ["A", "B"], _proto())
+    eng.trajectory(eng.run())
+    assert eng.columns == [2, 0] and eng.model.described == 0
+
+
+def test_an_older_bngsim_that_names_no_ids_reports_the_species_missing(renaming_bngsim):
+    renaming_bngsim.Model = types.SimpleNamespace(
+        from_sbml=lambda path: _RenamingModel(path, ids=False))
+    eng = ode.BngsimSBML(Path("m.xml"), ["A", "null"], _proto())
+    with pytest.raises(RuntimeError, match=r"no column for 1 compared SBML species "
+                                           r"\(e.g. \['null'\]\)"):
+        eng.trajectory(eng.run())
+
+
+def test_bngsims_steady_state_and_ssa_engines_find_a_renamed_species_too():
+    from bench.capabilities import ssa_sbml, steady_sbml
+
+    result = types.SimpleNamespace(species_names=["B", "_ant_null", "A"],
+                                   concentrations=[2.0, 3.0, 1.0])
+    steady = steady_sbml.BngsimSteadySBML.__new__(steady_sbml.BngsimSteadySBML)
+    steady.__dict__.update(species_ids=["null", "A"], columns=None, model=_RenamingModel())
+    np.testing.assert_array_equal(steady.state(result), [3.0, 1.0])
+    ssa = ssa_sbml.BngsimSSASBML.__new__(ssa_sbml.BngsimSSASBML)
+    ssa.__dict__.update(species=["A", "null"], _columns=None, model=_RenamingModel())
+    assert ssa._cols(result) == [2, 1]
+
+
 class _FakeRR:
     def __init__(self, path):
         self.path = path

@@ -157,6 +157,7 @@ from ._common import (  # noqa: F401 - re-exported under their ode names
     amici_failure,
     amici_solver_settings,
     amici_solver_stats,
+    bngsim_names,
     copasi_settings,
     correctness_failures,
     correctness_timeouts,
@@ -1283,17 +1284,37 @@ def _leading_rows(proto: dict[str, Any]) -> int:
     return 0 if _close(grid[0], float(proto["t_start"]), _time_scale(proto)) else 1
 
 
-def _bngsim_columns(result, species_ids: list[str]) -> list[int]:
+# How BNGsim's names are matched to SBML ids. In the definitions whose recorded results
+# it changed (an SBML or Antimony sweep's correctness: bngsim_names_key), so a change
+# restales them. 1: an id BNGsim renamed (bngsim 0.20.0's ``_ant_<id>`` for a word its
+# expression evaluator keeps, such as null, time, t or In) is found by the id that
+# ``describe`` gives the new name (``bngsim_names``).
+BNGSIM_NAMES = "SBML id, else the name describe() gives it/1"
+
+
+def bngsim_names_key(fmt: str) -> dict[str, Any]:
+    """An SBML or Antimony sweep correctness job's key of how BNGsim's names are
+    matched to SBML ids (``BNGSIM_NAMES``): bngsim 0.20.0's rows of a model with an
+    id it renamed were BNGsim EXCEPTIONs before (no column for a compared species, or
+    no species for a state). A timing runs only after a PASS, so none of such a model
+    was recorded; the .net path reads no SBML id; and no core suite's recorded result
+    met a renamed id."""
+    return {"bngsim_names": BNGSIM_NAMES} if fmt in ("sbml", "antimony") else {}
+
+
+def _bngsim_columns(result, species_ids: list[str], model) -> list[int]:
     """BNGsim's column of each compared SBML species, by SBML id (never by
-    position). A result's names, not the model's: an SBML event that assigns a
-    parameter makes it a model state entry that the reported species omit."""
+    position), or by the name ``model`` gave an id it renamed (``bngsim_names``). A
+    result's names, not the model's: an SBML event that assigns a parameter makes
+    it a model state entry that the reported species omit."""
     pos = {name: i for i, name in enumerate(result.species_names)}
-    missing = [sid for sid in species_ids if sid not in pos]
+    name = bngsim_names(model, species_ids, pos)
+    missing = [sid for sid in species_ids if name[sid] not in pos]
     if missing:
         raise RuntimeError(
             f"BNGsim reports no column for {len(missing)} compared SBML species "
             f"(e.g. {missing[:3]})")
-    return [pos[sid] for sid in species_ids]
+    return [pos[name[sid]] for sid in species_ids]
 
 
 class BngsimSBML(BngsimODE):
@@ -1325,7 +1346,7 @@ class BngsimSBML(BngsimODE):
 
     def trajectory(self, result) -> np.ndarray:
         if self.columns is None:
-            self.columns = _bngsim_columns(result, self.species_ids)
+            self.columns = _bngsim_columns(result, self.species_ids, self.model)
         return np.array(result.species)[self.lead:, self.columns]
 
     def times(self, result) -> np.ndarray:
@@ -1962,7 +1983,7 @@ def derive_network(sbml: Path, species_ids: list[str], proto: dict[str, Any], wo
         result = _bngsim_sbml_run(bngsim.Simulator(model, method="ode"), proto,
                                   rtol=FAITHFULNESS_RTOL, atol=FAITHFULNESS_ATOL)
         source = np.array(result.species)[_leading_rows(proto):,
-                                          _bngsim_columns(result, species_ids)]
+                                          _bngsim_columns(result, species_ids, model)]
     except Exception as exc:  # noqa: BLE001
         return not_applicable(f"the faithfulness check could not run: {type(exc).__name__}: {exc}")
     keep = np.array([not any(_close(g, b, scale) for b in boundary) for g in grid])

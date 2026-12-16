@@ -147,7 +147,10 @@ reading it are unchanged, so the ODE is the same (`pair_ode.declare_states`; a
 declaration that would change anything else is refused, BAD_TEST, the harness's
 limit). The record keeps the declared names and the sha256 of the pinned and the
 handed text. What is compared is every variable the model integrates, by SBML id
-(`ode.sbml_species`), rate-rule species included, on the sensitivity path too. A
+(`ode.sbml_species`), rate-rule species included, on the sensitivity path too. An id
+that BNGsim renamed (from bngsim 0.20.0, `_ant_t` for `t`, as for any word its
+expression evaluator keeps for itself) is found by the id that `describe()` gives the
+new name (`_common.bngsim_names`), a parameter of the sensitivity set too. A
 `t_start` other than 0 (one ssys model starts at 6) is the ODE path's output start;
 the sensitivity path shifts the course to 0 as for SBML (§3).
 
