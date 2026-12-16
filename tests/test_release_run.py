@@ -495,6 +495,49 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     assert m["submissions"][-1]["round"] == 2
 
 
+def test_sweeps_driver_reenters_the_environment_with_yaml(monkeypatch):
+    """sweeps_run.py re-execs on a compute node with a clean environment, which hides
+    a user-site PyYAML; it must re-enter the pixi environment as release_run does."""
+    sr = rr._sweeps_run()
+    seen = []
+    monkeypatch.setattr(rr, "_in_an_environment_with_yaml", lambda *a: seen.append(a))
+    monkeypatch.setattr(sr, "cmd_launch", lambda args: 0)
+    assert sr.main(["launch", "0.19.0"]) == 0
+    assert seen == [(Path(sr.__file__).resolve(), ["launch", "0.19.0"])]
+
+
+def test_prepare_env_provisions_pybnf_for_fit_net_only(tmp_path, shell):
+    """A fresh run worktree has no .venv-pybnf; launch must create it before doctor,
+    or fit-net's submission fails (the 0.20.0 re-run's first launch did)."""
+    run = rr.Run(tmp_path / "run", manifest={
+        "suites": ["fit-net"], "bench": "fakebench", "python": "fakepython"})
+    run.path.mkdir()
+    (run.state / "logs").mkdir(parents=True)
+    (run.path / rr.CORRECTNESS_CONFIG).write_text(yaml.safe_dump(CORR_CFG))
+    calls = []
+    shell.on(lambda a: a[0] == "fakepython",
+             lambda a, kw: calls.append(a) or rr.Done(0, "provisioned\n"))
+    shell.on(lambda a: a[0] == "fakebench", lambda a, kw: rr.Done(0, "READY\n"))
+    args = argparse.Namespace(no_install=True, allow_not_ready=False)
+
+    rr._prepare_env(run, args)
+    assert calls == [["fakepython", "tools/provision_pybnf.py"]]
+
+    # A resume with the environment installed reuses the interpreter it made.
+    py = run.path / ".venv-pybnf" / "bin" / "python"
+    py.parent.mkdir(parents=True)
+    py.write_text("", encoding="utf-8")
+    calls.clear()
+    rr._prepare_env(run, args, install=False)
+    assert calls == []
+
+    # The other suites need no PyBNF interpreter.
+    run.manifest["suites"] = ["ode-net"]
+    calls.clear()
+    rr._prepare_env(run, args)
+    assert calls == []
+
+
 def test_launch_refuses_a_commit_that_does_not_pin_the_release(tmp_path, shell, capsys):
     repo = make_repo(tmp_path, pin="0.18.0")
     FakeBench(shell, tasks={})
