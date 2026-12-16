@@ -1203,6 +1203,10 @@ def cmd_estimate(args: argparse.Namespace) -> int:
 
 # --------------------------------------------------------------------------- #
 def main(argv: list[str] | None = None) -> int:
+    # On a compute node the driver's clean environment hides a PyYAML installed in
+    # the user's site; re-enter the checkout's pixi environment, as release_run does.
+    rr._in_an_environment_with_yaml(Path(__file__).resolve(),
+                                    sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
 

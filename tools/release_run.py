@@ -377,10 +377,16 @@ def published_versions(index_json: str | None) -> dict[str, str | None]:
 # --------------------------------------------------------------------------- #
 # Local configs and the run
 # --------------------------------------------------------------------------- #
-def _in_an_environment_with_yaml() -> None:
+def _in_an_environment_with_yaml(script: Path | None = None,
+                                 argv: list[str] | None = None) -> None:
     """Every step but ``check`` reads YAML. A Python without PyYAML runs this script again
     in the environment of the checkout it belongs to (``pixi run --as-is``, which never
-    installs), keeping the allocation's variables, so it runs where it was going to."""
+    installs), keeping the allocation's variables, so it runs where it was going to.
+
+    ``script`` and ``argv`` let another driver (sweeps_run.py) re-enter through itself:
+    its compute-node re-exec uses a clean environment, which hides a PyYAML installed in
+    the user's site, so it must re-enter the pixi environment exactly as this one does.
+    """
     try:
         import yaml  # noqa: F401
         return
@@ -388,8 +394,10 @@ def _in_an_environment_with_yaml() -> None:
         pass
     if os.environ.get("RELEASE_RUN_IN_ENV") or not (REPO / ".pixi").is_dir():
         return  # load_yaml says what is missing
+    script = Path(__file__).resolve() if script is None else Path(script)
+    args = _ARGV if argv is None else argv
     argv = ["pixi", "run", "--manifest-path", str(REPO / "pixi.toml"), "--as-is", "python",
-            str(Path(__file__).resolve()), *_ARGV]
+            str(script), *args]
     os.execvpe("pixi", argv, clean_env({"RELEASE_RUN_IN_ENV": "1"}, slurm=True))
 
 
@@ -2422,6 +2430,27 @@ def replan_for_timing(run, *, other, writer: str, what: str) -> None:
                   f"({type(exc).__name__}: {exc}); the shares stay")
 
 
+def _provision_pybnf(run: Run, *, install: bool) -> None:
+    """The fit-net suite's separate PyBNF interpreter, in the run worktree.
+
+    A fresh run worktree has no ``.venv-pybnf`` (``tools/provision_pybnf.py``
+    creates it), and ``bench submit`` refuses a fit-net job without one. The
+    old launch path only warned in doctor and then failed at submission, so
+    provision it here, before doctor, whenever fit-net is selected. A resume
+    with the environment already installed reuses the interpreter; a missing
+    one is provisioned even then.
+    """
+    if "fit-net" not in run.suites:
+        return
+    py = run.path / ".venv-pybnf" / "bin" / "python"
+    if not install and py.exists():
+        return
+    run.event("PyBNF: provisioning its interpreter")
+    SHELL.run([*run.python, "tools/provision_pybnf.py"], cwd=run.path, env=clean_env(),
+              log=run.state / "logs" / "provision-pybnf.txt")
+    run.event("PyBNF: interpreter provisioned")
+
+
 def _prepare_env(run: Run, args: argparse.Namespace, *, install: bool = True) -> None:
     """The run worktree's own environment, from its lock (``install``), and the downloads
     every job reads; then bench doctor, which must say READY."""
@@ -2435,6 +2464,7 @@ def _prepare_env(run: Run, args: argparse.Namespace, *, install: bool = True) ->
         SHELL.run(["pixi", "install", "--locked"], cwd=run.path, env=clean_env(),
                   log=run.state / "logs" / "install.txt")
         run.event("environment: pixi install --locked")
+    _provision_pybnf(run, install=install)
     run.run_bench(["fetch-bionetgen"], log="fetch-bionetgen.txt")
     run.run_bench(["fetch-models", *run.suites], log="fetch-models.txt")
     doc = run.run_bench(["doctor"], check=False)
