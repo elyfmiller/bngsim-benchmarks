@@ -352,7 +352,7 @@ def test_every_corpus_has_a_structure_job_and_rows_read_it(tmp_path):
                                          fps["correctness"])
     assert cells["structure_jacobian_nnz"] == 7 and cells["structure_conservation_laws"] == 1
     assert cells["structure_outcome"] == "PASS"
-    assert "structure_stiffness_span" in sweep_report.columns(sweeps.SWEEPS["amici-sbml"])
+    assert "structure_stiffness_span" in sweep_report.columns(sweeps.SWEEPS["amici-sens-sbml"])
     assert "structure_reaction_rules" in sweep_report.columns(sweeps.SWEEPS["rm-nfsim"])
 
 
@@ -481,7 +481,7 @@ def test_a_rows_counts_fall_back_to_the_corpus_where_its_record_has_none(tmp_pat
 
     fp = {"x": 1}
     root = _corpus(tmp_path, "biomodels", [_entry(1)])
-    sw = sweeps.SWEEPS["amici-sbml"]
+    sw = sweeps.SWEEPS["amici-sens-sbml"]
     probs, js = sweeps.jobs(sw, root)
     c, t = (next(j for j in js if j.kind == k) for k in ("correctness", "timing"))
     path = result_path(tmp_path / "r", c)

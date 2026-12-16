@@ -19,21 +19,20 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | `rr-sbml` | BNGsim vs libRoadRunner | `biomodels` (992) | the SBML | the SBML | ODE trajectories | warm solve, first solve, pre-sim |
 | `rr-net` | BNGsim vs libRoadRunner | `bngl-ode` (585) | the BNG-generated `.net` | SBML exported from the `.net` | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-ode-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | plain ODE trajectories | warm solve, first solve, pre-sim |
-| `amici-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
+| `amici-sens-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
 | `amici-ode-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | plain ODE trajectories | warm solve, first solve, pre-sim |
-| `amici-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
+| `amici-sens-net` | BNGsim vs AMICI | `bngl-ode` (585) | the `.net` | SBML exported from the `.net` | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
 | `rr-antimony` | BNGsim vs libRoadRunner | `ssys` (117) | the Antimony text (`Model.from_antimony`) | libantimony's SBML of the same text | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-ode-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | plain ODE trajectories | warm solve, first solve, pre-sim |
-| `amici-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
+| `amici-sens-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
 | `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | BNGsim's warm solve against a fresh run_network process per solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
 | `bngsim-runnetwork-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
 | `bngsim-nfsim` | BNGsim's NFsim (`nf_reject`) vs standalone NFsim 2.0.1 (driven by BNG2.pl) | `bngl-nf` (227) | BNG-XML | BNG-XML (through BNG2.pl) | ensembles of the observables | time per trajectory of `nf_reject` and NFsim |
 
 AMICI is the one engine with two sweeps on each of its corpora: `amici-ode-*` for
-plain ODE integration and `amici-*` for full forward sensitivities. The sensitivity
-sweeps keep their original names, so their results and published sections stay
-current; the plain-ODE sweeps have names of their own.
+plain ODE integration and `amici-sens-*` for full forward sensitivities. The names
+say which is which, and the published sections carry the same names.
 
 Why each:
 
@@ -48,7 +47,7 @@ Why each:
   sensitivity sweeps, with the ODE sweeps' verdicts and arbiters. They answer the
   integration question on every model, including one with no parameter to
   differentiate, and keep that cost apart from a sensitivity solve's.
-- **amici-sbml, amici-net.** Parameter fitting needs gradients, and AMICI is a widely
+- **amici-sens-sbml, amici-sens-net.** Parameter fitting needs gradients, and AMICI is a widely
   used engine for the forward sensitivities of SBML models. These sweeps compare BNGsim's CVODES forward
   sensitivities with AMICI's on every model, with respect to every parameter there is
   to differentiate (§3), and the cost of a forward-sensitivity solve on each side.
@@ -56,7 +55,7 @@ Why each:
   and reported apart from the solve. A model with no parameter to differentiate has
   no sensitivity comparison: it falls back to the plain ODE pair, and its row says
   so (`compared` is `trajectories`, and it is not counted in the sensitivity ratios).
-- **rr-antimony, amici-ode-antimony, amici-antimony.** Antimony is the text form many
+- **rr-antimony, amici-ode-antimony, amici-sens-antimony.** Antimony is the text form many
   modelers write ODE models in, and BNGsim reads it itself (`Model.from_antimony`),
   where libRoadRunner and AMICI are given the SBML libantimony writes from it (what
   tellurium and AMICI's own `antimony2sbml` hand them). These sweeps run the rr and

@@ -1,6 +1,6 @@
 {
- "sweep": "amici-antimony",
- "title": "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony models of lanl/ssys",
+ "sweep": "amici-sens-antimony",
+ "title": "BNGsim vs AMICI: full forward sensitivities on the Antimony models of lanl/ssys",
  "pair": "amici",
  "arbiters": [
   "roadrunner",

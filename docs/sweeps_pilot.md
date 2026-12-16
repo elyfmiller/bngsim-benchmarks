@@ -1,5 +1,9 @@
 # Sweeps: pilot and cost
 
+The sensitivity sweeps were named `amici-sbml`, `amici-net` and `amici-antimony`
+when this pilot ran; they are now `amici-sens-*`. The names below use the current
+spelling.
+
 The pilot of bngsim 0.19.0 (build `a8bc81b4e217`), run on 2026-12-05 from this
 repository's sweeps branch before it merged: 10 models of each sweep (`--sample 10`:
 the smallest, the largest and evenly spaced size ranks between), correctness on one
@@ -16,8 +20,8 @@ sweeps cost, not a result about BNGsim; the full sweeps' rows are what to read f
 |---|---:|---|---:|---|
 | `rr-sbml` | 10 | BAD_TEST 1, PASS 9 | 9 | other/bngsim 0.85 (0.56-1.30) |
 | `rr-net` | 10 | PASS 10 | 10 | other/bngsim 1.28 (1.01-1.61) |
-| `amici-sbml` | 10 | BAD_TEST 4, PASS 5, REFERENCE_FAILED 1 | 5 | other/bngsim 4.71 (3.58-6.21); other_ode/bngsim_ode 7.04 (4.60-10.77) |
-| `amici-net` | 10 | PASS 8, REFERENCE_FAILED 2 | 8 | other/bngsim 2.45 (1.41-4.27); other_ode/bngsim_ode 3.86 (2.64-5.63) |
+| `amici-sens-sbml` | 10 | BAD_TEST 4, PASS 5, REFERENCE_FAILED 1 | 5 | other/bngsim 4.71 (3.58-6.21); other_ode/bngsim_ode 7.04 (4.60-10.77) |
+| `amici-sens-net` | 10 | PASS 8, REFERENCE_FAILED 2 | 8 | other/bngsim 2.45 (1.41-4.27); other_ode/bngsim_ode 3.86 (2.64-5.63) |
 | `rm-nfsim` | 10 | PASS 9, TIMEOUT 1 | 9 | nf_reject/nf_exact 1.00 (0.67-1.50); nfsim/nf_exact 10.98 (1.65-72.87); nfsim/nf_reject 10.93 (2.33-51.12)<br>own solve (start-up left out): nf_reject/nf_exact 0.69 (0.53-0.89); nfsim/nf_exact 0.91 (0.51-1.62); nfsim/nf_reject 1.32 (0.81-2.14) |
 
 A ratio is the other engine's warm solve over BNGsim's, on the models where both
@@ -28,7 +32,7 @@ BNG2.pl process per trajectory), the second each engine's own account of its sol
 What the non-PASS rows are -- none is a wrong answer of BNGsim's:
 
 - `rr-sbml` BIOMD0000000020: BAD_TEST, the SBML holds no species.
-- `amici-sbml` BIOMD0000000020: BAD_TEST, as above. BIOMD0000000368: BAD_TEST, every one of
+- `amici-sens-sbml` BIOMD0000000020: BAD_TEST, as above. BIOMD0000000368: BAD_TEST, every one of
   its 8 species is set by a rate rule, and the sensitivity path compares only species no
   rule sets (the harness's limit; `rr-sbml` compares them and passes). BIOMD0000000794:
   BAD_TEST, its time course starts after 0 and it reads the clock, and the sensitivity
@@ -43,7 +47,7 @@ What the non-PASS rows are -- none is a wrong answer of BNGsim's:
   where the model's SED-ML allows 10,000 per output interval. Given the SED-ML's count
   over its 1000 intervals (as the harness now gives it), AMICI finishes in 15,095 steps
   and the row passes (sensitivities to 3.8e-6; re-run 2026-12-06).
-- `amici-net` rassosgdp_v3_copy_fit11: REFERENCE_FAILED, AMICI status -1 (too much work)
+- `amici-sens-net` rassosgdp_v3_copy_fit11: REFERENCE_FAILED, AMICI status -1 (too much work)
   where BNGsim took 1659 steps: AMICI's own default budget of 10,000 steps for the whole
   run, which a `.net` protocol leaves it (given 1,000,000, AMICI finishes in 10,173 steps
   and agrees with BNGsim to 1.7e-8). fceri_fyn (1281 species, 27 parameters): REFERENCE_FAILED,
@@ -106,7 +110,7 @@ What the pilot shows about cost, for the full sweeps to measure properly:
 | rulehub.published.mitra2019.24-jnk.fit_ss.jnkmodel_180724_bnf_iter29p0h4 | 66 | PASS | 0.0321 / 0.0232 | 2.04 / 0.0312 |
 | rulehub.published.fcerifyn.fceri_fyn | 1281 | PASS | 86.6 / 15.5 | 233 / 31.4 |
 
-**`amici-sbml`** (pre-sim s / warm solve s; withheld where the two did not agree)
+**`amici-sens-sbml`** (pre-sim s / warm solve s; withheld where the two did not agree)
 
 | model | species | finding | bngsim | other | bngsim_ode |
 |---|---:|---|---|---|---|
@@ -121,7 +125,7 @@ What the pilot shows about cost, for the full sweeps to measure properly:
 | biomd0000000640 | 45 | PASS | 2.83 / 0.341 | 30.5 / 1.5 | 0.134 / 0.00846 |
 | biomd0000000470 | 786 | BAD_TEST (amici, bngsim: SBMLException: The SBML model contains features that are currently not supported by the AMICI SBML importer.) |  |  |  |
 
-**`amici-net`** (pre-sim s / warm solve s; withheld where the two did not agree)
+**`amici-sens-net`** (pre-sim s / warm solve s; withheld where the two did not agree)
 
 | model | species | finding | bngsim | other | bngsim_ode |
 |---|---:|---|---|---|---|
@@ -162,8 +166,8 @@ timing job a node:
 |---|---:|---:|---:|---:|---:|---:|---:|
 | rr-sbml | 992 | 10/9 | 3 (76) | 4 (84) | 1.9 | 0.1 | 2.3 |
 | rr-net | 585 | 10/10 | 3 (404) | 3 (942) | 4.2 | 0.1 | 9.3 |
-| amici-sbml | 992 | 10/5 | 27 (1592) | 41 (82) | 30.7 | 0.9 | 14.9 |
-| amici-net | 585 | 10/8 | 30 (1517) | 39 (125) | 19.0 | 0.5 | 9.4 |
+| amici-sens-sbml | 992 | 10/5 | 27 (1592) | 41 (82) | 30.7 | 0.9 | 14.9 |
+| amici-sens-net | 585 | 10/8 | 30 (1517) | 39 (125) | 19.0 | 0.5 | 9.4 |
 | rm-nfsim | 227 | 10/9 | 21 (2179) | 80 (1239) | 29.7 | 0.8 | 25.3 |
 | total | | | | | 85.5 | 2.4 | 61.2 |
 
@@ -176,10 +180,10 @@ estimates, every timing job planned as if its correctness had passed), for compa
 | rr-sbml | timing | 992 | 2 | 9.83 | 5.83 | 0 |
 | rr-net | correctness | 585 | 1 | 1.17 | 1.17 | 0 |
 | rr-net | timing | 585 | 2 | 10.54 | 5.83 | 0 |
-| amici-sbml | correctness | 992 | 1 | 0.37 | 0.37 | 0 |
-| amici-sbml | timing | 992 | 6 | 31.34 | 5.83 | 0 |
-| amici-net | correctness | 585 | 1 | 3.55 | 3.55 | 0 |
-| amici-net | timing | 585 | 6 | 30.82 | 5.83 | 0 |
+| amici-sens-sbml | correctness | 992 | 1 | 0.37 | 0.37 | 0 |
+| amici-sens-sbml | timing | 992 | 6 | 31.34 | 5.83 | 0 |
+| amici-sens-net | correctness | 585 | 1 | 3.55 | 3.55 | 0 |
+| amici-sens-net | timing | 585 | 6 | 30.82 | 5.83 | 0 |
 | rm-nfsim | correctness | 227 | 1 | 0.2 | 0.2 | 0 |
 | rm-nfsim | timing | 227 | 2 | 11.02 | 5.83 | 0 |
 
@@ -405,7 +409,7 @@ all 1804 models, a few minutes of one correctness node; no timing.
 
 ## The Antimony sweeps
 
-`rr-antimony`, `amici-antimony` and `structure-ssys` were piloted the same way, after
+`rr-antimony`, `amici-sens-antimony` and `structure-ssys` were piloted the same way, after
 the others: 10 of ssys's 117 models each (`--sample 10`), bngsim 0.19.0, correctness on
 one 28-core node (8 workers), timing on one whole Intel Xeon E5-2650 v4 node, one
 timing job at a time, on one pinned core. Every ssys model is small (1 to 11
@@ -414,9 +418,9 @@ variables), so the sample spans the corpus.
 | Sweep | Models | Outcomes | Timed (both agreed) | Solve-time ratio, geometric mean (95% CI) |
 |---|---:|---|---:|---|
 | `rr-antimony` | 10 | EXCEPTION 1, PASS 9 | 9 | other/bngsim 1.48 (1.29-1.68) |
-| `amici-antimony` | 10 | EXCEPTION 1, PASS 9 | 7 | other/bngsim 3.23 (2.59-4.03); other_ode/bngsim_ode 5.19 (4.15-6.50) |
+| `amici-sens-antimony` | 10 | EXCEPTION 1, PASS 9 | 7 | other/bngsim 3.23 (2.59-4.03); other_ode/bngsim_ode 5.19 (4.15-6.50) |
 
-For `amici-antimony` the ratios are over the 7 models with a sensitivity set: 3 of the
+For `amici-sens-antimony` the ratios are over the 7 models with a sensitivity set: 3 of the
 sample have no parameter to differentiate (their numbers are written into the
 equations, or set by an assignment rule) and are compared, and timed, on their
 trajectories alone, BNGsim against AMICI. Over the corpus, 40 of the 117 have none.
@@ -453,7 +457,7 @@ forward-sensitivity code.
 | ssys.test_models4.de_young1992 | 4 | PASS | 0.0677 / 0.00166 | 0.139 / 0.00187 |
 | ssys.test_models1.m23_mwc | 11 | PASS | 0.111 / 0.00144 | 0.238 / 0.00196 |
 
-**`amici-antimony`** (pre-sim s / warm solve s; withheld where the two did not agree)
+**`amici-sens-antimony`** (pre-sim s / warm solve s; withheld where the two did not agree)
 
 | model | species | finding | bngsim | other | bngsim_ode |
 |---|---:|---|---|---|---|
@@ -477,13 +481,13 @@ Cost of the full Antimony sweeps (`bench sweep cost --sample 10`, as above):
 | sweep | corpus | measured corr/timing | corr s median (max) | timing s median (max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | rr-antimony | 117 | 10/9 | 3 (3) | 3 (4) | 0.1 | 0.0 | 0.1 |
-| amici-antimony | 117 | 10/9 | 22 (26) | 8 (12) | 0.7 | 0.0 | 0.3 |
+| amici-sens-antimony | 117 | 10/9 | 22 (26) | 8 (12) | 0.7 | 0.0 | 0.3 |
 | structure-ssys | 117 | 10/0 | 2 (3) | | 0.1 | 0.0 | |
 | total | | | | | 0.8 | 0.0 | 0.3 |
 
 The planning estimate of a launch of the three (`tools/sweeps_run.py estimate`, timing
 planned as if every correctness job had passed): correctness 0.1 node-hours (351 jobs,
-one task each), timing 4.8 (rr-antimony 1.14, amici-antimony 3.66), well above the
+one task each), timing 4.8 (rr-antimony 1.14, amici-sens-antimony 3.66), well above the
 measured cost, as for the other sweeps.
 
 ## The sweeps against BioNetGen's own simulators
@@ -631,10 +635,10 @@ timing planned as if every correctness job had passed):
 | rr-sbml | timing | 992 | 2 | 9.83 | 5.83 | 0 |
 | rr-net | correctness | 585 | 1 | 1.17 | 1.17 | 0 |
 | rr-net | timing | 585 | 2 | 10.54 | 5.83 | 0 |
-| amici-sbml | correctness | 992 | 1 | 0.37 | 0.37 | 0 |
-| amici-sbml | timing | 992 | 6 | 31.34 | 5.83 | 0 |
-| amici-net | correctness | 585 | 1 | 3.55 | 3.55 | 0 |
-| amici-net | timing | 585 | 6 | 30.82 | 5.83 | 0 |
+| amici-sens-sbml | correctness | 992 | 1 | 0.37 | 0.37 | 0 |
+| amici-sens-sbml | timing | 992 | 6 | 31.34 | 5.83 | 0 |
+| amici-sens-net | correctness | 585 | 1 | 3.55 | 3.55 | 0 |
+| amici-sens-net | timing | 585 | 6 | 30.82 | 5.83 | 0 |
 | rm-nfsim | correctness | 227 | 1 | 0.2 | 0.2 | 0 |
 | rm-nfsim | timing | 227 | 2 | 11.02 | 5.83 | 0 |
 | settings-ode-sbml | correctness | 992 | 1 | 0.34 | 0.34 | 0 |

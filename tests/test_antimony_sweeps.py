@@ -1,4 +1,4 @@
-"""The Antimony sweeps (rr-antimony, amici-antimony, structure-ssys) and their corpus,
+"""The Antimony sweeps (rr-antimony, amici-sens-antimony, structure-ssys) and their corpus,
 the Antimony test models of lanl/ssys (docs/sweeps.md)."""
 
 from __future__ import annotations
@@ -88,13 +88,13 @@ def test_rate_rule_parameters_are_declared_species_and_nothing_else_changes():
 def test_antimony_sweeps_jobs_are_their_own_and_carry_the_preparation(tmp_path):
     root = _corpus(tmp_path, [_entry()])
     _, rr = sweeps.jobs(sweeps.SWEEPS["rr-antimony"], root)
-    _, am = sweeps.jobs(sweeps.SWEEPS["amici-antimony"], root)
+    _, am = sweeps.jobs(sweeps.SWEEPS["amici-sens-antimony"], root)
     _, st = sweeps.jobs(sweeps.SWEEPS["structure-ssys"], root)
     assert [j.id for j in rr] == [
         "rr-antimony/ssys.test_models1.m01_exp_decay/bngsim-vs-roadrunner/auto/correctness",
         "rr-antimony/ssys.test_models1.m01_exp_decay/bngsim-vs-roadrunner/auto/timing"]
     assert am[0].id == \
-        "amici-antimony/ssys.test_models1.m01_exp_decay/bngsim-vs-amici/auto/correctness"
+        "amici-sens-antimony/ssys.test_models1.m01_exp_decay/bngsim-vs-amici/auto/correctness"
     assert st[0].id == sweeps.structure_job_id("ssys", "ssys.test_models1.m01_exp_decay")
     for j in (rr[0], am[0]):
         inp = j.definition["input"]
@@ -104,7 +104,7 @@ def test_antimony_sweeps_jobs_are_their_own_and_carry_the_preparation(tmp_path):
     assert am[0].definition["setting"]["parameter_rule"] == pair_sens.PARAMETER_RULE_VERSION["sbml"]
     assert am[0].definition["protocol"]["parameters"]["rule"] == "every_parameter"
     assert sweeps.SWEEPS["rr-antimony"].arbiters == ("amici", "copasi")
-    assert sweeps.SWEEPS["amici-antimony"].arbiters == ("roadrunner", "fd_roadrunner")
+    assert sweeps.SWEEPS["amici-sens-antimony"].arbiters == ("roadrunner", "fd_roadrunner")
     assert "rr-antimony" in sweeps.PAIRWISE and "structure-ssys" in sweeps.STRUCTURE
 
 
@@ -131,7 +131,7 @@ def test_the_antimony_preparation_hands_every_engine_the_declared_text(tmp_path)
     assert "species S;" in Path(prep["ant"]).read_text()
     # The sensitivity path: the same text for BNGsim, its SBML for AMICI; k reaches a
     # rate rule, so it is differentiated; the compared variables are both.
-    sprob = sweeps.problem(sweeps.SWEEPS["amici-antimony"], entry)
+    sprob = sweeps.problem(sweeps.SWEEPS["amici-sens-antimony"], entry)
     sp = pair_sens.prepare(sprob, {"cache_dir": cache, "workdir": tmp_path / "work2"})
     assert sp["format"] == "sbml" and sp["files"]["ant"].suffix == ".ant"
     assert sp["states"] == ["S", "A"] and sp["params"] == ["k"]
@@ -145,5 +145,5 @@ def test_antimony_rows_have_the_structure_columns(tmp_path):
     cols = sweep_report.columns(sw)
     assert "structure_jacobian_nnz" in cols and "structure_molecule_types" not in cols
     assert "other_presim_s" in cols and "ratio_other_over_bngsim" in cols
-    sens_cols = sweep_report.columns(sweeps.SWEEPS["amici-antimony"])
+    sens_cols = sweep_report.columns(sweeps.SWEEPS["amici-sens-antimony"])
     assert "other_ode_solve_s" in sens_cols

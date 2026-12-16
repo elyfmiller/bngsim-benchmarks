@@ -1183,9 +1183,9 @@
  ],
  "sweeps": [
   {
-   "sweep": "amici-antimony",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony models of lanl/ssys",
-   "snapshot": "sweeps/amici-antimony/bngsim-0.19.0-a8bc81b4e217",
+   "sweep": "amici-sens-antimony",
+   "title": "BNGsim vs AMICI: full forward sensitivities on the Antimony models of lanl/ssys",
+   "snapshot": "sweeps/amici-sens-antimony/bngsim-0.19.0-a8bc81b4e217",
    "figure": "amici-parity.svg",
    "bngsim": {
     "version": "0.19.0",
@@ -1244,9 +1244,9 @@
    "created": "2026-12-13T04:42:35+00:00"
   },
   {
-   "sweep": "amici-antimony",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on the Antimony models of lanl/ssys",
-   "snapshot": "sweeps/amici-antimony/bngsim-0.20.0-ffa0ddc5ec43",
+   "sweep": "amici-sens-antimony",
+   "title": "BNGsim vs AMICI: full forward sensitivities on the Antimony models of lanl/ssys",
+   "snapshot": "sweeps/amici-sens-antimony/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "amici-parity.svg",
    "bngsim": {
     "version": "0.20.0",
@@ -1305,9 +1305,9 @@
    "created": "2026-12-15T19:21:47+00:00"
   },
   {
-   "sweep": "amici-net",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported from BNG .net",
-   "snapshot": "sweeps/amici-net/bngsim-0.19.0-a8bc81b4e217",
+   "sweep": "amici-sens-net",
+   "title": "BNGsim vs AMICI: full forward sensitivities on SBML exported from BNG .net",
+   "snapshot": "sweeps/amici-sens-net/bngsim-0.19.0-a8bc81b4e217",
    "figure": "amici-parity.svg",
    "bngsim": {
     "version": "0.19.0",
@@ -1368,9 +1368,9 @@
    "created": "2026-12-13T04:42:32+00:00"
   },
   {
-   "sweep": "amici-net",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported from BNG .net",
-   "snapshot": "sweeps/amici-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "sweep": "amici-sens-net",
+   "title": "BNGsim vs AMICI: full forward sensitivities on SBML exported from BNG .net",
+   "snapshot": "sweeps/amici-sens-net/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "amici-parity.svg",
    "bngsim": {
     "version": "0.20.0",
@@ -1431,9 +1431,9 @@
    "created": "2026-12-15T19:21:42+00:00"
   },
   {
-   "sweep": "amici-sbml",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
-   "snapshot": "sweeps/amici-sbml/bngsim-0.19.0-a8bc81b4e217",
+   "sweep": "amici-sens-sbml",
+   "title": "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
+   "snapshot": "sweeps/amici-sens-sbml/bngsim-0.19.0-a8bc81b4e217",
    "figure": "amici-parity.svg",
    "bngsim": {
     "version": "0.19.0",
@@ -1494,9 +1494,9 @@
    "created": "2026-12-13T04:42:28+00:00"
   },
   {
-   "sweep": "amici-sbml",
-   "title": "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
-   "snapshot": "sweeps/amici-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "sweep": "amici-sens-sbml",
+   "title": "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
+   "snapshot": "sweeps/amici-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "amici-parity.svg",
    "bngsim": {
     "version": "0.20.0",

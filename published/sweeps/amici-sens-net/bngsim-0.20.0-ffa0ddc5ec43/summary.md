@@ -1,4 +1,4 @@
-## amici-net: BNGsim vs AMICI: ODE and forward sensitivities on SBML exported from BNG .net
+## amici-sens-net: BNGsim vs AMICI: full forward sensitivities on SBML exported from BNG .net
 
 585 of 585 models have a correctness result: BAD_TEST 19, DIFF 7, PASS 460, REFERENCE_FAILED 80, TIMEOUT 1, UNSUPPORTED 18.
 DIFF attributions by the sweep's checks: attributed: amici 4, attributed: bngsim 1, unattributed 2.

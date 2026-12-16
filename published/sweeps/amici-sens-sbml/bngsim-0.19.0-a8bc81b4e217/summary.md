@@ -1,4 +1,4 @@
-## amici-sbml: BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML
+## amici-sens-sbml: BNGsim vs AMICI: full forward sensitivities on BioModels SBML
 
 992 of 992 models have a correctness result: BAD_TEST 130, DIFF 31, EXCEPTION 11, PASS 718, REFERENCE_FAILED 60, TIMEOUT 1, UNSUPPORTED 41.
 DIFF attributions by the sweep's checks: attributed: amici 12, attributed: bngsim 13, attributed: both 1, unattributed 5.

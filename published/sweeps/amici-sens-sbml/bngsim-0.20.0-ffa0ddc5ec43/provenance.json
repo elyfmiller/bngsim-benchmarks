@@ -1,30 +1,29 @@
 {
- "sweep": "amici-net",
- "title": "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported from BNG .net",
+ "sweep": "amici-sens-sbml",
+ "title": "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
  "pair": "amici",
  "arbiters": [
-  "run_network",
-  "run_network_fd"
+  "roadrunner",
+  "fd_roadrunner"
  ],
  "cross_checks": [],
  "corpus": {
-  "name": "bngl-ode",
+  "name": "biomodels",
   "built_from": {
    "repo": "lanl/bngsim",
    "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
    "files": [
-    "parity_checks/bng_parity/manifest.json",
-    "benchmarks/suites/ode_fullnet/nets_manifest.json",
-    "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+    "parity_checks/rr_parity/ode_jobs.json",
+    "parity_checks/rr_parity/temp_biomodels_manifest.json"
    ]
   },
-  "n_models": 585,
-  "n_excluded": 7
+  "n_models": 992,
+  "n_excluded": 331
  },
- "rows": 585,
- "timed": 456,
+ "rows": 992,
+ "timed": 713,
  "untimed": 0,
- "structure_not_shown": 22,
+ "structure_not_shown": 34,
  "partial": false,
  "bngsim": {
   "version": "0.20.0",
@@ -75,14 +74,14 @@
   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
   "dirty": false
  },
- "created": "2026-12-15T19:21:42+00:00",
+ "created": "2026-12-15T19:21:37+00:00",
  "release_run_cost": {
   "read": "2026-12-15T19:21:15Z",
   "how": "sacct, for every Slurm job the manifest records: node-hours and CPU-hours allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU of the job's steps), of allocations that have ended. A suite's or sweep's share of an array task is its jobs' share of the wall time the task's log gives its jobs; the chain and collect jobs are the driver's.",
   "this_sweep": {
-   "node_hours": 8.34,
-   "cpu_hours_allocated": 600.4,
-   "cpu_hours_used": 20.66
+   "node_hours": 14.62,
+   "cpu_hours_allocated": 1052.89,
+   "cpu_hours_used": 28.11
   },
   "all_sweeps": {
    "total": {

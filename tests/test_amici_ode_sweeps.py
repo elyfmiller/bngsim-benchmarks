@@ -1,9 +1,9 @@
 """The plain-ODE AMICI sweeps, beside the full-forward-sensitivity AMICI sweeps.
 
 Each corpus AMICI reads has both: ``amici-ode-*`` runs the ordinary ODE pair (no
-sensitivity parameters, one trajectory verdict), while the original ``amici-*``
-names remain the sensitivity sweeps (trajectories plus every parameter's forward
-sensitivity). The names stay distinct so neither can reuse the other's results.
+sensitivity parameters, one trajectory verdict), while ``amici-sens-*`` runs the
+full forward sensitivities (trajectories plus every parameter's). The names stay
+distinct so neither can reuse the other's results.
 """
 
 from __future__ import annotations
@@ -36,9 +36,9 @@ def _entry(fmt: str) -> dict:
 
 
 @pytest.mark.parametrize("plain, sens, corpus, fmt", [
-    ("amici-ode-sbml", "amici-sbml", "biomodels", "sbml"),
-    ("amici-ode-net", "amici-net", "bngl-ode", "bngl"),
-    ("amici-ode-antimony", "amici-antimony", "ssys", "antimony"),
+    ("amici-ode-sbml", "amici-sens-sbml", "biomodels", "sbml"),
+    ("amici-ode-net", "amici-sens-net", "bngl-ode", "bngl"),
+    ("amici-ode-antimony", "amici-sens-antimony", "ssys", "antimony"),
 ])
 def test_each_amici_corpus_has_a_plain_ode_sweep_and_a_sensitivity_sweep(
         tmp_path, plain, sens, corpus, fmt):
@@ -88,9 +88,9 @@ def test_plain_amici_sweeps_use_independent_ode_arbiters():
     assert sweeps.SWEEPS["amici-ode-net"].arbiters == ("run_network", "copasi")
     assert sweeps.SWEEPS["amici-ode-antimony"].arbiters == ("roadrunner", "copasi")
     # The sensitivity sweeps keep their finite-difference arbiter.
-    assert sweeps.SWEEPS["amici-sbml"].arbiters == ("roadrunner", "fd_roadrunner")
-    assert sweeps.SWEEPS["amici-net"].arbiters == ("run_network", "run_network_fd")
-    assert sweeps.SWEEPS["amici-antimony"].arbiters == ("roadrunner", "fd_roadrunner")
+    assert sweeps.SWEEPS["amici-sens-sbml"].arbiters == ("roadrunner", "fd_roadrunner")
+    assert sweeps.SWEEPS["amici-sens-net"].arbiters == ("run_network", "run_network_fd")
+    assert sweeps.SWEEPS["amici-sens-antimony"].arbiters == ("roadrunner", "fd_roadrunner")
 
 
 def test_plain_amici_jobs_plan_for_amicis_compile(tmp_path):
@@ -113,7 +113,7 @@ def test_plain_amici_jobs_key_the_same_sedml_step_budget(tmp_path):
     entry = _entry("sbml")
     entry["protocol"]["max_steps"] = 10000
     root = _corpus(tmp_path, "biomodels", entry)
-    for name in ("amici-ode-sbml", "amici-sbml"):
+    for name in ("amici-ode-sbml", "amici-sens-sbml"):
         _, (c, t) = sweeps.jobs(sweeps.SWEEPS[name], root)
         assert c.definition["amici_step_budget"] == AMICI_STEP_BUDGET
         # Timing runs only after a PASS, which already respected the budget.

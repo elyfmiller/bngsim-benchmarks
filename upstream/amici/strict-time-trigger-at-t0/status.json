@@ -16,7 +16,7 @@
   "about": "amici",
   "suites": [
    "ode-sbml",
-   "amici-sbml"
+   "amici-sens-sbml"
   ],
   "problems": [
    "insulin_signalling_oxidative_stress_smith2013",
