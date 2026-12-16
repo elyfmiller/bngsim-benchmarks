@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-amici-fd_roadrunner",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/histone_h3_k27_k36_methylation_zheng2012/bngsim-vs-amici-fd_roadrunner/auto/correctness",
- "key": "e3ee3beb4b81144b7cebf20d5b5e32c762d9e00bd3d8abbbc7e4d86b83d2156b",
+ "key": "17abc6840c3196a7cbb2e2c5d48124409e00fe899a37db01822b21860dc0a1bd",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -215,7 +204,7 @@
      "rtol": 1e-08
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "petab": "0.11.0",
      "roadrunner": "2.12.0"
     },
@@ -252,8 +241,8 @@
    "analytic_sensitivity_rhs": true,
    "atol": "ExactAtol (scalar, held exactly)",
    "codegen_backend": "cc",
-   "codegen_seconds": 2.405644886661321,
-   "cold_seconds": 2.8692313320934772,
+   "codegen_seconds": 2.3902633958496153,
+   "cold_seconds": 2.847976006101817,
    "gradient": [
     0.029431140190714355,
     3.759173790840296e-06,
@@ -353,7 +342,7 @@
    "linear_solver": "dense",
    "llh": 278.33353139456074,
    "llh_without_log_jacobian": 278.33353139456074,
-   "load_seconds": 0.16915179323405027,
+   "load_seconds": 0.14743076777085662,
    "preequilibration": [
     {
      "condition": "preequilibration:simCondition",
@@ -366,7 +355,7 @@
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 0.292342237662524,
+   "solve_seconds": 0.30811429396271706,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -630,17 +619,17 @@
   "references": {
    "amici": {
     "codegen_build": {
-     "harness_seconds": 0.6065446473658085,
-     "key": "ef3fb3eb4d7f890ce120f83d0760bc89",
-     "key_seconds": 0.5296014882624149,
-     "lock_waited_seconds": 0.002343993168324232,
-     "store_seconds": 0.07460168236866593,
+     "harness_seconds": 0.5103755788877606,
+     "key": "d4877e59aad60a2343cb09fea1d3a60b",
+     "key_seconds": 0.4497263627126813,
+     "lock_waited_seconds": 0.0020686881616711617,
+     "store_seconds": 0.05858310358598828,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 30.72616185201332,
+    "codegen_seconds": 34.79531870922074,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 34.92714636446908,
+    "cold_seconds": 35.948516893200576,
     "covered": [
      true,
      true,
@@ -745,10 +734,10 @@
      "nonlinear_solver_iteration": "newton"
     },
     "llh": 278.33353185517916,
-    "load_seconds": 0.13918859651312232,
+    "load_seconds": 0.12463661283254623,
     "not_differentiated": {},
     "sensitivities": "on the PEtab parameter scale, put back on a linear one",
-    "solve_seconds": 0.13459858717396855,
+    "solve_seconds": 0.10165126994252205,
     "solver_stats": {
      "n_err_test_fails": 4,
      "n_nonlin_conv_fails": 0,
@@ -761,10 +750,10 @@
      "n_steps": 486,
      "solves": 1
     },
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "fd_roadrunner": {
-    "cold_seconds": 0.7672090609557927,
+    "cold_seconds": 0.9034723830409348,
     "covered": [
      true,
      true,
@@ -878,7 +867,7 @@
      "variable_step_size": false
     },
     "llh": 278.3335316150533,
-    "load_seconds": 0.13002310460433364,
+    "load_seconds": 0.11665829084813595,
     "method": "central differences at h and h/2",
     "output": "SBML semantics (amount if hasOnlySubstanceUnits, else concentration)",
     "preeq_max_scaled_rate": 5.243247784964749e-13,
@@ -888,24 +877,24 @@
   "species_in_amount": []
  },
  "memory": {
-  "rss_children_bytes": 304500736,
-  "rss_self_bytes": 243515392,
-  "scratch_bytes": 5935104
+  "rss_children_bytes": 306720768,
+  "rss_self_bytes": 248528896,
+  "scratch_bytes": 6873088
  },
  "not_applicable": {
   "copasi": "COPASI is not wired for PEtab conditions on the SBML path"
  },
  "outcome": "PASS",
- "peak_rss_bytes": 304500736,
- "pinned_cpu": 25,
+ "peak_rss_bytes": 306720768,
+ "pinned_cpu": 2,
  "problem": "histone_h3_k27_k36_methylation_zheng2012",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:16:27.100516+00:00",
+ "started": "2026-12-16T06:55:33.762756+00:00",
  "verdicts": {
   "amici": {
-   "max_error": 2.224712443145349e-05,
-   "max_error_observables": 2.224712443145349e-05,
+   "max_error": 2.2247124431654968e-05,
+   "max_error_observables": 2.2247124431654968e-05,
    "max_error_species": 2.2247120261303793e-05,
    "n_columns": 1350,
    "n_failed": 0,
@@ -963,7 +952,7 @@
    "trajectory_max_err_over_peak": 6.64575371173594e-08,
    "worst": {
     "condition": "preequilibration:simCondition",
-    "error": 2.224712443145349e-05,
+    "error": 2.2247124431654968e-05,
     "floored": false,
     "output": "observable:observable_K27me3K36me2",
     "parameter": "k01_02",
@@ -1038,6 +1027,6 @@
    }
   }
  },
- "wall_seconds": 43.50590643985197,
+ "wall_seconds": 44.69982895581052,
  "whole_node": false
 }

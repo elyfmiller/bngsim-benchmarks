@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-roadrunner-copasi-amici",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/glucose_phosphotransferase_system_nishio2008_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "4cf4e4d4bc42b618d639a4817aacf842bdf594521d65db8c1db551e9bc9f8841",
+ "key": "7f86d25622a14079fad59c5c43b6c8e1cb397921675e1025f4fce2167cdc687d",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -165,7 +154,7 @@
      "t_start": 0
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313",
      "roadrunner": "2.12.0"
     },
@@ -186,7 +175,7 @@
    "ant_sha256": "2fa2eb0ef32f5ef3d13d03363c3c7e40b5957018c45b9df87453490ba5e5d192",
    "antimony": "3.3.0",
    "compared_species": 59,
-   "conversion_seconds": 0.3074394688010216,
+   "conversion_seconds": 0.25084802508354187,
    "from": "sbml",
    "readback": {
     "compared_species": 76,
@@ -194,7 +183,7 @@
     "reactions": 92,
     "species": 76
    },
-   "readback_seconds": 0.165311427321285,
+   "readback_seconds": 0.1728902510367334,
    "sbml_sha256": "9410de3b8aff1ec7826b0fd9ff5cbc16647d9709aa5097ddc3a5b14ebeaf5cf5",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,13 +191,14 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 0.9669591118581593,
-   "cold_seconds": 2.2245700070634484,
+   "codegen_seconds": 0.8108243569731712,
+   "cold_seconds": 2.0059215957298875,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.05654882686212659,
+   "jacobian_seconds": 0.04929290106520057,
    "linear_solver": "KLU",
-   "load_seconds": 0.44019406754523516,
+   "load_seconds": 0.429638481233269,
+   "record": "species",
    "sedml_settings": {
     "max_steps": {
      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
@@ -246,19 +236,19 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.2537886337377131,
+    "antimony_seconds": 0.24331344105303288,
     "codegen_build": {
-     "harness_seconds": 0.6040267669595778,
-     "key": "2418bb19c2e0084c6e66458685ecd0db",
-     "key_seconds": 0.5274099470116198,
-     "lock_waited_seconds": 0.0027430769987404346,
-     "store_seconds": 0.07387531781569123,
+     "harness_seconds": 0.5165970399975777,
+     "key": "b4de590c8b1cf6915a75e84cdda42b49",
+     "key_seconds": 0.4378163479268551,
+     "lock_waited_seconds": 0.0016903211362659931,
+     "store_seconds": 0.07709226105362177,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 38.73808405781165,
+    "codegen_seconds": 38.15049811499193,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 40.42567398305982,
+    "cold_seconds": 38.62022352218628,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -267,7 +257,7 @@
      "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.2554878331720829,
+    "load_seconds": 0.24501726357266307,
     "output": "amount",
     "sbml_sha256": "fda3c7dc3f114bac4d8b42af52d46f8f3fc9da00f1bd8a6d2ed537cd15319760",
     "sedml_settings": {
@@ -290,11 +280,11 @@
      "n_steps": 1708,
      "solves": 1
     },
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "copasi": {
-    "antimony_seconds": 0.2765385350212455,
-    "cold_seconds": 1.3019364131614566,
+    "antimony_seconds": 0.25869424594566226,
+    "cold_seconds": 1.2918780781328678,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-15,
@@ -304,7 +294,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.6123069487512112,
+    "load_seconds": 0.5831878893077374,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "fda3c7dc3f114bac4d8b42af52d46f8f3fc9da00f1bd8a6d2ed537cd15319760",
@@ -323,8 +313,8 @@
     "version": "4.49.313"
    },
    "roadrunner": {
-    "antimony_seconds": 0.26949786487966776,
-    "cold_seconds": 0.4752752101048827,
+    "antimony_seconds": 0.25310369627550244,
+    "cold_seconds": 0.4602412600070238,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -341,7 +331,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.4215918849222362,
+    "load_seconds": 0.40460076136514544,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "fda3c7dc3f114bac4d8b42af52d46f8f3fc9da00f1bd8a6d2ed537cd15319760",
@@ -390,17 +380,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 385912832,
-  "rss_self_bytes": 203722752,
-  "scratch_bytes": 9404416
+  "rss_children_bytes": 307646464,
+  "rss_self_bytes": 206848000,
+  "scratch_bytes": 9650176
  },
  "outcome": "PASS",
- "peak_rss_bytes": 385912832,
- "pinned_cpu": 19,
+ "peak_rss_bytes": 307646464,
+ "pinned_cpu": 25,
  "problem": "glucose_phosphotransferase_system_nishio2008_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:35:54.531002+00:00",
+ "started": "2026-12-16T06:55:19.138190+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -413,7 +403,7 @@
   "bytes": 989823,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33146483 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 30522403 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "6cc31037bf1bcb52ae2d59bc83f3a0dd75fbd063e90dd4c23a76d2c341783e84"
  },
  "verdicts": {
@@ -553,6 +543,6 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 46.914583631791174,
+ "wall_seconds": 44.78607891360298,
  "whole_node": false
 }

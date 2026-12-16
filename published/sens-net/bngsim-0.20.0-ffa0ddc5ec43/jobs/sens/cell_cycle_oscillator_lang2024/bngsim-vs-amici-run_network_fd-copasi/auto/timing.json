@@ -5,26 +5,15 @@
  "engines": "bngsim-vs-amici-run_network_fd-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -74,9 +63,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -122,7 +111,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/timing",
- "key": "2d7ea87e8fbcfb84c7b58db27ebe2be258fda5b917940ab6d08447520c02446c",
+ "key": "e14b7deebdbde1051ae0a8969639108aab53bb4d491cc7ebd346f074d85b85fc",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -330,7 +319,7 @@
      "t_end": 136471.6126
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313"
     },
     "setting": {
@@ -363,10 +352,10 @@
    "analytic_sensitivity_rhs": true,
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 5.756493128836155,
+   "codegen_seconds": 4.642778514884412,
    "jacobian": "analytical",
    "linear_solver": "KLU",
-   "load_seconds": 0.006428192835301161,
+   "load_seconds": 0.00664916867390275,
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
    "solver_stats": {
@@ -387,14 +376,14 @@
     "steady_state_reached": 0
    }
   },
-  "bngsim_cold_seconds": 15.47900609811768,
+  "bngsim_cold_seconds": 14.43814170313999,
   "configurations": {
    "bngsim_ode": {
     "codegen_backend": "cc",
-    "codegen_seconds": 1.6018460849300027,
+    "codegen_seconds": 1.6230522841215134,
     "jacobian": "analytical",
     "linear_solver": "KLU",
-    "load_seconds": 0.004543251823633909,
+    "load_seconds": 0.004647466354072094,
     "solver_stats": {
      "linear_solver": 1,
      "n_dense_blas_factorizations": 0,
@@ -417,10 +406,10 @@
     "analytic_sensitivity_rhs": true,
     "codegen_backend": "cc",
     "codegen_cache_hit": true,
-    "codegen_seconds": 0.04379157396033406,
+    "codegen_seconds": 0.005083458963781595,
     "jacobian": "analytical",
     "linear_solver": "KLU",
-    "load_seconds": 0.005271137226372957,
+    "load_seconds": 0.005304710939526558,
     "sensitivity_method": "simultaneous",
     "sensitivity_rhs_decline": null,
     "solver_stats": {
@@ -450,39 +439,39 @@
   },
   "fd_baselines": {
    "bngsim_ode": {
-    "central_seconds": 12.899964559823275,
-    "forward_seconds": 6.490804952569306,
+    "central_seconds": 11.587892845273018,
+    "forward_seconds": 5.830616969615221,
     "parameters": 158
    },
    "run_network": {
-    "central_seconds": 114.79093827493489,
-    "forward_seconds": 57.75873160036281,
+    "central_seconds": 113.70894471183419,
+    "forward_seconds": 57.21431078854948,
     "parameters": 158
    }
   },
   "first_solve": {
    "bngsim": {
-    "seconds": 9.715979924891144,
+    "seconds": 9.788591702003032,
     "source": "after build",
     "warmup_round": false
    },
    "bngsim_ode": {
-    "seconds": 0.038963344879448414,
+    "seconds": 0.03798928065225482,
     "source": "after build",
     "warmup_round": false
    },
    "bngsim_simultaneous": {
-    "seconds": 8.81726493081078,
+    "seconds": 8.672269938979298,
     "source": "after build",
     "warmup_round": false
    },
    "run_network": {
-    "seconds": 0.3559390641748905,
+    "seconds": 0.35628235805779696,
     "source": "fresh subprocess",
     "warmup_round": true
    }
   },
-  "netgen_seconds": 1.435178913641721,
+  "netgen_seconds": 1.507541705854237,
   "network": {
    "observables": 9,
    "reactions": 332,
@@ -687,58 +676,58 @@
    "engines": {
     "bngsim": {
      "seconds": [
-      8.706843787804246,
-      8.770501838997006,
-      8.716427078004926,
-      8.844275435898453,
-      8.744674961082637,
-      8.871129675302655,
-      8.732351738028228
+      8.765364826191217,
+      8.717877498827875,
+      8.620300293900073,
+      8.729758283589035,
+      8.65898627974093,
+      8.724110763985664,
+      8.846971162129194
      ],
      "warmup_seconds": [
-      8.752427096944302
+      8.700635829009116
      ]
     },
     "bngsim_ode": {
      "seconds": [
-      0.044020571280270815,
-      0.04082267265766859,
-      0.04392119916155934,
-      0.03703226940706372,
-      0.04396853502839804,
-      0.037392253056168556,
-      0.04009995190426707
+      0.03667054697871208,
+      0.0361742228269577,
+      0.03986316919326782,
+      0.03615385014563799,
+      0.03608222818002105,
+      0.0385248432867229,
+      0.04362345114350319
      ],
      "warmup_seconds": [
-      0.04321740008890629
+      0.036655002273619175
      ]
     },
     "bngsim_simultaneous": {
      "seconds": [
-      8.865632286295295,
-      8.75591439474374,
-      8.767747847829014,
-      8.714583955239505,
-      8.798109678085893,
-      8.799527856055647,
-      8.808789297007024
+      8.657347877975553,
+      8.6967505030334,
+      8.673304772935808,
+      8.675162053201348,
+      8.737390691880137,
+      8.690260824747384,
+      8.64548716507852
      ],
      "warmup_seconds": [
-      8.760000098031014
+      8.620078907813877
      ]
     },
     "run_network": {
      "seconds": [
-      0.35629495698958635,
-      0.36326246289536357,
-      0.36020792881026864,
-      0.3681882191449404,
-      0.3656016089953482,
-      0.3651838656514883,
-      0.36138934176415205
+      0.3598384326323867,
+      0.357048855163157,
+      0.3569612940773368,
+      0.3716793176718056,
+      0.3670097109861672,
+      0.3540600957348943,
+      0.36126052774488926
      ],
      "warmup_seconds": [
-      0.3559390641748905
+      0.35628235805779696
      ]
     }
    },
@@ -811,48 +800,48 @@
   },
   "times": {
    "bngsim": {
-    "ci_high": 8.844275435898453,
-    "ci_low": 8.716427078004926,
+    "ci_high": 8.765364826191217,
+    "ci_low": 8.65898627974093,
     "confidence": 0.95,
-    "median_seconds": 8.744674961082637,
+    "median_seconds": 8.724110763985664,
     "rounds": 7
    },
    "bngsim_ode": {
-    "ci_high": 0.04396853502839804,
-    "ci_low": 0.037392253056168556,
+    "ci_high": 0.03986316919326782,
+    "ci_low": 0.03615385014563799,
     "confidence": 0.95,
-    "median_seconds": 0.04082267265766859,
+    "median_seconds": 0.03667054697871208,
     "rounds": 7
    },
    "bngsim_simultaneous": {
-    "ci_high": 8.808789297007024,
-    "ci_low": 8.75591439474374,
+    "ci_high": 8.6967505030334,
+    "ci_low": 8.657347877975553,
     "confidence": 0.95,
-    "median_seconds": 8.798109678085893,
+    "median_seconds": 8.675162053201348,
     "rounds": 7
    },
    "run_network": {
-    "ci_high": 0.3656016089953482,
-    "ci_low": 0.36020792881026864,
+    "ci_high": 0.3670097109861672,
+    "ci_low": 0.3569612940773368,
     "confidence": 0.95,
-    "median_seconds": 0.36326246289536357,
+    "median_seconds": 0.3598384326323867,
     "rounds": 7
    }
   }
  },
  "memory": {
   "ran_alone": true,
-  "rss_children_bytes": 832274432,
-  "rss_self_bytes": 832274432,
+  "rss_children_bytes": 834945024,
+  "rss_self_bytes": 834945024,
   "scratch_bytes": 761856
  },
  "outcome": "PASS",
- "peak_rss_bytes": 832274432,
+ "peak_rss_bytes": 834945024,
  "pinned_cpu": 0,
  "problem": "cell_cycle_oscillator_lang2024",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T08:00:41.750658+00:00",
- "wall_seconds": 173.16711945366114,
+ "started": "2026-12-16T20:09:49.627940+00:00",
+ "wall_seconds": 170.5515821292065,
  "whole_node": false
 }

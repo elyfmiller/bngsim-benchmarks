@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-nfsim-rulemonkey",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -185,29 +174,29 @@
  "kind": "timing",
  "measurements": {
   "bngsim": {
-   "initialize_seconds": 0.06735755316913128,
-   "load_seconds": 0.490002425853163,
+   "initialize_seconds": 0.06734033022075891,
+   "load_seconds": 0.4948701127432287,
    "method": "nf_exact",
    "options": {
     "block_same_complex_binding": true,
     "molecule_limit": 2147483647
    },
    "session": "RuleMonkeySession",
-   "simulate_seconds": 28.486902959179133
+   "simulate_seconds": 30.30122481426224
   },
-  "bngsim_cold_seconds": 29.13498458592221,
+  "bngsim_cold_seconds": 30.93955536093563,
   "engine_roles": {
    "bngsim": "warm, in-process (system under test)",
    "nfsim": "fresh subprocess"
   },
   "first_solve": {
    "bngsim": {
-    "seconds": 28.64495818922296,
+    "seconds": 30.444658868014812,
     "source": "after build",
     "warmup_round": false
    },
    "nfsim": {
-    "seconds": 17.99432237725705,
+    "seconds": 18.117018305696547,
     "source": "fresh subprocess",
     "warmup_round": true
    }
@@ -435,9 +424,9 @@
   "references": {
    "nfsim": {
     "driver": "BNG2.pl, running the protocol's actions",
-    "nfsim_command": "NFsim -xml model_nfp0.xml -o model_nfp0.gdat -sim 500 -oSteps 5 -cb -seed <seed> -gml 2147483647 -ss model_nfp0.species",
-    "nfsim_simulate_cpu_seconds": 15.572206,
-    "nfsim_total_cpu_seconds": 15.893082000000001,
+    "nfsim_command": "NFsim -xml model_nfp0.xml -o model_nfp0.gdat -sim 500 -oSteps 5 -cb -ss model_nfp0.species -seed <seed> -gml 2147483647",
+    "nfsim_simulate_cpu_seconds": 15.606869,
+    "nfsim_total_cpu_seconds": 15.927937,
     "reactions": 1190932,
     "seeds": "first_seed + i for trajectory i (+ 10**6 per later step)",
     "version": "2.0.1",
@@ -448,26 +437,26 @@
    "engines": {
     "bngsim": {
      "seconds": [
-      27.299276459030807,
-      26.4459604783915,
-      26.226307953707874,
-      26.346765568014234,
-      26.28647106932476
+      30.778143133968115,
+      30.7811709609814,
+      30.910914743319154,
+      30.755908643826842,
+      31.0179775939323
      ],
      "warmup_seconds": [
-      28.474873542319983
+      30.95943018840626
      ]
     },
     "nfsim": {
      "seconds": [
-      17.965329254977405,
-      18.07231835508719,
-      17.96220676554367,
-      17.764076919760555,
-      17.866011377889663
+      18.181289738044143,
+      18.192820543888956,
+      18.13826212612912,
+      18.150799964088947,
+      18.408394609577954
      ],
      "warmup_seconds": [
-      17.99432237725705
+      18.117018305696547
      ]
     }
    },
@@ -506,63 +495,63 @@
   },
   "solve_split": {
    "bngsim": {
-    "initialize_seconds": 0.04292217083275318,
-    "simulate_seconds": 26.175694898236543,
-    "solve_seconds": 26.175694898236543
+    "initialize_seconds": 0.04348203865811229,
+    "simulate_seconds": 30.606325001921505,
+    "solve_seconds": 30.606325001921505
    },
    "nfsim": {
-    "nfsim_simulate_cpu_seconds": 15.652704,
-    "nfsim_total_cpu_seconds": 15.978327,
+    "nfsim_simulate_cpu_seconds": 15.929873,
+    "nfsim_total_cpu_seconds": 16.252019,
     "reactions": 1190932.0,
-    "solve_seconds": 15.652704
+    "solve_seconds": 15.929873
    }
   },
   "times": {
    "bngsim": {
-    "ci_high": 27.299276459030807,
-    "ci_low": 26.226307953707874,
+    "ci_high": 31.0179775939323,
+    "ci_low": 30.755908643826842,
     "confidence": 0.95,
-    "median_seconds": 26.346765568014234,
+    "median_seconds": 30.7811709609814,
     "rounds": 5
    },
    "nfsim": {
-    "ci_high": 18.07231835508719,
-    "ci_low": 17.764076919760555,
+    "ci_high": 18.408394609577954,
+    "ci_low": 18.13826212612912,
     "confidence": 0.95,
-    "median_seconds": 17.96220676554367,
+    "median_seconds": 18.181289738044143,
     "rounds": 5
    }
   },
   "times_per_trajectory": {
    "bngsim": {
-    "ci_high": 27.299276459030807,
-    "ci_low": 26.226307953707874,
-    "median_seconds": 26.346765568014234
+    "ci_high": 31.0179775939323,
+    "ci_low": 30.755908643826842,
+    "median_seconds": 30.7811709609814
    },
    "nfsim": {
-    "ci_high": 18.07231835508719,
-    "ci_low": 17.764076919760555,
-    "median_seconds": 17.96220676554367
+    "ci_high": 18.408394609577954,
+    "ci_low": 18.13826212612912,
+    "median_seconds": 18.181289738044143
    }
   },
   "timing_replicates": 1,
-  "xml_seconds": 3.7538667991757393,
+  "xml_seconds": 4.0269440077245235,
   "xml_sha256": "8621f219735aa4ecf0214d086c213a140d75f16879cb602825a2774b29d3930a"
  },
  "memory": {
   "ran_alone": true,
-  "rss_children_bytes": 382492672,
-  "rss_self_bytes": 383565824,
-  "scratch_bytes": 12161824
+  "rss_children_bytes": 382468096,
+  "rss_self_bytes": 383426560,
+  "scratch_bytes": 12161838
  },
  "outcome": "PASS",
- "peak_rss_bytes": 383565824,
+ "peak_rss_bytes": 383426560,
  "pinned_cpu": 0,
  "problem": "erbb_receptor_signaling_creamer2012",
  "rulemonkey_error": "UNSUPPORTED: the protocol has 2 network-free steps; rm_driver cannot change a parameter between runs, so it cannot replay it",
  "schema": 1,
  "setting": "nf_exact",
- "started": "2026-12-15T06:28:40.312355+00:00",
- "wall_seconds": 320.00450371205807,
+ "started": "2026-12-16T18:21:52.775503+00:00",
+ "wall_seconds": 348.3568180729635,
  "whole_node": false
 }

@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-amici-fd_roadrunner",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/covid19_italy_interventions_giordano2020/bngsim-vs-amici-fd_roadrunner/auto/correctness",
- "key": "66f7b8ea835ba8bed9ccffaf9ed3920214516b567d3e9db7fbd31b640c5a36f2",
+ "key": "4de150e5d4dda9aff6e80928ec4ea2b20c0fa736a2542e08ac986aad63f4526d",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -212,7 +201,7 @@
      "rtol": 1e-08
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "petab": "0.11.0",
      "roadrunner": "2.12.0"
     },
@@ -249,8 +238,8 @@
    "analytic_sensitivity_rhs": true,
    "atol": "ExactAtol (scalar, held exactly)",
    "codegen_backend": "cc",
-   "codegen_seconds": 2.588941947091371,
-   "cold_seconds": 3.0592810390517116,
+   "codegen_seconds": 2.6095439218916,
+   "cold_seconds": 3.0412605828605592,
    "gradient": [
     -8.742442609981728e-06,
     -2.1602698898490623e-06,
@@ -346,13 +335,13 @@
    "linear_solver": "dense",
    "llh": -287.62776135720827,
    "llh_without_log_jacobian": -287.62776135720827,
-   "load_seconds": 0.25187704991549253,
+   "load_seconds": 0.2097713560797274,
    "sens_deriv_budget": {
     "BNGSIM_SENS_DERIV_BUDGET_S": "inf"
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 0.2149963048286736,
+   "solve_seconds": 0.21861411491408944,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -606,17 +595,17 @@
   "references": {
    "amici": {
     "codegen_build": {
-     "harness_seconds": 1.9555891589261591,
-     "key": "53536cd1dd7292f392c7b5d4cdf153e1",
-     "key_seconds": 1.8802161640487611,
-     "lock_waited_seconds": 0.0020710588432848454,
-     "store_seconds": 0.07330403476953506,
+     "harness_seconds": 0.5113997883163393,
+     "key": "ab33e8e754a1e3b48ec155f107959748",
+     "key_seconds": 0.43657268676906824,
+     "lock_waited_seconds": 0.0016821473836898804,
+     "store_seconds": 0.07314610434696078,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 39.791814679745585,
+    "codegen_seconds": 40.25491294870153,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 41.82738972501829,
+    "cold_seconds": 41.82361818291247,
     "covered": [
      true,
      true,
@@ -717,10 +706,10 @@
      "nonlinear_solver_iteration": "newton"
     },
     "llh": -287.627761357099,
-    "load_seconds": 0.27070239186286926,
+    "load_seconds": 0.2223371216095984,
     "not_differentiated": {},
     "sensitivities": "on the PEtab parameter scale, put back on a linear one",
-    "solve_seconds": 0.1436713319271803,
+    "solve_seconds": 0.07102342508733273,
     "solver_stats": {
      "n_err_test_fails": 9,
      "n_nonlin_conv_fails": 0,
@@ -729,10 +718,10 @@
      "solves": 1
     },
     "steady_solver_stats": null,
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "fd_roadrunner": {
-    "cold_seconds": 0.7447922430001199,
+    "cold_seconds": 0.7833132138475776,
     "covered": [
      true,
      true,
@@ -842,7 +831,7 @@
      "variable_step_size": false
     },
     "llh": -287.6277613570363,
-    "load_seconds": 0.10945293260738254,
+    "load_seconds": 0.15866263397037983,
     "method": "central differences at h and h/2",
     "output": "SBML semantics (amount if hasOnlySubstanceUnits, else concentration)",
     "version": "2.12.0"
@@ -851,20 +840,20 @@
   "species_in_amount": []
  },
  "memory": {
-  "rss_children_bytes": 304144384,
-  "rss_self_bytes": 240021504,
-  "scratch_bytes": 5902336
+  "rss_children_bytes": 307032064,
+  "rss_self_bytes": 245010432,
+  "scratch_bytes": 6717440
  },
  "not_applicable": {
   "copasi": "COPASI is not wired for PEtab conditions on the SBML path"
  },
  "outcome": "PASS",
- "peak_rss_bytes": 304144384,
- "pinned_cpu": 19,
+ "peak_rss_bytes": 307032064,
+ "pinned_cpu": 17,
  "problem": "covid19_italy_interventions_giordano2020",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:37:07.287409+00:00",
+ "started": "2026-12-16T06:55:27.653660+00:00",
  "verdicts": {
   "amici": {
    "max_error": 0.00021411114222528042,
@@ -997,6 +986,6 @@
    }
   }
  },
- "wall_seconds": 51.12955461582169,
+ "wall_seconds": 50.01723537500948,
  "whole_node": false
 }

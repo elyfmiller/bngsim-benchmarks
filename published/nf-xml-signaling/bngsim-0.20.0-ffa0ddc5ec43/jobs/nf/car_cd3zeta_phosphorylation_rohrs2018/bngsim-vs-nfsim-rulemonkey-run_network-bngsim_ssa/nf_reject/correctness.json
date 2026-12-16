@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-nfsim-rulemonkey-run_network-bngsim_ssa",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -183,33 +172,33 @@
  "kind": "correctness",
  "measurements": {
   "bngsim": {
-   "cold_seconds": 685.3913901168853,
-   "ensemble_seconds": 685.3360650329851,
+   "cold_seconds": 684.629968074616,
+   "ensemble_seconds": 684.5940791177563,
    "first_seed": 1,
-   "initialize_seconds": 147.35404428932816,
-   "load_seconds": 0.054770047310739756,
+   "initialize_seconds": 146.57706990931183,
+   "load_seconds": 0.03530685929581523,
    "method": "nf_reject",
    "options": {
     "block_same_complex_binding": true,
     "molecule_limit": 2147483647
    },
    "session": "NfsimSession",
-   "simulate_seconds": 537.8802688950673
+   "simulate_seconds": 537.9132083160803
   },
   "cross_setting": {
    "config": {
-    "cold_seconds": 720.8935959078372,
-    "ensemble_seconds": 720.852809435688,
+    "cold_seconds": 701.4337348276749,
+    "ensemble_seconds": 701.3843863150105,
     "first_seed": 10000001,
-    "initialize_seconds": 67.11140665318817,
-    "load_seconds": 0.040361293125897646,
+    "initialize_seconds": 66.74411869281903,
+    "load_seconds": 0.04868806805461645,
     "method": "nf_exact",
     "options": {
      "block_same_complex_binding": true,
      "molecule_limit": 2147483647
     },
     "session": "RuleMonkeySession",
-    "simulate_seconds": 653.6411178037524
+    "simulate_seconds": 634.5414401069283
    },
    "setting": "nf_exact",
    "verdict": {
@@ -534,28 +523,28 @@
   },
   "references": {
    "bngsim_ssa": {
-    "cold_seconds": 810.6726753921248,
-    "ensemble_seconds": 810.6345431408845,
+    "cold_seconds": 828.2492617270909,
+    "ensemble_seconds": 828.2156408489682,
     "first_seed": 50000001,
-    "load_seconds": 0.03779169078916311,
+    "load_seconds": 0.03332248888909817,
     "method": "ssa, on the generated network",
     "propensity_backend": "interpreted"
    },
    "nfsim": {
-    "cold_seconds": 1022.0312288422137,
+    "cold_seconds": 1042.5826089158654,
     "driver": "BNG2.pl, running the protocol's actions",
-    "ensemble_seconds": 1022.0148019008338,
+    "ensemble_seconds": 1042.5617080237716,
     "first_seed": 20000001,
-    "nfsim_command": "NFsim -xml model_nfp0.xml -o model_nfp0.gdat -sim 1000 -oSteps 100 -seed <seed> -gml 2147483647 -cb",
-    "nfsim_simulate_cpu_seconds": 460.61017600000014,
-    "nfsim_total_cpu_seconds": 761.2889229999984,
+    "nfsim_command": "NFsim -xml model_nfp0.xml -o model_nfp0.gdat -sim 1000 -oSteps 100 -gml 2147483647 -seed <seed> -cb",
+    "nfsim_simulate_cpu_seconds": 463.24914800000016,
+    "nfsim_total_cpu_seconds": 767.7964899999997,
     "reactions": 95078949,
     "seeds": "first_seed + i for trajectory i (+ 10**6 per later step)",
     "version": "2.0.1",
     "xml_matches_harness": true
    },
    "rulemonkey": {
-    "cold_seconds": 1108.7223303113133,
+    "cold_seconds": 1106.8745650122873,
     "command": [
      "rm_driver",
      "model.xml",
@@ -565,14 +554,14 @@
     ],
     "commit": "ad3bd755cce7839e09061b747facd7025cacb861",
     "compiler": "x86_64-conda-linux-gnu-g++ (conda-forge gcc 15.3.0-7) 15.3.0",
-    "ensemble_seconds": 1108.7199076381512,
+    "ensemble_seconds": 1106.872195025906,
     "first_seed": 30000001,
     "lineage": "same code lineage as bngsim's embedded nf_exact engine (RuleMonkey v3.13.0; bngsim 0.17.2, 0.18.0 and 0.19.0 embed v3.13.0-5-gdb7d1df): a cost comparator and secondary reference, not an algorithmically independent answer",
-    "rm_simulate_seconds": 1101.2135499999993,
+    "rm_simulate_seconds": 1099.0606499999992,
     "version": "3.13.0"
    },
    "run_network": {
-    "cold_seconds": 1220.4387749959715,
+    "cold_seconds": 1221.24601867795,
     "command": [
      "-o",
      "<out>",
@@ -590,7 +579,7 @@
      "10.0",
      "100"
     ],
-    "ensemble_seconds": 1220.438233806286,
+    "ensemble_seconds": 1221.2454250091687,
     "first_seed": 40000001,
     "method": "ssa (direct method), on the generated network"
    }
@@ -603,22 +592,22 @@
    "trajectories": 5,
    "v1143_compat": false
   },
-  "ssa_netgen_seconds": 1.0669419532641768,
-  "xml_seconds": 1.4368346924893558,
+  "ssa_netgen_seconds": 1.1620768159627914,
+  "xml_seconds": 1.6622195011004806,
   "xml_sha256": "f7b411dd686c3cf40f37534aedc0c8f5f4b2b240bfcb7d2c15ad687319f6db49"
  },
  "memory": {
-  "rss_children_bytes": 380280832,
-  "rss_self_bytes": 339156992,
-  "scratch_bytes": 62423840
+  "rss_children_bytes": 383094784,
+  "rss_self_bytes": 341913600,
+  "scratch_bytes": 62423854
  },
  "outcome": "PASS",
- "peak_rss_bytes": 380280832,
+ "peak_rss_bytes": 383094784,
  "pinned_cpu": 4,
  "problem": "car_cd3zeta_phosphorylation_rohrs2018",
  "schema": 1,
  "setting": "nf_reject",
- "started": "2026-12-15T01:06:48.124934+00:00",
+ "started": "2026-12-16T06:54:32.679100+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -789,6 +778,6 @@
    "z_max_variance": 3.143011071076352
   }
  },
- "wall_seconds": 5582.450626237784,
+ "wall_seconds": 5599.90261639934,
  "whole_node": false
 }

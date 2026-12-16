@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-amici-run_network_fd-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/cstar_trkb_bdnf_rukhlenko2022/bngsim-vs-amici-run_network_fd-copasi/fitted/correctness",
- "key": "ae24c70fb2222c324a33927b69376cd15b8e34060b0c29745b6ccfef1f099c96",
+ "key": "f2c3c68942d4ed6fb8ac832829d0bf1f51b0d4d45a8f27deec21390fe7d92414",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -188,7 +177,7 @@
      "rtol": 1e-10
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313"
     },
     "setting": {
@@ -221,11 +210,11 @@
    "analytic_sensitivity_rhs": true,
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 13.910395476967096,
-   "cold_seconds": 14.707634608261287,
+   "codegen_seconds": 14.270230742637068,
+   "cold_seconds": 15.08613498089835,
    "jacobian": "analytical",
    "linear_solver": "dense",
-   "load_seconds": 0.01286485930904746,
+   "load_seconds": 0.012918697204440832,
    "observables_check": {
     "max_error": 0.0,
     "n_failed": 0,
@@ -241,7 +230,7 @@
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 0.7813117899931967,
+   "solve_seconds": 0.7998680910095572,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -265,11 +254,11 @@
     "analytic_sensitivity_rhs": true,
     "codegen_backend": "cc",
     "codegen_cache_hit": true,
-    "codegen_seconds": 1.3496105098165572,
-    "cold_seconds": 2.3482224573381245,
+    "codegen_seconds": 1.381145336665213,
+    "cold_seconds": 2.40755417663604,
     "jacobian": "analytical",
     "linear_solver": "dense",
-    "load_seconds": 0.02046571997925639,
+    "load_seconds": 0.025933094788342714,
     "observables_check": {
      "max_error": 0.0,
      "n_failed": 0,
@@ -285,7 +274,7 @@
     },
     "sensitivity_method": "simultaneous",
     "sensitivity_rhs_decline": null,
-    "solve_seconds": 0.97486571688205,
+    "solve_seconds": 0.9974881513044238,
     "solver_stats": {
      "linear_solver": 0,
      "n_dense_blas_factorizations": 0,
@@ -343,7 +332,7 @@
    "unjudged": []
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 2.345315730199218,
+  "netgen_seconds": 2.761998205445707,
   "network": {
    "observables": 39,
    "reactions": 645,
@@ -403,17 +392,17 @@
   "references": {
    "amici": {
     "codegen_build": {
-     "harness_seconds": 1.8685714900493622,
-     "key": "e895ba9c2203efd88e4743c9600bdc6e",
-     "key_seconds": 1.6971341678872705,
-     "lock_waited_seconds": 0.0019288421608507633,
-     "store_seconds": 0.16951090330258012,
+     "harness_seconds": 2.104929979890585,
+     "key": "f334751e365db9f27616a18dcd9d23d9",
+     "key_seconds": 2.010860312730074,
+     "lock_waited_seconds": 0.002922356128692627,
+     "store_seconds": 0.0911501138471067,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 154.94596493104473,
+    "codegen_seconds": 78.48075614543632,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 159.4307580171153,
+    "cold_seconds": 81.78401802573353,
     "conservation_laws": false,
     "covered": [
      true,
@@ -433,11 +422,11 @@
      "nonlinear_solver_iteration": "newton"
     },
     "internal_sensitivity_method": "AMICI default (simultaneous)",
-    "load_seconds": 0.0026528947055339813,
+    "load_seconds": 0.0038768453523516655,
     "not_differentiated": {},
     "parameter_scale": "linear",
     "phases": "chained",
-    "solve_seconds": 2.3770400122739375,
+    "solve_seconds": 1.9577145208604634,
     "solver_stats": {
      "n_err_test_fails": 82,
      "n_nonlin_conv_fails": 0,
@@ -445,11 +434,11 @@
      "n_steps": 4461,
      "solves": 3
     },
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "run_network_fd": {
     "atol": 1e-14,
-    "cold_seconds": 30.152393965050578,
+    "cold_seconds": 34.063852770254016,
     "command": [
      "-o",
      "<out>",
@@ -490,27 +479,27 @@
      "processes_per_solve": 3
     },
     "rtol": 1e-12,
-    "solve_seconds": 30.143356977961957,
+    "solve_seconds": 34.054314945824444,
     "solves": 99,
     "step": 0.001
    }
   }
  },
  "memory": {
-  "rss_children_bytes": 353226752,
-  "rss_self_bytes": 220442624,
-  "scratch_bytes": 21110784
+  "rss_children_bytes": 354660352,
+  "rss_self_bytes": 224014336,
+  "scratch_bytes": 21770240
  },
  "not_applicable": {
   "copasi": "a multi-phase protocol: COPASI's time-course sensitivities task cannot carry one phase's sensitivities into the next"
  },
  "outcome": "PASS",
- "peak_rss_bytes": 353226752,
- "pinned_cpu": 27,
+ "peak_rss_bytes": 354660352,
+ "pinned_cpu": 16,
  "problem": "cstar_trkb_bdnf_rukhlenko2022",
  "schema": 1,
  "setting": "fitted",
- "started": "2026-12-15T01:12:26.026824+00:00",
+ "started": "2026-12-16T06:54:34.034173+00:00",
  "verdicts": {
   "amici": {
    "max_error": 5.3779927806505077e-08,
@@ -571,6 +560,6 @@
    }
   }
  },
- "wall_seconds": 212.44890283513814,
+ "wall_seconds": 140.28013569116592,
  "whole_node": false
 }

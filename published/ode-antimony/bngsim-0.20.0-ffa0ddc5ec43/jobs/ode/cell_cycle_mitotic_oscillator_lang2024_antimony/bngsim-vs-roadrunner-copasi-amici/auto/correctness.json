@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-roadrunner-copasi-amici",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/cell_cycle_mitotic_oscillator_lang2024_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "117997af789075243a53b2d4b4cc2b2de0b082da819af1bbec6afd6c424e7c1e",
+ "key": "9d2698e264ebc9295416795b27721eea7bf01eb3ab6eda5087799a19dcaf2ec8",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -163,7 +152,7 @@
      "t_start": 0
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313",
      "roadrunner": "2.12.0"
     },
@@ -184,7 +173,7 @@
    "ant_sha256": "f7410e6572eb052238f4edf10e58096343f3522dd081e3d76b5f32f624e08829",
    "antimony": "3.3.0",
    "compared_species": 7,
-   "conversion_seconds": 0.06081074196845293,
+   "conversion_seconds": 0.17149815103039145,
    "from": "bngl",
    "readback": {
     "compared_species": 7,
@@ -192,7 +181,7 @@
     "reactions": 14,
     "species": 7
    },
-   "readback_seconds": 0.0340411402285099,
+   "readback_seconds": 0.05330176604911685,
    "sbml_sha256": "44dff98d6751e3734a8b942ff0650e2918e7a1c910e1a9a6f8bf285ff230daf9",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -200,13 +189,14 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 0.3199316393584013,
-   "cold_seconds": 0.48419263400137424,
+   "codegen_seconds": 0.9789195847697556,
+   "cold_seconds": 1.1843187157064676,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.020651071798056364,
+   "jacobian_seconds": 0.026659483090043068,
    "linear_solver": "dense",
-   "load_seconds": 0.1205550148151815,
+   "load_seconds": 0.1382741299457848,
+   "record": "species",
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -226,26 +216,26 @@
    }
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 0.535128362942487,
+  "netgen_seconds": 1.127412130124867,
   "network": {
    "reactions": 14,
    "species": 7
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.05821589333936572,
+    "antimony_seconds": 0.05859900824725628,
     "codegen_build": {
-     "harness_seconds": 0.6154332305304706,
-     "key": "14c81c88bd42693ec5dbd24163933f1b",
-     "key_seconds": 0.5386584643274546,
-     "lock_waited_seconds": 0.0018009981140494347,
-     "store_seconds": 0.07497521908953786,
+     "harness_seconds": 4.744236403144896,
+     "key": "975806b27a8aba34a8d85375356ddf92",
+     "key_seconds": 4.651056625880301,
+     "lock_waited_seconds": 0.0030639460310339928,
+     "store_seconds": 0.09011855022981763,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 28.71016036020592,
+    "codegen_seconds": 36.946732009295374,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 30.126081513706595,
+    "cold_seconds": 37.71521074185148,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -254,7 +244,7 @@
      "max_steps": 10000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.059799283277243376,
+    "load_seconds": 0.06227563135325909,
     "output": "amount",
     "sbml_sha256": "c2ae72712ca0e27f7a6d27a39d53272141d106d67c46afefcc904317f29d0f8a",
     "sensitivities": "none",
@@ -265,11 +255,11 @@
      "n_steps": 4307,
      "solves": 1
     },
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "copasi": {
-    "antimony_seconds": 0.03478102292865515,
-    "cold_seconds": 0.8740790109150112,
+    "antimony_seconds": 0.05879494408145547,
+    "cold_seconds": 1.8721579830162227,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-08,
@@ -279,15 +269,15 @@
      "Relative Tolerance": 1e-10,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.12622156692668796,
+    "load_seconds": 0.1843013120815158,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "c2ae72712ca0e27f7a6d27a39d53272141d106d67c46afefcc904317f29d0f8a",
     "version": "4.49.313"
    },
    "roadrunner": {
-    "antimony_seconds": 0.038033233024179935,
-    "cold_seconds": 0.16232774825766683,
+    "antimony_seconds": 0.058652861043810844,
+    "cold_seconds": 0.46580351516604424,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -304,7 +294,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.09147971076890826,
+    "load_seconds": 0.24960920587182045,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "c2ae72712ca0e27f7a6d27a39d53272141d106d67c46afefcc904317f29d0f8a",
@@ -323,17 +313,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 303742976,
-  "rss_self_bytes": 188252160,
-  "scratch_bytes": 6090752
+  "rss_children_bytes": 306057216,
+  "rss_self_bytes": 190197760,
+  "scratch_bytes": 6680576
  },
  "outcome": "PASS",
- "peak_rss_bytes": 303742976,
- "pinned_cpu": 21,
+ "peak_rss_bytes": 306057216,
+ "pinned_cpu": 2,
  "problem": "cell_cycle_mitotic_oscillator_lang2024_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:31:10.892315+00:00",
+ "started": "2026-12-16T06:54:32.676670+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -346,7 +336,7 @@
   "bytes": 422533,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33146483 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 30522403 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "604cbc026a44bb378c728e07400c90effcf184aaca4cf8fd52273da406fb7259"
  },
  "verdicts": {
@@ -486,6 +476,6 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 33.90683182282373,
+ "wall_seconds": 48.63229886908084,
  "whole_node": false
 }

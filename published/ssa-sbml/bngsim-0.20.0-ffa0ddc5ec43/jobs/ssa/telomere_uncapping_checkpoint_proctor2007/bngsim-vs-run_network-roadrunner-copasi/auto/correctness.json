@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -182,28 +171,28 @@
  "kind": "correctness",
  "measurements": {
   "bngsim": {
-   "codegen_seconds": 0.0015661222860217094,
-   "cold_seconds": 1761.677296104841,
+   "codegen_seconds": 0.0011716498993337154,
+   "cold_seconds": 1799.375448256731,
    "diagnostics": {
     "n_negative_crossings": 0,
     "n_reverse_fires": 0,
     "n_rounded_populations": 0,
     "propensity_backend": "interpreted"
    },
-   "ensemble_seconds": 1761.0096325059421,
+   "ensemble_seconds": 1799.2274740212597,
    "events_per_trajectory": {
     "max": 1246929.0,
     "mean": 71784.65875,
     "median": 41709.5
    },
    "input": "sbml (Model.from_sbml)",
-   "load_seconds": 0.6654387880116701,
+   "load_seconds": 0.14616592088714242,
    "method": "ssa",
    "propensity_backend": "interpreted",
    "seed": 1
   },
   "derived_network": {
-   "seconds": 0.4002095591276884
+   "seconds": 0.4002406597137451
   },
   "engine_budget_seconds": 28800.0,
   "ensembles": {
@@ -437,38 +426,38 @@
     "final_mean": {
      "ADP": 1000.33475,
      "ATP": 9999.66525,
-     "Cdc13": 300.31875,
+     "Cdc13": 300.3185,
      "Chk1A": 0.0,
      "Chk1I": 60.0,
-     "Ctelo": 63.68125,
+     "Ctelo": 63.6815,
      "Dun1A": 0.0,
      "Dun1I": 3000.0,
      "Exo1A": 667.30525,
      "Exo1I": 2.69475,
-     "ExoXA": 0.1095,
-     "ExoXI": 69.8905,
-     "G1": 0.323,
+     "ExoXA": 0.109,
+     "ExoXI": 69.891,
+     "G1": 0.32325,
      "G1CdkA": 0.052,
      "G1CdkI": 0.948,
      "G1Soff": 0.97375,
      "G1Son": 0.02625,
-     "G1cyclin": 42.1475,
-     "G2": 0.16525,
+     "G1cyclin": 42.15375,
+     "G2": 0.165,
      "G2CdkA": 0.01225,
      "G2CdkI": 0.98775,
-     "G2Moff": 0.85575,
-     "G2Mon": 0.14425,
-     "G2cyclin": 23.56625,
+     "G2Moff": 0.856,
+     "G2Mon": 0.144,
+     "G2cyclin": 23.54725,
      "M": 0.20625,
-     "MCdkA": 0.04375,
-     "MCdkI": 0.95625,
+     "MCdkA": 0.044,
+     "MCdkI": 0.956,
      "MG1off": 0.97725,
      "MG1on": 0.02275,
-     "Mcyclin": 35.3245,
-     "Mec1": 3943.63575,
-     "Mec1RPAssDNA": 36.79575,
-     "RPA": 3942.632,
-     "RPAssDNA": 0.0385,
+     "Mcyclin": 35.3365,
+     "Mec1": 3943.64675,
+     "Mec1RPAssDNA": 36.77725,
+     "RPA": 3942.64275,
+     "RPAssDNA": 0.03875,
      "RPAssDNA1": 0.33325,
      "RPAssDNA2": 0.3875,
      "Rad17": 69.85025,
@@ -483,51 +472,51 @@
      "SCdkI": 0.963,
      "SG2off": 0.9825,
      "SG2on": 0.0175,
-     "Scyclin": 32.22925,
-     "Utelo": 0.169,
-     "budscar": 7.77075,
-     "recovery": 0.21675,
-     "ssDNA": 0.176
+     "Scyclin": 32.22475,
+     "Utelo": 0.16875,
+     "budscar": 7.771,
+     "recovery": 0.217,
+     "ssDNA": 0.1755
     },
     "final_variance": {
-     "ADP": 0.3187721305326503,
-     "ATP": 0.3187721305326503,
-     "Cdc13": 0.3262299949987659,
+     "ADP": 0.31877213053265036,
+     "ATP": 0.31877213053265036,
+     "Cdc13": 0.32613928482121307,
      "Chk1A": 0.0,
      "Chk1I": 0.0,
-     "Ctelo": 0.32622999499876115,
+     "Ctelo": 0.32613928482120613,
      "Dun1A": 0.0,
      "Dun1I": 0.0,
      "Exo1A": 899.4634382971161,
      "Exo1I": 899.4634382971161,
-     "ExoXA": 0.1895571392848399,
-     "ExoXI": 0.1895571392848407,
-     "G1": 0.21872568142036497,
+     "ExoXA": 0.18866616654164528,
+     "ExoXI": 0.18866616654164572,
+     "G1": 0.2188141410352619,
      "G1CdkA": 0.04930832708176751,
      "G1CdkI": 0.04930832708176751,
      "G1Soff": 0.02556732933233401,
      "G1Son": 0.02556732933233401,
-     "G1cyclin": 1277.3450800200196,
-     "G2": 0.13797693173294398,
+     "G1cyclin": 1277.872078957234,
+     "G2": 0.13780945236308628,
      "G2CdkA": 0.01210296324080969,
      "G2CdkI": 0.01210296324080969,
-     "G2Moff": 0.12347280570143167,
-     "G2Mon": 0.12347280570143167,
-     "G2cyclin": 810.3066876094031,
+     "G2Moff": 0.12329482370592484,
+     "G2Mon": 0.12329482370592484,
+     "G2cyclin": 810.3213477744494,
      "M": 0.16375187546887496,
-     "MCdkA": 0.04184639909977499,
-     "MCdkI": 0.04184639909977499,
+     "MCdkA": 0.042074518629658136,
+     "MCdkI": 0.042074518629658136,
      "MG1off": 0.02223799699924869,
      "MG1on": 0.02223799699924869,
-     "Mcyclin": 1108.4248059514869,
-     "Mec1": 2266.4536853588397,
-     "Mec1RPAssDNA": 2867.517911415377,
-     "RPA": 2261.4269327331826,
-     "RPAssDNA": 0.047029507376845046,
+     "Mcyclin": 1108.67643685922,
+     "Mec1": 2265.7138929107255,
+     "Mec1RPAssDNA": 2866.433740872693,
+     "RPA": 2260.6672892597617,
+     "RPAssDNA": 0.04776037759440029,
      "RPAssDNA1": 0.25125725181296593,
      "RPAssDNA2": 0.2619092273068348,
-     "Rad17": 0.1593647786946845,
-     "Rad17Utelo": 0.15936477869468396,
+     "Rad17": 0.15936477869468452,
+     "Rad17Utelo": 0.159364778694684,
      "Rad53A": 0.0,
      "Rad53I": 0.0,
      "Rad9A": 0.0,
@@ -538,11 +527,11 @@
      "SCdkI": 0.035639909977494055,
      "SG2off": 0.01719804951237842,
      "SG2on": 0.01719804951237842,
-     "Scyclin": 1209.058459052267,
-     "Utelo": 0.17098174543636074,
-     "budscar": 0.18374037259313586,
-     "recovery": 0.16981189047261844,
-     "ssDNA": 0.693197299324839
+     "Scyclin": 1209.9587271192838,
+     "Utelo": 0.1708161415353841,
+     "budscar": 0.1836049012253099,
+     "recovery": 0.16995348837210408,
+     "ssDNA": 0.6923728432108454
     },
     "replicates": 4000
    }
@@ -553,23 +542,23 @@
   },
   "references": {
    "copasi": {
-    "cold_seconds": 10749.232884728815,
-    "ensemble_seconds": 10748.248196139,
+    "cold_seconds": 10966.616577279754,
+    "ensemble_seconds": 10964.663175710011,
     "first_seed": 30000001,
-    "load_seconds": 0.27603235514834523,
+    "load_seconds": 0.3678803131915629,
     "method": "direct method (Gillespie)",
     "output": "particle number",
     "quantity_unit": "# (imported as #)",
-    "start_seconds": 0.007041029632091522,
+    "start_seconds": 0.012247405014932156,
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 324.3856877810322,
-    "ensemble_seconds": 324.13403944903985,
+    "cold_seconds": 326.260421177838,
+    "ensemble_seconds": 326.0158469839953,
     "first_seed": 20000001,
     "input": "sbml",
     "integrator": "gillespie (fixed output steps)",
-    "load_seconds": 0.10619873087853193,
+    "load_seconds": 0.17469263775274158,
     "output": "amount",
     "reset": "resetAll",
     "version": "2.12.0"
@@ -596,20 +585,20 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 2265522176,
-  "rss_self_bytes": 2265522176,
+  "rss_children_bytes": 2266927104,
+  "rss_self_bytes": 2266927104,
   "scratch_bytes": 514048000
  },
  "not_applicable": {
   "run_network": "no faithful BNGL form: bngsim.convert.sbml_to_bngl refuses it (BIOMD0000000087_url.xml: cannot convert faithfully to cBNGL \u2014 event 'Rad9KinaseActivation' is state-triggered (the trigger depends on a species: Mec1RPAssDNA) \u2014 no scheduled fire time; event 'ssDNAremoval' is state-triggered (the trigger depends on a species: Mec1RPAssDNA, RPAssDNA, ssDNA) \u2014 no scheduled fire time; event 'G2MRecoveryCo"
  },
  "outcome": "DIFF",
- "peak_rss_bytes": 2265522176,
- "pinned_cpu": 6,
+ "peak_rss_bytes": 2266927104,
+ "pinned_cpu": 10,
  "problem": "telomere_uncapping_checkpoint_proctor2007",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:06:45.662960+00:00",
+ "started": "2026-12-16T06:54:32.409461+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -619,11 +608,11 @@
    "species",
    "time"
   ],
-  "bytes": 23693728,
+  "bytes": 23693532,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 274220923 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
-  "sha256": "86ef8ce29e9f7470da15f3cf721c0ac91f02839af613db7c2780dc7416b2f42f"
+  "note": "not in this snapshot: the suite's stored trajectories total 274220727 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "sha256": "5c4ec84207c667ab22a888ade7a79e237f0b55ab4167c6cad8848a52e1e7987c"
  },
  "verdicts": {
   "copasi": {
@@ -682,7 +671,7 @@
    "parity_core": {
     "frac_pass": 0.9998131888660564,
     "k": 60.0,
-    "max_z": 80.8352320281628,
+    "max_z": 80.31287721248391,
     "passed": true
    },
    "passed": false,
@@ -700,13 +689,13 @@
     "statistic": "mean",
     "time": 432.0,
     "time_index": 1,
-    "z": 59.9723188393577
+    "z": 59.75810105373661
    },
-   "z_max": 59.9723188393577,
-   "z_max_mean": 59.9723188393577,
-   "z_max_variance": 3.35320447273272
+   "z_max": 59.75810105373661,
+   "z_max_mean": 59.75810105373661,
+   "z_max_variance": 3.409038387849965
   }
  },
- "wall_seconds": 12869.700179832056,
+ "wall_seconds": 13126.552295584697,
  "whole_node": false
 }

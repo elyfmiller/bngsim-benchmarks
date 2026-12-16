@@ -4,7 +4,7 @@
  "capabilities": [
   "sens"
  ],
- "published": "2026-12-15T14:05:13Z",
+ "published": "2026-12-16T21:18:57Z",
  "bngsim": {
   "version": "0.20.0",
   "build_commit": "ffa0ddc5ec43",
@@ -46,7 +46,7 @@
    "4.49.313"
   ],
   "amici": [
-   "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   "1.3.0"
   ],
   "petab": [
    "0.11.0"
@@ -66,7 +66,7 @@
    }
   ],
   "source_commits": [
-   "318bcce26ca0ae84993ebd5d2ba657ab675ca3af"
+   "1d12feecca66695d300ffb032875a06a21ccadca"
   ]
  },
  "members": [
@@ -536,56 +536,56 @@
   "columns": "docs/published_format.md"
  },
  "release_run_cost": {
-  "read": "2026-12-15T14:01:28Z",
+  "read": "2026-12-16T21:14:59Z",
   "how": "sacct, for every Slurm job the manifest records: node-hours and CPU-hours allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU of the job's steps), of allocations that have ended. A suite's or sweep's share of an array task is its jobs' share of the wall time the task's log gives its jobs; the chain and collect jobs are the driver's.",
   "this_suite": {
-   "node_hours": 0.34,
-   "cpu_hours_allocated": 24.77,
-   "cpu_hours_used": 0.5
+   "node_hours": 0.29,
+   "cpu_hours_allocated": 21.09,
+   "cpu_hours_used": 0.49
   },
   "all_suites": {
    "total": {
-    "node_hours": 90.59,
-    "cpu_hours_allocated": 6522.72,
-    "cpu_hours_used": 303.3,
-    "allocations": 27
+    "node_hours": 81.16,
+    "cpu_hours_allocated": 5843.44,
+    "cpu_hours_used": 285.01,
+    "allocations": 26
    },
    "phases": {
     "chain": {
-     "node_hours": 0.04,
-     "cpu_hours_allocated": 2.64,
-     "cpu_hours_used": 0.03,
+     "node_hours": 0.1,
+     "cpu_hours_allocated": 7.08,
+     "cpu_hours_used": 0.04,
      "allocations": 1
     },
     "collect": {
-     "node_hours": 0.01,
-     "cpu_hours_allocated": 0.46,
-     "cpu_hours_used": 0.02,
-     "allocations": 1
-    },
-    "collect-own": {
      "node_hours": 0.01,
      "cpu_hours_allocated": 0.42,
      "cpu_hours_used": 0.02,
      "allocations": 1
     },
+    "collect-own": {
+     "node_hours": 0.01,
+     "cpu_hours_allocated": 0.46,
+     "cpu_hours_used": 0.02,
+     "allocations": 1
+    },
     "correctness": {
-     "node_hours": 25.96,
-     "cpu_hours_allocated": 1869.44,
-     "cpu_hours_used": 207.73,
+     "node_hours": 23.3,
+     "cpu_hours_allocated": 1677.88,
+     "cpu_hours_used": 210.82,
      "allocations": 7
     },
     "own": {
-     "node_hours": 23.18,
-     "cpu_hours_allocated": 1668.7,
-     "cpu_hours_used": 23.09,
+     "node_hours": 23.1,
+     "cpu_hours_allocated": 1663.26,
+     "cpu_hours_used": 23.01,
      "allocations": 4
     },
     "timing": {
-     "node_hours": 41.4,
-     "cpu_hours_allocated": 2981.06,
-     "cpu_hours_used": 72.41,
-     "allocations": 13
+     "node_hours": 34.64,
+     "cpu_hours_allocated": 2494.34,
+     "cpu_hours_used": 51.09,
+     "allocations": 12
     }
    }
   },

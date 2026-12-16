@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-amici-fd_roadrunner",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/akt_pathway_low_pass_filter_fujita2010/bngsim-vs-amici-fd_roadrunner/auto/correctness",
- "key": "08573d63938b966c2dcef53142364d047f95a10406dba491df524095fa2db632",
+ "key": "5a22032287ad4bd358f728f56719c12560ab92c3ef8f57a30a0ee7440e1c026e",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -186,7 +175,7 @@
      "rtol": 1e-08
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "petab": "0.11.0",
      "roadrunner": "2.12.0"
     },
@@ -223,8 +212,8 @@
    "analytic_sensitivity_rhs": true,
    "atol": "ExactAtol (scalar, held exactly)",
    "codegen_backend": "cc",
-   "codegen_seconds": 0.6614854009822011,
-   "cold_seconds": 0.9953334988094866,
+   "codegen_seconds": 0.4774029520340264,
+   "cold_seconds": 0.7273688679561019,
    "gradient": [
     -11.406948674904584,
     -3.9812531873512853,
@@ -266,13 +255,13 @@
    "linear_solver": "dense",
    "llh": 53.083733720348015,
    "llh_without_log_jacobian": 53.083733720348015,
-   "load_seconds": 0.12854934390634298,
+   "load_seconds": 0.08458750415593386,
    "sens_deriv_budget": {
     "BNGSIM_SENS_DERIV_BUDGET_S": "inf"
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 0.20233567990362644,
+   "solve_seconds": 0.16225137561559677,
    "solver_stats": {
     "linear_solver": 0,
     "n_dense_blas_factorizations": 0,
@@ -437,17 +426,17 @@
   "references": {
    "amici": {
     "codegen_build": {
-     "harness_seconds": 0.6700592371635139,
-     "key": "0643f48ffb3ab3875e34530dbe85bdde",
-     "key_seconds": 0.5460988148115575,
-     "lock_waited_seconds": 0.0031204242259263992,
-     "store_seconds": 0.12084263004362583,
+     "harness_seconds": 0.6282289633527398,
+     "key": "cdf774046a8a0037c751353315962e0c",
+     "key_seconds": 0.5723980572074652,
+     "lock_waited_seconds": 0.001722176093608141,
+     "store_seconds": 0.05411028489470482,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 33.48154830886051,
+    "codegen_seconds": 39.07448313012719,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 35.59783272771165,
+    "cold_seconds": 40.76597077678889,
     "covered": [
      true,
      true,
@@ -494,10 +483,10 @@
      "nonlinear_solver_iteration": "newton"
     },
     "llh": 53.08376928140769,
-    "load_seconds": 0.29158092103898525,
+    "load_seconds": 0.23224327713251114,
     "not_differentiated": {},
     "sensitivities": "on the PEtab parameter scale, put back on a linear one",
-    "solve_seconds": 0.3127805725671351,
+    "solve_seconds": 0.21772897616028786,
     "solver_stats": {
      "n_err_test_fails": 540,
      "n_nonlin_conv_fails": 164,
@@ -506,10 +495,10 @@
      "solves": 6
     },
     "steady_solver_stats": null,
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "fd_roadrunner": {
-    "cold_seconds": 0.8925814460963011,
+    "cold_seconds": 0.7343242578208447,
     "covered": [
      true,
      true,
@@ -565,7 +554,7 @@
      "variable_step_size": false
     },
     "llh": 53.08378086250956,
-    "load_seconds": 0.067048329859972,
+    "load_seconds": 0.042251457925885916,
     "method": "central differences at h and h/2",
     "output": "SBML semantics (amount if hasOnlySubstanceUnits, else concentration)",
     "version": "2.12.0"
@@ -574,20 +563,20 @@
   "species_in_amount": []
  },
  "memory": {
-  "rss_children_bytes": 303837184,
-  "rss_self_bytes": 238874624,
-  "scratch_bytes": 5660672
+  "rss_children_bytes": 306716672,
+  "rss_self_bytes": 243580928,
+  "scratch_bytes": 6524928
  },
  "not_applicable": {
   "copasi": "COPASI is not wired for PEtab conditions on the SBML path"
  },
  "outcome": "PASS",
- "peak_rss_bytes": 303837184,
- "pinned_cpu": 34,
+ "peak_rss_bytes": 306716672,
+ "pinned_cpu": 13,
  "problem": "akt_pathway_low_pass_filter_fujita2010",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:32:34.382539+00:00",
+ "started": "2026-12-16T06:55:04.708691+00:00",
  "verdicts": {
   "amici": {
    "max_error": 3.266179215520243e-06,
@@ -666,6 +655,6 @@
    }
   }
  },
- "wall_seconds": 41.60027566505596,
+ "wall_seconds": 45.70282570226118,
  "whole_node": false
 }

@@ -4,7 +4,7 @@
  "capabilities": [
   "ode"
  ],
- "published": "2026-12-15T14:02:18Z",
+ "published": "2026-12-16T21:15:51Z",
  "bngsim": {
   "version": "0.20.0",
   "build_commit": "ffa0ddc5ec43",
@@ -46,7 +46,10 @@
    "4.49.313"
   ],
   "amici": [
-   "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   "1.3.0"
+  ],
+  "bng3": [
+   "3.0.0a1"
   ]
  },
  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
@@ -63,7 +66,7 @@
    }
   ],
   "source_commits": [
-   "318bcce26ca0ae84993ebd5d2ba657ab675ca3af"
+   "1d12feecca66695d300ffb032875a06a21ccadca"
   ]
  },
  "members": [
@@ -350,210 +353,210 @@
  ],
  "jobs": [
   {
-   "job_id": "ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "tau_network_ultrasensitivity_yuraszeck2010",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 1567611,
-    "sha256": "eb9edb727aa31717b05d67bdc86d9cd714a1c0fe2f979b6905fadfebc93c6833"
+    "bytes": 1877831,
+    "sha256": "4427cd9e9ef7fa851b5a013fb99e28a3239964b895d05ab12645c7e8638e1a29"
    }
   },
   {
-   "job_id": "ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "tau_network_ultrasensitivity_yuraszeck2010",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/tau_network_ultrasensitivity_yuraszeck2010/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "pi3k_akt_mapk_melanoma_pappalardo2016",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 840588,
-    "sha256": "6c7ec4cd7710e4ef7fa38a9fd1ffbc864d6c3d9ab4ad373204997059ddcd70d6"
+    "bytes": 1003189,
+    "sha256": "e263bb77da7f49574857bdde9dfc8a082f01d46d4a7081ddb9ac419eca57cd00"
    }
   },
   {
-   "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "pi3k_akt_mapk_melanoma_pappalardo2016",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "amyloid_beta_proteostasis_abcc1_krohn2011",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 1928986,
-    "sha256": "4c715306f02aa241c30056991348327015683cd15681f1aaa56646994819608a"
+    "bytes": 2314627,
+    "sha256": "8a3735c775839fd6517e686d4f3b650c8e97284b73fc3c0251106c04baa5501b"
    }
   },
   {
-   "job_id": "ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "amyloid_beta_proteostasis_abcc1_krohn2011",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/amyloid_beta_proteostasis_abcc1_krohn2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "p53_cell_fate_irradiation_hat2016",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
     "bytes": 950393,
     "sha256": "f6efad2e912f6bccd6c3ab61b492e5a772e35419327a53f03fe16ab80f79581e"
    }
   },
   {
-   "job_id": "ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "p53_cell_fate_irradiation_hat2016",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/p53_cell_fate_irradiation_hat2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "cell_cycle_dna_damage_iwamoto2011",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 1897442,
-    "sha256": "e30b014cb62a49235e404f9df24816cb18a2cc47d8684039946849597bfb37cb"
+    "bytes": 2277080,
+    "sha256": "4e02095a86791b9c48c91c51a9fedb70cefd1371b15b470abf5b5027c04ecb7d"
    }
   },
   {
-   "job_id": "ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "cell_cycle_dna_damage_iwamoto2011",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/cell_cycle_dna_damage_iwamoto2011/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "map3k8_vemurafenib_resistance_giani2019",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 1096743,
-    "sha256": "a324c0488d781a0f321215cd767d28e1c2ed823ca78c40df8d7f7b75f6f19f21"
+    "bytes": 1302687,
+    "sha256": "8b3a1cf1eed5f0ce610b407c7dc0e7bdd0b51a3e514ef44c4f4e682ab7d56d84"
    }
   },
   {
-   "job_id": "ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "map3k8_vemurafenib_resistance_giani2019",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/map3k8_vemurafenib_resistance_giani2019/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "alpha_synuclein_parkinsons_bst_sass2009",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 1775600,
-    "sha256": "dfd5840f3de2328df60697123e1c2a38671437c2c34e606f6800f0f6ef8ea3dd"
+    "bytes": 2126960,
+    "sha256": "84a3bc890d4272e76f4de746a376d342a87ed9b2ab770621911eb0cb1f4a415d"
    }
   },
   {
-   "job_id": "ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "alpha_synuclein_parkinsons_bst_sass2009",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/alpha_synuclein_parkinsons_bst_sass2009/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "glucose_phosphotransferase_system_nishio2008",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 1267034,
-    "sha256": "7d853802c9b00c0779ea28b941f7f6f06594c4ca96aff6148dc7374921e5e397"
+    "bytes": 1534176,
+    "sha256": "0d51207cf90490ede237a429b0846af303aa9766b3129ca3538d9846ffca6f67"
    }
   },
   {
-   "job_id": "ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "glucose_phosphotransferase_system_nishio2008",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/glucose_phosphotransferase_system_nishio2008/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "hepatocyte_calcium_propagation_verma2016",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 102916,
-    "sha256": "4d9f8fe477d81311cfedb1c96ace4d74a3b909524a35d13d7c3c1cdf3f7bb15c"
+    "bytes": 122890,
+    "sha256": "265a8db4727dde40e3d8d285cd694652351c417eeddb131eda7a87681cded24e"
    }
   },
   {
-   "job_id": "ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "hepatocyte_calcium_propagation_verma2016",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/hepatocyte_calcium_propagation_verma2016/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   },
   {
-   "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness",
+   "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness",
    "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json",
+   "file": "jobs/ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json",
    "trajectories": {
-    "file": "jobs/ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.npz",
+    "file": "jobs/ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.npz",
     "in_snapshot": false,
-    "bytes": 3359366,
-    "sha256": "e41d0ff1be493543fc5f48806091642c3cae1805735fe315f8345cb917e529e2"
+    "bytes": 4027211,
+    "sha256": "fa6e627ae75a9df3bc3c248d731c7e4c2a6ca06eaf0e0f32cac0a718c5fc56b9"
    }
   },
   {
-   "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing",
+   "job_id": "ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing",
    "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici/auto/timing.json"
+   "file": "jobs/ode/alpha_synuclein_neuronal_homeostasis_ouzounoglou2014/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/timing.json"
   }
  ],
  "trajectories": {
   "in_snapshot": false,
   "files": 10,
-  "total_bytes": 14786679,
+  "total_bytes": 17537044,
   "limit_bytes": 5000000
  },
  "files": {
@@ -563,56 +566,56 @@
   "columns": "docs/published_format.md"
  },
  "release_run_cost": {
-  "read": "2026-12-15T14:01:28Z",
+  "read": "2026-12-16T21:14:59Z",
   "how": "sacct, for every Slurm job the manifest records: node-hours and CPU-hours allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU of the job's steps), of allocations that have ended. A suite's or sweep's share of an array task is its jobs' share of the wall time the task's log gives its jobs; the chain and collect jobs are the driver's.",
   "this_suite": {
-   "node_hours": 0.18,
-   "cpu_hours_allocated": 12.8,
-   "cpu_hours_used": 0.3
+   "node_hours": 0.21,
+   "cpu_hours_allocated": 14.97,
+   "cpu_hours_used": 0.31
   },
   "all_suites": {
    "total": {
-    "node_hours": 90.59,
-    "cpu_hours_allocated": 6522.72,
-    "cpu_hours_used": 303.3,
-    "allocations": 27
+    "node_hours": 81.16,
+    "cpu_hours_allocated": 5843.44,
+    "cpu_hours_used": 285.01,
+    "allocations": 26
    },
    "phases": {
     "chain": {
-     "node_hours": 0.04,
-     "cpu_hours_allocated": 2.64,
-     "cpu_hours_used": 0.03,
+     "node_hours": 0.1,
+     "cpu_hours_allocated": 7.08,
+     "cpu_hours_used": 0.04,
      "allocations": 1
     },
     "collect": {
-     "node_hours": 0.01,
-     "cpu_hours_allocated": 0.46,
-     "cpu_hours_used": 0.02,
-     "allocations": 1
-    },
-    "collect-own": {
      "node_hours": 0.01,
      "cpu_hours_allocated": 0.42,
      "cpu_hours_used": 0.02,
      "allocations": 1
     },
+    "collect-own": {
+     "node_hours": 0.01,
+     "cpu_hours_allocated": 0.46,
+     "cpu_hours_used": 0.02,
+     "allocations": 1
+    },
     "correctness": {
-     "node_hours": 25.96,
-     "cpu_hours_allocated": 1869.44,
-     "cpu_hours_used": 207.73,
+     "node_hours": 23.3,
+     "cpu_hours_allocated": 1677.88,
+     "cpu_hours_used": 210.82,
      "allocations": 7
     },
     "own": {
-     "node_hours": 23.18,
-     "cpu_hours_allocated": 1668.7,
-     "cpu_hours_used": 23.09,
+     "node_hours": 23.1,
+     "cpu_hours_allocated": 1663.26,
+     "cpu_hours_used": 23.01,
      "allocations": 4
     },
     "timing": {
-     "node_hours": 41.4,
-     "cpu_hours_allocated": 2981.06,
-     "cpu_hours_used": 72.41,
-     "allocations": 13
+     "node_hours": 34.64,
+     "cpu_hours_allocated": 2494.34,
+     "cpu_hours_used": 51.09,
+     "allocations": 12
     }
    }
   },

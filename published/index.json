@@ -23,7 +23,7 @@
    "0.19.0",
    "0.20.0"
   ],
-  "checked": "2026-12-15"
+  "checked": "2026-12-16"
  },
  "shown_release": {
   "version": "0.20.0",
@@ -51,7 +51,7 @@
    "members": 10,
    "snapshot": "fit-net/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:01:34Z",
+   "published": "2026-12-16T21:15:06Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -127,7 +127,7 @@
    "members": 10,
    "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:01:57Z",
+   "published": "2026-12-16T21:15:29Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -169,15 +169,15 @@
    "correctness": {
     "jobs": 10,
     "outcomes": {
-     "PASS": 8,
-     "REFERENCE_FAILED": 2
+     "PASS": 7,
+     "REFERENCE_FAILED": 3
     }
    },
    "bngsim_result": {
     "jobs": 10,
     "correct": 10,
-    "pass": 8,
-    "reference_failed": 2,
+    "pass": 7,
+    "reference_failed": 3,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
@@ -187,13 +187,11 @@
     "pending": 0
    },
    "reference_failures": {
-    "failures": 2,
-    "not_filed": 0
+    "failures": 6,
+    "not_filed": 4
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -206,7 +204,7 @@
    "members": 10,
    "snapshot": "ode-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:02:18Z",
+   "published": "2026-12-16T21:15:51Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -268,10 +266,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -284,7 +280,7 @@
    "members": 10,
    "snapshot": "ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:02:40Z",
+   "published": "2026-12-16T21:16:12Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -361,7 +357,7 @@
    "members": 10,
    "snapshot": "ss-net/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:03:09Z",
+   "published": "2026-12-16T21:16:41Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -399,7 +395,7 @@
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 tests (10 amici-direct, 10 newton)",
+   "job_recipe": "20 tests (10 amici-direct, 10 integration)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -424,13 +420,8 @@
     "failures": 22,
     "not_filed": 22
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members",
-    "harness changed: all 10 members",
-    "setting changed: all 10 members",
-    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -443,7 +434,7 @@
    "members": 10,
    "snapshot": "ss-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:03:34Z",
+   "published": "2026-12-16T21:17:04Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -481,7 +472,7 @@
     "correctness": 0,
     "timing": 0
    },
-   "job_recipe": "20 tests (10 amici-direct, 10 newton)",
+   "job_recipe": "20 tests (10 amici-direct, 10 integration)",
    "correctness": {
     "jobs": 20,
     "outcomes": {
@@ -506,13 +497,8 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members",
-    "harness changed: all 10 members",
-    "setting changed: all 10 members",
-    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -525,7 +511,7 @@
    "members": 10,
    "snapshot": "ssa-net/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:03:58Z",
+   "published": "2026-12-16T21:17:26Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -599,12 +585,12 @@
     "bngl"
    ],
    "members": 10,
-   "snapshot": "psa-net/bngsim-0.19.0-a8bc81b4e217",
-   "shown": false,
-   "published": "2026-12-07T01:28:19Z",
+   "snapshot": "psa-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "shown": true,
+   "published": "2026-12-16T21:17:53Z",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -633,7 +619,7 @@
     }
    },
    "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
-   "provisional": true,
+   "provisional": false,
    "partial": false,
    "pending": {
     "correctness": 0,
@@ -663,12 +649,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "bngsim 0.20.0 is on PyPI (snapshot: 0.19.0)",
-    "the environment pins bngsim 0.20.0 (snapshot: 0.19.0)",
-    "vendored verdict code is now v0.20.0 (ffa0ddc5ec43) (snapshot: v0.19.0 (a8bc81b4e217))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -681,7 +663,7 @@
    "members": 10,
    "snapshot": "sens-net/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:04:26Z",
+   "published": "2026-12-16T21:18:14Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -744,10 +726,8 @@
     "failures": 9,
     "not_filed": 9
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -760,7 +740,7 @@
    "members": 10,
    "snapshot": "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:04:50Z",
+   "published": "2026-12-16T21:18:36Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -802,15 +782,15 @@
    "correctness": {
     "jobs": 20,
     "outcomes": {
-     "PASS": 19,
-     "REFERENCE_FAILED": 1
+     "PASS": 18,
+     "REFERENCE_FAILED": 2
     }
    },
    "bngsim_result": {
     "jobs": 20,
     "correct": 20,
-    "pass": 19,
-    "reference_failed": 1,
+    "pass": 18,
+    "reference_failed": 2,
     "attributed": 0,
     "harness_agreed": 0,
     "wrong": 0,
@@ -820,14 +800,11 @@
     "pending": 0
    },
    "reference_failures": {
-    "failures": 1,
-    "not_filed": 1
+    "failures": 3,
+    "not_filed": 2
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "timing check changed: all 10 members",
-    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -840,7 +817,7 @@
    "members": 10,
    "snapshot": "sens-sbml/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:05:13Z",
+   "published": "2026-12-16T21:18:57Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -902,10 +879,8 @@
     "failures": 0,
     "not_filed": 0
    },
-   "status": "OUT OF DATE",
-   "reasons": [
-    "the environment pins amici 1.3.0 (snapshot: 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3))"
-   ],
+   "status": "CURRENT",
+   "reasons": [],
    "notes": []
   },
   {
@@ -918,7 +893,7 @@
    "members": 10,
    "snapshot": "nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:05:36Z",
+   "published": "2026-12-16T21:19:19Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -994,7 +969,7 @@
    "members": 10,
    "snapshot": "nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43",
    "shown": true,
-   "published": "2026-12-15T14:06:02Z",
+   "published": "2026-12-16T21:19:42Z",
    "bngsim": {
     "version": "0.20.0",
     "build_commit": "ffa0ddc5ec43",
@@ -1070,8 +1045,8 @@
     "0.20.0"
    ],
    "same_lineage": false,
-   "jobs": 175,
-   "correct": 175,
+   "jobs": 185,
+   "correct": 185,
    "wrong answer": 0,
    "crash": 0,
    "timeout": 0,
@@ -1085,8 +1060,8 @@
     "2.9.5"
    ],
    "same_lineage": false,
-   "jobs": 100,
-   "correct": 100,
+   "jobs": 110,
+   "correct": 110,
    "wrong answer": 0,
    "crash": 0,
    "timeout": 0,
@@ -1116,10 +1091,10 @@
    ],
    "same_lineage": false,
    "jobs": 98,
-   "correct": 79,
+   "correct": 76,
    "wrong answer": 6,
-   "crash": 9,
-   "timeout": 4,
+   "crash": 10,
+   "timeout": 6,
    "unsupported": 0,
    "not judged": 0
   },
@@ -1127,14 +1102,14 @@
    "simulator": "amici",
    "name": "AMICI",
    "versions": [
-    "1.2.0 + backported fixes"
+    "1.3.0"
    ],
    "same_lineage": false,
    "jobs": 95,
-   "correct": 71,
+   "correct": 70,
    "wrong answer": 3,
    "crash": 18,
-   "timeout": 3,
+   "timeout": 4,
    "unsupported": 0,
    "not judged": 0
   },
@@ -1149,6 +1124,21 @@
    "correct": 40,
    "wrong answer": 0,
    "crash": 0,
+   "timeout": 0,
+   "unsupported": 0,
+   "not judged": 0
+  },
+  {
+   "simulator": "bng3",
+   "name": "BioNetGen 3 (BNG3)",
+   "versions": [
+    "3.0.0a1"
+   ],
+   "same_lineage": false,
+   "jobs": 19,
+   "correct": 17,
+   "wrong answer": 0,
+   "crash": 2,
    "timeout": 0,
    "unsupported": 0,
    "not judged": 0
@@ -1253,6 +1243,7 @@
   "mapk_double_phosphorylation_ordered_markevich2004": "Markevich 2004 (ordered)",
   "mapk_double_phosphorylation_random_markevich2004": "Markevich 2004 (random)",
   "mapk_double_phosphorylation_two_kinases_markevich2004": "Markevich 2004 (two kinases)",
+  "mapk_relaxation_oscillations_kochanczyk2017": "Kochanczyk 2017",
   "mek_isoform_erk_feedback_miller2026_kocieniewski2013": "Kocieniewski 2013",
   "membrane_anchored_multisite_phosphorylation_dushek2011": "Dushek 2011",
   "mirna_positive_feedback_osteoarthritis_proctor2017": "Proctor 2017",
@@ -1261,6 +1252,7 @@
   "mutual_inhibition_toggle_switch_tyson2003": "Tyson 2003 (inhibition)",
   "negative_feedback_homeostasis_tyson2003": "Tyson 2003 (negative feedback)",
   "nfkb_reduced_onoff_jaruszewiczblonska2023": "Jaruszewicz-Blonska 2023",
+  "noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair": "Samoilov 2005",
   "noise_resistant_circadian_oscillator_vilar2002": "Vilar 2002",
   "noise_resistant_circadian_oscillator_vilar2002_sbml": "Vilar 2002",
   "p21_ros_senescence_passos2010": "Passos 2010",
@@ -1270,6 +1262,7 @@
   "pi3k_akt_mapk_melanoma_pappalardo2016": "Pappalardo 2016",
   "pi3k_akt_mapk_melanoma_pappalardo2016_antimony": "Pappalardo 2016",
   "prion_nucleated_polymerization_rubenstein2007": "Rubenstein 2007",
+  "prion_nucleated_polymerization_rubenstein2007_benchmark": "Rubenstein 2007",
   "ras_camp_pka_oscillations_besozzi2012": "Besozzi 2012",
   "repressilator_elowitz2000": "Elowitz 2000",
   "scaffolded_mapk_cascade_kocieniewski2012": "Kocieniewski 2012",
@@ -1345,15 +1338,15 @@
   },
   {
    "name": "sens-conformance",
-   "snapshot": "standards/sens-conformance/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "standards/sens-conformance/bngsim-0.20.0-ffa0ddc5ec43",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "stale": false
    },
    "standard": {
     "source": "AMICI sensitivity edge cases",
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "commit": "5dd7069c62d4550e5da9c95b04e95122780edf97",
     "describe": "6 analytic oracles + 7 AMICI fixtures"
    },
    "conventions": "bngsim",
@@ -1366,7 +1359,7 @@
      "UNSUPPORTED": 1
     }
    },
-   "published": "2026-12-13T08:34:30.010269+00:00"
+   "published": "2026-12-16T21:24:43.357288+00:00"
   },
   {
    "name": "dsmts",
@@ -1397,7 +1390,7 @@
     "z_failures": 29,
     "y_failures": 3
    },
-   "published": "2026-12-15T14:06:24.703004+00:00"
+   "published": "2026-12-16T21:20:03.580937+00:00"
   }
  ],
  "sweeps": [
@@ -1587,6 +1580,130 @@
     "UNSUPPORTED": 41
    },
    "created": "2026-12-15T19:21:37+00:00"
+  },
+  {
+   "sweep": "bngsim-bng3-net",
+   "title": "BNGsim vs BioNetGen 3: ODE on BNG .net networks",
+   "snapshot": "sweeps/bngsim-bng3-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "bng3-parity.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "bngl-ode",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/bng_parity/manifest.json",
+      "benchmarks/suites/ode_fullnet/nets_manifest.json",
+      "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+     ]
+    },
+    "n_models": 585,
+    "n_excluded": 7
+   },
+   "rows": 585,
+   "timed": 551,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 17,
+    "DIFF": 2,
+    "EXCEPTION": 1,
+    "PASS": 551,
+    "REFERENCE_FAILED": 14
+   },
+   "created": "2026-12-16T21:22:08+00:00"
+  },
+  {
+   "sweep": "bngsim-bng3-sbml",
+   "title": "BNGsim vs BioNetGen 3: ODE on BioModels SBML, through the network derived from it",
+   "snapshot": "sweeps/bngsim-bng3-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "bng3-parity.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "x86_64-conda-linux-gnu-gcc",
+     "version": "x86_64-conda-linux-gnu-gcc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "biomodels",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/rr_parity/ode_jobs.json",
+      "parity_checks/rr_parity/temp_biomodels_manifest.json"
+     ]
+    },
+    "n_models": 992,
+    "n_excluded": 331
+   },
+   "rows": 992,
+   "timed": 778,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 26,
+    "DIFF": 11,
+    "EXCEPTION": 7,
+    "NOT_APPLICABLE": 162,
+    "PASS": 778,
+    "REFERENCE_FAILED": 8
+   },
+   "created": "2026-12-16T21:22:18+00:00"
   },
   {
    "sweep": "bngsim-nfsim",
@@ -2582,10 +2699,10 @@
  "sharding": [
   {
    "name": "sharding",
-   "snapshot": "sharding/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sharding/bngsim-0.20.0-ffa0ddc5ec43",
    "bngsim": {
-    "version": "0.19.0",
-    "build_commit": "a8bc81b4e217",
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
     "features": {
      "antimony": true,
      "antimony_import": true,
@@ -2614,7 +2731,7 @@
     }
    },
    "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
-   "published": "2026-12-14T05:45:36Z",
+   "published": "2026-12-16T21:24:35Z",
    "problems": 6,
    "jobs": 16,
    "settings": [
@@ -2632,38 +2749,38 @@
     {
      "problem": "nfkb_reduced_onoff_jaruszewiczblonska2023",
      "setting": "auto",
-     "n_chunks": 1,
-     "chunk_size": 13,
-     "n_workers": 1,
-     "wall_s": 0.056582544930279255,
-     "speedup_vs_serial": 0.9662159084895748
+     "n_chunks": 2,
+     "chunk_size": 7,
+     "n_workers": 2,
+     "wall_s": 0.032929287757724524,
+     "speedup_vs_serial": 1.2144161572151762
     },
     {
      "problem": "igf1r_ligand_binding_erickson2019",
      "setting": "auto",
-     "n_chunks": 1,
-     "chunk_size": 11,
-     "n_workers": 1,
-     "wall_s": 0.06506832758896053,
-     "speedup_vs_serial": 0.986006346903911
+     "n_chunks": 3,
+     "chunk_size": 4,
+     "n_workers": 3,
+     "wall_s": 0.0188639669213444,
+     "speedup_vs_serial": 1.5123457048404063
     },
     {
      "problem": "igf1r_ligand_binding_erickson2019",
      "setting": "fitted",
-     "n_chunks": 1,
-     "chunk_size": 7,
-     "n_workers": 1,
-     "wall_s": 0.05378070496954024,
-     "speedup_vs_serial": 0.9795049291415113
+     "n_chunks": 2,
+     "chunk_size": 4,
+     "n_workers": 2,
+     "wall_s": 0.013516643084585667,
+     "speedup_vs_serial": 1.1166546260572567
     },
     {
      "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
      "setting": "auto",
-     "n_chunks": 1,
-     "chunk_size": 24,
-     "n_workers": 1,
-     "wall_s": 0.3095691844355315,
-     "speedup_vs_serial": 1.1532797840796463
+     "n_chunks": 6,
+     "chunk_size": 4,
+     "n_workers": 6,
+     "wall_s": 0.16052352404221892,
+     "speedup_vs_serial": 2.0617277894559116
     },
     {
      "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
@@ -2671,8 +2788,8 @@
      "n_chunks": 1,
      "chunk_size": 6,
      "n_workers": 1,
-     "wall_s": 0.11795163108035922,
-     "speedup_vs_serial": 1.5470920616689356
+     "wall_s": 0.08872577152214944,
+     "speedup_vs_serial": 1.6809385619869965
     },
     {
      "problem": "shp2_regulation_and_function_barua2007",
@@ -2680,8 +2797,8 @@
      "n_chunks": 6,
      "chunk_size": 4,
      "n_workers": 6,
-     "wall_s": 0.1340467450208962,
-     "speedup_vs_serial": 1.6392160563577158
+     "wall_s": 0.09119394305162132,
+     "speedup_vs_serial": 1.9854243315088453
     },
     {
      "problem": "cell_cycle_oscillator_lang2024",
@@ -2689,22 +2806,22 @@
      "n_chunks": 6,
      "chunk_size": 27,
      "n_workers": 6,
-     "wall_s": 2.7793362122029066,
-     "speedup_vs_serial": 4.415837953342499
+     "wall_s": 2.0623889612033963,
+     "speedup_vs_serial": 4.392122523618522
     },
     {
      "problem": "combinatorial_egfr_signaling_blinov2006",
      "setting": "auto",
-     "n_chunks": 6,
-     "chunk_size": 8,
-     "n_workers": 6,
-     "wall_s": 2.710930871311575,
-     "speedup_vs_serial": 3.2341921868389174
+     "n_chunks": 5,
+     "chunk_size": 9,
+     "n_workers": 5,
+     "wall_s": 2.021973729133606,
+     "speedup_vs_serial": 3.093507892826464
     }
    ],
-   "best_speedup": 4.415837953342499,
-   "csv": "sharding/bngsim-0.19.0-a8bc81b4e217/sharding.csv",
-   "readme": "sharding/bngsim-0.19.0-a8bc81b4e217/README.md"
+   "best_speedup": 4.392122523618522,
+   "csv": "sharding/bngsim-0.20.0-ffa0ddc5ec43/sharding.csv",
+   "readme": "sharding/bngsim-0.20.0-ffa0ddc5ec43/README.md"
   }
  ],
  "generated_by": "bench publish --index",

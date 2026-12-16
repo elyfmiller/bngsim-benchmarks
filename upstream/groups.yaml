@@ -278,14 +278,13 @@ groups:
       suites: ["ss-net"]
       error: "steady state not found"
   - id: "copasi/large-network-first-solve-timeout"
-    title: "the first time course of a 2709-species, 27457-reaction network does not finish in 3600 s"
+    title: "the first time course of a 1,600- or 2,700-species network does not finish in 3600 s"
     repo: "tracker.copasi.org"
     triage: "needs-check"
-    reason: "first seen in the bngsim 0.19.0 run on ode-net (Imoto 2026); not yet timed with COPASI alone, so whether it is COPASI's cost or our harness's setup is open"
+    reason: "first seen in the bngsim 0.19.0 run on ode-net (Imoto 2026, 2709 species, 27457 reactions); the 0.20.0 run adds Fröhlich 2023's Antimony form (1612 species, 17516 reactions), also stopped in its first solve; neither has been timed with COPASI alone, so whether it is COPASI's cost or our harness's setup is open"
     match:
       engine: "copasi"
-      suites: ["ode-net"]
-      problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
+      problems: ["ksr1_raf_mek_inhibitor_response_imoto2026", "mapk_adaptive_resistance_frohlich2023_antimony"]
       kinds: ["timeout"]
   - id: "amici/ss-net-newton-only-fails"
     title: "newtonOnly fails with status -99 where the integration and integrateIfNewtonFails succeed"
@@ -358,3 +357,23 @@ groups:
     match:
       engine: "amici"
       error: "AMICI_IMPORT_NPROCS"
+  # First published by the bngsim 0.20.0 run, which added BNG3 to ode-net and
+  # ode-sbml. Neither failure has been reproduced with BNG3 alone yet.
+  - id: "bng3/net-compartment-species-pattern"
+    title: "the .net reader cannot parse a compartment-qualified species pattern"
+    repo: "RuleWorld/BNG3"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.20.0 run on ode-net (Fröhlich 2023): BNG3 3.0.0a1 rejects BNG2's pattern @PM:EGFR(KD,Tyr~u,rtkf,ub~false); not yet reproduced with BNG3 alone, so whether its reader lacks compartment-qualified patterns or the .net is at fault is open"
+    match:
+      engine: "bng3"
+      kinds: ["crash"]
+      error: "Could not parse .net species pattern: @"
+  - id: "bng3/cvode-internal-step-budget"
+    title: "CVODE fails after reaching its internal step budget on a large network"
+    repo: "RuleWorld/BNG3"
+    triage: "needs-check"
+    reason: "first seen in the bngsim 0.20.0 run on ode-net (Imoto 2026, 2709 species, 27457 reactions): BNG3 3.0.0a1 reports CVODE flag -1 after its internal step budget; not yet reproduced with BNG3 alone, and its simulate action exposes no step-count setting, so whether this is the default budget or a solver failure is open"
+    match:
+      engine: "bng3"
+      kinds: ["crash"]
+      error: "CVODE failed with flag -1 after reaching the internal step budget"
