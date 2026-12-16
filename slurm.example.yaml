@@ -53,7 +53,8 @@ startup_seconds: 300
 job_name: bngsim-bench
 
 # How a task runs bench. --frozen never changes pixi.lock; run `pixi install`
-# on the login node first, so compute nodes need no network.
+# and `pixi run precompile` on the login node first, so compute nodes need no
+# network and no job compiles the environment's Python at import.
 bench: pixi run --frozen bench
 
 # Shell lines run before bench in every task, e.g. to put compile caches and

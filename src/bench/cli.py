@@ -17,6 +17,7 @@
     bench fetch-glibc                install a newer glibc loader (old-glibc Linux)
     bench fetch-rulemonkey           download RuleMonkey and build its rm_driver
     bench doctor                     the environment a job would record
+    bench precompile                 compile the environment's Python to bytecode (after install)
     bench sweep ...                  pairwise sweeps over whole corpora (bench sweep -h)
 
 PATTERN selects jobs whose id contains it (a problem id, a capability, "timing"),
@@ -509,6 +510,29 @@ def cmd_fetch_bionetgen(args) -> int:
     from .fetch import fetch_bionetgen
 
     print(fetch_bionetgen(args.cache))
+    return 0
+
+
+def cmd_precompile(args) -> int:
+    """Compile the environment's Python to bytecode once, so no process compiles it
+    at import (``env.precompile``)."""
+    from . import env
+
+    before = env.bytecode_identity()["packages"]
+    failed = env.precompile()
+    after = env.bytecode_identity()
+    for name, p in after["packages"].items():
+        was = before.get(name, {}).get("compiled", 0)
+        print(f"{name}: {p['compiled']} of {p['modules']} modules compiled (was {was})")
+    if failed:
+        print(f"{len(failed)} files would not compile and stay compiled at import, "
+              f"e.g. {failed[0]}")
+    gaps = env.bytecode_gaps(after)
+    if gaps:
+        print("FAIL still uncompiled: " + ", ".join(
+            f"{name} {c}/{m}" for name, (c, m) in sorted(gaps.items())))
+        return 1
+    print("OK   every engine package imports from bytecode")
     return 0
 
 
@@ -1051,6 +1075,16 @@ def cmd_doctor(args) -> int:
         ok = False
         print(f"FAIL text files are read as {enc}, not UTF-8 "
               "(set PYTHONUTF8=1; a model with a non-ASCII byte would fail to load)")
+    gaps = env.bytecode_gaps(info["python_bytecode"])
+    if gaps:
+        print("WARN not compiled to bytecode: " + ", ".join(
+            f"{name} {c}/{m} modules" for name, (c, m) in sorted(gaps.items()))
+            + "; each process compiles them at import, inside a timed setup"
+            + ("" if info["python_bytecode"]["writes"] else
+               ", and this one cannot keep them (PYTHONDONTWRITEBYTECODE)")
+            + " (run `pixi run precompile`)")
+    else:
+        print("OK   the engines' Python imports from bytecode")
     b, g = info["bngsim"], info["bionetgen"]
     if not b.get("build_commit"):
         ok = False
@@ -1228,6 +1262,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("patterns", nargs="*",
                    help="only the problems with a job matching one of these")
     p.set_defaults(fn=cmd_fetch_models)
+
+    p = sub.add_parser("precompile",
+                       help="compile the environment's Python to bytecode, once per install")
+    p.set_defaults(fn=cmd_precompile)
 
     p = sub.add_parser("fetch-glibc",
                        help="install a newer glibc loader (old-glibc Linux hosts only)")
