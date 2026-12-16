@@ -77,8 +77,8 @@ libroadrunner = "==2.12.0"
 antimony = "==3.3.0"
 # PEtab, for the sens-sbml suite: each benchmark problem's conditions, nominal
 # parameters, pre-equilibration and observables, read by AMICI's PEtab (v1)
-# importer. 0.11.0 is the latest release; the patched AMICI 1.2.0's importer runs
-# with it (as 1.1.0's did).
+# importer. 0.11.0 is the latest release, and the oldest AMICI 1.3.0's PEtab
+# support accepts.
 petab = "==0.11.0"
 # libSBML, read directly by the SBML import paths. Pinned explicitly so the lock
 # takes the latest release rather than whatever a dependent's range allows.
@@ -100,16 +100,12 @@ python-copasi = "==4.49.313"
 # see [target.linux-64.activation.env]) so the extensions are ABI-matched to this
 # env's libstdc++.
 #
-# RELEASE + PATCHES: AMICI 1.2.0, the latest release, plus three upstream fixes
-# merged on AMICI's main after it and not yet released. Built from the tag
-# v1.2.0-bench.2 of a fork that is v1.2.0 with those fixes and nothing else
-# (`git diff v1.2.0 v1.2.0-bench.2` is the upstream changes only); pixi.lock pins
-# the tag's commit. Its version.txt is the release's, so `amici.__version__` reads
-# 1.2.0: the build is named by where it was installed from (the git source in the
-# installed distribution's direct_url.json), and every result records and is keyed
-# on "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, <commit>)", never
-# as stock 1.2.0 (bench.env.amici_identity). The fixes (their source and changelog
-# changes; their test-file changes did not apply to 1.2.0 and were left out):
+# AMICI 1.3.0, the latest release (2026-12-15), from PyPI. It replaces a patched
+# 1.2.0 built from a fork's tag (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3) that
+# carried three upstream fixes 1.2.0 lacked; 1.3.0 carries all three (its release
+# notes list them, and each merge commit is an ancestor of the v1.3.0 tag), so the
+# fork is gone. Installed from the index, the build is named by its version alone
+# (bench.env.amici_identity). The fixes the fork existed for:
 #   - AMICI-dev/AMICI#3566, reactivate root functions when a solver is reused.
 #     Fixes #3512: a reused solver could miss an event in its first step, so a
 #     warm re-run differed from a fresh one (the reset-and-rerun timing contract).
@@ -118,13 +114,14 @@ python-copasi = "==4.49.313"
 #   - #3627, SBML initial assignments that read an event-assigned parameter or
 #     compartment use its initial value (#3506), and one that reads a rate-ruled
 #     compartment imports. Fixes #3620: Winter 2017 (BIOMD0000000627) failed to import.
-# Still OPEN upstream, with no fix: #3513, an output time within rounding of a
-# previous output time or of an event time comes back NaN with status
-# AMICI_SUCCESS. Every AMICI adapter rejects a non-finite output as an AMICI
-# failure, so such a run is recorded as AMICI's crash, never a pass or a DIFF.
-# Move to the first AMICI release that carries all three fixes, and drop the fork
-# (and its entry in bench.env.AMICI_BACKPORTS).
-amici = { git = "https://github.com/wshlavacek/AMICI.git", tag = "v1.2.0-bench.2", subdirectory = "python/sdist" }
+# #3513 (an output time within rounding of a previous output time or of an event
+# time came back NaN with status AMICI_SUCCESS) was closed as completed on
+# 2026-12-15, after a maintainer re-checked it on 1.3.0. Every AMICI adapter still
+# rejects a non-finite output as an AMICI failure, as a defence, so such a run is
+# recorded as AMICI's crash, never a pass or a DIFF.
+# 1.3.0's own floors (sbmlmath >= 0.5.0, NumPy >= 2.2, and petab >= 0.11.0 for its
+# PEtab importer) are all met by what this environment already locks.
+amici = "==1.3.0"
 # BioNetGen 3 (RuleWorld/BNG3), a fifth reference ODE engine: the C++ successor to
 # BioNetGen 2 that RuleWorld moved new development to (BNG2, NFsim and PyBioNetGen
 # went bug-fix only on 2026-12-15). Its PyPI package keeps PyBioNetGen's name,

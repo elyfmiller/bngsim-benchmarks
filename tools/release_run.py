@@ -117,9 +117,10 @@ PYPI_ENGINES = (("libRoadRunner", "libroadrunner"), ("COPASI", "python-copasi"),
                 ("BASICO", "copasi-basico"), ("Antimony", "antimony"), ("PEtab", "petab"),
                 ("libSBML", "python-libsbml"))
 BIONETGEN_REPO = "RuleWorld/bionetgen"  # its releases bundle NFsim
-# AMICI is pinned to a patched release on a fork (pixi.toml): it moves to an upstream
-# release only once that release carries every fix the patched build backports
-# (bench.env.AMICI_BACKPORTS; these at least).
+# AMICI pinned to a patched release on a fork (as it was, before 1.3.0) moves to an
+# upstream release only once that release carries every fix the patched build
+# backports (bench.env.AMICI_BACKPORTS; these at least). Pinned to a release (as now,
+# 1.3.0), it is behind when a newer one is out, as any engine is.
 AMICI_REPO = "AMICI-dev/AMICI"
 AMICI_FIXES = (3566, 3615)
 
@@ -1256,8 +1257,9 @@ def _includes(fetch, repo: str, pr: int, tag: str) -> bool | None:
 
 def engine_report(pins: dict[str, Any], fetch=None) -> list[dict[str, Any]]:
     """Each reference engine against its newest release: ``behind`` when a newer one
-    is out (for AMICI, only once that release carries AMICI_FIXES, which its patched
-    build backports). A lookup that fails says so in ``error`` and is not behind."""
+    is out (for AMICI pinned to a fork's patched build, only once that release carries
+    every fix the build backports). A lookup that fails says so in ``error`` and is not
+    behind."""
     fetch = fetch or fetch_json
     rows = []
     for pkg, pin in pins.items():
@@ -1274,7 +1276,7 @@ def engine_report(pins: dict[str, Any], fetch=None) -> list[dict[str, Any]]:
                 row["latest"] = found[-1] if found else None
             newer = (release_key(row["latest"]) is not None and release_key(pin["version"])
                      is not None and release_key(row["latest"]) > release_key(pin["version"]))
-            if pkg == "amici" and row["latest"]:
+            if pkg == "amici" and row["latest"] and "fixes" in pin:
                 tag = f"v{row['latest']}"
                 have = {pr: _includes(fetch, AMICI_REPO, pr, tag)
                         for pr in pin.get("fixes") or AMICI_FIXES}
@@ -1301,7 +1303,7 @@ def engine_lines(rows: list[dict[str, Any]]) -> list[str]:
         elif r["behind"]:
             out.append(f"{r['engine']} {r['latest']} is out; the suite runs {r['version']} "
                        f"({r['how']})" + (f"; {r['note']}" if r["note"] else ""))
-        elif r["package"] == "amici":
+        elif r["package"] == "amici" and r["note"]:
             out.append(f"{r['engine']} {r['version']} ({r['how']}): {r['note']}")
     return out
 

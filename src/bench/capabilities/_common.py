@@ -459,9 +459,10 @@ def isolated_trial(trial, budget: float, workdir: Path) -> tuple[str | None, dic
 # --------------------------------------------------------------------------- #
 # AMICI's output
 # --------------------------------------------------------------------------- #
-# AMICI-dev/AMICI#3513, open upstream with no fix in the AMICI the environment
-# builds: an output time within rounding of a previous output time or of an event
-# time comes back as a row of NaN while the run reports AMICI_SUCCESS (status 0).
+# AMICI-dev/AMICI#3513: an output time within rounding of a previous output time or
+# of an event time came back as a row of NaN while the run reported AMICI_SUCCESS
+# (status 0). Closed as completed on 2026-12-15, after a maintainer re-checked it on
+# AMICI 1.3.0, the release the environment pins; the guard stays, as a defence.
 # A NaN with a success status is a wrong answer AMICI does not report, and the
 # comparisons cannot be trusted to catch it (the vendored verdict skips NaN cells,
 # a gradient or likelihood check skips a non-finite reference value), so every

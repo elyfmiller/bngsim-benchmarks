@@ -25,13 +25,11 @@ MARKDOWN = "reference-failures.md"
 JSON = "reference-failures.json"
 SCHEMA = 1
 
-# Why AMICI is not at its latest release, said wherever its failures are listed.
-AMICI_PIN = ("AMICI is pinned to 1.1.0, one release below the latest, on purpose: 1.2.0 "
-             "has open regressions (a reused solver carries CVODES root-finding state into "
-             "the next run; an output time near an event can return NaN with status 0), "
-             "as the pin's comment in "
-             "[pixi.toml](https://github.com/lanl/bngsim-benchmarks/blob/"
-             "616cca6eb9f78eaa139de92bffbf3265896a51a4/pixi.toml#L81-L93) says.")
+# Which AMICI the environment pins, said wherever its failures are listed: a row
+# names the AMICI it was recorded on, which may be an earlier one.
+AMICI_PIN = ("The environment pins AMICI 1.3.0, its latest release (see pixi.toml). Each "
+             "row names the AMICI it was recorded on; a row recorded on an earlier one "
+             "(1.1.0, or 1.2.0 with backported fixes) stands until its suite is rerun.")
 # The engines as their failures are grouped, in this order; any other after, by name.
 ORDER = ("run_network", "nfsim", "rulemonkey", "roadrunner", "copasi", "amici", "bng3")
 

@@ -865,7 +865,7 @@ class AmiciSens:
                  proto: dict[str, Any], params: list[str], *,
                  schedule: dict[str, Any] | None = None,
                  observables: tuple[list[str], np.ndarray] | None = None):
-        import amici
+        from amici.importers.utils import MeasurementChannel
         from amici.sim import sundials as ss
 
         self._ss = ss
@@ -882,7 +882,7 @@ class AmiciSens:
         channels = []
         for o, (name, row) in enumerate(zip(names, weights)):
             terms = [f"{float(w)!r}*{sid}" for sid, w in zip(want_ids, row) if w != 0]
-            channels.append(amici.MeasurementChannel(
+            channels.append(MeasurementChannel(
                 f"bench_obs{o}", name=name, formula=" + ".join(terms) or "0",
                 noise_distribution="normal", sigma=1.0))
         self.n_observables = len(channels)

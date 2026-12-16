@@ -26,11 +26,14 @@ import libsbml
 # Compilation is excluded from every reported time, so use the node for it.
 os.environ.setdefault("AMICI_PARALLEL_COMPILE", str(max(1, (os.cpu_count() or 2) - 1)))
 
+# AMICI's own test models, as the pinned release installs them: v1.3.0's tag. (Before
+# 1.3.0 the environment pinned a fork, wshlavacek/AMICI f9f0dfe3, whose copy of this
+# file differs from 1.3.0's in its import lines only: the models are the same.)
 FIXTURE_SOURCE = {
-    "repo": "wshlavacek/AMICI",
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+    "repo": "AMICI-dev/AMICI",
+    "commit": "5dd7069c62d4550e5da9c95b04e95122780edf97",
     "path": "python/sdist/amici/testing/models.py",
-    "sha256": "f2dee555d9a6c9ebe3ad62cddd98882004f09061710d7495231e9610d52f1cd8",
+    "sha256": "e3368a73f660ee27b246bc990b18d91aa00ede1f892961e56f164eb2644b557b",
 }
 
 

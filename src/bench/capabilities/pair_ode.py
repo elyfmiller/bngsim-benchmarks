@@ -122,8 +122,8 @@ def _versions(names) -> dict[str, Any]:
     names = set(names)
     versions = {n: ids[n]().get("version") for n in names if n in ids}
     if "amici" in names:
-        # AMICI's patched build reports the release's version; env.amici_version()
-        # names its source and commit, as the suites' freshness keys do.
+        # env.amici_version(), as the suites' freshness keys name it: a release by its
+        # version, a build from git (which reports its release's) by source and commit.
         versions["amici"] = env.amici_version()
     return {n: versions[n] for n in sorted(versions)}
 

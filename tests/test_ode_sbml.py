@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from conftest import fake_amici_sbml_importer
+
 from bench import gather, jobs, specs
 from bench.capabilities import ode
 
@@ -457,7 +459,8 @@ class _FakeAmiciModel:
 def fake_amici_sbml(monkeypatch):
     model = _FakeAmiciModel(["B", "A"])
     mod = types.ModuleType("amici")
-    mod.SbmlImporter = lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None)
+    fake_amici_sbml_importer(
+        monkeypatch, lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None))
     mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
     monkeypatch.setitem(sys.modules, "amici", mod)
     return model
@@ -1126,7 +1129,8 @@ def test_amici_reads_an_amount_as_its_concentration(tmp_path, monkeypatch):
     sbml.write_text(_AMOUNTS_SBML)
     model = _FakeAmiciModel(["D", "v", "C", "B", "A"])
     mod = types.ModuleType("amici")
-    mod.SbmlImporter = lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None)
+    fake_amici_sbml_importer(
+        monkeypatch, lambda path: types.SimpleNamespace(sbml2amici=lambda *a, **k: None))
     mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
     monkeypatch.setitem(sys.modules, "amici", mod)
     monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")
@@ -1146,8 +1150,8 @@ def test_amici_imports_without_its_reduction_where_the_sedml_says_so(monkeypatch
     calls = []
     model = _FakeAmiciModel(["B", "A"])
     mod = types.ModuleType("amici")
-    mod.SbmlImporter = lambda path: types.SimpleNamespace(
-        sbml2amici=lambda *a, **k: calls.append(k))
+    fake_amici_sbml_importer(monkeypatch, lambda path: types.SimpleNamespace(
+        sbml2amici=lambda *a, **k: calls.append(k)))
     mod.import_model_module = lambda name, outdir: types.SimpleNamespace(get_model=lambda: model)
     monkeypatch.setitem(sys.modules, "amici", mod)
     monkeypatch.setattr(ode.env, "amici_version", lambda: "1.2.0+fixes")

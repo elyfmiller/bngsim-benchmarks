@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import re
-import sys
 import types
 from pathlib import Path
 
@@ -1207,21 +1206,14 @@ def test_the_trajectory_diagnostic_does_not_read_rounding_noise_as_a_disagreemen
 # Real engines on the gated fixture, against its closed form
 # --------------------------------------------------------------------------- #
 # A model with no observables, run by AMICI with forward sensitivities and an ExpData
-# (as this pre-simulation case is), reaches ReturnData::fFIM ->
+# (as this pre-simulation case is), reached ReturnData::fFIM ->
 # get_observable_sigma_sensitivity -> amici_dgemm with M = K = 0 and a leading
-# dimension of 0, which macOS's Accelerate rejects by exiting the process ("BLAS
-# error: Parameter number 9 passed to cblas_dgemm had an invalid value"); OpenBLAS
-# accepts it. AMICI-dev/AMICI#3557 (fixed on AMICI main by #3559, not yet released).
-# AMICI's failure, recorded here, not worked around.
-_AMICI_NO_OBSERVABLES_MACOS = pytest.mark.xfail(
-    sys.platform == "darwin", strict=False,
-    reason="AMICI-dev/AMICI#3557: forward sensitivities with an ExpData on a model with no "
-           "observables call dgemm with lda=0, which exits the process on macOS Accelerate")
-
-
+# dimension of 0, which macOS's Accelerate rejected by exiting the process
+# (AMICI-dev/AMICI#3557). Fixed by #3559, in AMICI 1.3.0, the pinned release: the case
+# runs on macOS too.
 @pytest.mark.integration
 @pytest.mark.parametrize("phases, mode", [
-    pytest.param(TP_PHASES, "presimulation", marks=_AMICI_NO_OBSERVABLES_MACOS),
+    (TP_PHASES, "presimulation"),
     (RESET_PHASES, "chained")])
 def test_amici_carries_every_sensitivity_across_the_phases(tmp_path, phases, mode):
     pytest.importorskip("amici")

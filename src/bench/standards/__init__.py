@@ -82,8 +82,8 @@ STANDARDS = {
            "describe": SUITE_DESCRIBE, "license": SUITE_LICENSE},
     "sens-conformance": {
         "title": "AMICI sensitivity edge cases (analytic oracles + AMICI fixtures)",
-        "source": "wshlavacek/AMICI",
-        "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
+        "source": "AMICI-dev/AMICI",
+        "commit": "5dd7069c62d4550e5da9c95b04e95122780edf97",
         "describe": "6 analytic oracles + 7 AMICI fixtures",
         "license": "AMICI's own test models"},
     "dsmts": {

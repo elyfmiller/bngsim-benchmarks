@@ -3,7 +3,9 @@ from __future__ import annotations
 import copy
 import json
 import re
+import sys
 import tomllib
+import types
 from pathlib import Path
 from typing import NamedTuple
 
@@ -12,6 +14,18 @@ import pytest
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+def fake_amici_sbml_importer(monkeypatch, importer) -> None:
+    """Install ``importer`` where the adapters take AMICI's SBML importer from,
+    ``amici.importers.sbml.SbmlImporter`` (``amici.SbmlImporter`` is deprecated since
+    AMICI 1.3.0), for a test that fakes the ``amici`` module."""
+    pkg = types.ModuleType("amici.importers")
+    sbml = types.ModuleType("amici.importers.sbml")
+    sbml.SbmlImporter = importer
+    pkg.sbml = sbml
+    monkeypatch.setitem(sys.modules, "amici.importers", pkg)
+    monkeypatch.setitem(sys.modules, "amici.importers.sbml", sbml)
 
 
 class PinnedBuild(NamedTuple):

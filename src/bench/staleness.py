@@ -85,10 +85,10 @@ NAMED = 4
 # --------------------------------------------------------------------------- #
 def pins(root: Path) -> dict[str, Any]:
     """The versions the environment pins: exact ``==`` pins in pixi.toml's
-    ``[pypi-dependencies]``; for one built from a git source (AMICI, from a tag of a
-    fork: see pixi.toml), what a job run in the environment names it by, from the
-    source pixi.toml names and the version and commit pixi.lock records for it
-    (``env.amici_label``: ``1.2.0 + backported fixes (wshlavacek/AMICI
+    ``[pypi-dependencies]``; for one built from a git source (as AMICI was, from a
+    tag of a fork, before the 1.3.0 release), what a job run in the environment names
+    it by, from the source pixi.toml names and the version and commit pixi.lock
+    records for it (``env.amici_label``: ``1.2.0 + backported fixes (wshlavacek/AMICI
     v1.2.0-bench.2, f9f0dfe3)``); None for anything else. BioNetGen and RuleMonkey
     from bench.fetch."""
     from . import env, fetch
