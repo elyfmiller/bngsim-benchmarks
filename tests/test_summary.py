@@ -106,13 +106,13 @@ def test_the_landing_page_has_a_compact_table_for_every_shown_suite():
     assert "| model | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI |" in text
     assert ("| model | setting | ok | PyBNF with BNGsim (s) | PyBNF with BioNetGen | "
             "objective with BNGsim | objective with BioNetGen |") in text
-    assert "|  | end-to-end |  | 39.1 | 153 (3.9×) | 17.1718 | 14.2364 |" in text
+    assert "|  | end-to-end |  | 38.8 | 151 (3.9×) | 17.1718 | 14.2364 |" in text
     assert "[Kirsch 2020 (binding)](https://github.com/" in text
-    assert '"fit_p38atf2_binding_kirsch2020") | fixed-points | ✓ | 0.0380 | 0.726 (19×) |' in text
+    assert '"fit_p38atf2_binding_kirsch2020") | fixed-points | ✓ | 0.0385 | 0.740 (19×) |' in text
     assert ("In the fixed-points setting, the objective function is evaluated once at each "
             "of 21 shared parameter sets.") in text
     # A reference with no time says why: here, how it failed.
-    assert "| newton | ✓ | 0.154 | 1.27 (8.3×) | wrong answer | wrong answer |" in text
+    assert "| integration | ✓ | 0.157 | 1.36 (8.6×) | wrong answer | wrong answer |" in text
     # The model's id does not take a column of its own.
     assert "| fit_p38atf2_binding_kirsch2020 |" not in text
     # A synthetic index has no snapshots to read and stays self-contained.

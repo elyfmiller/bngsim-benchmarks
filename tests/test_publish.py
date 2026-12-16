@@ -673,6 +673,10 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
             {"petab"} if m["suite"] == "sens-sbml" else \
             {"antimony"} if m["suite"] == "ode-antimony" else set()
+        if "bng3" in extra:
+            # BNG3 joined the ODE references in 0.20.0; older snapshots predate it.
+            assert m["suite"] in {"ode-net", "ode-sbml"}, m["suite"]
+            want = want | {"bng3"}
         assert extra == want, m["suite"]
 
 
