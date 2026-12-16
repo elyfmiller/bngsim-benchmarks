@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-roadrunner-copasi-amici",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/map3k8_vemurafenib_resistance_giani2019_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "f2a58317bb57a9a16a0738590dd6fce0730cfabb154f6343b60d27454dd1a615",
+ "key": "11c6934ba028b76e45d9c1d36b9fe46b2909814ad17644090919170fb6fdb360",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -165,7 +154,7 @@
      "t_start": 0
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313",
      "roadrunner": "2.12.0"
     },
@@ -186,7 +175,7 @@
    "ant_sha256": "519fc8a7f636f8167e3bd835e3ed64c5377c59e637c4ac44ee7c448b03ca27b9",
    "antimony": "3.3.0",
    "compared_species": 63,
-   "conversion_seconds": 0.3787044580094516,
+   "conversion_seconds": 0.3390249377116561,
    "from": "sbml",
    "readback": {
     "compared_species": 75,
@@ -194,7 +183,7 @@
     "reactions": 85,
     "species": 75
    },
-   "readback_seconds": 0.206932972650975,
+   "readback_seconds": 0.21268266206607223,
    "sbml_sha256": "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,13 +191,14 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 1.0818195240572095,
-   "cold_seconds": 2.8533919071778655,
+   "codegen_seconds": 1.1228861208073795,
+   "cold_seconds": 2.5851962598972023,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 1.1797178341075778,
+   "jacobian_seconds": 0.9716856139712036,
    "linear_solver": "KLU",
-   "load_seconds": 0.4462795280851424,
+   "load_seconds": 0.4301165188662708,
+   "record": "species",
    "sedml_settings": {
     "max_steps": {
      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
@@ -246,19 +236,19 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.3217690479941666,
+    "antimony_seconds": 0.24881285894662142,
     "codegen_build": {
-     "harness_seconds": 0.6172935189679265,
-     "key": "b79aa330896182865d692f1817617309",
-     "key_seconds": 0.5226415656507015,
-     "lock_waited_seconds": 0.0018055872060358524,
-     "store_seconds": 0.0928484140895307,
+     "harness_seconds": 0.4657573872245848,
+     "key": "6712d36616e0110f04b4538922a0b543",
+     "key_seconds": 0.39725696900859475,
+     "lock_waited_seconds": 0.0017369440756738186,
+     "store_seconds": 0.06676559895277023,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 35.56020040810108,
+    "codegen_seconds": 38.422369186766446,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 37.371032818220556,
+    "cold_seconds": 38.94804984796792,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -267,7 +257,7 @@
      "max_steps": 10000000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.3235348369926214,
+    "load_seconds": 0.25073187332600355,
     "output": "amount",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
     "sedml_settings": {
@@ -290,11 +280,11 @@
      "n_steps": 1827,
      "solves": 1
     },
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "copasi": {
-    "antimony_seconds": 0.28379690181463957,
-    "cold_seconds": 1.4667631648480892,
+    "antimony_seconds": 0.28721486357972026,
+    "cold_seconds": 1.3759120400063694,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
@@ -304,7 +294,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.6760282535105944,
+    "load_seconds": 0.6836647195741534,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
@@ -323,8 +313,8 @@
     "version": "4.49.313"
    },
    "roadrunner": {
-    "antimony_seconds": 0.3061523698270321,
-    "cold_seconds": 0.526156703941524,
+    "antimony_seconds": 0.25118399085476995,
+    "cold_seconds": 0.4951545652002096,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -341,7 +331,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.46830184385180473,
+    "load_seconds": 0.4300027317367494,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "8d5a83d9fa10f297a618cfc45460e116ce6bc98a0c867c239e816fe20237871a",
@@ -385,17 +375,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 426520576,
-  "rss_self_bytes": 212066304,
-  "scratch_bytes": 10035200
+  "rss_children_bytes": 306823168,
+  "rss_self_bytes": 214949888,
+  "scratch_bytes": 10350592
  },
  "outcome": "PASS",
- "peak_rss_bytes": 426520576,
- "pinned_cpu": 20,
+ "peak_rss_bytes": 306823168,
+ "pinned_cpu": 18,
  "problem": "map3k8_vemurafenib_resistance_giani2019_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:38:41.890406+00:00",
+ "started": "2026-12-16T06:55:26.102782+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -408,7 +398,7 @@
   "bytes": 890177,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33146483 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 30522403 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "0c56879675f403f0b0f9ff4a8d1c82071d5b87a52aa3ec0fac0a57c9ba2bbe1f"
  },
  "verdicts": {
@@ -548,6 +538,6 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 44.62582907592878,
+ "wall_seconds": 45.65200885059312,
  "whole_node": false
 }

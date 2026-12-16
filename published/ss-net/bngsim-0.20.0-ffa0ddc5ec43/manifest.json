@@ -4,7 +4,7 @@
  "capabilities": [
   "steady_state"
  ],
- "published": "2026-12-15T14:03:09Z",
+ "published": "2026-12-16T21:16:41Z",
  "bngsim": {
   "version": "0.20.0",
   "build_commit": "ffa0ddc5ec43",
@@ -46,7 +46,7 @@
    "4.49.313"
   ],
   "amici": [
-   "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+   "1.3.0"
   ]
  },
  "node_type": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz | x86_64 | Linux",
@@ -63,7 +63,7 @@
    }
   ],
   "source_commits": [
-   "318bcce26ca0ae84993ebd5d2ba657ab675ca3af"
+   "1d12feecca66695d300ffb032875a06a21ccadca"
   ]
  },
  "members": [
@@ -409,11 +409,11 @@
    "file": "jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "genetic_switch_gardner2000",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -423,11 +423,11 @@
    "file": "jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "genetic_switch_gardner2000",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -437,11 +437,11 @@
    "file": "jobs/steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "lac_operon_dreisigmeyer2008",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -451,11 +451,11 @@
    "file": "jobs/steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "lac_operon_dreisigmeyer2008",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/lac_operon_dreisigmeyer2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -465,11 +465,11 @@
    "file": "jobs/steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "kinetic_proofreading_hlavacek2001",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -479,11 +479,11 @@
    "file": "jobs/steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "kinetic_proofreading_hlavacek2001",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -493,11 +493,11 @@
    "file": "jobs/steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "tnf_tnfr1_sequential_binding_mcmillan2021",
    "kind": "correctness",
    "outcome": "PASS",
-   "file": "jobs/steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -507,11 +507,11 @@
    "file": "jobs/steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "tnf_tnfr1_sequential_binding_mcmillan2021",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/tnf_tnfr1_sequential_binding_mcmillan2021/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -521,11 +521,11 @@
    "file": "jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "tcr_signaling_bistability_lipniacki2008",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -535,11 +535,11 @@
    "file": "jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "tcr_signaling_bistability_lipniacki2008",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -549,11 +549,11 @@
    "file": "jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "scaffolded_mapk_cascade_kocieniewski2012",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -563,11 +563,11 @@
    "file": "jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "scaffolded_mapk_cascade_kocieniewski2012",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -577,11 +577,11 @@
    "file": "jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -591,11 +591,11 @@
    "file": "jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -605,11 +605,11 @@
    "file": "jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -619,11 +619,11 @@
    "file": "jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -633,11 +633,11 @@
    "file": "jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "shp2_regulation_and_function_barua2007",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -647,11 +647,11 @@
    "file": "jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "shp2_regulation_and_function_barua2007",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   },
   {
    "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
@@ -661,11 +661,11 @@
    "file": "jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
   },
   {
-   "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness",
+   "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness",
    "problem": "beta_catenin_destruction_complex_barua2013",
    "kind": "correctness",
    "outcome": "REFERENCE_FAILED",
-   "file": "jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+   "file": "jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
   },
   {
    "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing",
@@ -675,11 +675,11 @@
    "file": "jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/timing.json"
   },
   {
-   "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing",
+   "job_id": "steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing",
    "problem": "beta_catenin_destruction_complex_barua2013",
    "kind": "timing",
    "outcome": "PASS",
-   "file": "jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/timing.json"
+   "file": "jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/integration/timing.json"
   }
  ],
  "trajectories": {
@@ -694,56 +694,56 @@
   "columns": "docs/published_format.md"
  },
  "release_run_cost": {
-  "read": "2026-12-15T14:01:28Z",
+  "read": "2026-12-16T21:14:59Z",
   "how": "sacct, for every Slurm job the manifest records: node-hours and CPU-hours allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU of the job's steps), of allocations that have ended. A suite's or sweep's share of an array task is its jobs' share of the wall time the task's log gives its jobs; the chain and collect jobs are the driver's.",
   "this_suite": {
-   "node_hours": 2.56,
-   "cpu_hours_allocated": 184.02,
-   "cpu_hours_used": 3.95
+   "node_hours": 2.51,
+   "cpu_hours_allocated": 180.66,
+   "cpu_hours_used": 4.96
   },
   "all_suites": {
    "total": {
-    "node_hours": 90.59,
-    "cpu_hours_allocated": 6522.72,
-    "cpu_hours_used": 303.3,
-    "allocations": 27
+    "node_hours": 81.16,
+    "cpu_hours_allocated": 5843.44,
+    "cpu_hours_used": 285.01,
+    "allocations": 26
    },
    "phases": {
     "chain": {
-     "node_hours": 0.04,
-     "cpu_hours_allocated": 2.64,
-     "cpu_hours_used": 0.03,
+     "node_hours": 0.1,
+     "cpu_hours_allocated": 7.08,
+     "cpu_hours_used": 0.04,
      "allocations": 1
     },
     "collect": {
-     "node_hours": 0.01,
-     "cpu_hours_allocated": 0.46,
-     "cpu_hours_used": 0.02,
-     "allocations": 1
-    },
-    "collect-own": {
      "node_hours": 0.01,
      "cpu_hours_allocated": 0.42,
      "cpu_hours_used": 0.02,
      "allocations": 1
     },
+    "collect-own": {
+     "node_hours": 0.01,
+     "cpu_hours_allocated": 0.46,
+     "cpu_hours_used": 0.02,
+     "allocations": 1
+    },
     "correctness": {
-     "node_hours": 25.96,
-     "cpu_hours_allocated": 1869.44,
-     "cpu_hours_used": 207.73,
+     "node_hours": 23.3,
+     "cpu_hours_allocated": 1677.88,
+     "cpu_hours_used": 210.82,
      "allocations": 7
     },
     "own": {
-     "node_hours": 23.18,
-     "cpu_hours_allocated": 1668.7,
-     "cpu_hours_used": 23.09,
+     "node_hours": 23.1,
+     "cpu_hours_allocated": 1663.26,
+     "cpu_hours_used": 23.01,
      "allocations": 4
     },
     "timing": {
-     "node_hours": 41.4,
-     "cpu_hours_allocated": 2981.06,
-     "cpu_hours_used": 72.41,
-     "allocations": 13
+     "node_hours": 34.64,
+     "cpu_hours_allocated": 2494.34,
+     "cpu_hours_used": 51.09,
+     "allocations": 12
     }
    }
   },

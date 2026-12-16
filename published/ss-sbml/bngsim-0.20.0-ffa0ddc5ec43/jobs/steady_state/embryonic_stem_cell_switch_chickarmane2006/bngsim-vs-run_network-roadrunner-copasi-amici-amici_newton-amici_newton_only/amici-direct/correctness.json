@@ -4,26 +4,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -73,9 +62,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -121,7 +110,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "steady_state/embryonic_stem_cell_switch_chickarmane2006/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
- "key": "07c12f7a0508669d5d2536dc926f9214c366a29f01f8b5c64b830273d7c45545",
+ "key": "4a8db54b8cc6237dad8625461e7757b413fc9d0edfbe253d74a7d6af760a6451",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +136,7 @@
   },
   "job": {
    "definition": {
-    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/2+direct.1",
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/3+direct.1",
     "input": {
      "format": "sbml",
      "harness": "1"
@@ -222,7 +211,7 @@
      }
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313",
      "roadrunner": "2.12.0"
     },
@@ -232,7 +221,7 @@
       "input": "sbml (Model.from_sbml)",
       "mask": null,
       "max_time": "t_end",
-      "method": "newton",
+      "method": "integration (BNGsim's default)",
       "output": "concentration",
       "rtol": "protocol"
      },
@@ -262,482 +251,482 @@
   "bngsim": {
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
-   "codegen_seconds": 0.026012734975665808,
-   "cold_seconds": 0.17118223709985614,
+   "codegen_seconds": 0.04559048172086477,
+   "cold_seconds": 0.1619114140048623,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "codegen",
    "linear_solver": "klu",
-   "load_seconds": 0.1189675722271204,
+   "load_seconds": 0.08878493402153254,
    "mask": null,
-   "method": "newton",
+   "method": "integration",
    "methods_used": [
-    "newton"
+    "integration"
    ],
    "points": [
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 5,
+     "method_used": "integration",
+     "n_rhs_evals": 444,
+     "n_steps": 384,
      "n_unstable_roots_rejected": 0,
      "residual": 4.324603640862182e-22,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 403,
+     "n_steps": 366,
      "n_unstable_roots_rejected": 0,
      "residual": 1.850371707708594e-17,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 403,
+     "n_steps": 358,
      "n_unstable_roots_rejected": 0,
-     "residual": 9.065120343001029e-17,
+     "residual": 9.064933036736788e-17,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 433,
+     "n_steps": 383,
      "n_unstable_roots_rejected": 0,
-     "residual": 7.401486830834377e-17,
+     "residual": 1.0467293040266088e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 467,
+     "n_steps": 397,
      "n_unstable_roots_rejected": 0,
-     "residual": 2.220446049250313e-16,
+     "residual": 1.6550227688315153e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 470,
+     "n_steps": 403,
      "n_unstable_roots_rejected": 0,
-     "residual": 2.0935863784836353e-16,
+     "residual": 2.0934586080532177e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 451,
+     "n_steps": 389,
      "n_unstable_roots_rejected": 0,
-     "residual": 3.6266416992623154e-16,
+     "residual": 2.9605947323337506e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 3,
-     "n_steps": 2,
+     "method_used": "integration",
+     "n_rhs_evals": 474,
+     "n_steps": 421,
      "n_unstable_roots_rejected": 0,
-     "residual": 0.0,
+     "residual": 5.782411586589357e-19,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 519,
+     "n_steps": 440,
      "n_unstable_roots_rejected": 0,
-     "residual": 4.186913223156734e-16,
+     "residual": 5.127913537931591e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 486,
+     "n_steps": 427,
      "n_unstable_roots_rejected": 0,
      "residual": 5.127900497022837e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 480,
+     "n_steps": 418,
      "n_unstable_roots_rejected": 0,
-     "residual": 1.1564823173178713e-18,
+     "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 462,
+     "n_steps": 414,
      "n_unstable_roots_rejected": 0,
-     "residual": 1.0255827075863182e-15,
+     "residual": 1.2206932448295127e-15,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 492,
+     "n_steps": 437,
      "n_unstable_roots_rejected": 0,
-     "residual": 1.0255931402469927e-15,
+     "residual": 1.7763583452359627e-15,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 473,
+     "n_steps": 425,
      "n_unstable_roots_rejected": 0,
-     "residual": 6.62013148103207e-16,
+     "residual": 8.881904663092348e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 8,
-     "n_steps": 6,
+     "method_used": "integration",
+     "n_rhs_evals": 470,
+     "n_steps": 431,
      "n_unstable_roots_rejected": 0,
-     "residual": 8.881934779359828e-16,
+     "residual": 2.961046448778352e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 16,
-     "n_steps": 15,
+     "method_used": "integration",
+     "n_rhs_evals": 516,
+     "n_steps": 464,
      "n_unstable_roots_rejected": 0,
-     "residual": 1.0255800994045674e-15,
+     "residual": 2.9620625589104464e-16,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 861,
+     "n_steps": 756,
      "n_unstable_roots_rejected": 0,
-     "residual": 5.296072860291676e-15,
+     "residual": 1.264420065187166e-14,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 9,
-     "n_steps": 7,
-     "n_unstable_roots_rejected": 0,
-     "residual": 6.6990611570751446e-15,
-     "rhs_backend": "codegen-so",
-     "root_stability": "stable"
-    },
-    {
-     "jacobian": "codegen",
-     "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 749,
+     "n_steps": 670,
      "n_unstable_roots_rejected": 0,
      "residual": 7.582822355150433e-15,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "klu",
-     "method_used": "newton",
-     "n_rhs_evals": 4,
-     "n_steps": 3,
+     "method_used": "integration",
+     "n_rhs_evals": 790,
+     "n_steps": 696,
      "n_unstable_roots_rejected": 0,
-     "residual": 6.6990611570751446e-15,
+     "residual": 2.2993740646571335e-14,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
+    },
+    {
+     "jacobian": "codegen",
+     "linear_solver": "klu",
+     "method_used": "integration",
+     "n_rhs_evals": 706,
+     "n_steps": 636,
+     "n_unstable_roots_rejected": 0,
+     "residual": 9.018887095965996e-15,
+     "rhs_backend": "codegen-so",
+     "root_stability": ""
     }
    ],
    "root_stability": [
-    "stable"
+    ""
    ]
   },
-  "bngsim_integration": {
+  "bngsim_newton": {
    "config": {
     "atol": "float (per-species ceiling)",
     "codegen_backend": "cc",
-    "codegen_seconds": 0.03001629514619708,
-    "cold_seconds": 0.1396041032858193,
+    "codegen_seconds": 0.03169176960363984,
+    "cold_seconds": 0.11648241896182299,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "codegen",
     "linear_solver": "klu",
-    "load_seconds": 0.07984237605705857,
+    "load_seconds": 0.05395726067945361,
     "mask": null,
-    "method": "integration",
+    "method": "newton",
     "methods_used": [
-     "integration"
+     "newton"
     ],
     "points": [
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 444,
-      "n_steps": 384,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 5,
       "n_unstable_roots_rejected": 0,
       "residual": 4.324603640862182e-22,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 403,
-      "n_steps": 366,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
       "residual": 1.850371707708594e-17,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 403,
-      "n_steps": 358,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 9.064933036736788e-17,
+      "residual": 9.065120343001029e-17,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 433,
-      "n_steps": 383,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 1.0467293040266088e-16,
+      "residual": 7.401486830834377e-17,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 467,
-      "n_steps": 397,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 1.6550227688315153e-16,
+      "residual": 2.220446049250313e-16,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 470,
-      "n_steps": 403,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 2.0934586080532177e-16,
+      "residual": 2.0935863784836353e-16,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 451,
-      "n_steps": 389,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
-      "residual": 2.9605947323337506e-16,
+      "residual": 3.6266416992623154e-16,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 474,
-      "n_steps": 421,
-      "n_unstable_roots_rejected": 0,
-      "residual": 5.782411586589357e-19,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 519,
-      "n_steps": 440,
-      "n_unstable_roots_rejected": 0,
-      "residual": 5.127913537931591e-16,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 486,
-      "n_steps": 427,
-      "n_unstable_roots_rejected": 0,
-      "residual": 5.127900497022837e-16,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 480,
-      "n_steps": 418,
+      "method_used": "newton",
+      "n_rhs_evals": 3,
+      "n_steps": 2,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 462,
-      "n_steps": 414,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
-      "residual": 1.2206932448295127e-15,
+      "residual": 4.186913223156734e-16,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 492,
-      "n_steps": 437,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 1.7763583452359627e-15,
+      "residual": 5.127900497022837e-16,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 473,
-      "n_steps": 425,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 8.881904663092348e-16,
+      "residual": 1.1564823173178713e-18,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 470,
-      "n_steps": 431,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
-      "residual": 2.961046448778352e-16,
+      "residual": 1.0255827075863182e-15,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 516,
-      "n_steps": 464,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 2.9620625589104464e-16,
+      "residual": 1.0255931402469927e-15,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 861,
-      "n_steps": 756,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 1.264420065187166e-14,
+      "residual": 6.62013148103207e-16,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 749,
-      "n_steps": 670,
+      "method_used": "newton",
+      "n_rhs_evals": 8,
+      "n_steps": 6,
+      "n_unstable_roots_rejected": 0,
+      "residual": 8.881934779359828e-16,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "klu",
+      "method_used": "newton",
+      "n_rhs_evals": 16,
+      "n_steps": 15,
+      "n_unstable_roots_rejected": 0,
+      "residual": 1.0255800994045674e-15,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "klu",
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 4,
+      "n_unstable_roots_rejected": 0,
+      "residual": 5.296072860291676e-15,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "klu",
+      "method_used": "newton",
+      "n_rhs_evals": 9,
+      "n_steps": 7,
+      "n_unstable_roots_rejected": 0,
+      "residual": 6.6990611570751446e-15,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "klu",
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
       "residual": 7.582822355150433e-15,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 790,
-      "n_steps": 696,
+      "method_used": "newton",
+      "n_rhs_evals": 4,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
-      "residual": 2.2993740646571335e-14,
+      "residual": 6.6990611570751446e-15,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "klu",
-      "method_used": "integration",
-      "n_rhs_evals": 706,
-      "n_steps": 636,
-      "n_unstable_roots_rejected": 0,
-      "residual": 9.018887095965996e-15,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      }
     ],
     "root_stability": [
-     ""
+     "stable"
     ]
    },
    "engine_free": {
@@ -752,11 +741,11 @@
     "passed": true,
     "residual": {
      "evaluated": true,
-     "max": 1.9814018378015896e-16,
+     "max": 1.8155731640424822e-16,
      "passed": true,
      "tol": 0.0001,
-     "worst_point": 18,
-     "worst_species": "@comp1::SOX2()"
+     "worst_point": 6,
+     "worst_species": "@comp1::Protein()"
     }
    },
    "vs_bngsim": {
@@ -769,7 +758,7 @@
     "worst_species": "NANOG"
    },
    "vs_integration": {
-    "max_ratio": 4.031394995905148e-09,
+    "max_ratio": 4.026730379190187e-09,
     "max_rel": 1.0,
     "passed": true,
     "points": 20,
@@ -781,7 +770,7 @@
   "conservation_laws": 7,
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 0.14116445602849126,
+   "conversion_seconds": 0.07689061434939504,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -806,13 +795,13 @@
      }
     }
    },
-   "netgen_seconds": 0.47729579312726855,
+   "netgen_seconds": 0.6318348511122167,
    "network": {
     "reactions": 12,
     "species": 12
    },
    "phases": 1,
-   "seconds": 1.6045863339677453
+   "seconds": 1.8009378733113408
   },
   "doses": {
    "A": "species"
@@ -1031,53 +1020,53 @@
   "references": {
    "amici": {
     "codegen_build": {
-     "harness_seconds": 2.0154277896508574,
-     "key": "8d7f02edef85f00025862250d40e1807",
-     "key_seconds": 1.9373804349452257,
-     "lock_waited_seconds": 0.005552575923502445,
-     "store_seconds": 0.07249671779572964,
+     "harness_seconds": 0.5856158840470016,
+     "key": "f67f685ee9822573973ddea36639d5ab",
+     "key_seconds": 0.5223417170345783,
+     "lock_waited_seconds": 0.0017484650015830994,
+     "store_seconds": 0.06152757117524743,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 31.764169932808727,
+    "codegen_seconds": 35.40754324104637,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 33.88307096855715,
-    "load_seconds": 0.0016032988205552101,
+    "cold_seconds": 35.63328838720918,
+    "load_seconds": 0.0013350248336791992,
     "mode": "integrationOnly (simulation to steady state)",
     "output": "state (concentration)",
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "amici_newton": {
     "codegen_build": {
-     "built": "2026-12-15T01:16:51+00:00",
-     "compile_seconds": 31.764169932808727,
+     "built": "2026-12-16T06:56:08+00:00",
+     "compile_seconds": 35.40754324104637,
      "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
-     "harness_seconds": 0.5293810879811645,
-     "key": "8d7f02edef85f00025862250d40e1807",
-     "key_seconds": 0.5293810879811645,
+     "harness_seconds": 0.5476555689238012,
+     "key": "f67f685ee9822573973ddea36639d5ab",
+     "key_seconds": 0.5476555689238012,
      "label": "BIOMD0000000204_url.xml",
      "parallelism": {
       "amici_import_nprocs": "1",
       "amici_parallel_compile": "",
       "logical_cpus": 72,
-      "pinned_cpu": "28",
+      "pinned_cpu": "33",
       "usable_cpus": 1
      }
     },
     "codegen_cache_hit": true,
-    "codegen_seconds": 31.764169932808727,
+    "codegen_seconds": 35.40754324104637,
     "codegen_seconds_source": "cache",
-    "cold_seconds": 2.1247324803844094,
-    "load_seconds": 0.01784332375973463,
+    "cold_seconds": 0.11999022029340267,
+    "load_seconds": 0.019526986870914698,
     "mode": "integrateIfNewtonFails (damped Newton, integration fallback)",
     "newton_max_steps": 100,
     "output": "state (concentration)",
     "sensitivities": "off (order and method none)",
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "copasi": {
-    "cold_seconds": 0.681959789711982,
-    "load_seconds": 0.0968859177082777,
+    "cold_seconds": 0.7355848350562155,
+    "load_seconds": 0.10106877610087395,
     "method": {
      "Iteration Limit": 50,
      "Resolution": 1e-09,
@@ -1092,9 +1081,9 @@
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 0.7627930268645287,
+    "cold_seconds": 0.7764980928041041,
     "conserved_moiety_analysis": true,
-    "load_seconds": 0.11507518496364355,
+    "load_seconds": 0.09270615596324205,
     "output": "concentration",
     "settings": {
      "allow_presimulation": true,
@@ -1113,7 +1102,7 @@
     "version": "2.12.0"
    },
    "run_network": {
-    "cold_seconds": 0.37670837016776204,
+    "cold_seconds": 0.469300655182451,
     "command": [
      "-o",
      "<out>",
@@ -1824,304 +1813,6 @@
       10.526315789473685,
       7.554466778614564,
       7.554466778614564,
-      0.006153428108124481,
-      0.5705855659787152,
-      5.176755105704576
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      15.789473684210527,
-      10.258972576512335,
-      10.258972576512335,
-      0.011857647489075467,
-      1.0522547323098594,
-      9.45781133533267
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      21.05263157894737,
-      12.61660768512047,
-      12.61660768512047,
-      0.01900910844047973,
-      1.5914696008822327,
-      14.06771494377028
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      26.315789473684212,
-      14.727568236373424,
-      14.727568236373424,
-      0.02773949016721014,
-      2.168578945781198,
-      18.662391130992532
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      31.578947368421055,
-      16.651437140114115,
-      16.651437140114115,
-      0.038339377887532874,
-      2.7721491584800213,
-      22.931250719053487
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      36.8421052631579,
-      18.427280608975707,
-      18.427280608975707,
-      0.05127404581041044,
-      3.3949677128767464,
-      26.57650598456905
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      42.10526315789474,
-      20.082611109417183,
-      20.082611109417183,
-      0.06725150661724734,
-      4.03230622847517,
-      29.320039087255367
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      47.36842105263158,
-      21.63801602728327,
-      21.63801602728327,
-      0.08736081214070274,
-      4.681101155738529,
-      30.923450756501992
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      52.631578947368425,
-      23.109906611118888,
-      23.109906611118888,
-      0.11334305294108481,
-      5.339609913763612,
-      31.211901143849328
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      57.89473684210527,
-      24.512526123558374,
-      24.512526123558374,
-      0.14815663447029562,
-      6.0074378820049175,
-      30.092595107818205
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      63.15789473684211,
-      25.860097790542284,
-      25.860097790542284,
-      0.19729580267723423,
-      6.686109355493002,
-      27.558707149252523
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      68.42105263157896,
-      27.17080360185171,
-      27.170803601851706,
-      0.2724437999495061,
-      7.381049473809216,
-      23.667694915201565
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      73.6842105263158,
-      28.479743572012527,
-      28.479743572012527,
-      0.40503443614347406,
-      8.109336072061478,
-      18.45993359095211
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      78.94736842105263,
-      29.93511419723791,
-      29.93511419723791,
-      0.7490741085904763,
-      8.959318756265493,
-      11.456671349719999
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      84.21052631578948,
-      83.2149723273859,
-      83.21497232738588,
-      84.6742342174072,
-      69.23346950057588,
-      0.11807769619093636
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      89.47368421052633,
-      83.26577776254136,
-      83.26577776254135,
-      84.69183043301094,
-      69.31803385723782,
-      0.11805319332769229
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      94.73684210526316,
-      83.31631068780585,
-      83.31631068780585,
-      84.70930035447046,
-      69.4021958271045,
-      0.11802887638724727
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      100.0,
-      83.36657432988825,
-      83.36657432988824,
-      84.72664568564107,
-      69.48595996301522,
-      0.11800474277595208
-     ]
-    ]
-   },
-   "bngsim_integration": {
-    "species": [
-     "OCT4_Gene",
-     "NANOG_Gene",
-     "SOX2_Gene",
-     "targetGene",
-     "degradation",
-     "p53",
-     "A",
-     "OCT4",
-     "SOX2",
-     "NANOG",
-     "OCT4_SOX2",
-     "Protein"
-    ],
-    "values": [
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      0.0,
-      9.999949110984759e-05,
-      9.999949110984759e-05,
-      9.999999100078056e-05,
-      9.997898642499989e-11,
-      0.009090909999807975
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      5.2631578947368425,
-      4.306786575772289,
-      4.306786575772289,
-      0.0019910229296291296,
-      0.18544701668918617,
-      1.694090071744857
-     ],
-     [
-      0.0,
-      0.0,
-      0.0,
-      0.01,
-      0.0,
-      0.0,
-      10.526315789473685,
-      7.554466778614564,
-      7.554466778614564,
       0.00615342810812448,
       0.5705855659787152,
       5.176755105704575
@@ -2363,6 +2054,304 @@
       84.7266456856411,
       69.48595996301523,
       0.11800474277595202
+     ]
+    ]
+   },
+   "bngsim_newton": {
+    "species": [
+     "OCT4_Gene",
+     "NANOG_Gene",
+     "SOX2_Gene",
+     "targetGene",
+     "degradation",
+     "p53",
+     "A",
+     "OCT4",
+     "SOX2",
+     "NANOG",
+     "OCT4_SOX2",
+     "Protein"
+    ],
+    "values": [
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      0.0,
+      9.999949110984759e-05,
+      9.999949110984759e-05,
+      9.999999100078056e-05,
+      9.997898642499989e-11,
+      0.009090909999807975
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      5.2631578947368425,
+      4.306786575772289,
+      4.306786575772289,
+      0.0019910229296291296,
+      0.18544701668918617,
+      1.694090071744857
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      10.526315789473685,
+      7.554466778614564,
+      7.554466778614564,
+      0.006153428108124481,
+      0.5705855659787152,
+      5.176755105704576
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      15.789473684210527,
+      10.258972576512335,
+      10.258972576512335,
+      0.011857647489075467,
+      1.0522547323098594,
+      9.45781133533267
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      21.05263157894737,
+      12.61660768512047,
+      12.61660768512047,
+      0.01900910844047973,
+      1.5914696008822327,
+      14.06771494377028
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      26.315789473684212,
+      14.727568236373424,
+      14.727568236373424,
+      0.02773949016721014,
+      2.168578945781198,
+      18.662391130992532
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      31.578947368421055,
+      16.651437140114115,
+      16.651437140114115,
+      0.038339377887532874,
+      2.7721491584800213,
+      22.931250719053487
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      36.8421052631579,
+      18.427280608975707,
+      18.427280608975707,
+      0.05127404581041044,
+      3.3949677128767464,
+      26.57650598456905
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      42.10526315789474,
+      20.082611109417183,
+      20.082611109417183,
+      0.06725150661724734,
+      4.03230622847517,
+      29.320039087255367
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      47.36842105263158,
+      21.63801602728327,
+      21.63801602728327,
+      0.08736081214070274,
+      4.681101155738529,
+      30.923450756501992
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      52.631578947368425,
+      23.109906611118888,
+      23.109906611118888,
+      0.11334305294108481,
+      5.339609913763612,
+      31.211901143849328
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      57.89473684210527,
+      24.512526123558374,
+      24.512526123558374,
+      0.14815663447029562,
+      6.0074378820049175,
+      30.092595107818205
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      63.15789473684211,
+      25.860097790542284,
+      25.860097790542284,
+      0.19729580267723423,
+      6.686109355493002,
+      27.558707149252523
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      68.42105263157896,
+      27.17080360185171,
+      27.170803601851706,
+      0.2724437999495061,
+      7.381049473809216,
+      23.667694915201565
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      73.6842105263158,
+      28.479743572012527,
+      28.479743572012527,
+      0.40503443614347406,
+      8.109336072061478,
+      18.45993359095211
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      78.94736842105263,
+      29.93511419723791,
+      29.93511419723791,
+      0.7490741085904763,
+      8.959318756265493,
+      11.456671349719999
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      84.21052631578948,
+      83.2149723273859,
+      83.21497232738588,
+      84.6742342174072,
+      69.23346950057588,
+      0.11807769619093636
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      89.47368421052633,
+      83.26577776254136,
+      83.26577776254135,
+      84.69183043301094,
+      69.31803385723782,
+      0.11805319332769229
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      94.73684210526316,
+      83.31631068780585,
+      83.31631068780585,
+      84.70930035447046,
+      69.4021958271045,
+      0.11802887638724727
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      0.01,
+      0.0,
+      0.0,
+      100.0,
+      83.36657432988825,
+      83.36657432988824,
+      84.72664568564107,
+      69.48595996301522,
+      0.11800474277595208
      ]
     ]
    },
@@ -3263,17 +3252,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 304402432,
-  "rss_self_bytes": 171343872,
-  "scratch_bytes": 5812224
+  "rss_children_bytes": 307720192,
+  "rss_self_bytes": 174919680,
+  "scratch_bytes": 6602752
  },
  "outcome": "REFERENCE_FAILED",
- "peak_rss_bytes": 304402432,
- "pinned_cpu": 28,
+ "peak_rss_bytes": 307720192,
+ "pinned_cpu": 33,
  "problem": "embryonic_stem_cell_switch_chickarmane2006",
  "schema": 1,
  "setting": "amici-direct",
- "started": "2026-12-15T01:16:11.656258+00:00",
+ "started": "2026-12-16T06:55:28.150254+00:00",
  "verdicts": {
   "amici": {
    "max_ratio": 0.03895748851009307,
@@ -3282,24 +3271,24 @@
    "per_point": [
     0.03895748851009307,
     0.015040536339487457,
-    0.019733233568451157,
-    0.021254592725173573,
-    0.018766763931552525,
-    0.019384892041237257,
-    0.015165419648847057,
-    0.016656963279843347,
-    0.01983147918784564,
+    0.01973323356673549,
+    0.02125459272329542,
+    0.01876676393028983,
+    0.019384892039333614,
+    0.015165419644199263,
+    0.016656963278506583,
+    0.01983147918905732,
     0.016345090337699028,
-    0.014691421531131264,
+    0.014691421532269497,
     0.015498431778921963,
-    0.020557451470004547,
-    0.020952122426638065,
-    0.015104288974036897,
-    0.01837015371106612,
-    0.01855336467905477,
-    0.019372711415269958,
-    0.02339932970066818,
-    0.01912758274414818
+    0.020557451464848102,
+    0.020952122429640133,
+    0.015104288981734793,
+    0.018370153709515728,
+    0.01855336468022171,
+    0.019372711418770085,
+    0.02339932969950175,
+    0.019127582748812787
    ],
    "points": 20,
    "points_agreed": 20,
@@ -3307,30 +3296,30 @@
    "worst_species": "Protein"
   },
   "amici_newton": {
-   "max_ratio": 0.02339932970066818,
-   "max_rel": 2.358714588958114e-06,
+   "max_ratio": 0.02339932969950175,
+   "max_rel": 2.358714588840535e-06,
    "passed": true,
    "per_point": [
     1.473942016100538e-09,
     5.366880428837516e-07,
-    8.315109671866721e-12,
+    9.700961283844507e-12,
     2.829716669448844e-10,
     7.220630352139073e-12,
-    1.2389710231255852e-12,
-    1.6017847590023994e-12,
-    2.6735376211500714e-12,
-    2.2024261939586744e-12,
+    2.4779420462511704e-12,
+    4.647803294396935e-12,
+    1.3436410623662626e-12,
+    2.4233682976669672e-12,
     2.7572544505042587e-11,
-    2.640709616538279e-10,
+    2.652091985575081e-10,
     3.91831605343956e-09,
-    9.692463451405197e-08,
-    4.66138048687674e-06,
-    0.000615923800983518,
-    3.881399533216353e-05,
-    0.01855336467905477,
-    0.019372711415269958,
-    0.02339932970066818,
-    0.01912758274414818
+    9.691947805697757e-08,
+    4.661383488952765e-06,
+    0.0006159238086814257,
+    3.881399681273019e-05,
+    0.01855336468022171,
+    0.019372711418770085,
+    0.02339932969950175,
+    0.019127582748812787
    ],
    "points": 20,
    "points_agreed": 20,
@@ -3338,8 +3327,8 @@
    "worst_species": "Protein"
   },
   "copasi": {
-   "max_ratio": 2.8130766670771276e-11,
-   "max_rel": 2.8160414605132578e-15,
+   "max_ratio": 2.6650200003888578e-11,
+   "max_rel": 2.6678287520651913e-15,
    "passed": true,
    "per_point": [
     1.2924567852621668e-17,
@@ -3347,21 +3336,21 @@
     1.9454019022958487e-12,
     4.331198983850269e-12,
     1.0830945528208605e-11,
-    6.194855115627926e-12,
-    1.7950753748046254e-12,
-    2.6735376211500714e-12,
-    2.0507260198017634e-12,
+    7.433826138753511e-12,
+    3.0985355295979574e-12,
+    1.3436410623662626e-12,
+    2.2024261939586744e-12,
     1.641849189185044e-12,
-    6.093731774632272e-12,
+    4.8749854197058185e-12,
     4.722285090014534e-12,
-    1.373787114833649e-12,
-    3.002076027199215e-12,
-    1.0944323407183998e-11,
-    2.8130766670771276e-11,
-    3.4154214605024715e-12,
-    3.413335561189196e-12,
-    2.0475808530986215e-12,
-    2.3323083574814993e-12
+    5.609244236509182e-12,
+    2.032422494293087e-12,
+    1.3680404258980012e-12,
+    2.6650200003888578e-11,
+    1.7077107302512362e-12,
+    1.706667780594598e-12,
+    3.4112631756584596e-12,
+    5.031718254485974e-12
    ],
    "points": 20,
    "points_agreed": 20,
@@ -3402,33 +3391,33 @@
    "passed": true,
    "residual": {
     "evaluated": true,
-    "max": 1.8155731640424822e-16,
+    "max": 1.9814018378015896e-16,
     "passed": true,
     "per_point": [
      2.0675586952304755e-19,
      0.0,
      7.783043181057767e-17,
-     0.0,
-     8.634007315880872e-17,
-     7.436232426169491e-17,
-     1.8155731640424822e-16,
-     0.0,
-     8.827902596538042e-17,
+     8.440716800108263e-17,
+     5.580869525925991e-17,
+     6.946909181160538e-17,
+     5.821795324605697e-17,
+     6.766477848816827e-17,
+     1.0317826697027003e-16,
      7.589482817403454e-17,
-     6.122028411846321e-17,
-     1.182771673575698e-16,
-     1.062714798668901e-16,
-     5.863599246794781e-17,
-     8.762033407495378e-17,
-     7.930767451076551e-17,
-     9.182108115763931e-17,
+     0.0,
+     1.7741575103635468e-16,
+     1.1984061582347896e-16,
+     1.0187633420460678e-16,
+     7.517788587612501e-17,
+     7.41063542240333e-17,
+     1.3238416263454492e-16,
      9.184013934091339e-17,
-     9.185906073766959e-17,
-     9.187784719331228e-17
+     1.9814018378015896e-16,
+     9.896221673226062e-17
     ],
     "tol": 0.0001,
-    "worst_point": 6,
-    "worst_species": "@comp1::Protein()"
+    "worst_point": 18,
+    "worst_species": "@comp1::SOX2()"
    }
   },
   "roadrunner": {
@@ -3438,24 +3427,24 @@
    "per_point": [
     1.3590928586105424e-09,
     2.621321149504034e-12,
-    5.1470100973302115e-12,
-    2.1098626072944098e-12,
+    6.862680129773615e-12,
+    1.4437329946167571e-12,
     9.85616043066984e-10,
     2.0475866320438127e-12,
-    1.7950753748046254e-12,
+    4.647803294396935e-12,
     6.718205311831313e-12,
-    2.0507260198017638e-12,
+    4.101452039603527e-12,
     1.8971787273826645e-12,
-    3.756181782144965e-11,
+    3.870005472512994e-11,
     1.3104341124790333e-09,
-    9.816177413891064e-12,
-    2.6421492425810122e-11,
-    4.2409253202838e-11,
-    2.3689066670123246e-11,
-    4.105147703153817e-12,
-    3.413335561189196e-12,
-    2.3328670072206428e-12,
-    3.498462536222249e-12
+    4.206933177381885e-12,
+    2.235664743722396e-11,
+    3.0096889369756033e-11,
+    2.5169633337005945e-11,
+    3.4154214605024715e-12,
+    2.333422328241271e-12,
+    3.4993005108309637e-12,
+    1.704602158504598e-12
    ],
    "points": 20,
    "points_agreed": 20,
@@ -3463,7 +3452,7 @@
    "worst_species": "OCT4_SOX2"
   },
   "run_network": {
-   "max_ratio": 4.026730379190187e-09,
+   "max_ratio": 4.031394995905148e-09,
    "max_rel": 1.0,
    "passed": true,
    "per_point": [
@@ -3475,18 +3464,18 @@
     2.3241980016531664e-09,
     2.47063624919687e-09,
     2.328934155950443e-09,
-    1.8308547488873941e-09,
+    1.8320664330362273e-09,
     1.5121431032394255e-09,
-    1.3345272586442894e-09,
+    1.3357460049992156e-09,
     8.173743515571728e-10,
-    1.7290495359039562e-09,
-    6.619577639974271e-10,
-    1.1431393745205368e-09,
-    6.990095838816853e-10,
-    3.0573870690464286e-09,
-    6.48691407251031e-10,
-    3.972872513296755e-09,
-    4.026730379190187e-09
+    1.7346587801404646e-09,
+    6.649598400246262e-10,
+    1.1508372827664655e-09,
+    7.001963573687509e-10,
+    3.056220127417022e-09,
+    6.521915407433927e-10,
+    3.974038946800364e-09,
+    4.031394995905148e-09
    ],
    "points": 20,
    "points_agreed": 20,
@@ -3494,6 +3483,6 @@
    "worst_species": "Protein"
   }
  },
- "wall_seconds": 46.402000915724784,
+ "wall_seconds": 43.61982336686924,
  "whole_node": false
 }

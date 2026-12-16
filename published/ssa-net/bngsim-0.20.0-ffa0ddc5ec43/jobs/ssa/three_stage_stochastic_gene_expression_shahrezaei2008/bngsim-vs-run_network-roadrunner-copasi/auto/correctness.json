@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -182,24 +171,24 @@
  "measurements": {
   "analytic": {
    "kind": "linear",
-   "seconds": 0.0043888879008591175
+   "seconds": 0.0043631382286548615
   },
   "bngsim": {
-   "codegen_seconds": 0.13246398512274027,
-   "cold_seconds": 4.004881547298282,
+   "codegen_seconds": 0.15228295885026455,
+   "cold_seconds": 3.890828324947506,
    "diagnostics": {
     "n_negative_crossings": 0,
     "n_reverse_fires": 0,
     "n_rounded_populations": 0,
     "propensity_backend": "cc"
    },
-   "ensemble_seconds": 3.8676806818693876,
+   "ensemble_seconds": 3.7328095948323607,
    "events_per_trajectory": {
     "max": 1478.0,
     "mean": 549.7692,
     "median": 546.0
    },
-   "load_seconds": 0.004265767056494951,
+   "load_seconds": 0.0051613301038742065,
    "method": "ssa",
    "propensity_backend": "cc",
    "seed": 1
@@ -285,7 +274,7 @@
    "rounded": [],
    "rule": "every non-integer initial count rounded half up to a whole number, for every engine/2"
   },
-  "netgen_seconds": 0.5146444272249937,
+  "netgen_seconds": 0.6274463487789035,
   "network": {
    "reactions": 6,
    "species": 4
@@ -339,27 +328,27 @@
   },
   "references": {
    "copasi": {
-    "cold_seconds": 12.999636691063643,
-    "ensemble_seconds": 12.36920937616378,
+    "cold_seconds": 13.223981927614659,
+    "ensemble_seconds": 12.626634163782,
     "first_seed": 30000001,
-    "load_seconds": 0.04725499032065272,
+    "load_seconds": 0.04634662810713053,
     "method": "direct method (Gillespie)",
     "output": "particle number",
     "quantity_unit": "# (imported as mol)",
-    "start_seconds": 0.0002633519470691681,
+    "start_seconds": 0.00027988897636532784,
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 3.8104737219400704,
-    "ensemble_seconds": 3.705162838101387,
+    "cold_seconds": 3.8103502788580954,
+    "ensemble_seconds": 3.713739628903568,
     "first_seed": 20000001,
     "integrator": "gillespie (fixed output steps)",
-    "load_seconds": 0.041512083262205124,
+    "load_seconds": 0.03689301200211048,
     "output": "amount",
     "version": "2.12.0"
    },
    "run_network": {
-    "cold_seconds": 126.29174746014178,
+    "cold_seconds": 127.78110457304865,
     "command": [
      "-o",
      "<out>",
@@ -377,7 +366,7 @@
      "100.0",
      "200"
     ],
-    "ensemble_seconds": 126.29076512996107,
+    "ensemble_seconds": 127.78033047635108,
     "first_seed": 10000001,
     "method": "ssa (direct method)",
     "seeds": "first_seed + i for trajectory i"
@@ -385,17 +374,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 1074556928,
-  "rss_self_bytes": 1074556928,
+  "rss_children_bytes": 1077686272,
+  "rss_self_bytes": 1077686272,
   "scratch_bytes": 257380352
  },
  "outcome": "PASS",
- "peak_rss_bytes": 1074556928,
- "pinned_cpu": 31,
+ "peak_rss_bytes": 1077686272,
+ "pinned_cpu": 22,
  "problem": "three_stage_stochastic_gene_expression_shahrezaei2008",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:28:47.381683+00:00",
+ "started": "2026-12-16T08:23:26.336045+00:00",
  "trajectories": {
   "arrays": [
    "analytic_mean",
@@ -549,6 +538,6 @@
    "z_max_variance": 2.7194139449974197
   }
  },
- "wall_seconds": 164.62391342129558,
+ "wall_seconds": 165.839524299372,
  "whole_node": false
 }

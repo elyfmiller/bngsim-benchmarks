@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -196,32 +185,32 @@
  "measurements": {
   "analytic": {
    "kind": "table",
-   "seconds": 0.010183381848037243
+   "seconds": 0.009508375078439713
   },
   "bngsim": {
-   "codegen_seconds": 0.000321144238114357,
-   "cold_seconds": 1.9329442870803177,
+   "codegen_seconds": 0.0007618269883096218,
+   "cold_seconds": 2.0249358299188316,
    "diagnostics": {
     "n_negative_crossings": 0,
     "n_reverse_fires": 0,
     "n_rounded_populations": 0,
     "propensity_backend": "interpreted"
    },
-   "ensemble_seconds": 1.8275254061445594,
+   "ensemble_seconds": 1.9869882399216294,
    "events_per_trajectory": {
     "max": 92.0,
     "mean": 64.8596,
     "median": 65.0
    },
    "input": "sbml (Model.from_sbml)",
-   "load_seconds": 0.10463521489873528,
+   "load_seconds": 0.036510521080344915,
    "method": "ssa",
    "propensity_backend": "interpreted",
    "seed": 1
   },
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 0.09857795434072614,
+   "conversion_seconds": 0.043187355156987906,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -252,13 +241,13 @@
     "sbml_only": 0,
     "sbml_reactions": 2
    },
-   "netgen_seconds": 0.47212301194667816,
+   "netgen_seconds": 0.5366813498549163,
    "network": {
     "reactions": 2,
     "species": 1
    },
    "phases": 1,
-   "seconds": 1.20055966777727
+   "seconds": 1.200580351985991
   },
   "engine_budget_seconds": 1800.0,
   "ensembles": {
@@ -360,23 +349,23 @@
   },
   "references": {
    "copasi": {
-    "cold_seconds": 2.703810377046466,
-    "ensemble_seconds": 1.964222690090537,
+    "cold_seconds": 2.550970228854567,
+    "ensemble_seconds": 1.9197951946407557,
     "first_seed": 30000001,
-    "load_seconds": 0.03298608027398586,
+    "load_seconds": 0.03281808830797672,
     "method": "direct method (Gillespie)",
     "output": "particle number",
     "quantity_unit": "# (imported as #)",
-    "start_seconds": 7.668323814868927e-05,
+    "start_seconds": 6.765034049749374e-05,
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 1.7916506510227919,
-    "ensemble_seconds": 1.6115254149772227,
+    "cold_seconds": 1.7733793277293444,
+    "ensemble_seconds": 1.676012871786952,
     "first_seed": 20000001,
     "input": "sbml",
     "integrator": "gillespie (fixed output steps)",
-    "load_seconds": 0.02733108075335622,
+    "load_seconds": 0.02931748703122139,
     "log": [
      "Warning: volume not set for compartment 'Cell'.  Defaulting to 1.0"
     ],
@@ -385,7 +374,7 @@
     "version": "2.12.0"
    },
    "run_network": {
-    "cold_seconds": 101.99890174623579,
+    "cold_seconds": 103.56451167911291,
     "command": [
      "-o",
      "<out>",
@@ -403,7 +392,7 @@
      "1.0",
      "50"
     ],
-    "ensemble_seconds": 101.9977785279043,
+    "ensemble_seconds": 103.56345272809267,
     "first_seed": 10000001,
     "input": "network derived from the SBML (bngsim.convert.sbml_to_bngl, BNG2.pl)",
     "method": "ssa (direct method)",
@@ -427,17 +416,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 277983232,
-  "rss_self_bytes": 268038144,
+  "rss_children_bytes": 278822912,
+  "rss_self_bytes": 270483456,
   "scratch_bytes": 16437248
  },
  "outcome": "PASS",
- "peak_rss_bytes": 277983232,
- "pinned_cpu": 28,
+ "peak_rss_bytes": 278822912,
+ "pinned_cpu": 32,
  "problem": "dimerisation_dsmts_003_06",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:14:15.154163+00:00",
+ "started": "2026-12-16T07:43:12.088467+00:00",
  "trajectories": {
   "arrays": [
    "analytic_mean",
@@ -453,7 +442,7 @@
   "bytes": 1309332,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 274220923 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 274220727 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "23b176e151e43c4d5e9a19a114184607a57a700e36ae3322436b0aed7ab162e8"
  },
  "verdicts": {
@@ -591,6 +580,6 @@
    "z_max_variance": 2.774447932886621
   }
  },
- "wall_seconds": 112.0039269560948,
+ "wall_seconds": 113.36462477128953,
  "whole_node": false
 }

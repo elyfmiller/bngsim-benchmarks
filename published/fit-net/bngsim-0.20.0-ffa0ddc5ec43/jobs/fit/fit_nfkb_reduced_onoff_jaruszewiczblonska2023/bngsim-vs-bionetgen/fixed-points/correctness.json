@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-bionetgen",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -189,7 +178,7 @@
  },
  "kind": "correctness",
  "measurements": {
-  "objective": "PyBNF reduced objective (evaluate_multiple)",
+  "objective": "PyBioNetFit reduced objective (evaluate_multiple)",
   "parameters": {
    "n": 13,
    "names": [
@@ -234,8 +223,8 @@
   "sessions": {
    "bionetgen": {
     "backend": "bionetgen",
-    "initialize_seconds": 0.42774893110617995,
-    "load_seconds": 1.634660227689892,
+    "initialize_seconds": 0.4280016999691725,
+    "load_seconds": 1.601365574169904,
     "models": [
      "NetModel"
     ],
@@ -258,8 +247,8 @@
    },
    "bngsim": {
     "backend": "bngsim",
-    "initialize_seconds": 2.393642125185579,
-    "load_seconds": 1.7416853900067508,
+    "initialize_seconds": 2.1680842312052846,
+    "load_seconds": 1.6725766649469733,
     "models": [
      "BngsimModel"
     ],
@@ -283,17 +272,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 291495936,
-  "rss_self_bytes": 166780928,
-  "scratch_bytes": 124480
+  "rss_children_bytes": 290971648,
+  "rss_self_bytes": 197001216,
+  "scratch_bytes": 124508
  },
  "outcome": "PASS",
- "peak_rss_bytes": 291495936,
- "pinned_cpu": 24,
+ "peak_rss_bytes": 290971648,
+ "pinned_cpu": 23,
  "problem": "fit_nfkb_reduced_onoff_jaruszewiczblonska2023",
  "schema": 1,
  "setting": "fixed-points",
- "started": "2026-12-15T01:33:09.618660+00:00",
+ "started": "2026-12-16T08:35:51.599194+00:00",
  "trajectories": {
   "arrays": [
    "bionetgen",
@@ -303,18 +292,18 @@
   "bytes": 1042,
   "file": "correctness.npz",
   "in_snapshot": true,
-  "sha256": "0c0fd1eb1e191b4a6012473efae92a048625a06d10839323c2774f8b843ff535"
+  "sha256": "fc5abf30ed8e728b73fd2d387c6570d687dcd1a4dd133f6283ccd72a656edeeb"
  },
  "verdicts": {
   "bionetgen": {
-   "max_abs_diff": 3.3290777445849074e-06,
-   "max_err_over_peak": 4.523611338896153e-07,
-   "max_rel": 1.477449221536028e-06,
+   "max_abs_diff": 3.329077744140818e-06,
+   "max_err_over_peak": 4.5236113382927166e-07,
+   "max_rel": 1.4774492213389408e-06,
    "n_cells": 21,
    "n_failed": 0,
    "passed": true
   }
  },
- "wall_seconds": 40.740243199747056,
+ "wall_seconds": 41.778236201032996,
  "whole_node": false
 }

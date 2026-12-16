@@ -5,26 +5,15 @@
  "engines": "bngsim-vs-amici-run_network_fd-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -74,9 +63,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -122,7 +111,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "sens/cell_cycle_oscillator_lang2024/bngsim-vs-amici-run_network_fd-copasi/auto/correctness",
- "key": "48997e531e111e45366acfc693bdda9ce2e420180d823c6bbe944c114ef8f94e",
+ "key": "88d248771f93e3ba74dede83ae4567cd2b7141484617ab5a71d1731ac0fe899c",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -324,7 +313,7 @@
      "t_end": 136471.6126
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313"
     },
     "setting": {
@@ -357,11 +346,11 @@
    "analytic_sensitivity_rhs": true,
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 4.821162590291351,
-   "cold_seconds": 16.920234467834234,
+   "codegen_seconds": 5.133927177172154,
+   "cold_seconds": 17.730290566105396,
    "jacobian": "analytical",
    "linear_solver": "KLU",
-   "load_seconds": 0.011886746156960726,
+   "load_seconds": 0.012946853879839182,
    "observables_check": {
     "max_error": 0.0,
     "n_failed": 0,
@@ -370,7 +359,7 @@
    },
    "sensitivity_method": "staggered",
    "sensitivity_rhs_decline": null,
-   "solve_seconds": 12.061747430823743,
+   "solve_seconds": 12.557768437080085,
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -394,11 +383,11 @@
     "analytic_sensitivity_rhs": true,
     "codegen_backend": "cc",
     "codegen_cache_hit": true,
-    "codegen_seconds": 0.029670226853340864,
-    "cold_seconds": 11.31632500840351,
+    "codegen_seconds": 0.012649655807763338,
+    "cold_seconds": 11.575044388882816,
     "jacobian": "analytical",
     "linear_solver": "KLU",
-    "load_seconds": 0.01084369421005249,
+    "load_seconds": 0.012026819866150618,
     "observables_check": {
      "max_error": 0.0,
      "n_failed": 0,
@@ -407,7 +396,7 @@
     },
     "sensitivity_method": "simultaneous",
     "sensitivity_rhs_decline": null,
-    "solve_seconds": 11.251019109040499,
+    "solve_seconds": 11.524310379754752,
     "solver_stats": {
      "linear_solver": 1,
      "n_dense_blas_factorizations": 0,
@@ -683,7 +672,7 @@
    ]
   },
   "engine_budget_seconds": 1800.0,
-  "netgen_seconds": 1.4820318138226867,
+  "netgen_seconds": 1.35923370718956,
   "network": {
    "observables": 9,
    "reactions": 332,
@@ -864,7 +853,7 @@
   "references": {
    "run_network_fd": {
     "atol": 1e-14,
-    "cold_seconds": 457.2045015306212,
+    "cold_seconds": 490.68091126019135,
     "command": [
      "-o",
      "<out>",
@@ -1047,24 +1036,24 @@
     "engine": "run_network (fresh process per solve)",
     "method": "central differences at steps h and h/2 (relative to each parameter's scale)",
     "rtol": 1e-12,
-    "solve_seconds": 457.1978332628496,
+    "solve_seconds": 490.67565463483334,
     "solves": 633,
     "step": 0.001
    }
   }
  },
  "memory": {
-  "rss_children_bytes": 1557508096,
-  "rss_self_bytes": 492802048,
-  "scratch_bytes": 119099392
+  "rss_children_bytes": 1560956928,
+  "rss_self_bytes": 496467968,
+  "scratch_bytes": 119955456
  },
  "outcome": "REFERENCE_FAILED",
- "peak_rss_bytes": 1557508096,
- "pinned_cpu": 10,
+ "peak_rss_bytes": 1560956928,
+ "pinned_cpu": 14,
  "problem": "cell_cycle_oscillator_lang2024",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:35:01.620789+00:00",
+ "started": "2026-12-16T08:34:47.235634+00:00",
  "verdicts": {
   "run_network_fd": {
    "max_error": 0.00028922497695655844,
@@ -1246,6 +1235,6 @@
    }
   }
  },
- "wall_seconds": 2345.7210160009563,
+ "wall_seconds": 2385.320298851002,
  "whole_node": false
 }

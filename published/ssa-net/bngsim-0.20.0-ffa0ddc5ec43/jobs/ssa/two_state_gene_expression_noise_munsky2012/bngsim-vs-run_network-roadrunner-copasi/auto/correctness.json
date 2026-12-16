@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -180,21 +169,21 @@
  "kind": "correctness",
  "measurements": {
   "bngsim": {
-   "codegen_seconds": 0.0010209837928414345,
-   "cold_seconds": 16.333859311416745,
+   "codegen_seconds": 0.0011513801291584969,
+   "cold_seconds": 18.409557232167572,
    "diagnostics": {
     "n_negative_crossings": 0,
     "n_reverse_fires": 0,
     "n_rounded_populations": 0,
     "propensity_backend": "interpreted"
    },
-   "ensemble_seconds": 16.327553184702992,
+   "ensemble_seconds": 18.40262768790126,
    "events_per_trajectory": {
     "max": 6799.0,
     "mean": 3215.294,
     "median": 3129.0
    },
-   "load_seconds": 0.004796822555363178,
+   "load_seconds": 0.005285522900521755,
    "method": "ssa",
    "propensity_backend": "interpreted",
    "seed": 1
@@ -333,34 +322,34 @@
    ],
    "rule": "every non-integer initial count rounded half up to a whole number, for every engine/2"
   },
-  "netgen_seconds": 0.535368706099689,
+  "netgen_seconds": 0.5598176373168826,
   "network": {
    "reactions": 14,
    "species": 10
   },
   "references": {
    "copasi": {
-    "cold_seconds": 125.39967295480892,
-    "ensemble_seconds": 124.73722743988037,
+    "cold_seconds": 133.44024950498715,
+    "ensemble_seconds": 132.57656982680783,
     "first_seed": 30000001,
-    "load_seconds": 0.08135684207081795,
+    "load_seconds": 0.08167253667488694,
     "method": "direct method (Gillespie)",
     "output": "particle number",
     "quantity_unit": "# (imported as mol)",
-    "start_seconds": 0.001161355059593916,
+    "start_seconds": 0.0011105719022452831,
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 14.119529561139643,
-    "ensemble_seconds": 13.993463901337236,
+    "cold_seconds": 15.362423982936889,
+    "ensemble_seconds": 15.259240632876754,
     "first_seed": 20000001,
     "integrator": "gillespie (fixed output steps)",
-    "load_seconds": 0.05870280135422945,
+    "load_seconds": 0.04532869718968868,
     "output": "amount",
     "version": "2.12.0"
    },
    "run_network": {
-    "cold_seconds": 181.70797692192718,
+    "cold_seconds": 184.20191079936922,
     "command": [
      "-o",
      "<out>",
@@ -378,7 +367,7 @@
      "30.0",
      "200"
     ],
-    "ensemble_seconds": 181.7070286697708,
+    "ensemble_seconds": 184.201048722025,
     "first_seed": 10000001,
     "method": "ssa (direct method)",
     "seeds": "first_seed + i for trajectory i"
@@ -386,17 +375,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 2367303680,
-  "rss_self_bytes": 2367303680,
+  "rss_children_bytes": 2372407296,
+  "rss_self_bytes": 2372407296,
   "scratch_bytes": 643305472
  },
  "outcome": "PASS",
- "peak_rss_bytes": 2367303680,
- "pinned_cpu": 35,
+ "peak_rss_bytes": 2372407296,
+ "pinned_cpu": 8,
  "problem": "two_state_gene_expression_noise_munsky2012",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:31:20.006492+00:00",
+ "started": "2026-12-16T08:32:27.490939+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -520,6 +509,6 @@
    "z_max_variance": 3.0974423659037686
   }
  },
- "wall_seconds": 376.5985503811389,
+ "wall_seconds": 394.5333288083784,
  "whole_node": false
 }

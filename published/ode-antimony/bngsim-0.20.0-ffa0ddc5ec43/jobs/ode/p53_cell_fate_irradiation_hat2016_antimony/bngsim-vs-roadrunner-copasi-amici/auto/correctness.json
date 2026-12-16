@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-roadrunner-copasi-amici",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -120,7 +109,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "ode/p53_cell_fate_irradiation_hat2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness",
- "key": "a4f41629bc42cfe8f51c3937662a61e7d0eb5ed0b87c00e3fa2d056167edd14d",
+ "key": "dfed2bd133a9922aa6712e72450babea72a515299fad6825ee1a88c562c194b7",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -165,7 +154,7 @@
      "t_start": 0
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313",
      "roadrunner": "2.12.0"
     },
@@ -186,7 +175,7 @@
    "ant_sha256": "622c4187d51a3a5693cce1a615ade3a23973ce13e47f8390cf5579c21db0711e",
    "antimony": "3.3.0",
    "compared_species": 33,
-   "conversion_seconds": 0.3121378836221993,
+   "conversion_seconds": 0.2887296471744776,
    "from": "sbml",
    "readback": {
     "compared_species": 43,
@@ -194,7 +183,7 @@
     "reactions": 83,
     "species": 52
    },
-   "readback_seconds": 0.15746400319039822,
+   "readback_seconds": 0.16288247425109148,
    "sbml_sha256": "1531abbe31a8a2ce96039007cb0d1de5ca6126f5ce34f08ecc8bf48943d59dcc",
    "via": "pinned SBML -> Antimony"
   },
@@ -202,13 +191,14 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 0.6390243680216372,
-   "cold_seconds": 1.6478686169721186,
+   "codegen_seconds": 0.6323009692132473,
+   "cold_seconds": 1.7341104173101485,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 0.04040419217199087,
+   "jacobian_seconds": 0.04321491392329335,
    "linear_solver": "KLU",
-   "load_seconds": 0.39463343704119325,
+   "load_seconds": 0.3909726180136204,
+   "record": "species",
    "sedml_settings": {
     "max_steps": {
      "applied": "Simulator.run(max_steps=) (a batch per output interval, which BNGsim retries while the run advances: not a hard cap)",
@@ -246,19 +236,19 @@
   },
   "references": {
    "amici": {
-    "antimony_seconds": 0.2514813169836998,
+    "antimony_seconds": 0.22629823628813028,
     "codegen_build": {
-     "harness_seconds": 0.6261574500240386,
-     "key": "c65856d2171e37133d17346d8cf923b2",
-     "key_seconds": 0.5389645420946181,
-     "lock_waited_seconds": 0.0018943678587675095,
-     "store_seconds": 0.08529993798583746,
+     "harness_seconds": 0.4935208521783352,
+     "key": "ab9b8ec6fadf9ea3c482831d22620bd9",
+     "key_seconds": 0.4227423290722072,
+     "lock_waited_seconds": 0.0016080481000244617,
+     "store_seconds": 0.06917307386174798,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 33.342094781808555,
+    "codegen_seconds": 35.90056107798591,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 34.87154274992645,
+    "cold_seconds": 36.36322088399902,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "CVODES BDF",
     "integrator_settings": {
@@ -267,7 +257,7 @@
      "max_steps": 10010000,
      "nonlinear_solver_iteration": "newton"
     },
-    "load_seconds": 0.25291561195626855,
+    "load_seconds": 0.2285449611954391,
     "output": "amount",
     "sbml_sha256": "1401bd49cc8ded6d7977e44d3cedd47d2bcdd90df0032254d771091615826a8e",
     "sedml_settings": {
@@ -290,11 +280,11 @@
      "n_steps": 4267,
      "solves": 1
     },
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "copasi": {
-    "antimony_seconds": 0.263756166677922,
-    "cold_seconds": 1.2373123350553215,
+    "antimony_seconds": 0.24471543682739139,
+    "cold_seconds": 1.2399159232154489,
     "input": "antimony -> SBML (libantimony)",
     "integrator_settings": {
      "Absolute Tolerance": 1e-09,
@@ -304,7 +294,7 @@
      "Relative Tolerance": 1e-06,
      "name": "Deterministic (LSODA)"
     },
-    "load_seconds": 0.5863093063235283,
+    "load_seconds": 0.5573029317893088,
     "method": "deterministic (LSODA)",
     "output": "amount",
     "sbml_sha256": "1401bd49cc8ded6d7977e44d3cedd47d2bcdd90df0032254d771091615826a8e",
@@ -323,8 +313,8 @@
     "version": "4.49.313"
    },
    "roadrunner": {
-    "antimony_seconds": 0.2573720230720937,
-    "cold_seconds": 0.4391014417633414,
+    "antimony_seconds": 0.23574801674112678,
+    "cold_seconds": 0.4202097118832171,
     "input": "antimony -> SBML (libantimony)",
     "integrator": "cvode",
     "integrator_settings": {
@@ -341,7 +331,7 @@
      "stiff": true,
      "variable_step_size": false
     },
-    "load_seconds": 0.380740812048316,
+    "load_seconds": 0.3604025477543473,
     "output": "concentration",
     "reset": "resetAll",
     "sbml_sha256": "1401bd49cc8ded6d7977e44d3cedd47d2bcdd90df0032254d771091615826a8e",
@@ -393,17 +383,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 348229632,
-  "rss_self_bytes": 207228928,
-  "scratch_bytes": 8417280
+  "rss_children_bytes": 307204096,
+  "rss_self_bytes": 210677760,
+  "scratch_bytes": 8912896
  },
  "outcome": "PASS",
- "peak_rss_bytes": 348229632,
+ "peak_rss_bytes": 307204096,
  "pinned_cpu": 27,
  "problem": "p53_cell_fate_irradiation_hat2016_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:16:19.894773+00:00",
+ "started": "2026-12-16T06:55:30.502843+00:00",
  "trajectories": {
   "arrays": [
    "amici",
@@ -416,7 +406,7 @@
   "bytes": 949577,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33146483 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 30522403 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "4d3060d3d6d325479af11dfa15bac155bb766dae9324c52f151d9a0cdd5e029b"
  },
  "verdicts": {
@@ -556,6 +546,6 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 40.686520461924374,
+ "wall_seconds": 42.22149462858215,
  "whole_node": false
 }

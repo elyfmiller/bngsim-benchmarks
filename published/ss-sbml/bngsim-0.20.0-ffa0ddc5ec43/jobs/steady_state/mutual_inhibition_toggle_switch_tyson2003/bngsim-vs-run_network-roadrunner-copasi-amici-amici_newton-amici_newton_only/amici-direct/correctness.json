@@ -4,26 +4,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -73,9 +62,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
    "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -121,7 +110,7 @@
   "text_encoding": "utf-8"
  },
  "job_id": "steady_state/mutual_inhibition_toggle_switch_tyson2003/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness",
- "key": "6ffbfc34cc8016988cd1bac097bbf91fc3f4d2074810663a9bf6e0d98e809ca4",
+ "key": "aaf3f77af194823d6f468f80a55ac47a4ae612ffe6980c0cc7a5e233044d6b1a",
  "key_parts": {
   "environment": {
    "bionetgen": {
@@ -147,7 +136,7 @@
   },
   "job": {
    "definition": {
-    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/2+direct.1",
+    "harness": "steady_state/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/3+direct.1",
     "input": {
      "format": "sbml",
      "harness": "1"
@@ -222,7 +211,7 @@
      }
     },
     "reference_versions": {
-     "amici": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+     "amici": "1.3.0",
      "copasi": "4.49.313",
      "roadrunner": "2.12.0"
     },
@@ -232,7 +221,7 @@
       "input": "sbml (Model.from_sbml)",
       "mask": null,
       "max_time": "t_end",
-      "method": "newton",
+      "method": "integration (BNGsim's default)",
       "output": "concentration",
       "rtol": "protocol"
      },
@@ -262,482 +251,482 @@
   "bngsim": {
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
-   "codegen_seconds": 0.013425517827272415,
-   "cold_seconds": 0.13677160302177072,
+   "codegen_seconds": 0.022395737003535032,
+   "cold_seconds": 0.12058188486844301,
    "input": "sbml (Model.from_sbml)",
    "jacobian": "codegen",
    "linear_solver": "dense",
-   "load_seconds": 0.10723003325983882,
+   "load_seconds": 0.0724826930090785,
    "mask": null,
-   "method": "newton",
+   "method": "integration",
    "methods_used": [
-    "newton"
+    "integration"
    ],
    "points": [
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 1,
-     "n_steps": 0,
-     "n_unstable_roots_rejected": 0,
-     "residual": 0.0,
-     "rhs_backend": "codegen-so",
-     "root_stability": "stable"
-    },
-    {
-     "jacobian": "codegen",
-     "linear_solver": "dense",
-     "method_used": "newton",
+     "method_used": "integration",
      "n_rhs_evals": 4,
-     "n_steps": 3,
+     "n_steps": 1,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 198,
+     "n_steps": 168,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 223,
+     "n_steps": 185,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 199,
+     "n_steps": 168,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 225,
+     "n_steps": 193,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 205,
+     "n_steps": 175,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 5,
+     "method_used": "integration",
+     "n_rhs_evals": 198,
+     "n_steps": 179,
+     "n_unstable_roots_rejected": 0,
+     "residual": 0.0,
+     "rhs_backend": "codegen-so",
+     "root_stability": ""
+    },
+    {
+     "jacobian": "codegen",
+     "linear_solver": "dense",
+     "method_used": "integration",
+     "n_rhs_evals": 252,
+     "n_steps": 203,
      "n_unstable_roots_rejected": 0,
      "residual": 1.734723475976807e-18,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 221,
+     "n_steps": 185,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 228,
+     "n_steps": 189,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 8,
-     "n_steps": 6,
+     "method_used": "integration",
+     "n_rhs_evals": 250,
+     "n_steps": 207,
+     "n_unstable_roots_rejected": 0,
+     "residual": 3.469446951953614e-18,
+     "rhs_backend": "codegen-so",
+     "root_stability": ""
+    },
+    {
+     "jacobian": "codegen",
+     "linear_solver": "dense",
+     "method_used": "integration",
+     "n_rhs_evals": 240,
+     "n_steps": 194,
+     "n_unstable_roots_rejected": 0,
+     "residual": 3.469446951953614e-18,
+     "rhs_backend": "codegen-so",
+     "root_stability": ""
+    },
+    {
+     "jacobian": "codegen",
+     "linear_solver": "dense",
+     "method_used": "integration",
+     "n_rhs_evals": 213,
+     "n_steps": 180,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 7,
-     "n_steps": 6,
+     "method_used": "integration",
+     "n_rhs_evals": 239,
+     "n_steps": 198,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 7,
-     "n_steps": 6,
+     "method_used": "integration",
+     "n_rhs_evals": 236,
+     "n_steps": 204,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 5,
-     "n_steps": 4,
+     "method_used": "integration",
+     "n_rhs_evals": 236,
+     "n_steps": 183,
      "n_unstable_roots_rejected": 0,
      "residual": 0.0,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 7,
-     "n_steps": 6,
-     "n_unstable_roots_rejected": 0,
-     "residual": 0.0,
-     "rhs_backend": "codegen-so",
-     "root_stability": "stable"
-    },
-    {
-     "jacobian": "codegen",
-     "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 10,
-     "n_steps": 8,
-     "n_unstable_roots_rejected": 0,
-     "residual": 0.0,
-     "rhs_backend": "codegen-so",
-     "root_stability": "stable"
-    },
-    {
-     "jacobian": "codegen",
-     "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 14,
-     "n_steps": 12,
+     "method_used": "integration",
+     "n_rhs_evals": 240,
+     "n_steps": 212,
      "n_unstable_roots_rejected": 0,
      "residual": 6.938893903907228e-18,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 5,
+     "method_used": "integration",
+     "n_rhs_evals": 429,
+     "n_steps": 353,
      "n_unstable_roots_rejected": 0,
      "residual": 3.0357660829594124e-18,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 5,
+     "method_used": "integration",
+     "n_rhs_evals": 411,
+     "n_steps": 331,
      "n_unstable_roots_rejected": 0,
      "residual": 2.168404344971009e-18,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     },
     {
      "jacobian": "codegen",
      "linear_solver": "dense",
-     "method_used": "newton",
-     "n_rhs_evals": 6,
-     "n_steps": 5,
+     "method_used": "integration",
+     "n_rhs_evals": 388,
+     "n_steps": 313,
      "n_unstable_roots_rejected": 0,
      "residual": 1.734723475976807e-18,
      "rhs_backend": "codegen-so",
-     "root_stability": "stable"
+     "root_stability": ""
     }
    ],
    "root_stability": [
-    "stable"
+    ""
    ]
   },
-  "bngsim_integration": {
+  "bngsim_newton": {
    "config": {
     "atol": "float (per-species ceiling)",
     "codegen_backend": "cc",
-    "codegen_seconds": 0.017831433098763227,
-    "cold_seconds": 0.12541745696216822,
+    "codegen_seconds": 0.02251474279910326,
+    "cold_seconds": 0.12164631998166442,
     "input": "sbml (Model.from_sbml)",
     "jacobian": "codegen",
     "linear_solver": "dense",
-    "load_seconds": 0.08382595237344503,
+    "load_seconds": 0.07225872809067369,
     "mask": null,
-    "method": "integration",
+    "method": "newton",
     "methods_used": [
-     "integration"
+     "newton"
     ],
     "points": [
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
+      "method_used": "newton",
+      "n_rhs_evals": 1,
+      "n_steps": 0,
+      "n_unstable_roots_rejected": 0,
+      "residual": 0.0,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "dense",
+      "method_used": "newton",
       "n_rhs_evals": 4,
-      "n_steps": 1,
+      "n_steps": 3,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 198,
-      "n_steps": 168,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 223,
-      "n_steps": 185,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 199,
-      "n_steps": 168,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 225,
-      "n_steps": 193,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 205,
-      "n_steps": 175,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 198,
-      "n_steps": 179,
-      "n_unstable_roots_rejected": 0,
-      "residual": 0.0,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 252,
-      "n_steps": 203,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 5,
       "n_unstable_roots_rejected": 0,
       "residual": 1.734723475976807e-18,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 221,
-      "n_steps": 185,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 228,
-      "n_steps": 189,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 250,
-      "n_steps": 207,
-      "n_unstable_roots_rejected": 0,
-      "residual": 3.469446951953614e-18,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 240,
-      "n_steps": 194,
-      "n_unstable_roots_rejected": 0,
-      "residual": 3.469446951953614e-18,
-      "rhs_backend": "codegen-so",
-      "root_stability": ""
-     },
-     {
-      "jacobian": "codegen",
-      "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 213,
-      "n_steps": 180,
+      "method_used": "newton",
+      "n_rhs_evals": 8,
+      "n_steps": 6,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 239,
-      "n_steps": 198,
+      "method_used": "newton",
+      "n_rhs_evals": 7,
+      "n_steps": 6,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 236,
-      "n_steps": 204,
+      "method_used": "newton",
+      "n_rhs_evals": 7,
+      "n_steps": 6,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 236,
-      "n_steps": 183,
+      "method_used": "newton",
+      "n_rhs_evals": 5,
+      "n_steps": 4,
       "n_unstable_roots_rejected": 0,
       "residual": 0.0,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 240,
-      "n_steps": 212,
+      "method_used": "newton",
+      "n_rhs_evals": 7,
+      "n_steps": 6,
+      "n_unstable_roots_rejected": 0,
+      "residual": 0.0,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "dense",
+      "method_used": "newton",
+      "n_rhs_evals": 10,
+      "n_steps": 8,
+      "n_unstable_roots_rejected": 0,
+      "residual": 0.0,
+      "rhs_backend": "codegen-so",
+      "root_stability": "stable"
+     },
+     {
+      "jacobian": "codegen",
+      "linear_solver": "dense",
+      "method_used": "newton",
+      "n_rhs_evals": 14,
+      "n_steps": 12,
       "n_unstable_roots_rejected": 0,
       "residual": 6.938893903907228e-18,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 429,
-      "n_steps": 353,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 5,
       "n_unstable_roots_rejected": 0,
       "residual": 3.0357660829594124e-18,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 411,
-      "n_steps": 331,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 5,
       "n_unstable_roots_rejected": 0,
       "residual": 2.168404344971009e-18,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      },
      {
       "jacobian": "codegen",
       "linear_solver": "dense",
-      "method_used": "integration",
-      "n_rhs_evals": 388,
-      "n_steps": 313,
+      "method_used": "newton",
+      "n_rhs_evals": 6,
+      "n_steps": 5,
       "n_unstable_roots_rejected": 0,
       "residual": 1.734723475976807e-18,
       "rhs_backend": "codegen-so",
-      "root_stability": ""
+      "root_stability": "stable"
      }
     ],
     "root_stability": [
-     ""
+     "stable"
     ]
    },
    "engine_free": {
@@ -783,7 +772,7 @@
    "bngsim_only": [
     "2 assignment-rule species (e.g. 'E', 'Ep') are written $-fixed as __ar_<rule> beside the function or observable that carries their rule: bngsim reads the pair as the rule, but BNG2.pl holds each species' own column at its initial value (its rate laws read the rule, so only those columns differ there"
    ],
-   "conversion_seconds": 0.1513174558058381,
+   "conversion_seconds": 0.0493716592900455,
    "converter_notes": [
     "BIOMD0000000310_url.xml: a model only bngsim reads back as written \u2014 2 assignment-rule species (e.g. 'E', 'Ep') are written $-fixed as __ar_<rule> beside the function or observable that carries their rule: bngsim reads the pair as the rule, but BNG2.pl holds each species' own column at its initial v"
    ],
@@ -810,13 +799,13 @@
      }
     }
    },
-   "netgen_seconds": 0.5723888031207025,
+   "netgen_seconds": 0.5071275848895311,
    "network": {
     "reactions": 4,
     "species": 4
    },
    "phases": 1,
-   "seconds": 1.600813115015626
+   "seconds": 1.4007160631008446
   },
   "doses": {
    "S": "species"
@@ -1035,53 +1024,53 @@
   "references": {
    "amici": {
     "codegen_build": {
-     "harness_seconds": 0.6362232891842723,
-     "key": "798d0f475722490f0368f995128b541b",
-     "key_seconds": 0.5629487242549658,
-     "lock_waited_seconds": 0.001746094785630703,
-     "store_seconds": 0.07153024198487401,
+     "harness_seconds": 2.377020727843046,
+     "key": "505f312da762b95a4c4c23a363912332",
+     "key_seconds": 2.268171633128077,
+     "lock_waited_seconds": 0.0018281852826476097,
+     "store_seconds": 0.10702345240861177,
      "stored": true
     },
     "codegen_cache_hit": false,
-    "codegen_seconds": 31.99279469717294,
+    "codegen_seconds": 35.25896650971845,
     "codegen_seconds_source": "measured",
-    "cold_seconds": 33.92223751498386,
-    "load_seconds": 0.001168612390756607,
+    "cold_seconds": 35.62457538116723,
+    "load_seconds": 0.0020363824442029,
     "mode": "integrationOnly (simulation to steady state)",
     "output": "state (concentration)",
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "amici_newton": {
     "codegen_build": {
-     "built": "2026-12-15T01:32:40+00:00",
-     "compile_seconds": 31.99279469717294,
+     "built": "2026-12-16T06:55:42+00:00",
+     "compile_seconds": 35.25896650971845,
      "cpu_model": "Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz",
-     "harness_seconds": 1.8407127223908901,
-     "key": "798d0f475722490f0368f995128b541b",
-     "key_seconds": 1.8407127223908901,
+     "harness_seconds": 0.5087986788712442,
+     "key": "505f312da762b95a4c4c23a363912332",
+     "key_seconds": 0.5087986788712442,
      "label": "BIOMD0000000310_url.xml",
      "parallelism": {
       "amici_import_nprocs": "1",
       "amici_parallel_compile": "",
       "logical_cpus": 72,
-      "pinned_cpu": "24",
+      "pinned_cpu": "4",
       "usable_cpus": 1
      }
     },
     "codegen_cache_hit": true,
-    "codegen_seconds": 31.99279469717294,
+    "codegen_seconds": 35.25896650971845,
     "codegen_seconds_source": "cache",
-    "cold_seconds": 1.9650443228892982,
-    "load_seconds": 0.021871596109122038,
+    "cold_seconds": 0.09465077007189393,
+    "load_seconds": 0.00649148877710104,
     "mode": "integrateIfNewtonFails (damped Newton, integration fallback)",
     "newton_max_steps": 100,
     "output": "state (concentration)",
     "sensitivities": "off (order and method none)",
-    "version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)"
+    "version": "1.3.0"
    },
    "copasi": {
-    "cold_seconds": 0.7701169792562723,
-    "load_seconds": 0.08849126938730478,
+    "cold_seconds": 1.0011541708372533,
+    "load_seconds": 0.08919297903776169,
     "method": {
      "Iteration Limit": 50,
      "Resolution": 1e-09,
@@ -1096,9 +1085,9 @@
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 0.607703790999949,
+    "cold_seconds": 0.6649569012224674,
     "conserved_moiety_analysis": true,
-    "load_seconds": 0.09133389079943299,
+    "load_seconds": 0.09397020377218723,
     "output": "concentration",
     "settings": {
      "allow_presimulation": true,
@@ -1117,7 +1106,7 @@
     "version": "2.12.0"
    },
    "run_network": {
-    "cold_seconds": 0.28598162485286593,
+    "cold_seconds": 0.2947176028974354,
     "command": [
      "-o",
      "<out>",
@@ -1392,7 +1381,7 @@
       0.631578947368421
      ],
      [
-      0.06250559347909676,
+      0.06250559347909675,
       0.7368421052631579
      ],
      [
@@ -1404,11 +1393,11 @@
       0.9473684210526315
      ],
      [
-      0.09057191452569241,
+      0.0905719145256924,
       1.0526315789473684
      ],
      [
-      0.10029522486532759,
+      0.10029522486532758,
       1.1578947368421053
      ],
      [
@@ -1445,7 +1434,7 @@
      ]
     ]
    },
-   "bngsim_integration": {
+   "bngsim_newton": {
     "species": [
      "R",
      "S"
@@ -1480,7 +1469,7 @@
       0.631578947368421
      ],
      [
-      0.06250559347909675,
+      0.06250559347909676,
       0.7368421052631579
      ],
      [
@@ -1492,11 +1481,11 @@
       0.9473684210526315
      ],
      [
-      0.0905719145256924,
+      0.09057191452569241,
       1.0526315789473684
      ],
      [
-      0.10029522486532758,
+      0.10029522486532759,
       1.1578947368421053
      ],
      [
@@ -1800,17 +1789,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 304570368,
-  "rss_self_bytes": 171118592,
-  "scratch_bytes": 5615616
+  "rss_children_bytes": 307167232,
+  "rss_self_bytes": 174440448,
+  "scratch_bytes": 6430720
  },
  "outcome": "REFERENCE_FAILED",
- "peak_rss_bytes": 304570368,
- "pinned_cpu": 24,
+ "peak_rss_bytes": 307167232,
+ "pinned_cpu": 4,
  "problem": "mutual_inhibition_toggle_switch_tyson2003",
  "schema": 1,
  "setting": "amici-direct",
- "started": "2026-12-15T01:32:01.920533+00:00",
+ "started": "2026-12-16T06:55:00.048640+00:00",
  "verdicts": {
   "amici": {
    "max_ratio": 0.0009796719568974544,
@@ -1824,11 +1813,11 @@
     0.00016021851865218744,
     0.00014651828734730317,
     0.0001253316722189418,
-    0.00012749752812018172,
+    0.00012749752590028953,
     0.00014278907832902365,
     0.00019383655231104474,
-    0.00019061318124778307,
-    0.00020501112023550255,
+    0.0001906131797157215,
+    0.00020501111885196853,
     0.00016392907660550855,
     8.667452213858954e-05,
     0.0001584426726547774,
@@ -1855,11 +1844,11 @@
     9.409641155502662e-11,
     9.40011304750445e-10,
     7.22099006765812e-09,
-    4.8080645068171265e-08,
+    4.8078425175975504e-08,
     2.948534315893e-07,
     1.7454250523938518e-06,
-    1.0372786205919073e-05,
-    6.43656438784397e-05,
+    1.0372784673857488e-05,
+    6.436564249490566e-05,
     2.5156021245764334e-12,
     4.422606893040187e-10,
     8.112393090914038e-08,
@@ -1886,11 +1875,11 @@
     1.9603419073963873e-12,
     1.5640787100672964e-12,
     3.898321073056389e-12,
-    6.659676587308453e-12,
+    4.4397843915389694e-12,
     1.9346576354559527e-12,
     6.846824611552431e-12,
-    1.5320615870906376e-12,
-    1.3835340455796599e-12,
+    3.0641231741812753e-12,
+    0.0,
     1.2578010622882167e-12,
     2.2974581262546423e-12,
     4.2046196179714085e-12,
@@ -1949,11 +1938,11 @@
      3.089976191583688e-17,
      1.647987302177967e-17,
      1.3733227518149722e-17,
-     4.7085351490799055e-17,
+     5.885668936349882e-17,
      3.089976191583688e-17,
      1.831097002419963e-17,
-     3.2959746043559335e-17,
-     1.4981702747072422e-17,
+     4.9439619065339015e-17,
+     5.992681098828969e-17,
      1.3733227518149722e-17,
      1.2676825401368976e-17,
      2.3542675745399527e-17,
@@ -1980,11 +1969,11 @@
     6.665162485147719e-11,
     7.476296234121677e-10,
     6.466015219842866e-09,
-    4.509932984925285e-08,
+    4.509710995705708e-08,
     3.869315270911906e-12,
     6.846824611552431e-12,
-    6.128246348362548e-12,
-    0.0,
+    7.660307935453185e-12,
+    1.3835340455796599e-12,
     5.031204249152864e-12,
     3.227928667387773e-10,
     7.564741385673262e-08,
@@ -2015,7 +2004,7 @@
     1.2188343103372358e-10,
     3.32816678094917e-10,
     3.4994990009309465e-09,
-    2.750465682612364e-09,
+    2.7490821485667847e-09,
     1.8892171955569017e-09,
     3.0781052556053054e-09,
     2.1425504087332326e-09,
@@ -2031,6 +2020,6 @@
    "worst_species": "S"
   }
  },
- "wall_seconds": 45.874643311835825,
+ "wall_seconds": 44.8133247513324,
  "whole_node": false
 }

@@ -48,8 +48,8 @@
   },
   {
    "label": "COPASI 4.49.313 (BASICO 0.93)",
-   "failures": 14,
-   "not_filed": 14,
+   "failures": 17,
+   "not_filed": 16,
    "to_check": 0
   },
   {
@@ -59,9 +59,15 @@
    "to_check": 0
   },
   {
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "failures": 25,
-   "not_filed": 23,
+   "label": "AMICI 1.3.0",
+   "failures": 26,
+   "not_filed": 24,
+   "to_check": 0
+  },
+  {
+   "label": "BNG3 3.0.0a1",
+   "failures": 2,
+   "not_filed": 2,
    "to_check": 0
   }
  ],
@@ -73,7 +79,7 @@
    "position": 1,
    "problem": "genetic_switch_gardner2000",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
     "roadrunner"
@@ -85,7 +91,7 @@
    "error": "OTHER_STATE: at point 15 (alpha_2=76.6061) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 87/100 points agree)",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -98,7 +104,7 @@
    "position": 5,
    "problem": "tcr_signaling_bistability_lipniacki2008",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
     "roadrunner"
@@ -110,7 +116,7 @@
    "error": "OTHER_STATE: at point 18 (N_agonist=695.193) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (MEK(s~pp) off by 9.92e+03 of the tolerance; 8/20 points agree)",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -123,7 +129,7 @@
    "position": 7,
    "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
     "roadrunner"
@@ -135,7 +141,7 @@
    "error": "OFF_MANIFOLD: at point 0 (CaM4_tot=0.0001) a conservation law's total moved by 0.918 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/camkii_holoenzyme_activation_michalski2012_pp1/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -148,7 +154,7 @@
    "position": 8,
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
     "roadrunner"
@@ -160,7 +166,7 @@
    "error": "NOT_A_STEADY_STATE: at point 40 (r=100) S(a~0,e~0,f~1,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U,y~U) has a net rate 0.959 of its gross flux (tolerance 0.0001)",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -173,7 +179,7 @@
    "position": 10,
    "problem": "beta_catenin_destruction_complex_barua2013",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
     "roadrunner"
@@ -185,7 +191,7 @@
    "error": "RuntimeError: steadyState() failed at point 0: SteadyStateSolver failed to solve presimulation program: Jacobian matrix singular in NLEQ. Failed to converge to steady state. Check if Jacobian matrix is non-invertible or steady state solution does not exist.",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -243,6 +249,78 @@
   },
   {
    "source": "published",
+   "snapshot": "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ode-antimony",
+   "position": 2,
+   "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
+   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.313 (BASICO 0.93)",
+   "label": "COPASI 4.49.313 (BASICO 0.93)",
+   "kind": "crash",
+   "symptom": "crashed: killed by signal 11",
+   "error": "crashed: killed by signal 11",
+   "evidence": [
+    "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/pi3k_akt_mapk_melanoma_pappalardo2016_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.json"
+   ],
+   "issue": [
+    "https://tracker.copasi.org/show_bug.cgi?id=3374"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ode-antimony",
+   "position": 9,
+   "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.313 (BASICO 0.93)",
+   "label": "COPASI 4.49.313 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 3600 s per-engine budget (stopped in: first solve)",
+   "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: first solve)",
+   "evidence": [
+    "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/mapk_adaptive_resistance_frohlich2023_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ode-net",
+   "position": 10,
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "setting": "auto",
+   "engine": "copasi",
+   "variants": [
+    "copasi"
+   ],
+   "engine_version": "4.49.313 (BASICO 0.93)",
+   "label": "COPASI 4.49.313 (BASICO 0.93)",
+   "kind": "timeout",
+   "symptom": "no result within the 3600 s per-engine budget (stopped in: first solve)",
+   "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: first solve)",
+   "evidence": [
+    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
    "snapshot": "sens-net/bngsim-0.20.0-ffa0ddc5ec43",
    "suite": "sens-net",
    "position": 1,
@@ -280,8 +358,8 @@
    "engine_version": "4.49.313 (BASICO 0.93)",
    "label": "COPASI 4.49.313 (BASICO 0.93)",
    "kind": "crash",
-   "symptom": "COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-14T18:17:54<",
-   "error": "RuntimeError: COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-14T18:17:54<",
+   "symptom": "COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-16T00:55:36<",
+   "error": "RuntimeError: COPASI time-course sensitivities run failed: >WARNING(filtered) 2026-12-16T00:55:36<",
    "evidence": [
     "sens-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/sens/igf1r_ligand_binding_erickson2019/bngsim-vs-amici-run_network_fd-copasi/auto/correctness.json"
    ],
@@ -440,7 +518,7 @@
    "position": 1,
    "problem": "genetic_switch_gardner2000",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
     "copasi"
@@ -452,7 +530,7 @@
    "error": "OTHER_STATE: at point 13 (alpha_2=66.5253) it returned an unstable steady state (a saddle or a source, where nothing can rest) that the integration from the initial state does not reach (R1() off by 1e+04 of the tolerance; 90/100 points agree)",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/genetic_switch_gardner2000/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -465,7 +543,7 @@
    "position": 5,
    "problem": "tcr_signaling_bistability_lipniacki2008",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
     "copasi"
@@ -477,7 +555,7 @@
    "error": "RuntimeError: COPASI steady state not found at point 0",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/tcr_signaling_bistability_lipniacki2008/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -490,7 +568,7 @@
    "position": 6,
    "problem": "scaffolded_mapk_cascade_kocieniewski2012",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
     "copasi"
@@ -502,7 +580,7 @@
    "error": "RuntimeError: COPASI steady state not found at point 3",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/scaffolded_mapk_cascade_kocieniewski2012/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -515,7 +593,7 @@
    "position": 8,
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
     "copasi"
@@ -527,7 +605,7 @@
    "error": "RuntimeError: COPASI steady state not found at point 24",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/membrane_anchored_multisite_phosphorylation_dushek2011/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -540,7 +618,7 @@
    "position": 10,
    "problem": "beta_catenin_destruction_complex_barua2013",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
     "copasi"
@@ -552,7 +630,7 @@
    "error": "RuntimeError: COPASI steady state not found at point 0",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/beta_catenin_destruction_complex_barua2013/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -595,13 +673,37 @@
    "variants": [
     "amici"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "timeout",
    "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
     "ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/mapk_adaptive_resistance_frohlich2023_antimony/bngsim-vs-roadrunner-copasi-amici/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ode-net",
+   "position": 8,
+   "problem": "endothelial_vegfr2_and_cd47_signaling_zhang2023",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl",
+   "setting": "auto",
+   "engine": "amici",
+   "variants": [
+    "amici"
+   ],
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
+   "kind": "timeout",
+   "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
+   "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
+   "evidence": [
+    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/endothelial_vegfr2_and_cd47_signaling_zhang2023/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -619,13 +721,13 @@
    "variants": [
     "amici"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "timeout",
    "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
-    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
+    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json"
    ],
    "issue": [
     "https://github.com/AMICI-dev/AMICI/issues/3765"
@@ -643,13 +745,13 @@
    "variants": [
     "amici"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "timeout",
    "symptom": "no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "error": "TIMEOUT: no result within the 3600 s per-engine budget (stopped in: SBML import + C++ compile)",
    "evidence": [
-    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici/auto/correctness.json"
+    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json"
    ],
    "issue": [
     "https://github.com/AMICI-dev/AMICI/issues/3765"
@@ -667,8 +769,8 @@
    "variants": [
     "amici"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "AMICI simulation failed with status -1 (too much work: it used up its step budget for the whole run, AMICI's default of 10000 steps, before t = 71323.5)",
    "error": "RuntimeError: AMICI simulation failed with status -1 (too much work: it used up its step budget for the whole run, AMICI's default of 10000 steps, before t = 71323.5)",
@@ -691,8 +793,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-4, 0, 0])",
@@ -715,8 +817,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 60 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 60 with status -99 (posteq_status [-4, 0, 0])",
@@ -740,8 +842,8 @@
     "amici_newton",
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 9 (koff=0.0263665) a conservation law's total moved by 0.004 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "error": "OFF_MANIFOLD: at point 9 (koff=0.0263665) a conservation law's total moved by 0.004 of itself (tolerance 1e-06): a state the initial state cannot reach",
@@ -764,8 +866,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
@@ -788,8 +890,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
@@ -812,8 +914,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
@@ -837,8 +939,8 @@
     "amici_newton",
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 0 (CaM4_tot=0.0001) a conservation law's total moved by 0.532 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "error": "OFF_MANIFOLD: at point 0 (CaM4_tot=0.0001) a conservation law's total moved by 0.532 of itself (tolerance 1e-06): a state the initial state cannot reach",
@@ -862,8 +964,8 @@
     "amici_newton",
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 18 (r=0.630957) a conservation law's total moved by 1 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "error": "OFF_MANIFOLD: at point 18 (r=0.630957) a conservation law's total moved by 1 of itself (tolerance 1e-06): a state the initial state cannot reach",
@@ -887,8 +989,8 @@
     "amici_newton",
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 8 (Rtot=0.45) a conservation law's total moved by 0.0431 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "error": "OFF_MANIFOLD: at point 8 (Rtot=0.45) a conservation law's total moved by 0.0431 of itself (tolerance 1e-06): a state the initial state cannot reach",
@@ -906,19 +1008,19 @@
    "position": 9,
    "problem": "shp2_regulation_and_function_barua2007",
    "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
-   "setting": "amici-direct, newton",
+   "setting": "amici-direct, integration",
    "engine": "amici",
    "variants": [
     "amici"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "wrong answer",
    "symptom": "NOT_A_STEADY_STATE: at point 0 (Rtot=0.05) R(DD!1,Y1~P,Y2~P).R(DD!1,Y1~P,Y2~P) has a net rate 0.000156 of its gross flux (tolerance 0.0001)",
    "error": "NOT_A_STEADY_STATE: at point 0 (Rtot=0.05) R(DD!1,Y1~P,Y2~P).R(DD!1,Y1~P,Y2~P) has a net rate 0.000156 of its gross flux (tolerance 0.0001)",
    "evidence": [
     "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json",
-    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/newton/correctness.json"
+    "ss-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/shp2_regulation_and_function_barua2007/bngsim-vs-run_network-roadrunner-copasi-amici/integration/correctness.json"
    ],
    "issue": [
     "not filed yet"
@@ -936,8 +1038,8 @@
    "variants": [
     "amici_newton"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "wrong answer",
    "symptom": "in amici_newton: NOT_A_STEADY_STATE: at point 10 (APCtot=3.18554e+06) APC(a15,a20~P,s) has a net rate 0.000506 of its gross flux (tolerance 0.0001)",
    "error": "NOT_A_STEADY_STATE: at point 10 (APCtot=3.18554e+06) APC(a15,a20~P,s) has a net rate 0.000506 of its gross flux (tolerance 0.0001)",
@@ -960,8 +1062,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
@@ -984,8 +1086,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 12 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 12 with status -99 (posteq_status [-4, 0, 0])",
@@ -1008,8 +1110,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 10 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 10 with status -99 (posteq_status [-4, 0, 0])",
@@ -1032,8 +1134,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 17 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 17 with status -99 (posteq_status [-4, 0, 0])",
@@ -1057,8 +1159,8 @@
     "amici_newton",
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 2 (MAPKK=15) a conservation law's total moved by 1.21 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "error": "OFF_MANIFOLD: at point 2 (MAPKK=15) a conservation law's total moved by 1.21 of itself (tolerance 1e-06): a state the initial state cannot reach",
@@ -1081,8 +1183,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
@@ -1105,8 +1207,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 16 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 16 with status -99 (posteq_status [-4, 0, 0])",
@@ -1129,8 +1231,8 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-4, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-4, 0, 0])",
@@ -1154,8 +1256,8 @@
     "amici_newton",
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton, amici_newton_only: OFF_MANIFOLD: at point 0 (a_basal=0.0668, a_k8=0.0273, a_k5_k5k12=2.062, a_k12_k5k12=0.5519, a_k16_k12k16=0.6959, a_k5k12_k5k8k12=0.3253, a_k12k16_k8k12k16=2.2055, a_k8k12k16_4ac=3.5917) a conservation law's total moved by 0.996 of itself (tolerance 1e-06): a state the initial state cannot reach",
    "error": "OFF_MANIFOLD: at point 0 (a_basal=0.0668, a_k8=0.0273, a_k5_k5k12=2.062, a_k12_k5k12=0.5519, a_k16_k12k16=0.6959, a_k5k12_k5k8k12=0.3253, a_k12k16_k8k12k16=2.2055, a_k8k12k16_4ac=3.5917) a conservation law's total moved by 0.996 of itself (tolerance 1e-06): a state the initial state cannot reach",
@@ -1178,13 +1280,61 @@
    "variants": [
     "amici_newton_only"
    ],
-   "engine_version": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "label": "AMICI 1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
+   "engine_version": "1.3.0",
+   "label": "AMICI 1.3.0",
    "kind": "crash",
    "symptom": "in amici_newton_only: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "error": "RuntimeError: AMICI steady state failed at point 0 with status -99 (posteq_status [-3, 0, 0])",
    "evidence": [
     "ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/jobs/steady_state/carbohydrate_flux_oxidative_stress_ralser2007/bngsim-vs-run_network-roadrunner-copasi-amici-amici_newton-amici_newton_only/amici-direct/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ode-net",
+   "position": 9,
+   "problem": "mapk_adaptive_resistance_frohlich2023",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "setting": "auto",
+   "engine": "bng3",
+   "variants": [
+    "bng3"
+   ],
+   "engine_version": "3.0.0a1",
+   "label": "BNG3 3.0.0a1",
+   "kind": "crash",
+   "symptom": "Could not parse .net species pattern: @PM:EGFR(KD,Tyr~u,rtkf,ub~false)",
+   "error": "RuntimeError: Could not parse .net species pattern: @PM:EGFR(KD,Tyr~u,rtkf,ub~false)",
+   "evidence": [
+    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/mapk_adaptive_resistance_frohlich2023/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json"
+   ],
+   "issue": [
+    "not filed yet"
+   ]
+  },
+  {
+   "source": "published",
+   "snapshot": "ode-net/bngsim-0.20.0-ffa0ddc5ec43",
+   "suite": "ode-net",
+   "position": 10,
+   "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "setting": "auto",
+   "engine": "bng3",
+   "variants": [
+    "bng3"
+   ],
+   "engine_version": "3.0.0a1",
+   "label": "BNG3 3.0.0a1",
+   "kind": "crash",
+   "symptom": "CVODE failed with flag -1 after reaching the internal step budget",
+   "error": "RuntimeError: CVODE failed with flag -1 after reaching the internal step budget",
+   "evidence": [
+    "ode-net/bngsim-0.20.0-ffa0ddc5ec43/jobs/ode/ksr1_raf_mek_inhibitor_response_imoto2026/bngsim-vs-run_network-roadrunner-copasi-amici-bng3/auto/correctness.json"
    ],
    "issue": [
     "not filed yet"

@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-run_network-roadrunner-copasi",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -182,29 +171,29 @@
  "kind": "correctness",
  "measurements": {
   "bngsim": {
-   "codegen_seconds": 0.0012133549898862839,
-   "cold_seconds": 15210.38065514667,
+   "codegen_seconds": 0.0017160773277282715,
+   "cold_seconds": 15099.410655247979,
    "diagnostics": {
     "n_negative_crossings": 0,
     "n_reverse_fires": 0,
     "n_rounded_populations": 0,
     "propensity_backend": "interpreted"
    },
-   "ensemble_seconds": 15210.170283237007,
+   "ensemble_seconds": 15099.323389769997,
    "events_per_trajectory": {
     "max": 43999062.0,
     "mean": 6115902.7866,
     "median": 118715.0
    },
    "input": "sbml (Model.from_sbml)",
-   "load_seconds": 0.208333654794842,
+   "load_seconds": 0.0848385188728571,
    "method": "ssa",
    "propensity_backend": "interpreted",
    "seed": 1
   },
   "derived_network": {
    "bngsim_only": [],
-   "conversion_seconds": 0.18847643304616213,
+   "conversion_seconds": 0.05010675732046366,
    "converter_notes": [],
    "faithfulness": {
     "atol": 1e-18,
@@ -235,13 +224,13 @@
     "sbml_only": 3,
     "sbml_reactions": 8
    },
-   "netgen_seconds": 0.6828523930162191,
+   "netgen_seconds": 0.6414301600307226,
    "network": {
     "reactions": 11,
     "species": 6
    },
    "phases": 1,
-   "seconds": 2.0045601027086377
+   "seconds": 1.8008451592177153
   },
   "engine_budget_seconds": 28800.0,
   "ensembles": {
@@ -303,45 +292,45 @@
   },
   "part_sources": {
    "bngsim": {
-    "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+    "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
     "dirty": false,
-    "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+    "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
    },
    "copasi": {
-    "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+    "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
     "dirty": false,
-    "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+    "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
    },
    "roadrunner": {
-    "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
+    "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
     "dirty": false,
-    "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+    "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
    },
    "run_network": {
-    "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-    "dirty": false,
-    "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+    "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+    "dirty": true,
+    "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
    }
   },
   "references": {
    "copasi": {
-    "cold_seconds": 7384.081426284043,
-    "ensemble_seconds": 7382.437162161048,
+    "cold_seconds": 7488.897173319943,
+    "ensemble_seconds": 7487.33328282088,
     "first_seed": 30000001,
-    "load_seconds": 0.09064622502774,
+    "load_seconds": 0.1135724289342761,
     "method": "direct method (Gillespie)",
     "output": "particle number",
     "quantity_unit": "# (imported as #)",
-    "start_seconds": 0.0004507669946178794,
+    "start_seconds": 0.0005856519564986229,
     "version": "4.49.313"
    },
    "roadrunner": {
-    "cold_seconds": 8490.018422471825,
-    "ensemble_seconds": 8489.37497614231,
+    "cold_seconds": 8221.98693755176,
+    "ensemble_seconds": 8221.645439467859,
     "first_seed": 20000001,
     "input": "sbml",
     "integrator": "gillespie (fixed output steps)",
-    "load_seconds": 0.24431978585198522,
+    "load_seconds": 0.15121010597795248,
     "output": "amount",
     "reset": "resetAll",
     "version": "2.12.0"
@@ -367,20 +356,20 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 403406848,
-  "rss_self_bytes": 403406848,
+  "rss_children_bytes": 406298624,
+  "rss_self_bytes": 406298624,
   "scratch_bytes": 20480
  },
  "not_applicable": {
   "run_network": "the derived network does not have the SBML's jumps (the same ODE, another jump process): 6 derived and 3 SBML reaction(s) have no counterpart; e.g. the derived network has a reaction changing +1 Abeta that the other lacks"
  },
  "outcome": "PASS",
- "peak_rss_bytes": 403406848,
+ "peak_rss_bytes": 406298624,
  "pinned_cpu": 0,
  "problem": "abeta_dimer_aggregation_proctor2012",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T05:20:27.966617+00:00",
+ "started": "2026-12-16T11:06:18.357418+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -393,7 +382,7 @@
   "bytes": 4467038,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 274220923 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 274220727 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "ae51b0d4013a851fab3b323ed8f5a64c79c1d49c658f1d01b3952e285921e8b3"
  },
  "verdicts": {
@@ -468,6 +457,6 @@
    "z_max_variance": 2.4515726609790747
   }
  },
- "wall_seconds": 3.0865033860318363,
+ "wall_seconds": 2.854932297952473,
  "whole_node": false
 }

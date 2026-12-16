@@ -3,26 +3,15 @@
  "engines": "bngsim-vs-bionetgen",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -72,9 +61,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -196,20 +185,20 @@
  "kind": "timing",
  "measurements": {
   "engine_roles": {
-   "bionetgen": "warm, in-process (PyBNF NetModel; BNG2.pl per evaluation)",
+   "bionetgen": "warm, in-process (PyBioNetFit NetModel; BNG2.pl per evaluation)",
    "bngsim": "warm, in-process (PyBNF BngsimModel)"
   },
   "first_solve": {
    "bionetgen": {
-    "from": "PyBNF session",
-    "seconds": 1.0780736993377407
+    "from": "PyBioNetFit session",
+    "seconds": 1.293975674990742
    },
    "bngsim": {
-    "from": "PyBNF session",
-    "seconds": 0.13264182910677932
+    "from": "PyBioNetFit session",
+    "seconds": 0.13766618181640902
    }
   },
-  "objective": "PyBNF reduced objective (evaluate_multiple)",
+  "objective": "PyBioNetFit reduced objective (evaluate_multiple)",
   "parameters": {
    "n": 8,
    "names": [
@@ -225,17 +214,17 @@
   },
   "per_evaluation": {
    "bionetgen": {
-    "ci_high": 1.3144438992520528,
-    "ci_low": 1.2103064612352423,
+    "ci_high": 1.2910651775697868,
+    "ci_low": 1.2407925148450194,
     "confidence": 0.95,
-    "median_seconds": 1.2576387557644575,
+    "median_seconds": 1.2751343212356525,
     "rounds": 5
    },
    "bngsim": {
-    "ci_high": 0.16311823864955277,
-    "ci_low": 0.13197655552288606,
+    "ci_high": 0.1584397011126081,
+    "ci_low": 0.12834346826587403,
     "confidence": 0.95,
-    "median_seconds": 0.13411649323201605,
+    "median_seconds": 0.1417453255770462,
     "rounds": 5
    }
   },
@@ -264,36 +253,36 @@
   ],
   "presim": {
    "bionetgen": {
-    "codegen_seconds": 2.6837177011184394,
-    "load_seconds": 1.3710762662813067,
-    "role": "warm, in-process (PyBNF session)"
+    "codegen_seconds": 1.7258686437271535,
+    "load_seconds": 0.8627733569592237,
+    "role": "warm, in-process (PyBioNetFit session)"
    },
    "bngsim": {
-    "codegen_seconds": 10.84545835107565,
-    "load_seconds": 1.4161360305733979,
-    "role": "warm, in-process (PyBNF session)"
+    "codegen_seconds": 10.721757439430803,
+    "load_seconds": 1.6379170319996774,
+    "role": "warm, in-process (PyBioNetFit session)"
    }
   },
   "repetitions": {
    "pass_seconds": {
     "bionetgen": [
-     25.816605931147933,
-     27.60332188429311,
-     27.285523183178157,
-     25.416435685940087,
-     26.410413871053606
+     26.056642811745405,
+     26.71759682195261,
+     26.777820745948702,
+     27.11236872896552,
+     26.779620576649904
     ],
     "bngsim": [
-     2.8083344930782914,
-     3.175406860653311,
-     3.4254830116406083,
-     2.816446357872337,
-     2.7715076659806073
+     2.7328770738095045,
+     2.97665183711797,
+     2.695212833583355,
+     3.3272337233647704,
+     3.2356396540999413
     ]
    },
    "per_evaluation_seconds": {
-    "bionetgen": "[1.22936219 1.3144439  1.29931063 1.21030646 1.25763876]",
-    "bngsim": "[0.13373021 0.15120985 0.16311824 0.13411649 0.13197656]"
+    "bionetgen": "[1.24079251 1.27226652 1.27513432 1.29106518 1.27522003]",
+    "bngsim": "[0.130137   0.14174533 0.12834347 0.1584397  0.15407808]"
    },
    "rounds": 5,
    "warmup_rounds": 1
@@ -393,8 +382,8 @@
   "sessions": {
    "bionetgen": {
     "backend": "bionetgen",
-    "initialize_seconds": 2.6837177011184394,
-    "load_seconds": 1.3710762662813067,
+    "initialize_seconds": 1.7258686437271535,
+    "load_seconds": 0.8627733569592237,
     "models": [
      "NetModel"
     ],
@@ -412,8 +401,8 @@
    },
    "bngsim": {
     "backend": "bngsim",
-    "initialize_seconds": 10.84545835107565,
-    "load_seconds": 1.4161360305733979,
+    "initialize_seconds": 10.721757439430803,
+    "load_seconds": 1.6379170319996774,
     "models": [
      "BngsimModel"
     ],
@@ -432,34 +421,34 @@
   },
   "times": {
    "bionetgen": {
-    "ci_high": 1.3144438992520528,
-    "ci_low": 1.2103064612352423,
+    "ci_high": 1.2910651775697868,
+    "ci_low": 1.2407925148450194,
     "confidence": 0.95,
-    "median_seconds": 1.2576387557644575,
+    "median_seconds": 1.2751343212356525,
     "rounds": 5
    },
    "bngsim": {
-    "ci_high": 0.16311823864955277,
-    "ci_low": 0.13197655552288606,
+    "ci_high": 0.1584397011126081,
+    "ci_low": 0.12834346826587403,
     "confidence": 0.95,
-    "median_seconds": 0.13411649323201605,
+    "median_seconds": 0.1417453255770462,
     "rounds": 5
    }
   }
  },
  "memory": {
   "ran_alone": true,
-  "rss_children_bytes": 299716608,
-  "rss_self_bytes": 169332736,
-  "scratch_bytes": 484928
+  "rss_children_bytes": 300367872,
+  "rss_self_bytes": 173264896,
+  "scratch_bytes": 484956
  },
  "outcome": "PASS",
- "peak_rss_bytes": 299716608,
+ "peak_rss_bytes": 300367872,
  "pinned_cpu": 0,
  "problem": "fit_cstar_trkb_rukhlenko2022",
  "schema": 1,
  "setting": "fixed-points",
- "started": "2026-12-15T06:09:52.968834+00:00",
- "wall_seconds": 230.35842913296074,
+ "started": "2026-12-16T15:54:47.983527+00:00",
+ "wall_seconds": 232.16173582477495,
  "whole_node": false
 }

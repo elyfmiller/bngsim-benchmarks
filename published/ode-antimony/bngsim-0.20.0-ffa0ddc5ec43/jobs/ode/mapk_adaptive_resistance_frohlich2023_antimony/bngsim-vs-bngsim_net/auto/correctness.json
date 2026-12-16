@@ -8,26 +8,15 @@
  "engines": "bngsim-vs-bngsim_net",
  "environment": {
   "amici": {
-   "backports": [
-    "AMICI-dev/AMICI#3566",
-    "AMICI-dev/AMICI#3615",
-    "AMICI-dev/AMICI#3627"
-   ],
-   "label": "1.2.0 + backported fixes (wshlavacek/AMICI v1.2.0-bench.2, f9f0dfe3)",
-   "patched": true,
-   "source": {
-    "commit": "f9f0dfe35e1299145da0379797f565e71eed5e5d",
-    "subdirectory": "python/sdist",
-    "tag": "v1.2.0-bench.2",
-    "url": "https://github.com/wshlavacek/AMICI.git",
-    "vcs": "git"
-   },
-   "version": "1.2.0"
+   "version": "1.3.0"
   },
   "bionetgen": {
    "fetched": true,
    "sha256": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
    "version": "2.9.5"
+  },
+  "bng3": {
+   "version": "3.0.0a1"
   },
   "bngsim": {
    "build_commit": "ffa0ddc5ec43",
@@ -77,9 +66,9 @@
    }
   },
   "harness_source": {
-   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
-   "dirty": false,
-   "source_sha256": "d693a8430b2d526d788d1f8f7a2d500a95796b086949aec99bbb6dfe52d508e8"
+   "commit": "1d12feecca66695d300ffb032875a06a21ccadca",
+   "dirty": true,
+   "source_sha256": "7798333ede064cd2b73df31eb1baa6f0a4d5e7f840d43a04a7c823894e3333cb"
   },
   "host": {
    "boost": null,
@@ -184,7 +173,7 @@
    "ant_sha256": "378e31d37465470c534c4d137bd7483cabfb97f35bde4807f1cfd26e39414b7a",
    "antimony": "3.3.0",
    "compared_species": 1612,
-   "conversion_seconds": 92.7338065369986,
+   "conversion_seconds": 101.13164728181437,
    "from": "bngl",
    "readback": {
     "compared_species": 1612,
@@ -192,7 +181,7 @@
     "reactions": 17516,
     "species": 1612
    },
-   "readback_seconds": 101.27492228895426,
+   "readback_seconds": 111.20907399291173,
    "sbml_sha256": "4acea4a978c562c63e75189adb88c691c85d4932f50fb4f13be85da24291edcd",
    "via": "BNGL -> .net (BNG2.pl) -> SBML (bngsim.convert.write_sbml) -> Antimony"
   },
@@ -200,13 +189,14 @@
    "atol": "float (per-species ceiling)",
    "codegen_backend": "cc",
    "codegen_cache_hit": false,
-   "codegen_seconds": 118.07441435288638,
-   "cold_seconds": 284.6289622844197,
+   "codegen_seconds": 131.2265736842528,
+   "cold_seconds": 313.1451368080452,
    "input": "antimony (Model.from_antimony)",
    "jacobian": "analytical",
-   "jacobian_seconds": 26.042294661980122,
+   "jacobian_seconds": 28.176429519895464,
    "linear_solver": "KLU",
-   "load_seconds": 137.08402306120843,
+   "load_seconds": 149.83973700599745,
+   "record": "species",
    "solver_stats": {
     "linear_solver": 1,
     "n_dense_blas_factorizations": 0,
@@ -226,7 +216,7 @@
    }
   },
   "engine_budget_seconds": 3600.0,
-  "netgen_seconds": 43.76440356019884,
+  "netgen_seconds": 46.80495904199779,
   "network": {
    "reactions": 17516,
    "species": 1612
@@ -236,13 +226,14 @@
     "atol": "float (per-species ceiling)",
     "codegen_backend": "cc",
     "codegen_cache_hit": false,
-    "codegen_seconds": 118.28970493003726,
-    "cold_seconds": 135.04201687406749,
+    "codegen_seconds": 134.93840096890926,
+    "cold_seconds": 153.79428639402613,
     "input": ".net (Model.from_net)",
     "jacobian": "analytical",
-    "jacobian_seconds": 14.309580524917692,
+    "jacobian_seconds": 16.112588268704712,
     "linear_solver": "KLU",
-    "load_seconds": 0.25802962807938457,
+    "load_seconds": 0.2585247987881303,
+    "record": "species",
     "solver_stats": {
      "linear_solver": 1,
      "n_dense_blas_factorizations": 0,
@@ -277,17 +268,17 @@
   }
  },
  "memory": {
-  "rss_children_bytes": 3168333824,
-  "rss_self_bytes": 3168333824,
+  "rss_children_bytes": 3171344384,
+  "rss_self_bytes": 3171344384,
   "scratch_bytes": 74338304
  },
  "outcome": "PASS",
- "peak_rss_bytes": 3168333824,
- "pinned_cpu": 35,
+ "peak_rss_bytes": 3171344384,
+ "pinned_cpu": 11,
  "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
  "schema": 1,
  "setting": "auto",
- "started": "2026-12-15T01:39:32.257202+00:00",
+ "started": "2026-12-16T08:09:02.524717+00:00",
  "trajectories": {
   "arrays": [
    "bngsim",
@@ -298,7 +289,7 @@
   "bytes": 4902228,
   "file": "correctness.npz",
   "in_snapshot": false,
-  "note": "not in this snapshot: the suite's stored trajectories total 33146483 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
+  "note": "not in this snapshot: the suite's stored trajectories total 30522403 bytes, over the 5000000-byte limit; bytes and sha256 identify the file",
   "sha256": "b7cfb026e7d0b98217d125c4edc0a7c2e20bd5bfd1f16925aa52636228ffabca"
  },
  "verdicts": {
@@ -348,6 +339,6 @@
    "vendored_passed": true
   }
  },
- "wall_seconds": 673.7746567828581,
+ "wall_seconds": 743.808734905906,
  "whole_node": false
 }

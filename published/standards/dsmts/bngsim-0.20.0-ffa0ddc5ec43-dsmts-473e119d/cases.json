@@ -11,7 +11,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.902,
+  "elapsed_sec": 12.313,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -44,7 +44,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.566,
+  "elapsed_sec": 11.493,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -77,7 +77,7 @@
   "n_y_failures": 3,
   "z_max": 2.1979192215688443,
   "y_max": 7.77544800338547,
-  "elapsed_sec": 12.926,
+  "elapsed_sec": 12.81,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": true,
@@ -132,7 +132,7 @@
   "n_y_failures": 0,
   "z_max": 2.245688765989303,
   "y_max": 1.19766965777231,
-  "elapsed_sec": 10.704,
+  "elapsed_sec": 11.723,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -165,7 +165,7 @@
   "n_y_failures": 0,
   "z_max": 2.692921810031941,
   "y_max": 1.0371838885456097,
-  "elapsed_sec": 92.472,
+  "elapsed_sec": 104.453,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -198,7 +198,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 12.047,
+  "elapsed_sec": 12.823,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -243,7 +243,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 12.017,
+  "elapsed_sec": 12.57,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -288,7 +288,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.934,
+  "elapsed_sec": 11.557,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -321,7 +321,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.445,
+  "elapsed_sec": 11.624,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -354,7 +354,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.667,
+  "elapsed_sec": 12.541,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -387,7 +387,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047896506103184,
   "y_max": 2.367801005371695,
-  "elapsed_sec": 11.141,
+  "elapsed_sec": 11.172,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -420,7 +420,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.432,
+  "elapsed_sec": 11.67,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -453,7 +453,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.5,
+  "elapsed_sec": 12.382,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -486,7 +486,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.128,
+  "elapsed_sec": 11.167,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -519,7 +519,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.264,
+  "elapsed_sec": 11.213,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -552,7 +552,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 11.184,
+  "elapsed_sec": 10.966,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -585,7 +585,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 9.348,
+  "elapsed_sec": 9.493,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -618,7 +618,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047896506103184,
   "y_max": 2.367801005371695,
-  "elapsed_sec": 8.95,
+  "elapsed_sec": 8.541,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -651,7 +651,7 @@
   "n_y_failures": 0,
   "z_max": 2.2047892601972605,
   "y_max": 2.183558417085354,
-  "elapsed_sec": 12.714,
+  "elapsed_sec": 12.826,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -696,7 +696,7 @@
   "n_y_failures": 0,
   "z_max": 1.5533782490026675,
   "y_max": 1.7964567005810395,
-  "elapsed_sec": 10.966,
+  "elapsed_sec": 11.181,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -729,7 +729,7 @@
   "n_y_failures": 0,
   "z_max": 2.464467707642493,
   "y_max": 2.1429487498173647,
-  "elapsed_sec": 11.931,
+  "elapsed_sec": 11.864,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -762,7 +762,7 @@
   "n_y_failures": 0,
   "z_max": 2.5299057343961597,
   "y_max": 2.4231390321351407,
-  "elapsed_sec": 11.379,
+  "elapsed_sec": 10.981,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -795,7 +795,7 @@
   "n_y_failures": 0,
   "z_max": 2.6425567374117103,
   "y_max": 2.215852208608093,
-  "elapsed_sec": 95.714,
+  "elapsed_sec": 105.578,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -828,7 +828,7 @@
   "n_y_failures": 0,
   "z_max": 2.464467707642493,
   "y_max": 2.1429487498173647,
-  "elapsed_sec": 11.83,
+  "elapsed_sec": 12.221,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -885,7 +885,7 @@
   "n_y_failures": 0,
   "z_max": 2.4644677804860318,
   "y_max": 2.142944301325147,
-  "elapsed_sec": 11.998,
+  "elapsed_sec": 12.369,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -942,7 +942,7 @@
   "n_y_failures": 0,
   "z_max": 2.464467707642493,
   "y_max": 2.1429487498173647,
-  "elapsed_sec": 11.924,
+  "elapsed_sec": 11.734,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -999,7 +999,7 @@
   "n_y_failures": 0,
   "z_max": 1.5533782490026675,
   "y_max": 1.7964567005810395,
-  "elapsed_sec": 11.198,
+  "elapsed_sec": 10.726,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1032,7 +1032,7 @@
   "n_y_failures": 0,
   "z_max": 1.5533782490026675,
   "y_max": 1.1403671472741077,
-  "elapsed_sec": 19.634,
+  "elapsed_sec": 20.279,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1065,7 +1065,7 @@
   "n_y_failures": 0,
   "z_max": 1.8941310884821079,
   "y_max": 1.1403671472741077,
-  "elapsed_sec": 20.137,
+  "elapsed_sec": 20.507,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1098,7 +1098,7 @@
   "n_y_failures": 0,
   "z_max": 1.4633125161190075,
   "y_max": 2.004476985881769,
-  "elapsed_sec": 9.745,
+  "elapsed_sec": 9.467,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1143,7 +1143,7 @@
   "n_y_failures": 0,
   "z_max": 1.6651979325508153,
   "y_max": 2.2930737492648916,
-  "elapsed_sec": 11.467,
+  "elapsed_sec": 11.602,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1188,7 +1188,7 @@
   "n_y_failures": 0,
   "z_max": 2.731387611426976,
   "y_max": 2.004476985881769,
-  "elapsed_sec": 23.972,
+  "elapsed_sec": 24.183,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1233,7 +1233,7 @@
   "n_y_failures": 0,
   "z_max": 4.971690611643424,
   "y_max": 3.602199447303536,
-  "elapsed_sec": 19.257,
+  "elapsed_sec": 19.131,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1504,7 +1504,7 @@
   "n_y_failures": 0,
   "z_max": 1.4633125161190075,
   "y_max": 2.004476985881769,
-  "elapsed_sec": 9.514,
+  "elapsed_sec": 9.091,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1537,7 +1537,7 @@
   "n_y_failures": 0,
   "z_max": 1.4633125161190075,
   "y_max": 2.004476985881769,
-  "elapsed_sec": 9.582,
+  "elapsed_sec": 9.2,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1570,7 +1570,7 @@
   "n_y_failures": 0,
   "z_max": 1.4633125161190075,
   "y_max": 2.004476985881769,
-  "elapsed_sec": 9.383,
+  "elapsed_sec": 9.241,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1603,7 +1603,7 @@
   "n_y_failures": 0,
   "z_max": 2.5166787606107657,
   "y_max": 3.5415661764880313,
-  "elapsed_sec": 11.244,
+  "elapsed_sec": 11.019,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1636,7 +1636,7 @@
   "n_y_failures": 0,
   "z_max": 1.530493835215957,
   "y_max": 1.4834735885723915,
-  "elapsed_sec": 11.695,
+  "elapsed_sec": 11.392,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
@@ -1669,7 +1669,7 @@
   "n_y_failures": 0,
   "z_max": 2.8180485696144975,
   "y_max": 3.167816239656809,
-  "elapsed_sec": 16.428,
+  "elapsed_sec": 16.143,
   "error": "",
   "annotations": {
    "y_test_noise_dominates": false,
