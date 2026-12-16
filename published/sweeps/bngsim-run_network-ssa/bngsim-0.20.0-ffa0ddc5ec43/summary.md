@@ -1,4 +1,4 @@
-## bngsim-runnetwork-ssa: BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble
+## bngsim-run_network-ssa: BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble
 
 425 of 425 models have a correctness result: BAD_TEST 4, DIFF 2, PASS 416, TIMEOUT 3.
 DIFF attributions by the sweep's checks: not_reproduced 1, unattributed 1.

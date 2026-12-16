@@ -1,4 +1,4 @@
-## bngsim-runnetwork: BNGsim vs BioNetGen's run_network: ODE on BNG .net networks
+## bngsim-run_network: BNGsim vs BioNetGen's run_network: ODE on BNG .net networks
 
 585 of 585 models have a correctness result: BAD_TEST 17, DIFF 2, EXCEPTION 1, PASS 560, REFERENCE_FAILED 5.
 DIFF attributions by the sweep's checks: attributed: both 1, unattributed 1.

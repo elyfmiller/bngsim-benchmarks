@@ -1077,7 +1077,7 @@ def test_bngsims_refusal_subclasses_are_refusals():
                           "the state is held within a few ulp of the surface")
 
 
-def test_bngsim_runnetwork_ssa_bngsim_out_of_budget_beside_run_network_is_a_timeout(
+def test_bngsim_run_network_ssa_bngsim_out_of_budget_beside_run_network_is_a_timeout(
         monkeypatch, tmp_path):
     from types import SimpleNamespace
 
@@ -1094,7 +1094,7 @@ def test_bngsim_runnetwork_ssa_bngsim_out_of_budget_beside_run_network_is_a_time
                         lambda fn, budget, w: {"error": out, "seconds": 0.0})
     rec = pair_ssa.run_correctness(SimpleNamespace(kind="correctness"), None,
                                    {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
-                                   sweeps.SWEEPS["bngsim-runnetwork-ssa"])
+                                   sweeps.SWEEPS["bngsim-run_network-ssa"])
     assert rec["outcome"] == "TIMEOUT" and rec["run_network_error"] == out
 
 
@@ -1137,8 +1137,9 @@ def test_how_bngsims_names_meet_sbml_ids_keys_the_sbml_and_antimony_correctness_
             if j.definition.get("bngsim_names") == ode.BNGSIM_NAMES:
                 keyed.add((name, j.kind))
     assert keyed == {(n, "correctness") for n in (
-        "rr-sbml", "amici-ode-sbml", "amici-sens-sbml", "settings-ode-sbml",
-        "settings-sens-sbml", "rr-antimony", "amici-ode-antimony", "amici-sens-antimony")}
+        "rr-sbml", "amici-ode-sbml", "amici-sens-sbml", "bngsim-bng3-sbml",
+        "settings-ode-sbml", "settings-sens-sbml", "rr-antimony", "amici-ode-antimony",
+        "amici-sens-antimony")}
 
 
 def test_the_sensitivity_path_hands_amici_the_sedml_step_count():

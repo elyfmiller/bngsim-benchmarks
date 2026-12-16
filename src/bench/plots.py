@@ -26,6 +26,7 @@ from .summary import _read_csv  # noqa: E402
 FIGURE_DIR = "figures"
 FIGURES = {
     "legacy-parity.svg": "BNGsim vs the legacy BioNetGen stack",
+    "bng3-parity.svg": "BNGsim vs BioNetGen 3 (BNG3)",
     "rr-parity.svg": "BNGsim vs libRoadRunner",
     "amici-parity.svg": "BNGsim vs AMICI",
     "network-free.svg": "BNGsim's network-free engines and standalone NFsim",
@@ -34,8 +35,10 @@ FIGURES = {
     "structure.svg": "Model structure across the sweep corpora",
 }
 FIGURE_FOR = {
-    "bngsim-runnetwork": "legacy-parity.svg",
-    "bngsim-runnetwork-ssa": "legacy-parity.svg",
+    "bngsim-run_network": "legacy-parity.svg",
+    "bngsim-run_network-ssa": "legacy-parity.svg",
+    "bngsim-bng3-net": "bng3-parity.svg",
+    "bngsim-bng3-sbml": "bng3-parity.svg",
     "bngsim-nfsim": "legacy-parity.svg",
     "rr-net": "rr-parity.svg",
     "rr-sbml": "rr-parity.svg",
@@ -186,11 +189,11 @@ def _svg(fig) -> str:
 
 def _legacy(published: Path) -> str:
     panels = [
-        ("bngsim-runnetwork", "other_solve_s", "bngsim_solve_s",
-         "(a) bngsim-runnetwork: ODE",
-         "run_network warm solve (s)", "BNGsim warm solve (s)"),
-        ("bngsim-runnetwork-ssa", "other_solve_s", "bngsim_solve_s",
-         "(b) bngsim-runnetwork-ssa: SSA",
+        ("bngsim-run_network", "other_solve_s", "bngsim_solve_s",
+         "(a) bngsim-run_network: ODE",
+         "run_network time / solve, start-up included (s)", "BNGsim warm solve (s)"),
+        ("bngsim-run_network-ssa", "other_solve_s", "bngsim_solve_s",
+         "(b) bngsim-run_network-ssa: SSA",
          "run_network time / replicate (s)", "BNGsim time / replicate (s)"),
         ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s",
          "(c) bngsim-nfsim: network-free",
@@ -201,6 +204,24 @@ def _legacy(published: Path) -> str:
         for ax, (sweep, xkey, ykey, title, xlabel, ylabel) in zip(axes, panels):
             _scatter(ax, _points(_rows(published, sweep), xkey, ykey), title=title,
                      xlabel=xlabel, ylabel=ylabel)
+    return _svg(fig)
+
+
+def _bng3(published: Path) -> str:
+    """BNG3 against BNGsim on the same ``.net``, and on the network derived from
+    BioModels SBML (BNG3 reads no SBML itself, and no Antimony)."""
+    panels = [
+        ("bngsim-bng3-net", "(a) bngsim-bng3-net: BNGL (.net)"),
+        ("bngsim-bng3-sbml", "(b) bngsim-bng3-sbml: BioModels SBML (derived .net)"),
+    ]
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.6), constrained_layout=True)
+        for ax, (sweep, title) in zip(axes, panels):
+            _scatter(ax, _points(_rows(published, sweep), "other_solve_s",
+                                 "bngsim_solve_s"),
+                     title=title,
+                     xlabel="BNG3 solve, reading the .net each run (s)",
+                     ylabel="BNGsim warm solve (s)")
     return _svg(fig)
 
 
@@ -626,6 +647,7 @@ def generated(published: Path | str) -> dict[Path, str]:
         return {}
     makers = {
         "legacy-parity.svg": _legacy,
+        "bng3-parity.svg": _bng3,
         "rr-parity.svg": _rr,
         "amici-parity.svg": _amici,
         "network-free.svg": _network_free,

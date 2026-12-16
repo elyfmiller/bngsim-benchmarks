@@ -111,10 +111,10 @@ def test_the_landing_page_has_a_collapsible_timing_table_for_every_suite():
     # The reference columns are ratios, not seconds: make that impossible to
     # misread as a faster reference when the number is large.
     assert "each reference column is that reference's time divided by BNGsim's" in text
-    assert "| BNGsim (s) | bionetgen / BNGsim |" in text
+    assert "| BNGsim (s) | PyBioNetFit / BNGsim |" in text
     # End-to-end fit quality belongs beside the time; fixed-point rows have no
     # single objective to show.
-    assert "| BNGsim objective | bionetgen objective |" in text
+    assert "| BNGsim objective | PyBioNetFit objective |" in text
     assert ("| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 39.1 | 3.9 | "
             "17.1718 | 14.2364 |") in text
     assert "fixed-point rows compare 21 shared parameter vectors" in text
@@ -152,8 +152,11 @@ def test_the_sweep_figures_are_generated_and_embedded():
     assert "reference warm solve (s)" not in files[rr] + files[amici]
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
     readme = summary.index_readme(idx)
-    for name, title in plots.FIGURES.items():
-        assert f"![{title}](sweeps/{plots.FIGURE_DIR}/{name})" in readme
+    # A figure is embedded once a published sweep uses it. New sweeps have no
+    # results yet, so their figure is generated but not linked on the landing page.
+    shown = {e["figure"] for e in idx["sweeps"] if e.get("figure")}
+    for name in shown:
+        assert f"![{plots.FIGURES[name]}](sweeps/{plots.FIGURE_DIR}/{name})" in readme
 
 
 def test_every_committed_csv_row_names_its_setting():
@@ -179,7 +182,8 @@ def test_publish_writes_the_snapshot_readme_from_its_own_files(spec_data, write_
     assert text == summary.snapshot_readme(summary.read_snapshot(dest))
     assert text.startswith(f"# ode-net: bngsim {PIN} ({BNGSIM.build_commit})\n")
     for line in (f"- BNGsim: {PIN}, build {BNGSIM.build_commit}",
-                 "- Environment: BioNetGen 2.9.3, libRoadRunner 2.11.0, COPASI 4.48.311, "
+                 "- Environment: BioNetGen 2 distribution 2.9.3, libRoadRunner 2.11.0, "
+                 "COPASI 4.48.311, "
                  "AMICI 1.1.0",
                  "- Harness: bench 0.1.0 at commit cccccccccccc",
                  "- Timing node: Some CPU @ 2.10GHz, x86_64, Linux",
@@ -643,7 +647,8 @@ def test_every_other_suites_engines_compute_its_own_output():
 
 
 # A timing table's cell as people read it, back to the engine it names.
-_ENGINE_OF = {"rm_driver": "rulemonkey", "NFsim": "nfsim", "RuleMonkey vs NFsim": "bngsim"}
+_ENGINE_OF = {"rm_driver": "rulemonkey", "NFsim": "nfsim", "RuleMonkey vs NFsim": "bngsim",
+              "PyBioNetFit": "bionetgen"}
 
 
 def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:

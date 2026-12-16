@@ -26,8 +26,10 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | `amici-ode-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | plain ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-sens-antimony` | BNGsim vs AMICI | `ssys` (117) | the Antimony text | libantimony's SBML of the same text | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
 | `rm-nfsim` | BNGsim's RuleMonkey (`nf_exact`) vs BNGsim's NFsim (`nf_reject`) | `bngl-nf` (227) | BNG-XML | BNG-XML | ensembles of the observables; standalone NFsim 2.0.1 breaks a tie | time per trajectory of `nf_exact`, `nf_reject` and standalone NFsim |
-| `bngsim-runnetwork` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | BNGsim's warm solve against a fresh run_network process per solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
-| `bngsim-runnetwork-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
+| `bngsim-run_network` | BNGsim vs BioNetGen's run_network | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net` | ODE trajectories | BNGsim's warm solve against a fresh run_network process per solve, first solve, pre-sim (BNGsim's; run_network's is inside every solve) |
+| `bngsim-run_network-ssa` | BNGsim vs run_network, exact SSA | `bngl-ssa` (425) | the `.net`, whole counts | the same `.net` | ensembles of the species | time per trajectory |
+| `bngsim-bng3-net` | BNGsim vs BioNetGen 3 | `bngl-ode` (585) | the BNG-generated `.net` | the same `.net`, through BNG3's BNGL actions | ODE trajectories | BNGsim's warm solve against BNG3 re-reading the `.net` in every solve, first solve, pre-sim (BNGsim's; BNG3's read is inside every solve) |
+| `bngsim-bng3-sbml` | BNGsim vs BioNetGen 3 | `biomodels` (992) | the SBML | the network derived from the SBML for run_network, through BNG3's BNGL actions | ODE trajectories | as `bngsim-bng3-net`; a model with no faithful derived network is `NOT_APPLICABLE`, and, as in every pairwise sweep, timing is on the models where the two engines agree |
 | `bngsim-nfsim` | BNGsim's NFsim (`nf_reject`) vs standalone NFsim 2.0.1 (driven by BNG2.pl) | `bngl-nf` (227) | BNG-XML | BNG-XML (through BNG2.pl) | ensembles of the observables | time per trajectory of `nf_reject` and NFsim |
 
 AMICI is the one engine with two sweeps on each of its corpora: `amici-ode-*` for
@@ -75,7 +77,7 @@ Why each:
   `nf_reject`, each a ratio of times per trajectory. RuleMonkey's own driver
   `rm_driver` is the code `nf_exact` embeds: it runs only as a cross-check of the
   embedding on a disagreement, and casts no vote.
-- **bngsim-runnetwork, bngsim-runnetwork-ssa, bngsim-nfsim.** BioNetGen's own
+- **bngsim-run_network, bngsim-run_network-ssa, bngsim-nfsim.** BioNetGen's own
   simulators are what a BNGL model's author ran, on the inputs BioNetGen writes:
   run_network reads the generated `.net` for ODE and exact SSA, and NFsim the
   BNG-XML, each as BNG2.pl runs it. These sweeps put BNGsim against them on every
@@ -89,6 +91,24 @@ Why each:
   both engines. Network-free: BNGsim's `nf_reject` (the NFsim it embeds) against
   standalone NFsim 2.0.1, so this compares an engine with its own upstream; the
   rm-nfsim sweep compares BNGsim's two methods with each other.
+- **bngsim-bng3-net, bngsim-bng3-sbml.** BioNetGen 3 (BNG3) is BioNetGen 2's C++
+  successor and a separately installed 3.x package (the PyPI/import name
+  `bionetgen` is shared with PyBioNetGen, which is not BNG3). On a BNGL corpus it
+  reads the same `.net` as BNGsim and run_network, through `readFile` and `simulate`
+  BNGL actions with BNG3's own native CVODE backend, never its optional BNGsim
+  backend. On BioModels it does not read the SBML itself (that would test its
+  Atomizer): it reads the same network derived for run_network, and a model with
+  no faithful derived network is `NOT_APPLICABLE`, not a BNG3 failure. The
+  derivation already checks that BNGsim on the derived `.net` reproduces BNGsim on
+  the SBML. What it cannot do is make BNG2's conversion a BNG3 result: a BNG3
+  disagreement on the derived network is a normal `DIFF`, recorded and arbitrated
+  like any other, not a statement about the conversion. As in every pairwise
+  sweep, the timed comparison is the subset where the two simulators agree: the
+  whole corpus has a parity finding, and only a `PASS` is timed and contributes
+  ratios. BNG3 re-reads the `.net` in every run, so its timed solve includes that
+  input work, like run_network's fresh process but without the process start.
+  There is no BNG3 Antimony sweep: BNG3 reads no Antimony (the core ode-antimony
+  suite likewise leaves BNG3 out).
 
 For **every model** a sweep records one **parity finding** and, where the two engines
 agree, each timed engine's absolute times: its one-time *pre-simulation* cost (load,
@@ -216,7 +236,7 @@ unchanged:
   means and variances (DESIGN §5.3, alpha = 1e-3), on 100 trajectories per engine (50
   for a
   model lanl/bngsim's cost tiers class as slow, 20 as glacial, whose trajectories take
-  minutes); for `bngsim-runnetwork-ssa`, the same test on the species, on the
+  minutes); for `bngsim-run_network-ssa`, the same test on the species, on the
   subset's ensemble sizes (§2). The outcome vocabulary is the suites', with one
   reference: a BNGsim that ran out of its budget is TIMEOUT whatever the other engine
   did (one other engine failing beside it is no evidence that the model is at fault;
@@ -228,17 +248,22 @@ unchanged:
   `bngsim-nfsim` the `bngsim` side is
   `nf_reject` (EXCEPTION means BNGsim's NFsim failed, REFERENCE_FAILED standalone
   NFsim); in `rm-nfsim` both sides are BNGsim's, so a failure of either is BNGsim's
-  (TIMEOUT, UNSUPPORTED or EXCEPTION, never BAD_TEST or REFERENCE_FAILED). A record
+  (TIMEOUT, UNSUPPORTED or EXCEPTION, never BAD_TEST or REFERENCE_FAILED). Where the
+  other engine is a derived-network reader and the SBML has no faithful BNGL form
+  (BNG3 on BioModels), the model is `NOT_APPLICABLE`: no comparison exists, so it
+  is not a BNGsim result, not a BNG3 failure, and its timing is withheld. A record
   written before this rule (2026-12-06) can carry another label for the same stored
   errors: `bench sweep gather` lists such correctness jobs in `relabel.txt` beside its
   reports (re-run them with `bench sweep run --jobs-from <reports>/relabel.txt
   --correctness-only --force`), and publish counts them as not current.
   The trajectories (ensembles, tensors) are stored beside the record, arbiters'
   included.
-- **timing** runs only after a current correctness PASS: a timing compares two
-  engines' costs for the same answer, so a model where they disagree, where the other
-  engine failed or was refuted, or where BNGsim failed, is not timed (its row says
-  why it is withheld). The engines are interleaved round-robin on one pinned core
+- **timing** is the sweep's agreement subset. Every pairwise sweep, whatever its
+  engines or corpus, times only the models whose two simulators agree: a current
+  correctness PASS. A model where they disagree, where the other engine failed or
+  was refuted, or where BNGsim failed, is not timed (its row says why it is
+  withheld); its parity finding is still reported. The engines are interleaved
+  round-robin on one pinned core
   (DESIGN §7), each built once cold first, its first solve timed apart, then timed
   warm, every kept repetition checked against the first run; the AMICI sensitivity
   sweeps interleave each side's plain solve beside its sensitivity solve. Measuring
@@ -385,15 +410,18 @@ tables never include a sweep.
 A DIFF is never masked. What the sweep adds, in the same correctness job, is **which
 engine is wrong**, by checks that each may name a side (`bench.arbitration`):
 
-| Check | ODE sweeps (including the plain AMICI sweeps) | AMICI sensitivity sweeps | rm-nfsim | bngsim-nfsim | bngsim-runnetwork-ssa |
+| Check | ODE sweeps (including the plain AMICI sweeps) | AMICI sensitivity sweeps | rm-nfsim | bngsim-nfsim | bngsim-run_network-ssa |
 |---|---|---|---|---|---|
-| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` (libRoadRunner in `bngsim-runnetwork`) and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote | `rm_driver` (RuleMonkey's own driver, no code in common with NFsim) and exact SSA by run_network where the network is finite; BNGsim's `nf_exact` beside them, recorded without a vote | COPASI's and libRoadRunner's exact SSA on the exported SBML (each where it simulates the jump process exactly), and the exact moments where every propensity is at most linear |
+| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` (libRoadRunner in `bngsim-run_network`) and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote | `rm_driver` (RuleMonkey's own driver, no code in common with NFsim) and exact SSA by run_network where the network is finite; BNGsim's `nf_exact` beside them, recorded without a vote | COPASI's and libRoadRunner's exact SSA on the exported SBML (each where it simulates the jump process exactly), and the exact moments where every propensity is at most linear |
 | a **tight-tolerance re-run** of both sides (rtol a thousandth, at least 1e-12; atol a thousandth) | yes | yes | -- | -- | -- |
-| a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes (not in `bngsim-runnetwork`: run_network cannot cap its step) | -- | -- | -- | -- |
+| a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes (not in `bngsim-run_network`: run_network cannot cap its step) | -- | -- | -- | -- |
 | a **fresh draw** of both ensembles from new seeds | -- | -- | yes | yes | yes |
 
 The plain AMICI sweeps use the ODE column with their own third engines: libRoadRunner
-and COPASI on SBML and Antimony, run_network and COPASI on a `.net`.
+and COPASI on SBML and Antimony, run_network and COPASI on a `.net`. The BNG3 sweeps
+use libRoadRunner and COPASI on either corpus (on `.net`, both read the SBML exported
+from it), so a disagreement is checked against engines independent of both BNG3 and
+BioNetGen 2. BNG3 can cap its step, so the capped-step re-run applies to it.
 
 A third engine agreeing with one side and not the other votes against the other. A
 re-run whose two sides agree gives the converged answer; a side whose protocol run is
@@ -417,7 +445,7 @@ rule needs, so it stays DIFF with its attribution. In `rm-nfsim` both sides are
 BNGsim's, so a disagreement is never a reference's failure: it stays DIFF, with the
 side the tiebreaker puts it on.
 The stochastic suites refute no reference, so neither do `bngsim-nfsim` and
-`bngsim-runnetwork-ssa`: a disagreement stays DIFF, with its attribution.
+`bngsim-run_network-ssa`: a disagreement stays DIFF, with its attribution.
 
 **Reviewed attributions.** What the automatic checks cannot settle, a person settles
 with BNGsim-independent evidence (DESIGN §4.1) in `published/attributions.yaml`, with

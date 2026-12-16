@@ -1,4 +1,5 @@
-"""Parameter fitting with PyBNF, on curated BNGL-Models jobs (docs/DESIGN.md §3.5).
+"""Parameter fitting with PyBioNetFit (PyBNF), on curated BNGL-Models jobs
+(docs/DESIGN.md §3.5).
 
 Each member is a published fitting job: its model, configuration and data are
 pinned file by file, and its published parameter point is the first of a fixed
@@ -362,7 +363,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
         "measurements": {
             "points": ids or [p["id"] for p in points],
             "parameters": {"names": parameters, "n": len(parameters)},
-            "objective": "PyBNF reduced objective (evaluate_multiple)",
+            "objective": "PyBioNetFit reduced objective (evaluate_multiple)",
             "sessions": {k: v.info for k, v in sessions.items()},
         },
     }
@@ -429,18 +430,18 @@ def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any
             "measurements": {
                 "points": [p["id"] for p in points],
                 "parameters": {"names": parameters, "n": len(parameters)},
-                "objective": "PyBNF reduced objective (evaluate_multiple)",
+                "objective": "PyBioNetFit reduced objective (evaluate_multiple)",
                 "sessions": {k: v.info for k, v in sessions.items()},
                 "engine_roles": {
                     "bngsim": "warm, in-process (PyBNF BngsimModel)",
-                    "bionetgen": "warm, in-process (PyBNF NetModel; BNG2.pl per evaluation)"},
+                    "bionetgen": "warm, in-process (PyBioNetFit NetModel; BNG2.pl per evaluation)"},
                 "times": times,
                 "per_evaluation": times,
-                "first_solve": {k: {"seconds": v, "from": "PyBNF session"}
+                "first_solve": {k: {"seconds": v, "from": "PyBioNetFit session"}
                                 for k, v in first.items()},
                 "presim": {k: {"load_seconds": v.info.get("load_seconds"),
                                 "codegen_seconds": v.info.get("initialize_seconds"),
-                                "role": "warm, in-process (PyBNF session)"}
+                                "role": "warm, in-process (PyBioNetFit session)"}
                            for k, v in sessions.items()},
                 "reproducibility": repro,
                 "repetitions": {"rounds": reps["rounds"],
