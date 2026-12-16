@@ -125,9 +125,50 @@ def test_the_amici_figure_distinguishes_plain_ode_from_sensitivity_sweeps():
     text = files[PUBLISHED / "sweeps" / plots.FIGURE_DIR / "amici-parity.svg"]
     assert "plain ODE" in text
     assert "forward sensitivities" in text
-    assert "ODE-solve times" in text
+    assert "AMICI warm solve (s)" in text
+    assert "AMICI warm sensitivity solve (s)" in text
     for name in ("amici-sens-net", "amici-sens-sbml", "amici-sens-antimony"):
         assert name in text
+    # Every panel has points: the plain-ODE row is not left empty while the
+    # dedicated plain-ODE sweeps are unpublished.
+    assert "no paired timings" not in text
+
+
+def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]]) -> None:
+    snap = published / "sweeps" / sweep / "bngsim-x"
+    snap.mkdir(parents=True)
+    keys = list(dict.fromkeys(k for row in rows for k in row))
+    lines = [",".join(keys)] + [",".join(row.get(k, "") for k in keys) for row in rows]
+    (snap / "rows.csv").write_text("\n".join(lines) + "\n")
+
+
+def test_the_amici_figure_plots_plain_ode_from_the_sensitivity_sweeps_until_its_own(
+        tmp_path):
+    ok = {"outcome": "PASS", "timing": "PASS"}
+    _sweep_rows(tmp_path, "amici-sens-net", [
+        {"model": "a", **ok, "plain_checked": "True", "other_solve_s": "2.0",
+         "bngsim_solve_s": "0.5", "other_ode_solve_s": "0.04", "bngsim_ode_solve_s": "0.01"},
+        # A plain solve that was not checked against its sensitivity solve is left out.
+        {"model": "b", **ok, "plain_checked": "False", "other_solve_s": "3.0",
+         "bngsim_solve_s": "1.0", "other_ode_solve_s": "0.05", "bngsim_ode_solve_s": "0.02"},
+    ])
+    # The sensitivity sweep's plain solves fill the plain-ODE row; its own solves, the
+    # sensitivity row.
+    assert plots._amici_plain(tmp_path, "net") == ("amici-sens-net, plain solves",
+                                                   [(0.04, 0.01)])
+    text = plots._amici(tmp_path)
+    assert "amici-sens-net, plain solves" in text
+    assert "Where no plain-ODE sweep is published" in text
+    # Only the two other corpora's panels are empty.
+    assert text.count("no paired timings") == 4
+    # Once the plain-ODE sweep is published, it takes the row over.
+    _sweep_rows(tmp_path, "amici-ode-net", [
+        {"model": "a", **ok, "other_solve_s": "0.03", "bngsim_solve_s": "0.02"}])
+    assert plots._amici_plain(tmp_path, "net") == ("amici-ode-net", [(0.03, 0.02)])
+    text = plots._amici(tmp_path)
+    assert "amici-ode-net" in text
+    assert "amici-sens-net, plain solves" not in text
+    assert "Where no plain-ODE sweep is published" not in text
 
 
 def test_the_sweep_figures_are_generated_and_embedded():
