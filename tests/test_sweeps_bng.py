@@ -949,7 +949,7 @@ def test_the_readers_fixed_species_rule_keys_only_a_net_sens_correctness_job(tmp
     from bench import netfile
 
     root = _corpus(tmp_path, "bngl-ode", [_bngl_entry(1, t_end=1.0, n_steps=2)])
-    for name in ("amici-net", "settings-sens-net"):
+    for name in ("amici-sens-net", "settings-sens-net"):
         _, js = sweeps.jobs(sweeps.SWEEPS[name], root)
         by_kind = {j.kind: j for j in js}
         assert by_kind["correctness"].definition["fixed_species"] == netfile.FIXED_SPECIES

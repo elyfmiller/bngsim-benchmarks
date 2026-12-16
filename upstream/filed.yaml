@@ -151,7 +151,7 @@ filed:
     title: "Model.from_sbml reports a species whose SBML id is a reserved word under a new name: `null` comes back as `_ant_null`"
     about: "bngsim"
     covers:
-      suites: ["ode-sbml", "rr-sbml", "amici-sbml", "rr-antimony", "amici-antimony", "settings-ode-sbml", "settings-sens-sbml"]
+      suites: ["ode-sbml", "rr-sbml", "amici-sens-sbml", "rr-antimony", "amici-sens-antimony", "settings-ode-sbml", "settings-sens-sbml"]
       problems: ["brain_energy_metabolism_cloutier2009", "erk_akt_wnt_signalling_network_padala2017", "biomd0000000083", "biomd0000000126", "biomd0000000201", "biomd0000000223", "biomd0000000437", "biomd0000000554", "biomd0000000648", "biomd0000000652", "biomd0000000653", "biomd0000000654", "biomd0000000655", "biomd0000000656", "ssys.test_models1.m16_normal_dens", "ssys.test_models1.m17_central_t", "ssys.test_models1.m26_cos_growth", "ssys.test_models1.m27_spiral", "ssys.test_models1.m29_time_varying_beta", "ssys.test_models3.rv1990_central_chisquared", "ssys.test_models3.rv1990_central_f", "ssys.test_models3.rv1990_central_t_density"]
     rows: ["bngsim_own:ode-sbml:brain_energy_metabolism_cloutier2009:auto:bngsim:crash", "bngsim_own:ode-sbml:erk_akt_wnt_signalling_network_padala2017:auto:bngsim:crash"]
   - url: "https://github.com/lanl/bngsim/issues/2158"
@@ -168,7 +168,7 @@ filed:
     title: "Strict event triggers (`>`, `<`) are true when both sides are equal: lost or spurious events at t0, output at the trigger time after the event"
     about: "amici"
     covers:
-      suites: ["ode-sbml", "amici-sbml"]
+      suites: ["ode-sbml", "amici-sens-sbml"]
       problems: ["insulin_signalling_oxidative_stress_smith2013", "biomd0000000077", "biomd0000000104", "biomd0000000125", "biomd0000000318", "biomd0000000338", "biomd0000000339", "biomd0000000436", "biomd0000000563", "biomd0000000736", "biomd0000000860", "biomd0000000862", "biomd0000000918", "biomd0000001029"]
       settings: ["auto"]
     rows: ["published:ode-sbml:insulin_signalling_oxidative_stress_smith2013:auto:amici:DIFF (attributed)"]
@@ -200,7 +200,7 @@ filed:
     title: "Comment on #3508: BIOMD0000000474 loses its first dose to point 1 (a `time > 0` trigger from t0 = 0), still on 1.3.0 after #3565 and #3707"
     about: "amici"
     covers:
-      suites: ["ode-sbml", "amici-sbml"]
+      suites: ["ode-sbml", "amici-sens-sbml"]
       problems: ["insulin_signalling_oxidative_stress_smith2013", "biomd0000000077", "biomd0000000104", "biomd0000000125", "biomd0000000318", "biomd0000000338", "biomd0000000339", "biomd0000000436", "biomd0000000563", "biomd0000000736", "biomd0000000860", "biomd0000000862", "biomd0000000918", "biomd0000001029"]
       settings: ["auto"]
     rows: ["published:ode-sbml:insulin_signalling_oxidative_stress_smith2013:auto:amici:DIFF (attributed)"]

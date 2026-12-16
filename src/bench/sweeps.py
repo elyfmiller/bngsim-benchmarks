@@ -141,25 +141,23 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "roadrunner", arbiters=("amici", "copasi")),
     Sweep("rr-net", "BNGsim vs libRoadRunner: ODE on SBML exported from BNG .net",
           "bngl-ode", "ode", "roadrunner", arbiters=("run_network", "copasi")),
-    # AMICI is paired twice on each corpus: plain ODE (``pair_ode``) and full
-    # forward sensitivities (``pair_sens``). The original AMICI sweep names stay
-    # on the sensitivity sweeps, so their results and published sections remain
-    # current; the plain-ODE sweeps have names of their own.
+    # AMICI is paired twice on each corpus: plain ODE (``amici-ode-*``) and full
+    # forward sensitivities (``amici-sens-*``), so the names say which is which.
     Sweep("amici-ode-sbml", "BNGsim vs AMICI: plain ODE on BioModels SBML",
           "biomodels", "ode", "amici", arbiters=("roadrunner", "copasi")),
-    Sweep("amici-sbml", "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
+    Sweep("amici-sens-sbml", "BNGsim vs AMICI: full forward sensitivities on BioModels SBML",
           "biomodels", "sens", "amici", arbiters=("roadrunner", "fd_roadrunner")),
     Sweep("amici-ode-net", "BNGsim vs AMICI: plain ODE on BNG .net networks (AMICI reads "
           "the exported SBML)", "bngl-ode", "ode", "amici",
           arbiters=("run_network", "copasi")),
-    Sweep("amici-net", "BNGsim vs AMICI: full forward sensitivities on SBML exported "
+    Sweep("amici-sens-net", "BNGsim vs AMICI: full forward sensitivities on SBML exported "
           "from BNG .net", "bngl-ode", "sens", "amici",
           arbiters=("run_network", "run_network_fd")),
     Sweep("rr-antimony", "BNGsim vs libRoadRunner: ODE on the Antimony models of lanl/ssys",
           "ssys", "ode", "roadrunner", arbiters=("amici", "copasi")),
     Sweep("amici-ode-antimony", "BNGsim vs AMICI: plain ODE on the Antimony models of "
           "lanl/ssys", "ssys", "ode", "amici", arbiters=("roadrunner", "copasi")),
-    Sweep("amici-antimony", "BNGsim vs AMICI: full forward sensitivities on the Antimony "
+    Sweep("amici-sens-antimony", "BNGsim vs AMICI: full forward sensitivities on the Antimony "
           "models of lanl/ssys", "ssys", "sens", "amici",
           arbiters=("roadrunner", "fd_roadrunner")),
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "

@@ -14,9 +14,9 @@
   "suites": [
    "ode-sbml",
    "rr-sbml",
-   "amici-sbml",
+   "amici-sens-sbml",
    "rr-antimony",
-   "amici-antimony",
+   "amici-sens-antimony",
    "settings-ode-sbml",
    "settings-sens-sbml"
   ],

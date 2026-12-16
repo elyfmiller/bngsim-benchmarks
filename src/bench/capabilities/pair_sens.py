@@ -1,19 +1,19 @@
 """A sweep's AMICI pair: BNGsim against AMICI on trajectories AND forward sensitivities.
 
-The AMICI sensitivity sweeps (``amici-sbml``, ``amici-net``, ``amici-antimony``;
-``bench.sweeps``; their plain-ODE counterparts are ``amici-ode-*``) compare, per model,
-BNGsim's CVODES forward sensitivities (its default, staggered corrector) with AMICI's,
-and the state trajectories both solve alongside them, reusing the ``sens``
-capability's engines and verdict:
+The AMICI sensitivity sweeps (``amici-sens-sbml``, ``amici-sens-net``,
+``amici-sens-antimony``; ``bench.sweeps``; their plain-ODE counterparts are
+``amici-ode-*``) compare, per model, BNGsim's CVODES forward sensitivities (its
+default, staggered corrector) with AMICI's, and the state trajectories both solve
+alongside them, reusing the ``sens`` capability's engines and verdict:
 
-- a ``.net`` (amici-net): BNGsim reads the ``.net`` the model's own
+- a ``.net`` (amici-sens-net): BNGsim reads the ``.net`` the model's own
   ``generate_network`` builds, AMICI the SBML exported from it (``sens.AmiciSens``),
   as in the sens-net suite; outputs are the species and the ``.net``'s observables;
-- an SBML model (amici-sbml): BNGsim reads the pinned SBML (``Model.from_sbml``, the
-  harness of the sens-sbml suite, ``sens_sbml.BngsimPetab``, on one condition: the
+- an SBML model (amici-sens-sbml): BNGsim reads the pinned SBML (``Model.from_sbml``,
+  the harness of the sens-sbml suite, ``sens_sbml.BngsimPetab``, on one condition: the
   model as it is), AMICI imports the same file; outputs are the state species in SBML
   units (an amount for a species with ``hasOnlySubstanceUnits``, else a concentration);
-- an Antimony model (amici-antimony, the ``ssys`` corpus): the pinned text, its
+- an Antimony model (amici-sens-antimony, the ``ssys`` corpus): the pinned text, its
   rate-rule variables declared species (``pair_ode.prepare_antimony``); BNGsim reads
   it with ``Model.from_antimony``, AMICI (and libRoadRunner, for the arbiters)
   libantimony's SBML of the same text, as the ode-antimony suite's AMICI does; from

@@ -129,7 +129,9 @@ def test_the_amici_figure_distinguishes_plain_ode_from_sensitivity_sweeps():
     text = files[PUBLISHED / "sweeps" / plots.FIGURE_DIR / "amici-parity.svg"]
     assert "plain ODE" in text
     assert "forward sensitivities" in text
-    assert "plain solves" in text
+    assert "ODE-solve times" in text
+    for name in ("amici-sens-net", "amici-sens-sbml", "amici-sens-antimony"):
+        assert name in text
 
 
 def test_the_sweep_figures_are_generated_and_embedded():

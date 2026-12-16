@@ -1,5 +1,5 @@
 {
- "sweep": "amici-sbml",
+ "sweep": "amici-sens-sbml",
  "title": "BNGsim vs AMICI: ODE and forward sensitivities on BioModels SBML",
  "pair": "amici",
  "arbiters": [

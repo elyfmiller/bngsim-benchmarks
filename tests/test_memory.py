@@ -503,7 +503,7 @@ def test_one_models_jobs_of_several_sweeps_do_not_run_side_by_side():
     # Five sweeps of one corpus list its models in one order: spread from one point,
     # model i of each would land side by side. Each sweep starts at its own point.
     js = [jobs.Job(cap, f"biomd{i:04d}", "e", "auto", CORRECTNESS)
-          for cap in ("amici-sbml", "rr-sbml", "settings-ode-sbml", "settings-sens-sbml",
+          for cap in ("amici-sens-sbml", "rr-sbml", "settings-ode-sbml", "settings-sens-sbml",
                       "structure-biomodels") for i in range(200)]
     out = runner.mixed(js)
     where: dict[str, list[int]] = {}

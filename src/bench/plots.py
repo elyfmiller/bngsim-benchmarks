@@ -43,9 +43,9 @@ FIGURE_FOR = {
     "amici-ode-net": "amici-parity.svg",
     "amici-ode-sbml": "amici-parity.svg",
     "amici-ode-antimony": "amici-parity.svg",
-    "amici-net": "amici-parity.svg",
-    "amici-sbml": "amici-parity.svg",
-    "amici-antimony": "amici-parity.svg",
+    "amici-sens-net": "amici-parity.svg",
+    "amici-sens-sbml": "amici-parity.svg",
+    "amici-sens-antimony": "amici-parity.svg",
     "rm-nfsim": "network-free.svg",
     "settings-ode-net": "settings.svg",
     "settings-ode-sbml": "settings.svg",
@@ -241,12 +241,12 @@ def _amici(published: Path) -> str:
          "(c) amici-ode-antimony\nAntimony (ssys): plain ODE"),
     ]
     sens = [
-        ("amici-net", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(d) amici-net\nBNGL (.net): forward sensitivities (plain solves)"),
-        ("amici-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(e) amici-sbml\nBioModels SBML: forward sensitivities (plain solves)"),
-        ("amici-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(f) amici-antimony\nAntimony (ssys): forward sensitivities (plain solves)"),
+        ("amici-sens-net", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(d) amici-sens-net\nBNGL (.net): forward sensitivities"),
+        ("amici-sens-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(e) amici-sens-sbml\nBioModels SBML: forward sensitivities"),
+        ("amici-sens-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
+         "(f) amici-sens-antimony\nAntimony (ssys): forward sensitivities"),
     ]
     points = [_points(_rows(published, sweep), xkey, ykey)
               for sweep, xkey, ykey, _ in plain]
@@ -259,7 +259,7 @@ def _amici(published: Path) -> str:
             _scatter(ax, pair, title=title, xlabel="AMICI warm solve (s)",
                      ylabel="BNGsim warm solve (s)", limits=limits)
         fig.suptitle("Top: plain ODE sweeps. Bottom: forward-sensitivity sweeps\n"
-                     "(points are the plain solves timed beside the sensitivity solves).",
+                     "(points are ODE-solve times, not the sensitivity solve itself).",
                      fontsize=8)
     return _svg(fig)
 
