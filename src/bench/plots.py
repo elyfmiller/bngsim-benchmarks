@@ -249,38 +249,51 @@ def _rr(published: Path) -> str:
     ], shared=True, reference="libRoadRunner")
 
 
+AMICI_CORPORA = (("net", "BNGL (.net)"), ("sbml", "BioModels SBML"),
+                 ("antimony", "Antimony (ssys)"))
+
+
+def _amici_plain(published: Path, corpus: str) -> tuple[str, list[tuple[float, float]]]:
+    """A corpus's plain-ODE timings against AMICI, and where they came from.
+
+    The corpus's plain-ODE sweep (``amici-ode-*``) once it is published. Until then,
+    the plain solve that its sensitivity sweep (``amici-sens-*``) times beside each
+    sensitivity solve, kept only where both engines' plain answers were checked
+    against their sensitivity solves' (``plain_checked``).
+    """
+    rows = _rows(published, f"amici-ode-{corpus}")
+    if rows:
+        return f"amici-ode-{corpus}", _points(rows, "other_solve_s", "bngsim_solve_s")
+    rows = _rows(published, f"amici-sens-{corpus}")
+    return (f"amici-sens-{corpus}, plain solves",
+            _points(rows, "other_ode_solve_s", "bngsim_ode_solve_s", flag="plain_checked"))
+
+
 def _amici(published: Path) -> str:
-    # Top: the dedicated plain-ODE sweeps. Bottom: the plain solves the sensitivity
-    # sweeps time beside their sensitivity solves (a sensitivity solve is a
-    # different quantity and is not mixed into this figure).
-    plain = [
-        ("amici-ode-net", "other_solve_s", "bngsim_solve_s",
-         "(a) amici-ode-net\nBNGL (.net): plain ODE"),
-        ("amici-ode-sbml", "other_solve_s", "bngsim_solve_s",
-         "(b) amici-ode-sbml\nBioModels SBML: plain ODE"),
-        ("amici-ode-antimony", "other_solve_s", "bngsim_solve_s",
-         "(c) amici-ode-antimony\nAntimony (ssys): plain ODE"),
-    ]
-    sens = [
-        ("amici-sens-net", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(d) amici-sens-net\nBNGL (.net): forward sensitivities"),
-        ("amici-sens-sbml", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(e) amici-sens-sbml\nBioModels SBML: forward sensitivities"),
-        ("amici-sens-antimony", "other_ode_solve_s", "bngsim_ode_solve_s",
-         "(f) amici-sens-antimony\nAntimony (ssys): forward sensitivities"),
-    ]
-    points = [_points(_rows(published, sweep), xkey, ykey)
-              for sweep, xkey, ykey, _ in plain]
-    points += [_points(_rows(published, sweep), xkey, ykey, flag="plain_checked")
-               for sweep, xkey, ykey, _ in sens]
-    limits = _limits([v for pairs in points for pair in pairs for v in pair])
+    # Top: plain ODE solves. Bottom: the sensitivity sweeps' own solves, which also
+    # compute forward sensitivities. They are different quantities, so each row has
+    # axis labels and axis limits of its own.
+    top, bottom = [], []
+    for i, (corpus, label) in enumerate(AMICI_CORPORA):
+        source, points = _amici_plain(published, corpus)
+        top.append((points, f"({'abc'[i]}) {source}\n{label}: plain ODE"))
+        sens = f"amici-sens-{corpus}"
+        bottom.append((_points(_rows(published, sens), "other_solve_s", "bngsim_solve_s"),
+                       f"({'def'[i]}) {sens}\n{label}: forward sensitivities"))
+    borrowed = any(points and "plain solves" in title for points, title in top)
+    rows = [(top, "warm solve"), (bottom, "warm sensitivity solve")]
     with plt.rc_context(RC):
         fig, axes = plt.subplots(2, 3, figsize=(10.5, 6.8), constrained_layout=True)
-        for ax, pair, (_, _, _, title) in zip(axes.flat, points, plain + sens):
-            _scatter(ax, pair, title=title, xlabel="AMICI warm solve (s)",
-                     ylabel="BNGsim warm solve (s)", limits=limits)
-        fig.suptitle("Top: plain ODE sweeps. Bottom: forward-sensitivity sweeps\n"
-                     "(points are ODE-solve times, not the sensitivity solve itself).",
+        for row_axes, (panels, what) in zip(axes, rows):
+            limits = _limits([v for points, _ in panels for pair in points for v in pair])
+            for ax, (points, title) in zip(row_axes, panels):
+                _scatter(ax, points, title=title, xlabel=f"AMICI {what} (s)",
+                         ylabel=f"BNGsim {what} (s)", limits=limits)
+        fig.suptitle("Top: plain ODE solves. Bottom: solves that also compute forward "
+                     "sensitivities."
+                     + ("\nEach sensitivity sweep also times a plain ODE solve of each "
+                        "model. Where no plain-ODE sweep is published, the top row "
+                        "shows those." if borrowed else ""),
                      fontsize=8)
     return _svg(fig)
 
