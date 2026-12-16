@@ -1,9 +1,0 @@
-model,species,reactions,default_default_solve_s,klu_amd_ratio,klu_amd_status,klu_amd_same_as_default,klu_colamd_ratio,klu_colamd_status,klu_colamd_same_as_default,contested,fastest,default_within_10pct
-bngl_models.my_models.ode.basal_receptor_signaling,355,4022,0.17234055092558265,,unavailable,,,unavailable,,False,default,True
-bngl_models.my_models.ode.igf1r_model_v1,589,4198,0.4203624918591231,,unavailable,,,unavailable,,False,default,True
-bngl_models.my_models.ode.models_n,624,5022,0.4366842550225556,,unavailable,,,unavailable,,False,default,True
-bngl_models.my_models.ode.models_n_smallest,10,28,0.0016583502292633057,,unavailable,,,unavailable,,False,default,True
-bngl_models.my_models.ode.mtorc1_assembly_v3,330,2519,0.18699817173182964,,unavailable,,,unavailable,,False,default,True
-rulehub.published.baruabcr2012.baruabcr_2012,1122,24388,2.380287821870297,,unavailable,,,unavailable,,False,default,True
-rulehub.published.fcerifyn.fceri_fyn,1281,15328,4.551770951133221,,unavailable,,,unavailable,,False,default,True
-rulehub.tutorials.nativetutorials.fceriviz.fceri_viz,257,2484,0.0772056623827666,,unavailable,,,unavailable,,False,default,True
