@@ -1994,11 +1994,27 @@ def _correctness_section(entries: list[dict[str, Any]],
     return lines
 
 
-def _sharding_section(entry: dict[str, Any] | None) -> list[str]:
-    """The landing page's parameter-sharding section, empty when there is none."""
+def _sharding_section(entry: dict[str, Any] | None,
+                      published: Path | None = None) -> list[str]:
+    """The landing page's parameter-sharding section, empty when there is none.
+    ``published``: where the entry's ``sharding.csv`` is read, for the members whose
+    one chunk alone beat the serial solve (``plots.one_chunk_gaps``)."""
     if not entry:
         return []
     from . import plots
+
+    gaps = []
+    if published is not None and (Path(published) / entry["csv"]).is_file():
+        gaps = plots.one_chunk_gaps(_read_csv(Path(published) / entry["csv"]))
+    gap_text = ""
+    if gaps:
+        low, high = min(g["one_chunk"] for g in gaps), max(g["one_chunk"] for g in gaps)
+        span = f"{low:.2f}" if f"{low:.2f}" == f"{high:.2f}" else f"{low:.2f} to {high:.2f}"
+        gap_text = (
+            f" For {_join([plots._series_label(g, None) for g in gaps])}, one group on "
+            f"one worker, which is not sharding, was already {span} times as fast as the "
+            "undivided calculation, so part of the speedup in panel a is not parallel "
+            "work. Panel b measures every configuration against that one-group run.")
 
     outcomes = {k: n for k, n in (entry.get("correctness") or {}).items() if n}
     n = sum(outcomes.values())
@@ -2030,7 +2046,7 @@ def _sharding_section(entry: dict[str, Any] | None) -> list[str]:
             f"{plots.SHARDING_BENEFIT_FIGURE})", "",
             f"**{plots.SHARDING_TITLE}.** This figure shows every model, including the small "
             "ones for which sharding costs more than it saves (a speedup below 1 in panel "
-            "a). Points on the dotted line show perfect scaling.", "",
+            "a). Points on the dotted line show perfect scaling." + gap_text, "",
             f"![{plots.SHARDING_TITLE}](sharding/{plots.FIGURE_DIR}/{plots.SHARDING_FIGURE})"]
 
 
@@ -2212,7 +2228,7 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
         *_correctness_section(suites, idx.get("simulators") or []),
         *_suites_section(suites, labels, published, snaps or {}),
         *_sweeps_section(sweeps, figures),
-        *_sharding_section(sharding[0] if sharding else None),
+        *_sharding_section(sharding[0] if sharding else None, published),
         *_standards_section(standards),
         *_status_section(idx, seen, version),
     ]
