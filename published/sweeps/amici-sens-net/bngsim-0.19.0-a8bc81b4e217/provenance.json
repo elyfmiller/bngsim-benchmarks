@@ -1,6 +1,6 @@
 {
  "sweep": "amici-sens-net",
- "title": "BNGsim vs AMICI: ODE and forward sensitivities on SBML exported from BNG .net",
+ "title": "BNGsim vs AMICI: full forward sensitivities on SBML exported from BNG .net",
  "pair": "amici",
  "arbiters": [
   "run_network",

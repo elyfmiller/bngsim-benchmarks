@@ -1,4 +1,4 @@
-## amici-sens-antimony: BNGsim vs AMICI: ODE and forward sensitivities on the Antimony models of lanl/ssys
+## amici-sens-antimony: BNGsim vs AMICI: full forward sensitivities on the Antimony models of lanl/ssys
 
 117 of 117 models have a correctness result: BAD_TEST 1, EXCEPTION 7, PASS 109.
 Timed where both agreed: 72 models.
