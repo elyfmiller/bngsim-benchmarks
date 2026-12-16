@@ -919,6 +919,126 @@ def harness_source() -> dict[str, Any]:
     return _HARNESS_SOURCE
 
 
+# --------------------------------------------------------------------------- #
+# Compiled bytecode: whether the engines' Python is imported from .pyc
+# --------------------------------------------------------------------------- #
+# The packages whose import a timed setup can pay for: each engine's Python layer
+# and what it pulls in. BNGsim imports SymPy to derive a Jacobian, so a process
+# that compiles SymPy from source spends about a second on it before any work.
+BYTECODE_PACKAGES = ("bngsim", "sympy", "numpy", "scipy", "amici", "roadrunner",
+                     "basico", "COPASI")
+
+
+def _pyc_is_current(source: Path) -> bool:
+    """Whether ``source`` has a compiled ``.pyc`` that an import would use.
+
+    Looks where the import system looks (``importlib.util.cache_from_source``, so
+    under ``sys.pycache_prefix`` when one is set) and reads the 16-byte header: the
+    interpreter's magic number, then for a timestamp-checked file the source's
+    mtime and size, which must match. A hash-based ``.pyc`` counts as current: its
+    check is the import system's to make, and pip and compileall write timestamp
+    ones unless ``SOURCE_DATE_EPOCH`` is set."""
+    import importlib.util
+
+    try:
+        pyc = Path(importlib.util.cache_from_source(str(source)))
+        with pyc.open("rb") as fh:
+            head = fh.read(16)
+        st = source.stat()
+    except (OSError, NotImplementedError, ValueError):
+        return False
+    if len(head) < 16 or head[:4] != importlib.util.MAGIC_NUMBER:
+        return False
+    if int.from_bytes(head[4:8], "little") & 0b1:  # hash-based
+        return True
+    return (int.from_bytes(head[8:12], "little") == int(st.st_mtime) & 0xFFFFFFFF
+            and int.from_bytes(head[12:16], "little") == st.st_size & 0xFFFFFFFF)
+
+
+def _package_sources(name: str) -> list[Path] | None:
+    """The ``.py`` files of top-level package or module ``name``, found without
+    importing it; None when it is not installed."""
+    import importlib.util
+
+    try:
+        spec = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        return None
+    if spec is None:
+        return None
+    if spec.submodule_search_locations:
+        files: list[Path] = []
+        for loc in spec.submodule_search_locations:
+            files.extend(sorted(Path(loc).rglob("*.py")))
+        return files
+    if spec.origin and spec.origin.endswith(".py"):
+        return [Path(spec.origin)]
+    return []  # an extension module: nothing to compile
+
+
+def bytecode_identity() -> dict[str, Any]:
+    """Whether this interpreter imports the engines' Python from compiled bytecode.
+
+    Provenance for a timing's setup, never part of a freshness key: the same source
+    runs either way, so no result depends on it, only how long an import takes. A
+    package with few modules compiled is compiled again at import by every process
+    that cannot keep what it compiles (``PYTHONDONTWRITEBYTECODE``; the Claude
+    desktop app sets it for the commands it runs), and once by one that can.
+    ``bench precompile`` compiles the environment, which no setting then undoes."""
+    import sys
+
+    packages: dict[str, Any] = {}
+    for name in BYTECODE_PACKAGES:
+        sources = _package_sources(name)
+        if sources is None:
+            continue
+        packages[name] = {"modules": len(sources),
+                          "compiled": sum(1 for s in sources if _pyc_is_current(s))}
+    return {"writes": not sys.dont_write_bytecode,
+            "pycache_prefix": sys.pycache_prefix,
+            "packages": packages}
+
+
+def bytecode_gaps(ident: dict[str, Any]) -> dict[str, tuple[int, int]]:
+    """The packages of ``bytecode_identity`` with modules left uncompiled, as
+    (compiled, modules)."""
+    return {name: (p["compiled"], p["modules"])
+            for name, p in ident.get("packages", {}).items()
+            if p["compiled"] < p["modules"]}
+
+
+def site_package_dirs() -> list[Path]:
+    """The interpreter's own site-packages directories, purelib and platlib once each."""
+    import sysconfig
+
+    paths = sysconfig.get_paths()
+    out: list[Path] = []
+    for key in ("purelib", "platlib"):
+        p = Path(paths[key]).resolve()
+        if p.is_dir() and p not in out:
+            out.append(p)
+    return out
+
+
+def precompile(dirs: list[Path] | None = None, *, workers: int = 0) -> list[str]:
+    """Compile every ``.py`` under ``dirs`` (the environment's site-packages by
+    default) to bytecode, as pip does when it installs a package; pixi does not for
+    the PyPI packages it installs. Returns the files that would not compile (a
+    package's test data written for another Python, say), which are left to compile
+    at import as before. The source is unchanged, and an import checks each ``.pyc``
+    against it, so a result cannot depend on this, only how long an import takes."""
+    import compileall
+
+    failed: list[str] = []
+    for d in dirs if dirs is not None else site_package_dirs():
+        # quiet=2: the workers print from their own processes, so their messages
+        # cannot be captured here; what did not compile is read back instead.
+        if not compileall.compile_dir(str(d), quiet=2, workers=workers):
+            failed.extend(str(p) for p in sorted(Path(d).rglob("*.py"))
+                          if not _pyc_is_current(p))
+    return failed
+
+
 def environment() -> dict[str, Any]:
     """Everything a result records about where it ran."""
     import locale
@@ -938,6 +1058,9 @@ def environment() -> dict[str, Any]:
         "host": host_identity(),
         "node_type": node_type(),
         "python": platform.python_version(),
+        # Whether the engines' Python imports from compiled bytecode: a setup
+        # timing pays to compile what is not. Recorded, not keyed on.
+        "python_bytecode": bytecode_identity(),
         # The locale's text encoding, for provenance: the harness names UTF-8 at
         # each read, but a model read by BNGsim rides on this. Not in the
         # fingerprint -- PYTHONUTF8 makes it UTF-8 regardless, and it is recorded,

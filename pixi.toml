@@ -211,3 +211,4 @@ fetch-glibc = { cmd = "bench fetch-glibc", description = "Install a newer glibc 
 test = { cmd = "pytest -q -m 'not integration and not network'", description = "Unit tests; no simulator needed" }
 test-integration = { cmd = "pytest -q -m integration", description = "Real simulations; needs fetch-bionetgen first" }
 doctor = { cmd = "bench doctor", description = "Report the environment a job would record" }
+precompile = { cmd = "bench precompile", description = "Compile the environment's Python to bytecode, once after each install" }

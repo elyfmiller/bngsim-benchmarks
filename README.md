@@ -86,6 +86,10 @@ pixi install
 ```
 
 ```bash
+pixi run precompile
+```
+
+```bash
 pixi run fetch-bionetgen
 ```
 
@@ -102,6 +106,13 @@ test, and compiles AMICI from a git tag of a fork: AMICI 1.2.0 plus backported u
 fixes, which every result names as such (see
 [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md)). `fetch-bionetgen` downloads BioNetGen
 2.9.5 (which bundles NFsim 2.0.1) and checks its sha256.
+`precompile` compiles the environment's Python to bytecode, as pip does when it
+installs a package and pixi does not: without it, a process that cannot write
+bytecode (the Claude desktop app sets `PYTHONDONTWRITEBYTECODE=1` for the commands it
+runs) compiles SymPy and the rest from source at every import, about a second inside
+BNGsim's timed setup. Run it again after every `pixi install`; it changes no result,
+only how long an import takes, and every result records whether it was done
+(`python_bytecode`).
 `fetch-models` downloads every model file the problem specs pin, each from its
 repository at a pinned commit, into the git-ignored `.cache/models/`, and checks its
 sha256. After that no job needs the network. The step is optional: a job downloads

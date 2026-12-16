@@ -378,3 +378,82 @@ def test_a_missing_rulemonkey_is_reported_not_raised(tmp_path, monkeypatch):
             env.rulemonkey_bin()
     finally:
         env.rulemonkey_identity.cache_clear()
+
+
+# --- compiled bytecode (python_bytecode) --------------------------------------
+
+
+def _bytecode_pkg(root, name="pkg_bc"):
+    d = root / name
+    d.mkdir(parents=True)
+    (d / "__init__.py").write_text("X = 1\n", encoding="utf-8")
+    (d / "mod.py").write_text("Y = 2\n", encoding="utf-8")
+    return d
+
+
+def test_bytecode_identity_counts_only_a_current_pyc(tmp_path, monkeypatch):
+    d = _bytecode_pkg(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setattr(sys, "pycache_prefix", None)
+    monkeypatch.setattr(env, "BYTECODE_PACKAGES", ("pkg_bc", "no_such_pkg_bc"))
+    ident = env.bytecode_identity()
+    # A package that is not installed is left out, not counted as uncompiled.
+    assert ident["packages"] == {"pkg_bc": {"modules": 2, "compiled": 0}}
+    assert env.bytecode_gaps(ident) == {"pkg_bc": (0, 2)}
+
+    assert env.precompile([tmp_path], workers=1) == []
+    ident = env.bytecode_identity()
+    assert ident["packages"]["pkg_bc"] == {"modules": 2, "compiled": 2}
+    assert env.bytecode_gaps(ident) == {}
+
+    # An edited source leaves its .pyc stale: an import compiles it again, so it
+    # does not count as compiled.
+    (d / "mod.py").write_text("Y = 3  # edited\n", encoding="utf-8")
+    assert env.bytecode_identity()["packages"]["pkg_bc"]["compiled"] == 1
+
+
+def test_bytecode_identity_records_whether_this_process_writes_bytecode(monkeypatch):
+    monkeypatch.setattr(env, "BYTECODE_PACKAGES", ())
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
+    assert env.bytecode_identity()["writes"] is False
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)
+    assert env.bytecode_identity()["writes"] is True
+
+
+def test_precompile_names_a_file_that_will_not_compile(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "pycache_prefix", None)
+    _bytecode_pkg(tmp_path)
+    bad = tmp_path / "pkg_bc" / "bad.py"
+    bad.write_text("def (:\n", encoding="utf-8")
+    assert env.precompile([tmp_path], workers=1) == [str(bad)]
+
+
+def test_precompile_writes_where_imports_look(tmp_path, monkeypatch):
+    """Under PYTHONPYCACHEPREFIX the bytecode goes to the prefix, where an import
+    (and bytecode_identity) looks for it, and the package directory stays clean."""
+    d = _bytecode_pkg(tmp_path / "site")
+    monkeypatch.syspath_prepend(str(tmp_path / "site"))
+    monkeypatch.setattr(sys, "pycache_prefix", str(tmp_path / "prefix"))
+    monkeypatch.setattr(env, "BYTECODE_PACKAGES", ("pkg_bc",))
+    assert env.precompile([tmp_path / "site"], workers=1) == []
+    assert env.bytecode_identity()["packages"]["pkg_bc"] == {"modules": 2, "compiled": 2}
+    assert not (d / "__pycache__").exists()
+
+
+def test_cmd_precompile_reports_and_fails_on_what_is_left(tmp_path, monkeypatch, capsys):
+    from bench import cli
+
+    _bytecode_pkg(tmp_path)
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setattr(sys, "pycache_prefix", None)
+    monkeypatch.setattr(env, "BYTECODE_PACKAGES", ("pkg_bc",))
+    monkeypatch.setattr(env, "site_package_dirs", lambda: [tmp_path])
+    assert cli.cmd_precompile(None) == 0
+    out = capsys.readouterr().out
+    assert "pkg_bc: 2 of 2 modules compiled (was 0)" in out
+    assert "OK   every engine package imports from bytecode" in out
+
+    (tmp_path / "pkg_bc" / "bad.py").write_text("def (:\n", encoding="utf-8")
+    assert cli.cmd_precompile(None) == 1
+    out = capsys.readouterr().out
+    assert "1 files would not compile" in out and "FAIL still uncompiled: pkg_bc 2/3" in out

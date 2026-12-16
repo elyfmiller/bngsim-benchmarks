@@ -1427,6 +1427,7 @@ def _bump_script(partition: str) -> str:
         "pixi --version > $S/pixi-version.txt",
         'echo "== pixi lock"; pixi lock || exit 3',
         'echo "== pixi install"; pixi install --locked || exit 4',
+        'echo "== precompile"; pixi run --frozen bench precompile > $S/precompile.txt 2>&1',
         'echo "== fetch-bionetgen"; pixi run --frozen bench fetch-bionetgen || exit 5',
         f'echo "== doctor ({partition})"',
         f"pixi run --frozen bench doctor > $S/doctor-{partition}.txt 2>&1",
@@ -2464,6 +2465,12 @@ def _prepare_env(run: Run, args: argparse.Namespace, *, install: bool = True) ->
         SHELL.run(["pixi", "install", "--locked"], cwd=run.path, env=clean_env(),
                   log=run.state / "logs" / "install.txt")
         run.event("environment: pixi install --locked")
+        # pixi installs PyPI packages without their bytecode; compiled now, no job's
+        # timed setup pays to compile SymPy and the rest at import. Not fatal: doctor
+        # warns of what is left.
+        pre = run.run_bench(["precompile"], log="precompile.txt", check=False)
+        run.event("environment: bench precompile "
+                  + ("done" if pre.returncode == 0 else "left modules uncompiled"))
     _provision_pybnf(run, install=install)
     run.run_bench(["fetch-bionetgen"], log="fetch-bionetgen.txt")
     run.run_bench(["fetch-models", *run.suites], log="fetch-models.txt")

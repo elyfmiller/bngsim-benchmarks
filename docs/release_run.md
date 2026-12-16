@@ -258,9 +258,10 @@ same name, from `origin/main`, it
 2. re-vendors the parity comparison core at the release tag (`tools/vendor_parity_core.py
    --ref vVERSION`, docs/DESIGN.md section 10), since the verdict code moves with the
    release (`--no-vendor` skips it);
-3. on a correctness node: `pixi lock`, `pixi install --locked`, `bench fetch-bionetgen`,
-   `bench doctor`, the unit tests, and `bench publish --index`, which records the PyPI
-   lookup that finds the release as the newest (falling back to `--offline`);
+3. on a correctness node: `pixi lock`, `pixi install --locked`, `bench precompile`,
+   `bench fetch-bionetgen`, `bench doctor`, the unit tests, and `bench publish --index`,
+   which records the PyPI lookup that finds the release as the newest (falling back to
+   `--offline`);
 4. on a timing node: `bench doctor` again (`--no-timing-doctor` skips it when that
    partition has no node free soon; the commit then says it was not run);
 5. commits `pixi.toml`, `pixi.lock` and the vendored core ("Move to bngsim VERSION"), then
@@ -610,7 +611,8 @@ release, suite or sweep, runs on one CPU model. The sweeps keep their own manife
 `RUN.json` and `release-run/`; their results go to the worktree's `results/sweeps/`. With
 no release run there, `launch` makes `<home>/sweeps-bngsim-VERSION` itself, the way
 `release_run.py launch` makes a run worktree (a detached checkout of the commit that
-pins VERSION, `pixi install --locked`, the local configs copied in, `bench doctor`).
+pins VERSION, `pixi install --locked`, `bench precompile`, the local configs copied in,
+`bench doctor`).
 
 Then, as for the suites:
 
