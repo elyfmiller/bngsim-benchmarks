@@ -47,7 +47,8 @@ and staleness below.
 A snapshot is complete: every job of the suite has a current result, all from one
 BNGsim build, and every timing from one node type. `bench publish` refuses otherwise.
 The one exception is a member whose correctness outcome does not let its timing run
-(`DIFF`, `EXCEPTION`, `BAD_TEST`, `TIMEOUT`). Its timing is **withheld**: it is not
+(`DIFF`, `EXCEPTION`, `BAD_TEST`, `NOT_APPLICABLE`, `TIMEOUT`). Its timing is
+**withheld**: it is not
 demanded, and its record is not in `jobs/`, even where an earlier run left one. It
 gets one `timing.csv` row saying why, with no numbers. A timing is published only
 beside a current `PASS` or `REFERENCE_FAILED` correctness result (docs/DESIGN.md
@@ -100,7 +101,7 @@ BNGsim's agreement with one reference.
 | `setting` | the job's setting (the fourth part of its id): `auto` for most capabilities; a member has one job per setting where a capability runs several (network-free `nf_exact` and `nf_reject`; sens-net's `auto` and `fitted`) |
 | `job_id` | the correctness job the row is from (its record is `jobs/<job_id>.json`). A member may have more than one job in a setting, each with its own references (ode-antimony: `bngsim-vs-bngsim_net` or `bngsim-vs-bngsim_sbml`, the check of the conversion, and `bngsim-vs-roadrunner-copasi-amici`); the summaries judge BNGsim on each job apart |
 | `species`, `reactions` | size of the generated network |
-| `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed), `PENDING` (a partial snapshot's job with no result yet: one row, status `pending`, no engine, the reason in `error`) |
+| `outcome` | the job's outcome: `PASS` (agrees with every reference), `DIFF` (disagrees with one that ran and is not refuted, whatever else failed), `REFERENCE_FAILED` (BNGsim ran; some reference did not, or was refuted, and every other one that ran agrees), `EXCEPTION` (BNGsim failed), `TIMEOUT` (BNGsim ran out of time), `BAD_TEST` (the model could not be prepared, or every engine failed), `NOT_APPLICABLE` (a sweep's only reference does not apply to the model, as BNG3 on SBML with no faithful derived network: no comparison, no timing), `PENDING` (a partial snapshot's job with no result yet: one row, status `pending`, no engine, the reason in `error`) |
 | `agreement` | references agreed / attempted, e.g. `FULL 4/4`, `PARTIAL 3/4 (copasi: crash)`; a reference that does not apply is named (`run_network: n/a`) but not counted |
 | `engine` | the reference engine |
 | `engine_version` | the version of that engine the job ran, from its record (`run_network`: BioNetGen's; COPASI's with the BASICO it is driven through, `4.49.312 (BASICO 0.93)`; AMICI by its version, `1.3.0`, or, built from git as the earlier 1.2.0 with backported fixes was, by its label, `1.2.0 + backported fixes (...)`, never as the release) |

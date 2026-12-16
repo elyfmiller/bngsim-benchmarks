@@ -1,30 +1,42 @@
 {
- "sweep": "bngsim-runnetwork",
- "title": "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
+ "sweep": "bngsim-run_network-ssa",
+ "title": "BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble",
  "pair": "run_network",
  "arbiters": [
-  "roadrunner",
-  "copasi"
+  "copasi",
+  "roadrunner"
  ],
  "cross_checks": [],
  "corpus": {
-  "name": "bngl-ode",
+  "name": "bngl-ssa",
   "built_from": {
-   "repo": "lanl/bngsim",
-   "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-   "files": [
-    "parity_checks/bng_parity/manifest.json",
-    "benchmarks/suites/ode_fullnet/nets_manifest.json",
-    "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
-   ]
+   "corpus": "bngl-ode",
+   "bngl_ode_built_from": {
+    "repo": "lanl/bngsim",
+    "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+    "files": [
+     "parity_checks/bng_parity/manifest.json",
+     "benchmarks/suites/ode_fullnet/nets_manifest.json",
+     "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+    ]
+   },
+   "tool": "tools/build_ssa_subset.py",
+   "ssa_track": {
+    "repo": "lanl/bngsim",
+    "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+    "files": [
+     "parity_checks/bng_parity/manifest.json",
+     "parity_checks/bng_parity/jobs.json"
+    ]
+   }
   },
-  "n_models": 585,
-  "n_excluded": 7
+  "n_models": 425,
+  "n_excluded": 270
  },
- "rows": 585,
- "timed": 560,
+ "rows": 425,
+ "timed": 416,
  "untimed": 0,
- "structure_not_shown": 22,
+ "structure_not_shown": 8,
  "partial": false,
  "bngsim": {
   "version": "0.20.0",
@@ -75,14 +87,14 @@
   "commit": "318bcce26ca0ae84993ebd5d2ba657ab675ca3af",
   "dirty": false
  },
- "created": "2026-12-15T19:21:56+00:00",
+ "created": "2026-12-15T19:22:00+00:00",
  "release_run_cost": {
   "read": "2026-12-15T19:21:15Z",
   "how": "sacct, for every Slurm job the manifest records: node-hours and CPU-hours allocated (NNodes and AllocCPUS times ElapsedRaw) and CPU-hours used (TotalCPU of the job's steps), of allocations that have ended. A suite's or sweep's share of an array task is its jobs' share of the wall time the task's log gives its jobs; the chain and collect jobs are the driver's.",
   "this_sweep": {
-   "node_hours": 1.86,
-   "cpu_hours_allocated": 133.75,
-   "cpu_hours_used": 4.18
+   "node_hours": 5.13,
+   "cpu_hours_allocated": 369.67,
+   "cpu_hours_used": 12.05
   },
   "all_sweeps": {
    "total": {

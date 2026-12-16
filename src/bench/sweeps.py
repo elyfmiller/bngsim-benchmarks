@@ -165,11 +165,18 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           "nf", "nf_reject", arbiters=("nfsim", "run_network"),
           cross_checks=("rulemonkey",), system="nf_exact"),
     # BNGsim against BioNetGen's own simulators, on BioNetGen's own inputs.
-    Sweep("bngsim-runnetwork", "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
+    Sweep("bngsim-run_network", "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
           "bngl-ode", "ode", "run_network", arbiters=("roadrunner", "copasi")),
-    Sweep("bngsim-runnetwork-ssa", "BNGsim vs BioNetGen's run_network: exact SSA on the BNG "
+    Sweep("bngsim-run_network-ssa", "BNGsim vs BioNetGen's run_network: exact SSA on the BNG "
           ".net networks small enough for an ensemble", "bngl-ssa", "ssa", "run_network",
           arbiters=("copasi", "roadrunner")),
+    # BNG3 reads a .net directly. On BioModels SBML it reads the network derived for
+    # run_network (there is no BNG3 Antimony sweep: BNG3 reads no Antimony).
+    Sweep("bngsim-bng3-net", "BNGsim vs BioNetGen 3: ODE on BNG .net networks",
+          "bngl-ode", "ode", "bng3", arbiters=("roadrunner", "copasi")),
+    Sweep("bngsim-bng3-sbml", "BNGsim vs BioNetGen 3: ODE on BioModels SBML, through the "
+          "network derived from it", "biomodels", "ode", "bng3",
+          arbiters=("roadrunner", "copasi")),
     Sweep("bngsim-nfsim", "BNGsim's NFsim (nf_reject) vs standalone NFsim, as BioNetGen runs "
           "it: network-free on BNG-XML", "bngl-nf", "nf", "nfsim",
           arbiters=("rulemonkey", "run_network"), cross_checks=("nf_exact",),

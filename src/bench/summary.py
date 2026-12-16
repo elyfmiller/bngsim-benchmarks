@@ -40,9 +40,9 @@ ARCHIVE_README = f"{ARCHIVE_DIR}/{README}"
 
 # One line per suite, for people (the suites themselves are specs.SUITES).
 DESCRIPTIONS = {
-    "fit-net": "PyBNF parameter fitting on curated BNGL-Models jobs: fixed-point "
-               "objective agreement, paired cost per objective evaluation, and "
-               "end-to-end fits on the bngsim and legacy BioNetGen backends",
+    "fit-net": "PyBioNetFit (PyBNF) parameter fitting on curated BNGL-Models jobs: "
+               "fixed-point objective agreement, paired cost per objective evaluation, "
+               "and end-to-end fits on the bngsim and legacy BioNetGen backends",
     "ode-net": "ODE on the `.net` generated from published BNGL",
     "ode-sbml": "ODE on published SBML, read as it is",
     "ssa-sbml": "exact SSA on published SBML, amounts as molecule counts",
@@ -59,7 +59,7 @@ DESCRIPTIONS = {
 
 # Job outcomes in the order a tally lists them; any other comes after, by name.
 OUTCOMES = ("PASS", "REFERENCE_FAILED", "DIFF", "UNSUPPORTED", "EXCEPTION", "TIMEOUT",
-            "BAD_TEST", "PENDING")
+            "BAD_TEST", "NOT_APPLICABLE", "PENDING")
 OUTCOME_MEANINGS = {
     "PASS": "BNGsim agrees with every reference (counted BNGsim correct)",
     "REFERENCE_FAILED": "BNGsim ran and agrees with every reference that ran; another "
@@ -73,6 +73,9 @@ OUTCOME_MEANINGS = {
     "EXCEPTION": "BNGsim failed on a model a reference ran (counted BNGsim wrong)",
     "TIMEOUT": "BNGsim ran out of time (counted BNGsim wrong)",
     "BAD_TEST": "the model could not be prepared, or every engine failed (not judged)",
+    "NOT_APPLICABLE": "no reference applies to the model (a derived-network reader such "
+                      "as BNG3 on SBML with no faithful BNGL form): nothing to compare "
+                      "(not judged)",
     "PENDING": "the job had no result yet when its snapshot was published, which is "
                "marked partial (counted pending, in no other count)",
 }
@@ -84,6 +87,7 @@ RESULT_WORDS = {
     "PASS": "correct", "REFERENCE_FAILED": "correct", "attributed": "correct (attributed)",
     "DIFF": "wrong (DIFF)", "EXCEPTION": "wrong (error)", "TIMEOUT": "wrong (timeout)",
     "UNSUPPORTED": "declines", "BAD_TEST": "not judged",
+    "NOT_APPLICABLE": "not judged (no applicable reference)",
     "harness": "not judged (our harness)",
     "harness_agreed": "correct (the DIFF is our harness's)", "PENDING": "pending",
 }
@@ -92,9 +96,21 @@ RESULT_WORDS = {
 # attribution of its rows never makes the job correct.
 ROWLESS_DIFF = frozenset({"sens"})
 REFERENCE_FAILURES = "reference-failures.md"
-ENGINE_NAMES = {"bionetgen": "BioNetGen", "roadrunner": "libRoadRunner", "copasi": "COPASI",
-                "amici": "AMICI", "bng3": "BNG3", "nfsim": "NFsim", "rulemonkey": "RuleMonkey",
-                "antimony": "Antimony", "petab": "PEtab"}
+# Environment versions, not engine labels: ``bionetgen`` is BioNetGen 2's
+# distribution (run_network, NFsim), while BNG3 is the separate 3.x package that
+# happens to share the PyPI/import name. The fitting application is PyBioNetFit
+# (PyBNF), not PyBioNetGen; its ``bionetgen`` backend is labelled separately in the
+# fit tables (``_fit_engine_label``).
+ENGINE_NAMES = {"bionetgen": "BioNetGen 2 distribution", "roadrunner": "libRoadRunner",
+                "copasi": "COPASI", "amici": "AMICI",
+                "bng3": "BioNetGen 3 (BNG3)", "nfsim": "NFsim",
+                "rulemonkey": "RuleMonkey", "antimony": "Antimony", "petab": "PEtab"}
+
+
+def _fit_engine_label(engine: str, capability: str = "") -> str:
+    """The human name of a fit-table engine. The job/CSV id ``bionetgen`` is
+    PyBioNetFit's legacy-backend setting, not the PyBioNetGen library's name."""
+    return "PyBioNetFit" if capability == "fit" and engine == "bionetgen" else engine
 # A per-reference status as a table cell (correctness.csv's ``status``).
 STATUS_CELLS = {"ok": "ok", "crash": "crash", "timeout": "timeout", "n/a": "unsupported",
                 "not_applicable": "–"}
@@ -471,6 +487,11 @@ def _engine_label(row: dict[str, str]) -> str:
     if (row.get("engine") or "").split("@", 1)[0] in attribution.HARNESS_CHECKS:
         # The harness's own check of BNGsim's answer, which BNGsim's label would hide.
         return f"our harness's engine-free checks of BNGsim {row.get('engine_version') or ''}".rstrip()
+    if row.get("suite") == "fit-net" and (row.get("engine") or "").split("@", 1)[0] \
+            == "bionetgen":
+        version = row.get("engine_version")
+        return f"PyBioNetFit (BioNetGen {version} backend)" if version \
+            else "PyBioNetFit (legacy BioNetGen backend)"
     return attribution.label(row.get("engine") or "", row.get("engine_version") or None)
 
 
@@ -718,7 +739,8 @@ def _correctness(snap: Snapshot) -> list[str]:
              "comparison does not apply). The outcome codes are in correctness.csv: "
              f"{tally([g[0]['outcome'] for _, g in groups])}.", ""]
     header = ["#", "model", *(["setting"] if multi else []), "species / reactions",
-              "BNGsim", *engines]
+              "BNGsim", *(_fit_engine_label(e, caps[0] if caps else "")
+                          for e in engines)]
     align = "rl" + ("l" if multi else "") + "rl" + "l" * len(engines)
     rows, na = [], {}
     last = None
@@ -859,6 +881,7 @@ def _timing(snap: Snapshot) -> list[str]:
              "outcome does not let it run is withheld, except beside a DIFF attributed to "
              "the reference, where BNGsim is counted correct and its timing is shown "
              "where one was run.", ""]
+    capability = next(iter(snap.manifest.get("capabilities") or []), "")
     roles: dict[str, list[str]] = {}
     for r in sorted(snap.timing, key=lambda r: rank.get(r.get("engine") or "", len(rank))):
         if r.get("status") == "timed" and r.get("role") \
@@ -870,7 +893,8 @@ def _timing(snap: Snapshot) -> list[str]:
             by_role.setdefault(role, []).append(e)
     if by_role:
         lines += ["How each engine is timed:", "",
-                  *(f"- {', '.join(es)}: {role}" for role, es in by_role.items()), ""]
+                  *(f"- {', '.join(_fit_engine_label(e, capability) for e in es)}: {role}"
+                    for role, es in by_role.items()), ""]
     quantities = _quantity_order(snap.timing)
     for i, q in enumerate(quantities):
         rows = [r for r in snap.timing
@@ -901,6 +925,7 @@ def _ours(snap: Snapshot) -> set[tuple[int, str]]:
 def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                   rank: dict[str, int], level: str = "###") -> list[str]:
     """One table of timings that computed the same thing, and its speedups."""
+    capability = next(iter(snap.manifest.get("capabilities") or []), "")
     multi = len({s for (_, s), _ in _groups(snap.timing)}) > 1
     attributed = _attributed(snap)
     ours = _ours(snap)
@@ -924,7 +949,7 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                     *([setting if first else ""] if multi else []), rounds if first else "",
                     *([step if first else ""] if shared else [])]
             status = r.get("status") or ""
-            engine = r.get("engine") or ""
+            engine = _fit_engine_label(r.get("engine") or "", capability)
             if engine == "rulemonkey":
                 from .gather import RM_DRIVER
 
@@ -963,7 +988,6 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
     if failed:
         lines += ["", "Timing jobs that failed:", "", *failed]
     names = [e for e in engines if any(r.get("engine") == e for _, g in groups for r in g)]
-    capability = next(iter(snap.manifest.get("capabilities") or []), "")
     lines += _speedups(groups, solve, names, multi, level, capability)
     return lines
 
@@ -981,6 +1005,8 @@ def _method_label(engine: str, capability: str = "") -> str:
     (adjoint)``, network-free ``NFsim (standalone)``; any other engine as it is."""
     if capability == "nf" and engine == "nfsim":
         return "NFsim (standalone)"
+    if capability == "fit" and engine == "bionetgen":
+        return "PyBioNetFit"
     base = engine.split("@", 1)[0]
     for key, method in METHODS.items():
         if base.endswith(key) or base == key:
@@ -1427,10 +1453,11 @@ def _compact_timing(snap: Snapshot) -> list[str]:
     else:
         rows = [r[:lead + 1] + [r[lead + 1 + i] for i in used] for r in rows]
     headers = ["#", "model", *(["setting"] if multi else []), "BNGsim (s)",
-               *(f"{e} / BNGsim" for e in engines)]
+               *(_fit_engine_label(e, capability) + " / BNGsim" for e in engines)]
     align = "rl" + ("l" if multi else "") + "r" + "r" * len(engines)
     if show_objectives:
-        headers += ["BNGsim objective", *(f"{e} objective" for e in engines)]
+        headers += ["BNGsim objective",
+                    *(_fit_engine_label(e, capability) + " objective" for e in engines)]
         align += "r" * (1 + len(engines))
     return _table(headers, align, rows)
 

@@ -19,6 +19,16 @@ reproducible. Where no such alternative exists, the suite keeps its most informa
 members and says why below. A member where BNGsim is the one that is wrong would stay: it
 is a bug to fix in BNGsim (none is, in the deterministic suites).
 
+**BNG3 is an alternate simulator in the ODE core suites.** `ode-net` and `ode-sbml`
+both append `bng3` to their engine set (`ode.engines_id()`), so every member is
+checked against BioNetGen 3 as well as BioNetGen 2's run_network, libRoadRunner,
+COPASI and AMICI. BNG3 reads the generated `.net` directly on `ode-net` and the
+network derived from the SBML for run_network on `ode-sbml`; it is not an
+`ode-antimony` engine because BNG3 reads no Antimony. Its version is part of those
+jobs' `reference_versions`, so a BNG3 upgrade re-runs them. The pairwise
+whole-corpus versions of these checks are `bngsim-bng3-net` and `bngsim-bng3-sbml`
+([sweeps.md](sweeps.md)).
+
 ## ode-net: ODE on the `.net` generated from published BNGL
 
 Members are ordered by network size. Positions 1, 3, 5, 7 and 9 also seed the Antimony
@@ -1558,7 +1568,8 @@ The application suite of DESIGN §3.5, not a core suite: ten curated
 BNGL-Models `pybnf-jobs/` at positions 1–10. Each member is a whole pinned job
 (model, conf and data), with a fixed-point table of the published parameter
 point plus 20 seeded draws. Four jobs per member: fixed-point correctness
-(objective agreement between the bngsim and legacy BioNetGen backends),
-fixed-point timing (paired cost per objective evaluation), and one end-to-end
-fit per backend at the committed budget. See `docs/fitting.md` for the members,
-the protocol, the PyBNF interpreter and the validation status.
+(objective agreement between PyBioNetFit's bngsim and legacy BioNetGen
+backends), fixed-point timing (paired cost per objective evaluation), and one
+end-to-end fit per backend at the committed budget. See `docs/fitting.md` for
+the members, the protocol, the PyBioNetFit interpreter and the validation
+status.

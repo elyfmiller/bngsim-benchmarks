@@ -34,7 +34,7 @@
  "suites": [
   {
    "suite": "fit-net",
-   "description": "PyBNF parameter fitting on curated BNGL-Models jobs: fixed-point objective agreement, paired cost per objective evaluation, and end-to-end fits on the bngsim and legacy BioNetGen backends",
+   "description": "PyBioNetFit (PyBNF) parameter fitting on curated BNGL-Models jobs: fixed-point objective agreement, paired cost per objective evaluation, and end-to-end fits on the bngsim and legacy BioNetGen backends",
    "capability": "fit",
    "formats": [
     "bngl"
@@ -1676,9 +1676,9 @@
    "created": "2026-12-15T19:22:04+00:00"
   },
   {
-   "sweep": "bngsim-runnetwork",
+   "sweep": "bngsim-run_network",
    "title": "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
-   "snapshot": "sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/bngsim-run_network/bngsim-0.19.0-a8bc81b4e217",
    "figure": "legacy-parity.svg",
    "bngsim": {
     "version": "0.19.0",
@@ -1738,9 +1738,9 @@
    "created": "2026-12-13T04:42:41+00:00"
   },
   {
-   "sweep": "bngsim-runnetwork",
+   "sweep": "bngsim-run_network",
    "title": "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
-   "snapshot": "sweeps/bngsim-runnetwork/bngsim-0.20.0-ffa0ddc5ec43",
+   "snapshot": "sweeps/bngsim-run_network/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "legacy-parity.svg",
    "bngsim": {
     "version": "0.20.0",
@@ -1800,9 +1800,9 @@
    "created": "2026-12-15T19:21:56+00:00"
   },
   {
-   "sweep": "bngsim-runnetwork-ssa",
+   "sweep": "bngsim-run_network-ssa",
    "title": "BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble",
-   "snapshot": "sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217",
+   "snapshot": "sweeps/bngsim-run_network-ssa/bngsim-0.19.0-a8bc81b4e217",
    "figure": "legacy-parity.svg",
    "bngsim": {
     "version": "0.19.0",
@@ -1873,9 +1873,9 @@
    "created": "2026-12-13T04:42:44+00:00"
   },
   {
-   "sweep": "bngsim-runnetwork-ssa",
+   "sweep": "bngsim-run_network-ssa",
    "title": "BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble",
-   "snapshot": "sweeps/bngsim-runnetwork-ssa/bngsim-0.20.0-ffa0ddc5ec43",
+   "snapshot": "sweeps/bngsim-run_network-ssa/bngsim-0.20.0-ffa0ddc5ec43",
    "figure": "legacy-parity.svg",
    "bngsim": {
     "version": "0.20.0",

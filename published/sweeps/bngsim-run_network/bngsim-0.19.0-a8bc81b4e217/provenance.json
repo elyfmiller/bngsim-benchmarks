@@ -1,42 +1,30 @@
 {
- "sweep": "bngsim-runnetwork-ssa",
- "title": "BNGsim vs BioNetGen's run_network: exact SSA on the BNG .net networks small enough for an ensemble",
+ "sweep": "bngsim-run_network",
+ "title": "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
  "pair": "run_network",
  "arbiters": [
-  "copasi",
-  "roadrunner"
+  "roadrunner",
+  "copasi"
  ],
  "cross_checks": [],
  "corpus": {
-  "name": "bngl-ssa",
+  "name": "bngl-ode",
   "built_from": {
-   "corpus": "bngl-ode",
-   "bngl_ode_built_from": {
-    "repo": "lanl/bngsim",
-    "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-    "files": [
-     "parity_checks/bng_parity/manifest.json",
-     "benchmarks/suites/ode_fullnet/nets_manifest.json",
-     "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
-    ]
-   },
-   "tool": "tools/build_ssa_subset.py",
-   "ssa_track": {
-    "repo": "lanl/bngsim",
-    "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
-    "files": [
-     "parity_checks/bng_parity/manifest.json",
-     "parity_checks/bng_parity/jobs.json"
-    ]
-   }
+   "repo": "lanl/bngsim",
+   "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+   "files": [
+    "parity_checks/bng_parity/manifest.json",
+    "benchmarks/suites/ode_fullnet/nets_manifest.json",
+    "benchmarks/suites/ode_fullnet/report_ode_timing_fullnet.json"
+   ]
   },
-  "n_models": 425,
-  "n_excluded": 270
+  "n_models": 585,
+  "n_excluded": 7
  },
- "rows": 425,
- "timed": 416,
+ "rows": 585,
+ "timed": 560,
  "untimed": 0,
- "structure_not_shown": 8,
+ "structure_not_shown": 22,
  "partial": false,
  "bngsim": {
   "version": "0.19.0",
@@ -87,5 +75,5 @@
   "commit": "e9b316d537de30aae5c2d962a5baa00776b6c6de",
   "dirty": true
  },
- "created": "2026-12-13T04:42:44+00:00"
+ "created": "2026-12-13T04:42:41+00:00"
 }

@@ -73,16 +73,32 @@ def fresh_process(engine: str) -> bool:
     return FRESH_SUBPROCESS in (engine_role(engine), nf.ROLES.get(engine))
 
 
+def reads_input_each_run(engine: str) -> bool:
+    """Whether an engine is timed in-process but reads its input in every run
+    (BNG3: ``capabilities._common.READS_INPUT_EACH_RUN``), so its timed unit is
+    not a warm solve of an already-loaded model either."""
+    from .capabilities._common import READS_INPUT_EACH_RUN, engine_role
+
+    return engine_role(engine) == READS_INPUT_EACH_RUN
+
+
 def ratio_label(sw, num: str, den: str) -> str:
     """What a ratio of two timed engines' solves compares: warm solves, or, where an
     engine is a fresh process each time, its time per process (start-up included)
-    against the other's."""
+    against the other's; BNG3 re-reads its ``.net`` in every timed run, so its
+    ratio is per solve with that input work included, not a warm solve."""
     engines = {prefix: engine for engine, prefix in timed(sw)}
-    fresh = [engines[p] for p in (num, den) if fresh_process(engines.get(p, p))]
-    if not fresh:
-        return "warm solve"
+    pair = [engines.get(p, p) for p in (num, den)]
+    fresh = [e for e in pair if fresh_process(e)]
+    readers = [e for e in pair if reads_input_each_run(e)]
     unit = "trajectory" if sw.kind in PER_TRAJECTORY else "solve"
-    return (f"per {unit}, {' and '.join(fresh)} a fresh process each (start-up included)")
+    if fresh:
+        return (f"per {unit}, {' and '.join(fresh)} a fresh process each "
+                "(start-up included)")
+    if readers:
+        return (f"per {unit}, {' and '.join(readers)} reading the .net in every "
+                "run (input included)")
+    return "warm solve"
 
 
 # How many rounds a timing measured, and which rule stopped it (bench.timing: the

@@ -42,7 +42,7 @@ Compact correctness and timing tables for every published suite, collapsed so th
 
 BNGsim's median warm solve is in seconds; each reference column is that reference's time divided by BNGsim's (so 10 means the reference took 10x as long, and 0.5 means it took half as long). A timing is published only where BNGsim's correctness job passed (or its references failed); where there is none, the cell says why. For end-to-end rows, the objective columns are the final/best objective each fit found (lower is better); fixed-point rows compare 21 shared parameter vectors, so no single objective is shown.
 
-| # | model | setting | BNGsim (s) | bionetgen / BNGsim | BNGsim objective | bionetgen objective |
+| # | model | setting | BNGsim (s) | PyBioNetFit / BNGsim | BNGsim objective | PyBioNetFit objective |
 |--:|---|---|--:|--:|--:|--:|
 | 1 | fit_igf1r_erickson2019 | end-to-end | 1136 | 11 | 5.69274 | 5.69274 |
 | 1 | fit_igf1r_erickson2019 | fixed-points | 0.119 | 20 | – | – |
@@ -392,10 +392,10 @@ Whole-corpus parity/timing, settings and structure sweeps, outside the core suit
 | [amici-sens-sbml](sweeps/amici-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | biomodels (992) | 0.20.0, ffa0ddc5ec43 | 718 of 992 | 713 of 992 | [rows.csv](sweeps/amici-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
 | [bngsim-nfsim](sweeps/bngsim-nfsim/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 207 of 227 | 207 of 227 | [rows.csv](sweeps/bngsim-nfsim/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
 | [bngsim-nfsim](sweeps/bngsim-nfsim/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-nf (227) | 0.20.0, ffa0ddc5ec43 | 211 of 227 | 211 of 227 | [rows.csv](sweeps/bngsim-nfsim/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
-| [bngsim-runnetwork](sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/bngsim-runnetwork/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
-| [bngsim-runnetwork](sweeps/bngsim-runnetwork/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ode (585) | 0.20.0, ffa0ddc5ec43 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/bngsim-runnetwork/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
-| [bngsim-runnetwork-ssa](sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ssa (425) | 0.19.0, a8bc81b4e217 | 416 of 425 | 416 of 425 | [rows.csv](sweeps/bngsim-runnetwork-ssa/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
-| [bngsim-runnetwork-ssa](sweeps/bngsim-runnetwork-ssa/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ssa (425) | 0.20.0, ffa0ddc5ec43 | 416 of 425 | 416 of 425 | [rows.csv](sweeps/bngsim-runnetwork-ssa/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [bngsim-run_network](sweeps/bngsim-run_network/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ode (585) | 0.19.0, a8bc81b4e217 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/bngsim-run_network/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [bngsim-run_network](sweeps/bngsim-run_network/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ode (585) | 0.20.0, ffa0ddc5ec43 | 560 of 585 | 560 of 585 | [rows.csv](sweeps/bngsim-run_network/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [bngsim-run_network-ssa](sweeps/bngsim-run_network-ssa/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-ssa (425) | 0.19.0, a8bc81b4e217 | 416 of 425 | 416 of 425 | [rows.csv](sweeps/bngsim-run_network-ssa/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [bngsim-run_network-ssa](sweeps/bngsim-run_network-ssa/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ssa (425) | 0.20.0, ffa0ddc5ec43 | 416 of 425 | 416 of 425 | [rows.csv](sweeps/bngsim-run_network-ssa/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
 | [rm-nfsim](sweeps/rm-nfsim/bngsim-0.19.0-a8bc81b4e217/summary.md) | bngl-nf (227) | 0.19.0, a8bc81b4e217 | 204 of 227 | 204 of 227 | [rows.csv](sweeps/rm-nfsim/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/network-free.svg) |
 | [rm-nfsim](sweeps/rm-nfsim/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-nf (227) | 0.20.0, ffa0ddc5ec43 | 208 of 227 | 208 of 227 | [rows.csv](sweeps/rm-nfsim/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/network-free.svg) |
 | [rr-antimony](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/summary.md) | ssys (117) | 0.19.0, a8bc81b4e217 | 109 of 117 | 109 of 117 | [rows.csv](sweeps/rr-antimony/bngsim-0.19.0-a8bc81b4e217/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
@@ -481,4 +481,5 @@ Outcome codes (one per correctness job, in each snapshot's correctness.csv), and
 - EXCEPTION: BNGsim failed on a model a reference ran (counted BNGsim wrong)
 - TIMEOUT: BNGsim ran out of time (counted BNGsim wrong)
 - BAD_TEST: the model could not be prepared, or every engine failed (not judged)
+- NOT_APPLICABLE: no reference applies to the model (a derived-network reader such as BNG3 on SBML with no faithful BNGL form): nothing to compare (not judged)
 - PENDING: the job had no result yet when its snapshot was published, which is marked partial (counted pending, in no other count)

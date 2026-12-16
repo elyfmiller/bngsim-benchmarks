@@ -492,7 +492,7 @@ measured cost, as for the other sweeps.
 
 ## The sweeps against BioNetGen's own simulators
 
-`bngsim-runnetwork`, `bngsim-runnetwork-ssa`, `bngsim-nfsim` and `structure-bngl-ssa`
+`bngsim-run_network`, `bngsim-run_network-ssa`, `bngsim-nfsim` and `structure-bngl-ssa`
 were piloted the same way, after the others: 10 models of each (`--sample 10`), bngsim
 0.19.0, BioNetGen 2.9.5 (NFsim 2.0.1), correctness on one 28-core node (8 workers),
 timing on whole Intel Xeon E5-2650 v4 nodes, one timing job at a time, on one pinned
@@ -502,8 +502,8 @@ table is the sample of the committed corpus.
 
 | Sweep | Models | Outcomes | Timed (both agreed) | Solve-time ratio, geometric mean (95% CI) |
 |---|---:|---|---:|---|
-| `bngsim-runnetwork` | 10 | PASS 10 | 10 | other/bngsim 7.64 (5.21-11.22) |
-| `bngsim-runnetwork-ssa` | 10 | PASS 10 | 10 | other/bngsim 9.96 (4.74-20.93) |
+| `bngsim-run_network` | 10 | PASS 10 | 10 | other/bngsim 7.64 (5.21-11.22) |
+| `bngsim-run_network-ssa` | 10 | PASS 10 | 10 | other/bngsim 9.96 (4.74-20.93) |
 | `bngsim-nfsim` | 10 | PASS 10 | 10 | nfsim/nf_reject 8.51 (1.94-37.26)<br>own solve (start-up left out): nfsim/nf_reject 1.27 (0.79-2.02) |
 
 A ratio is the other engine's time over BNGsim's warm solve on the models where both
@@ -521,7 +521,7 @@ arbitration on synthetic results.
 The pilot found one bug of the harness's, fixed before these timings: the ODE sweeps'
 timing job tried its other engine in a directory it had not made, which run_network,
 unlike an in-process engine, needs ("run_network produced no .cdat"), so the first
-`bngsim-runnetwork` timings had BNGsim alone; and a row whose timing had only one
+`bngsim-run_network` timings had BNGsim alone; and a row whose timing had only one
 engine still counted. The trial now makes the directory, and a row counts only where
 both engines of its headline ratio were timed.
 
@@ -548,7 +548,7 @@ What the pilot shows about cost:
 - The correctness jobs are cheap except the heaviest network-free models
   (mtorc1_assembly_v3b 29 minutes: two engines' 100 trajectories at about 10 s each).
 
-**`bngsim-runnetwork`** (pre-sim s / warm solve s; withheld where the two did not agree)
+**`bngsim-run_network`** (pre-sim s / warm solve s; withheld where the two did not agree)
 
 | model | species | finding | bngsim | other |
 |---|---:|---|---|---|
@@ -563,7 +563,7 @@ What the pilot shows about cost:
 | rulehub.published.mitra2019.24-jnk.fit_ss.jnkmodel_180724_bnf_iter29p0h4 | 66 | PASS | 0.0315 / 0.0236 |  / 0.0647 |
 | rulehub.published.fcerifyn.fceri_fyn | 1281 | PASS | 87.2 / 15.5 |  / 52.1 |
 
-**`bngsim-runnetwork-ssa`** (pre-sim s / warm solve s/trajectory; withheld where the two did not agree)
+**`bngsim-run_network-ssa`** (pre-sim s / warm solve s/trajectory; withheld where the two did not agree)
 
 | model | species | finding | bngsim | other |
 |---|---:|---|---|---|
@@ -601,15 +601,15 @@ Cost of the full sweeps (`bench sweep cost --sample 10`, as above):
 
 | sweep | corpus | measured corr/timing | corr s median (max) | timing s median (max) | corr CPU-h | corr node-h (36/node) | timing node-h (1/node) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| bngsim-runnetwork | 585 | 10/10 | 3 (176) | 4 (643) | 2.1 | 0.1 | 6.5 |
-| bngsim-runnetwork-ssa | 425 | 10/10 | 12 (49) | 40 (123) | 2.5 | 0.1 | 6.9 |
+| bngsim-run_network | 585 | 10/10 | 3 (176) | 4 (643) | 2.1 | 0.1 | 6.5 |
+| bngsim-run_network-ssa | 425 | 10/10 | 12 (49) | 40 (123) | 2.5 | 0.1 | 6.9 |
 | bngsim-nfsim | 227 | 10/10 | 31 (1722) | 64 (697) | 22.1 | 0.6 | 16.7 |
 | structure-bngl-ssa | 425 | 10/0 | 3 (12) | | 0.4 | 0.0 | |
 | total | | | | | 27.0 | 0.8 | 30.0 |
 
 The planning estimate of a launch of the four (`tools/sweeps_run.py estimate`, timing
 planned as if every correctness job had passed): correctness 2.0 node-hours, timing 37.5
-(bngsim-runnetwork 10.5, bngsim-runnetwork-ssa 16.0, bngsim-nfsim 11.0), above the
+(bngsim-run_network 10.5, bngsim-run_network-ssa 16.0, bngsim-nfsim 11.0), above the
 measured cost, as for the other sweeps.
 
 ## Launching the full sweeps
