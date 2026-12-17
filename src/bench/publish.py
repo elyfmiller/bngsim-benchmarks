@@ -852,7 +852,11 @@ def snapshot_tables(path: Path) -> tuple[list[dict], list[dict]]:
             corr_rows += correctness_rows(suite, problem, rec, setting, notes, entry["job_id"])
         else:
             time_rows += timing_rows(suite, problem, rec, setting)
-    return corr_rows, time_rows
+
+    def kept(row: dict) -> bool:
+        return attribution.family(row.get("engine")) not in attribution.RETIRED
+
+    return [r for r in corr_rows if kept(r)], [r for r in time_rows if kept(r)]
 
 
 def snapshot_extra_tables(path: Path) -> dict[str, list[dict]]:
@@ -883,13 +887,12 @@ def snapshot_extra_tables(path: Path) -> dict[str, list[dict]]:
 # Engines every manifest names, from each record's environment.
 ENGINES = ("bionetgen", "roadrunner", "copasi", "amici")
 # Engines a manifest names only where the suite uses them, after ENGINES.
-USED_ENGINES = ("nfsim", "rulemonkey", "bng3", "antimony", "petab")
+USED_ENGINES = ("nfsim", "bng3", "antimony", "petab")
 
 
 def _used_engines(rec: dict[str, Any]) -> dict[str, Any]:
     """The USED_ENGINES one record's job used, with the version it ran: NFsim (the
-    binary BioNetGen bundles), RuleMonkey (rm_driver) and BNG3 where the job's engines
-    name them, Antimony where its input was converted with it, PEtab where its
+    binary BioNetGen bundles) and BNG3 where the job's engines name them, Antimony where its input was converted with it, PEtab where its
     definition keys on it."""
     parts = str(rec.get("job_id") or "").split("/")
     named = set(parts[2].split("-")) if len(parts) > 2 else set()
@@ -901,9 +904,6 @@ def _used_engines(rec: dict[str, Any]) -> dict[str, Any]:
         out["nfsim"] = (environment.get("nfsim") or {}).get("version")
     if "bng3" in named:
         out["bng3"] = (environment.get("bng3") or {}).get("version")
-    if "rulemonkey" in named or "rulemonkey" in refs:
-        out["rulemonkey"] = ((environment.get("rulemonkey") or {}).get("version")
-                             or (refs.get("rulemonkey") or {}).get("version"))
     conversion = definition.get("input")
     if isinstance(conversion, dict) and "antimony" in conversion:
         out["antimony"] = conversion["antimony"]

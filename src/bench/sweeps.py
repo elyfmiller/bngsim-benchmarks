@@ -109,7 +109,7 @@ class Sweep:
     # Engines run only to arbitrate a DIFF, in the order tried.
     arbiters: tuple[str, ...] = ()
     # Engines run beside the arbiters on a DIFF whose answer is recorded but casts no
-    # vote: rm_driver, RuleMonkey's own driver, is the code BNGsim's nf_exact embeds.
+    # vote (BNGsim's own other network-free method).
     cross_checks: tuple[str, ...] = ()
     # Optional per-sweep notes for the report.
     notes: tuple[str, ...] = field(default_factory=tuple)
@@ -162,8 +162,7 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           arbiters=("roadrunner", "fd_roadrunner")),
     Sweep("rm-nfsim", "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs "
           "nf_reject), standalone NFsim the tiebreaker and timed beside them", "bngl-nf",
-          "nf", "nf_reject", arbiters=("nfsim", "run_network"),
-          cross_checks=("rulemonkey",), system="nf_exact"),
+          "nf", "nf_reject", arbiters=("nfsim", "run_network"), system="nf_exact"),
     # BNGsim against BioNetGen's own simulators, on BioNetGen's own inputs.
     Sweep("bngsim-run_network", "BNGsim vs BioNetGen's run_network: ODE on BNG .net networks",
           "bngl-ode", "ode", "run_network", arbiters=("roadrunner", "copasi")),
@@ -179,8 +178,7 @@ SWEEPS: dict[str, Sweep] = {s.name: s for s in (
           arbiters=("roadrunner", "copasi")),
     Sweep("bngsim-nfsim", "BNGsim's NFsim (nf_reject) vs standalone NFsim, as BioNetGen runs "
           "it: network-free on BNG-XML", "bngl-nf", "nf", "nfsim",
-          arbiters=("rulemonkey", "run_network"), cross_checks=("nf_exact",),
-          system="nf_reject"),
+          arbiters=("run_network",), cross_checks=("nf_exact",), system="nf_reject"),
     # BNGsim against itself, one setting changed at a time (bngsim_settings): the
     # pair names the kind of solve. The network-free method's setting is rm-nfsim's.
     Sweep("settings-ode-sbml", "BNGsim's ODE settings against its defaults on BioModels SBML",

@@ -44,13 +44,10 @@ flagged where PSA should be accurate; so is its speed-up over exact SSA (see
 A fourth, network-free simulation, runs BNGsim's two network-free engines (`nf_reject`,
 embedded NFsim, and `nf_exact`, embedded RuleMonkey) as two settings on the BNG-XML
 BNG2.pl writes, against standalone NFsim driven by BNG2.pl through the protocol's own
-actions, `rm_driver` (RuleMonkey's own command-line driver for the code BNGsim runs as
-`nf_exact`, a same-lineage cross-check), and, where a model's network is finite, exact SSA on it. Its verdict is
-the SSA capability's (see [docs/DESIGN.md](docs/DESIGN.md) §5.5). It runs on two
-provisional pilot models for now. RuleMonkey is meant to be used inside BNGsim and has no binary release: `pixi
-run bench fetch-rulemonkey` downloads its pinned source and builds `rm_driver` with the
-environment's compiler (on a cluster, `--download-only` on a node with the network,
-then the build on a compute node).
+actions and, where a model's network is finite, exact SSA on it. RuleMonkey is not
+a reference: `nf_exact` is the RuleMonkey that BNGsim embeds, and the harness runs no
+other copy of it. Its verdict is the SSA capability's (see
+[docs/DESIGN.md](docs/DESIGN.md) §5.5). It runs on two provisional pilot models for now.
 
 A fifth, forward sensitivities, compares BNGsim's CVODES sensitivities `dx/dp`, with
 both of its correctors, against three references: AMICI's forward sensitivities on

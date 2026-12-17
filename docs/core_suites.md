@@ -1342,9 +1342,10 @@ network-free BNGL models (kept whole; the other five seed nf-xml-signaling) plus
 top-ups: the strict finite-network anchor and polymerization with turnover
 (suites-stochastic.md §2.4). Every job runs one of BNGsim's
 two network-free engines (`nf_reject`, `nf_exact`, two settings) against standalone NFsim
-driven by BNG2.pl, `rm_driver` (RuleMonkey's own driver for the code BNGsim runs as `nf_exact`, so it cannot pass or
-refute BNGsim alone; DESIGN §5.5) and, on a finite or negligibly truncated network, exact
-SSA by run_network and by BNGsim. Members are ordered by particle count as the proposal
+driven by BNG2.pl and, on a finite or negligibly truncated network, exact
+SSA by run_network and by BNGsim. (Harness versions before 4 also ran RuleMonkey's own
+driver, `rm_driver`; it was removed in 2026-12 because it was not the RuleMonkey the BNGsim
+wheel embeds, DESIGN §5.5.) Members are ordered by particle count as the proposal
 ranked them (at the largest dose of a scan); see the protocol notes for the one dose each
 scan member runs.
 
@@ -1372,7 +1373,7 @@ scan member runs.
   block), or the record's time course (Mitra). A scan is a series of independent runs, so
   one dose loses no engine path; the dose curve stays the record's own check.
 - **Mitra 2019 runs its whole 600 s time course.** It is 2.1e6 events at a steady ~3.5e3 per
-  simulated second: per trajectory `nf_exact` 63 s, rm_driver 59 s, `nf_reject` 37 s and
+  simulated second: per trajectory `nf_exact` 63 s, `nf_reject` 37 s and
   BNG2.pl's NFsim 34 s (scaling node, 2026-11-25), so its 100 trajectories, the fewest a job
   takes, make a job of about 5.5 h.
 - **NFsim flags.** `-bscb` and `-cb` are the same in NFsim 1.14.3 (one seed, one
@@ -1382,7 +1383,7 @@ scan member runs.
 - **Ensemble sizes**: 1000 trajectories where one costs under about 2 s in the slowest
   engine, fewer where it costs more (measured per engine on a general node, 2026-11-24):
   Dembo 1978 and Monine 2010 about 5 s, Posner 1995 9 s; 100, the fewest a job takes, for
-  Rubenstein 2007 (its whole year: `nf_exact` 18 s, rm_driver 17 s) and Mitra 2019. Each
+  Rubenstein 2007 (its whole year: `nf_exact` 18 s) and Mitra 2019. Each
   engine has up to 8 h (`nf.ENGINE_BUDGET_CAP_SECONDS`), and a job runs its engines one
   after another inside one allocation.
 - **NFsim's final state is not read back.** BNG2.pl reads NFsim's species file back after
@@ -1433,7 +1434,7 @@ scan member runs.
   fix in bngsim.
 - **Posner 2004 and Mitra 2019: DIFF from the seed-rounding convention only.** Their files seed
   fractional counts (Posner 2004's ligand 1806.64, Mitra's EGFR 134.87), which BNGsim and
-  run_network round half up and NFsim and rm_driver truncate (RuleWorld/nfsim#160,
+  run_network round half up and NFsim truncates (RuleWorld/nfsim#160,
   lanl/bngsim#1954). Given the half-up-rounded seeds, NFsim 2.0.1 agrees with BNGsim in both
   settings (Posner 2004 p 0.096 and 0.24, Mitra 0.29 and 0.95). Since 2026-12-04 every engine
   is given the half-up-rounded seeds (model preparation, DESIGN §5.3 and §5.5), so that
@@ -1496,14 +1497,12 @@ Members are ordered by particle count.
   scaled by 0.02/Fx, as the record's own reduced check does) and Creamer (f 0.02 → 0.001;
   BNG2.pl's NFsim 5–6 min a trajectory at the file's f). Each would fit with its engines as
   parts of their own, as the ssa and psa jobs have (an open item).
-- **Two-phase members (8, 9)** replay the file's own `setParameter` between the runs. Neither
-  RuleMonkey path replays them: our harness does not drive `rm_driver` through a multi-step protocol
-  (its --save-state/--load-state could; an adapter limitation of ours), and BNGsim's
+- **Two-phase members (8, 9)** replay the file's own `setParameter` between the runs. BNGsim's
   `RuleMonkeySession` refuses `set_param` on a live session ("Cannot set_param during active
   session"), a documented BNGsim limitation their `nf_exact` jobs record. `NfsimSession`
   applies a live change to the rates.
 - **Non-integer seed counts.** BNGsim and run_network round a fractional seed count half up;
-  NFsim and `rm_driver` truncate it (RuleWorld/nfsim#160, lanl/bngsim#1954). So every one is
+  NFsim truncates it (RuleWorld/nfsim#160, lanl/bngsim#1954). So every one is
   rounded half up first, for every engine, by BNG2.pl's own `setConcentration` before the
   protocol (DESIGN §5.5; decided 2026-12-04), and the record lists each species rounded:
   Rohrs 2018's LCK 19.703 -> 20, CaMKII's, Chylek's and Creamer's seeds here, and in the
@@ -1512,13 +1511,13 @@ Members are ordered by particle count.
 ### Outcomes and attribution (standalone NFsim 2.0.1, BioNetGen 2.9.4; 2026-11-25)
 
 - PASS in both settings: Dushek 2011, Cortes 2017, Faeder 2003, CaMKII 2012, Lipniacki 2008,
-  Arkin 1998 (NFsim 2.0.1 runs it through BNG2.pl and agrees with rm_driver), Dolan 2015 (NFsim
+  Arkin 1998 (NFsim 2.0.1 runs it through BNG2.pl), Dolan 2015 (NFsim
   2.0.1 keeps the `$Sink` clamp that 1.14.3 ignored), and the `nf_reject` settings of Chylek
   2014 and Creamer 2012. Creamer's earlier early-transient "lag" against NFsim 1.14.3 was that
   NFsim not enforcing the `+`/`.` molecularity of its rules (fixed in NFsim 2.0.0); BNGsim was
   right.
 - **Rohrs 2018: DIFF against NFsim from the seed convention only** (LCK 19.703 was 20
-  molecules in BNGsim and run_network, 19 in NFsim and rm_driver; every engine now gets 20).
+  molecules in BNGsim and run_network, 19 in NFsim; every engine now gets 20).
   run_network, given BNG2.pl's edgepop replies, runs and agrees with BNGsim (p 0.26 and
   0.87), so BioNetGen's own two engines disagreed on this file.
 - **Chylek 2014 and Creamer 2012 `nf_exact`**: BNGsim's `RuleMonkeySession` refuses the

@@ -10,7 +10,8 @@ each the system under test in a **setting** of its own (one job per setting):
 
 Both read the BNG-XML that BNG2.pl's ``writeXML()`` writes from the published
 BNGL, and both are compared with every reference in ``REFERENCE_ENGINES`` on the
-same protocol:
+same protocol. RuleMonkey is not among them: ``nf_exact`` is the RuleMonkey BNGsim
+embeds, and the harness runs no other copy of it.
 
 - **nfsim** -- standalone NFsim 2.0.1 (bundled with BioNetGen 2.9.5) as BNG2.pl
   drives it: BNG2.pl runs the protocol's own actions (``bench.nfactions``), writing
@@ -22,12 +23,6 @@ same protocol:
   (``env.bng_launch_tree``); the binary's bytes are untouched. NFsim 1.14.3
   (BioNetGen 2.9.3) is for comparison runs only (``BNGPATH`` naming that
   distribution); which ran is in the key, through BioNetGen's sha256.
-- **rulemonkey** -- RuleMonkey's own driver ``rm_driver`` (v3.13.0, built from its
-  pinned source by ``bench fetch-rulemonkey``), a fresh process per trajectory, on
-  the same XML. It is the **same code lineage** as BNGsim's embedded ``nf_exact``
-  engine, so it checks the embedding and is a cost comparator, but it is not an
-  algorithmically independent answer. It cannot change a parameter between runs,
-  so a multi-step protocol is ``UNSUPPORTED`` for it.
 - **run_network** and **bngsim_ssa** -- where the spec names a ``netgen`` (a model
   whose network is finite), exact SSA on the generated network: BioNetGen's
   ``run_network -p ssa`` and BNGsim's own exact SSA, compared on the network's
@@ -36,7 +31,7 @@ same protocol:
   the seed species only.
 
 **Seed counts.** A seed count that is not a whole number is read differently by
-the engines -- BNGsim and run_network round it half up, NFsim and rm_driver truncate
+the engines -- BNGsim and run_network round it half up, NFsim truncates
 it (RuleWorld/nfsim#160) -- so every one is rounded half up first, for every engine,
 as recorded model preparation (``whole_seed_counts``, by BNG2.pl's own
 ``setConcentration``; ``model_preparation`` in the measurements).
@@ -49,19 +44,16 @@ capability's: a permutation max-T test on per-cell means and variances, with an
 exact false-alarm rate of ``VERDICT["alpha"]`` per comparison, and bngsim's own
 ``parity_core`` ensemble verdict recorded beside it (docs/DESIGN.md §5.3, §5.5). The
 job passes only when BNGsim agrees with every reference. Failures are attributed
-as in ``ssa``, with one rule more: ``rm_driver`` is of BNGsim's own code lineage, so
-alone it can neither pass nor refute BNGsim (``verdict_outcome``). A PASS needs at
-least one independent reference that applies (NFsim always does) to have agreed,
-and a disagreement only ``rm_driver`` finds is attributed to it (REFERENCE_FAILED),
-not a DIFF. Recorded beside the verdicts, and not gating:
+as in ``ssa`` (``verdict_outcome``). Recorded beside the verdicts, and not gating:
 
 - the other network-free setting of BNGsim, drawn from its own seeds and compared
   the same way (``cross_setting``): the two embedded engines against each other;
-- a same-seed check of the embedding (``same_seed``): BNGsim's ``nf_exact`` against
-  ``rm_driver``, and BNGsim's ``nf_reject`` against BNG2.pl's NFsim (in BNGsim's NFsim
-  v1.14.3 compatibility mode where that NFsim is 1.14.3, a comparison run), on the
-  first trajectories of the reference's own seeds. Two copies of one code fed one
-  seed should give one trajectory.
+- a same-seed check of the embedding (``same_seed``), for ``nf_reject`` only:
+  BNGsim's ``nf_reject`` against BNG2.pl's NFsim (in BNGsim's NFsim v1.14.3
+  compatibility mode where that NFsim is 1.14.3, a comparison run), on the first
+  trajectories of the reference's own seeds. Two copies of one code fed one seed
+  should give one trajectory. ``nf_exact`` has no such twin: the harness runs no
+  RuleMonkey of its own.
 
 Known reference gaps are recorded, never worked around: NFsim stops with NaN on a
 rate law that divides by a single-copy count (RuleWorld/nfsim#115), which the
@@ -76,9 +68,9 @@ references, every kept round reproducing the first. BNGsim's session is built on
 cold (its XML read, ``load_seconds``); each of its trajectories re-initialises the
 session (the XML's agents) and simulates, and the two are reported apart. The
 references run as fresh processes, so their start-up is inside their time; each
-also reports its own solve time (NFsim's "simulated ... in" and total CPU time,
-rm_driver's simulation time), recorded per ensemble beside the wall time, so the
-pre-simulation and solve costs are told apart for every engine.
+also reports its own solve time (NFsim's "simulated ... in" and total CPU time),
+recorded per ensemble beside the wall time, so the pre-simulation and solve costs are
+told apart for every engine.
 """
 
 from __future__ import annotations
@@ -121,7 +113,9 @@ from .ssa import VERDICT as SSA_VERDICT
 CAPABILITY = "nf"
 # Bump when this module's computation changes; every result it wrote goes stale.
 # 3: run_network's edgepop questions answered as BNG2.pl does (ssa.EDGEPOP_REPLY).
-HARNESS_VERSION = "3"
+# 4: no standalone RuleMonkey (``rm_driver``) among the references, so none of the
+#    same-lineage rules, and no same-seed twin for nf_exact.
+HARNESS_VERSION = "4"
 # BNGsim's two network-free engines: each is the system under test of one setting.
 SETTINGS = ("nf_reject", "nf_exact")
 SESSION = {"nf_reject": "NfsimSession", "nf_exact": "RuleMonkeySession"}
@@ -137,7 +131,7 @@ REPRO_TOL = 1e-9
 # verdicts combine into the outcome (``verdict_outcome``): in the correctness
 # definition, so a change restales every correctness result (re-scored by
 # ``bench rescore`` from its stored ensembles).
-VERDICT = {**SSA_VERDICT, "independent_reference_rule": 1, "bngsim_refusal_rule": 1}
+VERDICT = {**SSA_VERDICT, "bngsim_refusal_rule": 1}
 # BNGsim refusing a protocol in its own words (a feature it does not have) is its
 # result, UNSUPPORTED, as in the sens capability -- never EXCEPTION, and never worked
 # around. RuleMonkeySession takes set_param before initialize only (RuleMonkey's own
@@ -150,10 +144,11 @@ BNGSIM_REFUSALS = ("Cannot set_param during active session",)
 DEFAULT_SEED = 1
 DEFAULT_TIMING_REPLICATES = 20
 # Each engine's trajectories take seeds from a block of its own. Fixed, never
-# derived from a registry's order, so adding an engine moves no other's seeds.
+# derived from a registry's order, so adding or dropping an engine moves no other's
+# seeds. Block 3 was the standalone RuleMonkey's and is left unused.
 SEED_BLOCK = 10_000_000
-ENGINE_SEED_BLOCKS = {"nf_reject": 0, "nf_exact": 1, "nfsim": 2, "rulemonkey": 3,
-                      "run_network": 4, "bngsim_ssa": 5}
+ENGINE_SEED_BLOCKS = {"nf_reject": 0, "nf_exact": 1, "nfsim": 2, "run_network": 4,
+                      "bngsim_ssa": 5}
 # A later network-free step that starts from the seed species again draws a seed
 # of its own, this far into the block per step (replicates <= 10**6, so the steps'
 # seeds never meet; specs.py bounds both).
@@ -161,18 +156,9 @@ PHASE_SEED_STRIDE = 1_000_000
 MAX_PHASES = 9
 # Trajectories in the same-seed check of the embedding.
 SAME_SEED_TRAJECTORIES = 5
-# Fixed relabelling indices (the comparison's position), never the run order.
-COMPARISON_INDEX = {"nfsim": 0, "rulemonkey": 1, "run_network": 2, "bngsim_ssa": 3,
-                    "cross_setting": 4}
-RULEMONKEY_LINEAGE = ("same code lineage as bngsim's embedded nf_exact engine (RuleMonkey "
-                      "v3.13.0; bngsim 0.17.2, 0.18.0 and 0.19.0 embed v3.13.0-5-gdb7d1df): a cost comparator "
-                      "and secondary reference, not an algorithmically independent answer")
-# References of BNGsim's own network-free code lineage. They are run, compared and
-# stored like any other, and a PASS needs their agreement, but alone they can
-# neither pass nor refute BNGsim: a PASS needs at least one independent reference
-# that applies to have agreed, and a disagreement that only a same-lineage
-# reference finds is attributed to it (REFERENCE_FAILED), never a DIFF of BNGsim.
-SAME_LINEAGE_REFERENCES = frozenset({"rulemonkey"})
+# Fixed relabelling indices (the comparison's position), never the run order; index 1
+# was the standalone RuleMonkey's and is left unused.
+COMPARISON_INDEX = {"nfsim": 0, "run_network": 2, "bngsim_ssa": 3, "cross_setting": 4}
 
 
 def protocol(problem: Problem) -> dict[str, Any]:
@@ -194,9 +180,9 @@ def phase_seed(seed: int, phase: int) -> int:
 
 
 def references(problem: Problem) -> list[str]:
-    """The references that apply: NFsim and RuleMonkey always; exact SSA on the
-    generated network where the spec names one (a finite network)."""
-    refs = ["nfsim", "rulemonkey"]
+    """The references that apply: NFsim always; exact SSA on the generated network
+    where the spec names one (a finite network)."""
+    refs = ["nfsim"]
     if protocol(problem).get("netgen"):
         refs += ["run_network", "bngsim_ssa"]
     return refs
@@ -213,7 +199,6 @@ def jobs(problem: Problem) -> list[Job]:
         return []
     proto = protocol(problem)
     engines = engines_id(problem)
-    rm = env.rulemonkey_identity()
     out: list[Job] = []
     for setting in SETTINGS:
         base = {
@@ -223,10 +208,6 @@ def jobs(problem: Problem) -> list[Job]:
             "setting": {"method": setting, "session": SESSION[setting]},
             # What every engine's model is made from (``whole_seed_counts``).
             "model_preparation": COUNT_ROUNDING,
-            # The one reference outside the global fingerprint (NFsim rides on
-            # BioNetGen's sha256): it keys only this capability.
-            "reference_versions": {"rulemonkey": {"version": rm.get("version"),
-                                                  "commit": rm.get("commit")}},
         }
         est_c, est_t = planning_seconds(problem)
         n_engines = len(references(problem)) + 2  # + this setting and the other
@@ -264,8 +245,7 @@ TIMEOUT_FACTOR = 4.0
 ENGINE_BUDGET_CAP_SECONDS = 28800.0
 DEFAULT_EVENTS = 100_000
 EVENT_SECONDS = 1e-5
-TRAJECTORY_SECONDS = {"bngsim": 0.1, "nfsim": 0.8, "rulemonkey": 0.05, "run_network": 0.01,
-                      "bngsim_ssa": 1e-3}
+TRAJECTORY_SECONDS = {"bngsim": 0.1, "nfsim": 0.8, "run_network": 0.01, "bngsim_ssa": 1e-3}
 VERDICT_SECONDS = 30.0
 
 
@@ -286,7 +266,7 @@ def planning_seconds(problem: Problem) -> tuple[float, float]:
     all_engines = sum(per.values()) + per["bngsim"]
     correctness = 60.0 + int(proto["replicates"]) * all_engines \
         + VERDICT_SECONDS * (len(per) + 1)
-    timed = per["bngsim"] + per["nfsim"] + per["rulemonkey"]
+    timed = per["bngsim"] + per["nfsim"]
     tp = TIMING_PROTOCOL
     rnd = int(proto["timing_replicates"]) * timed
     measured = max(tp["min_rounds"] * rnd, min(tp["budget_seconds"] + rnd, tp["max_rounds"] * rnd))
@@ -383,11 +363,11 @@ def set_concentrations(rounded: list[dict[str, Any]]) -> str:
 def whole_seed_counts(text: str, nf: nfactions.Protocol, xml: Path, workdir: Path, *,
                       timeout: float) -> tuple[Path, str, dict[str, Any], float]:
     """Every engine's model with each non-integer seed count rounded half up
-    (``_common.COUNT_ROUNDING``): NFsim and rm_driver truncate a fraction where
-    BNGsim and run_network round it, so a fraction would start them from different
-    states. The rounding is BNG2.pl's own ``setConcentration`` before the protocol,
-    so the XML BNGsim and rm_driver read, the XML BNG2.pl writes for its NFsim and
-    the generated network all carry the same whole counts. Returns the XML, those
+    (``_common.COUNT_ROUNDING``): NFsim truncates a fraction where BNGsim and
+    run_network round it, so a fraction would start them from different states. The
+    rounding is BNG2.pl's own ``setConcentration`` before the protocol, so the XML
+    BNGsim reads, the XML BNG2.pl writes for its NFsim and the generated network all
+    carry the same whole counts. Returns the XML, those
     actions ("" when every count is whole), the record (``model_preparation``) and
     the seconds BNG2.pl took to write the XML again."""
     record: dict[str, Any] = {"rule": COUNT_ROUNDING, "rounded": []}
@@ -661,72 +641,6 @@ class NfsimBNG2:
                 **self.split}
 
 
-class RuleMonkeyCLI:
-    """RuleMonkey's own driver ``rm_driver``, a fresh process per trajectory, on
-    the harness's XML. It reads the gdat ``rm_driver`` prints and the simulation
-    time it reports on stderr."""
-
-    NAME = "rulemonkey"
-
-    @staticmethod
-    def unsupported(prep: dict[str, Any]) -> str | None:
-        nf = prep["nf"]
-        if not nf.single:
-            return (f"UNSUPPORTED: the protocol has {len(nf.phases)} network-free steps; "
-                    "rm_driver cannot change a parameter between runs, so it cannot replay it")
-        return None
-
-    def __init__(self, prep: dict[str, Any], *, timeout: float):
-        self.exe = env.rulemonkey_bin()
-        self.prep, self.nf, self.names, self.timeout = prep, prep["nf"], prep["names"], timeout
-        self.split = {"rm_simulate_seconds": 0.0}
-
-    def command(self, seed: int) -> list[str]:
-        p = self.nf.phases[0]
-        cmd = [str(self.exe), str(self.prep["xml"]), repr(p.duration), str(p.n_steps),
-               str(int(seed))]
-        if not self.nf.complex:
-            cmd.append("-no-bscb")
-        return cmd
-
-    def trajectory(self, seed: int) -> np.ndarray:
-        proc = subprocess.run(self.command(seed), capture_output=True, text=True,
-                              timeout=self.timeout, check=False)
-        if proc.returncode != 0:
-            raise RuntimeError(f"rm_driver failed (exit {proc.returncode}): {_tail(proc)}")
-        header: list[str] = []
-        rows = []
-        for line in proc.stdout.splitlines():
-            s = line.strip()
-            if not s:
-                continue
-            if s.startswith("#"):
-                header = s.lstrip("#").split()[1:]
-                continue
-            rows.append([float(x) for x in s.split()])
-        values = np.asarray(rows, dtype=float)
-        if values.ndim != 2 or values.shape[0] != self.nf.phases[0].n_points:
-            raise RuntimeError(f"rm_driver printed {len(rows)} time points, expected "
-                               f"{self.nf.phases[0].n_points}")
-        try:
-            self.split["rm_simulate_seconds"] += float(proc.stderr.strip().splitlines()[-1])
-        except (ValueError, IndexError):
-            pass
-        return _columns(values[:, 1:], header, self.names, "rm_driver")
-
-    def ensemble(self, n: int, seed: int) -> np.ndarray:
-        self.split = {"rm_simulate_seconds": 0.0}
-        return np.stack([self.trajectory(int(seed) + i) for i in range(int(n))])
-
-    def config(self) -> dict[str, Any]:
-        ident = env.rulemonkey_identity()
-        cmd = self.command(0)
-        cmd = ["rm_driver", "model.xml", *cmd[2:4], "<seed>", *cmd[5:]]
-        return {"version": ident.get("version"), "commit": ident.get("commit"),
-                "compiler": ident.get("compiler"), "command": cmd,
-                "lineage": RULEMONKEY_LINEAGE, **self.split}
-
-
 def _single_step_ssa(prep: dict[str, Any]) -> str | None:
     if prep.get("net") is None:
         return "UNSUPPORTED: no generated network (the spec names no netgen)"
@@ -831,7 +745,6 @@ class BngsimSSA:
 # says which apply to a problem.
 REFERENCE_ENGINES: dict[str, type] = {
     NfsimBNG2.NAME: NfsimBNG2,
-    RuleMonkeyCLI.NAME: RuleMonkeyCLI,
     RunNetworkSSA.NAME: RunNetworkSSA,
     BngsimSSA.NAME: BngsimSSA,
 }
@@ -839,19 +752,15 @@ REFERENCE_ENGINES: dict[str, type] = {
 BUILD_STAGE = {
     "bngsim": "session (XML read)",
     "nfsim": "BNG2.pl + NFsim trajectories (subprocesses)",
-    "rulemonkey": "rm_driver trajectories (subprocesses)",
     "run_network": "run_network trajectories (subprocesses)",
     "bngsim_ssa": "load + propensity compile",
 }
-ROLES = {"nfsim": "fresh subprocess", "rulemonkey": "fresh subprocess",
-         "run_network": "fresh subprocess"}
+ROLES = {"nfsim": "fresh subprocess", "run_network": "fresh subprocess"}
 
 
 def _build_reference(name: str, prep: dict[str, Any], workdir: Path, *, timeout: float):
     if name == "nfsim":
         return NfsimBNG2(prep, workdir / "nfsim", timeout=timeout)
-    if name == "rulemonkey":
-        return RuleMonkeyCLI(prep, timeout=timeout)
     if name == "run_network":
         return RunNetworkSSA(prep, workdir / "run_network" / "rn", timeout=timeout)
     if name == "bngsim_ssa":
@@ -932,12 +841,6 @@ def _same_seed(bn: np.ndarray, ref: np.ndarray) -> dict[str, Any]:
             "max_abs_difference": max(diffs) if diffs else None}
 
 
-def independent(applicable: list[str]) -> list[str]:
-    """The references in ``applicable`` that are not of BNGsim's own network-free
-    code lineage (``SAME_LINEAGE_REFERENCES``)."""
-    return [name for name in applicable if name not in SAME_LINEAGE_REFERENCES]
-
-
 def bngsim_refused(bn_error: str | None) -> bool:
     """Whether BNGsim's error is its own refusal of the protocol (``BNGSIM_REFUSALS``,
     or an error the adapter marked UNSUPPORTED), not a failure."""
@@ -950,67 +853,39 @@ def bngsim_refused(bn_error: str | None) -> bool:
 
 def verdict_outcome(bn_error: str | None, ref_errors: dict[str, str], applicable: list[str],
                     verdicts: dict[str, Any]) -> str:
-    """The outcome, with the same-lineage rule on top of ``_common.outcome``.
+    """The outcome, on top of ``_common.outcome``.
 
     A BNGsim failure is EXCEPTION (TIMEOUT when it ran out of time), BAD_TEST when
     every reference failed too; BNGsim refusing the protocol in its own words is
-    UNSUPPORTED (``bngsim_refused``). An independent reference that ran and disagrees
-    makes it DIFF, even when another reference failed to run (``OUTCOME_RULE``: a
+    UNSUPPORTED (``bngsim_refused``). A reference that ran and disagrees makes it
+    DIFF, even when another reference failed to run (``OUTCOME_RULE``: a
     disagreement is never masked). Otherwise any reference that failed to run makes
-    it REFERENCE_FAILED. With every reference compared: PASS needs BNGsim to agree
-    with all of them *and* at least one independent reference to apply. A
-    same-lineage reference alone (``rm_driver``, the upstream of the embedded
-    ``nf_exact``) decides neither: with no independent reference, or when it is the
-    only one to disagree, the outcome is REFERENCE_FAILED.
+    it REFERENCE_FAILED. With every reference compared, PASS needs BNGsim to agree
+    with all of them.
     """
     if bn_error:
         result = outcome(bn_error, ref_errors, len(applicable), False)
         if result in ("EXCEPTION", "BAD_TEST") and bngsim_refused(bn_error):
             return "UNSUPPORTED"
         return "TIMEOUT" if bn_error.startswith("TIMEOUT") and result == "EXCEPTION" else result
-    judges = [name for name in independent(applicable) if name in verdicts]
+    judges = [name for name in applicable if name in verdicts]
     if any(not verdicts[name].get("passed") for name in judges):
         return "DIFF"
     if ref_errors or not verdicts or not judges:
         return "REFERENCE_FAILED"
-    if all(verdicts[name].get("passed") for name in applicable if name in verdicts):
-        return "PASS"
-    return "REFERENCE_FAILED"
-
-
-def verdict_basis(applicable: list[str], verdicts: dict[str, Any], result: str) -> dict[str, Any]:
-    """Which references could decide the outcome, recorded with it: the
-    independent ones, the same-lineage ones, and, where it happened, the
-    disagreement that only a same-lineage reference found."""
-    basis: dict[str, Any] = {"independent": independent(applicable),
-                             "same_lineage": [n for n in applicable
-                                              if n in SAME_LINEAGE_REFERENCES]}
-    alone = [n for n in basis["same_lineage"]
-             if n in verdicts and not verdicts[n].get("passed")]
-    if alone and result == "REFERENCE_FAILED" and all(
-            verdicts[n].get("passed") for n in basis["independent"] if n in verdicts):
-        basis["same_lineage_disagreement"] = (
-            f"only {', '.join(alone)} disagrees with BNGsim; a reference of BNGsim's own "
-            "code lineage cannot refute it alone, so the disagreement is the reference's")
-    if not basis["independent"]:
-        basis["no_independent_reference"] = ("no independent reference applies, so BNGsim "
-                                              "can neither pass nor be refuted")
-    return basis
+    return "PASS"
 
 
 def _score(bn: np.ndarray | None, ensembles: dict[str, np.ndarray], seed: int,
            grid: np.ndarray, names: list[str], bn_error: str | None,
            ref_errors: dict[str, str], applicable: list[str]
-           ) -> tuple[dict[str, Any], str, dict[str, Any]]:
+           ) -> tuple[dict[str, Any], str]:
     verdicts: dict[str, Any] = {}
     if bn is not None:
         for name, stack in ensembles.items():
             _progress(f"verdict vs {name}")
             verdicts[name] = two_sample(bn, stack, name, seed, grid, names)
-            if name in SAME_LINEAGE_REFERENCES:
-                verdicts[name]["same_lineage"] = True
-    result = verdict_outcome(bn_error, ref_errors, applicable, verdicts)
-    return verdicts, result, verdict_basis(applicable, verdicts, result)
+    return verdicts, verdict_outcome(bn_error, ref_errors, applicable, verdicts)
 
 
 def v1143_reference() -> bool:
@@ -1071,8 +946,6 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
             ensembles[name] = out["trajectory"]
             references_[name] = out["config"]
     info["references"] = references_
-    if "rulemonkey" in references_ or "rulemonkey" in ref_errors:
-        info["rulemonkey_lineage"] = RULEMONKEY_LINEAGE
 
     # BNGsim's other network-free engine, from its own seeds: not scored.
     other = other_setting(setting)
@@ -1084,13 +957,13 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
         cross_stack = cross["trajectory"]
         info["cross_setting"] = {"setting": other, "config": cross["config"]}
 
-    # The embedding, same seed for same seed: bngsim nf_exact against rm_driver;
-    # bngsim nf_reject against BNG2.pl's NFsim, in its v1.14.3 compatibility mode
-    # where that NFsim is 1.14.3.
-    twin = "rulemonkey" if setting == "nf_exact" else "nfsim"
-    if twin in ensembles and nf.single:
+    # The embedding, same seed for same seed: bngsim nf_reject against BNG2.pl's
+    # NFsim, in its v1.14.3 compatibility mode where that NFsim is 1.14.3. (nf_exact
+    # has no twin: it is RuleMonkey, and the harness runs no other.)
+    twin = "nfsim"
+    if setting == "nf_reject" and twin in ensembles and nf.single:
         k = min(SAME_SEED_TRAJECTORIES, n)
-        compat = setting == "nf_reject" and v1143_reference()
+        compat = v1143_reference()
         out = isolated(f"{setting} (same seeds as {twin})",
                        _cold_bngsim(setting, prep, k, seed_for(twin, seed),
                                     v1143_compat=compat))
@@ -1099,11 +972,10 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
         else:
             info["same_seed"] = {"engine": twin, **_same_seed(out["trajectory"],
                                                               ensembles[twin][:k])}
-        if setting == "nf_reject":
-            info["same_seed"]["v1143_compat"] = compat
+        info["same_seed"]["v1143_compat"] = compat
 
-    verdicts, result, basis = _score(bn, ensembles, seed, grid, names, bn_error, ref_errors,
-                                     applicable)
+    verdicts, result = _score(bn, ensembles, seed, grid, names, bn_error, ref_errors,
+                              applicable)
     if bn is not None and cross_stack is not None:
         info["cross_setting"]["verdict"] = two_sample(bn, cross_stack, "cross_setting", seed,
                                                       grid, names)
@@ -1112,7 +984,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
                                              *ensembles.items())
                          if stack is not None}
 
-    rec: dict[str, Any] = {"outcome": result, "measurements": info, "verdict_basis": basis}
+    rec: dict[str, Any] = {"outcome": result, "measurements": info}
     if verdicts:
         rec["verdicts"] = verdicts
     if bn_error:
@@ -1142,9 +1014,9 @@ def rescore(job: Job, record: dict[str, Any], arrays: dict[str, np.ndarray]) -> 
     refs = {name: arrays[name] for name in applicable if name in arrays}
     ref_errors = {name: str(record[f"{name}_error"]) for name in applicable
                   if record.get(f"{name}_error")}
-    verdicts, result, basis = _score(arrays.get("bngsim"), refs, seed, grid, names,
-                                     record.get("bngsim_error"), ref_errors, applicable)
-    update: dict[str, Any] = {"outcome": result, "verdict_basis": basis}
+    verdicts, result = _score(arrays.get("bngsim"), refs, seed, grid, names,
+                              record.get("bngsim_error"), ref_errors, applicable)
+    update: dict[str, Any] = {"outcome": result}
     if verdicts:
         update["verdicts"] = verdicts
     m = dict(record.get("measurements") or {})
@@ -1160,12 +1032,10 @@ def _summary(stack: np.ndarray) -> np.ndarray:
     return np.concatenate([stack.mean(axis=0), (stack**2).mean(axis=0)], axis=1)
 
 
-TIMED_REFERENCES = ("nfsim", "rulemonkey")
+TIMED_REFERENCES = ("nfsim",)
 # Each timed engine's own measure of its solve, apart from its start-up: BNGsim's
-# session simulate calls (wall), NFsim's reported simulation CPU time, rm_driver's
-# reported simulation time (wall, around its simulate).
-SOLVE_KEY = {"bngsim": "simulate_seconds", "nfsim": "nfsim_simulate_cpu_seconds",
-             "rulemonkey": "rm_simulate_seconds"}
+# session simulate calls (wall) and NFsim's reported simulation CPU time.
+SOLVE_KEY = {"bngsim": "simulate_seconds", "nfsim": "nfsim_simulate_cpu_seconds"}
 
 
 def run_timing(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:

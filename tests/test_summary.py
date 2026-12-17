@@ -771,8 +771,7 @@ def test_every_other_suites_engines_compute_its_own_output():
 
 
 # A timing table's cell as people read it, back to the engine it names.
-_ENGINE_OF = {"rm_driver": "rulemonkey", "NFsim": "nfsim", "RuleMonkey vs NFsim": "bngsim",
-              "PyBioNetFit": "bionetgen"}
+_ENGINE_OF = {"NFsim": "nfsim", "RuleMonkey vs NFsim": "bngsim", "PyBioNetFit": "bionetgen"}
 
 
 def _timing_sections(readme: str) -> list[tuple[str, list[str], list[str]]]:
@@ -964,8 +963,8 @@ def test_bngsims_result_on_a_job(rows, caps, result):
     ([_r("PASS", "run_network@nc=10"), _r("PASS", "run_network@nc=30", "timeout")], ["psa"],
      {"bngsim": "correct", "run_network": "timeout"}),
     # What our harness cannot run is unsupported, not a failure of the engine's.
-    ([_r("PASS", "nfsim"), _r("PASS", "rulemonkey", "n/a", attributed_to="harness")], ["nf"],
-     {"bngsim": "correct", "nfsim": "correct", "rulemonkey": "unsupported"}),
+    ([_r("PASS", "nfsim"), _r("PASS", "run_network", "n/a", attributed_to="harness")], ["nf"],
+     {"bngsim": "correct", "nfsim": "correct", "run_network": "unsupported"}),
     # A disagreement that stands is BNGsim's wrong answer and judges no reference.
     ([_r("DIFF", status="DIFF")], ["ode"], {"bngsim": "wrong answer", "roadrunner": "not judged"}),
     # Attributed: the reference's wrong answer; a convention: neither is wrong.
@@ -994,12 +993,11 @@ def test_the_simulator_tally_adds_up_over_the_shown_suites():
     for s in idx["simulators"]:
         assert s["jobs"] == sum(s[k] for k in summary.SIM_RESULTS), s["simulator"]
         assert s["jobs"] <= bngsim["jobs"]
-    # The same-lineage cross-check is last and marked.
-    assert idx["simulators"][-1]["same_lineage"] is True
+    assert not any(s["simulator"] == "rulemonkey" for s in idx["simulators"])
     text = summary.index_readme(idx, PUBLISHED)
     assert f"| **BNGsim** | {bngsim['versions'][0]} | {bngsim['jobs']} | {bngsim['correct']} |" \
         in text
-    assert "| rm_driver (RuleMonkey) † |" in text
+    assert "rm_driver" not in text and "†" not in text
 
 
 @pytest.mark.parametrize("problem, label", [
@@ -1185,15 +1183,13 @@ def test_every_committed_summary_leads_with_bngsims_result_and_adds_up():
 
 @pytest.mark.parametrize("p", summary.snapshots(PUBLISHED)["nf-xml-signaling"],
                          ids=lambda p: p.name)
-def test_network_free_speedups_divide_both_settings_by_nfsim_and_not_by_rm_driver(p):
+def test_network_free_speedups_divide_both_settings_by_nfsim(p):
     readme = (p / "README.md").read_text()
     speed = readme.split("### Speedup (derived)", 1)[1]
     assert ("| # | model | setting | NFsim (standalone) | RuleMonkey vs NFsim (both in BNGsim) |"
             in speed)
-    assert "| rulemonkey |" not in speed
-    # rm_driver's times are there, named for what it is.
-    assert "| rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact) |" \
-        in readme.split("## Timing", 1)[1]
+    # No standalone RuleMonkey is run, so none is timed or named.
+    assert "rm_driver" not in readme and "| rulemonkey |" not in readme
 
 
 def test_the_standards_section_says_which_set_runs_in_the_suite_conventions():

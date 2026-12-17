@@ -25,7 +25,7 @@
 # finite anchor: 925,633 particles on a 37-species network, so exact SSA on it is a reference. A
 # network-free trajectory of the whole 3 h would cost an engine 10-20 min, so the nf protocol is
 # the SSA action's first 10 min, through the switch's peak, output every 10 s, the same for every
-# engine: per trajectory BNGsim's nf_exact 70 s, nf_reject 37 s, rm_driver 69 s, BNG2.pl's NFsim
+# engine: per trajectory BNGsim's nf_exact 70 s, nf_reject 37 s, BNG2.pl's NFsim
 # 31 s, run_network 7 s (one-trajectory probe on a scaling node, 2026-11-25), about 6 h a job.
 id: tcr_signaling_bistability_lipniacki2008
 layer: core

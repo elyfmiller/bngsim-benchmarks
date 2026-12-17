@@ -7,7 +7,7 @@
 # 4,800 particles for ~95,900: at f = 0.02 one trajectory costs BNG2.pl's NFsim 312-340 s and
 # BNGsim's nf_reject 433 s, so 100 would outrun the 8 h each engine has (a job about 20 h);
 # every count and rate constant derived from f follows
-# it. Neither RuleMonkey can replay it (rm_driver UNSUPPORTED; BNGsim's RuleMonkeySession refuses
+# it. BNGsim's nf_exact cannot replay it (its RuleMonkeySession refuses
 # set_param on a live session), so the nf_exact job records that refusal.
 # The pinned file is the fixed one (BNGL-Models#80): the file the record had before it did not
 # divide ten association constants (Grb2kp1-4, Gab1kp156-161) by f, so below f = 1 those

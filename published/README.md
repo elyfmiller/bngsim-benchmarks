@@ -26,9 +26,8 @@ The table below gives the results of every simulator in the same tests. A simula
 | NFsim | 2.0.1 | 40 | 40 | 0 | 0 | 0 | 0 |
 | BioNetGen 3 (BNG3) | 3.0.0a1 | 19 | 17 | 0 | 2 | 0 | 0 |
 | PyBioNetFit + BioNetGen | 2.9.5 | 10 | 10 | 0 | 0 | 0 | 0 |
-| rm_driver (RuleMonkey) † | 3.13.0 | 40 | 36 | 0 | 0 | 0 | 4 |
 
-A simulator is run only in the tests to which it applies; for example, an SBML simulator is not run on a BioNetGen XML file. For BNGsim, correct means that the test judged its answer correct. For a reference simulator, correct means that it ran and agreed with BNGsim's checked answer. Wrong answer means that it disagreed with BNGsim while two other simulators agreed with BNGsim, that a review traced a disagreement to it, that it returned no value for a compared species or time, or that its steady state failed our direct check of the model's rates of change. Crash and timeout mean that it did not finish. Unsupported means that the simulator, or our code for running it, cannot run the model or protocol faithfully. Each failure of a reference simulator is listed, with its report to the simulator's developers, in [reference-failures.md](reference-failures.md). † rm_driver is RuleMonkey's own driver. It runs the same code that BNGsim uses for nf_exact, so it checks that code, but it is not an independent simulator.
+A simulator is run only in the tests to which it applies; for example, an SBML simulator is not run on a BioNetGen XML file. For BNGsim, correct means that the test judged its answer correct. For a reference simulator, correct means that it ran and agreed with BNGsim's checked answer. Wrong answer means that it disagreed with BNGsim while two other simulators agreed with BNGsim, that a review traced a disagreement to it, that it returned no value for a compared species or time, or that its steady state failed our direct check of the model's rates of change. Crash and timeout mean that it did not finish. Unsupported means that the simulator, or our code for running it, cannot run the model or protocol faithfully. Each failure of a reference simulator is listed, with its report to the simulator's developers, in [reference-failures.md](reference-failures.md).
 
 ## Suites
 
@@ -268,59 +267,59 @@ Central FD means central finite differences. For N parameters, they take 2N ordi
 
 This suite tests network-free simulation of multivalent aggregation models, read from the BioNetGen XML files generated from published BNGL models. Network-free simulation applies the rules of a model directly, without generating its reaction network. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. The suite has 10 models and 20 tests (10 nf_exact, 10 nf_reject). BNGsim was correct in 20 of 20 tests.
 
-| model | setting | ok | BNGsim (s) | NFsim | rm_driver |
-|---|---|:-:|--:|--:|--:|
-| [Goldstein 1980](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl "blbr_heterogeneity_goldstein1980") | nf_exact | ✓ | 5.50 | 12.7 (2.3×) | 6.21 |
-|  | nf_reject | ✓ | 5.47 | 10.2 (1.9×) | 6.25 |
-| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl "prion_nucleated_polymerization_rubenstein2007") | nf_exact | ✓ | 28.1 | 15.8 (0.56×) | 34.1 |
-|  | nf_reject | ✓ | 17.1 | 15.7 (0.92×) | 34.1 |
-| [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | nf_exact | ✓ | 25.6 | 18.3 (0.72×) | 32.4 |
-|  | nf_reject | ✓ | 15.1 | 18.3 (1.2×) | 32.3 |
-| [Macken 1982](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl "tlbr_solution_macken1982") | nf_exact | ✓ | 1.79 | 7.89 (4.4×) | 1.92 |
-|  | nf_reject | ✓ | 2.41 | 7.87 (3.3×) | 1.94 |
-| [Yang 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_yang2008/tlbr_yang2008.bngl "tlbr_yang2008") | nf_exact | ✓ | 2.72 | 9.34 (3.4×) | 2.76 |
-|  | nf_reject | ✓ | 4.28 | 9.45 (2.2×) | 2.84 |
-| [Dembo 1978](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_dembo1978/blbr_dembo1978.bngl "blbr_dembo1978") | nf_exact | ✓ | 20.0 | 27.8 (1.4×) | 19.9 |
-|  | nf_reject | ✓ | 29.6 | 27.8 (0.94×) | 19.9 |
-| [Posner 1995](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_rings_posner1995/blbr_rings_posner1995.bngl "blbr_rings_posner1995") | nf_exact | ✓ | 28.2 | 31.9 (1.1×) | 27.8 |
-|  | nf_reject | ✓ | 38.8 | 31.6 (0.82×) | 27.7 |
-| [Monine 2010](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl "tlbr_steric_monine2010") | nf_exact | ✓ | 9.95 | 34.7 (3.5×) | 10.1 |
-|  | nf_reject | ✓ | 38.4 | 34.1 (0.89×) | 10.0 |
-| [Posner 2004](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl "blbr_cooperativity_posner2004") | nf_exact | ✓ | 19.5 | 21.4 (1.1×) | 21.7 |
-|  | nf_reject | ✓ | 18.7 | 20.9 (1.1×) | 21.8 |
-| [Mitra 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl "egfr_oligomerization_mitra2019") | nf_exact | ✓ | 91.3 | 57.0 (0.62×) | 111 |
-|  | nf_reject | ✓ | 73.8 | 56.8 (0.77×) | 111 |
+| model | setting | ok | BNGsim (s) | NFsim |
+|---|---|:-:|--:|--:|
+| [Goldstein 1980](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl "blbr_heterogeneity_goldstein1980") | nf_exact | ✓ | 5.50 | 12.7 (2.3×) |
+|  | nf_reject | ✓ | 5.47 | 10.2 (1.9×) |
+| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl "prion_nucleated_polymerization_rubenstein2007") | nf_exact | ✓ | 28.1 | 15.8 (0.56×) |
+|  | nf_reject | ✓ | 17.1 | 15.7 (0.92×) |
+| [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | nf_exact | ✓ | 25.6 | 18.3 (0.72×) |
+|  | nf_reject | ✓ | 15.1 | 18.3 (1.2×) |
+| [Macken 1982](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl "tlbr_solution_macken1982") | nf_exact | ✓ | 1.79 | 7.89 (4.4×) |
+|  | nf_reject | ✓ | 2.41 | 7.87 (3.3×) |
+| [Yang 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_yang2008/tlbr_yang2008.bngl "tlbr_yang2008") | nf_exact | ✓ | 2.72 | 9.34 (3.4×) |
+|  | nf_reject | ✓ | 4.28 | 9.45 (2.2×) |
+| [Dembo 1978](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_dembo1978/blbr_dembo1978.bngl "blbr_dembo1978") | nf_exact | ✓ | 20.0 | 27.8 (1.4×) |
+|  | nf_reject | ✓ | 29.6 | 27.8 (0.94×) |
+| [Posner 1995](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_rings_posner1995/blbr_rings_posner1995.bngl "blbr_rings_posner1995") | nf_exact | ✓ | 28.2 | 31.9 (1.1×) |
+|  | nf_reject | ✓ | 38.8 | 31.6 (0.82×) |
+| [Monine 2010](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl "tlbr_steric_monine2010") | nf_exact | ✓ | 9.95 | 34.7 (3.5×) |
+|  | nf_reject | ✓ | 38.4 | 34.1 (0.89×) |
+| [Posner 2004](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl "blbr_cooperativity_posner2004") | nf_exact | ✓ | 19.5 | 21.4 (1.1×) |
+|  | nf_reject | ✓ | 18.7 | 20.9 (1.1×) |
+| [Mitra 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl "egfr_oligomerization_mitra2019") | nf_exact | ✓ | 91.3 | 57.0 (0.62×) |
+|  | nf_reject | ✓ | 73.8 | 56.8 (0.77×) |
 
-rm_driver is RuleMonkey's own driver, which runs the same code that BNGsim uses for nf_exact, so its time is given without a ratio. NFsim is the standalone NFsim program, started as a new process for each trajectory.
+NFsim is the standalone NFsim program, started as a new process for each trajectory.
 
 ### [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
 This suite tests network-free simulation of signaling and gene circuit models, read from the BioNetGen XML files generated from published BNGL models. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. The suite has 10 models and 20 tests (10 nf_exact, 10 nf_reject). BNGsim was correct in 20 of 20 tests.
 
-| model | setting | ok | BNGsim (s) | NFsim | rm_driver |
-|---|---|:-:|--:|--:|--:|
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | nf_exact | ✓ | 2.84 | 53.5 (19×) | 7.68 |
-|  | nf_reject | ✓ | 7.52 | 48.1 (6.4×) | 7.68 |
-| [Cortes 2017](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl "lambda_switch_cortes2017_pergenome") | nf_exact | ✓ | 20.3 | 17.5 (0.86×) | 21.1 |
-|  | nf_reject | ✓ | 15.9 | 17.7 (1.1×) | 21.2 |
-| [Arkin 1998](https://github.com/wshlavacek/BNGL-Models/blob/e511c4acb367898758dc7794ed89157428d73cb9/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl "lambda_switch_arkin1998_fullcircuit_exact") | nf_exact | ✓ | 11.4 | 9.61 (0.85×) | 12.2 |
-|  | nf_reject | ✓ | 9.43 | 9.64 (1.0×) | 12.2 |
-| [Dolan 2015](https://github.com/wshlavacek/BNGL-Models/blob/dc5c8a028485c8fcd206d26a667f166a40cccd92/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl "p53_nhej_dolan2015") | nf_exact | ✓ | 12.9 | 29.9 (2.3×) | 6.76 |
-|  | nf_reject | ✓ | 2.44 | 30.0 (12×) | 6.79 |
-| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | nf_exact | ✓ | 19.5 | 10.0 (0.51×) | 20.9 |
-|  | nf_reject | ✓ | 13.7 | 10.1 (0.73×) | 20.8 |
-| [Rohrs 2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl "car_cd3zeta_phosphorylation_rohrs2018") | nf_exact | ✓ | 4.09 | 5.54 (1.4×) | 6.06 |
-|  | nf_reject | ✓ | 3.23 | 5.53 (1.7×) | 6.06 |
-| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl "camkii_holoenzyme_activation_michalski2012_nfsim") | nf_exact | ✓ | 1.92 | 8.54 (4.4×) | 2.85 |
-|  | nf_reject | ✓ | 3.38 | 8.61 (2.5×) | 2.79 |
-| [Chylek 2014](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl "tcr_signaling_chylek2014") | nf_exact | ✓ | 24.2 | 15.3 (0.63×) | unsupported |
-|  | nf_reject | ✓ | 19.6 | 15.1 (0.77×) | unsupported |
-| [Creamer 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl "erbb_receptor_signaling_creamer2012") | nf_exact | ✓ | 30.8 | 18.2 (0.59×) | unsupported |
-|  | nf_reject | ✓ | 18.4 | 18.1 (0.98×) | unsupported |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | nf_exact | ✓ | 63.0 | 32.5 (0.52×) | 71.2 |
-|  | nf_reject | ✓ | 42.6 | 32.8 (0.77×) | 71.3 |
+| model | setting | ok | BNGsim (s) | NFsim |
+|---|---|:-:|--:|--:|
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | nf_exact | ✓ | 2.84 | 53.5 (19×) |
+|  | nf_reject | ✓ | 7.52 | 48.1 (6.4×) |
+| [Cortes 2017](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl "lambda_switch_cortes2017_pergenome") | nf_exact | ✓ | 20.3 | 17.5 (0.86×) |
+|  | nf_reject | ✓ | 15.9 | 17.7 (1.1×) |
+| [Arkin 1998](https://github.com/wshlavacek/BNGL-Models/blob/e511c4acb367898758dc7794ed89157428d73cb9/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl "lambda_switch_arkin1998_fullcircuit_exact") | nf_exact | ✓ | 11.4 | 9.61 (0.85×) |
+|  | nf_reject | ✓ | 9.43 | 9.64 (1.0×) |
+| [Dolan 2015](https://github.com/wshlavacek/BNGL-Models/blob/dc5c8a028485c8fcd206d26a667f166a40cccd92/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl "p53_nhej_dolan2015") | nf_exact | ✓ | 12.9 | 29.9 (2.3×) |
+|  | nf_reject | ✓ | 2.44 | 30.0 (12×) |
+| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | nf_exact | ✓ | 19.5 | 10.0 (0.51×) |
+|  | nf_reject | ✓ | 13.7 | 10.1 (0.73×) |
+| [Rohrs 2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl "car_cd3zeta_phosphorylation_rohrs2018") | nf_exact | ✓ | 4.09 | 5.54 (1.4×) |
+|  | nf_reject | ✓ | 3.23 | 5.53 (1.7×) |
+| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl "camkii_holoenzyme_activation_michalski2012_nfsim") | nf_exact | ✓ | 1.92 | 8.54 (4.4×) |
+|  | nf_reject | ✓ | 3.38 | 8.61 (2.5×) |
+| [Chylek 2014](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl "tcr_signaling_chylek2014") | nf_exact | ✓ | 24.2 | 15.3 (0.63×) |
+|  | nf_reject | ✓ | 19.6 | 15.1 (0.77×) |
+| [Creamer 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl "erbb_receptor_signaling_creamer2012") | nf_exact | ✓ | 30.8 | 18.2 (0.59×) |
+|  | nf_reject | ✓ | 18.4 | 18.1 (0.98×) |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | nf_exact | ✓ | 63.0 | 32.5 (0.52×) |
+|  | nf_reject | ✓ | 42.6 | 32.8 (0.77×) |
 
-rm_driver is RuleMonkey's own driver, which runs the same code that BNGsim uses for nf_exact, so its time is given without a ratio. NFsim is the standalone NFsim program, started as a new process for each trajectory.
+NFsim is the standalone NFsim program, started as a new process for each trajectory.
 
 ## Sweeps
 
@@ -425,8 +424,16 @@ The newest bngsim release on PyPI is 0.20.0 (checked on 2026-12-16). We skipped 
 | [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 15 (10 auto, 5 fitted) | 0.20.0, 2026-12-16 | 15 of 15 correct, 0 wrong | current |
 | [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 self-consistency, 10 with references) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | current |
 | [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 nf_exact, 10 nf_reject) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | current |
-| [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 nf_exact, 10 nf_reject) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | current |
+| [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 nf_exact, 10 nf_reject) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
+| [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 nf_exact, 10 nf_reject) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
+
+<details>
+<summary>Why the results of 2 suites are out of date</summary>
+
+- nf-xml-aggregation (bngsim 0.20.0): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members.
+- nf-xml-signaling (bngsim 0.20.0): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members.
+
+</details>
 
 A suite's results are out of date when a newer bngsim release is on PyPI or when the repository would now test something different: the suite's models, a model file, a protocol, the way an answer is judged, our test code (problems/ and the code) or the version of a simulator. Regenerating this page (`bench publish --index`) does not rerun any test. `bench staleness` reports why results are out of date; a weekly workflow runs it and keeps an issue open while any suite is out of date. New results for a suite replace the old ones, so this directory holds the results of one bngsim release, and git history holds the rest.
 

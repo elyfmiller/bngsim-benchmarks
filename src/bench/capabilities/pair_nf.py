@@ -28,17 +28,13 @@ from new seeds (a disagreement that does not recur is a false alarm of the test)
 standalone NFsim 2.0.1 through BNG2.pl, the tiebreaker; and, where the model's network
 is finite (it carries a ``generate_network``), exact SSA on it by run_network, the
 one arbiter independent of both. Each is compared with each side by the same test.
-``rm_driver``, RuleMonkey's own driver, runs beside them as a same-lineage
-cross-check of the embedding: its comparisons are recorded, and it casts no vote,
-since it is the code ``nf_exact`` embeds.
 
 **bngsim-nfsim** runs the same jobs with BNGsim's ``nf_reject`` (the NFsim it embeds)
 as the system and standalone NFsim 2.0.1, driven by BNG2.pl as the nf suites drive it,
 as the other engine: a reference, so EXCEPTION means BNGsim's NFsim failed and
-REFERENCE_FAILED standalone NFsim. A DIFF is arbitrated by a fresh draw, by
-``rm_driver`` (RuleMonkey's own driver, which shares no code with NFsim, so here it
-votes) and by exact SSA on the finite network where there is one; BNGsim's own
-``nf_exact`` runs beside them as a cross-check without a vote. As in the nf suites,
+REFERENCE_FAILED standalone NFsim. A DIFF is arbitrated by a fresh draw and by exact
+SSA on the finite network where there is one; BNGsim's own ``nf_exact`` runs beside
+them as a cross-check without a vote. As in the nf suites,
 no reference is refuted on a disagreement: it stays DIFF, with its attribution. Its
 timing is ``nf_reject`` against standalone NFsim, per trajectory. In both sweeps,
 BNGsim's refusal of a protocol (``nf.bngsim_refused``: RuleMonkeySession cannot set a
@@ -77,7 +73,9 @@ from ._common import correctness_timeouts, first_solves, generate_network, netwo
 #    split, and runs only after a PASS.
 # 3: either side may be standalone NFsim (bngsim-nfsim); BNGsim's refusal is
 #    UNSUPPORTED.
-HARNESS_VERSION = "3"
+# 4: no standalone RuleMonkey (``rm_driver``), neither as an arbiter nor as a
+#    cross-check.
+HARNESS_VERSION = "4"
 # A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
 TIMED_AFTER = ("PASS",)
 # BNGsim's network-free methods, each a session of the embedded engine.
@@ -86,8 +84,6 @@ TIMING_PROTOCOL = dict(nf.TIMING_PROTOCOL)
 VERDICT = dict(nf.VERDICT)
 FRESH_SEED_OFFSET = 500_000
 LINEAGE = {"nfsim": "standalone NFsim, as BioNetGen runs it: the code nf_reject embeds",
-           "rulemonkey": "rm_driver, RuleMonkey's own driver: the code nf_exact embeds, "
-                         "and none of NFsim's",
            "run_network": "exact SSA on the generated network: independent of every "
                           "network-free engine",
            "nf_exact": "BNGsim's RuleMonkey: BNGsim's own other network-free method"}
@@ -142,7 +138,6 @@ def jobs(problem: Problem, sweep) -> list[Job]:
 
     proto = protocol(problem)
     system, other = sides(sweep)
-    rm = env.rulemonkey_identity()
     base = {
         "harness": f"pair_nf/{HARNESS_VERSION}/nf/{nf.HARNESS_VERSION}",
         "sweep": {"name": sweep.name, "harness": SWEEP_HARNESS_VERSION},
@@ -154,8 +149,6 @@ def jobs(problem: Problem, sweep) -> list[Job]:
     }
     if other not in BNGSIM_METHODS:
         base["reference_versions"] = {"nfsim": env.nfsim_identity().get("version")}
-    rm_key = {"version": rm.get("version"), "commit": rm.get("commit"),
-              "sha256": rm.get("sha256"), "built": rm.get("built")}
     est_c, est_t = planning_seconds(problem)
     correctness = Job(
         sweep.name, problem.id, f"{system}-vs-{other}", "auto", CORRECTNESS,
@@ -163,8 +156,7 @@ def jobs(problem: Problem, sweep) -> list[Job]:
                     "arbitration": {"version": attr.ATTRIBUTION_VERSION,
                                     "arbiters": list(sweep.arbiters),
                                     "cross_checks": list(sweep.cross_checks),
-                                    "fresh_seed_offset": FRESH_SEED_OFFSET,
-                                    "arbiter_versions": {"rulemonkey": rm_key}}},
+                                    "fresh_seed_offset": FRESH_SEED_OFFSET}},
         est_seconds=est_c, timeout_seconds=max(1800.0, 4.0 * est_c, 8 * _budget({})),
     )
     timing = Job(

@@ -15,8 +15,8 @@ findings, and ``bench publish --index`` applies them to every committed snapshot
   (``bngsim``, the ones it was established on, matched on the version string alone;
   ``sole_evidence``): nothing else in the job then checks BNGsim, and without them a
   later BNGsim would be counted correct there whatever it returned. Agreement counts
-  only from another tool (``is_external``): BNGsim's own engines and checks, and
-  rm_driver, BNGsim's own nf_exact code, do not. The raw verdict is never changed: the row
+  only from another tool (``is_external``): BNGsim's own engines and checks do not.
+  The raw verdict is never changed: the row
   keeps ``status`` DIFF and the job its outcome; the summaries count it under
   "BNGsim correct", with the reason and the evidence beside it.
 - ``issues``: upstream issues, each linked from the rows it explains (a reference's
@@ -64,14 +64,15 @@ FAMILIES = {"run_network_fd": "run_network", "fd_roadrunner": "roadrunner",
             # failure is AMICI's (collapsed with its other modes), not a new tool's.
             "amici_newton": "amici", "amici_newton_only": "amici"}
 BNGSIM_OWN = ("exact", "engine_free")
+# Engines the harness no longer runs. Records written by earlier runs still carry them;
+# the tables built from those records leave them out (``publish.snapshot_tables``).
+# ``rulemonkey``: RuleMonkey's own driver (rm_driver), dropped because BNGsim's nf_exact
+# is RuleMonkey, and a second copy at another version is no comparison.
+RETIRED = ("rulemonkey",)
 # The harness's own checks of BNGsim's answer, computed by our code with no engine: a
 # ``harness`` entry may name one, for a DIFF the check got wrong (``harness_for``). A
 # row of one is matched by its own name, not its family (BNGsim's).
 HARNESS_CHECKS = ("engine_free",)
-# References of BNGsim's own code lineage: rm_driver is RuleMonkey's own driver, and
-# RuleMonkey is BNGsim's nf_exact engine. A reference in the verdict's sense (a
-# same-lineage cross-check), but not another tool: its failures are BNGsim's own.
-SAME_LINEAGE = ("rulemonkey",)
 # What an issue cell says where no issue is filed yet but the failure needs checking
 # before one can be: ``check: <what>``.
 CHECK = "check: "
@@ -81,7 +82,6 @@ VERSION_KEYS = {"run_network": "bionetgen"}
 # through, where there is one).
 LABELS = {"run_network": "run_network (BioNetGen {v})", "roadrunner": "libRoadRunner {v}",
           "copasi": "COPASI {v}", "amici": "AMICI {v}", "bng3": "BNG3 {v}", "nfsim": "NFsim {v}",
-          "rulemonkey": "rm_driver {v} (RuleMonkey's own driver; BNGsim's nf_exact code)",
           "bngsim": "BNGsim {v}"}
 
 
@@ -97,8 +97,8 @@ def is_reference(engine: str | None) -> bool:
 
 
 def is_external(engine: str | None) -> bool:
-    """A reference engine that is another tool: not BNGsim's, nor of its code lineage."""
-    return is_reference(engine) and family(engine) not in SAME_LINEAGE
+    """A reference engine that is another tool: not BNGsim's."""
+    return is_reference(engine)
 
 
 def engine_version(rec: dict[str, Any], engine: str) -> str | None:
@@ -419,8 +419,8 @@ def sole_evidence(notes: Notes, rows: list[dict[str, Any]]) -> list[dict[str, An
     would be the job's only evidence that BNGsim is correct and its entry does not name
     the BNGsim version the job ran (``Diff.bngsim``). That is the case when no
     reference that is another tool agrees (an ``ok`` row of ``is_external``: BNGsim's
-    own engines and checks, ``bngsim_ssa``, ``exact@nc=...``, ``engine_free``, and
-    rm_driver, BNGsim's own nf_exact code, are not) and every standing DIFF is
+    own engines and checks, ``bngsim_ssa``, ``exact@nc=...`` and ``engine_free`` are
+    not) and every standing DIFF is
     attributed: nothing in the job then checks BNGsim, so an entry established on one
     BNGsim's result would count any later BNGsim correct there, whatever it returned.
     Its DIFF stands until someone looks again and names the versions the entry holds

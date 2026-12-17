@@ -5,7 +5,7 @@
 # (2,284 counter states). The file's action block only writes the XML; the protocol is the
 # record's Fig. 6a run, to 2100 s (35 min, the decision time) at the file's default MOI 6, in 10-s
 # steps, the same for every engine. 1,212 particles at the start. Per trajectory BNGsim's
-# nf_reject 3.3 s, nf_exact 4.1 s, BNG2.pl's NFsim 3.6 s and rm_driver 4.4 s (20 and 2
+# nf_reject 3.3 s, nf_exact 4.1 s and BNG2.pl's NFsim 3.6 s (20 and 2
 # trajectories, scaling node, bngsim 0.18.0, 2026-12-04; bngsim 0.17's nf_reject took 140 s,
 # which is why the suite ran the first 300 s until then).
 # Stock NFsim 1.14.3 fired a symmetric functional-rate rule at the wrong rate (the bug bngsim

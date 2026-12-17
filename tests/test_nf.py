@@ -1,7 +1,7 @@
 """The network-free capability's own logic, with fake engines (no simulator): specs and
 jobs, seeds, the references that apply, how per-engine ensembles become an outcome,
 the cross-setting and same-seed records, re-scoring from stored ensembles, timing, and
-the two standalone references' adapters driven by stand-in executables."""
+the standalone references' adapters driven by stand-in executables."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def test_two_settings_each_with_a_correctness_and_a_timing_job(nf_spec, write_sp
         ("nf_reject", "correctness"), ("nf_reject", "timing"),
         ("nf_exact", "correctness"), ("nf_exact", "timing")]
     c = jobs[0]
-    assert c.id == "nf/toy_model/bngsim-vs-nfsim-rulemonkey/nf_reject/correctness"
+    assert c.id == "nf/toy_model/bngsim-vs-nfsim/nf_reject/correctness"
     assert jobs[1].requires == c.id and jobs[3].requires == jobs[2].id
     assert c.definition["setting"] == {"method": "nf_reject", "session": "NfsimSession"}
     assert c.definition["verdict"] == nf.VERDICT and "verdict" not in jobs[1].definition
@@ -50,16 +50,21 @@ def test_two_settings_each_with_a_correctness_and_a_timing_job(nf_spec, write_sp
 def test_a_finite_network_adds_exact_ssa_references(nf_spec, write_spec):
     nf_spec["protocol"]["nf"]["netgen"] = "generate_network({overwrite=>1})"
     problem = specs.load(write_spec(nf_spec))
-    assert nf.references(problem) == ["nfsim", "rulemonkey", "run_network", "bngsim_ssa"]
-    assert nf.jobs(problem)[0].engines == "bngsim-vs-nfsim-rulemonkey-run_network-bngsim_ssa"
+    assert nf.references(problem) == ["nfsim", "run_network", "bngsim_ssa"]
+    assert nf.jobs(problem)[0].engines == "bngsim-vs-nfsim-run_network-bngsim_ssa"
 
 
-def test_the_rulemonkey_build_keys_only_this_capability(nf_spec, write_spec, monkeypatch):
-    monkeypatch.setattr(nf.env, "rulemonkey_identity",
-                        lambda: {"version": "3.13.0", "commit": "ad3bd75"})
-    c = nf.jobs(specs.load(write_spec(nf_spec)))[0]
-    assert c.definition["reference_versions"] == {
-        "rulemonkey": {"version": "3.13.0", "commit": "ad3bd75"}}
+def test_the_references_are_not_a_second_copy_of_the_engine_under_test(nf_spec, write_spec):
+    # BNGsim's nf_exact is RuleMonkey, so RuleMonkey under its own driver is no reference:
+    # a second copy, at whatever version, would only drift from the first at each upgrade.
+    assert set(nf.REFERENCE_ENGINES) == {"nfsim", "run_network", "bngsim_ssa"}
+    assert nf.ENGINE_SEED_BLOCKS == {"nf_reject": 0, "nf_exact": 1, "nfsim": 2,
+                                     "run_network": 4, "bngsim_ssa": 5}
+    problem = specs.load(write_spec(nf_spec))
+    assert nf.references(problem) == ["nfsim"]
+    c = nf.jobs(problem)[0]
+    assert "reference_versions" not in c.definition
+    assert "rulemonkey" not in c.engines and "rulemonkey" not in json.dumps(c.definition)
 
 
 def test_a_non_bngl_source_gets_no_jobs_and_is_refused(nf_spec, write_spec):
@@ -138,14 +143,12 @@ TWO_STEP = nfactions.protocol(
     'simulate_nf({t_end=>5,n_steps=>5})\nsetParameter("k",2)\nsimulate_nf({t_end=>10,n_steps=>5})')
 
 
-def test_rulemonkey_and_exact_ssa_cannot_replay_a_multi_step_protocol():
+def test_exact_ssa_cannot_replay_a_multi_step_protocol():
     prep = {"nf": TWO_STEP, "net": Path("m.net")}
-    assert nf.RuleMonkeyCLI.unsupported(prep).startswith("UNSUPPORTED")
     assert nf.RunNetworkSSA.unsupported(prep).startswith("UNSUPPORTED")
     assert nf.BngsimSSA.unsupported({"nf": nfactions.protocol(ACTIONS), "net": None}) \
         .startswith("UNSUPPORTED")
     assert nf.NfsimBNG2.unsupported(prep) is None
-    assert nf.RuleMonkeyCLI.unsupported({"nf": nfactions.protocol(ACTIONS)}) is None
 
 
 # B is produced and never consumed, so run_network asks BNG2.pl about it ("edgepop")
@@ -298,7 +301,7 @@ def _install(monkeypatch, refs, bngsim=None, applicable=None):
                         lambda name, prep, workdir, timeout: refs[name]())
 
 
-def _job(setting="nf_exact", kind="correctness", engines="bngsim-vs-nfsim-rulemonkey",
+def _job(setting="nf_exact", kind="correctness", engines="bngsim-vs-nfsim",
          requires=None):
     return types.SimpleNamespace(
         setting=setting, kind=kind, engines=engines, requires=requires,
@@ -312,24 +315,22 @@ def _ctx(tmp_path, **kw):
             **kw}
 
 
-def test_correctness_passes_and_records_cross_setting_and_same_seed(monkeypatch, tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference()})
+def test_correctness_passes_and_records_the_cross_setting(monkeypatch, tmp_path):
+    _install(monkeypatch, {"nfsim": _fake_reference()})
     rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
     assert rec["outcome"] == "PASS", rec.get("verdicts")
-    assert set(rec["verdicts"]) == {"nfsim", "rulemonkey"}
+    assert set(rec["verdicts"]) == {"nfsim"}
     for v in rec["verdicts"].values():
         assert v["passed"] and v["replicates"] == [200, 200] and "parity_core" in v
     m = rec["measurements"]
     # The other setting is drawn and compared, never scored.
     assert m["cross_setting"]["setting"] == "nf_reject"
     assert m["cross_setting"]["verdict"]["passed"]
-    # nf_exact against rm_driver, seed for seed: the fakes draw the same per seed.
-    assert m["same_seed"] == {"engine": "rulemonkey", "trajectories": 5, "identical": 5,
-                              "max_abs_difference": 0.0}
-    assert m["rulemonkey_lineage"].startswith("same code lineage")
+    # nf_exact is RuleMonkey: no other copy of it is run, so there is no seed-for-seed twin.
+    assert "same_seed" not in m and "rulemonkey_lineage" not in m
     arrays = rec["_trajectories"]
-    assert {"bngsim", "nfsim", "rulemonkey", "cross_setting", "observables", "times"} \
-        <= set(arrays)
+    assert {"bngsim", "nfsim", "cross_setting", "observables", "times"} <= set(arrays)
+    assert "rulemonkey" not in arrays
     assert arrays["bngsim"].shape == (200, N_T, N_OBS)
 
 
@@ -338,132 +339,122 @@ def test_the_reject_setting_checks_its_embedding_against_nfsim(monkeypatch, tmp_
                                                                 compat):
     # BNGsim's v1.14.3 compatibility mode only where the reference is NFsim 1.14.3
     # (BioNetGen 2.9.3, a comparison run); against NFsim 2 (2.9.4, 2.9.5) BNGsim as it is.
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference()})
+    _install(monkeypatch, {"nfsim": _fake_reference()})
     monkeypatch.setattr(nf.env, "nfsim_identity", lambda: {"version": version})
     rec = nf.run_correctness(_job("nf_reject"), None, _ctx(tmp_path))
-    assert rec["measurements"]["same_seed"]["engine"] == "nfsim"
-    assert rec["measurements"]["same_seed"]["v1143_compat"] is compat
+    # The fakes draw the same per seed, so every one of the trajectories is identical.
+    assert rec["measurements"]["same_seed"] == {
+        "engine": "nfsim", "trajectories": 5, "identical": 5, "max_abs_difference": 0.0,
+        "v1143_compat": compat}
     assert rec["measurements"]["cross_setting"]["setting"] == "nf_exact"
 
 
 def test_bngsim_sampling_another_law_is_a_diff(monkeypatch, tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference()},
+    _install(monkeypatch, {"nfsim": _fake_reference()},
              bngsim=_fake_bngsim(shift={"nf_exact": 1.5}))
     rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
     assert rec["outcome"] == "DIFF"
+    assert not rec["verdicts"]["nfsim"]["passed"]
     assert not rec["measurements"]["cross_setting"]["verdict"]["passed"]
 
 
 def test_the_other_setting_disagreeing_does_not_fail_this_one(monkeypatch, tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference()},
+    _install(monkeypatch, {"nfsim": _fake_reference()},
              bngsim=_fake_bngsim(shift={"nf_reject": 1.5}))
     rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
     assert rec["outcome"] == "PASS"
     assert not rec["measurements"]["cross_setting"]["verdict"]["passed"]
 
 
-def test_a_failing_or_unsupported_reference_is_a_reference_failure(monkeypatch, tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(boom="NaN stop"),
-                           "rulemonkey": _fake_reference(unsupported="UNSUPPORTED: two steps")})
-    rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
+@pytest.mark.parametrize("fake, key, message", [
+    (_fake_reference(boom="NaN stop"), "nfsim_error", "NaN stop"),
+    (_fake_reference(unsupported="UNSUPPORTED: two steps"), "nfsim_error", "UNSUPPORTED"),
+])
+def test_a_failing_or_unsupported_reference_is_a_reference_failure(monkeypatch, tmp_path, fake,
+                                                                    key, message):
+    _install(monkeypatch, {"nfsim": fake})
+    rec = nf.run_correctness(_job("nf_reject"), None, _ctx(tmp_path))
     assert rec["outcome"] == "REFERENCE_FAILED"
-    assert "NaN stop" in rec["nfsim_error"]
-    assert rec["rulemonkey_error"] == "UNSUPPORTED: two steps"
-    assert "same_seed" not in rec["measurements"]
+    assert message in rec[key]
+    assert "verdicts" not in rec and "same_seed" not in rec["measurements"]
 
 
-def test_an_independent_disagreement_is_a_diff_even_when_another_reference_failed(
-        monkeypatch, tmp_path):
-    # The outcome rule (DIFF is never masked) on top of the independent-reference rule.
-    _install(monkeypatch, {"nfsim": _fake_reference(shift=1.5),
-                           "rulemonkey": _fake_reference(boom="crashed")})
+FINITE = ("nfsim", "run_network", "bngsim_ssa")
+
+
+def test_every_reference_agreeing_is_a_pass_and_each_is_a_verdict(monkeypatch, tmp_path):
+    _install(monkeypatch, {name: _fake_reference() for name in FINITE})
+    rec = nf.run_correctness(_job("nf_exact", engines="bngsim-vs-nfsim-run_network-bngsim_ssa"),
+                             None, _ctx(tmp_path))
+    assert rec["outcome"] == "PASS" and set(rec["verdicts"]) == set(FINITE)
+
+
+@pytest.mark.parametrize("name", FINITE)
+def test_any_one_reference_disagreeing_is_a_diff(monkeypatch, tmp_path, name):
+    # NFsim, run_network and BNGsim's own exact SSA are each another program or
+    # algorithm: a disagreement with any one of them is BNGsim's.
+    _install(monkeypatch, {n: _fake_reference(shift=1.5 if n == name else 0.0)
+                           for n in FINITE})
     rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
     assert rec["outcome"] == "DIFF"
-    assert "crashed" in rec["rulemonkey_error"]
+    assert [n for n, v in rec["verdicts"].items() if not v["passed"]] == [name]
+
+
+def test_a_disagreement_is_a_diff_even_when_another_reference_failed(monkeypatch, tmp_path):
+    # The outcome rule (DIFF is never masked).
+    _install(monkeypatch, {"nfsim": _fake_reference(shift=1.5),
+                           "run_network": _fake_reference(boom="crashed")})
+    rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
+    assert rec["outcome"] == "DIFF"
+    assert "crashed" in rec["run_network_error"]
     assert not rec["verdicts"]["nfsim"]["passed"]
     assert nf.VERDICT["outcome_rule"] == ssa.VERDICT["outcome_rule"]
 
 
-def test_rm_driver_alone_disagreeing_is_its_own_failure_not_a_diff(monkeypatch, tmp_path):
-    # rm_driver is the upstream of nf_exact: a disagreement only it finds is the
-    # reference's, while NFsim, the independent reference, agrees with BNGsim.
+def test_an_agreeing_reference_does_not_hide_a_failed_one(monkeypatch, tmp_path):
     _install(monkeypatch, {"nfsim": _fake_reference(),
-                           "rulemonkey": _fake_reference(shift=1.5)})
+                           "run_network": _fake_reference(boom="crashed")})
     rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
-    assert rec["outcome"] == "REFERENCE_FAILED"
-    assert rec["verdicts"]["nfsim"]["passed"] and not rec["verdicts"]["rulemonkey"]["passed"]
-    assert rec["verdicts"]["rulemonkey"]["same_lineage"] is True
-    assert "same_lineage" not in rec["verdicts"]["nfsim"]
-    basis = rec["verdict_basis"]
-    assert basis["independent"] == ["nfsim"] and basis["same_lineage"] == ["rulemonkey"]
-    assert "only rulemonkey disagrees" in basis["same_lineage_disagreement"]
-
-
-def test_an_independent_reference_disagreeing_is_a_diff_whatever_rm_driver_says(monkeypatch,
-                                                                                 tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(shift=1.5),
-                           "rulemonkey": _fake_reference()})
-    rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
-    assert rec["outcome"] == "DIFF"
-    assert "same_lineage_disagreement" not in rec["verdict_basis"]
-
-
-def test_rm_driver_alone_can_never_pass_bngsim(monkeypatch, tmp_path):
-    # Only the same-lineage reference applies: it agrees, but that is no PASS.
-    _install(monkeypatch, {"rulemonkey": _fake_reference()})
-    rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
-    assert rec["verdicts"]["rulemonkey"]["passed"]
-    assert rec["outcome"] == "REFERENCE_FAILED"
-    assert rec["verdict_basis"]["independent"] == []
-    assert "no independent reference" in rec["verdict_basis"]["no_independent_reference"]
-    # Nor can it refute BNGsim alone.
-    _install(monkeypatch, {"rulemonkey": _fake_reference(shift=1.5)})
-    assert nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))["outcome"] \
-        == "REFERENCE_FAILED"
+    assert rec["outcome"] == "REFERENCE_FAILED" and rec["verdicts"]["nfsim"]["passed"]
 
 
 @pytest.mark.parametrize("passed, errors, expected", [
-    ({"nfsim": True, "rulemonkey": True}, {}, "PASS"),
-    ({"nfsim": True, "rulemonkey": True, "run_network": True, "bngsim_ssa": True}, {}, "PASS"),
-    ({"nfsim": False, "rulemonkey": True}, {}, "DIFF"),
-    ({"nfsim": False, "rulemonkey": False}, {}, "DIFF"),
-    ({"nfsim": True, "rulemonkey": False}, {}, "REFERENCE_FAILED"),
+    ({"nfsim": True}, {}, "PASS"),
+    ({"nfsim": True, "run_network": True, "bngsim_ssa": True}, {}, "PASS"),
+    ({"nfsim": False}, {}, "DIFF"),
+    ({"nfsim": False, "run_network": False, "bngsim_ssa": False}, {}, "DIFF"),
     # BNGsim's own exact SSA is another algorithm: a disagreement with it is a DIFF.
-    ({"nfsim": True, "rulemonkey": True, "run_network": True, "bngsim_ssa": False}, {},
-     "DIFF"),
-    ({"nfsim": True, "rulemonkey": False, "run_network": True, "bngsim_ssa": True}, {},
+    ({"nfsim": True, "run_network": True, "bngsim_ssa": False}, {}, "DIFF"),
+    # A reference that failed to run is no agreement, and is never a PASS.
+    ({}, {"nfsim": "NaN stop"}, "REFERENCE_FAILED"),
+    ({"nfsim": True}, {"run_network": "crashed"}, "REFERENCE_FAILED"),
+    ({"nfsim": True, "run_network": True}, {"bngsim_ssa": "UNSUPPORTED: two steps"},
      "REFERENCE_FAILED"),
-    ({"rulemonkey": True}, {"nfsim": "NaN stop"}, "REFERENCE_FAILED"),
-    ({"rulemonkey": False}, {"nfsim": "NaN stop"}, "REFERENCE_FAILED"),
-    ({"nfsim": True}, {"rulemonkey": "UNSUPPORTED: two steps"}, "REFERENCE_FAILED"),
-    # An independent disagreement is a DIFF even when another reference failed.
-    ({"nfsim": False}, {"rulemonkey": "UNSUPPORTED: two steps"}, "DIFF"),
-    ({"nfsim": True, "rulemonkey": True, "bngsim_ssa": False}, {"run_network": "crashed"},
-     "DIFF"),
+    ({}, {}, "REFERENCE_FAILED"),
+    # A disagreement is a DIFF even when another reference failed.
+    ({"nfsim": False}, {"bngsim_ssa": "UNSUPPORTED: two steps"}, "DIFF"),
+    ({"nfsim": True, "bngsim_ssa": False}, {"run_network": "crashed"}, "DIFF"),
 ])
-def test_the_outcome_needs_an_independent_reference_to_pass_or_refute(passed, errors, expected):
+def test_a_reference_that_ran_and_disagrees_refutes_and_all_agreeing_passes(passed, errors,
+                                                                            expected):
     applicable = [*passed, *errors]
     verdicts = {name: {"passed": ok} for name, ok in passed.items()}
     assert nf.verdict_outcome(None, errors, applicable, verdicts) == expected
 
 
 def test_the_rule_is_in_the_verdict_so_a_change_restales_and_rescores():
-    assert nf.VERDICT["independent_reference_rule"] == 1
     assert nf.VERDICT["bngsim_refusal_rule"] == 1
-    rules = ("independent_reference_rule", "bngsim_refusal_rule")
-    assert {k: v for k, v in nf.VERDICT.items() if k not in rules} == nf.SSA_VERDICT
-    assert nf.independent(["nfsim", "rulemonkey", "run_network", "bngsim_ssa"]) == \
-        ["nfsim", "run_network", "bngsim_ssa"]
+    assert {k: v for k, v in nf.VERDICT.items() if k != "bngsim_refusal_rule"} == nf.SSA_VERDICT
 
 
 def test_bngsim_failing_is_an_exception_and_with_every_reference_a_bad_test(monkeypatch,
                                                                              tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference()},
+    _install(monkeypatch, {"nfsim": _fake_reference(), "run_network": _fake_reference()},
              bngsim=_fake_bngsim(boom={"nf_exact": "no"}))
     rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
     assert rec["outcome"] == "EXCEPTION" and "no" in rec["bngsim_error"]
     _install(monkeypatch, {"nfsim": _fake_reference(boom="x"),
-                           "rulemonkey": _fake_reference(boom="y")},
+                           "run_network": _fake_reference(boom="y")},
              bngsim=_fake_bngsim(boom={"nf_exact": "no"}))
     assert nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))["outcome"] == "BAD_TEST"
 
@@ -474,16 +465,16 @@ REFUSAL = ("ParameterError: Failed to set RuleMonkey parameter 'lig': Cannot set
 
 @pytest.mark.parametrize("bn_error, refs, expected", [
     # As a record written before the rule has it, and as the adapter words it now.
-    (REFUSAL, {"rulemonkey": "UNSUPPORTED: two steps"}, "UNSUPPORTED"),
+    (REFUSAL, {"run_network": "UNSUPPORTED: two steps"}, "UNSUPPORTED"),
     (f"RuntimeError: UNSUPPORTED: bngsim's RuleMonkeySession will not change a parameter "
      f"after initialize: {REFUSAL}", {}, "UNSUPPORTED"),
     # Every reference failing too does not make a refusal a BAD_TEST.
-    (REFUSAL, {"nfsim": "x", "rulemonkey": "y"}, "UNSUPPORTED"),
+    (REFUSAL, {"nfsim": "x", "run_network": "y"}, "UNSUPPORTED"),
     ("RuntimeError: NFsim error in NFcore/system.cpp", {}, "EXCEPTION"),
     ("TIMEOUT: bngsim ran past its budget", {}, "TIMEOUT"),
 ])
 def test_bngsims_own_refusal_is_unsupported_not_an_exception(bn_error, refs, expected):
-    assert nf.verdict_outcome(bn_error, refs, ["nfsim", "rulemonkey"], {}) == expected
+    assert nf.verdict_outcome(bn_error, refs, ["nfsim", "run_network"], {}) == expected
 
 
 class _RefusingSession:
@@ -522,7 +513,7 @@ def test_a_refusal_rescores_to_unsupported():
     arrays = {"nfsim": stack, "observables": np.asarray(NAMES),
               "times": np.linspace(0.0, 10.0, N_T)}
     rec = {"outcome": "EXCEPTION", "bngsim_error": REFUSAL,
-           "rulemonkey_error": "UNSUPPORTED: two steps", "measurements": {}}
+           "nfsim_error": "UNSUPPORTED: two steps", "measurements": {}}
     assert nf.rescore(job, rec, arrays)["outcome"] == "UNSUPPORTED"
 
 
@@ -537,35 +528,36 @@ def test_preparation_failure_is_a_bad_test(monkeypatch, tmp_path):
 
 
 def test_rescoring_the_stored_ensembles_reproduces_the_verdicts(monkeypatch, tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference(boom="x")})
-    rec = nf.run_correctness(_job("nf_exact"), None, _ctx(tmp_path))
+    _install(monkeypatch, {"nfsim": _fake_reference(), "run_network": _fake_reference(boom="x")})
+    job = _job("nf_exact", engines="bngsim-vs-nfsim-run_network")
+    rec = nf.run_correctness(job, None, _ctx(tmp_path))
     arrays = rec.pop("_trajectories")
-    update = nf.rescore(_job("nf_exact"), json.loads(json.dumps(rec, default=str)), arrays)
+    update = nf.rescore(job, json.loads(json.dumps(rec, default=str)), arrays)
     assert update["outcome"] == rec["outcome"] == "REFERENCE_FAILED"
-    assert update["verdict_basis"] == rec["verdict_basis"]
+    assert "verdict_basis" not in rec and "verdict_basis" not in update
     assert json.dumps(update["verdicts"], default=str) == json.dumps(rec["verdicts"], default=str)
     assert update["measurements"]["cross_setting"]["verdict"]["p_value"] == \
         rec["measurements"]["cross_setting"]["verdict"]["p_value"]
 
 
 def test_timing_interleaves_ensembles_and_splits_each_engines_time(monkeypatch, tmp_path):
-    _install(monkeypatch, {"nfsim": _fake_reference(), "rulemonkey": _fake_reference()})
+    _install(monkeypatch, {"nfsim": _fake_reference()})
     rec = nf.run_timing(_job("nf_reject", "timing"), None, _ctx(tmp_path))
     m = rec["measurements"]
     assert rec["outcome"] == "PASS"
-    assert set(m["times"]) == {"bngsim", "nfsim", "rulemonkey"}
+    assert set(m["times"]) == {"bngsim", "nfsim"}
     for name, t in m["times"].items():
         assert m["times_per_trajectory"][name]["median_seconds"] == pytest.approx(
             t["median_seconds"] / 8)
     assert all(r["passed"] for r in m["reproducibility"].values())
     assert m["engine_roles"] == {"bngsim": "warm, in-process (system under test)",
-                                 "nfsim": "fresh subprocess", "rulemonkey": "fresh subprocess"}
+                                 "nfsim": "fresh subprocess"}
     assert m["solve_split"]["bngsim"] == {"initialize_seconds": 0.08, "simulate_seconds": 0.16,
                                           "solve_seconds": 0.16}
     assert m["solve_split"]["nfsim"] == {"solve_seconds": 4.0}
 
 
-def test_timing_skips_a_reference_that_timed_out_or_cannot_run(monkeypatch, tmp_path):
+def test_timing_skips_a_reference_that_timed_out_in_the_correctness_job(monkeypatch, tmp_path):
     from bench.results import result_path
 
     corr = "nf/m/x/nf_exact/correctness"
@@ -573,13 +565,18 @@ def test_timing_skips_a_reference_that_timed_out_or_cannot_run(monkeypatch, tmp_
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"outcome": "REFERENCE_FAILED",
                                 "nfsim_error": "TIMEOUT: no result within the 60 s budget"}))
-    _install(monkeypatch, {"nfsim": _fake_reference(),
-                           "rulemonkey": _fake_reference(unsupported="UNSUPPORTED: two steps")})
+    _install(monkeypatch, {"nfsim": _fake_reference()})
     rec = nf.run_timing(_job("nf_exact", "timing", requires=corr), None,
                         _ctx(tmp_path, results_dir=str(tmp_path)))
     assert set(rec["measurements"]["times"]) == {"bngsim"}
     assert rec["nfsim_error"].startswith("TIMEOUT in the correctness job")
-    assert rec["rulemonkey_error"] == "UNSUPPORTED: two steps"
+
+
+def test_timing_skips_a_reference_that_cannot_run(monkeypatch, tmp_path):
+    _install(monkeypatch, {"nfsim": _fake_reference(unsupported="UNSUPPORTED: two steps")})
+    rec = nf.run_timing(_job("nf_exact", "timing"), None, _ctx(tmp_path))
+    assert set(rec["measurements"]["times"]) == {"bngsim"}
+    assert rec["nfsim_error"] == "UNSUPPORTED: two steps"
 
 
 # --------------------------------------------------------------------------- #
@@ -599,23 +596,6 @@ def _adapter_prep(tmp_path, actions=ACTIONS):
 
     return {"nf": nfactions.protocol(actions), "names": ["B", "A"], "xml": xml,
             "text": "begin model\nend model\n", "info": {"xml_sha256": fetch.sha256_file(xml)}}
-
-
-def test_rulemonkey_adapter_reads_rm_drivers_gdat_by_name_and_its_time(tmp_path, monkeypatch):
-    rows = "\n".join(f"{t}\t{t + 1}\t{2 * t}" for t in range(11))
-    exe = _exe(tmp_path / "rm" / "bin" / "rm_driver",
-               "#!/bin/sh\nprintf '# time\\tA\\tB\\n%s\\n' \"$(cat <<'EOF'\n"
-               f"{rows}\nEOF\n)\"\necho 0.25 >&2\n")
-    monkeypatch.setattr(nf.env, "rulemonkey_bin", lambda: exe)
-    monkeypatch.setattr(nf.env, "rulemonkey_identity", lambda: {"version": "3.13.0"})
-    ref = nf.RuleMonkeyCLI(_adapter_prep(tmp_path), timeout=30)
-    stack = ref.ensemble(2, 7)
-    assert stack.shape == (2, 11, 2)
-    assert stack[0, 3].tolist() == [6.0, 4.0]  # columns in the job's order: B, A
-    assert ref.split == {"rm_simulate_seconds": 0.5}
-    cfg = ref.config()
-    assert cfg["command"] == ["rm_driver", "model.xml", "10.0", "10", "<seed>"]
-    assert cfg["lineage"] == nf.RULEMONKEY_LINEAGE
 
 
 FAKE_BNG2 = r"""#!/usr/bin/env perl
@@ -721,8 +701,8 @@ def test_every_nf_job_names_its_model_preparation(nf_spec, write_spec):
 
 
 def test_a_fractional_seed_is_rounded_half_up_for_every_engine(tmp_path, monkeypatch):
-    # NFsim and rm_driver would truncate 19.703 to 19, BNGsim round it to 20: every
-    # engine is given 20, by BNG2.pl's own setConcentration, and the record says so.
+    # NFsim would truncate 19.703 to 19, BNGsim round it to 20: every engine is
+    # given 20, by BNG2.pl's own setConcentration, and the record says so.
     bng = tmp_path / "bng"
     _exe(bng / "BNG2.pl", FAKE_WRITEXML)
     monkeypatch.setenv("BNGPATH", str(bng))
@@ -735,7 +715,7 @@ def test_a_fractional_seed_is_rounded_half_up_for_every_engine(tmp_path, monkeyp
                                  "cache_dir": str(tmp_path)})
     assert prep["info"]["model_preparation"] == {"rule": nf.COUNT_ROUNDING, "rounded": [
         {"index": 1, "species": "A()", "from": 19.703, "to": 20}]}
-    # BNGsim's sessions and rm_driver read this XML ...
+    # BNGsim's sessions read this XML ...
     assert nf.seed_counts(prep["xml"]) == [("A()", 20.0), ("B()", 0.0)]
     assert prep["info"]["xml_sha256"] == nf.fetch.sha256_file(prep["xml"])
     # ... and BNG2.pl, driving NFsim, sets the same count before the protocol.
