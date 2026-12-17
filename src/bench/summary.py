@@ -2174,6 +2174,14 @@ def _shown(entries: list[dict[str, Any]], version: str | None) -> list[dict[str,
     return [e for e in entries if version and _version(e) == version]
 
 
+def page_release(idx: dict[str, Any]) -> str | None:
+    """The bngsim release whose results the page shows: the one its suites were
+    published for (``shown_release``), or with no suite published, the newest
+    release of the rest."""
+    return (idx.get("shown_release") or {}).get("version") or newest_version(
+        _version(e) for key in ("standards", "sweeps", "sharding") for e in idx.get(key) or [])
+
+
 def index_readme(idx: dict[str, Any], published: Path | None = None,
                  snaps: dict[Path, Snapshot] | None = None) -> str:
     """The results page: one bngsim release's results (``shown_release``), its
@@ -2189,9 +2197,7 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
                  f"([{staleness.SKIPPED_FILE}]({staleness.SKIPPED_FILE})), so no results "
                  f"are out of date because of {'it' if len(skipped) == 1 else 'them'}.")
     shown_release = idx.get("shown_release") or {}
-    # With no suite published, the newest release of the rest.
-    version = shown_release.get("version") or newest_version(
-        _version(e) for key in ("standards", "sweeps", "sharding") for e in idx.get(key) or [])
+    version = page_release(idx)
     suites = [e for e in idx["suites"] if e.get("shown")]
     standards = _shown(idx.get("standards") or [], version)
     sweeps = [e for e in _shown(idx.get("sweeps") or [], version) if not e.get("partial")]
@@ -2356,10 +2362,11 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
                     for e in idx["suites"])}
     files.update(ledger.files(published, {p: snaps[p] for p in shown},
                               attribution.load(published), staleness.pins(root)))
-    # The sweep figures, from the same committed rows as the table above.
+    # The sweep figures, from the same committed rows as the page's sweep table: the
+    # full snapshots of the page's release.
     from . import plots
 
-    files.update(plots.generated(published))
+    files.update(plots.generated(published, page_release(idx)))
     # The parameter-sharding figures, from the newest snapshot's committed CSV.
     files.update(plots.sharding_generated(published, idx.get("sharding") or [],
                                           labels={p.id: model_label(p) for p in problems}))
