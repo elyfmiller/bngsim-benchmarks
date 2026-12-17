@@ -29,12 +29,19 @@ tables, a README and figures of its own (``STUDIES``; ``studies_for`` the ones a
 problem's spec defines). The first is the gradient-cost study of issue #67's time-course
 arm (``bench.showcase_gradient``).
 
-**All or nothing.** Every job of the study must have a current result, from one BNGsim
-build and, for the timings, one node type, and every timing's requirement must be met (a
-current correctness result that lets it run, as for a suite). Records are scrubbed with
-the suite publisher's rules (host names, scheduler job ids, local paths), and publishing
-refuses if anything of that kind survives. A study keeps one snapshot: a new build's
-replaces the old one, which stays in git history.
+**Run once, not kept current.** A showcase demonstrates what BNGsim can do; it is not a
+benchmark of the current release and is not re-run as bngsim or the other engines move
+on. So a record is judged by the environment it was run in, which its author chose, not
+by this checkout's: it must only be a result of the job as the spec now defines it, with
+the reference engines' versions it was run with (``_of_this_job``).
+
+**All or nothing.** Every job of the study must have a result, all from one BNGsim
+build and one version of each reference engine, the timings from one node type; every
+timing must have passed, beside a correctness result that lets it run. Records are
+scrubbed with the suite publisher's rules (host names, scheduler job ids, local paths),
+and publishing refuses if anything of that kind survives. A study keeps one snapshot: a
+later one, if its author publishes one, replaces it, and the old one stays in git
+history.
 
 **Generated files.** The tables are a function of the job records, and the README and
 figures of the manifest and the tables, so ``bench showcase index`` regenerates them
@@ -44,6 +51,7 @@ from the committed snapshot, and a test checks that the committed files match.
 from __future__ import annotations
 
 import csv
+import dataclasses
 import datetime as dt
 import hashlib
 import io
@@ -70,7 +78,7 @@ from .publish import (
     results_checkout,
     scrub,
 )
-from .results import freshness_key, read_result, result_path, unmet_requirement
+from .results import _REQUIREMENT_SATISFIED, freshness_key, read_result, result_path
 
 DIR = "showcases"
 README = "README.md"
@@ -171,6 +179,41 @@ def _job_entries(jobs: list[Job], raw: dict[str, dict[str, Any]]) -> list[dict[s
             for j in sorted(jobs, key=lambda j: (j.kind != CORRECTNESS, j.id))]
 
 
+# The part of a job's definition that names the reference engines' versions, read from
+# the environment that makes the job (``env.amici_version``): a showcase keeps those it
+# was run with.
+VERSIONS = "reference_versions"
+
+
+def _of_this_job(job: Job, rec: dict[str, Any]) -> bool:
+    """Whether ``rec`` is a result of ``job`` as the spec now defines it, judged by the
+    environment the record was made in: its key is that of the job, with the reference
+    engines' versions the record was run with, in the record's own environment."""
+    parts = rec.get("key_parts")
+    if not isinstance(parts, dict):
+        return False
+    ran = (parts.get("job") or {}).get("definition")
+    environment = parts.get("environment")
+    if not isinstance(ran, dict) or not isinstance(environment, dict):
+        return False
+    definition = dict(job.definition)
+    if VERSIONS in definition and VERSIONS in ran:
+        definition[VERSIONS] = ran[VERSIONS]
+    as_run = dataclasses.replace(job, definition=definition)
+    return rec.get("key") == freshness_key(as_run, environment)
+
+
+def _mixed_versions(records: list[dict[str, Any]]) -> list[str]:
+    """The reference engines run at more than one version across ``records``."""
+    seen: dict[str, set[str]] = {}
+    for rec in records:
+        ran = ((rec.get("key_parts") or {}).get("job") or {}).get("definition") or {}
+        for engine, version in (ran.get(VERSIONS) or {}).items():
+            seen.setdefault(engine, set()).add(json.dumps(version, sort_keys=True,
+                                                          default=str))
+    return sorted(e for e, versions in seen.items() if len(versions) > 1)
+
+
 def _hosts(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for rec in records:
@@ -197,12 +240,14 @@ def _read_back(text: str) -> list[dict[str, str]]:
 
 
 def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
-            results_dir: Path, out_dir: Path, fingerprints: dict[str, dict[str, Any]], *,
-            root: Path, study: str | None = None, slurm_config: Path | None = None,
-            now: dt.datetime | None = None) -> Path:
+            results_dir: Path, out_dir: Path, *, root: Path, study: str | None = None,
+            slurm_config: Path | None = None, now: dt.datetime | None = None) -> Path:
     """Write ``showcases/<problem>/<study>/<label>/`` and the showcases' index; return
-    the snapshot's directory. A missing, stale or blocked result refuses it, as do more
-    than one BNGsim build or timing node type."""
+    the snapshot's directory. The study keeps the environment it was run in, whatever
+    this checkout's is (``_as_run``). A missing result refuses it, as do a record of
+    another definition of its job, more than one BNGsim build, version of a reference
+    engine or timing node type, a timing its correctness result does not let run, and
+    a timing that did not pass."""
     results_dir, out_dir, root = Path(results_dir), Path(out_dir), Path(root)
     problem, chosen = choose(problems, problem_id, study)
     mine = chosen.jobs(problem, jobs)
@@ -221,27 +266,39 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
         raise PublishError(f"the {chosen.name} study of {problem.id} is not complete:\n  "
                            + _listed(missing))
 
-    # A timing is current on the node type it was measured on, as for a suite.
+    # A showcase is a demonstration, run once and not kept current: each record is
+    # judged by the environment it was run in, not this checkout's, and must be of the
+    # job the spec now defines.
+    other = [f"{job.id}: the record is of another definition of the job"
+             for job in mine if not _of_this_job(job, raw[job.id])]
+    if other:
+        raise PublishError(f"the {chosen.name} study of {problem.id} has results the "
+                           "spec no longer defines:\n  " + _listed(other))
     timing_ids = [j.id for j in mine if j.kind == TIMING]
     node_types = sorted({(raw[jid].get("environment") or {}).get("node_type")
                          for jid in timing_ids} - {None})
     if len(node_types) > 1:
         raise PublishError(f"the {chosen.name} study's timings come from more than one "
                            "node type: " + "; ".join(node_types))
-    fps = dict(fingerprints)
-    if node_types:
-        fps[TIMING] = {**fps[TIMING], "node_type": node_types[0]}
-    stale = [f"{job.id}: result is stale" for job in mine
-             if raw[job.id].get("key") != freshness_key(job, fps[job.kind])]
-    by_id = {j.id: j for j in jobs}
+    mixed = _mixed_versions([raw[j.id] for j in mine])
+    if mixed:
+        raise PublishError(f"the {chosen.name} study's results were run with more than "
+                           f"one version of {', '.join(mixed)}; a snapshot is one "
+                           "environment")
     blocked = []
     for job in mine:
-        unmet = unmet_requirement(job, results_dir, fps, by_id) if job.kind == TIMING else None
-        if unmet is not None:
-            blocked.append(f"{job.id}: {unmet[1]}")
-    if stale or blocked:
-        raise PublishError(f"the {chosen.name} study of {problem.id} is not current:\n  "
-                           + _listed(stale + blocked))
+        if job.kind != TIMING or job.requires is None:
+            continue
+        req = raw.get(job.requires)
+        allowed = (frozenset(job.requires_outcomes) if job.requires_outcomes is not None
+                   else _REQUIREMENT_SATISFIED)
+        if req is None:
+            blocked.append(f"{job.id}: its correctness job is not in the study")
+        elif req.get("outcome") not in allowed:
+            blocked.append(f"{job.id}: correctness {req.get('outcome')}")
+    if blocked:
+        raise PublishError(f"the {chosen.name} study of {problem.id} has timings its "
+                           "correctness result does not let run:\n  " + _listed(blocked))
     # A study is measured once, so a timing that failed (a sharded group run without
     # the node to itself, say) is run again, not published as a gap.
     failed = [f"{jid}: {raw[jid].get('outcome')}" for jid in timing_ids

@@ -470,8 +470,10 @@ def _cores_section(m: dict[str, Any], rows: list[dict[str, str]],
              "own, so a time on several nodes is the slowest node's, taken condition by "
              "condition in each round. The time on 1 core is that of BNGsim's forward "
              "method (staggered) in Table 1"
-             + _once_note(cost, n_ps) + ". Each job also timed AMICI's adjoint method "
-             "on one core, and Table 2 gives the median of these times.", ""]
+             + _once_note(cost, n_ps) + ". AMICI's adjoint method was not split: it gets "
+             "the whole gradient from one backward solution of each condition, which "
+             "splitting the parameters would not shorten. Each job timed it on one core, "
+             "as a reference, and Table 2 gives the median of these times.", ""]
     # The findings are for the largest N_p, as in the figure.
     done = [r for r in rows if int(r["n_p"]) == n_ps[-1] and not r["not_combined"]
             and _number(r["sharded_s"]) is not None]

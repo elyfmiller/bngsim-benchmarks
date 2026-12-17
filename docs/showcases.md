@@ -75,9 +75,10 @@ Its gradient-cost study (`gradient-time-course`) is the time-course arm of #67: 
 problem's auto correctness job, the six `course-np=` points and the 81
 `course-shard-np=` jobs, 88 in all. Its page reports each method's cost against N_p,
 the N_p from which AMICI's adjoint is the cheaper one, and BNGsim's gradient split over
-2 to 1,024 cores. To publish it, run every job of the study on one node type, with the
-bngsim build and engines of the checkout that publishes, with one timing worker a node
-(`timing_workers: 1`) so that each sharded job has the node to itself, then publish it:
+2 to 1,024 cores. To publish it, run every job of the study with one bngsim build and
+one version of each reference engine, whichever you choose, the timings on one node type
+with one timing worker a node (`timing_workers: 1`) so that each sharded job has the node
+to itself, then publish it:
 
 ```sh
 bench submit sens/pan_cancer_drug_response_froehlich2018 --kind correctness
@@ -92,9 +93,10 @@ The steady-state arm of #67 and the fit are not studies yet.
 
 A showcase's results do not go to `published/`. That page reports one bngsim release on
 one type of computer and is kept current with each release, and the staleness check
-opens an issue when it is not. A showcase is run once, on a long allocation, possibly
-with another bngsim build or on another type of computer, and is not re-run for every
-release. So its results go to `showcases/`, beside `published/`:
+opens an issue when it is not. A showcase is a demonstration of what BNGsim can do, not
+a benchmark of the current release: it is run once, on a long allocation, with the
+bngsim build, the other engines and the computer its author chooses, and it is not run
+again as they move on. So its results go to `showcases/`, beside `published/`:
 
 ```
 showcases/README.md      every study's snapshot (generated)
@@ -111,14 +113,16 @@ showcases/<problem>/<study>/bngsim-<version>-<build commit>/
 A showcase problem may hold several studies, each a set of its jobs with tables, a page
 and figures of its own (`bench.showcase`; the first is `bench.showcase_gradient`).
 `bench showcase publish PROBLEM [--study NAME]` writes one study's snapshot and the
-showcases' index. It refuses a study that is not complete and current, as
-`bench publish` refuses a suite: every job needs a current result, all from one BNGsim
-build and every timing from one node type; each timing's correctness job must let it
-run, and every timing must have passed. A study is measured once, so a timing that
+showcases' index. It judges each record by the environment it was run in, not by the
+checkout that publishes, and refuses a study that is not complete and coherent: every
+job needs a result of the job as the spec now defines it (apart from the reference
+engines' versions it was run with), all from one BNGsim build and one version of each
+reference engine, every timing from one node type; each timing's correctness result must
+let it run, and every timing must have passed. A study is run once, so a timing that
 failed is run again (`bench run PATTERN --force`) rather than published as a gap.
 Records are scrubbed by the suite publisher's rules, and publishing refuses if a host
-name, scheduler job id or local path survives. A study keeps one snapshot: a new build's
-replaces the old one, which stays in git history.
+name, scheduler job id or local path survives. A study keeps one snapshot: a later one,
+if its author publishes one, replaces it, and the old one stays in git history.
 
 Then `bench publish --index` regenerates the results page, whose **Showcases** section
 points to each study (and `published/index.json`, whose `showcases` array lists them).

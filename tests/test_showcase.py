@@ -6,6 +6,7 @@ page's pointer."""
 from __future__ import annotations
 
 import csv
+import dataclasses
 import datetime as dt
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ from conftest import BNGSIM, REPO
 from bench import cli, plots, showcase, showcase_gradient, specs, summary
 from bench import jobs as jobs_mod
 from bench.capabilities import sens_np, sens_np_shard
-from bench.jobs import CORRECTNESS, TIMING
+from bench.jobs import CORRECTNESS, TIMING, digest
 from bench.publish import PublishError
 from bench.results import _sha256, freshness_key, key_parts, write_result
 
@@ -113,14 +114,23 @@ def _group(job) -> dict:
 
 
 def _record(job, *, host: str = "cn123", node: str = NODE, version: str | None = None,
-            outcome: str = "PASS") -> dict:
+            outcome: str = "PASS", amici: str | None = None) -> dict:
+    """A record of ``job`` as a run would write it; ``version`` and ``amici`` run it
+    with another BNGsim build and another AMICI than this checkout's."""
     fps = FPS if version is None else {
         k: {**v, "bngsim": {**BNGSIM.fingerprint, "version": version}}
         for k, v in FPS.items()}
     fp = fps[job.kind] if job.kind == CORRECTNESS else {**fps[TIMING], "node_type": node}
+    ran = job
+    if amici is not None:
+        versions = {**job.definition[showcase.VERSIONS], "amici": amici}
+        ran = dataclasses.replace(job, definition={**job.definition,
+                                                   showcase.VERSIONS: versions})
     rec = {"job_id": job.id, "problem": job.problem, "kind": job.kind, "outcome": outcome,
-           "key": freshness_key(job, fp), "key_parts": key_parts(job, fp),
+           "key": freshness_key(ran, fp), "key_parts": key_parts(ran, fp),
            "environment": _environment(host, node, version)}
+    if amici is not None:
+        rec["environment"]["amici"] = {"version": amici}
     if job.kind == CORRECTNESS:
         rec["measurements"] = {"network": {"species": 1396}}
     elif sens_np_shard.is_shard_setting(job.setting):
@@ -150,7 +160,7 @@ def _publish(tmp_path: Path) -> tuple[list, Path]:
     mine = _study(problems, jobs)
     _write_all(mine, tmp_path / "results")
     dest = showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                            tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                            tmp_path / "showcases", root=tmp_path, now=NOW)
     return mine, dest
 
 
@@ -324,21 +334,56 @@ def test_a_missing_result_is_refused(tmp_path):
     (tmp_path / "results" / f"{mine[7].id}.json").unlink()
     with pytest.raises(PublishError, match="no result") as err:
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
     assert mine[7].id in str(err.value)
     assert not (tmp_path / "showcases").exists()
 
 
-def test_a_stale_result_is_refused(tmp_path):
+def test_a_study_keeps_the_environment_it_was_run_in(tmp_path):
+    # A demonstration is run once: another BNGsim build and another AMICI than this
+    # checkout's publish, and the page names them.
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results", version="0.19.0", amici="1.2.0")
+    dest = showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
+                            tmp_path / "showcases", root=tmp_path, now=NOW)
+    assert dest.name.startswith("bngsim-0.19.0-")
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["bngsim"]["version"] == "0.19.0"
+    assert "1.2.0" in json.dumps(manifest["engines"])
+    assert "AMICI 1.2.0" in (dest / "README.md").read_text()
+
+
+def test_a_record_of_another_definition_of_its_job_is_refused(tmp_path):
     problems, jobs = _problems_and_jobs()
     mine = _study(problems, jobs)
     _write_all(mine, tmp_path / "results")
-    rec = _record(mine[3])
-    rec["key"] = "0" * 64
-    write_result(tmp_path / "results", mine[3], rec)
-    with pytest.raises(PublishError, match="stale"):
+    point = next(j for j in mine if j.setting.endswith("course-np=30"))
+    # Run with another output-time grid: its own key is consistent, but not the job's.
+    rec = _record(point)
+    rec["key_parts"]["job"]["definition"]["times"]["per_decade"] = 3
+    rec["key"] = digest(rec["key_parts"])
+    write_result(tmp_path / "results", point, rec)
+    # A record whose key does not match how it says it was run.
+    group = next(j for j in mine if j.setting.endswith("cores=64-group=2of3"))
+    broken = _record(group)
+    broken["key"] = "0" * 64
+    write_result(tmp_path / "results", group, broken)
+    with pytest.raises(PublishError, match="another definition of the job") as err:
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
+    assert point.id in str(err.value) and group.id in str(err.value)
+    assert not (tmp_path / "showcases").exists()
+
+
+def test_results_from_two_versions_of_amici_are_refused(tmp_path):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results", amici="1.2.0")
+    write_result(tmp_path / "results", mine[-1], _record(mine[-1], amici="1.3.0"))
+    with pytest.raises(PublishError, match="more than one version of amici"):
+        showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
 
 
 def test_timings_from_two_node_types_are_refused(tmp_path):
@@ -348,7 +393,7 @@ def test_timings_from_two_node_types_are_refused(tmp_path):
     write_result(tmp_path / "results", mine[-1], _record(mine[-1], node=OTHER_NODE))
     with pytest.raises(PublishError, match="more than one node type"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
 
 
 def test_a_correctness_result_that_blocks_the_timings_is_refused(tmp_path):
@@ -358,18 +403,17 @@ def test_a_correctness_result_that_blocks_the_timings_is_refused(tmp_path):
     write_result(tmp_path / "results", mine[0], _record(mine[0], outcome="DIFF"))
     with pytest.raises(PublishError, match="correctness DIFF"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
 
 
-def test_a_result_of_another_build_is_refused_as_stale(tmp_path):
+def test_results_from_two_bngsim_builds_are_refused(tmp_path):
     problems, jobs = _problems_and_jobs()
     mine = _study(problems, jobs)
     _write_all(mine, tmp_path / "results")
     write_result(tmp_path / "results", mine[2], _record(mine[2], version="9.9.9"))
-    with pytest.raises(PublishError, match="stale") as err:
+    with pytest.raises(PublishError, match="2 BNGsim builds"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
-    assert mine[2].id in str(err.value)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
 
 
 def test_a_host_name_that_survives_the_scrub_refuses_publishing(tmp_path):
@@ -381,7 +425,7 @@ def test_a_host_name_that_survives_the_scrub_refuses_publishing(tmp_path):
     write_result(tmp_path / "results", mine[4], rec)
     with pytest.raises(PublishError, match="cn123"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
 
 
 def test_a_failed_timing_is_refused_and_writes_nothing(tmp_path):
@@ -395,7 +439,7 @@ def test_a_failed_timing_is_refused_and_writes_nothing(tmp_path):
         write_result(tmp_path / "results", job, _record(job, outcome=outcome))
     with pytest.raises(PublishError, match="did not pass") as exc:
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
     assert f"{group.id}: NOT_REPRODUCIBLE" in str(exc.value)
     assert f"{point.id}: TIMEOUT" in str(exc.value)
     assert not (tmp_path / "showcases").exists()
@@ -405,7 +449,7 @@ def test_an_error_while_making_the_page_leaves_no_partial_snapshot(tmp_path, mon
     problems, jobs = _problems_and_jobs()
     _write_all(_study(problems, jobs), tmp_path / "results")
     dest = showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                            tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                            tmp_path / "showcases", root=tmp_path, now=NOW)
     before = {p: p.read_bytes() for p in sorted(dest.rglob("*")) if p.is_file()}
 
     def broken(*_args, **_kw):
@@ -414,7 +458,7 @@ def test_an_error_while_making_the_page_leaves_no_partial_snapshot(tmp_path, mon
     monkeypatch.setattr(plots, "cores_figure", broken)
     with pytest.raises(ValueError, match="no figure"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                         tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
     assert {p: p.read_bytes() for p in sorted(dest.rglob("*")) if p.is_file()} == before
 
 
@@ -524,7 +568,7 @@ def test_a_row_a_point_dropped_keeps_its_error_and_no_numbers(tmp_path):
     rec["amici_adjoint_error"] = "RuntimeError: AMICI_TOO_MUCH_WORK"
     write_result(tmp_path / "results", point, rec)
     dest = showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
-                            tmp_path / "showcases", FPS, root=tmp_path, now=NOW)
+                            tmp_path / "showcases", root=tmp_path, now=NOW)
     by = {r["row"]: r for r in _csv(dest / "gradient_cost.csv") if r["n_p"] == "30"}
     assert by["amici_adjoint"]["error"] == "RuntimeError: AMICI_TOO_MUCH_WORK"
     assert by["amici_adjoint"]["seconds"] == ""

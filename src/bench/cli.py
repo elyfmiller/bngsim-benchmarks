@@ -1027,14 +1027,13 @@ def cmd_sharding(args) -> int:
 def cmd_showcase(args) -> int:
     from . import showcase
     from .publish import PublishError, default_slurm_config
-    from .results import fingerprints_now
 
     if args.showcase_cmd == "publish":
         problems = specs.load_all(args.problems)
         jobs = jobs_mod.jobs_for(problems)
         try:
             dest = showcase.publish(problems, jobs, args.problem, args.results, args.out,
-                                    fingerprints_now(), root=args.root, study=args.study,
+                                    root=args.root, study=args.study,
                                     slurm_config=default_slurm_config(args.root))
         except PublishError as exc:
             print(f"bench showcase publish: {exc}", file=sys.stderr)
