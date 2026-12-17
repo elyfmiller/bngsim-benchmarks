@@ -4207,11 +4207,8 @@ def cmd_estimate(args: argparse.Namespace) -> int:
         return slurm.Task().bound_with(unit, cfg)
 
     def longest_unit(js, cfg):
-        grouped: dict[str, list] = {}
-        for j in js:
-            grouped.setdefault(j.requires or j.id, []).append(j)
         units = []
-        for u in grouped.values():
+        for u in slurm.units(js):
             split = (slurm.split_unit(u) if bound(u, cfg) > slurm.SPLIT_FRACTION
                      * cfg.capacity_seconds else None)
             units.extend(split or [u])
