@@ -83,24 +83,26 @@ def figure_for(sweep: str, *, partial: bool = False) -> str | None:
     return FIGURE_FOR.get(sweep)
 
 
-def _rows(published: Path, sweep: str) -> list[dict[str, str]]:
-    """The sweep's full-corpus rows, not a targeted partial build's.
+def _rows(published: Path, sweep: str, version: str | None = None) -> list[dict[str, str]]:
+    """The rows of the sweep's full-corpus snapshot: the one the results page lists.
 
-    A LAPACK evaluation or another focused pilot is published beside the full
-    snapshot with ``partial: true``.  It must not replace the full snapshot in
-    the corpus figure merely because its build id sorts later.
+    A LAPACK evaluation or another pilot is published beside the full snapshot
+    with ``partial: true``. The page's sweep table leaves it out, so a figure
+    does too, also where no full snapshot is published yet. With ``version``,
+    only a snapshot of that bngsim release counts, because the page shows the
+    sweeps of one release.
     """
-    paths = sorted((Path(published) / "sweeps" / sweep).glob("bngsim-*"))
-    full = []
-    for path in paths:
+    for path in sorted((Path(published) / "sweeps" / sweep).glob("bngsim-*"), reverse=True):
         try:
             prov = json.loads((path / "provenance.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if not prov.get("partial"):
-            full.append(path)
-    chosen = (full or paths)
-    return _read_csv(chosen[-1] / "rows.csv") if chosen else []
+        if prov.get("partial"):
+            continue
+        if version and (prov.get("bngsim") or {}).get("version") != version:
+            continue
+        return _read_csv(path / "rows.csv")
+    return []
 
 
 def _number(row: dict[str, str], key: str) -> float | None:
@@ -187,7 +189,7 @@ def _svg(fig) -> str:
     return "\n".join(line.rstrip() for line in buf.getvalue().splitlines()) + "\n"
 
 
-def _legacy(published: Path) -> str:
+def _legacy(published: Path, version: str | None = None) -> str:
     panels = [
         ("bngsim-run_network", "other_solve_s", "bngsim_solve_s",
          "(a) bngsim-run_network: ODE",
@@ -202,12 +204,12 @@ def _legacy(published: Path) -> str:
     with plt.rc_context(RC):
         fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), constrained_layout=True)
         for ax, (sweep, xkey, ykey, title, xlabel, ylabel) in zip(axes, panels):
-            _scatter(ax, _points(_rows(published, sweep), xkey, ykey), title=title,
-                     xlabel=xlabel, ylabel=ylabel)
+            _scatter(ax, _points(_rows(published, sweep, version), xkey, ykey),
+                     title=title, xlabel=xlabel, ylabel=ylabel)
     return _svg(fig)
 
 
-def _bng3(published: Path) -> str:
+def _bng3(published: Path, version: str | None = None) -> str:
     """BNG3 against BNGsim on the same ``.net``, and on the network derived from
     BioModels SBML (BNG3 reads no SBML itself, and no Antimony)."""
     panels = [
@@ -217,7 +219,7 @@ def _bng3(published: Path) -> str:
     with plt.rc_context(RC):
         fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.6), constrained_layout=True)
         for ax, (sweep, title) in zip(axes, panels):
-            _scatter(ax, _points(_rows(published, sweep), "other_solve_s",
+            _scatter(ax, _points(_rows(published, sweep, version), "other_solve_s",
                                  "bngsim_solve_s"),
                      title=title,
                      xlabel="BNG3 solve, reading the .net each run (s)",
@@ -226,9 +228,10 @@ def _bng3(published: Path) -> str:
 
 
 def _pair_grid(published: Path, panels: list[tuple[str, str, str, str]], *,
-               shared: bool, reference: str, flag: str | None = None) -> str:
+               shared: bool, reference: str, flag: str | None = None,
+               version: str | None = None) -> str:
     """Three panels of BNGsim against one named reference engine."""
-    all_points = [_points(_rows(published, sweep), xkey, ykey, flag=flag)
+    all_points = [_points(_rows(published, sweep, version), xkey, ykey, flag=flag)
                   for sweep, xkey, ykey, _ in panels]
     limits = _limits([v for points in all_points for pair in points for v in pair]) \
         if shared else None
@@ -240,20 +243,21 @@ def _pair_grid(published: Path, panels: list[tuple[str, str, str, str]], *,
     return _svg(fig)
 
 
-def _rr(published: Path) -> str:
+def _rr(published: Path, version: str | None = None) -> str:
     return _pair_grid(published, [
         ("rr-net", "other_solve_s", "bngsim_solve_s", "(a) rr-net: BNGL (.net)"),
         ("rr-sbml", "other_solve_s", "bngsim_solve_s", "(b) rr-sbml: BioModels SBML"),
         ("rr-antimony", "other_solve_s", "bngsim_solve_s",
          "(c) rr-antimony: Antimony (ssys)"),
-    ], shared=True, reference="libRoadRunner")
+    ], shared=True, reference="libRoadRunner", version=version)
 
 
 AMICI_CORPORA = (("net", "BNGL (.net)"), ("sbml", "BioModels SBML"),
                  ("antimony", "Antimony (ssys)"))
 
 
-def _amici_plain(published: Path, corpus: str) -> tuple[str, list[tuple[float, float]]]:
+def _amici_plain(published: Path, corpus: str,
+                 version: str | None = None) -> tuple[str, list[tuple[float, float]]]:
     """A corpus's plain-ODE timings against AMICI, and where they came from.
 
     The corpus's plain-ODE sweep (``amici-ode-*``) once it is published. Until then,
@@ -261,24 +265,25 @@ def _amici_plain(published: Path, corpus: str) -> tuple[str, list[tuple[float, f
     sensitivity solve, kept only where both engines' plain answers were checked
     against their sensitivity solves' (``plain_checked``).
     """
-    rows = _rows(published, f"amici-ode-{corpus}")
+    rows = _rows(published, f"amici-ode-{corpus}", version)
     if rows:
         return f"amici-ode-{corpus}", _points(rows, "other_solve_s", "bngsim_solve_s")
-    rows = _rows(published, f"amici-sens-{corpus}")
+    rows = _rows(published, f"amici-sens-{corpus}", version)
     return (f"amici-sens-{corpus}, plain solves",
             _points(rows, "other_ode_solve_s", "bngsim_ode_solve_s", flag="plain_checked"))
 
 
-def _amici(published: Path) -> str:
+def _amici(published: Path, version: str | None = None) -> str:
     # Top: plain ODE solves. Bottom: the sensitivity sweeps' own solves, which also
     # compute forward sensitivities. They are different quantities, so each row has
     # axis labels and axis limits of its own.
     top, bottom = [], []
     for i, (corpus, label) in enumerate(AMICI_CORPORA):
-        source, points = _amici_plain(published, corpus)
+        source, points = _amici_plain(published, corpus, version)
         top.append((points, f"({'abc'[i]}) {source}\n{label}: plain ODE"))
         sens = f"amici-sens-{corpus}"
-        bottom.append((_points(_rows(published, sens), "other_solve_s", "bngsim_solve_s"),
+        bottom.append((_points(_rows(published, sens, version), "other_solve_s",
+                               "bngsim_solve_s"),
                        f"({'def'[i]}) {sens}\n{label}: forward sensitivities"))
     borrowed = any(points and "plain solves" in title for points, title in top)
     rows = [(top, "warm solve"), (bottom, "warm sensitivity solve")]
@@ -298,8 +303,8 @@ def _amici(published: Path) -> str:
     return _svg(fig)
 
 
-def _network_free(published: Path) -> str:
-    rows = _rows(published, "rm-nfsim")
+def _network_free(published: Path, version: str | None = None) -> str:
+    rows = _rows(published, "rm-nfsim", version)
     panels = [
         (_points(rows, "nf_reject_solve_s", "nf_exact_solve_s"),
          "(a) rm-nfsim: BNGsim network-free engines",
@@ -367,12 +372,13 @@ def _ratio_limits(rows: list[dict[str, str]], alternatives: list[str]) -> tuple[
     return _limits(values) if values else (0.5, 2.0)
 
 
-def _settings(published: Path) -> str:
+def _settings(published: Path, version: str | None = None) -> str:
     ode_alts = ["exprtk", "cc", "mir", "dense", "lapack_dense", "klu", "fd",
                 "klu_amd", "klu_colamd"]
     sens_alts = ["simultaneous"]
-    ode = [(name, _rows(published, name)) for name in ("settings-ode-sbml", "settings-ode-net")]
-    sens = [(name, _rows(published, name)) for name in
+    ode = [(name, _rows(published, name, version))
+           for name in ("settings-ode-sbml", "settings-ode-net")]
+    sens = [(name, _rows(published, name, version)) for name in
             ("settings-sens-sbml", "settings-sens-net")]
     ode_limits = _ratio_limits([r for _, rows in ode for r in rows], ode_alts)
     sens_limits = _ratio_limits([r for _, rows in sens for r in rows], sens_alts)
@@ -445,8 +451,9 @@ def _routing_panel(ax, rows, variants, *, title: str, default: str) -> None:
     ax.legend(fontsize=7, loc="best", frameon=False)
 
 
-def _lapack(published: Path) -> str:
-    """The targeted KLU/built-in/LAPACK routing pilot, separate from the full sweeps."""
+def _lapack(published: Path, version: str | None = None) -> str:
+    """The targeted KLU/built-in/LAPACK routing pilot, separate from the full sweeps.
+    It is a partial build of its own, which ``version`` does not narrow."""
     sbml = _targeted_rows(published, "settings-ode-sbml")
     net = _targeted_rows(published, "settings-ode-net")
     with plt.rc_context(RC):
@@ -488,7 +495,7 @@ def _structure_points(rows: list[dict[str, str]]) -> list[tuple[float, float]]:
     return out
 
 
-def _structure(published: Path) -> str:
+def _structure(published: Path, version: str | None = None) -> str:
     panels = [
         ("structure-bngl-ode", "(a) structure-bngl-ode: BNGL ODE"),
         ("structure-bngl-ssa", "(b) structure-bngl-ssa: BNGL SSA"),
@@ -496,7 +503,7 @@ def _structure(published: Path) -> str:
         ("structure-biomodels", "(d) structure-biomodels: BioModels"),
         ("structure-ssys", "(e) structure-ssys: Antimony ssys"),
     ]
-    points = [_structure_points(_rows(published, name)) for name, _ in panels]
+    points = [_structure_points(_rows(published, name, version)) for name, _ in panels]
     # Species counts set the x axis; the density is the y axis (set below). Using
     # both here would squash every species count into the right edge.
     xlim = _limits([pair[0] for pairs in points for pair in pairs])
@@ -804,23 +811,28 @@ def sharding_generated(published: Path | str, entries: list[dict[str, Any]], *,
 LAPACK_SWEEPS = ("settings-ode-sbml", "settings-ode-net")
 
 
-def available(published: Path | str) -> list[str]:
+def available(published: Path | str, version: str | None = None) -> list[str]:
     """The sweep figures with data under ``published``, in FIGURES' order: those with
-    a published sweep behind them (the LAPACK routing figure, a targeted build)."""
+    a full sweep behind them, of bngsim ``version`` where it is given (the LAPACK
+    routing figure, a targeted build)."""
     published = Path(published)
     out = []
     for name in FIGURES:
         if name == "lapack-routing.svg":
             found = any(_targeted_rows(published, s) for s in LAPACK_SWEEPS)
         else:
-            found = any(_rows(published, s) for s, f in FIGURE_FOR.items() if f == name)
+            found = any(_rows(published, s, version)
+                        for s, f in FIGURE_FOR.items() if f == name)
         if found:
             out.append(name)
     return out
 
 
-def generated(published: Path | str) -> dict[Path, str]:
-    """Every sweep figure with data under ``published`` (``available``), as SVG text."""
+def generated(published: Path | str, version: str | None = None) -> dict[Path, str]:
+    """Every sweep figure with data under ``published`` (``available``), as SVG text.
+
+    With ``version``, a figure plots only that bngsim release's sweeps, as the
+    results page's sweep table lists only them."""
     published = Path(published)
     if not (published / "sweeps").is_dir():
         return {}
@@ -834,8 +846,8 @@ def generated(published: Path | str) -> dict[Path, str]:
         "lapack-routing.svg": _lapack,
         "structure.svg": _structure,
     }
-    return {published / "sweeps" / FIGURE_DIR / name: makers[name](published)
-            for name in available(published)}
+    return {published / "sweeps" / FIGURE_DIR / name: makers[name](published, version)
+            for name in available(published, version)}
 
 
 __all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "ONE_CHUNK_GAP", "SHARDING_BENEFIT",

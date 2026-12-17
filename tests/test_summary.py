@@ -34,7 +34,8 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     extra = sum(len(extra_csvs(specs.SUITES[p.parent.name][0])) for p in snaps)
     # The sweep figures with data; the two parameter-sharding figures, with a
     # sharding snapshot.
-    n_figures = len(plots.available(PUBLISHED))
+    idx = json.loads(files[PUBLISHED / summary.INDEX_JSON])
+    n_figures = len(plots.available(PUBLISHED, summary.page_release(idx)))
     n_figures += 2 if list((PUBLISHED / "sharding").glob("*/sharding.csv")) else 0
     assert len(files) == 3 * len(snaps) + extra + 4 + n_figures
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
@@ -171,9 +172,13 @@ def test_a_suite_table_has_no_column_for_a_simulator_that_never_applies():
     assert "| model | setting | ok | BNGsim (s) | AMICI | COPASI |" in readme
 
 
-def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]]) -> None:
-    snap = published / "sweeps" / sweep / "bngsim-x"
+def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]], *,
+                partial: bool = False, version: str = "0.20.0",
+                build: str = "bngsim-x") -> None:
+    snap = published / "sweeps" / sweep / build
     snap.mkdir(parents=True)
+    (snap / "provenance.json").write_text(json.dumps(
+        {"sweep": sweep, "partial": partial, "bngsim": {"version": version}}))
     keys = list(dict.fromkeys(k for row in rows for k in row))
     lines = [",".join(keys)] + [",".join(row.get(k, "") for k in keys) for row in rows]
     (snap / "rows.csv").write_text("\n".join(lines) + "\n")
@@ -206,6 +211,36 @@ def test_the_amici_figure_plots_plain_ode_from_the_sensitivity_sweeps_until_its_
     assert "amici-ode-net" in text
     assert "amici-sens-net, plain solves" not in text
     assert "Where no plain-ODE sweep is published" not in text
+
+
+def test_a_figure_plots_only_the_sweeps_the_page_lists(tmp_path):
+    """The page's sweep table lists the full snapshots of the page's release, so the
+    figures plot those and nothing else: not a pilot (a partial snapshot), even with
+    no full snapshot published yet, and not an older release's snapshot."""
+    ok = {"outcome": "PASS", "timing": "PASS"}
+    _sweep_rows(tmp_path, "amici-sens-net", [
+        {"model": "a", **ok, "plain_checked": "True", "other_solve_s": "2.0",
+         "bngsim_solve_s": "0.5", "other_ode_solve_s": "0.04", "bngsim_ode_solve_s": "0.01"}])
+    # A pilot of the plain-ODE sweep, on a sample of its corpus.
+    _sweep_rows(tmp_path, "amici-ode-net", [
+        {"model": "a", **ok, "other_solve_s": "0.03", "bngsim_solve_s": "0.02"}],
+        partial=True)
+    assert plots._rows(tmp_path, "amici-ode-net") == []
+    assert plots._amici_plain(tmp_path, "net") == ("amici-sens-net, plain solves",
+                                                   [(0.04, 0.01)])
+    assert "amici-ode-net" not in plots._amici(tmp_path)
+    # A pilot alone draws no figure.
+    _sweep_rows(tmp_path, "rr-net", [
+        {"model": "a", **ok, "other_solve_s": "0.03", "bngsim_solve_s": "0.02"}],
+        partial=True)
+    assert "rr-parity.svg" not in plots.available(tmp_path)
+    # An older release's full snapshot is left out of the page's release's figures.
+    _sweep_rows(tmp_path, "rm-nfsim", [{"model": "a", **ok}], version="0.19.0")
+    assert "network-free.svg" in plots.available(tmp_path)
+    assert plots.available(tmp_path, "0.20.0") == ["amici-parity.svg"]
+    assert plots._rows(tmp_path, "rm-nfsim", "0.20.0") == []
+    assert set(plots.generated(tmp_path, "0.20.0")) == {
+        tmp_path / "sweeps" / plots.FIGURE_DIR / "amici-parity.svg"}
 
 
 def test_the_sweep_figures_are_generated_and_embedded():
