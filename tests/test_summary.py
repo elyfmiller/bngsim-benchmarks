@@ -134,6 +134,43 @@ def test_the_amici_figure_distinguishes_plain_ode_from_sensitivity_sweeps():
     assert "no paired timings" not in text
 
 
+def test_the_sweep_figures_say_where_a_time_includes_start_up():
+    files = plots.generated(PUBLISHED)
+    legacy = files[PUBLISHED / "sweeps" / plots.FIGURE_DIR / "legacy-parity.svg"]
+    free = files[PUBLISHED / "sweeps" / plots.FIGURE_DIR / "network-free.svg"]
+    # run_network and standalone NFsim start a new process for each run.
+    assert legacy.count("start-up included") == 3
+    assert free.count("start-up included") == 1
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    readme = summary.index_readme(idx)
+    assert ("Where an axis label says start-up included, the simulator was started as a new "
+            "process for each run, and its time includes that start-up.") in readme
+    # A settings sweep can time more models than agree, and the table says why.
+    assert "In a settings sweep, a model is still timed when one alternative" in readme
+
+
+def test_the_structure_figure_plots_bngsims_species_count_for_every_corpus():
+    # The network-free corpus records no species count of its own, only BNGsim's.
+    rows = [{"outcome": "PASS", "species": "", "bngsim_species": "4",
+             "jacobian_density": "0.5"},
+            {"outcome": "PASS", "species": "12", "bngsim_species": "20",
+             "jacobian_density": "0.155"}]
+    assert plots._structure_points(rows) == [(4.0, 0.5), (20.0, 0.155)]
+    text = plots.generated(PUBLISHED)[PUBLISHED / "sweeps" / plots.FIGURE_DIR / "structure.svg"]
+    assert "no finite-network Jacobian data" not in text
+
+
+def test_a_suite_table_has_no_column_for_a_simulator_that_never_applies():
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    readme = summary.index_readme(idx, PUBLISHED)
+    sens_sbml = readme[readme.index("\n### [sens-sbml]"):]
+    sens_sbml = sens_sbml[:sens_sbml.index("\n### ", 1)]
+    # COPASI does not apply to any sens-sbml model.
+    assert "| model | ok | BNGsim (s) | AMICI | RoadRunner (central FD) |" in sens_sbml
+    # A simulator that applies to some members keeps its column.
+    assert "| model | setting | ok | BNGsim (s) | AMICI | COPASI |" in readme
+
+
 def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]]) -> None:
     snap = published / "sweeps" / sweep / "bngsim-x"
     snap.mkdir(parents=True)

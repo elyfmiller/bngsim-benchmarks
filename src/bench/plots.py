@@ -194,10 +194,10 @@ def _legacy(published: Path) -> str:
          "run_network time / solve, start-up included (s)", "BNGsim warm solve (s)"),
         ("bngsim-run_network-ssa", "other_solve_s", "bngsim_solve_s",
          "(b) bngsim-run_network-ssa: SSA",
-         "run_network time / replicate (s)", "BNGsim time / replicate (s)"),
+         "run_network time / replicate, start-up included (s)", "BNGsim time / replicate (s)"),
         ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s",
          "(c) bngsim-nfsim: network-free",
-         "NFsim time / replicate (s)", "BNGsim nf_reject time / replicate (s)"),
+         "NFsim time / replicate, start-up included (s)", "BNGsim nf_reject time / replicate (s)"),
     ]
     with plt.rc_context(RC):
         fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), constrained_layout=True)
@@ -306,7 +306,8 @@ def _network_free(published: Path) -> str:
          "nf_reject time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
         (_points(rows, "nfsim_solve_s", "nf_exact_solve_s"),
          "(b) rm-nfsim: standalone NFsim vs RuleMonkey",
-         "NFsim time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
+         "NFsim time / replicate, start-up included (s)",
+         "nf_exact (RuleMonkey) time / replicate (s)"),
     ]
     limits = _limits([v for points in panels for pair in points[0] for v in pair])
     with plt.rc_context(RC):
@@ -470,11 +471,18 @@ def _lapack(published: Path) -> str:
 
 
 def _structure_points(rows: list[dict[str, str]]) -> list[tuple[float, float]]:
+    """Each model's species count and Jacobian density, as BNGsim loads the model.
+
+    The density is a fraction of BNGsim's species count squared, and BNGsim's count
+    is the one its solver selection reads, so that count is plotted, not the
+    corpus's own (``species``). A network-free corpus records no count of its own.
+    """
     out = []
     for row in rows:
         if row.get("outcome") != "PASS":
             continue
-        species, density = _number(row, "species"), _number(row, "jacobian_density")
+        species = _number(row, "bngsim_species") or _number(row, "species")
+        density = _number(row, "jacobian_density")
         if species is not None and density is not None:
             out.append((species, density))
     return out
@@ -507,13 +515,17 @@ def _structure(published: Path) -> str:
             xs, ys = [p[0] for p in pairs], [p[1] for p in pairs]
             _log_axes(ax, *xlim)
             ax.set_ylim(ylo, 1.0)
-            ax.scatter(xs, ys, color="black", s=7, alpha=0.6, edgecolors="none")
+            # Unclipped, so the many models with a dense Jacobian (density 1) show
+            # whole on the top edge rather than cut in half.
+            ax.scatter(xs, ys, color="black", s=7, alpha=0.6, edgecolors="none",
+                       clip_on=False)
             ax.axvline(50, color="0.45", lw=0.8, ls="--")
             ax.axhline(0.1, color="0.45", lw=0.8, ls="--")
             ax.set_xlabel("species N", fontsize=8)
             ax.set_ylabel("Jacobian density", fontsize=8)
-            ax.text(0.03, 0.97, f"n={len(pairs)}", transform=ax.transAxes,
-                    ha="left", va="top", fontsize=7)
+            # Lower left: small networks are dense, so that corner is empty.
+            ax.text(0.03, 0.03, f"n={len(pairs)}", transform=ax.transAxes,
+                    ha="left", va="bottom", fontsize=7)
         axes.flat[-1].axis("off")
         axes.flat[-1].text(
             0.0, 0.75,
@@ -752,9 +764,11 @@ def benefit_figure(rows: list[dict[str, str]], *, label: str = "",
             best_at = next(w for w, v in zip(s["workers"], s["speedup"])
                            if w >= 2 and v == s["best"])
             name = (labels or {}).get(s["problem"], s["problem"])
-            ax.set_title(f"({chr(97 + i)}) {name}: {s['parameters']} parameters\n"
-                         f"best {s['best']:.1f}× on {best_at} workers ({s['setting']})",
-                         fontsize=8.5, pad=5)
+            # The name has a line of its own: a long model id beside the parameter
+            # count ran into the next panel's title.
+            ax.set_title(f"({chr(97 + i)}) {name}\n{s['parameters']} parameters, best "
+                         f"{s['best']:.1f}× on {best_at} workers ({s['setting']})",
+                         fontsize=8, pad=5)
             ax.tick_params(labelsize=7)
             ax.grid(axis="y", which="major", color="0.9", lw=0.6)
             ax.set_axisbelow(True)
