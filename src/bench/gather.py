@@ -247,21 +247,10 @@ DSMTS = frozenset({"dsmts"})
 
 def refuters(rec: dict[str, Any]) -> dict[str, list[str]]:
     """Each reference whose disagreement with BNGsim other references refute, and
-    which: an ODE or sensitivity verdict's own ``refuted_by``; network-free, a
-    reference of BNGsim's own code lineage that alone disagreed (``verdict_basis``),
-    refuted by the independent references that agreed."""
+    which: an ODE or sensitivity verdict's own ``refuted_by``."""
     verdicts = rec.get("verdicts") or {}
-    out = {name: list(v["refuted_by"]) for name, v in verdicts.items()
-           if not v.get("passed") and v.get("refuted_by")}
-    basis = rec.get("verdict_basis") or {}
-    if basis.get("same_lineage_disagreement"):
-        agreed = [n for n in basis.get("independent") or []
-                  if (verdicts.get(n) or {}).get("passed")]
-        for name in basis.get("same_lineage") or []:
-            v = verdicts.get(name)
-            if v is not None and not v.get("passed"):
-                out[name] = agreed
-    return out
+    return {name: list(v["refuted_by"]) for name, v in verdicts.items()
+            if not v.get("passed") and v.get("refuted_by")}
 
 
 def _p_value(v: dict[str, Any]) -> float | None:
@@ -385,7 +374,7 @@ def _sec(x: Any) -> str:
 _PRESIM_PARTS = ("codegen_seconds", "load_seconds")
 # The shared input step, timed beside BNGsim's pre-sim but in no engine's: BNG2.pl
 # generating the network every engine reads (the .net, or the SBML exported from it),
-# or, network-free, writing the BNG-XML BNGsim and rm_driver read (NFsim's BNG2.pl runs
+# or, network-free, writing the BNG-XML BNGsim reads (NFsim's BNG2.pl runs
 # write it inside every trajectory).
 INPUT_PARTS = ("netgen_seconds", "xml_seconds")
 
@@ -560,16 +549,7 @@ SENS_QUANTITIES.update({f"{plain}{FD_SUFFIX}": SENSITIVITIES
 # finite-difference gradient is how a libRoadRunner or run_network user gets the same
 # sensitivities, AMICI's adjoint another way to the same gradient, and network-free,
 # standalone NFsim divides both BNGsim settings (nf_reject, the NFsim vendored in BNGsim;
-# nf_exact, RuleMonkey in BNGsim). rm_driver is not divided: it is RuleMonkey's own
-# driver, the code BNGsim runs as nf_exact, not another tool.
-SAME_CODE = {"nf": ("rulemonkey",)}
-RM_DRIVER = "rm_driver (RuleMonkey's own driver; the code BNGsim runs as nf_exact)"
-
-
-def like_for_like(capability: str, setting: str | None, engine: str) -> bool:
-    """Whether ``engine``'s time may be divided by BNGsim's in a ``capability`` timing
-    (beside the same ``timing_quantity``): not where it runs BNGsim's own code."""
-    return engine.split("@", 1)[0] not in SAME_CODE.get(capability, ())
+# nf_exact, RuleMonkey in BNGsim).
 
 
 def timing_quantity(capability: str, engine: str) -> str | None:
@@ -933,8 +913,7 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
             same = (timing_quantity(capability, engine) is not None
                     and timing_quantity(capability, engine)
                     == timing_quantity(capability, base_engine))
-            like = same and like_for_like(capability, r.get("setting"), engine)
-            speed = (base / median if trusted and like and base and median else None)
+            speed = (base / median if trusted and same and base and median else None)
             rep = repro.get(engine)
             total, parts = _presim_cells(presim.get(engine))
             lines.append("| " + " | ".join([
@@ -992,7 +971,7 @@ def _timing_table(rows: list[dict[str, Any]], *, per_trajectory: bool = False,
     if solve:
         lines += ["", "*solve per trajectory* is each engine's own account of its solve, apart "
                   "from its start-up: bngsim's session simulate calls (wall), NFsim's "
-                  "reported simulation CPU time, rm_driver's reported simulation time. For a "
+                  "reported simulation CPU time. For a "
                   "network-free bngsim, *xml* is BNG2.pl writing the BNG-XML and *load* "
                   "building the session from it; NFsim's runs are BNG2.pl processes, which "
                   "parse the model and write the XML for every trajectory."]

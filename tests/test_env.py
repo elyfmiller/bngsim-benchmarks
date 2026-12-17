@@ -259,7 +259,7 @@ def test_amici_identity_reports_absence_as_an_error(monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
-# The network-free references: NFsim through BNG2.pl, and standalone RuleMonkey
+# The network-free reference: NFsim through BNG2.pl
 # --------------------------------------------------------------------------- #
 def _bng_dist(root):
     """A BioNetGen layout: BNG2.pl, Perl2/, a marker, and the two launched binaries."""
@@ -319,65 +319,6 @@ def test_nfsim_identity_is_the_binary_bioNetGen_bundles(tmp_path, monkeypatch, b
         assert ident["path"] == str(root / "bin" / "NFsim") and len(ident["sha256"]) == 64
     finally:
         env.nfsim_identity.cache_clear()
-
-
-def _rm_install(root, marker=True):
-    (root / "bin").mkdir(parents=True)
-    exe = root / "bin" / "rm_driver"
-    exe.write_bytes(b"driver")
-    if marker:
-        from bench import fetch
-
-        (root / ".bench-build.json").write_text(
-            '{"version": "3.13.0", "commit": "ad3bd75", "compiler": {"version": "gcc 15"}, '
-            f'"binary_sha256": "{fetch.sha256_file(exe)}"}}')
-    return root
-
-
-def test_rulemonkey_is_found_from_bngpath_in_the_shared_cache(tmp_path, monkeypatch):
-    monkeypatch.delenv("BENCH_RULEMONKEY_PATH", raising=False)
-    monkeypatch.setenv("BNGPATH", str(tmp_path / "bionetgen" / "BioNetGen-2.9.3"))
-    assert env.rulemonkey_root() is None
-    root = _rm_install(tmp_path / "rulemonkey" / "RuleMonkey-3.13.0")
-    assert env.rulemonkey_root() == root
-    assert env.rulemonkey_bin() == root / "bin" / "rm_driver"
-
-
-def test_bench_rulemonkey_path_names_another_install(tmp_path, monkeypatch):
-    root = _rm_install(tmp_path / "elsewhere", marker=False)
-    monkeypatch.setenv("BENCH_RULEMONKEY_PATH", str(root))
-    env.rulemonkey_identity.cache_clear()
-    try:
-        ident = env.rulemonkey_identity()
-        # Usable, but without a matching marker it is not the pinned build.
-        assert ident["path"] == str(root / "bin" / "rm_driver")
-        assert ident["version"] is None and ident["built"] is False
-    finally:
-        env.rulemonkey_identity.cache_clear()
-
-
-def test_rulemonkey_identity_reads_the_build_marker(tmp_path, monkeypatch):
-    root = _rm_install(tmp_path / "rm")
-    monkeypatch.setenv("BENCH_RULEMONKEY_PATH", str(root))
-    env.rulemonkey_identity.cache_clear()
-    try:
-        ident = env.rulemonkey_identity()
-        assert (ident["version"], ident["commit"], ident["compiler"], ident["built"]) == \
-            ("3.13.0", "ad3bd75", "gcc 15", True)
-    finally:
-        env.rulemonkey_identity.cache_clear()
-
-
-def test_a_missing_rulemonkey_is_reported_not_raised(tmp_path, monkeypatch):
-    monkeypatch.setenv("BENCH_RULEMONKEY_PATH", str(tmp_path / "none"))
-    env.rulemonkey_identity.cache_clear()
-    try:
-        assert env.rulemonkey_identity()["version"] is None
-        assert "fetch-rulemonkey" in env.rulemonkey_identity()["error"]
-        with pytest.raises(RuntimeError, match="fetch-rulemonkey"):
-            env.rulemonkey_bin()
-    finally:
-        env.rulemonkey_identity.cache_clear()
 
 
 # --- compiled bytecode (python_bytecode) --------------------------------------

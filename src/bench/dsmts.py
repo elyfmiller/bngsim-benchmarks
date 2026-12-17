@@ -441,7 +441,7 @@ def publish(args) -> Path:
     environment = env.environment()
     # Tool paths are local; the tool's name is the provenance (as in the
     # standards/sens-conformance publishers).
-    for tool in ("bionetgen", "nfsim", "rulemonkey"):
+    for tool in ("bionetgen", "nfsim"):
         entry = environment.get(tool) or {}
         if isinstance(entry, dict) and entry.get("path"):
             entry["path"] = "$TOOL/" + Path(str(entry["path"])).name

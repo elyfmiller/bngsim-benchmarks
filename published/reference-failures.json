@@ -9,10 +9,6 @@
   "bng3": "3.0.0a1",
   "petab": "0.11.0",
   "antimony": "3.3.0",
-  "rulemonkey": {
-   "version": "3.13.0",
-   "commit": "ad3bd755cce7839e09061b747facd7025cacb861"
-  },
   "bionetgen": {
    "version": "2.9.5",
    "sha256": [

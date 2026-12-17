@@ -25,9 +25,8 @@ Implemented so far:
   `run_network`'s at each critical population size N_c, and with exact SSA, its
   N_c = infinity limit (§5.4), on two provisional pilot models.
 - a fourth: network-free simulation of BNGL models, BNGsim's two network-free
-  engines against standalone NFsim (and `rm_driver`, RuleMonkey's own driver for the code
-  BNGsim runs as `nf_exact`, as a same-lineage cross-check) and, where a model's network is
-  finite, exact SSA on it (§5.5), on two provisional pilot models.
+  engines against standalone NFsim and, where a model's network is finite, exact SSA on
+  it (§5.5), on two provisional pilot models.
 - a fifth: forward sensitivities on the generated network, comparing BNGsim's with
   AMICI's, with finite differences from `run_network` and with COPASI's (§5.6), on
   two provisional pilot models.
@@ -77,7 +76,7 @@ The suite is built so that anyone can run it:
 | Re-simulation of a loaded model with new parameters | — | `run_network`, libRoadRunner, AMICI |
 | Exact stochastic simulation (SSA) | `run_network` SSA, libRoadRunner and COPASI (ensemble statistics, §5.3); exact moments of first-order networks; DSMTS analytic moments | `run_network` SSA; libRoadRunner; COPASI (core only) |
 | Partial scaling (PSA) | exact SSA, as the critical population N_c varies; `run_network` PSA | `run_network` PSA; exact SSA |
-| Network-free simulation (BNGsim's `nf_reject` and `nf_exact`, two settings) | standalone NFsim driven by BNG2.pl through the protocol's own actions; `rm_driver`, RuleMonkey's own driver for the code BNGsim runs as `nf_exact` (same lineage, a cross-check, not an independent reference); exact SSA (`run_network`, BNGsim) on the generated network where it is finite (ensemble statistics, §5.5); BNGsim's two engines against each other (recorded) | standalone NFsim; `rm_driver` (timed, no speedup: it is the code BNGsim runs) |
+| Network-free simulation (BNGsim's `nf_reject` and `nf_exact`, two settings) | standalone NFsim driven by BNG2.pl through the protocol's own actions; exact SSA (`run_network`, BNGsim) on the generated network where it is finite (ensemble statistics, §5.5); BNGsim's two engines against each other (recorded) | standalone NFsim |
 | Forward sensitivities | AMICI; finite differences | AMICI; COPASI (core only) |
 | Steady state | long-time integration; AMICI steady state (integration, `integrateIfNewtonFails`, `newtonOnly`) | integration to steady state; AMICI |
 | SBML compliance | SBML Test Suite semantic cases; DSMTS | — |
@@ -441,7 +440,7 @@ milliseconds per trajectory, which replaces the estimate from events where given
 
 **Model preparation.** Every engine samples whole molecules, and the engines read a
 count that is not whole in different ways: BNGsim and run_network round it half up,
-NFsim and rm_driver truncate it (RuleWorld/nfsim#160), libRoadRunner starts from it as
+NFsim truncates it (RuleWorld/nfsim#160), libRoadRunner starts from it as
 written. So every non-integer initial count is rounded half up, as BNGsim and
 run_network round it, before any engine reads the model: float noise from evaluating
 the file's expression (Munsky 2012's `m_avg_reg`, 24.999999999999996 -> 25) and a
@@ -727,12 +726,12 @@ under NFsim 2 a `complex=>0` run would still block (BNG2.pl 2.9.4 and 2.9.5 do n
 so on a host whose glibc is too old the job points BNG2.pl at a mirror of the fetched
 distribution whose `NFsim` launches the unchanged binary under the loader swap.
 
-**Seed counts.** NFsim and rm_driver truncate a fractional seed count, BNGsim and
+**Seed counts.** NFsim truncates a fractional seed count, BNGsim and
 run_network round it half up, so a file that seeds a fraction (a concentration times
 a volume) would start the engines from different states. Every one is rounded half up
 first, for every engine (§5.3): after BNG2.pl writes the XML, each seed species whose
 count is not whole gets BNG2.pl's own `setConcentration` to its rounded count before
-the protocol, and BNG2.pl writes the XML again; BNGsim and rm_driver read that XML,
+the protocol, and BNG2.pl writes the XML again; BNGsim reads that XML,
 BNG2.pl runs the same `setConcentration` before the protocol it drives NFsim through
 (so the XML it writes for NFsim is that XML, which the record checks), and the network
 for exact SSA is generated after it. The record lists each species rounded.
@@ -746,17 +745,21 @@ for exact SSA is generated after it. The record lists each species rounded.
   runs with `get_final_state=>0`: no step follows it to use NFsim's final state, and
   BNG2.pl reading that species file back took it over three minutes per trajectory on
   `blbr_dembo1978`'s chains, against NFsim's 3 s. The trajectory is the same.
-- `rulemonkey`: RuleMonkey's `rm_driver` v3.13.0, built from its pinned source with
-  the environment's compiler (`bench fetch-rulemonkey`), one process per trajectory on
-  the same XML. It is the **same code lineage** as BNGsim's `nf_exact` engine (bngsim
-  0.17.2, 0.18.0 and 0.19.0 embed v3.13.0 plus five vendoring and documentation
-  commits): it checks the embedding and is a cost comparator, a secondary reference, not
-  an algorithmically independent answer. It cannot change a parameter between runs, so
-  a multi-step protocol is `UNSUPPORTED` for it.
 - `run_network` and `bngsim_ssa`: where the spec names `netgen`, exact SSA on the
   generated network, by BioNetGen and by BNGsim. Network-free simulation of a finite
   network samples the law of exact SSA on it, so these are the strictest references;
   they are run from the seed species only (one network-free step).
+
+**No standalone RuleMonkey.** The harness does not build or run RuleMonkey's own
+driver (`rm_driver`). `nf_exact` is the RuleMonkey that the BNGsim wheel embeds, and
+which RuleMonkey version that is changes with the wheel (BNGsim does not report it; it is
+in BNGsim's `third_party/rulemonkey/VENDOR.json`: v3.14.2 for bngsim 0.20.0). A
+standalone driver pinned at one version cannot be the same code as the wheel's across
+BNGsim releases, and a time ratio between the two measured the version gap and the
+driver's start-up, not BNGsim. So the references of a network-free job are NFsim and,
+on a finite network, exact SSA; and a BNGsim upgrade can change `nf_exact`'s speed with
+no change here. Published results of earlier harness versions listed `rm_driver`
+beside the others; the tables no longer show those rows.
 
 **BNGsim refusing a protocol.** `RuleMonkeySession` takes `set_param` before
 `initialize` only (RuleMonkey's own library refuses a parameter change on a live
@@ -771,54 +774,44 @@ written before it is reclassified by `bench rescore`.
 name: a permutation max-T test on per-cell means and variances, false-alarm rate at
 most `alpha` = 10^-3 per comparison, with parity_core's ensemble verdict recorded
 beside it. Each engine draws from a seed block of its own (`nf_reject` 0, `nf_exact`
-1, NFsim 2, RuleMonkey 3, run_network 4, BNGsim SSA 5, times 10^7). A later
+1, NFsim 2, run_network 4, BNGsim SSA 5, times 10^7; block 3 is kept unused so no
+other engine's seeds move). A later
 network-free step's seed is 10^6 further on: BNG2.pl starts NFsim afresh for every step,
 while BNGsim's session carries its random stream on unless the step restarts from the
 seed species. The job passes only when BNGsim agrees with every reference that applies.
 
-**Independent references.** `rm_driver` is the upstream of BNGsim's own `nf_exact`
-engine (five same-seed trajectories in five identical on the CaMKII pilot), so alone it
-can neither pass nor refute BNGsim (`nf.verdict_outcome`, recorded per job as
-`verdict_basis`):
-
-- a PASS needs at least one *independent* reference that applies -- one not of BNGsim's
-  network-free code lineage: NFsim, which applies to every protocol, or, on a finite
-  network, exact SSA -- to have agreed, beside the agreement of every other;
-- a DIFF needs an independent reference to disagree. When `rm_driver` is the only one to
-  disagree, the disagreement is its own: REFERENCE_FAILED, its verdict marked
-  `refuted` in the gathered table;
-- with no independent reference compared, the outcome is REFERENCE_FAILED.
-
-BNGsim's own exact SSA on the generated network counts as independent here: another
-algorithm on another representation of the model, so a disagreement with it is a
-disagreement within BNGsim, which a DIFF should report. The rule is part of the
-verdict's definition (`independent_reference_rule`), so a change to it is re-scored
-from the stored ensembles.
+**What decides the verdict.** BNGsim passes when it agrees with every reference that
+applies and at least one was compared. It is a DIFF when any compared reference
+disagrees (`nf.verdict_outcome`), and REFERENCE_FAILED when a reference errored or none
+was compared. BNGsim's own exact SSA on the generated network counts as a reference
+here: another algorithm on another representation of the model, so a disagreement with
+it is a disagreement within BNGsim, which a DIFF should report. The refusal rule above
+is part of the verdict's definition (`bngsim_refusal_rule`), so a change to it is
+re-scored from the stored ensembles.
 
 Recorded beside the verdicts, never scored:
 
 - **the other setting**: BNGsim's other network-free engine, from its own seeds,
   compared the same way, so the two embedded engines are checked against each other
   without one's failure being charged to the other;
-- **same seed**: the first five trajectories of the twin reference's own seeds run
-  again by BNGsim -- `nf_exact` against `rm_driver`, `nf_reject` against BNG2.pl's
-  NFsim (in BNGsim's NFsim v1.14.3 compatibility mode where that NFsim is 1.14.3, a
-  comparison run) -- and compared exactly. Two copies of one code fed one seed should
-  give one trajectory; against NFsim 2, whose draws all come from one generator,
-  BNGsim's embedded NFsim (an older base) is not expected to match.
+- **same seed** (`nf_reject` only): the first five trajectories of BNG2.pl's NFsim run
+  again by BNGsim (in BNGsim's NFsim v1.14.3 compatibility mode where that NFsim is
+  1.14.3, a comparison run) and compared exactly. Two copies of one code fed one seed
+  should give one trajectory; against NFsim 2, whose draws all come from one generator,
+  BNGsim's embedded NFsim (an older base) is not expected to match. `nf_exact` has no
+  standalone twin to run against.
 
 The ensembles are stored with the record (§6.1), so a changed verdict is re-scored
 without re-simulating.
 
 **Timing.** As §5.3: an ensemble of `timing_replicates` trajectories from the same
-seeds every round, interleaved round-robin with standalone NFsim and `rm_driver` (the
-exact-SSA references are timed by the SSA capability). BNGsim's session is built
+seeds every round, interleaved round-robin with standalone NFsim (the exact-SSA
+references are timed by the SSA capability). BNGsim's session is built
 once, cold (`load`, after BNG2.pl's `writeXML`, `xml`); each trajectory re-initialises
 it from the XML and simulates. The references run as fresh processes, so their
 start-up -- for NFsim, BNG2.pl parsing the model and writing the XML every trajectory
 -- is inside their time. Every engine also reports its own solve time (BNGsim's
-session simulate calls; NFsim's reported simulation CPU time; `rm_driver`'s reported
-simulation time), recorded per ensemble beside the wall time, so start-up and solve
+session simulate calls; NFsim's reported simulation CPU time), recorded per ensemble beside the wall time, so start-up and solve
 are told apart for each. The speedup view divides by standalone NFsim.
 
 ### 5.6 Sensitivity verdicts (forward sensitivities)

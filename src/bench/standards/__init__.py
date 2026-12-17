@@ -510,7 +510,7 @@ def publish(args) -> Path:
     # Tool paths are local; the tool's name is the provenance. (The core
     # publisher rewrites them relative to the checkout that produced the
     # results; a standards result may come from a different checkout.)
-    for tool in ("bionetgen", "nfsim", "rulemonkey"):
+    for tool in ("bionetgen", "nfsim"):
         entry = (record.get("environment") or {}).get(tool)
         if isinstance(entry, dict) and entry.get("path"):
             entry["path"] = "$TOOL/" + Path(str(entry["path"])).name

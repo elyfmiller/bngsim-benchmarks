@@ -159,8 +159,8 @@ def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
      "from 0 to 1000"),
     (_row(engine="amici", status="timeout", error="TIMEOUT: no result within the 3600 s budget"),
      "timeout", "no result within the 3600 s budget"),
-    (_row(engine="rulemonkey", status="n/a", error="UNSUPPORTED: rm_driver cannot replay it"),
-     "unsupported", "rm_driver cannot replay it"),
+    (_row(engine="nfsim", status="n/a", error="UNSUPPORTED: NFsim cannot replay it"),
+     "unsupported", "NFsim cannot replay it"),
     (_row(engine="roadrunner", status="crash", error="OTHER_STATE: at point 7 it returned x"),
      "wrong answer", "OTHER_STATE: at point 7 it returned x"),
     (_row(engine="amici", status="crash", error="RuntimeError: AMICI simulation failed"),
@@ -258,11 +258,11 @@ def test_an_entry_without_a_bngsim_version_is_never_a_jobs_only_evidence():
         assert out[0]["attributed_to"] == expect
 
 
-@pytest.mark.parametrize("own", ["bngsim_ssa", "exact@nc=100", "engine_free", "rulemonkey"])
+@pytest.mark.parametrize("own", ["bngsim_ssa", "exact@nc=100", "engine_free"])
 def test_bngsims_own_agreement_does_not_stand_in_for_another_tools(own):
-    # BNGsim agreeing with its own SSA, its own exact PSA check, the engine-free
-    # steady-state checks, or rm_driver (BNGsim's own nf_exact code) checks nothing
-    # BNGsim did not: the scoped entry is still the job's only evidence.
+    # BNGsim agreeing with its own SSA, its own exact PSA check or the engine-free
+    # steady-state checks checks nothing BNGsim did not: the scoped entry is still the
+    # job's only evidence.
     notes = _notes(diffs=[_diff(bngsim=["0.19.0"])])
     from bench import summary
 
@@ -279,9 +279,9 @@ def test_bngsims_own_agreement_does_not_stand_in_for_another_tools(own):
 
 
 def test_rohrs_2018_beside_its_own_ssa_holds_only_for_the_bngsim_it_was_checked_on():
-    # nf-xml-signaling's Rohrs 2018: BNGsim agrees with its own SSA; NFsim and rm_driver
-    # DIFF, attributed. With NFsim giving no verdict on a later BNGsim, rm_driver 3.13.0
-    # (still pinned) is all that is left, and its entry is BNGsim's own lineage.
+    # nf-xml-signaling's Rohrs 2018: BNGsim agrees with its own SSA; NFsim DIFFs,
+    # attributed. With NFsim giving no verdict on a later BNGsim, nothing is left that
+    # the entry could hold for.
     from bench import summary
 
     notes = a.load(REPO / "published")
@@ -291,7 +291,7 @@ def test_rohrs_2018_beside_its_own_ssa_holds_only_for_the_bngsim_it_was_checked_
                 ("0.20.0", {"nfsim": ("2.0.1", "timeout")}, ("wrong", "DIFF"))):
             base = {"suite": "nf-xml-signaling", "problem": "car_cd3zeta_phosphorylation_rohrs2018",
                     "setting": setting, "outcome": "DIFF", "bngsim_version": v}
-            engines = {"bngsim_ssa": (None, "ok"), "rulemonkey": ("3.13.0", "DIFF"),
+            engines = {"bngsim_ssa": (None, "ok"),
                        "run_network": ("2.9.5", "crash"), **rest}
             rows = [dict(base, engine=e, engine_version=ev, status=st)
                     for e, (ev, st) in engines.items()]

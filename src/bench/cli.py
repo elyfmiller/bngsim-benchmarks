@@ -15,7 +15,6 @@
     bench fetch-bionetgen            download and check BioNetGen
     bench fetch-models [PATTERN...]  download and check the pinned model files
     bench fetch-glibc                install a newer glibc loader (old-glibc Linux)
-    bench fetch-rulemonkey           download RuleMonkey and build its rm_driver
     bench doctor                     the environment a job would record
     bench precompile                 compile the environment's Python to bytecode (after install)
     bench sweep ...                  pairwise sweeps over whole corpora (bench sweep -h)
@@ -544,13 +543,6 @@ def cmd_fetch_glibc(args) -> int:
     return 0
 
 
-def cmd_fetch_rulemonkey(args) -> int:
-    from .fetch import fetch_rulemonkey
-
-    print(fetch_rulemonkey(args.cache, download_only=args.download_only, jobs=args.jobs))
-    return 0
-
-
 def _model_sources(problems: list[specs.Problem]) -> dict[tuple[str, str], tuple[dict, list[str]]]:
     """Each distinct cached model file the problems read, keyed as the cache is
     (sha256, file name), with the problems that read it. Same bytes under the
@@ -951,37 +943,6 @@ def _check_nfsim_loads(env) -> bool:
     return False
 
 
-def _check_rulemonkey_runs(env) -> bool:
-    """Whether the RuleMonkey driver (rm_driver) is built and runs here.
-
-    It is not part of the pinned environment (it is built from source by `bench
-    fetch-rulemonkey`), so a missing driver is a warning -- only the network-free
-    capability needs it, and records its absence as a reference failure. A driver
-    that is present but does not run is a failure.
-    """
-    ident = env.rulemonkey_identity()
-    if not ident.get("path"):
-        print(f"WARN RuleMonkey: {ident.get('error')}")
-        return True
-    try:
-        proc = subprocess.run([ident["path"]], capture_output=True, text=True, timeout=30,
-                              check=False)
-    except (OSError, subprocess.SubprocessError) as exc:
-        print(f"FAIL RuleMonkey: cannot launch {ident['path']} ({type(exc).__name__}: {exc})")
-        return False
-    if "Usage: rm_driver" not in proc.stdout + proc.stderr:
-        detail = (proc.stdout + proc.stderr).strip().splitlines()
-        print(f"FAIL RuleMonkey rm_driver does not run: {detail[-1][:200] if detail else ''}")
-        return False
-    if not ident.get("built"):
-        print(f"WARN RuleMonkey: {ident['path']} runs but has no matching build marker "
-              "(not the pinned build of `bench fetch-rulemonkey`)")
-        return True
-    print(f"OK   RuleMonkey {ident.get('version')} rm_driver runs ({ident.get('compiler')}; "
-          f"{ident['path']})")
-    return True
-
-
 def _encoding_is_utf8(enc: str) -> bool:
     """Whether ``enc`` names UTF-8, however it is spelled (``UTF-8``, ``utf8``)."""
     try:
@@ -1108,7 +1069,6 @@ def cmd_doctor(args) -> int:
     ok = _check_bng3_loads(env) and ok
     if not g.get("error"):
         ok = _check_nfsim_loads(env) and ok
-    ok = _check_rulemonkey_runs(env) and ok
     rec = parity_core_record()
     for name, want in rec["files"].items():
         if sha256_file(VENDOR_JSON.parent / "parity_core" / name) != want:
@@ -1272,14 +1232,6 @@ def main(argv: list[str] | None = None) -> int:
                        help="install a newer glibc loader (old-glibc Linux hosts only)")
     _common(p)
     p.set_defaults(fn=cmd_fetch_glibc)
-
-    p = sub.add_parser("fetch-rulemonkey",
-                       help="download RuleMonkey's pinned release and build rm_driver")
-    _common(p)
-    p.add_argument("--download-only", action="store_true",
-                   help="only download and check the source (on a node with the network)")
-    p.add_argument("--jobs", type=int, help="parallel compile jobs (default: every CPU)")
-    p.set_defaults(fn=cmd_fetch_rulemonkey)
 
     p = sub.add_parser("doctor", help="the environment a job would record")
     _common(p)

@@ -52,7 +52,7 @@ timing config already pairs with its `node_type` is not read again.
 
 The bump, run and publish worktrees go in the **runs home**: `--home`, else
 `$BENCH_RELEASE_HOME`, else `../bngsim-release` beside the checkout. A worktree gets a
-`.cache` symlink to the checkout's, so the downloaded models, BioNetGen and RuleMonkey
+`.cache` symlink to the checkout's, so the downloaded models and BioNetGen
 are shared. Each run worktree holds an environment of its own (about 2 GB) and every raw
 record and stored trajectory of its suites and sweeps, so on a cluster whose home
 directories have a small quota, put the runs home on project storage. Set it in the shell

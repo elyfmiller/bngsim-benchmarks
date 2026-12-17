@@ -688,10 +688,10 @@ A reference ODE engine on both ODE suites (`Bng3ODE` and `Bng3SBML` in
 - **No PSA reference.** BNG3's Python wrapper does not pass `seed` to its PSA or PLA
   methods in 3.0.0a1, so a run cannot be reproduced; it is not used as one.
 
-## Network-free references: standalone NFsim and RuleMonkey
+## Network-free reference: standalone NFsim
 
-The network-free capability (`docs/DESIGN.md` section 5.5) runs two standalone
-engines beside BNGsim's embedded copies. Neither is in the pinned environment.
+The network-free capability (`docs/DESIGN.md` section 5.5) runs one standalone
+engine beside BNGsim's embedded copies. It is not in the pinned environment.
 
 ### NFsim: the binary BioNetGen bundles, under the loader swap
 
@@ -713,43 +713,14 @@ distribution is used as it is. Nothing to install beyond `fetch-bionetgen` and
 `fetch-glibc`; `bench doctor` launches NFsim and checks that its banner reports the
 version the distribution bundles (v2.0.1 for 2.9.4 and 2.9.5).
 
-### RuleMonkey: built from its pinned source
+### RuleMonkey: not built
 
-RuleMonkey (MIT, <https://github.com/richardposner/RuleMonkey>) publishes source
-releases only. `bench fetch-rulemonkey` builds its command-line driver `rm_driver`
-reproducibly:
-
-- **Source:** the v3.13.0 release tarball (the tag names commit `ad3bd755`),
-  sha256 `5f5a7c599177aaf92561d3fbed339fc93fc1b3224ef07025d337f6dd2f89d160`, downloaded
-  into `.cache/rulemonkey/downloads/` and unpacked into a new, empty build directory.
-  bngsim 0.17.2, 0.18.0 and 0.19.0 embed `db7d1dff` = v3.13.0 plus five commits (a
-  vendored expression-layer update, CI wording, documentation), so the driver is the
-  same code lineage as BNGsim's `nf_exact` engine: a cost comparator and secondary
-  reference.
-- **Toolchain:** this environment's CMake (≥ 3.20 required), Ninja and conda-forge
-  C++ compiler (`$CXX`, or the env's `*-conda-linux-gnu-g++`). A compiler outside the
-  environment, such as the host's `/usr/bin/g++` (GCC 8.5 on Darwin), is refused —
-  the ABI rule at the top of this file. `libstdc++` and `libgcc` are linked statically
-  (`-static-libstdc++ -static-libgcc`), so the driver needs only the host's libc at
-  run time, whatever environment runs it.
-- **Configuration:** Release; the driver only (`RULEMONKEY_BUILD_TESTS=OFF`, no
-  examples, no install rules); `RULEMONKEY_WARNINGS_AS_ERRORS=OFF`, since a newer
-  compiler than upstream's CI may warn where it did not.
-- **Install:** `.cache/rulemonkey/RuleMonkey-3.13.0/` holds `bin/rm_driver`, the build
-  log, and `.bench-build.json` (source, recipe, compiler, CMake and Ninja versions,
-  the CMake arguments, the binary's sha256). A build whose marker matches is reused.
-  The harness finds it from `BNGPATH` (as it finds the glibc tree) or from
-  `$BENCH_RULEMONKEY_PATH`, which names any directory holding `bin/rm_driver`.
-
-On a cluster whose compute nodes lack the network, download and build apart:
-
-```bash
-pixi run bench fetch-rulemonkey --download-only   # login node: fetch and check the tarball
-pixi run bench fetch-rulemonkey                   # compute node: build (about 2 min on 16 cores)
-```
-
-Verified on Darwin x86-64 (2026-11-23): conda-forge gcc 15.3.0, CMake 4.4.5,
-Ninja 1.13.2, built in 1.5 min on a `general` node; `rm_driver` seed 1 on the CaMKII
-`_nfsim` XML reproduces BNGsim's `RuleMonkeySession` seed 1 trajectory exactly. Not yet
-built on aarch64: the compiler search matches the out-of-tree env's
-`aarch64-conda-linux-gnu-g++`, so the same command should apply, but that is untested.
+Through harness version 3 the harness also built RuleMonkey's own command-line driver,
+`rm_driver` (v3.13.0), with `bench fetch-rulemonkey`, and ran it beside `nf_exact`. It
+was removed in December 2026. `nf_exact` is the RuleMonkey the BNGsim wheel embeds, so
+the driver was the same code only while the two versions matched: bngsim 0.20.0 embeds
+v3.14.2, and the pinned driver had stayed at v3.13.0, so the time ratio between them
+measured the version gap and the driver's start-up, not BNGsim. The harness now builds
+and runs no RuleMonkey, and neither `fetch-rulemonkey` nor `$BENCH_RULEMONKEY_PATH`
+exists. The version `nf_exact` embeds is whatever the wheel carries (BNGsim's
+`third_party/rulemonkey/VENDOR.json` names it).

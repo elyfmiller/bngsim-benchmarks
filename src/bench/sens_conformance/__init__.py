@@ -453,7 +453,7 @@ def publish(args) -> Path:
 
     results = Path(args.results)
     record = json.loads((results / "record.json").read_text(encoding="utf-8"))
-    for tool in ("bionetgen", "nfsim", "rulemonkey"):
+    for tool in ("bionetgen", "nfsim"):
         entry = (record.get("environment") or {}).get(tool)
         if isinstance(entry, dict) and entry.get("path"):
             entry["path"] = "$TOOL/" + Path(str(entry["path"])).name

@@ -630,20 +630,36 @@ def test_the_manifest_names_every_engine_the_suite_uses():
     from bench.publish import engine_versions
 
     env = {"bionetgen": {"version": "2.9.3"}, "roadrunner": {"version": "2.11.0"},
-           "nfsim": {"version": "1.14.3"}, "rulemonkey": {"version": "3.13.0"}}
-    nf = {"job_id": "nf/m/bngsim-vs-nfsim-rulemonkey/nf_exact/correctness", "environment": env,
-          "key_parts": {"job": {"definition": {"reference_versions": {
-              "rulemonkey": {"version": "3.13.0", "commit": "c"}}}}}}
+           "nfsim": {"version": "1.14.3"}}
+    nf = {"job_id": "nf/m/bngsim-vs-nfsim/nf_exact/correctness", "environment": env,
+          "key_parts": {"job": {"definition": {}}}}
     ode = {"job_id": "ode/m/bngsim-vs-run_network-roadrunner/auto/correctness",
            "environment": env, "key_parts": {"job": {"definition": {
                "reference_versions": {"roadrunner": "2.11.0", "petab": "0.10.0"},
                "input": {"format": "antimony", "antimony": "3.3.0"}}}}}
     assert engine_versions([nf]) == {"bionetgen": ["2.9.3"], "roadrunner": ["2.11.0"],
-                                     "copasi": [], "amici": [], "nfsim": ["1.14.3"],
-                                     "rulemonkey": ["3.13.0"]}
+                                     "copasi": [], "amici": [], "nfsim": ["1.14.3"]}
     assert engine_versions([ode]) == {"bionetgen": ["2.9.3"], "roadrunner": ["2.11.0"],
                                       "copasi": [], "amici": [], "antimony": ["3.3.0"],
                                       "petab": ["0.10.0"]}
+
+
+@pytest.mark.parametrize("suite", ["nf-xml-signaling", "nf-xml-aggregation"])
+def test_a_retired_engines_rows_are_left_out_of_an_older_snapshots_tables(suite):
+    # The harness no longer runs a standalone RuleMonkey. The job records of the network-free
+    # snapshots published before that still carry it; their tables must not.
+    from bench import attribution
+    from conftest import REPO
+
+    (snap,) = (REPO / "published" / suite).glob("bngsim-*")
+    carried = [p for p in (snap / "jobs").rglob("*.json")
+               if "rulemonkey" in p.read_text(encoding="utf-8")]
+    assert carried, "the snapshot's own job records are left as they were run"
+    corr, timing = publish_mod.snapshot_tables(snap)
+    assert corr and timing
+    engines = {r["engine"] for r in corr + timing}
+    assert not {e for e in engines if attribution.family(e) in attribution.RETIRED}
+    assert "nfsim" in engines
 
 
 def test_the_manifest_names_the_patched_amici_by_its_label_never_its_version():
@@ -670,13 +686,18 @@ def test_the_committed_manifests_name_the_engines_their_suites_use():
         if m.get("kind") == "sharding":
             continue
         extra = set(m["engines"]) - {"bionetgen", "roadrunner", "copasi", "amici"}
-        want = {"nfsim", "rulemonkey"} if m["suite"].startswith("nf-") else \
+        want = {"nfsim"} if m["suite"].startswith("nf-") else \
             {"petab"} if m["suite"] == "sens-sbml" else \
             {"antimony"} if m["suite"] == "ode-antimony" else set()
         if "bng3" in extra:
             # BNG3 joined the ODE references in 0.20.0; older snapshots predate it.
             assert m["suite"] in {"ode-net", "ode-sbml"}, m["suite"]
             want = want | {"bng3"}
+        if "rulemonkey" in extra:
+            # The harness no longer runs a standalone RuleMonkey; the network-free
+            # snapshots published before that still name the one they ran.
+            assert m["suite"].startswith("nf-"), m["suite"]
+            want = want | {"rulemonkey"}
         assert extra == want, m["suite"]
 
 

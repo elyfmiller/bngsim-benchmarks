@@ -1,9 +1,7 @@
 """The network-free engines for real, on the CaMKII pilot: BNG2.pl writes the XML, and
-BNGsim's two sessions, BNG2.pl's NFsim and standalone rm_driver each draw a couple of
-trajectories on the protocol's grid. Two copies of RuleMonkey fed one seed must give
-one trajectory. Needs bngsim, BioNetGen (`pixi run fetch-bionetgen`, plus `fetch-glibc`
-on an old-glibc host), the built rm_driver (`bench fetch-rulemonkey`) and the model
-file (cached, or the network)."""
+BNGsim's two sessions and BNG2.pl's NFsim each draw a couple of trajectories on the
+protocol's grid. Needs bngsim, BioNetGen (`pixi run fetch-bionetgen`, plus `fetch-glibc`
+on an old-glibc host) and the model file (cached, or the network)."""
 
 from __future__ import annotations
 
@@ -69,12 +67,3 @@ def test_bng2pls_nfsim_runs_under_the_harness_and_writes_the_same_xml(prep):
     want = env.NFSIM_VERSION[env.bionetgen_identity()["version"]]
     assert cfg["version"] == want and cfg["xml_matches_harness"] is True
     assert "-cb" in cfg["nfsim_command"].split()
-
-
-def test_rm_driver_and_bngsims_rulemonkey_agree_seed_for_seed(prep):
-    if env.rulemonkey_root() is None:
-        pytest.skip("rm_driver not built; run `bench fetch-rulemonkey`")
-    p, _ = prep
-    cli = nf.RuleMonkeyCLI(p, timeout=300).ensemble(2, 11)
-    embedded = nf.BngsimNF("nf_exact", p["xml"], p["nf"], p["names"]).ensemble(2, 11)
-    np.testing.assert_array_equal(cli, embedded)

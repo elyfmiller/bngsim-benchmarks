@@ -138,7 +138,7 @@ REFERENCE_FAILURES = "reference-failures.md"
 ENGINE_NAMES = {"bionetgen": "BioNetGen 2 distribution", "roadrunner": "libRoadRunner",
                 "copasi": "COPASI", "amici": "AMICI",
                 "bng3": "BioNetGen 3 (BNG3)", "nfsim": "NFsim",
-                "rulemonkey": "RuleMonkey", "antimony": "Antimony", "petab": "PEtab"}
+                "antimony": "Antimony", "petab": "PEtab"}
 
 
 def _fit_engine_label(engine: str, capability: str = "") -> str:
@@ -509,8 +509,7 @@ ORACLES = ("analytic",)
 # Each reference simulator as the results page names it, by its family.
 SIMULATORS = {"run_network": "BioNetGen run_network", "roadrunner": "libRoadRunner",
               "copasi": "COPASI", "amici": "AMICI", "nfsim": "NFsim",
-              "bng3": "BioNetGen 3 (BNG3)", "bionetgen": "PyBioNetFit + BioNetGen",
-              "rulemonkey": "rm_driver (RuleMonkey)"}
+              "bng3": "BioNetGen 3 (BNG3)", "bionetgen": "PyBioNetFit + BioNetGen"}
 SIMULATOR_ORDER = ("run_network", "roadrunner", "copasi", "amici", "nfsim", "bng3",
                    "bionetgen")
 
@@ -564,8 +563,7 @@ def _short_version(text: str) -> str:
 
 def simulator_tally(snaps: list[Snapshot]) -> list[dict[str, Any]]:
     """Each simulator's results over the jobs of ``snaps``: BNGsim first, then the
-    references (SIMULATOR_ORDER, then by name, then those of BNGsim's own code lineage),
-    each with the versions that ran, its jobs (those it ran in) and a count of each
+    references (SIMULATOR_ORDER, then by name), each with the versions that ran, its jobs (those it ran in) and a count of each
     result (SIM_RESULTS)."""
     counts: dict[str, Counter] = {}
     versions: dict[str, set[str]] = {}
@@ -585,28 +583,24 @@ def simulator_tally(snaps: list[Snapshot]) -> list[dict[str, Any]]:
             versions.setdefault("bngsim", set()).add(str(v))
 
     def rank(fam: str) -> tuple:
-        return (fam != "bngsim", fam in attribution.SAME_LINEAGE,
+        return (fam != "bngsim",
                 SIMULATOR_ORDER.index(fam) if fam in SIMULATOR_ORDER else len(SIMULATOR_ORDER),
                 fam)
 
     return [{"simulator": fam, "name": "BNGsim" if fam == "bngsim" else SIMULATORS.get(fam, fam),
              "versions": sorted(versions.get(fam) or [], key=_natural),
-             "same_lineage": fam in attribution.SAME_LINEAGE, "jobs": c["jobs"],
+             "jobs": c["jobs"],
              **{k: c[k] for k in SIM_RESULTS}}
             for fam, c in sorted(counts.items(), key=lambda kv: rank(kv[0]))]
 
 
-def reference_failures(rows: list[dict[str, str]], *, own: bool = False
-                       ) -> list[dict[str, str]]:
+def reference_failures(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     """The rows where a reference engine, another tool, got something wrong
     (``attribution.kind``), each with its ``kind`` and ``symptom``; not the ones our
-    harness caused, nor BNGsim's own engines and checks. ``own``: instead, the rows of
-    a reference of BNGsim's own code lineage (rm_driver, RuleMonkey's driver)."""
+    harness caused, nor BNGsim's own engines and checks."""
     out = []
     for r in rows:
         if not attribution.is_reference(r.get("engine")) or r.get("attributed_to") == "harness":
-            continue
-        if attribution.is_external(r.get("engine")) == own:
             continue
         k = attribution.kind(r)
         if k:
@@ -697,7 +691,8 @@ def _header(snap: Snapshot, provisional: str | None = None) -> list[str]:
     m = snap.manifest
     b = m.get("bngsim") or {}
     engines = ", ".join(f"{ENGINE_NAMES.get(k, k)} {', '.join(map(str, v))}"
-                        for k, v in (m.get("engines") or {}).items() if v)
+                        for k, v in (m.get("engines") or {}).items()
+                        if v and k not in attribution.RETIRED)
     h = m.get("harness") or {}
     cores = "; ".join(f"{c.get('upstream')} {c.get('ref')} ({str(c.get('commit'))[:12]})"
                       for c in h.get("parity_core") or [])
@@ -960,7 +955,7 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
     upstream issues from: engine and version, model, what, one-line symptom, issue."""
     fails = collapse(reference_failures(snap.correctness))
     lines = ["", "## What the reference engines got wrong", ""]
-    if not fails and not reference_failures(snap.correctness, own=True):
+    if not fails:
         return lines + ["Nothing: every reference that applies ran and agreed with BNGsim, "
                         "or disagreed with it where BNGsim is counted wrong above."]
     by_engine: dict[str, list[dict[str, str]]] = {}
@@ -970,7 +965,6 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
                                             f"{attribution.NOT_FILED})"
                                             if any(not r.get("issue") for r in rs) else "")
                        for e, rs in by_engine.items())
-    own = collapse(reference_failures(snap.correctness, own=True))
     lines += [f"{len(fails)} failure{'s' if len(fails) != 1 else ''}, each the reference's "
               f"own, not BNGsim's: {counts}. "
               f"Every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).", ""]
@@ -982,12 +976,6 @@ def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
                          r["kind"], r["symptom"], issues_cell(r.get("issue"))])
     lines += _table(["engine", "#", "model", *(["setting"] if multi else []), "what",
                      "symptom", "upstream issue"], "lrl" + ("l" if multi else "") + "lll", rows)
-    if own:
-        lines += ["", "BNGsim's own code, run through rm_driver (RuleMonkey's own driver; "
-                  "RuleMonkey is BNGsim's nf_exact engine), not another tool's:", ""]
-        lines += [f"- #{r['position']} {r['problem']}"
-                  + (f" [{r['setting']}]" if multi else "") + f", {_engine_label(r)}: "
-                  f"{r['kind']}, {r['symptom']}" for r in own]
     return lines
 
 
@@ -1129,10 +1117,6 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                     *([step if first else ""] if shared else [])]
             status = r.get("status") or ""
             engine = _fit_engine_label(r.get("engine") or "", capability)
-            if engine == "rulemonkey":
-                from .gather import RM_DRIVER
-
-                engine = RM_DRIVER
             if r.get("derived_from") and r.get("parameters"):
                 engine += f" (2 × {r['parameters']} {r['derived_from']} solves)"
             if status == "timed":
@@ -1175,8 +1159,6 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
 METHODS = {"_central_fd": "central finite differences", "amici_adjoint": "adjoint",
            "amici_newton": "Newton, integration fallback",
            "amici_newton_only": "Newton only"}
-RM_DRIVER_NOTE = ("rm_driver, RuleMonkey's own driver, runs the code BNGsim runs as "
-                  "`nf_exact`: its times are shown, and divide nothing.")
 
 
 def _method_label(engine: str, capability: str = "") -> str:
@@ -1216,11 +1198,8 @@ def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
     engine is its first one there (``bngsim``, ``bngsim_gradient``, ``bngsim_ode``;
     ``bngsim@nc=N`` for a reference at the same ``@nc=N``). Network-free, standalone
     NFsim divides both settings, BNGsim's two engines are divided one by the other
-    (``NF_PAIR``, on the nf_exact row: nf_reject's time over nf_exact's), and rm_driver,
-    the code BNGsim runs as nf_exact, divides nothing (``gather.like_for_like``).
-    Derived from the table above, never stored."""
-    from .gather import like_for_like
-
+    (``NF_PAIR``, on the nf_exact row: nf_reject's time over nf_exact's). Derived from
+    the table above, never stored."""
     own = [e for e in engines if e.startswith("bngsim") and "_central_fd" not in e]
     if not own:
         return []
@@ -1229,7 +1208,7 @@ def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
 
     def ratio(times: dict[str, float], ref: str, setting: str) -> str:
         mine = base + (ref[ref.index("@"):] if "@" in ref else "")
-        if ref in times and times.get(mine) and like_for_like(capability, setting, ref):
+        if ref in times and times.get(mine):
             return _ratio(times[ref] / times[mine])
         return ""
 
@@ -1262,7 +1241,7 @@ def _speedups(groups: list, solve: dict[tuple[int, str], dict[str, float]],
                   "time): `nf_reject`, the NFsim vendored in BNGsim, and `nf_exact`, "
                   f"RuleMonkey in BNGsim. *{NF_PAIR}* divides BNGsim's `nf_reject` time by its "
                   "`nf_exact` time on the same member (two timing jobs on one node type): "
-                  f"above 1, its RuleMonkey is the faster. {RM_DRIVER_NOTE}",
+                  "above 1, its RuleMonkey is the faster.",
             "sens": " A column computed by another method than BNGsim's says which: "
                     "central finite differences (2N plain solves by the engine it names, the "
                     "way a user of that engine gets the same sensitivities) or AMICI's "
@@ -1568,7 +1547,7 @@ def _objective(value: Any) -> str:
 COLUMNS = {"run_network": "run_network", "roadrunner": "RoadRunner", "copasi": "COPASI",
            "amici": "AMICI", "amici_newton": "AMICI (Newton)",
            "amici_newton_only": "AMICI (Newton only)", "amici_adjoint": "AMICI (adjoint)",
-           "nfsim": "NFsim", "rulemonkey": "rm_driver", "bng3": "BNG3",
+           "nfsim": "NFsim", "bng3": "BNG3",
            "roadrunner_central_fd": "RoadRunner (central FD)",
            "run_network_central_fd": "run_network (central FD)"}
 # The fitting suite times PyBioNetFit on two backends, BNGsim and legacy BioNetGen.
@@ -1621,10 +1600,7 @@ def _worst(a: str | None, b: str) -> str:
 def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], list[str]]:
     """A suite's table for the landing page: per member and setting, BNGsim's verdict,
     its time on the suite's primary quantity and each reference's, with the reference's
-    time over BNGsim's where they are like for like (``gather.like_for_like``); and the
-    notes the table needs."""
-    from .gather import like_for_like
-
+    time over BNGsim's; and the notes the table needs."""
     caps = snap.manifest.get("capabilities") or []
     capability = caps[0] if caps else ""
     order: list[tuple[int, str]] = []
@@ -1680,7 +1656,7 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
             t = number(r)
             if t is not None:
                 cell = seconds(r["sim_median_seconds"])
-                if mine and like_for_like(capability, setting, e):
+                if mine:
                     cell += f" ({_ratio(t / mine)}×)"
                 if res.get(fam) == "wrong answer":
                     cell += " ✗"
@@ -1731,11 +1707,9 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
                      "take 2N ordinary simulations, which is how a user of that simulator "
                      "would obtain the same sensitivities. The time given is 2N times the "
                      "simulator's measured simulation time.")
-    if "rulemonkey" in kept:
-        notes.append("rm_driver is RuleMonkey's own driver, which runs the same code that "
-                     "BNGsim uses for nf_exact, so its time is given without a ratio. NFsim "
-                     "is the standalone NFsim program, started as a new process for each "
-                     "trajectory.")
+    if "nfsim" in kept and capability == "nf":
+        notes.append("NFsim is the standalone NFsim program, started as a new process for "
+                     "each trajectory.")
     if capability == "fit":
         notes.append("In the fixed-points setting, the objective function is evaluated once "
                      "at each of 21 shared parameter sets. In the end-to-end setting, one "
@@ -1982,7 +1956,7 @@ def _correctness_section(entries: list[dict[str, Any]],
         rows = []
         for s in simulators:
             name = f"**{s['name']}**" if s["simulator"] == "bngsim" else s["name"]
-            rows.append([name + (" †" if s.get("same_lineage") else ""),
+            rows.append([name,
                          ", ".join(s.get("versions") or []) or "–", str(s["jobs"]),
                          *(str(s.get(k, 0)) for k in cols)])
         lines += ["", "The table below gives the results of every simulator in the same "
@@ -2003,11 +1977,7 @@ def _correctness_section(entries: list[dict[str, Any]],
                   "the simulator, or our code for running it, cannot run the model or "
                   "protocol faithfully. Each failure of a reference simulator is listed, "
                   "with its report to the simulator's developers, in "
-                  f"[{REFERENCE_FAILURES}]({REFERENCE_FAILURES})."
-                  + (" † rm_driver is RuleMonkey's own driver. It runs the same code that "
-                     "BNGsim uses for nf_exact, so it checks that code, but it is not an "
-                     "independent simulator."
-                     if any(s.get("same_lineage") for s in simulators) else "")]
+                  f"[{REFERENCE_FAILURES}]({REFERENCE_FAILURES})."]
     return lines
 
 

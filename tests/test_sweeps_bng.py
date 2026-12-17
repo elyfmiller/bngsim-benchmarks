@@ -125,15 +125,15 @@ def test_bngsim_nfsim_jobs_put_bngsims_nfsim_against_standalone_nfsim(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["bngsim-nfsim", "rm-nfsim"])
-def test_nf_sweeps_key_rulemonkey_by_commit_and_binary(monkeypatch, tmp_path, name):
-    from bench import env
-
-    identity = {"version": "3.13.0", "commit": "abc123", "sha256": "def456",
-                "built": True}
-    monkeypatch.setattr(env, "rulemonkey_identity", lambda: identity)
+def test_nf_sweeps_run_no_standalone_rulemonkey(tmp_path, name):
+    # nf_exact is the RuleMonkey the bngsim wheel embeds; a standalone driver pinned to
+    # one version is not the same code across wheels, so no job names or keys one.
     root = _corpus(tmp_path, "bngl-nf", [_nf_entry(1)])
-    _, (c, _) = sweeps.jobs(sweeps.SWEEPS[name], root)
-    assert c.definition["arbitration"]["arbiter_versions"]["rulemonkey"] == identity
+    _, (c, t) = sweeps.jobs(sweeps.SWEEPS[name], root)
+    for job in (c, t):
+        assert "rulemonkey" not in json.dumps(job.definition)
+        assert "rm_driver" not in json.dumps(job.definition)
+    assert "arbiter_versions" not in c.definition["arbitration"]
 
 
 def _nf_prep():
@@ -141,7 +141,7 @@ def _nf_prep():
             "names": ["A"], "text": "", "info": {}}
 
 
-def test_bngsim_nfsim_arbitration_lets_rm_driver_vote_and_not_nf_exact(monkeypatch, tmp_path):
+def test_bngsim_nfsim_arbitration_never_lets_nf_exact_vote(monkeypatch, tmp_path):
     from bench.capabilities import nf, pair_nf
     from bench.specs import Problem
 
@@ -150,7 +150,7 @@ def test_bngsim_nfsim_arbitration_lets_rm_driver_vote_and_not_nf_exact(monkeypat
 
     def ens(lam):
         return rng.poisson(lam, size=(n, 3, 1)).astype(float)
-    # BNGsim's NFsim is off (20); standalone NFsim, rm_driver and nf_exact agree (10).
+    # BNGsim's NFsim is off (20); standalone NFsim and nf_exact agree (10).
     stacks = {"nf_reject": ens(20.0), "nfsim": ens(10.0)}
     monkeypatch.setattr(nf, "_cold_bngsim", lambda name, prep, k, seed:
                         (lambda stage: (ens(20.0 if name == "nf_reject" else 10.0), {})))
@@ -161,14 +161,19 @@ def test_bngsim_nfsim_arbitration_lets_rm_driver_vote_and_not_nf_exact(monkeypat
                       verification={}, capabilities=("bngsim-nfsim",),
                       protocol={"bngsim-nfsim": {"replicates": n}})
     sw = sweeps.SWEEPS["bngsim-nfsim"]
+    assert sw.arbiters == ("run_network",) and sw.cross_checks == ("nf_exact",)
     a, arrays = pair_nf.arbitrate(problem, _nf_prep(), stacks, sw, _isolated, tmp_path, 1.0,
                                   n, 1)
     checks = {c["check"]: c for c in a["checks"]}
-    assert checks["third engine rulemonkey"]["votes"] == ["nf_reject"]
+    # nf_exact agrees with standalone NFsim and disagrees with nf_reject, and still casts
+    # no vote; the model has no finite network, so run_network has none either.
     assert checks["cross-check nf_exact"]["votes"] == []
-    assert "vs_nf_reject" in checks["third engine rulemonkey"]
-    assert "vs_nfsim" in checks["third engine rulemonkey"]
-    assert a["status"] == "attributed" and a["wrong"] == "nf_reject"
+    assert "no vote" in checks["cross-check nf_exact"]["evidence"]
+    assert "vs_nf_reject" in checks["cross-check nf_exact"]
+    assert "vs_nfsim" in checks["cross-check nf_exact"]
+    assert checks["third engine run_network"]["votes"] == []
+    assert not any("rulemonkey" in name for name in checks)
+    assert a["status"] == "unattributed"
     assert "fresh_nf_reject" in arrays and "fresh_nfsim" in arrays
 
 

@@ -4,8 +4,8 @@
 # EGF against ~900 receptors at the default 30 nM in the f = 0.01 subvolume. The protocol is the
 # file's own time course (Fig. 3B/3D): 30 nM, network-free to 600 s in 10-s steps, -bscb -utl 5.
 # It is 2.1e6 events (~3.5e3 per simulated second, steady): per trajectory BNGsim's nf_exact 63 s,
-# nf_reject 37 s, BNG2.pl's NFsim 34 s (one-trajectory probe on a scaling node, 2026-11-25;
-# rm_driver 59 s), so 100 trajectories, the fewest a job takes, are about 5.5 h a job.
+# nf_reject 37 s, BNG2.pl's NFsim 34 s (one-trajectory probe on a scaling node, 2026-11-25),
+# so 100 trajectories, the fewest a job takes, are about 5.5 h a job.
 # The file's other protocol, a 6-dose parameter_scan, no engine but BNG2.pl can replay.
 id: egfr_oligomerization_mitra2019
 layer: core

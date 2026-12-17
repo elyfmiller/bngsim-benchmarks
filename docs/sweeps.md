@@ -74,9 +74,9 @@ Why each:
   not, one of them is wrong, and standalone NFsim 2.0.1, as BioNetGen runs it, says
   which. The timing answers which of the three gets the same ensemble faster:
   `nf_reject` against NFsim, `nf_exact` against NFsim, and `nf_exact` against
-  `nf_reject`, each a ratio of times per trajectory. RuleMonkey's own driver
-  `rm_driver` is the code `nf_exact` embeds: it runs only as a cross-check of the
-  embedding on a disagreement, and casts no vote.
+  `nf_reject`, each a ratio of times per trajectory. The harness runs no standalone
+  RuleMonkey: `nf_exact` is the RuleMonkey the BNGsim wheel embeds, whichever version
+  that is.
 - **bngsim-run_network, bngsim-run_network-ssa, bngsim-nfsim.** BioNetGen's own
   simulators are what a BNGL model's author ran, on the inputs BioNetGen writes:
   run_network reads the generated `.net` for ODE and exact SSA, and NFsim the
@@ -415,7 +415,7 @@ engine is wrong**, by checks that each may name a side (`bench.arbitration`):
 
 | Check | ODE sweeps (including the plain AMICI sweeps) | AMICI sensitivity sweeps | rm-nfsim | bngsim-nfsim | bngsim-run_network-ssa |
 |---|---|---|---|---|---|
-| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` (libRoadRunner in `bngsim-run_network`) and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both); `rm_driver` beside them, recorded without a vote | `rm_driver` (RuleMonkey's own driver, no code in common with NFsim) and exact SSA by run_network where the network is finite; BNGsim's `nf_exact` beside them, recorded without a vote | COPASI's and libRoadRunner's exact SSA on the exported SBML (each where it simulates the jump process exactly), and the exact moments where every propensity is at most linear |
+| a **third engine** at the protocol's settings, compared with each side | SBML: AMICI and COPASI; `.net`: run_network on the same `.net` (libRoadRunner in `bngsim-run_network`) and COPASI on the exported SBML | trajectories: run_network (`.net`) or libRoadRunner (SBML); sensitivities: central finite differences from run_network (`.net`) or libRoadRunner (SBML), each column judged only where its own two-step error estimate resolves it | standalone NFsim 2.0.1 (the tiebreaker), exact SSA by run_network where the network is finite (independent of both) | exact SSA by run_network where the network is finite (independent of the network-free engines); BNGsim's `nf_exact` beside it, recorded without a vote | COPASI's and libRoadRunner's exact SSA on the exported SBML (each where it simulates the jump process exactly), and the exact moments where every propensity is at most linear |
 | a **tight-tolerance re-run** of both sides (rtol a thousandth, at least 1e-12; atol a thousandth) | yes | yes | -- | -- | -- |
 | a **capped-step re-run** of both sides, the step at most a tenth of the output interval (or the SED-ML's cap, if smaller; engines that cannot cap their step, run_network and COPASI, are not asked to) | yes (not in `bngsim-run_network`: run_network cannot cap its step) | -- | -- | -- | -- |
 | a **fresh draw** of both ensembles from new seeds | -- | -- | yes | yes | yes |

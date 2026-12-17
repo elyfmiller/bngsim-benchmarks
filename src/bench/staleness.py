@@ -15,7 +15,7 @@ A snapshot is OUT OF DATE, with a reason for each of these, when
   the vendored verdict code (parity_core), the environment the harness forces;
 - the reference engines its records were keyed on differ from the versions the
   environment pins (pixi.toml, and pixi.lock for one built from a git source;
-  bench.fetch for BioNetGen and RuleMonkey).
+  bench.fetch for BioNetGen).
 
 A skipped release newer than the snapshot does not make it out of date; it is
 noted beside its CURRENT status instead.
@@ -89,7 +89,7 @@ def pins(root: Path) -> dict[str, Any]:
     tag of a fork, before the 1.3.0 release), what a job run in the environment names
     it by, from the source pixi.toml names and the version and commit pixi.lock
     records for it (``env.amici_label``: ``1.2.0 + backported fixes (wshlavacek/AMICI
-    v1.2.0-bench.2, f9f0dfe3)``); None for anything else. BioNetGen and RuleMonkey
+    v1.2.0-bench.2, f9f0dfe3)``); None for anything else. BioNetGen
     from bench.fetch."""
     from . import env, fetch
 
@@ -115,7 +115,6 @@ def pins(root: Path) -> dict[str, Any]:
             spec = spec.get("version")
         m = re.fullmatch(r"\s*==\s*([^\s,;]+)\s*", spec or "")
         out[name] = m.group(1) if m else None
-    out["rulemonkey"] = {"version": fetch.RULEMONKEY_VERSION, "commit": fetch.RULEMONKEY_COMMIT}
     out["bionetgen"] = {"version": fetch.BIONETGEN_VERSION,
                         "sha256": sorted(fetch.BIONETGEN_SHA256.values())}
     # The fitting suite's separate interpreter, from its requirements file and

@@ -439,8 +439,7 @@ def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tm
                         (lambda stage: (ens(10.0 if name == "nf_exact" else 20.0), {})))
     monkeypatch.setattr(nf, "_cold_reference", lambda name, prep, k, seed, w, t:
                         (lambda stage: (ens(10.0), {})))
-    monkeypatch.setattr(nf, "_unsupported", lambda name, prep:
-                        "UNSUPPORTED: multi-step" if name == "rulemonkey" else None)
+    monkeypatch.setattr(nf, "_unsupported", lambda name, prep: None)
 
     def isolated(name, fn):
         traj, config = fn(lambda s: None)
@@ -452,57 +451,16 @@ def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tm
                       verification={}, capabilities=("rm-nfsim",),
                       protocol={"rm-nfsim": {"replicates": n}})
     sweep = sweeps.SWEEPS["rm-nfsim"]
-    assert sweep.arbiters == ("nfsim", "run_network") and sweep.cross_checks == ("rulemonkey",)
+    # No standalone RuleMonkey runs beside them: nf_exact is the one RuleMonkey.
+    assert sweep.arbiters == ("nfsim", "run_network") and sweep.cross_checks == ()
     a, arrays = pair_nf.arbitrate(problem, prep, stacks, sweep, isolated, tmp_path, 1.0, n, 1)
     checks = {c["check"]: c for c in a["checks"]}
     assert checks["fresh draw"]["votes"] == []  # the difference recurs
     assert checks["third engine nfsim"]["votes"] == ["nf_reject"]
-    assert checks["cross-check rulemonkey"]["votes"] == []
     assert checks["third engine run_network"]["votes"] == []  # no finite network
+    assert not any("rulemonkey" in c for c in checks)
     assert a["status"] == "attributed" and a["wrong"] == "nf_reject"
     assert "lineage" in checks["third engine nfsim"]
-
-
-def test_rm_driver_is_a_cross_check_that_never_votes(monkeypatch, tmp_path):
-    from types import SimpleNamespace
-
-    import numpy as np
-
-    from bench.capabilities import nf, pair_nf
-    from bench.specs import Problem
-
-    rng = np.random.default_rng(5)
-    n = 200
-
-    def ens(lam):
-        return rng.poisson(lam, size=(n, 3, 1)).astype(float)
-    stacks = {"nf_exact": ens(10.0), "nf_reject": ens(20.0)}
-    monkeypatch.setattr(nf, "_cold_bngsim", lambda name, prep, k, seed:
-                        (lambda stage: (ens(10.0 if name == "nf_exact" else 20.0), {})))
-    # rm_driver agrees with nf_exact (its own code), NFsim fails: no vote is cast.
-    monkeypatch.setattr(nf, "_cold_reference", lambda name, prep, k, seed, w, t: (
-        (lambda stage: (ens(10.0), {})) if name == "rulemonkey" else
-        (lambda stage: (_ for _ in ()).throw(RuntimeError("boom")))))
-    monkeypatch.setattr(nf, "_unsupported", lambda name, prep: None)
-
-    def isolated(name, fn):
-        try:
-            traj, config = fn(lambda s: None)
-        except RuntimeError as exc:
-            return {"error": str(exc), "seconds": 0.0}
-        return {"trajectory": traj, "config": config, "seconds": 0.0}
-
-    prep = {"nf": SimpleNamespace(phases=[SimpleNamespace(duration=1.0, n_points=3, sets=[])]),
-            "names": ["A"], "text": "", "info": {}}
-    problem = Problem(id="m", layer="breadth", title="m", source={}, publications=(),
-                      verification={}, capabilities=("rm-nfsim",),
-                      protocol={"rm-nfsim": {"replicates": n}})
-    sweep = sweeps.SWEEPS["rm-nfsim"]
-    a, _ = pair_nf.arbitrate(problem, prep, stacks, sweep, isolated, tmp_path, 1.0, n, 1)
-    checks = {c["check"]: c for c in a["checks"]}
-    assert checks["cross-check rulemonkey"]["votes"] == []
-    assert "no vote" in checks["cross-check rulemonkey"]["evidence"]
-    assert a["status"] == "unattributed"
 
 
 # --------------------------------------------------------------------------- #

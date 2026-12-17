@@ -28,8 +28,6 @@ from .fetch import (
     FETCH_MARKER,
     GLIBC_MARKER,
     GLIBC_TAG,
-    RULEMONKEY_MARKER,
-    RULEMONKEY_VERSION,
     sha256_file,
 )
 
@@ -682,7 +680,7 @@ def run_network_staged(dest: Path):
 
 
 # --------------------------------------------------------------------------- #
-# The network-free reference engines: NFsim (bundled with BioNetGen) and RuleMonkey
+# The network-free reference engine: NFsim (bundled with BioNetGen)
 # --------------------------------------------------------------------------- #
 # The NFsim a BioNetGen release bundles (2.9.5's banner: "starting NFsim v2.0.1";
 # `bench doctor` runs it and checks). A BioNetGen release pins its NFsim, so the
@@ -752,55 +750,6 @@ def bng_launch_tree(dest: Path) -> Path:
         else:
             target.symlink_to(exe)
     return dest
-
-
-def rulemonkey_root() -> Path | None:
-    """The RuleMonkey driver install, a directory holding ``bin/rm_driver``.
-
-    ``$BENCH_RULEMONKEY_PATH`` names it when set; otherwise it is the build `bench
-    fetch-rulemonkey` makes in the cache, found from BNGPATH the way the glibc tree
-    is (``.cache/bionetgen/BioNetGen-x`` -> ``.cache/rulemonkey/RuleMonkey-<v>``).
-    ``None`` when neither holds a driver.
-    """
-    value = os.environ.get("BENCH_RULEMONKEY_PATH")
-    if value:
-        root = Path(value)
-    else:
-        bng = bngpath()
-        if bng is None:
-            return None
-        root = bng.parent.parent / "rulemonkey" / f"RuleMonkey-{RULEMONKEY_VERSION}"
-    return root if (root / "bin" / "rm_driver").is_file() else None
-
-
-def rulemonkey_bin() -> Path:
-    root = rulemonkey_root()
-    if root is None:
-        raise RuntimeError("no rm_driver: run `bench fetch-rulemonkey` (or set "
-                           "BENCH_RULEMONKEY_PATH to an install holding bin/rm_driver)")
-    return root / "bin" / "rm_driver"
-
-
-@lru_cache(maxsize=1)
-def rulemonkey_identity() -> dict[str, Any]:
-    """The RuleMonkey driver (rm_driver): version, commit and toolchain from its build
-    marker. ``built`` is false for a driver found without one (usable, recorded as
-    unverified, and never keyed as the pinned build)."""
-    root = rulemonkey_root()
-    if root is None:
-        return {"version": None,
-                "error": "rm_driver not found (run `bench fetch-rulemonkey`, or set "
-                         "BENCH_RULEMONKEY_PATH)"}
-    exe = root / "bin" / "rm_driver"
-    ident: dict[str, Any] = {"path": str(exe), "sha256": sha256_file(exe)}
-    try:
-        m = json.loads((root / RULEMONKEY_MARKER).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {**ident, "version": None, "built": False}
-    ident.update(version=m.get("version"), commit=m.get("commit"),
-                 compiler=(m.get("compiler") or {}).get("version"),
-                 built=m.get("binary_sha256") == ident["sha256"])
-    return ident
 
 
 def _cpu_model() -> str | None:
@@ -1051,7 +1000,6 @@ def environment() -> dict[str, Any]:
         "amici": amici_identity(),
         "bng3": bng3_identity(),
         "nfsim": nfsim_identity(),
-        "rulemonkey": rulemonkey_identity(),
         "loader": glibc_identity(),
         "harness": harness_identity(),
         "harness_source": harness_source(),

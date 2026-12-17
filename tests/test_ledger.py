@@ -83,16 +83,6 @@ def test_the_committed_ledger_never_leaves_an_issue_blank():
             assert f"](../../{ledger.MARKDOWN})" in (p / "README.md").read_text()
 
 
-def test_rm_driver_failures_are_bngsims_own_not_a_reference_engines(tmp_path):
-    path, snap = _snap(tmp_path, "nf-xml-signaling", [
-        _row(suite="nf-xml-signaling", engine="rulemonkey", engine_version="3.13.0",
-             status="crash", error="RuntimeError: rm_driver failed")])
-    led = ledger.ledger(tmp_path / "published", {path: snap}, attribution.Notes())
-    assert led["published"] == [] and led["engines"] == []
-    [own] = led["bngsim_own"]
-    assert own["label"].startswith("rm_driver 3.13.0 (RuleMonkey's own driver")
-
-
 def test_a_failure_to_check_first_says_so_instead_of_not_filed(tmp_path):
     notes = attribution.parse({"schema": 1, "issues": [
         {"about": "copasi", "error": "not in index", "summary": "s",
