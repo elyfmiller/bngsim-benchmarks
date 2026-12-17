@@ -249,18 +249,18 @@ This suite tests ODE simulation of Antimony files converted from ode-net and ode
 
 This suite tests forward sensitivity analysis of SBML models from the PEtab benchmark collection. The suite has 10 models and 10 tests. BNGsim was correct in 10 of 10 tests.
 
-| model | ok | BNGsim (s) | AMICI | COPASI | RoadRunner (central FD) |
-|---|:-:|--:|--:|--:|--:|
-| [Armistead 2024](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Armistead_CellDeathDis2024/model_Armistead_CellDeathDis2024.xml "sphingolipid_rheostat_apoptosis_armistead2024") | ✓ | 0.00729 | 0.0171 (2.4×) | – | 0.0279 (3.8×) |
-| [Boehm 2014](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Boehm_JProteomeRes2014/model_Boehm_JProteomeRes2014.xml "stat5_dimerization_isoforms_boehm2014") | ✓ | 0.00614 | 0.0153 (2.5×) | – | 0.0127 (2.1×) |
-| [Sneyd 2002](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Sneyd_PNAS2002/model_Sneyd_PNAS2002.xml "ip3_receptor_type2_dynamics_sneyd2002") | ✓ | 0.0461 | 0.0810 (1.8×) | – | 0.131 (2.8×) |
-| [Fujita 2010](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml "akt_pathway_low_pass_filter_fujita2010") | ✓ | 0.0699 | 0.159 (2.3×) | – | 0.155 (2.2×) |
-| [Raia 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Raia_CancerResearch2011/model_Raia_CancerResearch2011.xml "il13_signaling_lymphoma_raia2011") | ✓ | 0.0585 | 0.130 (2.2×) | – | 0.148 (2.5×) |
-| [Giordano 2020](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Giordano_Nature2020/model_Giordano_Nature2020.xml "covid19_italy_interventions_giordano2020") | ✓ | 0.0353 | 0.0309 (0.87×) | – | 0.133 (3.8×) |
-| [Zheng 2012](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Zheng_PNAS2012/model_Zheng_PNAS2012.xml "histone_h3_k27_k36_methylation_zheng2012") | ✓ | 0.0570 | 0.0677 (1.2×) | – | 0.161 (2.8×) |
-| [Bachmann 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml "jak2_stat5_dual_feedback_bachmann2011") | ✓ | 1.08 | 1.26 (1.2×) | – | 1.70 (1.6×) |
-| [Smith 2013](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml "insulin_signalling_oxidative_stress_smith2013_petab") | ✓ | 14.1 | 6.77 (0.48×) | – | 11.3 (0.80×) |
-| [Lucarelli 2018](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml "smad_complex_gene_expression_lucarelli2018") | ✓ | 1.11 | 1.70 (1.5×) | – | 3.09 (2.8×) |
+| model | ok | BNGsim (s) | AMICI | RoadRunner (central FD) |
+|---|:-:|--:|--:|--:|
+| [Armistead 2024](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Armistead_CellDeathDis2024/model_Armistead_CellDeathDis2024.xml "sphingolipid_rheostat_apoptosis_armistead2024") | ✓ | 0.00729 | 0.0171 (2.4×) | 0.0279 (3.8×) |
+| [Boehm 2014](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Boehm_JProteomeRes2014/model_Boehm_JProteomeRes2014.xml "stat5_dimerization_isoforms_boehm2014") | ✓ | 0.00614 | 0.0153 (2.5×) | 0.0127 (2.1×) |
+| [Sneyd 2002](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Sneyd_PNAS2002/model_Sneyd_PNAS2002.xml "ip3_receptor_type2_dynamics_sneyd2002") | ✓ | 0.0461 | 0.0810 (1.8×) | 0.131 (2.8×) |
+| [Fujita 2010](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml "akt_pathway_low_pass_filter_fujita2010") | ✓ | 0.0699 | 0.159 (2.3×) | 0.155 (2.2×) |
+| [Raia 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Raia_CancerResearch2011/model_Raia_CancerResearch2011.xml "il13_signaling_lymphoma_raia2011") | ✓ | 0.0585 | 0.130 (2.2×) | 0.148 (2.5×) |
+| [Giordano 2020](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Giordano_Nature2020/model_Giordano_Nature2020.xml "covid19_italy_interventions_giordano2020") | ✓ | 0.0353 | 0.0309 (0.87×) | 0.133 (3.8×) |
+| [Zheng 2012](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Zheng_PNAS2012/model_Zheng_PNAS2012.xml "histone_h3_k27_k36_methylation_zheng2012") | ✓ | 0.0570 | 0.0677 (1.2×) | 0.161 (2.8×) |
+| [Bachmann 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml "jak2_stat5_dual_feedback_bachmann2011") | ✓ | 1.08 | 1.26 (1.2×) | 1.70 (1.6×) |
+| [Smith 2013](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml "insulin_signalling_oxidative_stress_smith2013_petab") | ✓ | 14.1 | 6.77 (0.48×) | 11.3 (0.80×) |
+| [Lucarelli 2018](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml "smad_complex_gene_expression_lucarelli2018") | ✓ | 1.11 | 1.70 (1.5×) | 3.09 (2.8×) |
 
 Central FD means central finite differences. For N parameters, they take 2N ordinary simulations, which is how a user of that simulator would obtain the same sensitivities. The time given is 2N times the simulator's measured simulation time.
 
@@ -324,7 +324,7 @@ rm_driver is RuleMonkey's own driver, which runs the same code that BNGsim uses 
 
 ## Sweeps
 
-A sweep compares BNGsim with another simulator, or compares two settings of BNGsim, on every model in a large collection (a corpus), such as BioModels. Sweeps are not counted in the totals above. In each timing figure, a point is one model on which the two answers agreed, and the axes are logarithmic. The table below the figures lists the sweeps.
+A sweep compares BNGsim with another simulator, or compares two settings of BNGsim, on every model in a large collection (a corpus), such as BioModels. Sweeps are not counted in the totals above. In each timing figure, a point is one model on which the two answers agreed, and the axes are logarithmic. Where an axis label says start-up included, the simulator was started as a new process for each run, and its time includes that start-up. The table below the figures lists the sweeps.
 
 **BNGsim compared with BioNetGen 2 (run_network and NFsim).** Sweeps: bngsim-nfsim, bngsim-run_network and bngsim-run_network-ssa.
 
@@ -356,7 +356,7 @@ A sweep compares BNGsim with another simulator, or compares two settings of BNGs
 
 <details><summary>The 21 sweeps behind the figures</summary>
 
-Agree gives the number of models on which the answers agreed (the rows of the sweep's rows.csv with the outcome PASS), and timed gives the number with a time. The summary of each sweep says how it was run and gives every outcome.
+Agree gives the number of models on which the answers agreed (the rows of the sweep's rows.csv with the outcome PASS), and timed gives the number with a time. In a settings sweep, a model is still timed when one alternative setting disagrees with the default, so timed can be larger than agree. The summary of each sweep says how it was run and gives every outcome.
 
 | sweep | corpus (models) | agree | timed | data | figure |
 |---|---|--:|--:|---|---|

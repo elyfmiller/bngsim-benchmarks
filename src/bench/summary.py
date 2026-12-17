@@ -1467,8 +1467,12 @@ def _sweeps_section(entries: list[dict[str, Any]], figures: list[str]) -> list[s
     if not entries:
         return []
     from . import plots
+    from .sweeps import SWEEPS
 
     rows = []
+    # A settings sweep times a model whose alternative settings mostly agree with the
+    # default even where one disagrees, so it can time more models than agree.
+    over = False
     for e in entries:
         corpus = e.get("corpus") or {}
         outcomes = e.get("outcomes") or {}
@@ -1481,6 +1485,9 @@ def _sweeps_section(entries: list[dict[str, Any]], figures: list[str]) -> list[s
         if corpus.get("n_models") is not None:
             where += f" ({corpus['n_models']})"
         figure = e.get("figure")
+        sweep = SWEEPS.get(e["sweep"])
+        over = over or bool(sweep and sweep.kind == "settings"
+                            and timed > outcomes.get("PASS", 0))
         rows.append([f"[{e['sweep']}]({e['snapshot']}/summary.md)", where, result, timing,
                      f"[rows.csv]({e['snapshot']}/rows.csv)",
                      f"[view](sweeps/{plots.FIGURE_DIR}/{figure})"
@@ -1489,8 +1496,11 @@ def _sweeps_section(entries: list[dict[str, Any]], figures: list[str]) -> list[s
              "A sweep compares BNGsim with another simulator, or compares two settings of "
              "BNGsim, on every model in a large collection (a corpus), such as BioModels. "
              "Sweeps are not counted in the totals above. In each timing figure, a point is "
-             "one model on which the two answers agreed, and the axes are logarithmic. The "
-             "table below the figures lists the sweeps.", ""]
+             "one model on which the two answers agreed, and the axes are logarithmic."
+             + (" Where an axis label says start-up included, the simulator was started as "
+                "a new process for each run, and its time includes that start-up."
+                if {"legacy-parity.svg", "network-free.svg"} & set(figures) else "")
+             + " The table below the figures lists the sweeps.", ""]
     for name in figures:
         names = [e["sweep"] for e in entries if e.get("figure") == name]
         sweeps = f" Sweep{'s' if len(names) != 1 else ''}: {_join(names)}." if names else ""
@@ -1501,7 +1511,11 @@ def _sweeps_section(entries: list[dict[str, Any]], figures: list[str]) -> list[s
               "figures</summary>", "",
               "Agree gives the number of models on which the answers agreed (the rows of "
               "the sweep's rows.csv with the outcome PASS), and timed gives the number with "
-              "a time. The summary of each sweep says how it was run and gives every "
+              "a time."
+              + (" In a settings sweep, a model is still timed when one alternative setting "
+                 "disagrees with the default, so timed can be larger than agree."
+                 if over else "")
+              + " The summary of each sweep says how it was run and gives every "
               "outcome.", "",
               *_table(["sweep", "corpus (models)", "agree", "timed", "data", "figure"],
                       "llrrll", rows),
@@ -1676,7 +1690,10 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
                 used.add(e)
             elif r is not None:
                 cell = NOT_TIMED_CELLS.get(r.get("status") or "", r.get("status") or "–")
-                used.add(e)
+                # A simulator that does not apply to any member gets no column of
+                # dashes (COPASI in sens-sbml).
+                if cell != "–":
+                    used.add(e)
             else:
                 cell = "–"
             cells.append(cell)

@@ -301,6 +301,10 @@ def test_the_landing_page_embeds_the_sharding_figure(tmp_path):
     assert "Wall-clock speedup" in svg and "Parallel efficiency" in svg
     benefit = figures[out / "sharding" / "figures" / "benefit.svg"]
     assert "<svg" in benefit and "</svg>" in benefit
+    # A panel's title puts the model on a line of its own, so a long model id does not
+    # run into the next panel's title.
+    assert "<!-- (a) " in benefit and ": " not in benefit.split("<!-- (a) ")[1].split("-->")[0]
+    assert " parameters, best " in benefit
     # One series per member and setting, from the snapshot's own rows.
     rows = list(csv.DictReader((out / idx["sharding"][0]["csv"]).open()))
     series = plots._sharding_series(rows)
