@@ -138,6 +138,7 @@ counts as current: run it again with `--force`.
 | `pixi run bench gather` | collect results into `reports/`, with a readable `reports/summary.md` |
 | `pixi run bench publish SUITE` | write a complete suite's results, scrubbed of where they ran, to `published/` for committing, with a README for people and the index [`published/README.md`](published/README.md); format in [docs/published_format.md](docs/published_format.md) |
 | `pixi run bench publish --index` | regenerate every published README and the index from the committed data |
+| `pixi run bench showcase publish PROBLEM` | write a showcase's results to [`showcases/`](docs/showcases.md#publishing-a-showcase), beside `published/`: large applications measured once, not for every release |
 | `pixi run bench staleness` | which published snapshots are out of date (a newer bngsim on PyPI, or changed members, models, protocols, verdicts, harness or engine pins), and why |
 | `pixi run bench sweep list` | the sweeps, kept apart from the suites: BNGsim against one other engine over a whole public corpus, and BNGsim against its own defaults, one setting at a time; see [docs/sweeps.md](docs/sweeps.md) |
 
