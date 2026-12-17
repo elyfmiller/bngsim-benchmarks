@@ -1342,6 +1342,9 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
     # Parameter sharding is a separate BNGsim-only study (bench.sharding), like
     # standards and sweeps outside the core suites and their totals.
     from . import sharding
+    # The showcases are kept apart, in showcases/ beside published/ (bench.showcase):
+    # the page only points to them.
+    from . import showcase
 
     return {"schema": INDEX_SCHEMA, "bngsim_release": release,
             "shown_release": None if shown_version is None else {
@@ -1356,6 +1359,7 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
             "standards": standards.index(published),
             "sweeps": sweeps_index(published),
             "sharding": sharding.index(published),
+            "showcases": showcase.index(published.parent / showcase.DIR),
             "generated_by": "bench publish --index", "formats": FORMAT_DOC}
 
 
@@ -2037,6 +2041,29 @@ def _sharding_section(entry: dict[str, Any] | None,
             f"![{plots.SHARDING_TITLE}](sharding/{plots.FIGURE_DIR}/{plots.SHARDING_FIGURE})"]
 
 
+def _showcases_section(entries: list[dict[str, Any]]) -> list[str]:
+    """The landing page's pointer to the showcases (``showcases/``), empty when there are
+    none."""
+    if not entries:
+        return []
+    from . import showcase
+
+    base = f"../{showcase.DIR}"
+    items = []
+    for e in entries:
+        b = e.get("bngsim") or {}
+        node = (e.get("node_type") or "").replace(" | ", ", ")
+        items.append(f"- [{e['model']}: {e['study_title']}]({base}/{e['readme']}), "
+                     f"measured with bngsim {b.get('version')}"
+                     + (f" on {node}" if node else "") + ".")
+    return ["", "## Showcases", "",
+            "We also ran a few large applications in full. They are too costly to repeat "
+            "for every bngsim release, so we report them separately, in "
+            f"[showcases]({base}/{README}), each with the bngsim build, the other "
+            "simulators and the computer it was measured with. They are not counted in "
+            "the totals above.", "", *items]
+
+
 def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
     """The landing page's standards-conformance section, empty when there is none."""
     if not entries:
@@ -2195,6 +2222,7 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
         ("Correctness", "correctness", suites), ("Suites", "suites", suites),
         ("Sweeps", "sweeps", sweeps), ("Parameter sharding", "parameter-sharding", sharding),
         ("Standards conformance", "standards-conformance", standards),
+        ("Showcases", "showcases", idx.get("showcases")),
         ("Status", "status", True)) if on]
     lines = ["# Benchmark results", ""]
     if version:
@@ -2223,6 +2251,7 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
         *_sweeps_section(sweeps, figures),
         *_sharding_section(sharding[0] if sharding else None, published),
         *_standards_section(standards),
+        *_showcases_section(idx.get("showcases") or []),
         *_status_section(idx, seen, version),
     ]
     return "\n".join(lines) + "\n"

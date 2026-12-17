@@ -11,6 +11,10 @@
                                      snapshot's CSVs and README.md from the committed data
     bench sharding publish           the parameter-sharding study, scrubbed, into
                                      published/sharding/ (to commit)
+    bench showcase publish PROBLEM   a showcase's study, scrubbed, into showcases/ (to
+                                     commit), beside published/ (docs/showcases.md)
+    bench showcase index             regenerate showcases/README.md, index.json and every
+                                     study's tables, README.md and figures
     bench staleness                  which published snapshots are out of date, and why
     bench fetch-bionetgen            download and check BioNetGen
     bench fetch-models [PATTERN...]  download and check the pinned model files
@@ -1020,6 +1024,39 @@ def cmd_sharding(args) -> int:
     raise AssertionError(args.sharding_cmd)
 
 
+def cmd_showcase(args) -> int:
+    from . import showcase
+    from .publish import PublishError, default_slurm_config
+    from .results import fingerprints_now
+
+    if args.showcase_cmd == "publish":
+        problems = specs.load_all(args.problems)
+        jobs = jobs_mod.jobs_for(problems)
+        try:
+            dest = showcase.publish(problems, jobs, args.problem, args.results, args.out,
+                                    fingerprints_now(), root=args.root, study=args.study,
+                                    slurm_config=default_slurm_config(args.root))
+        except PublishError as exc:
+            print(f"bench showcase publish: {exc}", file=sys.stderr)
+            return 1
+        print(f"published the showcase -> {dest}")
+        print("run `bench publish --index` so the results page points to it",
+              file=sys.stderr)
+        return 0
+    if args.showcase_cmd == "index":
+        try:
+            written = showcase.write(showcase.generated(args.out))
+        except PublishError as exc:
+            print(f"bench showcase index: {exc}", file=sys.stderr)
+            return 1
+        for path in written:
+            print(f"wrote {path}")
+        if not written:
+            print("every generated showcase file is up to date")
+        return 0
+    raise AssertionError(args.showcase_cmd)
+
+
 def cmd_doctor(args) -> int:
     import locale
 
@@ -1322,6 +1359,28 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--root", type=Path, default=ROOT,
                    help="the checkout the results were made in (for scrubbing)")
     q.set_defaults(fn=cmd_sharding)
+
+    p = sub.add_parser("showcase", help="publish a showcase's results to showcases/ "
+                       "(docs/showcases.md)")
+    ss = p.add_subparsers(dest="showcase_cmd", required=True)
+    q = ss.add_parser("publish", help="publish one study of a showcase problem")
+    q.add_argument("problem", help="the showcase problem's id")
+    q.add_argument("--study", default=None,
+                   help="the study to publish (default: the problem's only one)")
+    q.add_argument("--problems", type=Path, default=ROOT / "problems",
+                   help="problem specs (default: ./problems)")
+    q.add_argument("--results", type=Path, default=ROOT / "results",
+                   help="per-job results (default: ./results)")
+    q.add_argument("--out", type=Path, default=ROOT / "showcases",
+                   help="the showcases' results (default: ./showcases)")
+    q.add_argument("--root", type=Path, default=ROOT,
+                   help="the checkout the results were made in (for scrubbing)")
+    q.set_defaults(fn=cmd_showcase)
+    q = ss.add_parser("index", help="regenerate the showcases' index and every study's "
+                      "tables, README.md and figures from the committed job records")
+    q.add_argument("--out", type=Path, default=ROOT / "showcases",
+                   help="the showcases' results (default: ./showcases)")
+    q.set_defaults(fn=cmd_showcase)
 
     from . import sweep_cli
     from .sens_conformance import add_parser as add_sens_conformance

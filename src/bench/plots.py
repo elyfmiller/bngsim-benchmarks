@@ -850,8 +850,162 @@ def generated(published: Path | str, version: str | None = None) -> dict[Path, s
             for name in available(published, version)}
 
 
-__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "ONE_CHUNK_GAP", "SHARDING_BENEFIT",
+# --------------------------------------------------------------------------- #
+# Showcases (bench.showcase): figures in a study's own snapshot, from its tables
+# --------------------------------------------------------------------------- #
+# Each method keeps its hue and marker in both gradient figures, in this order: BNGsim's
+# forward method (staggered, and sharded over cores), BNGsim's simultaneous corrector,
+# AMICI's forward method, AMICI's adjoint method. Four of the validated slots above
+# (CVD separation passes; contrast with white is below 3:1 for three, so each also has
+# its marker, and the page's tables carry every value).
+GRADIENT_ROWS = ("bngsim_gradient", "bngsim_simultaneous_gradient", "amici_gradient",
+                 "amici_adjoint")
+GRADIENT_STYLE = {row: (SERIES_COLORS[i], SERIES_MARKERS[i])
+                  for i, row in enumerate(GRADIENT_ROWS)}
+
+
+def _number_or_none(text: Any) -> float | None:
+    try:
+        x = float(text)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
+def _plain_axes(ax) -> None:
+    ax.tick_params(labelsize=7)
+    ax.grid(axis="y", which="major", color="0.9", lw=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+
+
+def _line_kw(row: str) -> dict[str, Any]:
+    color, marker = GRADIENT_STYLE[row]
+    return dict(color=color, marker=marker, lw=1.5, ms=6, markeredgecolor="white",
+                markeredgewidth=0.6, zorder=3)
+
+
+def _empty(ax, text: str) -> None:
+    ax.text(0.5, 0.5, text, ha="center", va="center", transform=ax.transAxes,
+            fontsize=8, color="0.4")
+    ax.set_xticks([])
+    ax.set_yticks([])
+
+
+def gradient_cost_figure(rows: list[dict[str, str]], names: dict[str, str], *,
+                         label: str = "") -> str:
+    """One log-log panel on a gradient study's ``gradient_cost.csv``: each method's
+    seconds against the number of parameters, at the points that passed, with the 95%
+    interval where the point was timed in rounds."""
+    passed = [r for r in rows if r.get("outcome") == "PASS"]
+    conditions = next((r["conditions"] for r in passed if r.get("conditions")), "")
+    with plt.rc_context(RC):
+        fig, ax = plt.subplots(figsize=(5.6, 4.4), layout="constrained")
+        series = []
+        for row in GRADIENT_ROWS:
+            pts = sorted((int(r["n_p"]), _number_or_none(r["seconds"]),
+                          _number_or_none(r.get("ci_low_s")), _number_or_none(r.get("ci_high_s")))
+                         for r in passed if r["row"] == row
+                         and _number_or_none(r["seconds"]) is not None)
+            if pts:
+                series.append((row, pts))
+        if not series:
+            _empty(ax, "no timed points")
+            return _svg(fig)
+        for row, pts in series:
+            xs = [p[0] for p in pts]
+            ys = [p[1] for p in pts]
+            low = [p[1] - p[2] if p[2] is not None else 0.0 for p in pts]
+            high = [p[3] - p[1] if p[3] is not None else 0.0 for p in pts]
+            ax.errorbar(xs, ys, yerr=[low, high], label=names.get(row, row), capsize=2,
+                        elinewidth=0.8, **_line_kw(row))
+        ax.set_xscale("log")
+        ax.set_yscale("log")
+        xs = sorted({p[0] for _, pts in series for p in pts})
+        ax.set_xticks(xs, [f"{x:,}" for x in xs])
+        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+        ax.set_xlabel("number of parameters differentiated, $N_p$", fontsize=8)
+        ax.set_ylabel(f"seconds over the {conditions} conditions" if conditions
+                      else "seconds", fontsize=8)
+        _plain_axes(ax)
+        ax.legend(loc="upper left", fontsize=7, frameon=False)
+        if label:
+            fig.suptitle(label, fontsize=9)
+    return _svg(fig)
+
+
+def cores_figure(rows: list[dict[str, str]], *, label: str = "") -> str:
+    """Two panels on a gradient study's ``cores.csv`` (one N_p): (a) the wall-clock
+    seconds of BNGsim's sharded gradient against the number of cores, from its 1-core
+    time, with the ideal (the 1-core time over the cores) and AMICI's adjoint on one
+    core; (b) the CPU time summed over the cores, against the 1-core time."""
+    done = sorted((r for r in rows if not r.get("not_combined")
+                   and _number_or_none(r.get("sharded_s")) is not None),
+                  key=lambda r: int(r["cores"]))
+    n_ps = sorted({int(r["n_p"]) for r in done})
+    with plt.rc_context(RC):
+        fig, (ax_w, ax_c) = plt.subplots(1, 2, figsize=(10.5, 4.4), layout="constrained")
+        if not done:
+            for ax in (ax_w, ax_c):
+                _empty(ax, "no combined core counts")
+            return _svg(fig)
+        done = [r for r in done if int(r["n_p"]) == n_ps[-1]]
+        one = _number_or_none(done[0].get("one_core_s"))
+        cores = [int(r["cores"]) for r in done]
+        wall = [float(r["sharded_s"]) for r in done]
+        core_s = [_number_or_none(r.get("sharded_core_s")) for r in done]
+        xs_all = ([1] if one is not None else []) + cores
+        bngsim = "BNGsim, forward (staggered), sharded"
+        if one is not None:
+            ax_w.plot(xs_all, [one / x for x in xs_all], color="0.55", lw=0.9, ls=":",
+                      zorder=1)
+            ax_w.text(xs_all[-1], one / xs_all[-1], "ideal ", fontsize=7, color="0.35",
+                      ha="right", va="top")
+        ax_w.plot(xs_all, ([one] if one is not None else []) + wall, label=bngsim,
+                  **_line_kw("bngsim_gradient"))
+        adj = [(c, _number_or_none(r.get("adjoint_s"))) for c, r in zip(cores, done)]
+        adj = [(c, a) for c, a in adj if a is not None]
+        if adj:
+            ax_w.plot([c for c, _ in adj], [a for _, a in adj],
+                      label="AMICI, adjoint (1 core)", **_line_kw("amici_adjoint"))
+        ax_w.set_yscale("log")
+        ax_w.set_ylabel("wall-clock seconds over the conditions", fontsize=8)
+        ax_w.set_title("(a) Wall-clock time", fontsize=9, pad=5)
+        pts = [(c, s) for c, s in zip(cores, core_s) if s is not None]
+        if one is not None:
+            ax_c.axhline(one, color="0.55", lw=0.9, ls=":", zorder=1)
+            ax_c.text(xs_all[-1], one, "1 core ", fontsize=7, color="0.35",
+                      ha="right", va="bottom")
+        ax_c.plot(([1] if one is not None else []) + [c for c, _ in pts],
+                  ([one] if one is not None else []) + [s for _, s in pts],
+                  **_line_kw("bngsim_gradient"))
+        adj_c = [(c, _number_or_none(r.get("adjoint_core_s"))) for c, r in zip(cores, done)]
+        adj_c = [(c, a) for c, a in adj_c if a is not None]
+        if adj_c:
+            ax_c.plot([c for c, _ in adj_c], [a for _, a in adj_c],
+                      **_line_kw("amici_adjoint"))
+        top = max([s for _, s in pts] + ([one] if one is not None else []))
+        ax_c.set_ylim(0.0, top * 1.15)
+        ax_c.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
+            lambda v, _pos: f"{v:,.0f}"))
+        ax_c.set_ylabel("CPU time summed over the cores (core-seconds)", fontsize=8)
+        ax_c.set_title("(b) CPU time", fontsize=9, pad=5)
+        for ax in (ax_w, ax_c):
+            ax.set_xscale("log", base=2)
+            ax.set_xticks(xs_all, [f"{x:,}" for x in xs_all])
+            ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+            ax.set_xlabel(f"cores (N$_p$ = {n_ps[-1]:,})", fontsize=8)
+            _plain_axes(ax)
+        fig.legend(loc="outside lower center", ncol=2, fontsize=7, frameon=False)
+        if label:
+            fig.suptitle(label, fontsize=9)
+    return _svg(fig)
+
+
+__all__ = ["FIGURE_DIR", "FIGURES", "FIGURE_FOR", "GRADIENT_ROWS", "GRADIENT_STYLE",
+           "ONE_CHUNK_GAP", "SHARDING_BENEFIT",
            "SHARDING_BENEFIT_FIGURE", "SHARDING_BENEFIT_TITLE", "SHARDING_FIGURE",
-           "SHARDING_TITLE", "available", "benefit_figure",
-           "figure_for", "generated", "one_chunk_gaps", "sharding_figure",
-           "sharding_generated"]
+           "SHARDING_TITLE", "available", "benefit_figure", "cores_figure",
+           "figure_for", "generated", "gradient_cost_figure", "one_chunk_gaps",
+           "sharding_figure", "sharding_generated"]

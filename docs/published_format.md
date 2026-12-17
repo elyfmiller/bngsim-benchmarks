@@ -40,6 +40,10 @@ published/sharding/figures/benefit.svg   the members sharding helps: wall and CP
     jobs/<job id>.json   every sharding job's full scrubbed result record
 ```
 
+Showcase demonstrations are published apart, in `showcases/` beside `published/`, with
+a format of their own ([docs/showcases.md](showcases.md#publishing-a-showcase)). The
+results page points to them.
+
 Publishing a snapshot replaces the one before it (`publish.replace_older`), in every
 track: a suite, a full sweep, a standards set, parameter sharding. `published/` holds
 one bngsim release's results, not a history of them; git history holds the rest. The
@@ -354,13 +358,14 @@ drift from the data:
   compare the shared parameter vectors and have no single objective. A `psa` suite's
   table shows BNGsim's time at each N_c beside its exact SSA, with whether the scaled
   means agree with the exact ones. Then **Sweeps** (the figures first, the table of the
-  sweeps behind them folded), **Parameter sharding** and **Standards conformance**, and
-  last **Status**, every suite's snapshot, whether it is shown and why it is out of
-  date. Each suite's heading links to its full results. The page calls a correctness
-  job a test.
-  `index.json` records those tracks in their own `standards`, `sweeps` and
-  `sharding` arrays (below), so none enters the core `suites` totals. Its `schema` is
-  2. `index.json` also records the newest bngsim release seen on PyPI
+  sweeps behind them folded), **Parameter sharding**, **Standards conformance**,
+  **Showcases** (a pointer to `showcases/`, when it holds a study), and last
+  **Status**, every suite's snapshot, whether it is shown and why it is out of date.
+  Each suite's heading links to its full results. The page calls a correctness job a
+  test. `index.json` records those tracks in their own `standards`, `sweeps` and
+  `sharding` arrays (below), so none enters the core `suites` totals, and the
+  showcases' snapshots in a `showcases` array (the entries of `showcases/index.json`).
+  Its `schema` is 2. `index.json` also records the newest bngsim release seen on PyPI
   (`bngsim_release`: the newest `version`, every final release in `releases`, and the
   day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
   whose results are provisional (`provisional_releases`, each with why, also said at the
