@@ -75,7 +75,9 @@ Its gradient-cost study (`gradient-time-course`) is the time-course arm of #67: 
 problem's auto correctness job, the six `course-np=` points and the 81
 `course-shard-np=` jobs, 88 in all. Its page reports each method's cost against N_p,
 the N_p from which AMICI's adjoint is the cheaper one, and BNGsim's gradient split over
-2 to 1,024 cores. To publish it, run every job of the study with one bngsim build and
+2 to 1,024 cores. The five points below 4,088 are optional: with the correctness job,
+the 4,088 point (the 1-core time) and the sharded jobs alone, 83 jobs, the page reports
+the cost at N_p = 4,088 and the split over the cores. To publish it, run every job of the study with one bngsim build and
 one version of each reference engine, whichever you choose, the timings on one node type
 with one timing worker a node (`timing_workers: 1`) so that each sharded job has the node
 to itself, then publish it:
@@ -86,6 +88,8 @@ bench submit course-np= course-shard-np= --kind timing
 bench showcase publish pan_cancer_drug_response_froehlich2018
 bench publish --index
 ```
+
+Without the optional points, submit `course-np=4088/ course-shard-np=` instead.
 
 The steady-state arm of #67 and the fit are not studies yet.
 
@@ -103,7 +107,8 @@ showcases/README.md      every study's snapshot (generated)
 showcases/index.json     the same, machine-readable (generated)
 showcases/<problem>/<study>/bngsim-<version>-<build commit>/
     manifest.json        the problem and the study; BNGsim, the other engines and the
-                         node type; the protocol; every job; each job record's SHA-256
+                         node type; the protocol; every job, and the optional ones left
+                         out; each job record's SHA-256
     <table>.csv          the study's tables, from the job records (generated)
     README.md            the study's page, with its figures (generated)
     <figure>.svg         the figures, from the tables (generated)
@@ -119,7 +124,11 @@ job needs a result of the job as the spec now defines it (apart from the referen
 engines' versions it was run with), all from one BNGsim build and one version of each
 reference engine, every timing from one node type; each timing's correctness result must
 let it run, and every timing must have passed. A study is run once, so a timing that
-failed is run again (`bench run PATTERN --force`) rather than published as a gap.
+failed is run again (`bench run PATTERN --force`) rather than published as a gap. A
+study may mark some of its jobs optional. One of those joins the snapshot only if its
+result passed and is part of the same run (one build, the same reference versions and
+node type); otherwise publishing leaves it out, prints it, and the manifest's
+`left_out` says why.
 Records are scrubbed by the suite publisher's rules, and publishing refuses if a host
 name, scheduler job id or local path survives. A study keeps one snapshot: a later one,
 if its author publishes one, replaces it, and the old one stays in git history.

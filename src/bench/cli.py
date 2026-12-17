@@ -1039,6 +1039,9 @@ def cmd_showcase(args) -> int:
             print(f"bench showcase publish: {exc}", file=sys.stderr)
             return 1
         print(f"published the showcase -> {dest}")
+        manifest = json.loads((dest / showcase.MANIFEST).read_text(encoding="utf-8"))
+        for e in manifest.get("left_out") or []:
+            print(f"left out (optional): {e['job_id']}: {e['reason']}", file=sys.stderr)
         print("run `bench publish --index` so the results page points to it",
               file=sys.stderr)
         return 0

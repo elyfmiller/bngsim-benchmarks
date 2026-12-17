@@ -27,7 +27,7 @@ from .jobs import CORRECTNESS, TIMING, Job
 from .showcase import Study
 
 NAME = "gradient-time-course"
-TITLE = "Cost of a gradient against the number of parameters, over a time course"
+TITLE = "Cost of a gradient over a time course"
 COST_CSV = "gradient_cost.csv"
 CORES_CSV = "cores.csv"
 COST_FIGURE = "gradient-cost.svg"
@@ -76,6 +76,14 @@ def _point(job: Job) -> bool:
     return (job.capability == sens.CAPABILITY and job.kind == TIMING
             and (sens_np.is_sweep_setting(job.setting)
                  or sens_np_shard.is_shard_setting(job.setting)))
+
+
+def optional(problem: specs.Problem, job: Job) -> bool:
+    """The sweep's points the cores table does not need, whose 1-core times are the
+    sharded points': the study can be published without them (``showcase.publish``)."""
+    shard = sens_np_shard.shard_spec(problem)
+    return (shard is not None and sens_np.is_sweep_setting(job.setting)
+            and sens_np.n_p_of(job.setting) not in shard.get("points", ()))
 
 
 def study_jobs(problem: specs.Problem, jobs: list[Job]) -> list[Job]:
@@ -306,7 +314,8 @@ def _crossover(rows: list[dict[str, str]], other: str) -> dict[str, Any] | None:
     if not points:
         return None
     faster = [n for n, a, b in points if a < b]
-    out = {"faster": faster, "last": points[-1][0], "n_p": None}
+    out = {"faster": faster, "points": [n for n, _, _ in points], "last": points[-1][0],
+           "n_p": None}
     if not faster:
         return {**out, "case": "none"}
     if len(faster) == len(points):
@@ -317,14 +326,32 @@ def _crossover(rows: list[dict[str, str]], other: str) -> dict[str, Any] | None:
     return {**out, "case": "some"}
 
 
+def _one_point_sentence(cases: dict[str, dict[str, Any]]) -> str:
+    """Whether AMICI's adjoint was faster than each forward method, at the one N_p that
+    both were timed at."""
+    n_p = next(iter(cases.values()))["last"]
+    faster = [IN_SENTENCE[row] for row, c in cases.items() if c["faster"]]
+    slower = [IN_SENTENCE[row] for row, c in cases.items() if not c["faster"]]
+    out = f"At N<sub>p</sub> = {_n(n_p)}, AMICI's adjoint method was "
+    if faster:
+        out += "faster than " + summary._join(faster)
+        if slower:
+            out += ", and not faster than " + summary._join(slower)
+    else:
+        out += "not faster than " + summary._join(slower)
+    return out + "."
+
+
 def _crossover_sentences(rows: list[dict[str, str]]) -> list[str]:
     """When AMICI's adjoint became faster than BNGsim's forward method and than its own,
     in as few sentences as the cases allow."""
     found, other_cases = [], []
-    for row in ("bngsim_gradient", "amici_gradient"):
-        c = _crossover(rows, row)
-        if c is None:
-            continue
+    cases = {row: _crossover(rows, row) for row in ("bngsim_gradient", "amici_gradient")}
+    cases = {row: c for row, c in cases.items() if c is not None}
+    if cases and all(len(c["points"]) == 1 for c in cases.values()) \
+            and len({c["last"] for c in cases.values()}) == 1:
+        return [_one_point_sentence(cases)]
+    for row, c in cases.items():
         name = IN_SENTENCE[row]
         if c["case"] == "from":
             found.append((name, c))
@@ -389,7 +416,16 @@ def _cost_section(m: dict[str, Any], rows: list[dict[str, str]]) -> list[str]:
         how.append(f"Above {_n(limit)} parameters, one round takes many hours, so each "
                    "condition was run once by each method, and these times have no "
                    "interval.")
-    lines = ["", "## Cost against the number of parameters", "", " ".join(how), ""]
+    left = sorted(sens_np.n_p_of(e["setting"]) for e in m.get("left_out") or []
+                  if sens_np.is_sweep_setting(e.get("setting")))
+    if left:
+        how.append("This snapshot leaves out the study's "
+                   + ("point" if len(left) == 1 else "points") + " at N<sub>p</sub> = "
+                   + summary._join([_n(n) for n in left])
+                   + " ([manifest.json](manifest.json) says why).")
+    heading = ("## Cost against the number of parameters" if len(points) > 1
+               else "## Cost of the gradient")
+    lines = ["", heading, "", " ".join(how), ""]
     finding = _crossover_sentences(rows)
     agree = [_number(r["agreement"]) for r in passed if _number(r["agreement"]) is not None]
     if agree:
@@ -403,13 +439,15 @@ def _cost_section(m: dict[str, Any], rows: list[dict[str, str]]) -> list[str]:
                        f"about {_ratio(of / conditions)} times as large. We derived these "
                        f"times (the column whole_problem_s of [{COST_CSV}]({COST_CSV})) and "
                        "did not measure them.")
-    lines += [" ".join(finding), "",
-              f"![{COST_TITLE}]({COST_FIGURE})", "",
-              f"Table 1. Seconds to compute the gradient over the {_n(conditions)} "
+    lines += [" ".join(finding), ""]
+    if _cost_figure(rows):
+        lines += [f"![{COST_TITLE}]({COST_FIGURE})", ""]
+    lines += [f"Table 1. Seconds to compute the gradient over the {_n(conditions)} "
               "conditions. The largest difference is that of the other gradients from "
               "the gradient of BNGsim's forward method (staggered), as above. Rounds is "
-              "the number of rounds of measurement. "
-              f"[{COST_CSV}]({COST_CSV}) gives each time's 95% confidence interval.", ""]
+              "the number of rounds of measurement."
+              + (f" [{COST_CSV}]({COST_CSV}) gives each time's 95% confidence interval."
+                 if rounds else ""), ""]
     table = []
     notes = []
     for n_p in points:
@@ -576,7 +614,7 @@ def readme(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> str:
     cite, doi = _cite(problem), _doi(problem)
     b = m.get("bngsim") or {}
     amici = ", ".join(str(v) for v in (m.get("engines") or {}).get("amici") or [])
-    points = proto.get("points") or []
+    points = sorted({int(r["n_p"]) for r in cost})
     passed = [r for r in cost if r["outcome"] == "PASS"]
     conditions = next((int(float(r["conditions"])) for r in passed if r["conditions"]), None)
     of = next((int(float(r["of_conditions"])) for r in passed if r["of_conditions"]), None)
@@ -584,9 +622,12 @@ def readme(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> str:
     model = ("the model of " + (f"[{cite}]({doi})" if doi else cite)
              + (f", which has {_n(size['species'])} species and {_n(size['reactions'])} "
                 "reactions" if size.get("species") and size.get("reactions") else ""))
+    what = ("how the cost of computing a gradient grows with the number of parameters, "
+            "N<sub>p</sub>," if len(points) > 1 else
+            "the cost of computing a gradient with respect to "
+            f"N<sub>p</sub> = {_n(points[0]) if points else ''} parameters")
     intro = (
-        "We measured how the cost of computing a gradient grows with the number of "
-        f"parameters, N<sub>p</sub>, in a large model: {model}. A gradient is the vector "
+        f"We measured {what} in a large model: {model}. A gradient is the vector "
         "of derivatives of an objective function with respect to the parameters, and a "
         "fit of a model to data computes one at every step. BNGsim computes a gradient "
         "by the forward method, which solves an extra set of equations for each "
@@ -602,12 +643,7 @@ def readme(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> str:
         "on a logarithmic scale, with data set to "
         f"{objective.get('data_factor'):g} times BNGsim's own values. The noise scale is "
         f"{objective.get('sigma_fraction_of_peak', 0) * 100:g}% of each observable's "
-        f"largest value. We computed the gradient with respect to N<sub>p</sub> of the "
-        f"{_n(proto.get('sensitivity_set'))} parameters of the model that the problem "
-        "estimates, for N<sub>p</sub> "
-        f"from {_n(points[0]) if points else ''} to {_n(points[-1]) if points else ''}. "
-        "Each set of parameters includes the smaller ones, and the other parameters "
-        "stay at their nominal values.")
+        "largest value. " + _parameters_sentence(points, proto.get("sensitivity_set")))
     corr = next((j for j in m.get("jobs") or [] if j.get("kind") == CORRECTNESS), None)
     measured = (
         f"We measured these results with bngsim {b.get('version')} (build "
@@ -636,6 +672,21 @@ def readme(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _parameters_sentence(points: list[int], of: Any) -> str:
+    """Which parameters the gradients are taken with respect to."""
+    estimated = f"{_n(of)} parameters of the model that the problem estimates"
+    if len(points) > 1:
+        return (f"We computed the gradient with respect to N<sub>p</sub> of the {estimated}, "
+                f"for N<sub>p</sub> from {_n(points[0])} to {_n(points[-1])}. Each set of "
+                "parameters includes the smaller ones, and the other parameters stay at "
+                "their nominal values.")
+    if points and of is not None and points[0] == int(of):
+        return f"We computed the gradient with respect to all {estimated}."
+    return (f"We computed the gradient with respect to "
+            f"{_n(points[0]) if points else ''} of the {estimated}, and the other "
+            "parameters stay at their nominal values.")
+
+
 def _node(text: str | None) -> str:
     return (text or "").replace(" | ", ", ")
 
@@ -646,13 +697,19 @@ def _label(m: dict[str, Any]) -> str:
             f"{_node(m.get('node_type')) or 'no timing node'}")
 
 
+def _cost_figure(cost: list[dict[str, str]]) -> bool:
+    """Whether the cost table has the two points or more that its figure needs."""
+    return len({int(r["n_p"]) for r in cost}) > 1
+
+
 def figures(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> dict[str, str]:
     cost = tables.get(COST_CSV) or []
-    out = {COST_FIGURE: plots.gradient_cost_figure(cost, ROW_NAMES, label=_label(m))}
+    out = ({COST_FIGURE: plots.gradient_cost_figure(cost, ROW_NAMES, label=_label(m))}
+           if _cost_figure(cost) else {})
     if tables.get(CORES_CSV):
         out[CORES_FIGURE] = plots.cores_figure(tables[CORES_CSV], label=_label(m))
     return out
 
 
 STUDY = Study(name=NAME, title=TITLE, applies=applies, jobs=study_jobs, protocol=protocol,
-              tables=tables, readme=readme, figures=figures)
+              tables=tables, readme=readme, figures=figures, optional=optional)

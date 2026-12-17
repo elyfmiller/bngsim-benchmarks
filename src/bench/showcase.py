@@ -35,9 +35,11 @@ on. So a record is judged by the environment it was run in, which its author cho
 by this checkout's: it must only be a result of the job as the spec now defines it, with
 the reference engines' versions it was run with (``_of_this_job``).
 
-**All or nothing.** Every job of the study must have a result, all from one BNGsim
+**All or nothing.** Every job the study needs must have a result, all from one BNGsim
 build and one version of each reference engine, the timings from one node type; every
-timing must have passed, beside a correctness result that lets it run. Records are
+timing must have passed, beside a correctness result that lets it run. A job the study
+marks optional joins only if its result passed and is part of that run; otherwise the
+manifest's ``left_out`` names it and says why. Records are
 scrubbed with the suite publisher's rules (host names, scheduler job ids, local paths),
 and publishing refuses if anything of that kind survives. A study keeps one snapshot: a
 later one, if its author publishes one, replaces it, and the old one stays in git
@@ -96,7 +98,9 @@ class Study:
 
     ``applies(problem)``: whether the problem's spec defines it. ``jobs(problem, jobs)``:
     its jobs, out of every job the specs define. ``protocol(problem)``: what the jobs
-    measure, for the manifest. ``tables(entries, records)``: each table's columns and
+    measure, for the manifest. ``optional(problem, job)``: whether the study can be
+    published without the job (``publish``). ``tables(entries, records)``: each table's
+    columns and
     rows, from the manifest's job entries and the job records (by job id). ``readme``
     and ``figures``: from the manifest and the tables as read back from their CSVs (every
     value a string), so that regenerating them from the committed files gives the same.
@@ -111,6 +115,7 @@ class Study:
                      dict[str, tuple[list[str], list[dict[str, Any]]]]]
     readme: Callable[[dict[str, Any], dict[str, list[dict[str, str]]]], str]
     figures: Callable[[dict[str, Any], dict[str, list[dict[str, str]]]], dict[str, str]]
+    optional: Callable[[specs.Problem, Job], bool] | None = None
 
 
 def _studies() -> dict[str, Study]:
@@ -203,15 +208,57 @@ def _of_this_job(job: Job, rec: dict[str, Any]) -> bool:
     return rec.get("key") == freshness_key(as_run, environment)
 
 
+def _ran_with(rec: dict[str, Any]) -> dict[str, str]:
+    """The reference engines' versions ``rec`` was run with (each as JSON text)."""
+    ran = ((rec.get("key_parts") or {}).get("job") or {}).get("definition") or {}
+    return {engine: json.dumps(version, sort_keys=True, default=str)
+            for engine, version in (ran.get(VERSIONS) or {}).items()}
+
+
 def _mixed_versions(records: list[dict[str, Any]]) -> list[str]:
     """The reference engines run at more than one version across ``records``."""
     seen: dict[str, set[str]] = {}
     for rec in records:
-        ran = ((rec.get("key_parts") or {}).get("job") or {}).get("definition") or {}
-        for engine, version in (ran.get(VERSIONS) or {}).items():
-            seen.setdefault(engine, set()).add(json.dumps(version, sort_keys=True,
-                                                          default=str))
+        for engine, version in _ran_with(rec).items():
+            seen.setdefault(engine, set()).add(version)
     return sorted(e for e, versions in seen.items() if len(versions) > 1)
+
+
+def _versions(records: list[dict[str, Any]]) -> dict[str, str]:
+    """Each reference engine's version across ``records`` (one each, ``_mixed_versions``
+    having found none run at two)."""
+    out: dict[str, str] = {}
+    for rec in records:
+        out.update(_ran_with(rec))
+    return out
+
+
+def _left_out(job: Job, rec: dict[str, Any], raw: dict[str, dict[str, Any]],
+              run: dict[str, Any]) -> str | None:
+    """Why an optional job's record is not part of the run the study's other jobs made
+    (``run``: their BNGsim build, reference versions and timing node type), or None when
+    it is and the job joins the study."""
+    if not _of_this_job(job, rec):
+        return "the record is of another definition of the job"
+    if rec.get("outcome") != "PASS":
+        return str(rec.get("outcome"))
+    if job.requires is not None:
+        req = raw.get(job.requires) or {}
+        allowed = (frozenset(job.requires_outcomes) if job.requires_outcomes is not None
+                   else _REQUIREMENT_SATISFIED)
+        if req.get("outcome") not in allowed:
+            return f"correctness {req.get('outcome')}"
+    b = (rec.get("environment") or {}).get("bngsim") or {}
+    if (b.get("version"), b.get("build_commit")) != run["build"]:
+        return f"another BNGsim build ({b.get('version')})"
+    other = sorted(e for e, v in _ran_with(rec).items()
+                   if e in run["versions"] and run["versions"][e] != v)
+    if other:
+        return f"another version of {', '.join(other)}"
+    node = (rec.get("environment") or {}).get("node_type")
+    if job.kind == TIMING and run["node_type"] is not None and node != run["node_type"]:
+        return "another node type"
+    return None
 
 
 def _hosts(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -244,24 +291,33 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
             slurm_config: Path | None = None, now: dt.datetime | None = None) -> Path:
     """Write ``showcases/<problem>/<study>/<label>/`` and the showcases' index; return
     the snapshot's directory. The study keeps the environment it was run in, whatever
-    this checkout's is (``_as_run``). A missing result refuses it, as do a record of
-    another definition of its job, more than one BNGsim build, version of a reference
-    engine or timing node type, a timing its correctness result does not let run, and
-    a timing that did not pass."""
+    this checkout's is (``_of_this_job``). A missing result of a job the study needs
+    refuses it, as do a record of another definition of its job, more than one BNGsim
+    build, version of a reference engine or timing node type, a timing its correctness
+    result does not let run, and a timing that did not pass. An optional job joins only
+    if its result is part of the same run (``_left_out``)."""
     results_dir, out_dir, root = Path(results_dir), Path(out_dir), Path(root)
     problem, chosen = choose(problems, problem_id, study)
-    mine = chosen.jobs(problem, jobs)
-    if not mine:
+    every = chosen.jobs(problem, jobs)
+    if not every:
         raise PublishError(f"{problem.id} defines no jobs for the study {chosen.name}")
+    optional = {j.id for j in every
+                if chosen.optional is not None and chosen.optional(problem, j)}
+    # The checks below are of the jobs the study needs; an optional job joins after
+    # them, only if it is part of the same run (``_left_out``).
+    mine = [j for j in every if j.id not in optional]
 
     raw: dict[str, dict[str, Any]] = {}
     missing = []
-    for job in mine:
+    left_out: list[dict[str, Any]] = []
+    for job in every:
         rec = read_result(results_dir, job)
-        if rec is None:
-            missing.append(f"{job.id}: no result")
-        else:
+        if rec is not None:
             raw[job.id] = rec
+        elif job.id in optional:
+            left_out.append({"job_id": job.id, "setting": job.setting, "reason": "no result"})
+        else:
+            missing.append(f"{job.id}: no result")
     if missing:
         raise PublishError(f"the {chosen.name} study of {problem.id} is not complete:\n  "
                            + _listed(missing))
@@ -317,6 +373,19 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
     version, build_commit = next(iter(builds))
     if not version or not build_commit:
         raise PublishError("the results do not name their BNGsim version and build")
+    run = {"build": (version, build_commit), "versions": _versions(records),
+           "node_type": node_types[0] if node_types else None}
+    for job in every:
+        if job.id in optional and job.id in raw:
+            why = _left_out(job, raw[job.id], raw, run)
+            if why is not None:
+                left_out.append({"job_id": job.id, "setting": job.setting, "reason": why})
+                del raw[job.id]
+    mine = [j for j in every if j.id in raw]
+    records = [raw[j.id] for j in mine]
+    timing_ids = [j.id for j in mine if j.kind == TIMING]
+    order = {j.id: i for i, j in enumerate(every)}
+    left_out.sort(key=lambda e: order[e["job_id"]])
     label = f"bngsim-{version}-{str(build_commit)[:12]}"
     dest = out_dir / problem.id / chosen.name / label
 
@@ -353,6 +422,7 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
         },
         "protocol": chosen.protocol(problem),
         "jobs": entries,
+        "left_out": left_out,
         "tables": sorted(texts),
         "records": {},
     }

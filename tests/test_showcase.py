@@ -358,7 +358,7 @@ def test_a_record_of_another_definition_of_its_job_is_refused(tmp_path):
     problems, jobs = _problems_and_jobs()
     mine = _study(problems, jobs)
     _write_all(mine, tmp_path / "results")
-    point = next(j for j in mine if j.setting.endswith("course-np=30"))
+    point = next(j for j in mine if j.setting.endswith("course-np=4088"))
     # Run with another output-time grid: its own key is consistent, but not the job's.
     rec = _record(point)
     rec["key_parts"]["job"]["definition"]["times"]["per_decade"] = 3
@@ -410,7 +410,7 @@ def test_results_from_two_bngsim_builds_are_refused(tmp_path):
     problems, jobs = _problems_and_jobs()
     mine = _study(problems, jobs)
     _write_all(mine, tmp_path / "results")
-    write_result(tmp_path / "results", mine[2], _record(mine[2], version="9.9.9"))
+    write_result(tmp_path / "results", mine[-1], _record(mine[-1], version="9.9.9"))
     with pytest.raises(PublishError, match="2 BNGsim builds"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
                          tmp_path / "showcases", root=tmp_path, now=NOW)
@@ -434,7 +434,7 @@ def test_a_failed_timing_is_refused_and_writes_nothing(tmp_path):
     mine = _study(problems, jobs)
     _write_all(mine, tmp_path / "results")
     group = next(j for j in mine if j.setting.endswith("cores=64-group=2of3"))
-    point = next(j for j in mine if j.setting.endswith("course-np=30"))
+    point = next(j for j in mine if j.setting.endswith("course-np=4088"))
     for job, outcome in ((group, "NOT_REPRODUCIBLE"), (point, "TIMEOUT")):
         write_result(tmp_path / "results", job, _record(job, outcome=outcome))
     with pytest.raises(PublishError, match="did not pass") as exc:
@@ -596,3 +596,81 @@ def test_the_crossover_sentences_claim_only_what_every_point_shows():
     assert showcase_gradient._crossover_sentences(back) == [
         "AMICI's adjoint method was faster than BNGsim's forward method (staggered) at "
         "N<sub>p</sub> = 100, but not at the other numbers of parameters we measured."]
+
+
+def _smaller_points(mine):
+    return sorted((j for j in mine if sens_np.is_sweep_setting(j.setting)
+                   and sens_np.n_p_of(j.setting) != 4088),
+                  key=lambda j: sens_np.n_p_of(j.setting))
+
+
+def test_the_smaller_points_are_optional(tmp_path, capsys):
+    # The correctness job, the 4,088 point (the cores table's 1-core time) and the
+    # sharded jobs are enough: the page is about the one point and the cores.
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    smaller = _smaller_points(mine)
+    assert [sens_np.n_p_of(j.setting) for j in smaller] == [10, 30, 100, 300, 1000]
+    for job in mine:
+        if job not in smaller:
+            write_result(tmp_path / "results", job, _record(job))
+    assert cli.main(["showcase", "publish", PROBLEM, "--results", str(tmp_path / "results"),
+                     "--out", str(tmp_path / "showcases"), "--root", str(tmp_path)]) == 0
+    err = capsys.readouterr().err
+    assert f"left out (optional): {smaller[0].id}: no result" in err
+    dest = showcase.snapshots(tmp_path / "showcases")[0]
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert len(manifest["jobs"]) == len(mine) - 5 == 83
+    assert sorted(e["job_id"] for e in manifest["left_out"]) == sorted(j.id for j in smaller)
+    assert {e["reason"] for e in manifest["left_out"]} == {"no result"}
+    assert not (dest / "gradient-cost.svg").exists() and (dest / "cores.svg").exists()
+    text = (dest / "README.md").read_text()
+    assert "## Cost of the gradient\n" in text and "gradient-cost.svg" not in text
+    assert ("This snapshot leaves out the study's points at N<sub>p</sub> = 10, 30, 100, "
+            "300 and 1,000 ([manifest.json](manifest.json) says why).") in text
+    assert ("At N<sub>p</sub> = 4,088, AMICI's adjoint method was faster than BNGsim's "
+            "forward method (staggered) and AMICI's forward method.") in text
+    assert "We computed the gradient with respect to all 4,088 parameters" in text
+    assert "| 1 | 1 | 4,088 | 2,044 |" in text
+    assert [int(r["n_p"]) for r in _csv(dest / "gradient_cost.csv")] == [4088] * 4
+    assert showcase.differing(showcase.generated(tmp_path / "showcases")) == []
+
+
+def test_an_optional_point_of_another_run_is_left_out(tmp_path):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    p10, p30, p100, p300, p1000 = _smaller_points(mine)
+    for job, rec in ((p10, _record(p10, node=OTHER_NODE)),
+                     (p30, _record(p30, version="0.19.0")),
+                     (p100, _record(p100, amici="1.2.0")),
+                     (p300, _record(p300, outcome="TIMEOUT"))):
+        write_result(tmp_path / "results", job, rec)
+    dest = showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
+                            tmp_path / "showcases", root=tmp_path, now=NOW)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert {e["job_id"]: e["reason"] for e in manifest["left_out"]} == {
+        p10.id: "another node type", p30.id: "another BNGsim build (0.19.0)",
+        p100.id: "another version of amici", p300.id: "TIMEOUT"}
+    kept = {e["job_id"] for e in manifest["jobs"]}
+    assert p1000.id in kept and not kept & {p10.id, p30.id, p100.id, p300.id}
+    assert not any(p.id in f for f in manifest["records"] for p in (p10, p30, p100, p300))
+    # Two points left: the cost against N_p, with its figure.
+    text = (dest / "README.md").read_text()
+    assert "## Cost against the number of parameters" in text
+    assert (dest / "gradient-cost.svg").exists()
+    assert "leaves out the study's points at N<sub>p</sub> = 10, 30, 100 and 300" in text
+
+
+def test_a_job_the_study_needs_is_not_optional(tmp_path):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    problem = next(p for p in problems if p.id == PROBLEM)
+    needed = [j for j in mine if not showcase_gradient.optional(problem, j)]
+    assert len(needed) == 83
+    for job in mine:
+        if job.id != needed[-1].id:
+            write_result(tmp_path / "results", job, _record(job))
+    with pytest.raises(PublishError, match="not complete"):
+        showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
+                         tmp_path / "showcases", root=tmp_path, now=NOW)
