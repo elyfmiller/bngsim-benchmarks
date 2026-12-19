@@ -490,8 +490,11 @@ def test_a_slice_runs_on_both_engines(tmp_path, monkeypatch):
     assert D.run(args) == 0
     rows = {e: D.read_rows(D.rows_path(args.results, e, "step_state")) for e in D.ENGINES}
     for e in D.ENGINES:
-        assert rows[e], f"{e} recorded no run"
-        assert {D.classify(r) for r in rows[e]} == {"right"}, rows[e]
+        assert len(rows[e]) == len(D.slice_points(D.by_name()["step_state"])), e
+    # bngsim's own suite marks where bngsim 0.20.0 is wrong (an output time
+    # 1 ulp off, #1799); everything else is right on both engines.
+    assert all(D.classify(r) == "right" or r["known"] for r in rows["bngsim"]), rows["bngsim"]
+    assert {D.classify(r) for r in rows["amici"]} == {"right"}, rows["amici"]
     # AMICI cannot be given a table function; bngsim says its columns are wrong.
     table = {e: D.read_rows(D.rows_path(args.results, e, "table_step_switch_time"))
              for e in D.ENGINES}
