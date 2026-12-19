@@ -459,9 +459,13 @@ def test_prepare_keeps_every_shards_entries(tmp_path, monkeypatch):
                         lambda cases, log=print: {c.name: {"in": True} for c in cases})
     args = types.SimpleNamespace(case="", family="", cache=tmp_path,
                                  point_budget=60.0, build_budget=60.0)
-    for shard in ("1/40", "2/40"):
-        D.prepare(types.SimpleNamespace(**vars(args), shard=shard))
-    cover = json.loads((tmp_path / D.NAME / "amici_coverage.json").read_text())
+    cover_path = tmp_path / D.NAME / "amici_coverage.json"
+    D.prepare(types.SimpleNamespace(**vars(args), shard="1/40"))
+    # A shard running alongside read the file before the first one wrote it,
+    # and writes after it: what it read held none of the first shard's cases.
+    cover_path.write_text("{}")
+    D.prepare(types.SimpleNamespace(**vars(args), shard="2/40"))
+    cover = json.loads(cover_path.read_text())
     want = {c.name for c in D.select(shard="1/40")} | {c.name for c in D.select(shard="2/40")}
     assert set(cover) == want
 
