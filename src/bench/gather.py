@@ -96,6 +96,15 @@ def _row(job: Job, rec: dict[str, Any], current: bool) -> dict[str, Any]:
                          "n_z_failures", "n_y_failures", "z_max", "y_max",
                          "annotations", "elapsed_sec")}
         row["verdicts"] = rec.get("verdicts") or {}
+    elif job.kind == CORRECTNESS and job.capability in DISCONTINUITY:
+        # A discontinuity case's runs on both engines, classed against the
+        # suite's exact answer (bench.capabilities.discontinuity).
+        m = rec.get("measurements") or {}
+        row["discontinuity"] = {k: m.get(k) for k in
+                                ("case", "family", "points", "counts", "passed",
+                                 "known_marked", "known_wrong", "left_out_by_suite",
+                                 "owes_refusal", "amici_coverage", "elapsed_sec")}
+        row["verdicts"] = rec.get("verdicts") or {}
     elif job.kind == CORRECTNESS and job.capability in SENSITIVITY:
         # A sensitivity verdict is a column error (bench.sensitivity): the worst
         # column's difference over its scale, per reference. A reference whose
@@ -243,6 +252,8 @@ SENSITIVITY = frozenset({"sens"})
 SHARDING = frozenset({"sens_shard"})
 # The DSMTS stochastic conformance cases: one Z/Y verdict per case.
 DSMTS = frozenset({"dsmts"})
+# bngsim's discontinuity suite: one case's runs on bngsim and AMICI.
+DISCONTINUITY = frozenset({"discontinuity"})
 
 
 def refuters(rec: dict[str, Any]) -> dict[str, list[str]]:
@@ -586,6 +597,8 @@ def render(reports: dict[str, list[dict[str, Any]]]) -> str:
         if name.endswith(CORRECTNESS):
             if capability in SHARDING:
                 lines += _sens_correctness_table(rows)
+            elif capability in DISCONTINUITY:
+                lines += _discontinuity_correctness_table(rows)
             elif capability in DSMTS:
                 lines += _dsmts_correctness_table(rows)
             elif capability in SENSITIVITY:
@@ -987,6 +1000,33 @@ def _sens_references_cell(r: dict[str, Any]) -> str:
     errs = [v.get("max_error") for v in agree.values() if isinstance(v.get("max_error"), (int, float))]
     word = "agree" if all(v.get("passed") for v in agree.values()) else "disagree"
     return f"references {word} with each other" + (f" ({max(errs):.2g})" if errs else "")
+
+
+def _discontinuity_correctness_table(rows: list[dict[str, Any]]) -> list[str]:
+    """One row per discontinuity case: each engine's classes against the exact
+    answer, bngsim's known-wrong marks, and the points bngsim's nightly leaves out."""
+    lines = [("| case | family | outcome | bngsim right | bngsim wrong silent | "
+              "AMICI right | AMICI answered, no answer | known wrong | left out | current |"),
+             "|---|---|---|---:|---:|---:|---:|---:|---:|---|"]
+    for r in rows:
+        d = r.get("discontinuity") or {}
+        counts = d.get("counts") or {}
+        b = counts.get("bngsim") or {}
+        a = counts.get("amici") or {}
+        left = (d.get("left_out_by_suite") or {}).get("points")
+        lines.append("| " + " | ".join([
+            str(d.get("case") or r["problem"]), str(d.get("family") or ""),
+            r["outcome"], _fmt(b.get("right"), "d"), _fmt(b.get("wrong_silent"), "d"),
+            _fmt(a.get("right"), "d"), _fmt(a.get("answered_where_none_exists"), "d"),
+            _fmt(d.get("known_wrong"), "d"), _fmt(left, "d"),
+            "yes" if r["current"] else "no",
+        ]) + " |")
+    lines += ["", ("*known wrong*: bngsim runs that are wrong (or refused) where the suite "
+                   "marks a known bngsim issue. *left out*: points per engine that bngsim's "
+                   "own nightly leaves out because their outcome depends on the step "
+                   "sequence; this set runs them. *answered, no answer*: AMICI returned a "
+                   "result where the case owes a refusal.")]
+    return lines
 
 
 def _dsmts_correctness_table(rows: list[dict[str, Any]]) -> list[str]:

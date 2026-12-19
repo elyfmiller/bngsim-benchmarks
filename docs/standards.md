@@ -1,6 +1,6 @@
 # Standards conformance
 
-Three conformance sets live outside the 10-member core suites. They are used
+Four conformance sets live outside the 10-member core suites. They are used
 whole, as their maintainers publish them, and are not representative model
 suites.
 
@@ -242,6 +242,76 @@ passes on AMICI 1.2.0; the older AMICI failure recorded in the paper is not
 assumed. The six runnable fixtures agree within the `1e-3` gate
 (`sens_max_relerr_signal` 8.0e-7 to 2.7e-4). No fixture required an arbitration
 verdict against BNGsim.
+
+## Discontinuity cases (`discontinuity`)
+
+bngsim's discontinuity suite, vendored at `lanl/bngsim` `v0.20.0`
+(`ffa0ddc5ec437847fc1930d5a5e821580dc19a83`) under
+`src/bench/_vendor/discontinuity/` with a SHA-256 for every file. It has 102
+cases in 10 families: rate laws that switch on time or state, events, pulses,
+clocks, sliding, coincident crossings, parked states, residual clocks and
+sawtooths. 94 cases have a hand-written closed-form answer, six a hand-written
+steady state, one is integrated branch by branch, and one has no answer and
+owes a refusal. The suite's own code runs each point and judges it, so a point
+means here what it means in bngsim.
+
+The cases were written to catch bngsim's failures during its integrator refactor
+(lanl/bngsim#1781), and bngsim's next integrator is being built against them.
+The set was not written neutrally, and the published page says so.
+
+### Points and engines
+
+The set runs every time course on bngsim's default ODE engine: 15,326 points per
+engine over parameter rows, tolerances from 1e-6 to 1e-12, output grids
+(including samples exactly at a crossing) and sets of sensitivity columns. It
+includes the 787 points per engine that bngsim's own nightly leaves out because
+their outcome depends on the exact step sequence; each row records the reason.
+The 42 steady-state points, the 40 diffrax-engine points and the suite's
+compiled/interpreted twins are left out: the first two are not time courses
+AMICI runs, and the twins test bngsim against itself. Nine cases have no ODE
+time-course points and therefore no rows.
+
+Both engines run each point at the case's own tolerances. bngsim runs as a user
+runs it, with its default switch handling and compiled-code choice. AMICI is
+built once per case and cached. Each run is classed by the suite's outcome and
+by everything the engine said while it ran (Python warnings, log lines, and
+bngsim's notices): `right`, `refused_as_owed`, `refused`,
+`answered_where_none_exists`, `wrong_warned`, `wrong_silent`,
+`solver_failure`, `crashed`, `timeout`, `cannot_express`, `reference_failed`
+or `harness_error`. AMICI has no way to refuse a run, so on the 704 points per
+engine where the case owes a refusal, an AMICI result is classed
+`answered_where_none_exists`, in its own column rather than as `wrong_silent`.
+
+### Commands
+
+The 102 cases are generated into `problems/standards/discontinuity_<case>.yaml`
+by `tools/build_discontinuity_specs.py`, so they are ordinary opt-in jobs:
+
+```sh
+python tools/build_discontinuity_specs.py   # regenerate after re-vendoring
+bench discontinuity list
+bench submit 'discontinuity/'               # 102 jobs; an ordinary bench run omits them
+bench discontinuity summarize               # record.json from the rows
+bench discontinuity publish                 # scrubbed snapshot
+bench publish --index                       # list it on the results page
+```
+
+A job builds its case for AMICI, runs both engines, and writes the per-point
+rows to `results/standards/discontinuity/rows/<engine>/<case>.jsonl`; its own
+record is `results/discontinuity/<case>/bngsim-amici/default/correctness.json`.
+`bench gather` reports one row per case. A job starts its case's rows over, so
+a result always belongs to the job key that wrote it. AMICI builds have a
+one-hour budget, except `many_switches_3000`, whose generated model needs four
+hours; its job's timeout is eight hours.
+
+`bench discontinuity publish` refuses a run whose 102 job records are not all
+current, whose rows do not cover every point of the 93 cases with points, or
+which holds a harness error. It writes
+`published/standards/discontinuity/<build>/` with `runs.csv` (one row per run,
+including `warned_by`, the ratios to tolerance and bngsim's known-issue mark),
+`record.json`, `amici_coverage.json`, `manifest.json` and a README with a class
+table per engine and family. `bench publish --index` adds the set to the
+standards section of `published/README.md` and `published/index.json`.
 
 ## Freshness and publishing
 

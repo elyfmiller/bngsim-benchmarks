@@ -1,7 +1,8 @@
 # Re-running the suites for a new bngsim release
 
 Every bngsim release is measured the same way: bump the pin, run every suite, every
-sweep and the DSMTS conformance set, collect the results, publish them.
+sweep and the standards conformance sets (DSMTS and discontinuity), collect the
+results, publish them.
 `tools/release_run.py` does each step (the sweeps' own steps are
 `tools/sweeps_run.py`'s, which it calls). A person starts each one with a single command
 and reviews what needs judgment: two pull requests (the bump, then the results) and any
@@ -11,14 +12,14 @@ disagreement the run finds that no one has explained yet.
 |---|---|---|
 | 1. notice | `tools/release_run.py check` (daily) | nothing; it exits 10 when a release waits |
 | 2. bump | `tools/release_run.py bump 0.19.0` | the bump PR: lock, verdict code, doctor, tests |
-| 3. run | `tools/release_run.py launch 0.19.0` (after the bump is merged), then `tools/sweeps_run.py launch 0.19.0` | nothing; each mails its report. The suites' launch also submits the opt-in DSMTS cases. |
+| 3. run | `tools/release_run.py launch 0.19.0` (after the bump is merged), then `tools/sweeps_run.py launch 0.19.0` | nothing; each mails its report. The suites' launch also submits the opt-in DSMTS and discontinuity cases. |
 | 4. watch | `tools/release_run.py status 0.19.0` | nothing |
-| 5. review | read the run report, the sweeps' report and `reports/dsmts-correctness.json` | each disagreement that stands, each new reference failure |
-| 6. publish | `tools/release_run.py publish 0.19.0` | the results PR (suites, sweeps and DSMTS) |
+| 5. review | read the run report, the sweeps' report, `reports/dsmts-correctness.json` and `reports/discontinuity-correctness.json` | each disagreement that stands, each new reference failure |
+| 6. publish | `tools/release_run.py publish 0.19.0` | the results PR (suites, sweeps and standards sets) |
 
 `tools/release_run.py go 0.19.0` does steps 2 and 3 in one command: it bumps, pushes the
 branch, opens the bump PR, and once the PR is merged launches the run (the suites and
-DSMTS), then the sweeps (with `--merge-on-green`, it waits for the PR's CI and merges it
+standards sets), then the sweeps (with `--merge-on-green`, it waits for the PR's CI and merges it
 itself). Otherwise
 nothing is pushed for you: `bump` and `publish` commit on a new branch and print the `git
 push` and `gh pr create` lines.
@@ -310,8 +311,9 @@ refuses unless `origin/main` pins VERSION (`--commit` names another commit). The
    `bench fetch-models` for every suite, then `bench doctor`, which must say READY (its
    output: `release-run/doctor-<partition>.txt`).
 3. **Correctness, on any node.** `bench submit --kind correctness` with
-   `slurm.correctness.yaml`, for every suite and for the DSMTS conformance set (the
-   `dsmts/` pattern, which names its opt-in jobs). `--kind correctness` packs no timing
+   `slurm.correctness.yaml`, for every suite and for the standards conformance sets
+   (the `dsmts/` and `discontinuity/` patterns, which name their opt-in jobs).
+   `--kind correctness` packs no timing
    job (a plain `bench submit` puts a correctness job and the timing jobs that need it in
    one array task, which would put correctness on the timing nodes too). A job one of
    whose units is too long for that config goes, whole, to a second array on
@@ -551,11 +553,11 @@ publish SUITE --out <publish worktree>/published` for every suite, then `bench p
 still incomplete is listed in the commit and the PR body, never published (to publish
 one before its last jobs finish, run `bench publish SUITE --allow-partial` from the run
 worktree: the snapshot is marked partial and lists each job with no result yet as
-pending; a stale result still refuses it). When the run includes the DSMTS conformance
-set (`RUN.json`'s `standards`), it also runs `bench standards dsmts publish` into the
-same worktree before the index, so `published/index.json` carries the standards array;
-a missing or incomplete set is listed and does not hold up the suites. It commits the
-snapshots.
+pending; a stale result still refuses it). When the run includes the standards
+conformance sets (`RUN.json`'s `standards`), it also runs `bench standards dsmts
+publish` and `bench discontinuity publish` into the same worktree before the index,
+so `published/index.json` carries the standards array; a missing or incomplete set is
+listed and does not hold up the suites. It commits the snapshots.
 
 Then the sweeps, in a second commit: each sweep the run launched that is complete
 (`bench sweep plan` shows none of its jobs missing, stale or waiting) is published with

@@ -110,6 +110,7 @@ These are used whole, as published by their maintainers:
 
 - the SBML Test Suite (semantic cases);
 - DSMTS (discrete stochastic model test suite);
+- bngsim's discontinuity suite (switches and events against exact answers);
 - AMICI's own forward-sensitivity test cases.
 
 They are conformance sets, not representative models. They are not core
@@ -120,7 +121,9 @@ Test Suite semantic cases as one artifact with per-case rows, and
 oracles and seven AMICI fixtures). DSMTS's 39 stochastic cases are generated
 into `problems/standards/` as opt-in `dsmts` jobs, run with
 `bench submit 'dsmts/'` and published with `bench standards dsmts publish`.
-See `docs/standards.md`.
+bngsim's 102 discontinuity cases are generated the same way as opt-in
+`discontinuity` jobs, run with `bench submit 'discontinuity/'` and published
+with `bench discontinuity publish`. See `docs/standards.md`.
 
 ### 3.2 Core suites
 

@@ -99,8 +99,9 @@ CONFIGS = (TIMING_CONFIG, TIMING_LONG_CONFIG, CORRECTNESS_CONFIG, CORRECTNESS_LO
 MANIFEST = "RUN.json"  # in the run worktree, beside the driver's own directory:
 STATE = "release-run"  # scripts, logs, doctor output and the report (git-ignored)
 # Conformance sets outside the core suites that a release runs and publishes too.
-# Their jobs are opt-in, so each is named by its pattern (bench submit 'dsmts/').
-STANDARDS = ("dsmts",)
+# Their jobs are opt-in, so each is named by its pattern (bench submit 'dsmts/',
+# bench submit 'discontinuity/').
+STANDARDS = ("dsmts", "discontinuity")
 # The sweeps' manifest (tools/sweeps_run.py), in the same run worktree, or in a worktree of
 # their own (<home>/sweeps-bngsim-VERSION) when they were launched without a release run.
 SWEEPS_MANIFEST = "SWEEPS.json"
@@ -3520,6 +3521,37 @@ def _publish_dsmts(run: Run, pub: Path) -> tuple[bool, str]:
     return True, f"{len(list(dest.iterdir()))} snapshot"
 
 
+def _publish_discontinuity(run: Run, pub: Path) -> tuple[bool, str]:
+    """Publish the discontinuity snapshot into the publication worktree, through a
+    temporary directory so a failed or partial publish leaves no files behind."""
+    tmp = pub / ".discontinuity-publish"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    results = run.results or run.path / "results"
+    r = run.run_bench(
+        ["discontinuity", "publish", "--problems", str(run.path / "problems"),
+         "--results", str(results / "standards" / "discontinuity"),
+         "--jobs-results", str(results), "--cache", str(run.path / ".cache"),
+         "--out", str(tmp), "--root", str(run.path)],
+        check=False, log="publish-discontinuity.txt")
+    if r.returncode != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        why = [ln for ln in (r.err or r.out).strip().splitlines()
+               if ln.strip() and not ln.lstrip().startswith("WARN ")]
+        return False, " ".join(why[:2])[:300] or f"exit {r.returncode}"
+    src = tmp / "standards" / "discontinuity"
+    if not src.is_dir():
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False, "the publish command wrote no discontinuity snapshot"
+    dest = pub / "published" / "standards" / "discontinuity"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dest)
+    shutil.rmtree(tmp)
+    return True, f"{len(list(dest.iterdir()))} snapshot"
+
+
 def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
     """``bench publish`` of every suite and conformance set into the publication
     worktree, then the index, and one commit; its body, or None when nothing is
@@ -3541,14 +3573,17 @@ def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
             skipped.append((suite, " ".join(why[:2])[:300]))
             say(f"NOT published {suite}: {why[0] if why else r.returncode}")
     standards_done = []
-    if "dsmts" in run.standards:
-        ok, info = _publish_dsmts(run, pub)
+    for name, publisher in (("dsmts", _publish_dsmts),
+                            ("discontinuity", _publish_discontinuity)):
+        if name not in run.standards:
+            continue
+        ok, info = publisher(run, pub)
         if ok:
-            standards_done.append(("dsmts", info))
-            say(f"published dsmts ({info})")
+            standards_done.append((name, info))
+            say(f"published {name} ({info})")
         else:
-            skipped.append(("dsmts", info))
-            say(f"NOT published dsmts: {info}")
+            skipped.append((name, info))
+            say(f"NOT published {name}: {info}")
     if not done and not standards_done:
         say("no suite or conformance set is complete: nothing published")
         return None

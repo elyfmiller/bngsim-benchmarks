@@ -16,3 +16,17 @@ LGPL licenses, and can be re-verified against the pinned upstream checkout with
 
 These are opt-in jobs: `bench submit 'dsmts/'` runs them, an ordinary `bench run`
 does not. See `docs/standards.md`.
+
+# Discontinuity cases
+
+The 102 `discontinuity_<case>.yaml` files are generated from bngsim's vendored
+discontinuity suite by:
+
+```sh
+python tools/build_discontinuity_specs.py
+```
+
+Do not edit them by hand. Each spec names its case in the vendored suite and
+pins the bngsim source file that defines the case's family at the vendored
+commit. They are opt-in jobs: `bench submit 'discontinuity/'` runs them, an
+ordinary `bench run` does not. See `docs/standards.md`.

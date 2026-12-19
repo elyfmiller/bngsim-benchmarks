@@ -468,6 +468,10 @@ def index(published: Path | str) -> list[dict[str, Any]]:
     from ..dsmts import index as dsmts_index
 
     out.extend(dsmts_index(published))
+    # bngsim's discontinuity suite: 102 switch/event cases on bngsim and AMICI.
+    from ..discontinuity.publish import index as discontinuity_index
+
+    out.extend(discontinuity_index(published))
     return out
 
 
