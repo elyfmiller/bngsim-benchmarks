@@ -34,10 +34,12 @@ while it builds a model's code is said to every point (lanl/bngsim#2410).
 **Running.** Each case runs on each engine in a forked child, which writes one
 JSON line per point as it finishes (``rows/<engine>/<case>.jsonl``). A
 watchdog kills the child when one point runs past the point budget; that point
-is recorded as a time-out, and a new child goes on from the next point. A run
-resumes: points already recorded are not run again (``--fresh`` starts over).
-``--shard i/n`` takes every n-th case, so shards can run side by side, and
-``summarize`` counts whatever the shards wrote.
+is recorded as a time-out, and a new child goes on from the next point. AMICI
+builds a case in a stage of its own, under the build budget; a build past it is
+charged once to each of the case's points. A run resumes: points already
+recorded are not run again (``--fresh`` starts over). ``--shard i/n`` takes
+every n-th case, so shards can run side by side, and ``summarize`` counts
+whatever the shards wrote, and says how much of the set that is.
 """
 
 from __future__ import annotations
@@ -47,6 +49,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import sys
 import time
 from collections import Counter
@@ -62,8 +65,16 @@ VENDOR_JSON = SUITE / "VENDOR.json"
 ENGINES = ("bngsim", "amici")
 #: Wall seconds one point may take before the watchdog kills its child. A run's
 #: own limit is the case's ``timeout`` (60 s in every case today); this one also
-#: covers loading the model and AMICI's build of it, which the first point pays.
+#: covers loading the model and judging the run.
 DEFAULT_POINT_BUDGET = 600.0
+#: Wall seconds AMICI's build of one case may take. Its own stage, so a build
+#: that runs long is charged once to the case, not as a time-out of each point.
+#: ``many_switches_300`` took 8.5 minutes on a busy laptop.
+DEFAULT_BUILD_BUDGET = 3600.0
+#: Distinct lines kept from one run's log. AMICI can log the same three lines
+#: a million times in a run that fails; each distinct line is kept once with a
+#: count, and lines past this many are counted under their logger.
+MAX_LINES = 20
 
 #: How each run is classed, in the order a summary lists them.
 CLASSES: dict[str, str] = {
@@ -187,6 +198,22 @@ def _bngsim_logger(name: str) -> bool:
     return name == "bngsim" or name.startswith("bngsim.")
 
 
+def _columns_wrong(rec: dict[str, Any]) -> bool:
+    """Whether the judge found the run's sensitivity columns past the case's
+    allowance."""
+    ratio, k = rec.get("sens_ratio"), rec.get("k_sens")
+    if ratio is None or k is None:
+        return False
+    try:
+        return not float(ratio) <= float(k)  # a NaN ratio is past it
+    except (TypeError, ValueError):
+        return False
+
+
+#: ``_sweep._set`` puts a point's known issue before its note.
+_KNOWN = re.compile(r"^known #\d+: ")
+
+
 def warned_by(rec: dict[str, Any]) -> list[str]:
     """What a run said that warns of its result, each as ``channel:name``.
 
@@ -195,11 +222,16 @@ def warned_by(rec: dict[str, Any]) -> list[str]:
     (``logged``), and, for bngsim, a notice on its Result (``notices``).
     bngsim records every warning and logged line of a run as a notice, with a
     code, so its notices decide: each counts but those whose code says the
-    numbers stand (``NUMBERS_STAND``). A warning or line a notice does not
-    account for (one numpy raised, say) counts as given. AMICI's arm keeps
-    AMICI's Python warnings from the run, so AMICI warns by its log."""
+    numbers stand (``NUMBERS_STAND``), and those about sensitivities (``sens.``)
+    where the run's columns were right, since they do not speak to its species.
+    A warning or line a notice does not account for (one numpy raised, say)
+    counts as given. AMICI's arm keeps AMICI's Python warnings from the run, so
+    AMICI warns by its log."""
     notices = rec.get("notices") or []
-    out = [f"notice:{n['code']}" for n in notices if n.get("code") not in NUMBERS_STAND]
+    cols = _columns_wrong(rec)
+    out = [f"notice:{n['code']}" for n in notices
+           if n.get("code") not in NUMBERS_STAND
+           and (cols or not str(n.get("code", "")).startswith("sens."))]
     told = {n.get("category") for n in notices}
     out += [f"warning:{w}" for w in rec.get("warnings") or []
             if w not in IGNORED_WARNINGS and w not in told]
@@ -211,7 +243,7 @@ def warned_by(rec: dict[str, Any]) -> list[str]:
 def classify(rec: dict[str, Any]) -> str:
     """The class (``CLASSES``) of one run's record."""
     out = rec.get("outcome")
-    note = rec.get("note") or ""
+    note = _KNOWN.sub("", rec.get("note") or "")
     sub = rec.get("subclass") or ""
     if out == "PASS":
         if note.startswith("refused as owed"):
@@ -232,6 +264,8 @@ def classify(rec: dict[str, Any]) -> str:
     if out == "EXCEPTION":
         if sub == "crashed":
             return "crashed"
+        if sub.startswith("reference:"):  # the suite's reference broke
+            return "reference_failed"
         return "harness_error" if sub.startswith("harness:") else "solver_failure"
     return "harness_error"
 
@@ -252,6 +286,7 @@ def record(case, p, engine: str, outcome: str, *, note: str = "",
         "logged": list(extra.get("logged") or []),
         "notices": list(extra.get("notices") or []),
         "state_ratio": extra.get("state_ratio"), "sens_ratio": extra.get("sens_ratio"),
+        "k_state": case.judge.k_state, "k_sens": case.judge.k_sens,
         "owes_refusal": owes_refusal(case, p),
         "known": None if known is None else known.issue,
         "left_out_by_suite": case.exclude.get(key),
@@ -303,18 +338,29 @@ class _Listener(logging.Handler):
     def __init__(self) -> None:
         super().__init__(logging.WARNING)
         self.on = False
-        self.logged: list[dict[str, str]] = []
-        self.notices: list[dict[str, str]] = []
+        self.logged: dict[tuple, dict[str, Any]] = {}
+        self.notices: dict[tuple, dict[str, Any]] = {}
+
+    @staticmethod
+    def _keep(into: dict[tuple, dict[str, Any]], entry: dict[str, Any], over: tuple) -> None:
+        """Count ``entry`` once per distinct line; past ``MAX_LINES`` lines,
+        count it under ``over``, which keeps the logger or code it came from."""
+        key = tuple(entry.values())
+        if key not in into and len(into) >= MAX_LINES:
+            key = over
+            entry = {**entry, "message": "(further lines, not kept)"}
+        into.setdefault(key, {**entry, "count": 0})["count"] += 1
 
     def emit(self, record: logging.LogRecord) -> None:
         if self.on:
-            self.logged.append({"logger": record.name, "level": record.levelname,
-                                "message": _first_line(record.getMessage())})
+            entry = {"logger": record.name, "level": record.levelname,
+                     "message": _first_line(record.getMessage())}
+            self._keep(self.logged, entry, ("over", record.name, record.levelname))
 
     def notice(self, category: str, code: str, message: str) -> None:
         if self.on:
-            self.notices.append({"code": code, "category": category,
-                                 "message": _first_line(message)})
+            entry = {"code": code, "category": category, "message": _first_line(message)}
+            self._keep(self.notices, entry, ("over", code, category))
 
     def install(self, S) -> None:
         logging.getLogger().addHandler(self)
@@ -357,9 +403,14 @@ class _Listener(logging.Handler):
         S.execute = heard_execute
 
     def take(self) -> dict[str, list]:
-        out = {"logged": self.logged, "notices": self.notices}
-        self.logged, self.notices = [], []
+        out = {"logged": list(self.logged.values()), "notices": list(self.notices.values())}
+        self.logged, self.notices = {}, {}
         return out
+
+
+def build_stage(case_name: str) -> str:
+    """The stage that builds a case for AMICI, as the watchdog sees it."""
+    return f"build {case_name}"
 
 
 def _case_job(case_name: str, engine: str, rows: Path, amici_cache: Path,
@@ -385,40 +436,50 @@ def _case_job(case_name: str, engine: str, rows: Path, amici_cache: Path,
         listener = _Listener()
         listener.install(S)
         todo = set(keys)
+        if build is not None:
+            # AMICI's build, in a stage of its own (``build_stage``) and before
+            # any point listens; a case AMICI cannot be given fails again, at
+            # once, in each of its runs.
+            stage(build_stage(case_name))
+            with contextlib.suppress(Exception):
+                build(case)
         with rows.open("a", encoding="utf-8") as fh:
             for p in points(case):
                 key = case.key(p)
                 if key not in todo:
                     continue
                 stage(key)
-                if build is not None:
-                    # AMICI's build, before the first point listens; a case
-                    # AMICI cannot be given fails again, at once, in each run.
-                    with contextlib.suppress(Exception):
-                        build(case)
-                    build = None
                 # Each point on a model loaded afresh, as a user's one run is:
                 # what bngsim says while it builds the model's code (that its
                 # columns are wrong, say) is then said to every point, not only
                 # to the first one of a process (lanl/bngsim#2410).
                 S._MODELS.clear()
-                row = S.run_point(case, p, options=options)
-                extra = {**row.extra, **listener.take()}
-                rec = record(case, p, engine, row.outcome, note=row.note,
-                             subclass=row.subclass, seconds=row.seconds, extra=extra)
+                try:
+                    row = S.run_point(case, p, options=options)
+                except Exception as exc:  # noqa: BLE001 - the suite's own fault, this point's
+                    listener.take()
+                    rec = record(case, p, engine, "EXCEPTION",
+                                 subclass=f"harness:{type(exc).__name__}",
+                                 note=f"the suite raised outside the run: {_first_line(exc)}")
+                else:
+                    extra = {**row.extra, **listener.take()}
+                    rec = record(case, p, engine, row.outcome, note=row.note,
+                                 subclass=row.subclass, seconds=row.seconds, extra=extra)
                 fh.write(json.dumps(rec, default=str) + "\n")
                 fh.flush()
 
     return fn
 
 
-def _watch(fn: Callable, workdir: Path, point_budget: float,
-           poll: float = 0.2) -> dict[str, Any]:
+def _watch(fn: Callable, workdir: Path, point_budget: float, poll: float = 0.2,
+           build_budget: float | None = None) -> dict[str, Any]:
     """Run ``fn(stage)`` in a forked child, killing it (and every process under
-    it) when one stage runs past ``point_budget`` seconds. The child names each
-    stage as it starts it, and writes its console output to ``child.log``.
-    ``capabilities._common.run_isolated`` gives one budget to a whole job; here
-    the budget is each stage's, so a case of many points runs in one child. Returns ``{"ok": True}``, ``{"timeout": stage}``,
+    it) when one stage runs past its budget: ``build_budget`` for a stage that
+    builds a case (``build_stage``), ``point_budget`` for any other. The child
+    names each stage as it starts it, and writes its console output to
+    ``child.log``. ``capabilities._common.run_isolated`` gives one budget to a
+    whole job; here the budget is each stage's, so a case of many points runs
+    in one child. Returns ``{"ok": True}``, ``{"timeout": stage}``,
     ``{"crashed": text, "stage": stage}`` or ``{"error": text, "stage": stage}``."""
     from ..capabilities._common import _kill_tree
 
@@ -465,14 +526,20 @@ def _watch(fn: Callable, workdir: Path, point_budget: float,
         except OSError:
             return None
 
-    last, deadline = now(), time.monotonic() + point_budget
+    def budget(text: str | None) -> float:
+        if build_budget is not None and text and text.startswith(build_stage("")):
+            return build_budget
+        return point_budget
+
+    last = now()
+    deadline = time.monotonic() + budget(last)
     while True:
         done, status = os.waitpid(pid, os.WNOHANG)
         if done:
             break
         seen = now()
         if seen != last:
-            last, deadline = seen, time.monotonic() + point_budget
+            last, deadline = seen, time.monotonic() + budget(seen)
         elif time.monotonic() >= deadline:
             _kill_tree(pid)
             os.waitpid(pid, 0)
@@ -493,7 +560,8 @@ def rows_path(results: Path, engine: str, case_name: str) -> Path:
 
 def read_rows(path: Path) -> list[dict[str, Any]]:
     """The records in one rows file. A line a killed child left half written is
-    skipped: its point has no record, so a resumed run runs it again."""
+    skipped (``_trim`` drops it before anything is appended): its point has no
+    record, so a resumed run runs it again."""
     out = []
     if not path.exists():
         return out
@@ -505,20 +573,48 @@ def read_rows(path: Path) -> list[dict[str, Any]]:
     return out
 
 
+def _trim(path: Path) -> None:
+    """Drop a last line a killed child left without its newline, so the next
+    record appended starts a line of its own rather than joining that one."""
+    if not path.exists():
+        return
+    with path.open("rb+") as fh:
+        size = fh.seek(0, os.SEEK_END)
+        if size == 0:
+            return
+        fh.seek(size - 1)
+        if fh.read(1) == b"\n":
+            return
+        # Back to the end of the last whole line, a block at a time.
+        end = size
+        while end > 0:
+            start = max(0, end - 65536)
+            fh.seek(start)
+            at = fh.read(end - start).rfind(b"\n")
+            if at >= 0:
+                fh.truncate(start + at + 1)
+                return
+            end = start
+        fh.truncate(0)
+
+
 def _append(path: Path, rec: dict[str, Any]) -> None:
+    _trim(path)
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec, default=str) + "\n")
 
 
 def run_case(case, engine: str, keys: list[str], results: Path, cache: Path,
              point_budget: float = DEFAULT_POINT_BUDGET,
-             log: Callable[[str], None] = print) -> list[dict[str, Any]]:
+             log: Callable[[str], None] = print,
+             build_budget: float = DEFAULT_BUILD_BUDGET) -> list[dict[str, Any]]:
     """Run the points ``keys`` of ``case`` on ``engine`` that its rows file does
     not hold yet, in forked children, and return every record the file holds
     for them. A point the watchdog kills, or whose child dies, is recorded as
-    such, and a new child goes on from the next point. A child that fails
-    outside a run (the harness's own fault) ends the case: its remaining
-    points are recorded as harness errors, so the loop cannot spin."""
+    such, and a new child goes on from the next point. An AMICI build the
+    watchdog kills, or that dies, is charged to every point left, once. A child
+    that fails outside a point (the harness's own fault) ends the case: its
+    remaining points are recorded as harness errors, so the loop cannot spin."""
     path = rows_path(results, engine, case.name)
     path.parent.mkdir(parents=True, exist_ok=True)
     by_key = {case.key(p): p for p in points(case)}
@@ -526,11 +622,15 @@ def run_case(case, engine: str, keys: list[str], results: Path, cache: Path,
     amici_cache = Path(cache) / NAME / "amici"
     work = Path(results) / "work" / engine / case.name
     while True:
+        _trim(path)
         have = {r["key"] for r in read_rows(path)}
         todo = [k for k in want if k not in have]
         if not todo:
             break
-        res = _watch(_case_job(case.name, engine, path, amici_cache, todo), work, point_budget)
+        res = _watch(_case_job(case.name, engine, path, amici_cache, todo), work, point_budget,
+                     build_budget=build_budget)
+        _trim(path)
+        have = {r["key"] for r in read_rows(path)}
         if res.get("ok"):
             left = [k for k in todo if k not in {r["key"] for r in read_rows(path)}]
             if left:  # a child that ends cleanly has run every point it was given
@@ -540,18 +640,32 @@ def run_case(case, engine: str, keys: list[str], results: Path, cache: Path,
                                          note="the child ended without recording this point"))
             break
         stage = res.get("timeout") if "timeout" in res else res.get("stage")
+        if stage == build_stage(case.name) and ("timeout" in res or "crashed" in res):
+            if "timeout" in res:
+                kw = {"outcome": "TIMEOUT", "subclass": "amici:build",
+                      "note": f"AMICI's build of the case took more than {build_budget:g} s"}
+            else:
+                kw = {"outcome": "EXCEPTION", "subclass": "crashed",
+                      "note": f"AMICI's build of the case died: {res['crashed']}"}
+            for k in todo:
+                if k not in have:
+                    _append(path, record(case, by_key[k], engine, **kw))
+            log(f"  {engine} {case.name}: {kw['note']}")
+            break
         if "timeout" in res and stage in by_key:
-            _append(path, record(case, by_key[stage], engine, "TIMEOUT",
-                                 note=f"no result within the {point_budget:g} s point budget"))
+            if stage not in have:  # killed between its record and the next stage
+                _append(path, record(case, by_key[stage], engine, "TIMEOUT",
+                                     note=f"no result within the {point_budget:g} s point budget"))
             log(f"  {engine} {stage}: past the point budget; going on")
             continue
         if "crashed" in res and stage in by_key:
-            _append(path, record(case, by_key[stage], engine, "EXCEPTION", subclass="crashed",
-                                 note=f"the run's process died: {res['crashed']}"))
+            if stage not in have:
+                _append(path, record(case, by_key[stage], engine, "EXCEPTION",
+                                     subclass="crashed",
+                                     note=f"the run's process died: {res['crashed']}"))
             log(f"  {engine} {stage}: crashed ({res['crashed']}); going on")
             continue
         why = res.get("error") or res.get("crashed") or f"stopped before a point ({res})"
-        have = {r["key"] for r in read_rows(path)}
         for k in want:
             if k not in have:
                 _append(path, record(case, by_key[k], engine, "EXCEPTION",
@@ -576,15 +690,25 @@ def _list(args) -> int:
     return 0
 
 
+def _write_json(path: Path, data: Any) -> None:
+    """Write ``path`` whole or not at all."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=1, sort_keys=True, default=str) + "\n",
+                   encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def prepare(args) -> dict[str, Any]:
     """Build each selected case in AMICI (or find its build in the cache), and
     record which cases AMICI can be given and why not. Each case builds in a
-    child under the point budget."""
+    child under the build budget and writes its own entry
+    (``<cache>/discontinuity/coverage/<case>.json``), so shards can run side by
+    side; ``amici_coverage.json`` is then made from every entry there is."""
     chosen = select(args.case, args.family, args.shard)
     root = Path(args.cache) / NAME
     amici_cache = root / "amici"
-    cover_path = root / "amici_coverage.json"
-    cover = json.loads(cover_path.read_text(encoding="utf-8")) if cover_path.exists() else {}
+    entries = root / "coverage"
     for case in chosen:
         out = root / "work" / "prepare" / f"{case.name}.json"
 
@@ -594,22 +718,24 @@ def prepare(args) -> dict[str, Any]:
             import _amici
 
             _amici.CACHE = amici_cache
-            stage(f"build {case.name}")
+            stage(build_stage(case.name))
             got = _amici.coverage([case], log=lambda s: None)
             out.write_text(json.dumps(got[case.name], default=str), encoding="utf-8")
 
         out.parent.mkdir(parents=True, exist_ok=True)
         out.unlink(missing_ok=True)
-        res = _watch(fn, root / "work" / "prepare" / case.name, args.point_budget)
+        res = _watch(fn, root / "work" / "prepare" / case.name, args.point_budget,
+                     build_budget=args.build_budget)
         if res.get("ok") and out.exists():
-            cover[case.name] = json.loads(out.read_text(encoding="utf-8"))
+            entry = json.loads(out.read_text(encoding="utf-8"))
         else:
-            cover[case.name] = {"in": None, "why": f"the build did not finish: {res}"}
-        entry = cover[case.name]
+            entry = {"in": None, "why": f"the build did not finish: {res}"}
+        _write_json(entries / f"{case.name}.json", entry)
         state = {True: "in", False: "out", None: "not built"}[entry.get("in")]
         print(f"{case.name:34} {state}" + (f": {entry.get('why')}" if entry.get("why") else ""))
-    cover_path.parent.mkdir(parents=True, exist_ok=True)
-    cover_path.write_text(json.dumps(cover, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    cover = {f.stem: json.loads(f.read_text(encoding="utf-8"))
+             for f in sorted(entries.glob("*.json"))}
+    _write_json(root / "amici_coverage.json", cover)
     return cover
 
 
@@ -628,7 +754,8 @@ def run(args) -> int:
         if not keys:
             continue
         for engine in engines:
-            got = run_case(case, engine, keys, results, Path(args.cache), args.point_budget)
+            got = run_case(case, engine, keys, results, Path(args.cache), args.point_budget,
+                           build_budget=args.build_budget)
             counts = Counter(classify(r) for r in got)
             print(f"{engine:6} {case.name:34} {len(got):5} points  "
                   + " ".join(f"{k}={counts[k]}" for k in CLASSES if counts[k]))
@@ -638,9 +765,29 @@ def run(args) -> int:
     return 0
 
 
-def _selection(args) -> dict[str, Any]:
-    return {"case": getattr(args, "case", ""), "family": getattr(args, "family", ""),
-            "slice": bool(getattr(args, "slice", False))}
+def _coverage(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """What the rows hold against the set: per engine, the points recorded,
+    the set's points of the cases they come from, and how many of those (all
+    of them, or a case's PR slice) are missing. A summary of a slice or of
+    some shards says so here, whatever command made it."""
+    known = by_name()
+    out: dict[str, Any] = {}
+    for engine in ENGINES:
+        mine = [r for r in rows if r["engine"] == engine]
+        if not mine:
+            continue
+        names = sorted({r["case"] for r in mine})
+        held = {(r["case"], r["key"]) for r in mine}
+        full = {(n, known[n].key(p)) for n in names if n in known for p in points(known[n])}
+        sliced = {(n, known[n].key(p)) for n in names if n in known
+                  for p in slice_points(known[n])}
+        out[engine] = {
+            "cases": len(names), "of_cases": len(known), "points": len(held),
+            "set_points_of_these_cases": len(full),
+            "missing": len(full - held), "missing_from_slice": len(sliced - held),
+            "unknown": len(held - full),
+        }
+    return out
 
 
 def summarize(args) -> dict[str, Any]:
@@ -651,9 +798,17 @@ def summarize(args) -> dict[str, Any]:
 
     results = Path(args.results)
     rows: list[dict[str, Any]] = []
+    seen: set[tuple[str, str, str]] = set()
+    duplicates = 0
     for engine in ENGINES:
         for path in sorted((results / "rows" / engine).glob("*.jsonl")):
-            rows.extend(read_rows(path))
+            for r in read_rows(path):
+                ident = (r["engine"], r["case"], r["key"])
+                if ident in seen:  # a point recorded twice counts once
+                    duplicates += 1
+                    continue
+                seen.add(ident)
+                rows.append(r)
     counts: dict[str, dict[str, int]] = {}
     by_family: dict[str, dict[str, dict[str, int]]] = {}
     for r in rows:
@@ -668,19 +823,22 @@ def summarize(args) -> dict[str, Any]:
                     "forced_env": env.HARNESS_ENV},
         "suite": suite_identity(),
         "bngsim": env.bngsim_identity(), "amici": env.amici_identity(),
-        "selection": _selection(args),
+        "coverage": _coverage(rows), "duplicates": duplicates,
         "points": {e: sum(v.values()) for e, v in counts.items()},
         "cases": {e: len({r["case"] for r in rows if r["engine"] == e}) for e in counts},
         "counts": counts, "by_family": by_family,
         "created": dt.datetime.now(dt.UTC).isoformat(),
     }
-    results.mkdir(parents=True, exist_ok=True)
-    (results / "record.json").write_text(json.dumps(record_, indent=1, default=str) + "\n",
-                                         encoding="utf-8")
+    _write_json(results / "record.json", record_)
     for e in ENGINES:
         if e in counts:
+            cov = record_["coverage"][e]
             print(f"{e:6} {record_['points'][e]:6} runs  "
-                  + " ".join(f"{k}={counts[e][k]}" for k in CLASSES if counts[e].get(k)))
+                  + " ".join(f"{k}={counts[e][k]}" for k in CLASSES if counts[e].get(k))
+                  + (f"  ({cov['missing']} of these cases' points not run)"
+                     if cov["missing"] else ""))
+    if duplicates:
+        print(f"{duplicates} points were recorded twice; each is counted once")
     print(f"wrote {results / 'record.json'}")
     return record_
 
@@ -705,7 +863,9 @@ def add_parser(sub) -> None:
     selection(q)
     q.add_argument("--cache", type=Path, default=Path(".cache"))
     q.add_argument("--point-budget", type=float, default=DEFAULT_POINT_BUDGET,
-                   help="wall seconds one build may take")
+                   help="wall seconds the child may take outside the build")
+    q.add_argument("--build-budget", type=float, default=DEFAULT_BUILD_BUDGET,
+                   help="wall seconds one case's AMICI build may take")
     q.set_defaults(fn=lambda args: (prepare(args), 0)[1])
 
     q = ss.add_parser("run", help="run the points on bngsim and AMICI and judge them")
@@ -717,6 +877,8 @@ def add_parser(sub) -> None:
     q.add_argument("--results", type=Path, default=Path("results") / "standards" / NAME)
     q.add_argument("--point-budget", type=float, default=DEFAULT_POINT_BUDGET,
                    help="wall seconds one point may take before its child is killed")
+    q.add_argument("--build-budget", type=float, default=DEFAULT_BUILD_BUDGET,
+                   help="wall seconds one case's AMICI build may take")
     q.add_argument("--fresh", action="store_true",
                    help="forget the selected cases' recorded runs and run them again")
     q.set_defaults(fn=run)
