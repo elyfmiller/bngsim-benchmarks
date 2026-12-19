@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import types
 import urllib.request
 from pathlib import Path
@@ -372,8 +373,10 @@ def test_a_build_past_its_budget_is_charged_once_to_each_point(tmp_path, monkeyp
         return fn
 
     monkeypatch.setattr(D, "_case_job", fake_job)
+    t0 = time.monotonic()
     got = D.run_case(case, "amici", keys, tmp_path, tmp_path / "cache", point_budget=60,
                      build_budget=1.0, log=lambda s: None)
+    assert time.monotonic() - t0 < 30, "the build stage was given the point budget"
     assert len(children) == 1
     assert sorted(r["key"] for r in got) == sorted(keys)
     assert {(r["subclass"], D.classify(r)) for r in got} == {("amici:build", "timeout")}
