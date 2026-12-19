@@ -45,7 +45,7 @@ the specs are in
 
 | suite | what BNGsim does | checked against |
 |---|---|---|
-| `ode-net` | ODE simulation of the `.net` that BioNetGen generates from published BNGL | run_network, libRoadRunner, COPASI, AMICI, BNG3 |
+| `ode-net` | ODE simulation of the reaction network (`.net`) that BioNetGen generates from published BNGL | run_network, libRoadRunner, COPASI, AMICI, BNG3 |
 | `ode-sbml` | ODE simulation of curated BioModels SBML, read as it is | the same |
 | `ode-antimony` | ODE simulation of Antimony converted from `ode-net` and `ode-sbml` models | libRoadRunner, COPASI, AMICI, and BNGsim on the original file |
 | `ss-net`, `ss-sbml` | steady states, usually over a dose scan | run_network, libRoadRunner, COPASI, AMICI (with and without its Newton solver) |
@@ -62,6 +62,69 @@ tolerances, and a stochastic answer must pass a statistical test with a stated
 false-alarm rate, from fixed seeds, so that it is reproducible. A reference engine that
 disagrees with BNGsim where two others agree with BNGsim is refuted, and its
 disagreement is counted as its own failure, not BNGsim's.
+
+### Model formats and how they are converted
+
+The engines do not all read the same file formats, so a model often reaches an engine
+through a conversion. A suite's name says where its models come from: `-net` suites
+start from published BNGL, `-sbml` suites from published SBML, `ode-antimony` from
+Antimony, and `nf-xml` suites from published BNGL read as BioNetGen XML. The formats
+are:
+
+- **BNGL**, the BioNetGen language, which defines a model by rules;
+- **BNG-NET** (`.net`), the reaction network that BNG2.pl, BioNetGen 2's network
+  generator, writes from a BNGL model's rules;
+- **BNG-XML**, the XML form of a BNGL model that BNG2.pl writes for network-free
+  simulation;
+- **SBML** and **Antimony**, the standard formats for reaction networks, Antimony being
+  a text form of SBML.
+
+| engine | formats it reads | what it reads here |
+|---|---|---|
+| BNGsim | BNG-NET, BNG-XML, SBML, Antimony; BNGL by running BNG2.pl | the `.net`, BNG-XML, the published SBML, or the Antimony file |
+| run_network (BioNetGen 2) | BNG-NET | the `.net` from BNG2.pl |
+| NFsim (BioNetGen 2) | BNG-XML | BNG-XML written by BNG2.pl, which also starts NFsim |
+| BNG3 | BNGL, BNG-NET | the same `.net` as run_network |
+| libRoadRunner | SBML; Antimony through libantimony | SBML |
+| COPASI | SBML; its own `.cps` | SBML |
+| AMICI | SBML; also PySB and PEtab | SBML, which it compiles to C++; for `sens-sbml`, a PEtab problem |
+| PyBNF (a fitting tool, not a simulator) | a BNGL or SBML model with a `.conf` file | the BNGL model of a published fitting job, simulated by BNGsim or by BioNetGen |
+
+How a model reaches each engine, by where it comes from:
+
+| model comes from | BNGsim | run_network, BNG3 | libRoadRunner, COPASI, AMICI | NFsim |
+|---|---|---|---|---|
+| published BNGL (`-net` suites) | `.net` | `.net` | SBML written from the `.net` by BNGsim | – |
+| published BNGL (`nf-xml` suites) | BNG-XML | `.net`, for exact SSA where the network is finite (run_network only) | – | BNG-XML |
+| published SBML (`-sbml` suites) | SBML | `.net` derived from the SBML, where that is faithful | SBML | – |
+| Antimony (`ode-antimony`) | Antimony | – | SBML converted from the Antimony by libantimony | – |
+
+The conversions are these:
+
+1. **BNGL to BNG-NET.** BNG2.pl runs `generate_network` on a copy of the model with its
+   own actions removed. BNGsim, run_network and BNG3 all read the resulting `.net`.
+2. **BNG-NET to SBML.** BNGsim's converter (`bngsim.convert.write_sbml`) writes the
+   `.net` as SBML, which libRoadRunner, COPASI and AMICI read. Because BNGsim writes
+   this file, agreement between these engines and BNGsim also checks the conversion.
+   Species are matched by name, not by position.
+3. **BNGL to BNG-XML.** BNG2.pl writes the XML that BNGsim's network-free methods read.
+   Standalone NFsim is run as BioNetGen users run it: BNG2.pl runs the model's own
+   actions, writes the XML and starts NFsim.
+4. **SBML to BNGL to BNG-NET.** run_network and BNG3 read only BioNetGen formats, so
+   for an SBML model BNGsim's converter (`bngsim.convert.sbml_to_bngl`) writes BNGL and
+   BNG2.pl generates its `.net`. The derived network is used only if BNGsim on it
+   reproduces BNGsim on the SBML. If the SBML has no faithful BNGL form, run_network
+   and BNG3 are recorded as not applicable to the model, and this is not counted as
+   a failure.
+5. **SBML to Antimony, and back.** An `ode-antimony` model is converted with
+   libantimony, from the published SBML or from the SBML written from a `.net`.
+   BNGsim reads the Antimony file. libRoadRunner, COPASI and AMICI read the SBML that
+   libantimony makes from it, as their users would. A separate test compares BNGsim on
+   the Antimony file with BNGsim on the original model.
+
+Conversions are part of preparing a model and are not included in any engine's time.
+The details are in the docstrings of the capability modules in
+[`src/bench/capabilities/`](src/bench/capabilities/).
 
 ### Sweeps
 
