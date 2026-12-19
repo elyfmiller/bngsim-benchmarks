@@ -1385,10 +1385,12 @@ def main(argv: list[str] | None = None) -> int:
     q.set_defaults(fn=cmd_showcase)
 
     from . import sweep_cli
+    from .discontinuity import add_parser as add_discontinuity
     from .sens_conformance import add_parser as add_sens_conformance
 
     sweep_cli.add_parser(sub, ROOT)
     add_sens_conformance(sub)
+    add_discontinuity(sub)
 
     args = ap.parse_args(argv)
     try:
