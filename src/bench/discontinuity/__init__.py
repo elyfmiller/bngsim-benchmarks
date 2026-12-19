@@ -271,6 +271,11 @@ def classify(rec: dict[str, Any]) -> str:
             return "crashed"
         if sub.startswith("reference:"):  # the suite's reference broke
             return "reference_failed"
+        # The machine's C compiler did not work: that is the harness's failure,
+        # not bngsim's solver's (lanl/bngsim-benchmarks#219).
+        if sub == "CodegenToolchainError" or any(
+                x.get("code") == "codegen.toolchain" for x in rec.get("notices") or []):
+            return "harness_error"
         return "harness_error" if sub.startswith("harness:") else "solver_failure"
     return "harness_error"
 
@@ -704,12 +709,15 @@ def _write_json(path: Path, data: Any) -> None:
     os.replace(tmp, path)
 
 
-def prepare(args) -> dict[str, Any]:
+def prepare(args, *, aggregate: bool = True) -> dict[str, Any]:
     """Build each selected case in AMICI (or find its build in the cache), and
     record which cases AMICI can be given and why not. Each case builds in a
     child under the build budget and writes its own entry
     (``<cache>/discontinuity/coverage/<case>.json``), so shards can run side by
-    side; ``amici_coverage.json`` is then made from every entry there is."""
+    side. With ``aggregate`` (the command's default), ``amici_coverage.json``
+    is then made from every entry there is; a job passes False, since the
+    per-case entries are the authority and a concurrent aggregate would race
+    the other jobs'."""
     chosen = select(args.case, args.family, args.shard)
     root = Path(args.cache) / NAME
     amici_cache = root / "amici"
@@ -740,7 +748,8 @@ def prepare(args) -> dict[str, Any]:
         print(f"{case.name:34} {state}" + (f": {entry.get('why')}" if entry.get("why") else ""))
     cover = {f.stem: json.loads(f.read_text(encoding="utf-8"))
              for f in sorted(entries.glob("*.json"))}
-    _write_json(root / "amici_coverage.json", cover)
+    if aggregate:
+        _write_json(root / "amici_coverage.json", cover)
     return cover
 
 
@@ -795,25 +804,35 @@ def _coverage(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def summarize(args) -> dict[str, Any]:
-    """Count every run the results hold, by engine and class and by family, and
-    write ``record.json``. Each run is classed again from what its row holds,
-    so a summary counts by this harness's rules whenever its rows were run."""
-    from .. import env
+def _read_rows_for(results: Path, names: set[str] | None = None) -> tuple[list[dict[str, Any]], int]:
+    """Every recorded run of ``names`` (all cases when None), each point once.
 
-    results = Path(args.results)
+    Returns the rows and how many duplicates were dropped. A case's rows are
+    the files ``run`` writes; a caller that has checked the jobs' freshness
+    passes their case names, so a stale case's old rows cannot enter a record.
+    """
     rows: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
     duplicates = 0
     for engine in ENGINES:
         for path in sorted((results / "rows" / engine).glob("*.jsonl")):
             for r in read_rows(path):
+                if names is not None and r.get("case") not in names:
+                    continue
                 ident = (r["engine"], r["case"], r["key"])
                 if ident in seen:  # a point recorded twice counts once
                     duplicates += 1
                     continue
                 seen.add(ident)
                 rows.append(r)
+    return rows, duplicates
+
+
+def _record_from_rows(rows: list[dict[str, Any]], duplicates: int) -> dict[str, Any]:
+    """The set's record from ``rows``: counts by engine and class and family,
+    coverage against the set, and the pinned identities."""
+    from .. import env
+
     counts: dict[str, dict[str, int]] = {}
     by_family: dict[str, dict[str, dict[str, int]]] = {}
     for r in rows:
@@ -822,7 +841,7 @@ def summarize(args) -> dict[str, Any]:
         counts[e][c] += 1
         by_family.setdefault(e, {}).setdefault(f, {}).setdefault(c, 0)
         by_family[e][f][c] += 1
-    record_ = {
+    return {
         "schema": 1, "kind": "standard", "name": NAME, "title": TITLE,
         "harness": {"version": HARNESS_VERSION, "bench": env.harness_identity().get("bench"),
                     "forced_env": env.HARNESS_ENV},
@@ -834,18 +853,34 @@ def summarize(args) -> dict[str, Any]:
         "counts": counts, "by_family": by_family,
         "created": dt.datetime.now(dt.UTC).isoformat(),
     }
+
+
+def summarize(args) -> dict[str, Any]:
+    """Count every run the results hold, by engine and class and by family, and
+    write ``record.json``. Each run is classed again from what its row holds,
+    so a summary counts by this harness's rules whenever its rows were run."""
+    results = Path(args.results)
+    rows, duplicates = _read_rows_for(results)
+    record_ = _record_from_rows(rows, duplicates)
     _write_json(results / "record.json", record_)
     for e in ENGINES:
-        if e in counts:
+        if e in record_["counts"]:
             cov = record_["coverage"][e]
             print(f"{e:6} {record_['points'][e]:6} runs  "
-                  + " ".join(f"{k}={counts[e][k]}" for k in CLASSES if counts[e].get(k))
+                  + " ".join(f"{k}={record_['counts'][e][k]}" for k in CLASSES
+                             if record_["counts"][e].get(k))
                   + (f"  ({cov['missing']} of these cases' points not run)"
                      if cov["missing"] else ""))
     if duplicates:
         print(f"{duplicates} points were recorded twice; each is counted once")
     print(f"wrote {results / 'record.json'}")
     return record_
+
+
+def _publish(args) -> Path:
+    from .publish import publish
+
+    return publish(args)
 
 
 def add_parser(sub) -> None:
@@ -891,6 +926,18 @@ def add_parser(sub) -> None:
     q = ss.add_parser("summarize", help="count the recorded runs and write record.json")
     q.add_argument("--results", type=Path, default=Path("results") / "standards" / NAME)
     q.set_defaults(fn=lambda args: (summarize(args), 0)[1])
+
+    q = ss.add_parser("publish", help="publish a complete run as a standards snapshot")
+    q.add_argument("--results", type=Path, default=Path("results") / "standards" / NAME,
+                   help="the rows and record.json (default: results/standards/discontinuity)")
+    q.add_argument("--jobs-results", type=Path, default=Path("results"),
+                   help="the per-case job records (default: results)")
+    q.add_argument("--problems", type=Path, default=Path("problems"))
+    q.add_argument("--cache", type=Path, default=Path(".cache"))
+    q.add_argument("--out", type=Path, default=Path("published"))
+    q.add_argument("--root", type=Path, default=Path.cwd(),
+                   help="the checkout the results were made in (for scrubbing)")
+    q.set_defaults(fn=lambda args: (_publish(args), 0)[1])
 
 
 __all__ = ["NAME", "TITLE", "HARNESS_VERSION", "CLASSES", "cases", "points", "classify",

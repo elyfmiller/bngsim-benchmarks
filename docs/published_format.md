@@ -535,6 +535,13 @@ published/standards/dsmts/bngsim-<version>-<build>-dsmts-<suite commit>/
     cases.json           per-variable Z/Y detail and annotations
     record.json          bench provenance and the exact suite pin
     README.md
+published/standards/discontinuity/bngsim-<version>-<build>/
+    manifest.json        standard, bngsim, AMICI, counts, known/left-out marks, files
+    runs.csv             one row per run: case, family, point, engine, class,
+                         outcome/note, ratios, warned_by, known issue, left-out reason
+    record.json          counts by engine/class/family and coverage
+    amici_coverage.json  which cases AMICI could be given, and why
+    README.md            class tables per engine and family, and the caveats
 ```
 
 `published/index.json` has a separate `standards` array; `suites` remains the

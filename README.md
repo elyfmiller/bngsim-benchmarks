@@ -136,13 +136,15 @@ on the results page. Sweeps are not counted in the suite totals. See [docs/sweep
 
 ### Standards conformance
 
-Three published test sets are run in full, apart from the suites
+Four published test sets are run in full, apart from the suites
 ([docs/standards.md](docs/standards.md)):
 
 - `sbml-semantic`, the semantic cases of the SBML Test Suite;
 - `dsmts`, the cases of the Discrete Stochastic Models Test Suite, against their
   published means and standard deviations;
-- `sens-conformance`, analytic sensitivity checks and AMICI's sensitivity test models.
+- `sens-conformance`, analytic sensitivity checks and AMICI's sensitivity test models;
+- `discontinuity`, bngsim's 102 switch/event cases, each judged against its exact
+  answer on bngsim and AMICI.
 
 Their results are under [`published/standards/`](published/standards/).
 
@@ -222,7 +224,8 @@ setting and kind (`correctness` or `timing`). Its id reads like
 `ode/kinetic_proofreading_hlavacek2001/bngsim-vs-run_network-roadrunner/auto/correctness`,
 and any part of an id selects jobs; so does a suite's name (`bench run ode-net`). An
 opt-in job (marked in `bench list`) runs only when a pattern names it: the DSMTS cases
-need `dsmts/`, a showcase needs its problem or capability, the N_p sweep's points need
+need `dsmts/`, the discontinuity cases need `discontinuity/`, a showcase needs its
+problem or capability, the N_p sweep's points need
 `course-np=`, and its sharded points `course-shard-np=`. A sharded point needs the
 node's CPUs to itself, so it runs only with one timing worker (`--timing-workers 1`, the
 default, and `timing_workers: 1` in a Slurm config). With more it refuses, and its
@@ -242,7 +245,7 @@ failed result counts as current: run it again with `--force`.
 | `pixi run bench publish --index` | regenerate every published README, the results page and `reference-failures.md` from the committed data |
 | `pixi run bench staleness` | which published results are out of date (a newer bngsim on PyPI, or changed members, models, protocols, verdicts, harness or engine pins), and why |
 | `pixi run bench sweep list` | the sweeps and their corpora; `bench sweep` also fetches, runs, submits, gathers and publishes them ([docs/sweeps.md](docs/sweeps.md)) |
-| `pixi run bench standards list` | the standards sets; see [docs/standards.md](docs/standards.md) for `bench standards`, `bench standards dsmts` and `bench sens-conformance` |
+| `pixi run bench standards list` | the standards sets; see [docs/standards.md](docs/standards.md) for `bench standards`, `bench standards dsmts`, `bench sens-conformance` and `bench discontinuity` |
 | `pixi run bench sharding publish` | write the parameter-sharding study to `published/sharding/` |
 | `pixi run bench showcase publish PROBLEM` | write a showcase's results to `showcases/` ([docs/showcases.md](docs/showcases.md#publishing-a-showcase)) |
 

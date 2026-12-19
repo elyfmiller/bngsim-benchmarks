@@ -306,6 +306,25 @@ def _validate_dsmts_protocol(p: Any, where: str, errs: list[str],
             errs.append(f"{where}.{k}: must be true or false")
 
 
+def _validate_discontinuity_protocol(p: Any, where: str, errs: list[str],
+                                    source_format: str | None = None) -> None:
+    """One case of bngsim's discontinuity suite (``bench.capabilities.
+    discontinuity``): the case's name in the vendored suite, and whether a job
+    runs the case's PR slice instead of every point (for a quick check)."""
+    if source_format != "python":
+        errs.append(f"{where}: a discontinuity case is Python source in bngsim's suite")
+        return
+    if not isinstance(p, dict):
+        errs.append(f"{where}: must be a mapping")
+        return
+    for k in sorted(set(p) - {"case", "slice"}):
+        errs.append(f"{where}: unknown key {k!r}")
+    if not isinstance(p.get("case"), str) or not p["case"].strip():
+        errs.append(f"{where}.case: the case's name in the suite")
+    if "slice" in p and not isinstance(p["slice"], bool):
+        errs.append(f"{where}.slice: must be true or false")
+
+
 def _validate_moments_table(m: Any, where: str, errs: list[str]) -> None:
     """A pinned table of exact means and standard deviations (``kind: table``): two
     CSV files in one GitHub repository at one commit, each sha256-checked, whose
@@ -1006,6 +1025,7 @@ PROTOCOL_VALIDATORS = {
     "sens_shard": _validate_sens_shard_protocol,
     "fit": _validate_fit_protocol,
     "dsmts": _validate_dsmts_protocol,
+    "discontinuity": _validate_discontinuity_protocol,
 }
 
 
@@ -1089,8 +1109,8 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
             errs.append("source.path: a relative path inside the repository")
         if not _SHA256_RE.match(str(source.get("sha256", ""))):
             errs.append("source.sha256: 64 lowercase hex characters")
-        if source.get("format") not in ("bngl", "sbml", "net"):
-            errs.append("source.format: bngl, sbml or net")
+        if source.get("format") not in ("bngl", "sbml", "net", "python"):
+            errs.append("source.format: bngl, sbml, net or python")
 
     pubs = data.get("publications")
     if not isinstance(pubs, list) or not pubs:
