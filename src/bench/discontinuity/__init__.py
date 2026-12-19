@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import fnmatch
 import json
 import logging
 import os
@@ -175,12 +176,16 @@ def owes_refusal(case, p) -> bool:
 
 
 def select(names: str = "", family: str = "", shard: str = "") -> list:
-    """The cases a command takes: names containing ``names`` (comma-separated
-    substrings), of ``family``, and in shard ``i/n`` (every n-th by name)."""
+    """The cases a command takes: those named in ``names`` (comma-separated
+    names, or shell patterns such as ``slide_*``), of ``family``, and in shard
+    ``i/n`` (every n-th by name). A name that matches no case is an error."""
     out = list(cases())
     if names:
-        subs = [s for s in names.split(",") if s]
-        out = [c for c in out if any(s in c.name for s in subs)]
+        pats = [s.strip() for s in names.split(",") if s.strip()]
+        lost = [s for s in pats if not any(fnmatch.fnmatchcase(c.name, s) for c in out)]
+        if lost:
+            raise ValueError(f"--case: no case is named {', '.join(lost)}")
+        out = [c for c in out if any(fnmatch.fnmatchcase(c.name, s) for s in pats)]
     if family:
         out = [c for c in out if c.family == family]
     if shard:
@@ -849,8 +854,8 @@ def add_parser(sub) -> None:
     ss = p.add_subparsers(dest="discontinuity_cmd", required=True)
 
     def selection(q, shard: bool = True) -> None:
-        q.add_argument("--case", default="", help="cases whose name contains one of these "
-                       "comma-separated strings")
+        q.add_argument("--case", default="", help="comma-separated case names, or shell "
+                       "patterns such as 'slide_*'")
         q.add_argument("--family", default="", help="only this family")
         if shard:
             q.add_argument("--shard", default="", help="i/n: every n-th case by name")

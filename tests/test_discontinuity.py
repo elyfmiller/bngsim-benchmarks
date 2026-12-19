@@ -81,8 +81,13 @@ def test_a_slice_is_drawn_from_the_cases_points():
 
 
 def test_select_by_name_family_and_shard():
-    names = [c.name for c in D.select("step_state")]
-    assert "step_state" in names and all("step_state" in n for n in names)
+    assert [c.name for c in D.select("step_state")] == ["step_state"]
+    assert [c.name for c in D.select("many_switches_30")] == ["many_switches_30"]
+    names = {c.name for c in D.select("slide_*,step_state")}
+    assert "step_state" in names and "slide_species" in names
+    assert all(n == "step_state" or n.startswith("slide_") for n in names)
+    with pytest.raises(ValueError, match="no_such_case"):
+        D.select("step_state,no_such_case")
     assert {c.family for c in D.select(family="slide")} == {"slide"}
     shards = [{c.name for c in D.select(shard=f"{i}/3")} for i in (1, 2, 3)]
     assert set().union(*shards) == {c.name for c in D.cases()}
