@@ -1,5 +1,7 @@
 # bngsim-benchmarks
 
+<img src="docs/assets/bngsim-benchmarks-cartoon.jpg" alt="Single-panel cartoon of the BNGsim coyote, a roadrunner, and the BioNetGen flagman lined up at a track starting line while Mark Antony, Julius Caesar, and Cleopatra sit behind them drinking espresso in COPASI sneakers and Cleopatra says 'Vivant amici!'" align="right" width="420">
+
 Benchmarks and cross-engine correctness checks for
 [BNGsim](https://github.com/lanl/bngsim), the embeddable simulation library for
 BioNetGen rule-based models.
