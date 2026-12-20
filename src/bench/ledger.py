@@ -73,8 +73,10 @@ def _published_entries(published: Path, snaps: dict[Path, Any]) -> list[dict[str
                 "setting": f["setting"], "engine": attribution.family(f["engine"]),
                 "variants": f["variants"], "engine_version": f.get("engine_version") or None,
                 "label": attribution.label(f["engine"], f.get("engine_version") or None),
-                "kind": f["kind"], "symptom": f["symptom"],
+                "kind": f["kind"], "subkind": f.get("subkind") or "",
+                "symptom": f["symptom"],
                 "error": attribution._first(str(f.get("error") or "")) or None,
+                "extra": bool(f.get("extra")),
                 "evidence": evidence, "issue": _issues(f.get("issue")),
             })
     return out
@@ -92,7 +94,9 @@ def _screening_entries(notes: attribution.Notes, members: set[tuple[str, str]],
             "source": "screening", "suite": s.suite, "problem": s.problem, "model": s.model,
             "setting": s.setting, "engine": attribution.family(s.engine),
             "engine_version": s.version, "label": attribution.label(s.engine, s.version),
-            "kind": s.kind, "symptom": s.symptom, "how": s.evidence,
+            "kind": s.kind, "subkind": attribution.subkind_text(s.kind, s.symptom),
+            "symptom": s.symptom, "how": s.evidence,
+            "extra": False,
             "evidence": [s.link] if s.link else [], "issue": _screened_issue(notes, s),
         })
     return out
@@ -134,6 +138,10 @@ def ledger(published: Path, snaps: dict[Path, Any], notes: attribution.Notes,
     members = {(snap.suite, m.get("problem")) for snap in current.values()
                for m in snap.manifest.get("members") or []}
     rows = sorted(_published_entries(published, current), key=_rank)
+    # Non-default configurations (AMICI's direct Newton modes) are reported apart
+    # from the engines' headline totals.
+    extra = [e for e in rows if e.get("extra")]
+    rows = [e for e in rows if not e.get("extra")]
     screened = sorted(_screening_entries(notes, members, bngsim=False), key=_rank)
     counts: dict[str, Counter] = {}
     for e in rows + screened:
@@ -146,7 +154,8 @@ def ledger(published: Path, snaps: dict[Path, Any], notes: attribution.Notes,
     order = {e["label"]: i for i, e in enumerate(sorted(rows + screened, key=_rank))}
     engines.sort(key=lambda e: order[e["label"]])
     return {"schema": SCHEMA, "generated_by": "bench publish --index",
-            "pins": pins or {}, "engines": engines, "published": rows, "screening": screened,
+            "pins": pins or {}, "engines": engines, "published": rows,
+            "screening": screened, "extra_modes": extra,
             "bngsim_own": sorted(_screening_entries(notes, members, bngsim=True),
                                  key=_rank)}
 
@@ -186,7 +195,9 @@ def _section(entries: list[dict[str, Any]], *, how: bool) -> list[str]:
         if es[0]["engine"] == "amici":
             lines += [AMICI_PIN, ""]
         header = ["model", "setting", "what", "symptom", "evidence", "upstream issue"]
-        rows = [[_model_cell(e), e.get("setting") or "", e["kind"], e["symptom"],
+        rows = [[_model_cell(e), e.get("setting") or "",
+                 e["kind"] + (f" ({e['subkind']})" if e.get("subkind") else ""),
+                 e["symptom"],
                  " ".join(filter(None, [e.get("how") if how else "", _links(e["evidence"])])),
                  _issue_cell(e["issue"])] for e in es]
         lines += _table(header, "llllll", rows)
@@ -227,18 +238,25 @@ def markdown(led: dict[str, Any]) -> str:
                 [[e["label"], str(e["failures"]), str(e["not_filed"]), str(e["to_check"])]
                  for e in led["engines"]]),
         "",
-        "*what*: crash (it stopped with an error), timeout (no result within its "
-        "per-engine budget), missing output (it returned no value for a compared species "
-        "or time), wrong answer (what it returned fails an engine-free check: not a steady "
-        "state, or one integration from the initial state does not reach), refuted (it "
-        "disagrees with BNGsim, and two other references agree with BNGsim and disagree "
-        "with it), DIFF (attributed) (it disagrees with BNGsim, and a reviewed attribution "
-        "puts the disagreement on it), unsupported (it cannot run the model or protocol "
-        "faithfully). *evidence*: the job's record in the snapshot, and any note.",
+        "*what*: crash (it died or raised an unexpected error), did not converge (the "
+        "solver ran and reported that it could not reach a result), too slow (no result "
+        "within its time budget), missing output (it returned no value for a compared "
+        "species or time), wrong answer (what it returned fails an engine-free check: "
+        "not a steady state, a different steady state from the one the initial state "
+        "reaches, or off the conservation laws), refuted (it disagrees with BNGsim, and "
+        "two other references agree with BNGsim and disagree with it), DIFF (attributed) "
+        "(it disagrees with BNGsim, and a reviewed attribution puts the disagreement on "
+        "it), unsupported (it cannot run the model or protocol faithfully). *evidence*: "
+        "the job's record in the snapshot, and any note.",
         "",
         "## In the published snapshots",
     ]
     lines += _section(led["published"], how=False) if led["published"] else ["", "None."]
+    lines += ["", "## Non-default modes", "",
+              "Configurations the harness adds beyond the engine's default: AMICI's direct "
+              "Newton steady-state modes (`amici_newton`, `amici_newton_only`). They are "
+              "reported here, not in the engines' headline totals above.", ""]
+    lines += _section(led["extra_modes"], how=False) if led["extra_modes"] else ["", "None."]
     lines += ["", "## Found while screening members later left out", "",
               "The suites keep members every reference runs, so the published snapshots do "
               "not show these. Each was found on 2026-11-25 with bngsim 0.17.2, by the job "

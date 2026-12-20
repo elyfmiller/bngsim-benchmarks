@@ -216,7 +216,7 @@ filed:
       problems: ["mapk_adaptive_resistance_frohlich2023", "ksr1_raf_mek_inhibitor_response_imoto2026"]
       settings: ["auto"]
       error: "SBML import \\+ C\\+\\+ compile"
-    rows: ["published:ode-net:mapk_adaptive_resistance_frohlich2023:auto:amici:timeout", "published:ode-net:ksr1_raf_mek_inhibitor_response_imoto2026:auto:amici:timeout"]
+    rows: ["published:ode-net:mapk_adaptive_resistance_frohlich2023:auto:amici:too slow", "published:ode-net:ksr1_raf_mek_inhibitor_response_imoto2026:auto:amici:too slow"]
   - url: "https://github.com/AMICI-dev/AMICI/issues/3737"
     repo: "AMICI-dev/AMICI"
     kind: "issue"

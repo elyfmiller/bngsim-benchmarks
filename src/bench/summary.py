@@ -146,13 +146,13 @@ def _fit_engine_label(engine: str, capability: str = "") -> str:
     PyBioNetFit's legacy-backend setting, not the PyBioNetGen library's name."""
     return "PyBioNetFit" if capability == "fit" and engine == "bionetgen" else engine
 # A per-reference status as a table cell (correctness.csv's ``status``).
-STATUS_CELLS = {"ok": "ok", "crash": "crash", "timeout": "timeout", "n/a": "unsupported",
-                "not_applicable": "–"}
+STATUS_CELLS = {"ok": "ok", "crash": "crash", "timeout": "too slow",
+                "n/a": "unsupported", "not_applicable": "–"}
 # Which half of the ODE gate a DIFF failed (correctness.csv's ``failed_check``).
 FAILED_CHECKS = {"vendored": "failed bngsim's vendored verdict",
                  "species": "failed the per-species check",
                  "both": "failed both the vendored verdict and the per-species check"}
-NOT_TIMED = {"crash": "crash", "timeout": "timeout", "n/a": "unsupported",
+NOT_TIMED = {"crash": "crash", "timeout": "too slow", "n/a": "unsupported",
              "not_applicable": "not applicable"}
 FORMAT_DOC = "docs/published_format.md"
 
@@ -365,6 +365,10 @@ def _verdict(row: dict[str, str]) -> str:
         fc = row.get("failed_check")
         return f"DIFF ({fc})" if fc else "DIFF"
     word = attribution.kind(row) if attribution.is_reference(row.get("engine")) else None
+    if word == "wrong answer":
+        sub = attribution.subkind(row)
+        if sub:
+            word = f"wrong answer ({sub})"
     word = word or STATUS_CELLS.get(status, status)
     return f"{word} (our harness)" if row.get("attributed_to") == "harness" else word
 
@@ -492,18 +496,21 @@ def model_labels(problems: list[specs.Problem], suites: list[str]) -> dict[str, 
 
 
 # Each simulator's result on one job, as the correctness table counts it.
-SIM_RESULTS = ("correct", "wrong answer", "crash", "timeout", "unsupported", "not judged")
+SIM_RESULTS = ("correct", "wrong answer", "did not converge", "crash", "too slow",
+               "unsupported", "not judged")
 # BNGsim's result on a job (``bngsim_result``'s how) in those words.
-BNGSIM_SIM_RESULT = {"DIFF": "wrong answer", "EXCEPTION": "crash", "TIMEOUT": "timeout",
+BNGSIM_SIM_RESULT = {"DIFF": "wrong answer", "EXCEPTION": "crash", "TIMEOUT": "too slow",
                      "UNSUPPORTED": "unsupported"}
 # What a reference got wrong (``attribution.kind``) in those words.
 KIND_RESULT = {"refuted": "wrong answer", "DIFF (attributed)": "wrong answer",
                "missing output": "wrong answer", "wrong answer": "wrong answer",
-               "crash": "crash", "timeout": "timeout", "unsupported": "unsupported"}
+               "did not converge": "did not converge", "crash": "crash",
+               "too slow": "too slow", "unsupported": "unsupported"}
 # A reference run in several modes on one job (run_network at each N_c, AMICI's
 # Newton modes, a finite-difference variant) gets the worst of their results; it is
 # unsupported only where no mode of it ran.
-SIM_RANK = ("wrong answer", "crash", "timeout", "not judged", "correct", "unsupported")
+SIM_RANK = ("wrong answer", "crash", "did not converge", "too slow", "not judged",
+            "correct", "unsupported")
 # References that are exact answers, not simulators: in no simulator's tally.
 ORACLES = ("analytic",)
 # Each reference simulator as the results page names it, by its family.
@@ -532,10 +539,15 @@ def _reference_result(row: dict[str, str]) -> str | None:
     return "correct" if status == "ok" else "not judged"
 
 
-def simulator_results(rows: list[dict[str, str]], capabilities=()) -> dict[str, str]:
+def simulator_results(rows: list[dict[str, str]], capabilities=(), *,
+                      headline: bool = False) -> dict[str, str]:
     """Each simulator's result on one job (its correctness.csv rows), BNGsim's
     (``bngsim``) and each reference's by family (``attribution.family``): a word of
-    SIM_RESULTS. Oracles and the references not run on the job are left out."""
+    SIM_RESULTS. Oracles and the references not run on the job are left out.
+
+    With ``headline``, the extra configurations (``attribution.is_extra_mode``)
+    are left out too: the headline totals count an engine at its default or at
+    the settings its suite needs, while its extra modes are reported apart."""
     out: dict[str, str] = {}
     word, how = bngsim_result(rows, capabilities)
     if word != PENDING:
@@ -546,6 +558,8 @@ def simulator_results(rows: list[dict[str, str]], capabilities=()) -> dict[str, 
     for r in rows:
         fam = attribution.family(r.get("engine"))
         if not attribution.is_reference(r.get("engine")) or fam in ORACLES:
+            continue
+        if headline and attribution.is_extra_mode(r):
             continue
         res = _reference_result(r)
         if res:
@@ -570,7 +584,7 @@ def simulator_tally(snaps: list[Snapshot]) -> list[dict[str, Any]]:
     for snap in snaps:
         caps = snap.manifest.get("capabilities") or []
         for _, g in _groups(snap.correctness):
-            for fam, res in simulator_results(g, caps).items():
+            for fam, res in simulator_results(g, caps, headline=True).items():
                 c = counts.setdefault(fam, Counter())
                 c["jobs"] += 1
                 c[res] += 1
@@ -596,15 +610,19 @@ def simulator_tally(snaps: list[Snapshot]) -> list[dict[str, Any]]:
 
 def reference_failures(rows: list[dict[str, str]]) -> list[dict[str, str]]:
     """The rows where a reference engine, another tool, got something wrong
-    (``attribution.kind``), each with its ``kind`` and ``symptom``; not the ones our
-    harness caused, nor BNGsim's own engines and checks."""
+    (``attribution.kind``), each with its ``kind``, ``subkind`` and ``symptom``;
+    not the ones our harness caused, nor BNGsim's own engines and checks.
+    ``extra`` marks a non-default configuration (AMICI's Newton modes), which the
+    headline totals leave out."""
     out = []
     for r in rows:
         if not attribution.is_reference(r.get("engine")) or r.get("attributed_to") == "harness":
             continue
         k = attribution.kind(r)
         if k:
-            out.append({**r, "kind": k, "symptom": attribution.symptom(r)})
+            out.append({**r, "kind": k, "subkind": attribution.subkind(r),
+                        "symptom": attribution.symptom(r),
+                        "extra": attribution.is_extra_mode(r)})
     return out
 
 
@@ -616,13 +634,18 @@ def collapse(fails: list[dict[str, str]]) -> list[dict[str, str]]:
     for r in fails:
         key = (attribution.family(r.get("engine")), r.get("engine_version"), r.get("suite"),
                r.get("position"), r.get("problem"), r["kind"], r.get("issue") or "")
-        entry = out.setdefault(key, {**r, "variants": [], "settings": [], "job_ids": []})
+        entry = out.setdefault(key, {**r, "variants": [], "settings": [], "job_ids": [],
+                                     "extra": True, "subkinds": set()})
+        entry["extra"] = entry["extra"] and bool(r.get("extra"))
+        if r.get("subkind"):
+            entry["subkinds"].add(r["subkind"])
         for k, v in (("variants", r.get("engine") or ""), ("settings", r.get("setting") or "")):
             if v not in entry[k]:
                 entry[k].append(v)
         if r.get("job_id") and r["job_id"] not in entry["job_ids"]:
             entry["job_ids"].append(r["job_id"])
     for r in out.values():
+        r["subkind"] = "; ".join(sorted(r.pop("subkinds", set())))
         r["variants"].sort(key=_natural)
         r["setting"] = ", ".join(r["settings"])
         # A variant that is a mode of a family engine (AMICI's direct Newton) must
@@ -876,11 +899,18 @@ def _headline(snap: Snapshot) -> list[str]:
         lines.append(f"- Pending: {len(pending)} (a partial snapshot: no result yet, "
                      "counted in no total above):")
         lines += pending
-    fails = collapse(reference_failures(snap.correctness))
+    fails_all = collapse(reference_failures(snap.correctness))
+    fails = [f for f in fails_all if not f.get("extra")]
+    extra = [f for f in fails_all if f.get("extra")]
     lines.append(f"- Reference engines: {len(fails)} failure{'s' if len(fails) != 1 else ''} "
                  "of a reference engine on its own, listed under "
                  "[What the reference engines got wrong](#what-the-reference-engines-got-wrong)"
                  f"; every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).")
+    if extra:
+        lines.append(f"- Non-default modes: {len(extra)} further failure"
+                     f"{'s' if len(extra) != 1 else ''} in configurations the harness adds "
+                     "(AMICI's Newton steady-state modes), reported apart from the "
+                     "engines' headline totals.")
     if attributed:
         lines += ["", "Disagreements attributed to the reference, or to a convention the engines "
                   "differ in (published/attributions.yaml; "
@@ -907,8 +937,10 @@ def _correctness(snap: Snapshot) -> list[str]:
              "DIFF (it disagrees; for an ODE, which half of the gate failed); refuted (it "
              "disagrees, and other references agree with BNGsim and disagree with it); DIFF, "
              "attributed (the disagreement is the reference's, by a reviewed attribution); "
-             "crash, timeout, missing output (it returned no value for a compared species or "
-             "time), wrong answer (what it returned fails an engine-free check), unsupported "
+             "crash, did not converge (the solver ran and reported no result), too slow "
+             "(no result within its time budget), missing output (it returned no value for "
+             "a compared species or time), wrong answer (what it returned fails an "
+             "engine-free check), unsupported "
              "(it cannot run the model faithfully), each the reference's own failure; – (the "
              "comparison does not apply). The outcome codes are in correctness.csv: "
              f"{tally([g[0]['outcome'] for _, g in groups])}.", ""]
@@ -952,30 +984,52 @@ def _correctness(snap: Snapshot) -> list[str]:
 
 def _reference_section(snap: Snapshot, multi: bool) -> list[str]:
     """What each reference engine got wrong on its own, by engine, as a list to file
-    upstream issues from: engine and version, model, what, one-line symptom, issue."""
-    fails = collapse(reference_failures(snap.correctness))
+    upstream issues from: engine and version, model, what, one-line symptom, issue.
+    Non-default configurations (AMICI's Newton modes) are a separate section: they
+    are not in the engine's headline totals."""
+    fails_all = collapse(reference_failures(snap.correctness))
+    fails = [f for f in fails_all if not f.get("extra")]
+    extra = [f for f in fails_all if f.get("extra")]
     lines = ["", "## What the reference engines got wrong", ""]
-    if not fails:
+    if not fails_all:
         return lines + ["Nothing: every reference that applies ran and agreed with BNGsim, "
                         "or disagreed with it where BNGsim is counted wrong above."]
-    by_engine: dict[str, list[dict[str, str]]] = {}
-    for r in fails:
-        by_engine.setdefault(_engine_label(r), []).append(r)
-    counts = "; ".join(f"{e} {len(rs)}" + (f" ({sum(1 for r in rs if not r.get('issue'))} "
-                                            f"{attribution.NOT_FILED})"
-                                            if any(not r.get("issue") for r in rs) else "")
-                       for e, rs in by_engine.items())
-    lines += [f"{len(fails)} failure{'s' if len(fails) != 1 else ''}, each the reference's "
-              f"own, not BNGsim's: {counts}. "
-              f"Every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).", ""]
-    rows = []
-    for e, rs in by_engine.items():
+
+    def table(rs: list[dict[str, str]]) -> list[str]:
+        by_engine: dict[str, list[dict[str, str]]] = {}
         for r in rs:
-            rows.append([e, r["position"], r["problem"], *([r.get("setting") or ""]
-                                                         if multi else []),
-                         r["kind"], r["symptom"], issues_cell(r.get("issue"))])
-    lines += _table(["engine", "#", "model", *(["setting"] if multi else []), "what",
-                     "symptom", "upstream issue"], "lrl" + ("l" if multi else "") + "lll", rows)
+            by_engine.setdefault(_engine_label(r), []).append(r)
+        rows = []
+        for e, ers in by_engine.items():
+            for r in ers:
+                what = r["kind"] + (f" ({r['subkind']})" if r.get("subkind") else "")
+                rows.append([e, r["position"], r["problem"],
+                             *([r.get("setting") or ""] if multi else []),
+                             what, r["symptom"], issues_cell(r.get("issue"))])
+        return [f"{len(rs)} failure{'s' if len(rs) != 1 else ''}.",
+                *_table(["engine", "#", "model", *(["setting"] if multi else []), "what",
+                         "symptom", "upstream issue"],
+                        "lrl" + ("l" if multi else "") + "lll", rows)]
+
+    if fails:
+        by_engine: dict[str, list[dict[str, str]]] = {}
+        for r in fails:
+            by_engine.setdefault(_engine_label(r), []).append(r)
+        counts = "; ".join(
+            f"{e} {len(rs)}" + (f" ({sum(1 for r in rs if not r.get('issue'))} "
+                                f"{attribution.NOT_FILED})"
+                                if any(not r.get('issue') for r in rs) else "")
+            for e, rs in by_engine.items())
+        lines += [f"{len(fails)} failure{'s' if len(fails) != 1 else ''}, each the reference's "
+                  f"own, not BNGsim's: {counts}. "
+                  f"Every suite's: [{REFERENCE_FAILURES}](../../{REFERENCE_FAILURES}).", ""]
+        lines += table(fails)
+    if extra:
+        lines += ["", "### Non-default modes", "",
+                  "Configurations the harness adds beyond the engine's default (AMICI's "
+                  "direct Newton steady-state modes). They are not in the engine's "
+                  "headline totals above.", ""]
+        lines += table(extra)
     return lines
 
 
@@ -1314,7 +1368,9 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
         m = snap.manifest
         outcomes = [j.get("outcome") for j in m.get("jobs") or []
                     if j.get("kind") == "correctness"]
-        fails = collapse(reference_failures(snap.correctness))
+        fails_all = collapse(reference_failures(snap.correctness))
+        fails = [f for f in fails_all if not f.get("extra")]
+        extra = [f for f in fails_all if f.get("extra")]
         reasons, notes = staleness.assess(snap.path, problems, jobs, pins=pins,
                                           release=release, skipped=skipped)
         entry.update(
@@ -1331,7 +1387,8 @@ def index(published: Path, problems: list[specs.Problem], jobs: list, *,
                          "outcomes": dict(sorted(Counter(outcomes).items()))},
             bngsim_result=bngsim_tally(_groups(snap.correctness), m.get("capabilities") or []),
             reference_failures={"failures": len(fails),
-                                "not_filed": sum(1 for f in fails if not f.get("issue"))},
+                                "not_filed": sum(1 for f in fails if not f.get("issue")),
+                                **({"extra_modes": len(extra)} if extra else {})},
             status=staleness.OUT_OF_DATE if reasons else staleness.CURRENT, reasons=reasons,
             notes=notes)
         suites.append(entry)
@@ -1562,7 +1619,7 @@ FIT_OBJECTIVES = {"bngsim": "objective with BNGsim", "bionetgen": "objective wit
 OK_CELLS = {WRONG: "✗", DECLINES: "declines", NOT_JUDGED: "–", PENDING: "pending",
             CORRECT: "✓"}
 # A timing that was not taken, as a cell.
-NOT_TIMED_CELLS = {"crash": "crash", "timeout": "timeout", "n/a": "unsupported",
+NOT_TIMED_CELLS = {"crash": "crash", "timeout": "too slow", "n/a": "unsupported",
                    "not_applicable": "–", "withheld": "withheld", "pending": "pending"}
 SUITES_INTRO = (
     "Each table below covers one suite, and the suite's name links to its full results, "
@@ -1618,7 +1675,7 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
         problem_of[pos] = g[0]["problem"]
         verdict[key] = _worst(verdict.get(key), bngsim_result(g, caps)[0])
         mine = results.setdefault(key, {})
-        for fam, res in simulator_results(g, caps).items():
+        for fam, res in simulator_results(g, caps, headline=True).items():
             mine[fam] = res if fam not in mine else min((mine[fam], res), key=SIM_RANK.index)
     primary = _quantity_order(snap.timing)[0] if snap.timing else ""
     trows = [r for r in snap.timing if _quantity(r) == primary or not r.get("engine")]
@@ -1977,10 +2034,12 @@ def _correctness_section(entries: list[dict[str, Any]],
                   "simulators agreed with BNGsim, that a review traced a disagreement to it, "
                   "that it returned no value for a compared species or time, or that its "
                   "steady state failed our direct check of the model's rates of change. "
-                  "Crash and timeout mean that it did not finish. Unsupported means that "
-                  "the simulator, or our code for running it, cannot run the model or "
-                  "protocol faithfully. Each failure of a reference simulator is listed, "
-                  "with its report to the simulator's developers, in "
+                  "Did not converge means the solver ran and reported that it could not "
+                  "reach a result; crash means it died or raised an unexpected error; too "
+                  "slow means it returned nothing within its time budget. Unsupported "
+                  "means that the simulator, or our code for running it, cannot run the "
+                  "model or protocol faithfully. Each failure of a reference simulator is "
+                  "listed, with its report to the simulator's developers, in "
                   f"[{REFERENCE_FAILURES}]({REFERENCE_FAILURES})."]
     return lines
 

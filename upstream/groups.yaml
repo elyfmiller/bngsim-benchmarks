@@ -42,7 +42,7 @@ groups:
     match:
       engine: "copasi"
       suites: ["sens-net"]
-      kinds: ["timeout"]
+      kinds: ["too slow"]
   - id: "copasi/time-sens-mxstep"
     title: "Time-Course Sensitivities stop at LSODA's step limit on a model whose time course takes 5 ms"
     repo: "tracker.copasi.org"
@@ -202,7 +202,7 @@ groups:
     triage: "performance"
     match:
       engine: "amici"
-      kinds: ["timeout"]
+      kinds: ["too slow"]
   - id: "amici/steady-state-wrms-criterion"
     title: "the steady state it returns is 1e-3 of the gross flux from steady"
     repo: "AMICI-dev/AMICI"
@@ -285,7 +285,7 @@ groups:
     match:
       engine: "copasi"
       problems: ["ksr1_raf_mek_inhibitor_response_imoto2026", "mapk_adaptive_resistance_frohlich2023_antimony"]
-      kinds: ["timeout"]
+      kinds: ["too slow"]
   - id: "amici/ss-net-newton-only-fails"
     title: "newtonOnly fails with status -99 where the integration and integrateIfNewtonFails succeed"
     repo: "AMICI-dev/AMICI"
@@ -295,7 +295,7 @@ groups:
       engine: "amici"
       suites: ["ss-net"]
       settings: ["amici-direct"]
-      kinds: ["crash"]
+      kinds: ["did not converge"]
       error: "status -99"
   - id: "amici/ss-net-off-manifold"
     title: "the direct Newton steady state moves a conservation law's total"
@@ -306,7 +306,7 @@ groups:
       engine: "amici"
       suites: ["ss-net"]
       settings: ["amici-direct"]
-      kinds: ["crash"]
+      kinds: ["wrong answer"]
       error: "OFF_MANIFOLD"
   - id: "amici/ss-net-not-a-steady-state"
     title: "the steady state it returns has a species whose net rate is 1.6e-4 of its gross flux"
@@ -329,7 +329,7 @@ groups:
       engine: "roadrunner"
       suites: ["ss-net"]
       problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
-      kinds: ["timeout"]
+      kinds: ["too slow"]
   - id: "copasi/large-network-steady-state-timeout"
     title: "the steady-state task does not finish 20 points of a 2709-species, 27457-reaction network in 6 h"
     repo: "tracker.copasi.org"
@@ -339,7 +339,7 @@ groups:
       engine: "copasi"
       suites: ["ss-net"]
       problems: ["ksr1_raf_mek_inhibitor_response_imoto2026"]
-      kinds: ["timeout"]
+      kinds: ["too slow"]
   - id: "run_network/ss-net-not-settled"
     title: "the integration to t = 20000 has not settled at the highest dose of a 2709-species network"
     repo: "RuleWorld/bionetgen"
@@ -375,5 +375,5 @@ groups:
     reason: "first seen in the bngsim 0.20.0 run on ode-net (Imoto 2026, 2709 species, 27457 reactions): BNG3 3.0.0a1 reports CVODE flag -1 after its internal step budget; not yet reproduced with BNG3 alone, and its simulate action exposes no step-count setting, so whether this is the default budget or a solver failure is open"
     match:
       engine: "bng3"
-      kinds: ["crash"]
+      kinds: ["did not converge"]
       error: "CVODE failed with flag -1 after reaching the internal step budget"
