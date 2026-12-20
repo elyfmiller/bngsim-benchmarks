@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import shutil
 from pathlib import Path
@@ -1235,6 +1236,54 @@ def test_the_standards_section_says_which_set_runs_in_the_suite_conventions():
     # A section whose sets all run at BNGsim's defaults has no such note.
     assert "SBML Test Suite mode" not in "\n".join(summary._standards_section(
         [{**entry, "name": "dsmts"}]))
+
+
+def test_psa_exact_anchor_is_both_engines_under_the_psa_protocol():
+    """The ∞ row is each engine's exact SSA under the PSA suite's own protocol and
+    horizons, timed in the same interleave, not the ssa-net exact row."""
+    with (PUBLISHED / "psa-net" / "bngsim-0.20.0-ffa0ddc5ec43" /
+          "timing.csv").open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    by_problem = {}
+    for r in rows:
+        by_problem.setdefault(r["problem"], {})[r["engine"]] = r
+    assert len(by_problem) == 10
+    for engines in by_problem.values():
+        bngsim, reference = engines["bngsim"], engines["run_network"]
+        assert bngsim["quantity"] == reference["quantity"] == "psa"
+        assert bngsim["setting"] == reference["setting"]
+        assert bngsim["rounds"] == reference["rounds"]
+        assert bngsim["trajectories"] == reference["trajectories"]
+    assert summary._per_trajectory({"sim_median_seconds": "10",
+                                    "trajectories": "4"}) == pytest.approx(2.5)
+    assert summary._per_trajectory({"sim_median_seconds": "10",
+                                    "trajectories": ""}) == pytest.approx(10)
+
+
+def test_the_psa_table_compares_bngsim_with_run_network_per_trajectory():
+    snap = summary.read_snapshot(PUBLISHED / "psa-net" / "bngsim-0.20.0-ffa0ddc5ec43")
+    text = summary.snapshot_readme(snap)
+    assert ("| model | N_c | regime | scaled | max m̄ | events | BNGsim (s/traj) | "
+            "run_network (s/traj) | BNGsim vs run_network | vs own exact | vs run_network |"
+            ) in text
+    assert ("| model | N_c | BNGsim means | run_network means | BNGsim mean shift d | "
+            "run_network mean shift d | BNGsim variance ratio | run_network variance ratio | "
+            "flag |") in text
+    assert ("| #1 Lin 2016 | ∞ (exact SSA) | exact | – | – | – | 0.00360 | 0.0178 | "
+            "4.9× | 1× | agrees |") in text
+    assert "mean shift d" in text and "per trajectory" in text
+
+
+def test_psa_timings_are_gated_on_the_cross_engine_check():
+    timed = {"status": "timed"}
+    assert summary._psa_gate("ok", timed, timed) == (True, "")
+    assert summary._psa_gate("DIFF", timed, timed) == (False, "differs")
+    assert summary._psa_gate("ok", timed, {"status": "withheld",
+                                            "error": "correctness DIFF"}) == (
+        False, "withheld: correctness DIFF")
+    assert summary._psa_gate("ok", None, timed) == (False, "not timed")
+    level = {"verdict": "DIFF", "bn_row": timed, "rn_row": timed, "seconds": 1.0}
+    assert summary._psa_cell(1.0, level) == "– (differs)"
 
 
 def test_cold_cost_adds_presim_first_solve_and_shared_input():
