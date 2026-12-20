@@ -32,7 +32,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from statistics import median
+from statistics import geometric_mean, median
 from typing import Any
 
 from . import attribution, specs, staleness
@@ -1805,19 +1805,25 @@ def _cost_engine_label(engine: str) -> str:
 
 def _cost_summary(snap: Snapshot, trows: list[dict[str, str]], engines: list[str],
                   order: list[tuple[int, str]]) -> str:
-    """Per engine, the median pre-sim, one-shot and warm costs over a suite's models,
-    the one-shot and warm ratios to BNGsim, and the solve count where the one-shot
-    cost's head start is paid back. Empty for a suite with no BNGsim one-shot cost
-    (fitting, whose first solve is a whole fit)."""
+    """Per engine, the median pre-sim, one-shot and warm costs over the models where
+    both it and BNGsim were timed, the paired cold and warm ratios to BNGsim, and the
+    solve count where the one-shot cost's head start is paid back. Empty for a suite
+    with no BNGsim one-shot cost (fitting, whose first solve is a whole fit).
+
+    The ratios are geometric means of the per-model engine/BNGsim ratios over the
+    same models as the cost medians, never ratios of medians over different model
+    sets: a reference that is timed on only the easy models must not look faster
+    than BNGsim because BNGsim's median also includes the hard ones.
+    """
     capability = next(iter(snap.manifest.get("capabilities") or []), "")
     if capability == "fit":
         return ""
     by_job: dict[tuple[int, str], list[dict[str, str]]] = {}
     for (pos, setting), g in _groups(trows):
         by_job.setdefault((pos, setting), []).extend(g)
-    series: dict[str, tuple[list[float], list[float], list[float], bool, bool]] = {}
+    series: dict[str, dict[tuple[int, str], dict[str, Any]]] = {}
     for engine in ["bngsim", *engines]:
-        presims, colds, warms, in_sim, stored = [], [], [], False, False
+        per_key: dict[tuple[int, str], dict[str, Any]] = {}
         for key in order:
             g = by_job.get(key) or []
             shared_key, shared_seconds = _shared_input_value(g)
@@ -1825,58 +1831,89 @@ def _cost_summary(snap: Snapshot, trows: list[dict[str, str]], engines: list[str
             if r is None or r.get("status") != "timed":
                 continue
             presim, was_stored = _presim_value(r)
-            if presim is not None:
-                presims.append(presim)
-            stored = stored or was_stored
-            in_sim = in_sim or _in_sim(r)
-            cold = _cold_value(r, shared_key, shared_seconds)
-            if cold is not None:
-                colds.append(cold)
-            warm = _number(r.get("sim_median_seconds"))
-            if warm is not None:
-                warms.append(warm)
-        series[engine] = (presims, colds, warms, in_sim, stored)
+            per_key[key] = {
+                "presim": presim,
+                "stored": was_stored,
+                "in_sim": _in_sim(r),
+                "cold": _cold_value(r, shared_key, shared_seconds),
+                "warm": _number(r.get("sim_median_seconds")),
+            }
+        series[engine] = per_key
     bngsim = series["bngsim"]
-    if not bngsim[1] or not bngsim[2]:
+    bngsim_keys = [k for k in order if k in bngsim
+                   and bngsim[k]["cold"] is not None
+                   and bngsim[k]["warm"] is not None]
+    if not bngsim_keys:
         return ""
-    bngsim_cold, bngsim_warm = median(bngsim[1]), median(bngsim[2])
+
+    def stats(engine: str, keys: list[tuple[int, str]]):
+        rows = [series[engine][k] for k in keys]
+        presims = [r["presim"] for r in rows if r["presim"] is not None]
+        return {
+            "presim": median(presims) if presims else None,
+            "cold": median([r["cold"] for r in rows]),
+            "warm": median([r["warm"] for r in rows]),
+            "stored": any(r["stored"] for r in rows),
+            "in_sim": any(r["in_sim"] for r in rows),
+        }
+
+    def paired_ratio(engine: str, keys: list[tuple[int, str]], field: str) -> float | None:
+        values = [series[engine][k][field] / bngsim[k][field] for k in keys]
+        return geometric_mean(values) if values else None
+
     rows = []
     for engine in ["bngsim", *engines]:
-        presims, colds, warms, in_sim, stored = series[engine]
-        if not warms:
+        if engine == "bngsim":
+            keys = bngsim_keys
+        else:
+            keys = [k for k in bngsim_keys if k in series[engine]
+                    and series[engine][k]["cold"] is not None
+                    and series[engine][k]["warm"] is not None]
+        if not keys:
             continue
-        warm = median(warms)
-        cold = median(colds) if colds else None
-        presim = median(presims) if presims else None
-        mark = "†" if stored else ""
-        presim_cell = ("in sim" if in_sim and presim is None else
-                       (seconds(presim) + mark if presim is not None else "–"))
-        cold_cell = seconds(cold) + mark if cold is not None else "–"
+        st = stats(engine, keys)
+        mark = "†" if st["stored"] else ""
+        presim_cell = ("in sim" if st["in_sim"] and st["presim"] is None else
+                       (seconds(st["presim"]) + mark if st["presim"] is not None else "–"))
+        cold_cell = seconds(st["cold"]) + mark
+        if engine == "bngsim":
+            cold_ratio = warm_ratio = 1.0
+            break_even = "–"
+        else:
+            cold_ratio = paired_ratio(engine, keys, "cold")
+            warm_ratio = paired_ratio(engine, keys, "warm")
+            b_cold = median([bngsim[k]["cold"] for k in keys])
+            b_warm = median([bngsim[k]["warm"] for k in keys])
+            break_even = _break_even(st["cold"], st["warm"], b_cold, b_warm)
         rows.append([
             _cost_engine_label(engine),
+            str(len(keys)),
             presim_cell, cold_cell,
-            f"{_ratio(cold / bngsim_cold)}×" if cold is not None and bngsim_cold else "–",
-            seconds(warm),
-            f"{_ratio(warm / bngsim_warm)}×" if bngsim_warm else "–",
-            "–" if engine == "bngsim" else
-            _break_even(cold, warm, bngsim_cold, bngsim_warm),
+            f"{_ratio(cold_ratio)}×" if cold_ratio is not None else "–",
+            seconds(st["warm"]),
+            f"{_ratio(warm_ratio)}×" if warm_ratio is not None else "–",
+            break_even,
         ])
     if len(rows) < 2:
         return ""
-    note = ("One-shot cost and break-even, from the medians over this suite's models "
-            "(the ratios are ratios of those medians). *cold* is pre-sim + first solve + "
-            "the shared input step where the engine reads it; *break-even* is the number "
-            "of solves after which cold + n × warm drops below BNGsim's. `one-shot` means "
-            "cheaper for one solve but slower warm, and `never` means the warm solve is "
-            "not faster.")
+    note = ("One-shot cost and break-even over the models where both the engine and "
+            "BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses "
+            "every model with both of its timings). Cost columns are medians over those "
+            "models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means "
+            "of the per-model engine/BNGsim ratios, not ratios of the medians: above "
+            "1× means the engine was slower than BNGsim. *cold* is pre-sim + first "
+            "solve + the shared input step where the engine reads it; *break-even* is "
+            "the number of solves after which cold + n × warm drops below BNGsim's. "
+            "`one-shot` means cheaper for one solve but slower warm, and `never` means "
+            "the warm solve is not faster.")
     if capability == "psa":
         note += (" PSA's rows here are per timed ensemble of trajectories "
                  "(`timing_replicates`), not per trajectory; the table above is per "
                  "trajectory.")
     return "\n".join([
         note,
-        *_table(["engine", "pre-sim (s)", "cold (s)", "cold vs BNGsim", "warm (s)",
-                 "warm vs BNGsim", "break-even"], "lrrrrrr", rows),
+        *_table(["engine", "n", "pre-sim (s)", "cold (s)", "cold time ÷ BNGsim",
+                 "warm (s)", "warm time ÷ BNGsim", "break-even"], "lrrrrrrr", rows),
     ])
 
 

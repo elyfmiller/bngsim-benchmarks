@@ -79,15 +79,15 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 | [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023") | ✓ | 1.38<br>cold 132 | 132 (96×)<br>cold 166 (1.3×) | 24.2 (17×)<br>cold 363 (2.7×) | 1375 (994×)<br>cold 1826 (14×) | too slow | crash |
 | [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl "ksr1_raf_mek_inhibitor_response_imoto2026") | ✓ | 4.34<br>cold 343 | 393 (91×)<br>cold 440 (1.3×) | 196 (45×)<br>cold 849 (2.5×) | too slow | too slow | did not converge |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 11.4 | 15.5 | 1.0× | 0.0959 | 1.0× | – |
-| run_network | in sim | 4.58 | 0.30× | 0.369 | 3.9× | one-shot |
-| RoadRunner | 8.92 | 13.2 | 0.85× | 0.221 | 2.3× | one-shot |
-| COPASI | 1.60 | 5.36 | 0.35× | 1.73 | 18× | one-shot |
-| AMICI | 46.9 | 49.2 | 3.2× | 0.0228 | 0.24× | 462 |
-| BNG3 | in sim | 3.05 | 0.20× | 0.227 | 2.4× | one-shot |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 11.4 | 15.5 | 1.0× | 0.0959 | 1.0× | – |
+| run_network | 10 | in sim | 4.58 | 0.61× | 0.369 | 17× | one-shot |
+| RoadRunner | 10 | 8.92 | 13.2 | 0.93× | 0.221 | 3.5× | one-shot |
+| COPASI | 9 | 1.60 | 5.36 | 1.3× | 1.73 | 63× | one-shot |
+| AMICI | 7 | 46.9 | 49.2 | 11× | 0.0228 | 2.5× | never |
+| BNG3 | 8 | in sim | 3.05 | 0.58× | 0.227 | 23× | one-shot |
 
 ### [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -106,15 +106,15 @@ This suite tests ODE simulation of published SBML models, read as they are. The 
 | [Verma 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000834/Verma2016.xml "hepatocyte_calcium_propagation_verma2016") | ✓ | 0.00921<br>cold 0.794 | 0.203 (22×)<br>cold 0.206 (0.26×) | 0.0114 (1.2×)<br>cold 0.215 (0.27×) | 0.113 (12×)<br>cold 0.564 (0.71×) | 0.0118 (1.3×)<br>cold 35.7 (45×) | 1.62 (176×)<br>cold 1.70 (2.1×) |
 | [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014") | ✓ | 0.00262<br>cold 0.350 | 0.157 (60×)<br>cold 0.161 (0.46×) | 0.00556 (2.1×)<br>cold 0.304 (0.87×) | 0.105 (40×)<br>cold 0.691 (2.0×) | 0.0243 (9.3×)<br>cold 31.9 (91×) | 0.113 (43×)<br>cold 0.246 (0.70×) |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.308 | 0.392 | 1.0× | 0.00625 | 1.0× | – |
-| run_network | in sim | 0.206 | 0.53× | 0.172 | 28× | one-shot |
-| RoadRunner | 0.209 | 0.221 | 0.56× | 0.00696 | 1.1× | one-shot |
-| COPASI | 0.384 | 0.539 | 1.4× | 0.0904 | 14× | never |
-| AMICI | 31.6 | 31.6 | 81× | 0.0117 | 1.9× | never |
-| BNG3 | in sim | 0.905 | 2.3× | 0.794 | 127× | never |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 0.308 | 0.392 | 1.0× | 0.00625 | 1.0× | – |
+| run_network | 9 | in sim | 0.206 | 0.53× | 0.172 | 33× | one-shot |
+| RoadRunner | 10 | 0.209 | 0.221 | 0.42× | 0.00696 | 1.2× | one-shot |
+| COPASI | 10 | 0.384 | 0.539 | 1.0× | 0.0904 | 14× | never |
+| AMICI | 10 | 31.6 | 31.6 | 66× | 0.0117 | 2.2× | never |
+| BNG3 | 9 | in sim | 0.905 | 1.9× | 0.794 | 132× | never |
 
 ### [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -133,13 +133,13 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of publishe
 | [Proctor 2007 (telomere)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml "telomere_uncapping_checkpoint_proctor2007") | ✓ | 5.67<br>cold 6.30 | – | 1.02 (0.18×) ✗<br>cold 1.14 (0.18×) | 55.3 (9.7×) ✗<br>cold 53.6 (8.5×) |
 | [Proctor 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000293/BIOMD0000000293_url.xml "uchl1_protein_aggregation_proctor2010") | ✓ | 40.8<br>cold 44.0 | – | 29.6 (0.73×)<br>cold 30.4 (0.69×) | 9.98 (0.24×)<br>cold 10.8 (0.25×) |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.132 | 14.7 | 1.0× | 13.8 | 1.0× | – |
-| run_network | in sim | 17.5 | 1.2× | 17.4 | 1.3× | never |
-| RoadRunner | 0.0607 | 10.3 | 0.70× | 10.2 | 0.74× | 1 |
-| COPASI | 0.182 | 13.8 | 0.94× | 13.3 | 0.96× | 1 |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 0.132 | 14.7 | 1.0× | 13.8 | 1.0× | – |
+| run_network | 2 | in sim | 17.5 | 7.8× | 17.4 | 9.1× | never |
+| RoadRunner | 10 | 0.0607 | 10.3 | 0.50× | 10.2 | 0.52× | 1 |
+| COPASI | 10 | 0.182 | 13.8 | 0.65× | 13.3 | 0.67× | 1 |
 
 ### [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -168,15 +168,15 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 | [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl "beta_catenin_destruction_complex_barua2013") | amici-direct | ✓ | 5.58<br>cold 41.3 | 18.4 (3.3×)<br>cold 42.6 (1.0×) | did not converge | did not converge | 1.70 (0.30×)<br>cold 252 (6.1×) | crash | crash |
 |  | integration | ✓ | 5.53<br>cold 40.9 | 18.5 (3.3×)<br>cold 42.3 (1.0×) | did not converge | did not converge | 1.69 (0.30×)<br>cold 249 (6.1×) | – | – |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.981 | 3.69 | 1.0× | 0.169 | 1.0× | – |
-| run_network | in sim | 3.15 | 0.85× | 1.49 | 8.8× | one-shot |
-| RoadRunner | 0.150 | 1.31 | 0.35× | 0.0779 | 0.46× | 1 |
-| COPASI | 0.113 | 1.32 | 0.36× | 0.183 | 1.1× | one-shot |
-| AMICI | 32.6 | 34.7 | 9.4× | 0.289 | 1.7× | never |
-| AMICI (Newton) | 29.0 | 29.7 | 8.1× | 0.136 | 0.80× | 784 |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 20 | 0.981 | 3.69 | 1.0× | 0.169 | 1.0× | – |
+| run_network | 20 | in sim | 3.15 | 0.91× | 1.49 | 5.4× | one-shot |
+| RoadRunner | 10 | 0.150 | 1.31 | 1.2× | 0.0779 | 0.26× | 1 |
+| COPASI | 10 | 0.113 | 1.32 | 1.7× | 0.183 | 11× | one-shot |
+| AMICI | 18 | 32.6 | 34.7 | 9.8× | 0.289 | 0.89× | never |
+| AMICI (Newton) | 5 | 29.0 | 29.7 | 17× | 0.136 | 1.4× | never |
 
 ### [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -205,16 +205,16 @@ This suite tests steady-state calculation for published SBML models, read as the
 | [Ralser 2007](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml "carbohydrate_flux_oxidative_stress_ralser2007") | amici-direct | ✓ | 0.131<br>cold 0.688 | 1.07 (8.2×)<br>cold 1.29 (1.9×) | 0.149 (1.1×)<br>cold 0.395 (0.57×) | 16.1 (123×)<br>cold 16.3 (24×) | 0.0685 (0.52×)<br>cold 44.2 (64×) | 0.105 (0.80×)<br>cold 45.1 (66×) | crash |
 |  | integration | ✓ | 0.132<br>cold 0.609 | 1.06 (8.0×)<br>cold 1.06 (1.7×) | 0.149 (1.1×)<br>cold 0.306 (0.50×) | 16.2 (123×)<br>cold 16.3 (27×) | 0.0712 (0.54×)<br>cold 44.6 (73×) | – | – |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.0838 | 0.117 | 1.0× | 0.0187 | 1.0× | – |
-| run_network | in sim | 0.299 | 2.6× | 0.253 | 14× | never |
-| RoadRunner | 0.0895 | 0.592 | 5.1× | 0.219 | 12× | never |
-| COPASI | 0.0866 | 0.112 | 0.96× | 0.0406 | 2.2× | one-shot |
-| AMICI | 31.2 | 31.2 | 267× | 0.0188 | 1.0× | never |
-| AMICI (Newton) | 31.1 | 31.2 | 267× | 0.0309 | 1.7× | never |
-| AMICI (Newton only) | 33.0 | 33.0 | 283× | 0.00575 | 0.31× | 2,547 |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 20 | 0.0838 | 0.117 | 1.0× | 0.0187 | 1.0× | – |
+| run_network | 20 | in sim | 0.299 | 1.9× | 0.253 | 12× | never |
+| RoadRunner | 20 | 0.0895 | 0.592 | 3.1× | 0.219 | 5.4× | never |
+| COPASI | 20 | 0.0866 | 0.112 | 1.5× | 0.0406 | 3.9× | one-shot |
+| AMICI | 20 | 31.2 | 31.2 | 221× | 0.0188 | 0.86× | never |
+| AMICI (Newton) | 8 | 31.1 | 31.2 | 221× | 0.0309 | 1.1× | never |
+| AMICI (Newton only) | 1 | 33.0 | 33.0 | 325× | 0.00575 | 0.42× | 4,179 |
 
 ### [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -233,13 +233,13 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction
 | [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | ✓ | 0.0946<br>cold 6.67 | 1.73 (18×)<br>cold 7.95 (1.2×) | 0.696 (7.4×)<br>cold 7.25 (1.1×) | 13.5 (142×)<br>cold 20.3 (3.0×) |
 | [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 2.25<br>cold 14.0 | 7.00 (3.1×)<br>cold 12.9 (0.92×) | 40.3 (18×)<br>cold 61.8 (4.4×) | 28.5 (13×)<br>cold 47.7 (3.4×) |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.202 | 2.85 | 1.0× | 0.624 | 1.0× | – |
-| run_network | in sim | 5.92 | 2.1× | 2.71 | 4.3× | never |
-| RoadRunner | 0.0378 | 3.63 | 1.3× | 1.43 | 2.3× | never |
-| COPASI | 0.0822 | 3.22 | 1.1× | 2.14 | 3.4× | never |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 0.202 | 2.85 | 1.0× | 0.624 | 1.0× | – |
+| run_network | 10 | in sim | 5.92 | 1.6× | 2.71 | 5.9× | never |
+| RoadRunner | 10 | 0.0378 | 3.63 | 1.4× | 1.43 | 2.7× | never |
+| COPASI | 10 | 0.0822 | 3.22 | 1.4× | 2.14 | 4.1× | never |
 
 ### [psa-net](psa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -260,21 +260,21 @@ This suite tests partial scaling (PSA), an approximate stochastic method, on rea
 
 Correctness is checked against run_network's PSA at the same population level, N_c. Accuracy is checked against BNGsim's exact stochastic simulation: ≈ means that the ensemble means agree with those of exact simulation, and ≠ means that they differ (a permutation max-T test over every species and time, with the Westfall-Young correction and α = 0.001). BNGsim's documentation gives N_c = 100 to 1000 as the working range of PSA. Below this range, a difference from exact simulation is expected, so the suite flags a difference only for N_c of 100 or more. Warm times are medians per trajectory. In parentheses is run_network's time over BNGsim's at the same N_c, shown only where the cross-engine correctness check passed and both engines were timed; above 1, BNGsim is faster. The one-shot costs per timed ensemble are in the cost table below.
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster. PSA's rows here are per timed ensemble of trajectories (`timing_replicates`), not per trajectory; the table above is per trajectory.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.268 | 32.8 | 1.0× | 7.06 | 1.0× | – |
-| BNGsim N_c = 10 | 0.00250 | 8.03 | 0.25× | 5.88 | 0.83× | 1 |
-| BNGsim N_c = 30 | 0.00214 | 10.5 | 0.32× | 5.82 | 0.82× | 1 |
-| BNGsim N_c = 100 | 0.00216 | 11.7 | 0.36× | 5.87 | 0.83× | 1 |
-| BNGsim N_c = 300 | 0.00216 | 13.8 | 0.42× | 7.56 | 1.1× | one-shot |
-| BNGsim N_c = 1000 | 0.00258 | 21.4 | 0.65× | 10.0 | 1.4× | one-shot |
-| run_network | in sim | 31.5 | 0.96× | 10.3 | 1.5× | one-shot |
-| run_network N_c = 10 | in sim | 10.1 | 0.31× | 5.07 | 0.72× | 1 |
-| run_network N_c = 30 | in sim | 11.1 | 0.34× | 5.93 | 0.84× | 1 |
-| run_network N_c = 100 | in sim | 12.0 | 0.37× | 6.54 | 0.93× | 1 |
-| run_network N_c = 300 | in sim | 14.8 | 0.45× | 8.81 | 1.2× | one-shot |
-| run_network N_c = 1000 | in sim | 22.9 | 0.70× | 13.6 | 1.9× | one-shot |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster. PSA's rows here are per timed ensemble of trajectories (`timing_replicates`), not per trajectory; the table above is per trajectory.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 0.268 | 32.8 | 1.0× | 7.06 | 1.0× | – |
+| BNGsim N_c = 10 | 10 | 0.00250 | 8.03 | 0.45× | 5.88 | 0.46× | 1 |
+| BNGsim N_c = 30 | 10 | 0.00214 | 10.5 | 0.54× | 5.82 | 0.61× | 1 |
+| BNGsim N_c = 100 | 10 | 0.00216 | 11.7 | 0.63× | 5.87 | 0.74× | 1 |
+| BNGsim N_c = 300 | 10 | 0.00216 | 13.8 | 0.72× | 7.56 | 0.86× | one-shot |
+| BNGsim N_c = 1000 | 10 | 0.00258 | 21.4 | 0.92× | 10.0 | 1.2× | one-shot |
+| run_network | 10 | in sim | 31.5 | 1.2× | 10.3 | 1.8× | one-shot |
+| run_network N_c = 10 | 10 | in sim | 10.1 | 0.49× | 5.07 | 0.53× | 1 |
+| run_network N_c = 30 | 10 | in sim | 11.1 | 0.57× | 5.93 | 0.67× | 1 |
+| run_network N_c = 100 | 10 | in sim | 12.0 | 0.65× | 6.54 | 0.81× | 1 |
+| run_network N_c = 300 | 10 | in sim | 14.8 | 0.76× | 8.81 | 0.96× | one-shot |
+| run_network N_c = 1000 | 10 | in sim | 22.9 | 0.95× | 13.6 | 1.3× | one-shot |
 
 ### [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -300,12 +300,12 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 
 Central FD means central finite differences. For N parameters, they take 2N ordinary simulations, which is how a user of that simulator would obtain the same sensitivities. The time given is 2N times the simulator's measured simulation time.
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 11.7 | 15.1 | 1.0× | 0.185 | 1.0× | – |
-| AMICI | 46.3 | 49.2 | 3.3× | 0.423 | 2.3× | never |
-| run_network (central FD) | in sim | 5.80 | 0.38× | 3.59 | 19× | one-shot |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 15 | 11.7 | 15.1 | 1.0× | 0.185 | 1.0× | – |
+| AMICI | 14 | 46.3 | 49.2 | 5.2× | 0.423 | 2.3× | never |
+| run_network (central FD) | 15 | in sim | 5.80 | 0.82× | 3.59 | 19× | one-shot |
 
 ### [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -324,13 +324,13 @@ This suite tests ODE simulation of Antimony files converted from ode-net and ode
 | [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023_antimony") | ✓ | 1.74<br>cold 239 | 24.4 (14×)<br>cold 447 (1.9×) | too slow | too slow |
 | [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony") | ✓ | 0.00258<br>cold 1.54 | 0.00556 (2.2×)<br>cold 0.530 (0.34×) | 0.105 (41×)<br>cold 0.850 (0.55×) | 0.0227 (8.8×)<br>cold 32.3 (21×) |
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 1.53 | 2.07 | 1.0× | 0.00888 | 1.0× | – |
-| RoadRunner | 0.496 | 0.690 | 0.33× | 0.00903 | 1.0× | one-shot |
-| COPASI | 0.659 | 0.940 | 0.45× | 0.109 | 12× | one-shot |
-| AMICI | 32.2 | 32.3 | 16× | 0.0143 | 1.6× | never |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 1.53 | 2.07 | 1.0× | 0.00888 | 1.0× | – |
+| RoadRunner | 10 | 0.496 | 0.690 | 0.46× | 0.00903 | 1.5× | one-shot |
+| COPASI | 8 | 0.659 | 0.940 | 0.57× | 0.109 | 18× | one-shot |
+| AMICI | 9 | 32.2 | 32.3 | 14× | 0.0143 | 2.3× | never |
 
 ### [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -351,12 +351,12 @@ This suite tests forward sensitivity analysis of SBML models from the PEtab benc
 
 Central FD means central finite differences. For N parameters, they take 2N ordinary simulations, which is how a user of that simulator would obtain the same sensitivities. The time given is 2N times the simulator's measured simulation time.
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 1.90 | 2.08 | 1.0× | 0.0577 | 1.0× | – |
-| AMICI | 33.0 | 33.2 | 16× | 0.106 | 1.8× | never |
-| RoadRunner (central FD) | 0.0637 | 0.409 | 0.20× | 0.152 | 2.6× | one-shot |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 10 | 1.90 | 2.08 | 1.0× | 0.0577 | 1.0× | – |
+| AMICI | 10 | 33.0 | 33.2 | 17× | 0.106 | 1.5× | never |
+| RoadRunner (central FD) | 10 | 0.0637 | 0.409 | 0.31× | 0.152 | 2.3× | one-shot |
 
 ### [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -387,11 +387,11 @@ This suite tests network-free simulation of multivalent aggregation models, read
 
 NFsim is the standalone NFsim program, started as a new process for each trajectory.
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.0230 | 20.6 | 1.0× | 19.1 | 1.0× | – |
-| NFsim | in sim | 20.3 | 0.99× | 19.6 | 1.0× | one-shot |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 20 | 0.0230 | 20.6 | 1.0× | 19.1 | 1.0× | – |
+| NFsim | 20 | in sim | 20.3 | 1.2× | 19.6 | 1.4× | one-shot |
 
 ### [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -422,11 +422,11 @@ This suite tests network-free simulation of signaling and gene circuit models, r
 
 NFsim is the standalone NFsim program, started as a new process for each trajectory.
 
-One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
-| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
-|---|--:|--:|--:|--:|--:|--:|
-| BNGsim | 0.0504 | 15.8 | 1.0× | 13.3 | 1.0× | – |
-| NFsim | in sim | 16.4 | 1.0× | 16.4 | 1.2× | never |
+One-shot cost and break-even over the models where both the engine and BNGsim have cold and warm timings (`n` is that count; BNGsim's row uses every model with both of its timings). Cost columns are medians over those models. `cold time ÷ BNGsim` and `warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim ratios, not ratios of the medians: above 1× means the engine was slower than BNGsim. *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | n | pre-sim (s) | cold (s) | cold time ÷ BNGsim | warm (s) | warm time ÷ BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 20 | 0.0504 | 15.8 | 1.0× | 13.3 | 1.0× | – |
+| NFsim | 20 | in sim | 16.4 | 1.1× | 16.4 | 1.5× | never |
 
 ## Sweeps
 

@@ -199,12 +199,17 @@ cold cost is its first solve + the shared input step, and its pre-sim is shown a
 names, so its pre-sim and cold cost carry a † and sum that compile with the load and
 first solve measured here. A cold cost is shown as `–` where any part was not measured:
 a blank pre-sim is never read as zero. *Break-even* is the number of solves after which
-`cold + n × warm` drops below BNGsim's, computed from a suite's median cold and warm
-costs; `one-shot` marks an engine that is cheaper for one solve but slower warm, and
-`never` one whose warm solve is not faster. The top-level page shows each model's warm
-and cold times with their ratios to BNGsim, then a per-suite table of median pre-sim,
-cold and warm costs and the break-even; each snapshot's timing table shows pre-sim,
-first solve, cold and warm solve per engine.
+`cold + n × warm` drops below BNGsim's; `one-shot` marks an engine that is cheaper for
+one solve but slower warm, and `never` one whose warm solve is not faster. The
+top-level page shows each model's warm and cold times with their ratios to BNGsim,
+then a per-suite cost table. Each reference row of that table uses only the models
+where both it and BNGsim have cold and warm timings (`n` is that count; BNGsim's row is
+every model with both of its timings). Its cost columns are medians over those models,
+and its `cold time ÷ BNGsim` and `warm time ÷ BNGsim` cells are geometric means of the
+per-model engine/BNGsim ratios, never ratios of medians over different model sets. A
+ratio above 1× means the engine was slower than BNGsim. Break-even uses the same paired
+medians. Each snapshot's timing table shows pre-sim, first solve, cold and warm solve
+per engine.
 
 The full record of each job, under `jobs/`, carries everything the CSVs summarize, plus
 the per-repetition times, the per-engine configuration and the environment.
@@ -405,8 +410,9 @@ drift from the data:
   place of a time, why there is none (a reference's wrong answer, crash, timeout or
   unsupported model, or a withheld BNGsim timing). In the simulation suites each cell
   also gives the one-shot *cold* cost below the warm solve, with its ratio to
-  BNGsim's, and a per-suite table gives each engine's median pre-sim, cold and warm
-  costs and its break-even (above). A timing is published only where BNGsim's
+  BNGsim's, and a per-suite table gives each engine's coverage, median pre-sim, cold
+  and warm costs over the models paired with BNGsim, its per-model cold and warm
+  ratios, and its break-even (above). A timing is published only where BNGsim's
   correctness job passed, or its references failed. For `fit-net`, the
   end-to-end rows also show each backend's final/best objective; fixed-point rows
   compare the shared parameter vectors and have no single objective. A `psa` suite's

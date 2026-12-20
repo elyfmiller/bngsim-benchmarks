@@ -110,11 +110,18 @@ def test_the_landing_page_has_a_compact_table_for_every_shown_suite():
             "objective with BNGsim | objective with BioNetGen |") in text
     assert "|  | end-to-end |  | 38.8 | 151 (3.9×) | 17.1718 | 14.2364 |" in text
     # Simulation cells carry the one-shot cost below the warm solve, and each
-    # simulation suite has a median cost/break-even table.
+    # simulation suite has a paired cost/break-even table.
     assert "0.00280<br>cold 0.258" in text
     assert "One-shot cost and break-even" in text
-    assert ("| AMICI | 31.6 | 31.6 | 81× | 0.0117 | 1.9× | never |"
+    assert ("| AMICI | 10 | 31.6 | 31.6 | 66× | 0.0117 | 2.2× | never |"
             ) in text
+    # ode-net: AMICI was timed on 7 of 10 models. Comparing its median with
+    # BNGsim's all-model median would give a spurious 0.24x; the paired ratio
+    # over the same seven models is 2.5x (AMICI slower).
+    assert ("| AMICI | 7 | 46.9 | 49.2 | 11× | 0.0228 | 2.5× | never |"
+            ) in text
+    assert ("`warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim "
+            "ratios, not ratios of the medians: above 1× means the engine was slower") in text
     assert "[Kirsch 2020 (binding)](https://github.com/" in text
     assert '"fit_p38atf2_binding_kirsch2020") | fixed-points | ✓ | 0.0385 | 0.740 (19×) |' in text
     assert ("In the fixed-points setting, the objective function is evaluated once at each "
