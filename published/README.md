@@ -522,6 +522,18 @@ For sbml-semantic, BNGsim runs in its SBML Test Suite mode, which is not its def
 | [sens-conformance](standards/sens-conformance/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 6 analytic oracles + 7 AMICI fixtures (5dd7069c) | 12 | 12 |
 | [dsmts](standards/dsmts/bngsim-0.20.0-ffa0ddc5ec43-dsmts-473e119d/README.md) | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
 
+### sbml-semantic: support and supported pass
+
+Pass and fail are measured here over the supported cases. Unsupported is the engine's public SBML Test Suite Database declaration plus any clean measured refusal. BNGsim runs twice: in the suite's conventions (its submission's configuration) and at its own defaults; the defaults run is classified from its own refusals because an empty AlgebraicRule is a supported no-op there. The hierarchical comp cases are excluded (the other submissions do not cover them); the table uses this checkout's 1,666 core cases, not the official database's 1,664.
+
+| engine | supported | unsupported | pass | fail | supported pass |
+|---|--:|--:|--:|--:|--:|
+| BNGsim (suite conventions) | 1466 | 200 | 1466 | 0 | 100.0% |
+| BNGsim (defaults) | 1467 | 199 | 1464 | 3 | 99.8% |
+| libRoadRunner | 1383 | 283 | 1380 | 3 | 99.8% |
+| AMICI | 1195 | 471 | 1145 | 50 | 95.8% |
+| COPASI | 1308 | 358 | 1270 | 38 | 97.1% |
+
 ### discontinuity: BNGsim vs AMICI
 
 Each engine is judged against the suite's exact answer at every point, so this compares BNGsim and AMICI directly rather than reporting a conformance score. The [discontinuity page](standards/discontinuity/bngsim-0.20.0-ffa0ddc5ec43/README.md) gives every case and family. Right means the point matched the exact answer within the case's allowance; refused as owed means no answer exists and the engine refused as the case requires. A permitted refusal is one the suite allows where an answer exists but the engine may decline it, and it passes under the suite's own rules; an unsupported refusal declines a case that has an answer. Wrong (warned or silent), answered where none exists, solver failure, crashed and timeout are failures. Cannot express means the engine could not be given the case; reference failed and harness error say nothing about the engine. AMICI could be given 95 of the 102 cases: it cannot express 6, 1 did not finish building. BNGsim ran 102. On the 704 points per engine where the case owes a refusal, AMICI has no way to refuse, so a result there is answered where none exists rather than wrong. Only 93 of BNGsim's 102 cases and 92 of AMICI's 101 cases have time-course points; the others have none.

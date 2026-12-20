@@ -983,6 +983,8 @@ def cmd_standards(args) -> int:
         return standards.run(args)
     if args.standards_cmd == "score":
         return standards.score(args)
+    if args.standards_cmd == "merge":
+        return standards.merge(args)
     if args.standards_cmd == "publish":
         standards.publish(args)
         return 0
@@ -1375,18 +1377,37 @@ def main(argv: list[str] | None = None) -> int:
     q = ss.add_parser("run", help="run the fair SBML Test Suite harness")
     std_common(q)
     q.add_argument("--engines", default="bngsim",
-                   help="comma list of bngsim,rr,amici,copasi, or all")
+                   help="comma list of bngsim,rr,amici,copasi, or all; "
+                        "bng3 is available for the native-reader probe")
+    q.add_argument("--bngsim-defaults", dest="bngsim_defaults",
+                   action="store_true", default=True,
+                   help="also run BNGsim at its own defaults beside the suite "
+                        "conventions (default when bngsim is selected)")
+    q.add_argument("--no-bngsim-defaults", dest="bngsim_defaults",
+                   action="store_false",
+                   help="run only the suite-conventions BNGsim")
     q.add_argument("--mode", default="both", choices=("correctness", "timing", "both"))
     q.add_argument("--effort", default="high", choices=("low", "medium", "high"))
     q.add_argument("--quick", type=int, default=0, help="first N cases after filters")
     q.add_argument("--case", default="", help="one case, e.g. 00001")
     q.add_argument("--tag-prefix", default="", help="only cases with this tag prefix")
+    q.add_argument("--shard", metavar="I/N",
+                   help="run only shard I of N (1-based) of the case list; "
+                        "merge the shards with `bench standards merge`")
     q.set_defaults(fn=cmd_standards)
     q = ss.add_parser("score", help="the official-equivalent SBML Test Suite score")
     std_common(q)
     q.add_argument("--effort", default="high", choices=("low", "medium", "high"))
     q.add_argument("--quick", type=int, default=0, help="first N cases after filters")
     q.add_argument("--case", default="", help="one case, e.g. 00001")
+    q.set_defaults(fn=cmd_standards)
+    q = ss.add_parser("merge", help="merge shard results from `run --shard` into one set")
+    q.add_argument("--shards", type=Path, nargs="+", required=True,
+                   help="the shard result directories, each with its payload and record")
+    q.add_argument("--out", type=Path, required=True,
+                   help="where the merged payload and record go")
+    q.add_argument("--allow-partial", action="store_true",
+                   help="merge a subset of the suite (a pilot), not all 1,823 cases")
     q.set_defaults(fn=cmd_standards)
     q = ss.add_parser("publish", help="publish the conformance snapshot")
     q.add_argument("--results", type=Path,

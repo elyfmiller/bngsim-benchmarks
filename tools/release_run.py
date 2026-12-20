@@ -111,6 +111,9 @@ STANDARDS = ("dsmts", "discontinuity")
 # pattern, so launch submits them with the suites and the chain times them.
 EXTRA_STANDARDS = ("sbml-semantic", "sens-conformance")
 SHARDING_PATTERN = "sens_shard/"
+# The SBML Test Suite's AMICI builds dominate its runtime; run the case list in
+# parallel shards and merge them, rather than one ~10 h process.
+SBML_SHARDS = 4
 # The sweeps' manifest (tools/sweeps_run.py), in the same run worktree, or in a worktree of
 # their own (<home>/sweeps-bngsim-VERSION) when they were launched without a release run.
 SWEEPS_MANIFEST = "SWEEPS.json"
@@ -178,7 +181,7 @@ INSTALL_MINUTES = 120
 DOCTOR_MINUTES = 20
 STEP_MINUTES = 60
 # Publishing may first run the standalone standards on the compute node.
-PUBLISH_MINUTES = 240
+PUBLISH_MINUTES = 360
 CHAIN_TIME = "1:00:00"
 COLLECT_TIME = "4:00:00"
 
@@ -3646,6 +3649,11 @@ def _extra_current(run: Run, name: str) -> tuple[bool, str]:
             return False, f"record.json is for {record.get('name')}, not {standards.NAME}"
         if record.get("conventions") != standards.CONVENTIONS:
             return False, "record.json used different SBML conventions"
+        if record.get("shard"):
+            return False, "record.json is one shard, not the merged SBML semantic run"
+        if list(record.get("engines") or []) != list(standards.ALL_RUN_ENGINES):
+            return False, ("record.json does not have all four engines and "
+                           "BNGsim's two conventions")
         if record.get("selection") != SBML_SELECTION:
             return False, "record.json is a subset, not the full SBML semantic selection"
         for key, filename in (("fair", "sbml_test_suite_results.json"),
@@ -3709,10 +3717,36 @@ def _run_extra_standard(run: Run, name: str, *, force: bool = False) -> tuple[bo
         return False, "a dry run has no results"
     cache = run.path / ".cache"
     results = _extra_results(run, name)
+    shard_dirs: list[Path] = []
     if name == "sbml-semantic":
+        fetched = run.run_bench(["standards", "fetch", "--cache", str(cache)],
+                                check=False, log=f"{name}-fetch.txt")
+        if fetched.returncode != 0:
+            return False, _failure_text(fetched)
+        # AMICI compiles each case's model; the case list is sharded across
+        # parallel processes so a release does not need one ~10 h allocation.
+        from concurrent.futures import ThreadPoolExecutor
+
+        def run_shard(i: int):
+            return run.run_bench(
+                ["standards", "run", "--engines", "all", "--shard",
+                 f"{i}/{SBML_SHARDS}", "--cache", str(cache), "--results",
+                 str(results.parent / f"{results.name}-shard-{i}")],
+                check=False, log=f"{name}-run-{i}.txt")
+
+        with ThreadPoolExecutor(max_workers=SBML_SHARDS) as pool:
+            runs = list(pool.map(run_shard, range(1, SBML_SHARDS + 1)))
+        bad = next((r for r in runs if r.returncode != 0), None)
+        if bad is not None:
+            return False, _failure_text(bad)
+        shard_dirs = [results.parent / f"{results.name}-shard-{i}"
+                      for i in range(1, SBML_SHARDS + 1)]
+        merged = run.run_bench(
+            ["standards", "merge", "--shards", *(str(d) for d in shard_dirs),
+             "--out", str(results)], check=False, log=f"{name}-merge.txt")
+        if merged.returncode != 0:
+            return False, _failure_text(merged)
         commands = [
-            ["standards", "fetch", "--cache", str(cache)],
-            ["standards", "run", "--cache", str(cache), "--results", str(results)],
             ["standards", "score", "--cache", str(cache), "--results", str(results)],
         ]
     elif name == "sens-conformance":
@@ -3727,6 +3761,8 @@ def _run_extra_standard(run: Run, name: str, *, force: bool = False) -> tuple[bo
         r = run.run_bench(argv, check=False, log=f"{name}-{i}.txt")
         if r.returncode != 0:
             return False, _failure_text(r)
+    for directory in shard_dirs:
+        shutil.rmtree(directory, ignore_errors=True)
     missing = [f for f in EXTRA_FILES[name]
                if not (_extra_results(run, name) / f).is_file()]
     if missing:
