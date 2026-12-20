@@ -309,3 +309,69 @@ def test_the_largest_case_gets_a_long_build_budget():
     assert job.est_seconds >= 5 * 3600
     assert job.timeout_seconds == 8 * 3600
     assert cap.BUILD_BUDGETS["many_switches_3000"] == 4 * 3600
+
+
+def test_publish_names_a_selection_that_leaves_a_case_out(tmp_path):
+    from bench.discontinuity.publish import publish
+
+    _synthetic_job_records(tmp_path / "results")
+    # The excluded case has no job result: a named selection does not need it.
+    (tmp_path / "results" / "discontinuity" / "discontinuity_many_switches_3000" /
+     "bngsim-amici" / "default" / "correctness.json").unlink()
+    _write_all_rows(tmp_path / "results" / "standards" / D.NAME)
+    _write_coverage(tmp_path / "cache")
+    args = _publish_args(tmp_path)
+    args.exclude_case = "many_switches_3000"
+    args.exclude_reason = "AMICI's build did not finish within the 4-hour budget"
+    dest = publish(args)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["selection"] == {
+        "kind": "named", "excluded": ["many_switches_3000"], "skipped": [],
+        "reason": "AMICI's build did not finish within the 4-hour budget"}
+    assert manifest["counts"]["cases"] == 101
+    assert manifest["counts"]["set_cases"] == 102
+    assert manifest["counts"]["points_per_engine"] == 15324
+    assert manifest["counts"]["set_points_per_engine"] == 15326
+    assert manifest["counts"]["runs"] == {"bngsim": 15324, "amici": 15324}
+    text = (dest / "README.md").read_text()
+    assert "Named selection" in text and "many_switches_3000" in text
+    assert "101 cases on bngsim (15324 points) and 101 cases on amici (15324 points)" in text
+    assert "many_switches_3000" not in (dest / "runs.csv").read_text()
+    # The excluded case's build state stays visible in the coverage file.
+    cover = json.loads((dest / "amici_coverage.json").read_text())
+    assert cover["many_switches_3000"] == {"in": True}
+
+
+def test_publish_can_leave_one_engine_out_of_a_case(tmp_path):
+    import csv
+
+    from bench.discontinuity.publish import publish
+
+    _synthetic_job_records(tmp_path / "results")
+    # The case has no joint job record: it ran on bngsim alone.
+    (tmp_path / "results" / "discontinuity" / "discontinuity_many_switches_3000" /
+     "bngsim-amici" / "default" / "correctness.json").unlink()
+    _write_all_rows(tmp_path / "results" / "standards" / D.NAME)
+    _write_coverage(tmp_path / "cache")
+    args = _publish_args(tmp_path)
+    args.skip = "many_switches_3000:amici"
+    args.exclude_reason = "AMICI's build did not finish within the 4-hour budget"
+    dest = publish(args)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["selection"] == {
+        "kind": "named", "excluded": [],
+        "skipped": [{"case": "many_switches_3000", "engine": "amici"}],
+        "reason": "AMICI's build did not finish within the 4-hour budget"}
+    assert manifest["counts"]["cases_by_engine"] == {"bngsim": 102, "amici": 101}
+    assert manifest["counts"]["points_by_engine"] == {"bngsim": 15326, "amici": 15324}
+    assert manifest["counts"]["cases_with_points_by_engine"] == {"bngsim": 93, "amici": 92}
+    assert manifest["counts"]["runs"] == {"bngsim": 15326, "amici": 15324}
+    with (dest / "runs.csv").open() as fh:
+        rows = list(csv.DictReader(fh))
+    assert {r["engine"] for r in rows if r["case"] == "many_switches_3000"} == {"bngsim"}
+    text = (dest / "README.md").read_text()
+    assert "amici: every case except many_switches_3000" in text
+    assert "102 cases on bngsim (15326 points) and 101 cases on amici (15324 points)" in text
+    record = json.loads((dest / "record.json").read_text())
+    assert record["coverage"]["bngsim"]["cases"] == 93
+    assert record["coverage"]["amici"]["cases"] == 92

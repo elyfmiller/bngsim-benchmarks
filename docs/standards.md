@@ -304,9 +304,13 @@ a result always belongs to the job key that wrote it. AMICI builds have a
 one-hour budget, except `many_switches_3000`, whose generated model needs four
 hours; its job's timeout is eight hours.
 
-`bench discontinuity publish` refuses a run whose 102 job records are not all
-current, whose rows do not cover every point of the 93 cases with points, or
-which holds a harness error. It writes
+`bench discontinuity publish` refuses a run whose job records are not all
+current, whose rows do not cover the selected points, or which holds a harness
+error. A named selection may leave a case out on both engines
+(`--exclude-case`) or on one (`--skip case:engine`), which is how a case whose
+AMICI build did not finish can still publish bngsim's judged points: bngsim is
+scored against the suite's exact answer, not against AMICI, so it needs no AMICI
+reference. The page names the selection and the reason. Publishing writes
 `published/standards/discontinuity/<build>/` with `runs.csv` (one row per run,
 including `warned_by`, the ratios to tolerance and bngsim's known-issue mark),
 `record.json`, `amici_coverage.json`, `manifest.json` and a README with a class
