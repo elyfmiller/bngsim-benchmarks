@@ -79,6 +79,8 @@ def _write_all(jobs, results, *, skip=None, host="cn123"):
                 "netgen_seconds": 1.0,
                 "references": {"roadrunner": {"load_seconds": 3.0,
                                               "command": f"/tmp/{getpass.getuser()}/bench-job-ab12/model.net"}},
+                "first_solve": {"bngsim": {"seconds": 0.05, "source": "after build"},
+                                "roadrunner": {"seconds": 0.1, "source": "after build"}},
                 "engine_roles": {"bngsim": "warm, in-process (system under test)",
                                  "roadrunner": "warm, in-process"},
             }
@@ -579,7 +581,8 @@ def test_a_timing_beside_an_attributed_diff_is_shown(suite, tmp_path):
     assert rows["bngsim"]["status"] == "timed" and rows["bngsim"]["sim_median_seconds"] == "0.5"
     assert (dest / "jobs" / f"{tim.id}.json").exists()
     readme = (dest / "README.md").read_text()
-    assert "| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.500 | 0.400–0.600 |" in readme
+    assert ("| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.0500 | 3.15 | 0.500 | "
+            "0.400–0.600 |") in readme
     # Without the attribution, the same DIFF withholds it.
     (out / "attributions.yaml").unlink()
     dest = publish("ode-net", problems, jobs, results, out, FPS, root=tmp_path, now=NOW)

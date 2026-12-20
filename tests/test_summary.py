@@ -108,12 +108,19 @@ def test_the_landing_page_has_a_compact_table_for_every_shown_suite():
     assert ("| model | setting | ok | PyBNF with BNGsim (s) | PyBNF with BioNetGen | "
             "objective with BNGsim | objective with BioNetGen |") in text
     assert "|  | end-to-end |  | 38.8 | 151 (3.9×) | 17.1718 | 14.2364 |" in text
+    # Simulation cells carry the one-shot cost below the warm solve, and each
+    # simulation suite has a median cost/break-even table.
+    assert "0.00280<br>cold 0.258" in text
+    assert "One-shot cost and break-even" in text
+    assert ("| AMICI | 31.6 | 31.6 | 81× | 0.0117 | 1.9× | never |"
+            ) in text
     assert "[Kirsch 2020 (binding)](https://github.com/" in text
     assert '"fit_p38atf2_binding_kirsch2020") | fixed-points | ✓ | 0.0385 | 0.740 (19×) |' in text
     assert ("In the fixed-points setting, the objective function is evaluated once at each "
             "of 21 shared parameter sets.") in text
     # A reference with no time says why: here, how it failed.
-    assert "| integration | ✓ | 0.157 | 1.36 (8.6×) | wrong answer | wrong answer |" in text
+    assert ("| integration | ✓ | 0.157<br>cold 1.28 | 1.36 (8.6×)<br>cold 2.10 (1.6×) | "
+            "wrong answer | wrong answer |") in text
     # The model's id does not take a column of its own.
     assert "| fit_p38atf2_binding_kirsch2020 |" not in text
     # A synthetic index has no snapshots to read and stays self-contained.
@@ -316,8 +323,10 @@ def test_publish_writes_the_snapshot_readme_from_its_own_files(spec_data, write_
     # Absolute times; the speedup only derived from them.
     # BNGsim's own pre-sim (codegen + load), as a reference's; BNG2.pl's network
     # generation, every engine's input, beside it and in neither.
-    assert "| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.500 | 0.400–0.600 |" in text
-    assert "|  |  |  |  | roadrunner | 3.00 | 0.800 | 0.700–0.900 |" in text
+    assert ("| 1 | model_01 | 5 | netgen 1.00 | bngsim | 2.10 | 0.0500 | 3.15 | 0.500 | "
+            "0.400–0.600 |") in text
+    assert ("|  |  |  |  | roadrunner | 3.00 | 0.100 | 4.10 | 0.800 | 0.700–0.900 |"
+            ) in text
     assert "| 1 | model_01 | 1.6 |" in text  # roadrunner / bngsim = 0.8 / 0.5
 
 
@@ -344,7 +353,7 @@ def test_a_diff_a_withheld_timing_and_a_reference_that_does_not_apply(spec_data,
     # The one BNGsim got wrong is named, with how far off, and linked to its record.
     assert ("  - #2 model_02: disagrees with roadrunner (max error / peak 0.25; failed the "
             "per-species check) ([record](jobs/ode/model_02/") in text
-    assert "| 2 | model_02 |  |  | – |  | withheld: correctness DIFF |  |" in text
+    assert "| 2 | model_02 |  |  | – |  |  |  | withheld: correctness DIFF |  |" in text
     assert f"- run_network, #3: `{why}`" in text
 
 
@@ -520,7 +529,7 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 PENDING." in text
     assert ("| 7 | [model_07](https://github.com/owner/models/blob/" + "a" * 40
             + "/models/m7/m7.bngl) | 9 / 14 | pending |  |  |") in text
-    assert f"| 7 | model_07 |  |  | – |  | pending: {NO_RESULT_YET} |  |" in text
+    assert f"| 7 | model_07 |  |  | – |  |  |  | pending: {NO_RESULT_YET} |  |" in text
     assert "timing failed" not in text and "Timing jobs that failed" not in text
     idx = summary.index(tmp_path / "published", problems, jobs, release=None, root=REPO)
     entry = next(e for e in idx["suites"] if e["suite"] == "ode-net")
@@ -728,13 +737,21 @@ def test_each_sens_timing_row_says_what_it_computed():
 def test_a_finite_difference_row_is_derived_from_its_plain_solve_and_says_so():
     from bench.publish import timing_rows
 
-    rows = {r["engine"]: r for r in timing_rows("sens-net", _sens_problem(), _sens_timing())}
+    timing = _sens_timing()
+    timing["measurements"]["first_solve"] = {
+        "bngsim_ode": {"seconds": 0.0014, "source": "after build"},
+        "run_network": {"seconds": 0.0097, "source": "fresh subprocess"},
+    }
+    rows = {r["engine"]: r for r in timing_rows("sens-net", _sens_problem(), timing)}
     fd, plain = rows["run_network_central_fd"], rows["run_network"]
     assert fd["derived_from"] == "run_network" and fd["parameters"] == 11
     assert fd["role"].startswith("computed, not measured: central differences")
     assert fd["sim_median_seconds"] == pytest.approx(22 * 0.0097)
     assert fd["sim_ci_low_seconds"] == pytest.approx(22 * plain["sim_ci_low_seconds"])
     assert fd["sim_ci_high_seconds"] == pytest.approx(22 * plain["sim_ci_high_seconds"])
+    # The one-shot cost is derived the same way: 2N first solves.
+    assert fd["first_solve_seconds"] == pytest.approx(22 * 0.0097)
+    assert fd["first_solve_from"] == "derived"
     assert fd["reproducible"] is True and fd["rounds"] == 20
     # A row measured, not derived, names nothing it was derived from.
     assert all(r.get("derived_from") is None for e, r in rows.items()
@@ -1218,6 +1235,55 @@ def test_the_standards_section_says_which_set_runs_in_the_suite_conventions():
     # A section whose sets all run at BNGsim's defaults has no such note.
     assert "SBML Test Suite mode" not in "\n".join(summary._standards_section(
         [{**entry, "name": "dsmts"}]))
+
+
+def test_cold_cost_adds_presim_first_solve_and_shared_input():
+    bngsim = {"engine": "bngsim", "role": "warm, in-process",
+              "presim_seconds": "2.1", "first_solve_seconds": "0.05"}
+    assert summary._cold_value(bngsim, "netgen_seconds", 1.0) == pytest.approx(3.15)
+    roadrunner = {"engine": "roadrunner", "role": "warm, in-process",
+                  "presim_seconds": "3.0", "first_solve_seconds": "0.1"}
+    assert summary._cold_value(roadrunner, "netgen_seconds", 1.0) == pytest.approx(4.1)
+    # A fresh subprocess's first solve already includes its start-up; the shared
+    # BNG2.pl step is still paid once, beside it.
+    fresh = {"engine": "run_network", "role": "fresh subprocess",
+             "first_solve_seconds": "0.129"}
+    assert summary._cold_value(fresh, "netgen_seconds", 1.0) == pytest.approx(1.129)
+    # Network-free, standalone NFsim writes its own BNG-XML in every trajectory,
+    # while BNGsim reads the shared one.
+    nfsim = {"engine": "nfsim", "role": "fresh subprocess",
+             "first_solve_seconds": "10"}
+    assert summary._cold_value(nfsim, "xml_seconds", 0.5) == pytest.approx(10.0)
+    nf = {"engine": "bngsim", "role": "warm, in-process",
+          "presim_seconds": "0.03", "first_solve_seconds": "3.2"}
+    assert summary._cold_value(nf, "xml_seconds", 0.45) == pytest.approx(3.68)
+
+
+def test_a_stored_builds_compile_is_shown_with_its_mark_not_dropped():
+    row = {"engine": "amici", "role": "warm, in-process",
+           "codegen_from": "stored build", "codegen_seconds": "30",
+           "load_seconds": "0.1", "first_solve_seconds": "0.02",
+           "codegen_built_on": "Some CPU"}
+    assert summary._presim_value(row)[0] == pytest.approx(30.1)
+    assert summary._presim_value(row)[1] is True
+    assert summary._presim_cell(row) == "30.1†"
+    assert summary._cold_cell(row) == "30.1†"
+
+
+def test_a_blank_presim_is_not_zero():
+    row = {"engine": "bngsim", "role": "warm, in-process",
+           "first_solve_seconds": "0.1"}
+    assert summary._presim_cell(row) == "–"
+    assert summary._cold_value(row) is None
+    assert summary._cold_cell(row) == "–"
+
+
+def test_break_even_counts_the_solves_that_repay_the_setup():
+    assert summary._break_even(100, 1, 10, 2) == "91"
+    assert summary._break_even(5, 1, 10, 2) == "1"
+    assert summary._break_even(5, 3, 10, 2) == "one-shot"
+    assert summary._break_even(20, 3, 10, 2) == "never"
+    assert summary._break_even(None, 1, 10, 2) == "–"
 
 
 def test_a_head_to_head_set_shows_both_engines_points_not_a_fallback_score():

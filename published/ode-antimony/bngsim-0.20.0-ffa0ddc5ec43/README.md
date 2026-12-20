@@ -56,55 +56,55 @@ BNGsim's result on each job (20 correctness jobs), then each reference's check o
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
 - bngsim: warm, in-process (system under test)
 - roadrunner, copasi, amici: warm, in-process
 
-| # | model | rounds | shared input | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|--:|---|--:|--:|---|
-| 1 | cell_cycle_mitotic_oscillator_lang2024_antimony | 20 | netgen 0.776 | bngsim | 0.433 | 0.00571 | 0.00564–0.00574 |
-|  |  |  |  | roadrunner | 0.0657 | 0.00482 | 0.00478–0.00483 |
-|  |  |  |  | copasi | 0.151 | 0.0527 | 0.0523–0.0532 |
-|  |  |  |  | amici | 27.4 | 0.0102 | 0.0102–0.0106 |
-| 2 | pi3k_akt_mapk_melanoma_pappalardo2016_antimony | 20 |  | bngsim | 0.907 | 0.00602 | 0.00599–0.00606 |
-|  |  |  |  | roadrunner | 0.276 | 0.00565 | 0.00563–0.00569 |
-|  |  |  |  | copasi |  | not timed: crash |  |
-|  |  |  |  | amici | 28.7 | 0.0117 | 0.0115–0.0119 |
-| 3 | scaffolded_mapk_cascade_kocieniewski2012_antimony | 20 | netgen 2.28 | bngsim | 3.26 | 0.00799 | 0.00794–0.00805 |
-|  |  |  |  | roadrunner | 0.897 | 0.0117 | 0.0117–0.0119 |
-|  |  |  |  | copasi | 1.11 | 0.2900 | 0.2899–0.2904 |
-|  |  |  |  | amici | 37.7 | 0.0219 | 0.0217–0.0224 |
-| 4 | p53_cell_fate_irradiation_hat2016_antimony | 20 |  | bngsim | 1.07 | 0.0144 | 0.0139–0.0145 |
-|  |  |  |  | roadrunner | 0.349 | 0.01039 | 0.01035–0.01044 |
-|  |  |  |  | copasi | 0.580 | 0.106 | 0.105–0.106 |
-|  |  |  |  | amici | 32.0 | 0.0188 | 0.0187–0.0190 |
-| 5 | shp2_regulation_and_function_barua2007_antimony | 20 | netgen 3.47 | bngsim | 7.40 | 0.00916 | 0.00915–0.00917 |
-|  |  |  |  | roadrunner | 2.40 | 0.0158 | 0.0156–0.0160 |
-|  |  |  |  | copasi | 2.62 | 0.566 | 0.565–0.566 |
-|  |  |  |  | amici | 59.4 | 0.0143 | 0.0142–0.0148 |
-| 6 | map3k8_vemurafenib_resistance_giani2019_antimony | 20 |  | bngsim | 1.52 | 0.00989 | 0.00978–0.00999 |
-|  |  |  |  | roadrunner | 0.471 | 0.00767 | 0.00765–0.00768 |
-|  |  |  |  | copasi | 0.634 | 0.0881 | 0.0877–0.0887 |
-|  |  |  |  | amici | 31.7 | 0.0118 | 0.0116–0.0121 |
-| 7 | combinatorial_egfr_signaling_blinov2006_antimony | 20 | netgen 8.24 | bngsim | 29.6 | 0.2589 | 0.2588–0.2590 |
-|  |  |  |  | roadrunner | 23.5 | 0.634 | 0.633–0.634 |
-|  |  |  |  | copasi | 21.6 | 3.92 | 3.62–3.93 |
-|  |  |  |  | amici | 282 | 1.31 | 1.30–1.31 |
-| 8 | glucose_phosphotransferase_system_nishio2008_antimony | 20 |  | bngsim | 1.40 | 0.00860 | 0.00821–0.00908 |
-|  |  |  |  | roadrunner | 0.431 | 0.00724 | 0.00709–0.00731 |
-|  |  |  |  | copasi | 0.541 | 0.112 | 0.112–0.115 |
-|  |  |  |  | amici | 33.5 | 0.0129 | 0.0126–0.0131 |
-| 9 | mapk_adaptive_resistance_frohlich2023_antimony | 5 | netgen 34.7 | bngsim | 202 | 1.743 | 1.740–1.744 |
-|  |  |  |  | roadrunner | 388 | 24.4 | 24.2–24.6 |
-|  |  |  |  | copasi |  | not timed: too slow |  |
-|  |  |  |  | amici |  | not timed: too slow |  |
-| 10 | alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony | 20 |  | bngsim | 1.53 | 0.00258 | 0.00256–0.00272 |
-|  |  |  |  | roadrunner | 0.521 | 0.00556 | 0.00551–0.00561 |
-|  |  |  |  | copasi | 0.685 | 0.105 | 0.105–0.106 |
-|  |  |  |  | amici | 32.2 | 0.0227 | 0.0220–0.0247 |
+| # | model | rounds | shared input | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|--:|---|--:|--:|--:|--:|---|
+| 1 | cell_cycle_mitotic_oscillator_lang2024_antimony | 20 | netgen 0.776 | bngsim | 0.433 | 0.0145 | 1.22 | 0.00571 | 0.00564–0.00574 |
+|  |  |  |  | roadrunner | 0.0657 | 0.00751 | 0.849 | 0.00482 | 0.00478–0.00483 |
+|  |  |  |  | copasi | 0.151 | 0.102 | 1.03 | 0.0527 | 0.0523–0.0532 |
+|  |  |  |  | amici | 27.4 | 0.0335 | 28.2 | 0.0102 | 0.0102–0.0106 |
+| 2 | pi3k_akt_mapk_melanoma_pappalardo2016_antimony | 20 |  | bngsim | 0.907 | 0.0157 | 0.923 | 0.00602 | 0.00599–0.00606 |
+|  |  |  |  | roadrunner | 0.276 | 0.00867 | 0.285 | 0.00565 | 0.00563–0.00569 |
+|  |  |  |  | copasi |  |  |  | not timed: crash |  |
+|  |  |  |  | amici | 28.7 | 0.0338 | 28.7 | 0.0117 | 0.0115–0.0119 |
+| 3 | scaffolded_mapk_cascade_kocieniewski2012_antimony | 20 | netgen 2.28 | bngsim | 3.26 | 0.0208 | 5.56 | 0.00799 | 0.00794–0.00805 |
+|  |  |  |  | roadrunner | 0.897 | 0.0118 | 3.19 | 0.0117 | 0.0117–0.0119 |
+|  |  |  |  | copasi | 1.11 | 0.291 | 3.68 | 0.2900 | 0.2899–0.2904 |
+|  |  |  |  | amici | 37.7 | 0.0353 | 40.0 | 0.0219 | 0.0217–0.0224 |
+| 4 | p53_cell_fate_irradiation_hat2016_antimony | 20 |  | bngsim | 1.07 | 0.674 | 1.74 | 0.0144 | 0.0139–0.0145 |
+|  |  |  |  | roadrunner | 0.349 | 0.0162 | 0.365 | 0.01039 | 0.01035–0.01044 |
+|  |  |  |  | copasi | 0.580 | 0.166 | 0.746 | 0.106 | 0.105–0.106 |
+|  |  |  |  | amici | 32.0 | 0.0420 | 32.0 | 0.0188 | 0.0187–0.0190 |
+| 5 | shp2_regulation_and_function_barua2007_antimony | 20 | netgen 3.47 | bngsim | 7.40 | 0.0290 | 10.9 | 0.00916 | 0.00915–0.00917 |
+|  |  |  |  | roadrunner | 2.40 | 0.0162 | 5.89 | 0.0158 | 0.0156–0.0160 |
+|  |  |  |  | copasi | 2.62 | 0.567 | 6.66 | 0.566 | 0.565–0.566 |
+|  |  |  |  | amici | 59.4 | 0.0149 | 62.9 | 0.0143 | 0.0142–0.0148 |
+| 6 | map3k8_vemurafenib_resistance_giani2019_antimony | 20 |  | bngsim | 1.52 | 0.0368 | 1.56 | 0.00989 | 0.00978–0.00999 |
+|  |  |  |  | roadrunner | 0.471 | 0.0119 | 0.483 | 0.00767 | 0.00765–0.00768 |
+|  |  |  |  | copasi | 0.634 | 0.142 | 0.776 | 0.0881 | 0.0877–0.0887 |
+|  |  |  |  | amici | 31.7 | 0.0145 | 31.7 | 0.0118 | 0.0116–0.0121 |
+| 7 | combinatorial_egfr_signaling_blinov2006_antimony | 20 | netgen 8.24 | bngsim | 29.6 | 0.379 | 38.2 | 0.2589 | 0.2588–0.2590 |
+|  |  |  |  | roadrunner | 23.5 | 0.630 | 32.3 | 0.634 | 0.633–0.634 |
+|  |  |  |  | copasi | 21.6 | 3.92 | 33.7 | 3.92 | 3.62–3.93 |
+|  |  |  |  | amici | 282 | 1.47 | 292 | 1.31 | 1.30–1.31 |
+| 8 | glucose_phosphotransferase_system_nishio2008_antimony | 20 |  | bngsim | 1.40 | 0.994 | 2.40 | 0.00860 | 0.00821–0.00908 |
+|  |  |  |  | roadrunner | 0.431 | 0.0113 | 0.443 | 0.00724 | 0.00709–0.00731 |
+|  |  |  |  | copasi | 0.541 | 0.178 | 0.719 | 0.112 | 0.112–0.115 |
+|  |  |  |  | amici | 33.5 | 0.0363 | 33.5 | 0.0129 | 0.0126–0.0131 |
+| 9 | mapk_adaptive_resistance_frohlich2023_antimony | 5 | netgen 34.7 | bngsim | 202 | 2.49 | 239 | 1.743 | 1.740–1.744 |
+|  |  |  |  | roadrunner | 388 | 24.6 | 447 | 24.4 | 24.2–24.6 |
+|  |  |  |  | copasi |  |  |  | not timed: too slow |  |
+|  |  |  |  | amici |  |  |  | not timed: too slow |  |
+| 10 | alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony | 20 |  | bngsim | 1.53 | 0.00856 | 1.54 | 0.00258 | 0.00256–0.00272 |
+|  |  |  |  | roadrunner | 0.521 | 0.00858 | 0.530 | 0.00556 | 0.00551–0.00561 |
+|  |  |  |  | copasi | 0.685 | 0.165 | 0.850 | 0.105 | 0.105–0.106 |
+|  |  |  |  | amici | 32.2 | 0.0530 | 32.3 | 0.0227 | 0.0220–0.0247 |
 
 ### Speedup (derived)
 

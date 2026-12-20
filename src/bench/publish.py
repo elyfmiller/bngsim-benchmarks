@@ -477,7 +477,8 @@ def _fd_rows(base: dict, m: dict[str, Any], timed: list[dict]) -> list[dict]:
         name = f"{engine}{FD_SUFFIX}{at}{nc}"
         rows.append({**base, "engine": name, "engine_version": src.get("engine_version"),
                      "role": (f"computed, not measured: central differences, 2N plain solves "
-                              f"by {plain} (N, the parameters)"),
+                              f"by {plain} (N, the parameters)"
+                              + (f"; {src['role']}" if src.get("role") else "")),
                      "quantity": _quantity(base["capability"], name), "derived_from": plain,
                      "parameters": n, "status": "timed",
                      **{k: src.get(k) for k in ("presim_seconds", "codegen_seconds",
@@ -488,6 +489,11 @@ def _fd_rows(base: dict, m: dict[str, Any], timed: list[dict]) -> list[dict]:
                      "sim_median_seconds": b.get("central_seconds"),
                      "sim_ci_low_seconds": scaled(src.get("sim_ci_low_seconds")),
                      "sim_ci_high_seconds": scaled(src.get("sim_ci_high_seconds")),
+                     # The same 2N plain solves, including the first one, so a
+                     # one-shot cost can be derived beside the warm gradient.
+                     "first_solve_seconds": scaled(src.get("first_solve_seconds")),
+                     "first_solve_from": ("derived" if src.get("first_solve_seconds")
+                                          is not None else None),
                      "error": None})
     return rows
 

@@ -49,55 +49,55 @@ Nothing: every reference that applies ran and agreed with BNGsim, or disagreed w
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
 - bngsim: warm, in-process (system under test)
 - nfsim: fresh subprocess
 
-| # | model | setting | rounds | shared input | engine | pre-sim | solve | 95% CI |
-|--:|---|---|--:|--:|---|--:|--:|---|
-| 1 | blbr_heterogeneity_goldstein1980 | nf_exact | 5 | xml 0.617 | bngsim | 0.0384 | 5.50 | 5.46–5.87 |
-|  |  |  |  |  | nfsim |  | 12.7 | 10.0–15.6 |
-|  |  | nf_reject | 6 | xml 0.590 | bngsim | 0.0568 | 5.47 | 5.46–5.54 |
-|  |  |  |  |  | nfsim |  | 10.2 | 10.2–10.4 |
-| 2 | prion_nucleated_polymerization_rubenstein2007 | nf_exact | 5 | xml 0.636 | bngsim | 0.0100 | 28.1 | 27.9–28.7 |
-|  |  |  |  |  | nfsim |  | 15.8 | 15.7–16.6 |
-|  |  | nf_reject | 5 | xml 0.634 | bngsim | 0.0141 | 17.1 | 17.0–17.3 |
-|  |  |  |  |  | nfsim |  | 15.7 | 15.6–15.8 |
-| 3 | tnf_tnfr1_sequential_binding_mcmillan2021 | nf_exact | 5 | xml 1.12 | bngsim | 0.0316 | 25.6 | 25.5–25.7 |
-|  |  |  |  |  | nfsim |  | 18.3 | 18.1–18.7 |
-|  |  | nf_reject | 5 | xml 1.12 | bngsim | 0.0528 | 15.1 | 14.8–15.3 |
-|  |  |  |  |  | nfsim |  | 18.3 | 18.1–27.7 |
-| 4 | tlbr_solution_macken1982 | nf_exact | 10 | xml 0.467 | bngsim | 0.0144 | 1.79 | 1.78–1.83 |
-|  |  |  |  |  | nfsim |  | 7.89 | 7.75–9.48 |
-|  |  | nf_reject | 10 | xml 0.499 | bngsim | 0.0164 | 2.41 | 2.34–2.46 |
-|  |  |  |  |  | nfsim |  | 7.87 | 7.79–9.36 |
-| 5 | tlbr_yang2008 | nf_exact | 8 | xml 0.434 | bngsim | 0.00956 | 2.72 | 2.72–2.74 |
-|  |  |  |  |  | nfsim |  | 9.34 | 9.17–11.4 |
-|  |  | nf_reject | 7 | xml 0.622 | bngsim | 0.0141 | 4.28 | 4.21–4.32 |
-|  |  |  |  |  | nfsim |  | 9.45 | 9.17–10.6 |
-| 6 | blbr_dembo1978 | nf_exact | 5 | xml 0.680 | bngsim | 0.0290 | 20.0 | 19.9–20.1 |
-|  |  |  |  |  | nfsim |  | 27.8 | 27.6–28.3 |
-|  |  | nf_reject | 5 | xml 0.624 | bngsim | 0.00917 | 29.6 | 29.5–29.7 |
-|  |  |  |  |  | nfsim |  | 27.8 | 27.6–27.9 |
-| 7 | blbr_rings_posner1995 | nf_exact | 5 | xml 0.401 | bngsim | 0.0169 | 28.2 | 28.0–28.4 |
-|  |  |  |  |  | nfsim |  | 31.9 | 31.6–32.1 |
-|  |  | nf_reject | 5 | xml 0.522 | bngsim | 0.126 | 38.8 | 38.3–41.1 |
-|  |  |  |  |  | nfsim |  | 31.6 | 31.2–31.9 |
-| 8 | tlbr_steric_monine2010 | nf_exact | 5 | xml 1.04 | bngsim | 0.0136 | 9.95 | 9.92–10.0 |
-|  |  |  |  |  | nfsim |  | 34.7 | 34.3–35.0 |
-|  |  | nf_reject | 5 | xml 1.04 | bngsim | 0.0124 | 38.4 | 38.4–38.6 |
-|  |  |  |  |  | nfsim |  | 34.1 | 34.0–35.4 |
-| 9 | blbr_cooperativity_posner2004 | nf_exact | 5 | xml 1.25 | bngsim | 0.0303 | 19.5 | 19.4–19.5 |
-|  |  |  |  |  | nfsim |  | 21.4 | 20.8–22.6 |
-|  |  | nf_reject | 5 | xml 1.15 | bngsim | 0.0512 | 18.7 | 18.0–18.8 |
-|  |  |  |  |  | nfsim |  | 20.9 | 20.8–22.7 |
-| 10 | egfr_oligomerization_mitra2019 | nf_exact | 5 | xml 1.25 | bngsim | 0.0372 | 91.3 | 91.2–91.5 |
-|  |  |  |  |  | nfsim |  | 57.0 | 56.3–59.6 |
-|  |  | nf_reject | 5 | xml 1.34 | bngsim | 0.591 | 73.8 | 72.0–77.5 |
-|  |  |  |  |  | nfsim |  | 56.8 | 56.4–60.7 |
+| # | model | setting | rounds | shared input | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|---|--:|--:|---|--:|--:|--:|--:|---|
+| 1 | blbr_heterogeneity_goldstein1980 | nf_exact | 5 | xml 0.617 | bngsim | 0.0384 | 5.74 | 6.40 | 5.50 | 5.46–5.87 |
+|  |  |  |  |  | nfsim | in sim | 10.2 | 10.2 | 12.7 | 10.0–15.6 |
+|  |  | nf_reject | 6 | xml 0.590 | bngsim | 0.0568 | 5.76 | 6.41 | 5.47 | 5.46–5.54 |
+|  |  |  |  |  | nfsim | in sim | 10.1 | 10.1 | 10.2 | 10.2–10.4 |
+| 2 | prion_nucleated_polymerization_rubenstein2007 | nf_exact | 5 | xml 0.636 | bngsim | 0.0100 | 28.0 | 28.7 | 28.1 | 27.9–28.7 |
+|  |  |  |  |  | nfsim | in sim | 15.8 | 15.8 | 15.8 | 15.7–16.6 |
+|  |  | nf_reject | 5 | xml 0.634 | bngsim | 0.0141 | 19.0 | 19.7 | 17.1 | 17.0–17.3 |
+|  |  |  |  |  | nfsim | in sim | 15.7 | 15.7 | 15.7 | 15.6–15.8 |
+| 3 | tnf_tnfr1_sequential_binding_mcmillan2021 | nf_exact | 5 | xml 1.12 | bngsim | 0.0316 | 27.4 | 28.6 | 25.6 | 25.5–25.7 |
+|  |  |  |  |  | nfsim | in sim | 18.0 | 18.0 | 18.3 | 18.1–18.7 |
+|  |  | nf_reject | 5 | xml 1.12 | bngsim | 0.0528 | 15.5 | 16.7 | 15.1 | 14.8–15.3 |
+|  |  |  |  |  | nfsim | in sim | 20.0 | 20.0 | 18.3 | 18.1–27.7 |
+| 4 | tlbr_solution_macken1982 | nf_exact | 10 | xml 0.467 | bngsim | 0.0144 | 2.39 | 2.87 | 1.79 | 1.78–1.83 |
+|  |  |  |  |  | nfsim | in sim | 7.72 | 7.72 | 7.89 | 7.75–9.48 |
+|  |  | nf_reject | 10 | xml 0.499 | bngsim | 0.0164 | 2.77 | 3.28 | 2.41 | 2.34–2.46 |
+|  |  |  |  |  | nfsim | in sim | 7.72 | 7.72 | 7.87 | 7.79–9.36 |
+| 5 | tlbr_yang2008 | nf_exact | 8 | xml 0.434 | bngsim | 0.00956 | 3.13 | 3.58 | 2.72 | 2.72–2.74 |
+|  |  |  |  |  | nfsim | in sim | 9.31 | 9.31 | 9.34 | 9.17–11.4 |
+|  |  | nf_reject | 7 | xml 0.622 | bngsim | 0.0141 | 4.60 | 5.23 | 4.28 | 4.21–4.32 |
+|  |  |  |  |  | nfsim | in sim | 13.2 | 13.2 | 9.45 | 9.17–10.6 |
+| 6 | blbr_dembo1978 | nf_exact | 5 | xml 0.680 | bngsim | 0.0290 | 20.4 | 21.1 | 20.0 | 19.9–20.1 |
+|  |  |  |  |  | nfsim | in sim | 27.9 | 27.9 | 27.8 | 27.6–28.3 |
+|  |  | nf_reject | 5 | xml 0.624 | bngsim | 0.00917 | 29.7 | 30.3 | 29.6 | 29.5–29.7 |
+|  |  |  |  |  | nfsim | in sim | 28.6 | 28.6 | 27.8 | 27.6–27.9 |
+| 7 | blbr_rings_posner1995 | nf_exact | 5 | xml 0.401 | bngsim | 0.0169 | 28.6 | 29.0 | 28.2 | 28.0–28.4 |
+|  |  |  |  |  | nfsim | in sim | 31.7 | 31.7 | 31.9 | 31.6–32.1 |
+|  |  | nf_reject | 5 | xml 0.522 | bngsim | 0.126 | 41.3 | 42.0 | 38.8 | 38.3–41.1 |
+|  |  |  |  |  | nfsim | in sim | 31.4 | 31.4 | 31.6 | 31.2–31.9 |
+| 8 | tlbr_steric_monine2010 | nf_exact | 5 | xml 1.04 | bngsim | 0.0136 | 10.4 | 11.5 | 9.95 | 9.92–10.0 |
+|  |  |  |  |  | nfsim | in sim | 35.2 | 35.2 | 34.7 | 34.3–35.0 |
+|  |  | nf_reject | 5 | xml 1.04 | bngsim | 0.0124 | 40.9 | 41.9 | 38.4 | 38.4–38.6 |
+|  |  |  |  |  | nfsim | in sim | 34.3 | 34.3 | 34.1 | 34.0–35.4 |
+| 9 | blbr_cooperativity_posner2004 | nf_exact | 5 | xml 1.25 | bngsim | 0.0303 | 19.7 | 21.0 | 19.5 | 19.4–19.5 |
+|  |  |  |  |  | nfsim | in sim | 20.7 | 20.7 | 21.4 | 20.8–22.6 |
+|  |  | nf_reject | 5 | xml 1.15 | bngsim | 0.0512 | 18.9 | 20.1 | 18.7 | 18.0–18.8 |
+|  |  |  |  |  | nfsim | in sim | 20.8 | 20.8 | 20.9 | 20.8–22.7 |
+| 10 | egfr_oligomerization_mitra2019 | nf_exact | 5 | xml 1.25 | bngsim | 0.0372 | 94.6 | 95.9 | 91.3 | 91.2–91.5 |
+|  |  |  |  |  | nfsim | in sim | 56.0 | 56.0 | 57.0 | 56.3–59.6 |
+|  |  | nf_reject | 5 | xml 1.34 | bngsim | 0.591 | 76.4 | 78.4 | 73.8 | 72.0–77.5 |
+|  |  |  |  |  | nfsim | in sim | 57.9 | 57.9 | 56.8 | 56.4–60.7 |
 
 ### Speedup (derived)
 

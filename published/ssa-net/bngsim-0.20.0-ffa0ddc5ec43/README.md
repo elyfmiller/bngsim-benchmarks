@@ -39,7 +39,7 @@ Nothing: every reference that applies ran and agreed with BNGsim, or disagreed w
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
@@ -47,48 +47,48 @@ How each engine is timed:
 - run_network: fresh subprocess
 - roadrunner, copasi: warm, in-process
 
-| # | model | rounds | shared input | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|--:|---|--:|--:|---|
-| 1 | bursty_autoregulated_gene_expression_lin2016 | 20 | netgen 0.605 | bngsim | 0.00175 | 0.0401 | 0.0390–0.0507 |
-|  |  |  |  | run_network |  | 1.28 | 1.26–1.30 |
-|  |  |  |  | roadrunner | 0.0348 | 0.0561 | 0.0559–0.0563 |
-|  |  |  |  | copasi | 0.0483 | 0.137 | 0.114–0.147 |
-| 2 | demographic_noise_predator_prey_cycles_mckane2005 | 20 | netgen 0.578 | bngsim | 0.150 | 0.259 | 0.258–0.259 |
-|  |  |  |  | run_network |  | 1.17 | 1.16–1.17 |
-|  |  |  |  | roadrunner | 0.0240 | 0.424 | 0.424–0.426 |
-|  |  |  |  | copasi | 0.0612 | 0.509 | 0.508–0.510 |
-| 3 | three_stage_stochastic_gene_expression_shahrezaei2008 | 20 | netgen 0.817 | bngsim | 0.203 | 0.0440 | 0.0439–0.0448 |
-|  |  |  |  | run_network |  | 1.35 | 1.35–1.36 |
-|  |  |  |  | roadrunner | 0.0407 | 0.0760 | 0.0757–0.0763 |
-|  |  |  |  | copasi | 0.0546 | 0.190 | 0.175–0.211 |
-| 4 | kinetic_proofreading_hlavacek2001 | 11 | netgen 1.09 | bngsim | 0.199 | 0.989 | 0.986–0.990 |
-|  |  |  |  | run_network |  | 5.57 | 5.52–6.33 |
-|  |  |  |  | roadrunner | 0.0253 | 2.17 | 2.16–2.18 |
-|  |  |  |  | copasi | 0.0325 | 1.98 | 1.97–2.05 |
-| 5 | noise_resistant_circadian_oscillator_vilar2002 | 12 | netgen 0.943 | bngsim | 0.202 | 1.260 | 1.258–1.264 |
-|  |  |  |  | run_network |  | 3.69 | 3.68–3.73 |
-|  |  |  |  | roadrunner | 0.0254 | 2.99 | 2.98–3.06 |
-|  |  |  |  | copasi | 0.0801 | 2.30 | 2.30–2.31 |
-| 6 | two_state_gene_expression_noise_munsky2012 | 20 | netgen 0.654 | bngsim | 0.00229 | 0.132 | 0.130–0.133 |
-|  |  |  |  | run_network |  | 1.02 | 1.00–1.33 |
-|  |  |  |  | roadrunner | 0.0324 | 0.107 | 0.107–0.219 |
-|  |  |  |  | copasi | 0.0844 | 0.946 | 0.944–1.27 |
-| 7 | tcr_signaling_bistability_lipniacki2008 | 5 | netgen 1.14 | bngsim | 0.290 | 49.1 | 48.8–49.3 |
-|  |  |  |  | run_network |  | 47.1 | 46.6–48.2 |
-|  |  |  |  | roadrunner | 0.109 | 164.0 | 163.6–164.1 |
-|  |  |  |  | copasi | 0.240 | 30.4 | 30.1–31.2 |
-| 8 | prion_nucleated_polymerization_rubenstein2007 | 5 | netgen 8.55 | bngsim | 0.593 | 7.11 | 7.06–7.22 |
-|  |  |  |  | run_network |  | 12.0 | 12.0–12.1 |
-|  |  |  |  | roadrunner | 0.572 | 17.0 | 16.9–17.0 |
-|  |  |  |  | copasi | 1.01 | 11.7 | 11.6–11.7 |
-| 9 | membrane_anchored_multisite_phosphorylation_dushek2011 | 8 | netgen 6.13 | bngsim | 0.351 | 0.0946 | 0.0941–0.0960 |
-|  |  |  |  | run_network |  | 1.73 | 1.71–1.76 |
-|  |  |  |  | roadrunner | 0.415 | 0.696 | 0.696–0.697 |
-|  |  |  |  | copasi | 0.671 | 13.5 | 13.4–13.5 |
-| 10 | early_fceri_signaling_faeder2003 | 5 | netgen 5.91 | bngsim | 5.72 | 2.25 | 2.24–2.32 |
-|  |  |  |  | run_network |  | 7.00 | 6.89–7.04 |
-|  |  |  |  | roadrunner | 16.0 | 40.3 | 39.7–40.4 |
-|  |  |  |  | copasi | 13.2 | 28.5 | 27.9–28.7 |
+| # | model | rounds | shared input | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|--:|---|--:|--:|--:|--:|---|
+| 1 | bursty_autoregulated_gene_expression_lin2016 | 20 | netgen 0.605 | bngsim | 0.00175 | 0.0798 | 0.686 | 0.0401 | 0.0390–0.0507 |
+|  |  |  |  | run_network | in sim | 1.37 | 1.97 | 1.28 | 1.26–1.30 |
+|  |  |  |  | roadrunner | 0.0348 | 0.0570 | 0.696 | 0.0561 | 0.0559–0.0563 |
+|  |  |  |  | copasi | 0.0483 | 0.127 | 0.780 | 0.137 | 0.114–0.147 |
+| 2 | demographic_noise_predator_prey_cycles_mckane2005 | 20 | netgen 0.578 | bngsim | 0.150 | 0.485 | 1.21 | 0.259 | 0.258–0.259 |
+|  |  |  |  | run_network | in sim | 1.35 | 1.93 | 1.17 | 1.16–1.17 |
+|  |  |  |  | roadrunner | 0.0240 | 0.427 | 1.03 | 0.424 | 0.424–0.426 |
+|  |  |  |  | copasi | 0.0612 | 0.512 | 1.15 | 0.509 | 0.508–0.510 |
+| 3 | three_stage_stochastic_gene_expression_shahrezaei2008 | 20 | netgen 0.817 | bngsim | 0.203 | 0.0994 | 1.12 | 0.0440 | 0.0439–0.0448 |
+|  |  |  |  | run_network | in sim | 1.38 | 2.19 | 1.35 | 1.35–1.36 |
+|  |  |  |  | roadrunner | 0.0407 | 0.0764 | 0.935 | 0.0760 | 0.0757–0.0763 |
+|  |  |  |  | copasi | 0.0546 | 0.173 | 1.05 | 0.190 | 0.175–0.211 |
+| 4 | kinetic_proofreading_hlavacek2001 | 11 | netgen 1.09 | bngsim | 0.199 | 1.48 | 2.77 | 0.989 | 0.986–0.990 |
+|  |  |  |  | run_network | in sim | 6.04 | 7.13 | 5.57 | 5.52–6.33 |
+|  |  |  |  | roadrunner | 0.0253 | 2.16 | 3.27 | 2.17 | 2.16–2.18 |
+|  |  |  |  | copasi | 0.0325 | 1.98 | 3.10 | 1.98 | 1.97–2.05 |
+| 5 | noise_resistant_circadian_oscillator_vilar2002 | 12 | netgen 0.943 | bngsim | 0.202 | 1.79 | 2.94 | 1.260 | 1.258–1.264 |
+|  |  |  |  | run_network | in sim | 3.77 | 4.71 | 3.69 | 3.68–3.73 |
+|  |  |  |  | roadrunner | 0.0254 | 3.01 | 3.98 | 2.99 | 2.98–3.06 |
+|  |  |  |  | copasi | 0.0801 | 2.31 | 3.33 | 2.30 | 2.30–2.31 |
+| 6 | two_state_gene_expression_noise_munsky2012 | 20 | netgen 0.654 | bngsim | 0.00229 | 0.271 | 0.927 | 0.132 | 0.130–0.133 |
+|  |  |  |  | run_network | in sim | 1.94 | 2.60 | 1.02 | 1.00–1.33 |
+|  |  |  |  | roadrunner | 0.0324 | 0.233 | 0.920 | 0.107 | 0.107–0.219 |
+|  |  |  |  | copasi | 0.0844 | 1.51 | 2.24 | 0.946 | 0.944–1.27 |
+| 7 | tcr_signaling_bistability_lipniacki2008 | 5 | netgen 1.14 | bngsim | 0.290 | 50.0 | 51.4 | 49.1 | 48.8–49.3 |
+|  |  |  |  | run_network | in sim | 47.4 | 48.5 | 47.1 | 46.6–48.2 |
+|  |  |  |  | roadrunner | 0.109 | 164 | 165 | 164.0 | 163.6–164.1 |
+|  |  |  |  | copasi | 0.240 | 31.1 | 32.5 | 30.4 | 30.1–31.2 |
+| 8 | prion_nucleated_polymerization_rubenstein2007 | 5 | netgen 8.55 | bngsim | 0.593 | 7.24 | 16.4 | 7.11 | 7.06–7.22 |
+|  |  |  |  | run_network | in sim | 12.0 | 20.6 | 12.0 | 12.0–12.1 |
+|  |  |  |  | roadrunner | 0.572 | 17.1 | 26.2 | 17.0 | 16.9–17.0 |
+|  |  |  |  | copasi | 1.01 | 11.6 | 21.2 | 11.7 | 11.6–11.7 |
+| 9 | membrane_anchored_multisite_phosphorylation_dushek2011 | 8 | netgen 6.13 | bngsim | 0.351 | 0.187 | 6.67 | 0.0946 | 0.0941–0.0960 |
+|  |  |  |  | run_network | in sim | 1.81 | 7.95 | 1.73 | 1.71–1.76 |
+|  |  |  |  | roadrunner | 0.415 | 0.696 | 7.25 | 0.696 | 0.696–0.697 |
+|  |  |  |  | copasi | 0.671 | 13.5 | 20.3 | 13.5 | 13.4–13.5 |
+| 10 | early_fceri_signaling_faeder2003 | 5 | netgen 5.91 | bngsim | 5.72 | 2.35 | 14.0 | 2.25 | 2.24–2.32 |
+|  |  |  |  | run_network | in sim | 7.01 | 12.9 | 7.00 | 6.89–7.04 |
+|  |  |  |  | roadrunner | 16.0 | 39.9 | 61.8 | 40.3 | 39.7–40.4 |
+|  |  |  |  | copasi | 13.2 | 28.6 | 47.7 | 28.5 | 27.9–28.7 |
 
 ### Speedup (derived)
 

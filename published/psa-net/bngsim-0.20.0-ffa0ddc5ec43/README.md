@@ -106,135 +106,135 @@ What scaling bought on each member, and what it cost in accuracy. *N_c*: the pop
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
 - bngsim, bngsim@nc=10, bngsim@nc=30, bngsim@nc=100, bngsim@nc=300, bngsim@nc=1000: warm, in-process (system under test)
 - run_network, run_network@nc=10, run_network@nc=30, run_network@nc=100, run_network@nc=300, run_network@nc=1000: fresh subprocess
 
-| # | model | rounds | shared input | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|--:|---|--:|--:|---|
-| 1 | bursty_autoregulated_gene_expression_lin2016 | 10 | netgen 0.740 | bngsim | 0.00192 | 0.360 | 0.353–0.373 |
-|  |  |  |  | bngsim@nc=10 | 0.000997 | 0.284 | 0.276–0.304 |
-|  |  |  |  | bngsim@nc=30 | 0.000930 | 0.291 | 0.275–0.317 |
-|  |  |  |  | bngsim@nc=100 | 0.000930 | 0.328 | 0.306–0.343 |
-|  |  |  |  | bngsim@nc=300 | 0.000919 | 0.368 | 0.356–0.394 |
-|  |  |  |  | bngsim@nc=1000 | 0.000619 | 0.396 | 0.385–0.404 |
-|  |  |  |  | run_network |  | 1.78 | 1.74–1.79 |
-|  |  |  |  | run_network@nc=10 |  | 1.64 | 1.63–1.71 |
-|  |  |  |  | run_network@nc=30 |  | 1.71 | 1.67–1.79 |
-|  |  |  |  | run_network@nc=100 |  | 1.73 | 1.66–1.75 |
-|  |  |  |  | run_network@nc=300 |  | 1.73 | 1.71–1.78 |
-|  |  |  |  | run_network@nc=1000 |  | 1.81 | 1.77–1.85 |
-| 2 | noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair | 5 | netgen 0.689 | bngsim | 0.173 | 1.44 | 1.43–1.44 |
-|  |  |  |  | bngsim@nc=10 | 0.000905 | 5.48 | 5.47–5.55 |
-|  |  |  |  | bngsim@nc=30 | 0.000667 | 5.58 | 5.54–5.69 |
-|  |  |  |  | bngsim@nc=100 | 0.000678 | 5.68 | 5.62–5.85 |
-|  |  |  |  | bngsim@nc=300 | 0.000663 | 5.46 | 5.44–5.52 |
-|  |  |  |  | bngsim@nc=1000 | 0.000633 | 5.48 | 5.42–5.50 |
-|  |  |  |  | run_network |  | 3.85 | 3.83–3.94 |
-|  |  |  |  | run_network@nc=10 |  | 5.14 | 5.12–5.23 |
-|  |  |  |  | run_network@nc=30 |  | 4.93 | 4.89–5.05 |
-|  |  |  |  | run_network@nc=100 |  | 4.86 | 4.84–4.95 |
-|  |  |  |  | run_network@nc=300 |  | 5.00 | 4.96–5.02 |
-|  |  |  |  | run_network@nc=1000 |  | 4.84 | 4.78–4.88 |
-| 3 | noise_resistant_circadian_oscillator_vilar2002 | 6 | netgen 0.666 | bngsim | 0.186 | 0.631 | 0.624–0.670 |
-|  |  |  |  | bngsim@nc=10 | 0.000638 | 1.45 | 1.44–1.48 |
-|  |  |  |  | bngsim@nc=30 | 0.000577 | 1.98 | 1.98–2.03 |
-|  |  |  |  | bngsim@nc=100 | 0.000563 | 2.12 | 2.10–2.17 |
-|  |  |  |  | bngsim@nc=300 | 0.000577 | 2.16 | 2.13–2.19 |
-|  |  |  |  | bngsim@nc=1000 | 0.00103 | 2.34 | 2.31–2.36 |
-|  |  |  |  | run_network |  | 1.85 | 1.84–1.91 |
-|  |  |  |  | run_network@nc=10 |  | 1.52 | 1.51–1.52 |
-|  |  |  |  | run_network@nc=30 |  | 1.88 | 1.87–1.90 |
-|  |  |  |  | run_network@nc=100 |  | 2.00 | 1.99–2.04 |
-|  |  |  |  | run_network@nc=300 |  | 2.19 | 2.16–2.27 |
-|  |  |  |  | run_network@nc=1000 |  | 2.29 | 2.29–2.33 |
-| 4 | mapk_relaxation_oscillations_kochanczyk2017 | 5 | netgen 1.32 | bngsim | 0.270 | 163 | 163–164 |
-|  |  |  |  | bngsim@nc=10 | 0.00212 | 6.28 | 6.18–6.30 |
-|  |  |  |  | bngsim@nc=30 | 0.00143 | 7.46 | 7.45–7.66 |
-|  |  |  |  | bngsim@nc=100 | 0.00141 | 9.84 | 9.83–9.95 |
-|  |  |  |  | bngsim@nc=300 | 0.00143 | 14.2 | 14.2–14.3 |
-|  |  |  |  | bngsim@nc=1000 | 0.00221 | 30.0 | 29.9–30.2 |
-|  |  |  |  | run_network |  | 179 | 178–181 |
-|  |  |  |  | run_network@nc=10 |  | 5.01 | 4.95–5.15 |
-|  |  |  |  | run_network@nc=30 |  | 6.93 | 6.84–6.96 |
-|  |  |  |  | run_network@nc=100 |  | 8.78 | 8.68–8.90 |
-|  |  |  |  | run_network@nc=300 |  | 14.1 | 14.0–14.6 |
-|  |  |  |  | run_network@nc=1000 |  | 32.1 | 31.9–32.5 |
-| 5 | tcr_signaling_bistability_lipniacki2008 | 5 | netgen 1.11 | bngsim | 0.266 | 48.9 | 48.6–49.4 |
-|  |  |  |  | bngsim@nc=10 | 0.00196 | 1.14 | 1.13–1.16 |
-|  |  |  |  | bngsim@nc=30 | 0.00135 | 2.11 | 2.11–2.19 |
-|  |  |  |  | bngsim@nc=100 | 0.00134 | 4.88 | 4.86–4.89 |
-|  |  |  |  | bngsim@nc=300 | 0.00138 | 8.90 | 8.86–9.03 |
-|  |  |  |  | bngsim@nc=1000 | 0.00220 | 26.4 | 26.2–26.4 |
-|  |  |  |  | run_network |  | 47.0 | 46.7–47.9 |
-|  |  |  |  | run_network@nc=10 |  | 1.25 | 1.25–1.28 |
-|  |  |  |  | run_network@nc=30 |  | 2.20 | 2.18–2.33 |
-|  |  |  |  | run_network@nc=100 |  | 4.94 | 4.92–4.96 |
-|  |  |  |  | run_network@nc=300 |  | 9.58 | 9.56–9.67 |
-|  |  |  |  | run_network@nc=1000 |  | 24.4 | 24.3–25.3 |
-| 6 | car_cd3zeta_phosphorylation_rohrs2018 | 5 | netgen 1.16 | bngsim | 0.00475 | 9.11 | 9.02–9.11 |
-|  |  |  |  | bngsim@nc=10 | 0.00289 | 7.20 | 7.15–7.30 |
-|  |  |  |  | bngsim@nc=30 | 0.00284 | 13.8 | 13.7–13.9 |
-|  |  |  |  | bngsim@nc=100 | 0.00291 | 13.9 | 13.7–14.0 |
-|  |  |  |  | bngsim@nc=300 | 0.00289 | 13.7 | 13.6–13.9 |
-|  |  |  |  | bngsim@nc=1000 | 0.00296 | 13.8 | 13.7–13.8 |
-|  |  |  |  | run_network |  | 13.7 | 13.5–13.8 |
-|  |  |  |  | run_network@nc=10 |  | 12.6 | 12.6–12.7 |
-|  |  |  |  | run_network@nc=30 |  | 18.9 | 18.9–19.1 |
-|  |  |  |  | run_network@nc=100 |  | 19.0 | 18.9–19.3 |
-|  |  |  |  | run_network@nc=300 |  | 19.0 | 18.9–19.1 |
-|  |  |  |  | run_network@nc=1000 |  | 19.1 | 18.9–19.2 |
-| 7 | scaffolded_mapk_cascade_kocieniewski2012 | 5 | netgen 2.06 | bngsim | 0.587 | 53.5 | 53.3–53.7 |
-|  |  |  |  | bngsim@nc=10 | 0.00406 | 38.0 | 37.9–38.1 |
-|  |  |  |  | bngsim@nc=30 | 0.00362 | 51.0 | 51.0–51.4 |
-|  |  |  |  | bngsim@nc=100 | 0.00361 | 53.4 | 53.2–53.9 |
-|  |  |  |  | bngsim@nc=300 | 0.00373 | 60.0 | 59.8–60.4 |
-|  |  |  |  | bngsim@nc=1000 | 0.00363 | 75.5 | 75.2–75.7 |
-|  |  |  |  | run_network |  | 65.8 | 65.4–66.1 |
-|  |  |  |  | run_network@nc=10 |  | 26.0 | 25.8–26.3 |
-|  |  |  |  | run_network@nc=30 |  | 31.3 | 31.0–31.7 |
-|  |  |  |  | run_network@nc=100 |  | 32.9 | 32.7–35.4 |
-|  |  |  |  | run_network@nc=300 |  | 37.1 | 36.7–37.6 |
-|  |  |  |  | run_network@nc=1000 |  | 47.5 | 46.9–47.8 |
-| 8 | prion_nucleated_polymerization_rubenstein2007_benchmark | 5 | netgen 96.8 | bngsim | 6.46 | 5.02 | 4.90–5.27 |
-|  |  |  |  | bngsim@nc=10 | 0.0259 | 2.12 | 2.11–2.13 |
-|  |  |  |  | bngsim@nc=30 | 0.0253 | 2.59 | 2.59–2.68 |
-|  |  |  |  | bngsim@nc=100 | 0.0255 | 2.26 | 2.26–2.27 |
-|  |  |  |  | bngsim@nc=300 | 0.0263 | 1.87 | 1.86–1.88 |
-|  |  |  |  | bngsim@nc=1000 | 0.0257 | 2.48 | 2.44–2.56 |
-|  |  |  |  | run_network |  | 6.94 | 6.87–6.99 |
-|  |  |  |  | run_network@nc=10 |  | 1.03 | 1.00–1.06 |
-|  |  |  |  | run_network@nc=30 |  | 1.40 | 1.38–1.41 |
-|  |  |  |  | run_network@nc=100 |  | 1.62 | 1.62–1.72 |
-|  |  |  |  | run_network@nc=300 |  | 1.65 | 1.64–1.73 |
-|  |  |  |  | run_network@nc=1000 |  | 2.80 | 2.77–2.87 |
-| 9 | early_fceri_signaling_faeder2003 | 5 | netgen 5.97 | bngsim | 5.81 | 2.31 | 2.30–2.33 |
-|  |  |  |  | bngsim@nc=10 | 0.0243 | 6.43 | 6.35–6.47 |
-|  |  |  |  | bngsim@nc=30 | 0.0234 | 6.06 | 6.02–6.12 |
-|  |  |  |  | bngsim@nc=100 | 0.0240 | 6.07 | 6.03–6.13 |
-|  |  |  |  | bngsim@nc=300 | 0.0227 | 6.22 | 6.20–6.27 |
-|  |  |  |  | bngsim@nc=1000 | 0.0235 | 6.22 | 6.20–6.26 |
-|  |  |  |  | run_network |  | 6.97 | 6.88–6.98 |
-|  |  |  |  | run_network@nc=10 |  | 8.09 | 8.06–8.16 |
-|  |  |  |  | run_network@nc=30 |  | 8.03 | 7.98–8.17 |
-|  |  |  |  | run_network@nc=100 |  | 8.14 | 8.02–8.19 |
-|  |  |  |  | run_network@nc=300 |  | 8.04 | 7.97–8.10 |
-|  |  |  |  | run_network@nc=1000 |  | 8.17 | 8.09–9.34 |
-| 10 | combinatorial_egfr_signaling_blinov2006 | 5 | netgen 8.21 | bngsim | 5.93 | 94.6 | 94.3–94.8 |
-|  |  |  |  | bngsim@nc=10 | 0.0265 | 9.32 | 9.27–9.40 |
-|  |  |  |  | bngsim@nc=30 | 0.0257 | 17.9 | 17.8–18.0 |
-|  |  |  |  | bngsim@nc=100 | 0.0256 | 34.5 | 34.4–34.7 |
-|  |  |  |  | bngsim@nc=300 | 0.0255 | 59.9 | 59.6–60.4 |
-|  |  |  |  | bngsim@nc=1000 | 0.0260 | 104 | 103–105 |
-|  |  |  |  | run_network |  | 101 | 100–102 |
-|  |  |  |  | run_network@nc=10 |  | 11.2 | 11.1–11.3 |
-|  |  |  |  | run_network@nc=30 |  | 16.9 | 16.8–16.9 |
-|  |  |  |  | run_network@nc=100 |  | 26.5 | 26.3–26.5 |
-|  |  |  |  | run_network@nc=300 |  | 40.5 | 40.4–41.3 |
-|  |  |  |  | run_network@nc=1000 |  | 65.4 | 65.0–65.7 |
+| # | model | rounds | shared input | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|--:|---|--:|--:|--:|--:|---|
+| 1 | bursty_autoregulated_gene_expression_lin2016 | 10 | netgen 0.740 | bngsim | 0.00192 | 0.365 | 1.11 | 0.360 | 0.353–0.373 |
+|  |  |  |  | bngsim@nc=10 | 0.000997 | 0.219 | 0.960 | 0.284 | 0.276–0.304 |
+|  |  |  |  | bngsim@nc=30 | 0.000930 | 0.225 | 0.966 | 0.291 | 0.275–0.317 |
+|  |  |  |  | bngsim@nc=100 | 0.000930 | 0.265 | 1.01 | 0.328 | 0.306–0.343 |
+|  |  |  |  | bngsim@nc=300 | 0.000919 | 0.217 | 0.958 | 0.368 | 0.356–0.394 |
+|  |  |  |  | bngsim@nc=1000 | 0.000619 | 0.208 | 0.949 | 0.396 | 0.385–0.404 |
+|  |  |  |  | run_network | in sim | 1.39 | 2.13 | 1.78 | 1.74–1.79 |
+|  |  |  |  | run_network@nc=10 | in sim | 1.64 | 2.38 | 1.64 | 1.63–1.71 |
+|  |  |  |  | run_network@nc=30 | in sim | 1.59 | 2.33 | 1.71 | 1.67–1.79 |
+|  |  |  |  | run_network@nc=100 | in sim | 1.72 | 2.46 | 1.73 | 1.66–1.75 |
+|  |  |  |  | run_network@nc=300 | in sim | 1.70 | 2.44 | 1.73 | 1.71–1.78 |
+|  |  |  |  | run_network@nc=1000 | in sim | 1.73 | 2.47 | 1.81 | 1.77–1.85 |
+| 2 | noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair | 5 | netgen 0.689 | bngsim | 0.173 | 1.90 | 2.76 | 1.44 | 1.43–1.44 |
+|  |  |  |  | bngsim@nc=10 | 0.000905 | 5.62 | 6.32 | 5.48 | 5.47–5.55 |
+|  |  |  |  | bngsim@nc=30 | 0.000667 | 5.60 | 6.29 | 5.58 | 5.54–5.69 |
+|  |  |  |  | bngsim@nc=100 | 0.000678 | 5.60 | 6.29 | 5.68 | 5.62–5.85 |
+|  |  |  |  | bngsim@nc=300 | 0.000663 | 5.42 | 6.11 | 5.46 | 5.44–5.52 |
+|  |  |  |  | bngsim@nc=1000 | 0.000633 | 5.44 | 6.13 | 5.48 | 5.42–5.50 |
+|  |  |  |  | run_network | in sim | 3.89 | 4.58 | 3.85 | 3.83–3.94 |
+|  |  |  |  | run_network@nc=10 | in sim | 5.13 | 5.82 | 5.14 | 5.12–5.23 |
+|  |  |  |  | run_network@nc=30 | in sim | 4.96 | 5.65 | 4.93 | 4.89–5.05 |
+|  |  |  |  | run_network@nc=100 | in sim | 4.93 | 5.62 | 4.86 | 4.84–4.95 |
+|  |  |  |  | run_network@nc=300 | in sim | 5.24 | 5.93 | 5.00 | 4.96–5.02 |
+|  |  |  |  | run_network@nc=1000 | in sim | 4.79 | 5.48 | 4.84 | 4.78–4.88 |
+| 3 | noise_resistant_circadian_oscillator_vilar2002 | 6 | netgen 0.666 | bngsim | 0.186 | 1.08 | 1.93 | 0.631 | 0.624–0.670 |
+|  |  |  |  | bngsim@nc=10 | 0.000638 | 1.45 | 2.12 | 1.45 | 1.44–1.48 |
+|  |  |  |  | bngsim@nc=30 | 0.000577 | 1.95 | 2.62 | 1.98 | 1.98–2.03 |
+|  |  |  |  | bngsim@nc=100 | 0.000563 | 2.07 | 2.73 | 2.12 | 2.10–2.17 |
+|  |  |  |  | bngsim@nc=300 | 0.000577 | 2.21 | 2.88 | 2.16 | 2.13–2.19 |
+|  |  |  |  | bngsim@nc=1000 | 0.00103 | 2.31 | 2.98 | 2.34 | 2.31–2.36 |
+|  |  |  |  | run_network | in sim | 1.86 | 2.53 | 1.85 | 1.84–1.91 |
+|  |  |  |  | run_network@nc=10 | in sim | 1.52 | 2.18 | 1.52 | 1.51–1.52 |
+|  |  |  |  | run_network@nc=30 | in sim | 1.96 | 2.62 | 1.88 | 1.87–1.90 |
+|  |  |  |  | run_network@nc=100 | in sim | 2.00 | 2.66 | 2.00 | 1.99–2.04 |
+|  |  |  |  | run_network@nc=300 | in sim | 2.16 | 2.83 | 2.19 | 2.16–2.27 |
+|  |  |  |  | run_network@nc=1000 | in sim | 2.29 | 2.96 | 2.29 | 2.29–2.33 |
+| 4 | mapk_relaxation_oscillations_kochanczyk2017 | 5 | netgen 1.32 | bngsim | 0.270 | 165 | 166 | 163 | 163–164 |
+|  |  |  |  | bngsim@nc=10 | 0.00212 | 6.21 | 7.53 | 6.28 | 6.18–6.30 |
+|  |  |  |  | bngsim@nc=30 | 0.00143 | 7.53 | 8.86 | 7.46 | 7.45–7.66 |
+|  |  |  |  | bngsim@nc=100 | 0.00141 | 10.0 | 11.3 | 9.84 | 9.83–9.95 |
+|  |  |  |  | bngsim@nc=300 | 0.00143 | 14.2 | 15.5 | 14.2 | 14.2–14.3 |
+|  |  |  |  | bngsim@nc=1000 | 0.00221 | 30.1 | 31.4 | 30.0 | 29.9–30.2 |
+|  |  |  |  | run_network | in sim | 179 | 181 | 179 | 178–181 |
+|  |  |  |  | run_network@nc=10 | in sim | 5.07 | 6.39 | 5.01 | 4.95–5.15 |
+|  |  |  |  | run_network@nc=30 | in sim | 6.83 | 8.15 | 6.93 | 6.84–6.96 |
+|  |  |  |  | run_network@nc=100 | in sim | 8.73 | 10.1 | 8.78 | 8.68–8.90 |
+|  |  |  |  | run_network@nc=300 | in sim | 14.2 | 15.5 | 14.1 | 14.0–14.6 |
+|  |  |  |  | run_network@nc=1000 | in sim | 31.9 | 33.2 | 32.1 | 31.9–32.5 |
+| 5 | tcr_signaling_bistability_lipniacki2008 | 5 | netgen 1.11 | bngsim | 0.266 | 50.0 | 51.3 | 48.9 | 48.6–49.4 |
+|  |  |  |  | bngsim@nc=10 | 0.00196 | 1.15 | 2.26 | 1.14 | 1.13–1.16 |
+|  |  |  |  | bngsim@nc=30 | 0.00135 | 2.12 | 3.23 | 2.11 | 2.11–2.19 |
+|  |  |  |  | bngsim@nc=100 | 0.00134 | 4.94 | 6.05 | 4.88 | 4.86–4.89 |
+|  |  |  |  | bngsim@nc=300 | 0.00138 | 9.08 | 10.2 | 8.90 | 8.86–9.03 |
+|  |  |  |  | bngsim@nc=1000 | 0.00220 | 26.3 | 27.4 | 26.4 | 26.2–26.4 |
+|  |  |  |  | run_network | in sim | 47.1 | 48.2 | 47.0 | 46.7–47.9 |
+|  |  |  |  | run_network@nc=10 | in sim | 1.33 | 2.44 | 1.25 | 1.25–1.28 |
+|  |  |  |  | run_network@nc=30 | in sim | 2.18 | 3.29 | 2.20 | 2.18–2.33 |
+|  |  |  |  | run_network@nc=100 | in sim | 4.94 | 6.05 | 4.94 | 4.92–4.96 |
+|  |  |  |  | run_network@nc=300 | in sim | 9.61 | 10.7 | 9.58 | 9.56–9.67 |
+|  |  |  |  | run_network@nc=1000 | in sim | 24.5 | 25.6 | 24.4 | 24.3–25.3 |
+| 6 | car_cd3zeta_phosphorylation_rohrs2018 | 5 | netgen 1.16 | bngsim | 0.00475 | 10.1 | 11.2 | 9.11 | 9.02–9.11 |
+|  |  |  |  | bngsim@nc=10 | 0.00289 | 7.36 | 8.52 | 7.20 | 7.15–7.30 |
+|  |  |  |  | bngsim@nc=30 | 0.00284 | 14.3 | 15.5 | 13.8 | 13.7–13.9 |
+|  |  |  |  | bngsim@nc=100 | 0.00291 | 14.9 | 16.0 | 13.9 | 13.7–14.0 |
+|  |  |  |  | bngsim@nc=300 | 0.00289 | 14.2 | 15.4 | 13.7 | 13.6–13.9 |
+|  |  |  |  | bngsim@nc=1000 | 0.00296 | 14.3 | 15.4 | 13.8 | 13.7–13.8 |
+|  |  |  |  | run_network | in sim | 13.6 | 14.7 | 13.7 | 13.5–13.8 |
+|  |  |  |  | run_network@nc=10 | in sim | 12.6 | 13.8 | 12.6 | 12.6–12.7 |
+|  |  |  |  | run_network@nc=30 | in sim | 19.1 | 20.3 | 18.9 | 18.9–19.1 |
+|  |  |  |  | run_network@nc=100 | in sim | 19.0 | 20.1 | 19.0 | 18.9–19.3 |
+|  |  |  |  | run_network@nc=300 | in sim | 18.9 | 20.1 | 19.0 | 18.9–19.1 |
+|  |  |  |  | run_network@nc=1000 | in sim | 19.0 | 20.1 | 19.1 | 18.9–19.2 |
+| 7 | scaffolded_mapk_cascade_kocieniewski2012 | 5 | netgen 2.06 | bngsim | 0.587 | 55.0 | 57.6 | 53.5 | 53.3–53.7 |
+|  |  |  |  | bngsim@nc=10 | 0.00406 | 42.0 | 44.1 | 38.0 | 37.9–38.1 |
+|  |  |  |  | bngsim@nc=30 | 0.00362 | 53.2 | 55.2 | 51.0 | 51.0–51.4 |
+|  |  |  |  | bngsim@nc=100 | 0.00361 | 56.4 | 58.5 | 53.4 | 53.2–53.9 |
+|  |  |  |  | bngsim@nc=300 | 0.00373 | 61.0 | 63.0 | 60.0 | 59.8–60.4 |
+|  |  |  |  | bngsim@nc=1000 | 0.00363 | 75.8 | 77.8 | 75.5 | 75.2–75.7 |
+|  |  |  |  | run_network | in sim | 66.1 | 68.2 | 65.8 | 65.4–66.1 |
+|  |  |  |  | run_network@nc=10 | in sim | 25.8 | 27.9 | 26.0 | 25.8–26.3 |
+|  |  |  |  | run_network@nc=30 | in sim | 31.5 | 33.6 | 31.3 | 31.0–31.7 |
+|  |  |  |  | run_network@nc=100 | in sim | 33.1 | 35.1 | 32.9 | 32.7–35.4 |
+|  |  |  |  | run_network@nc=300 | in sim | 36.9 | 39.0 | 37.1 | 36.7–37.6 |
+|  |  |  |  | run_network@nc=1000 | in sim | 47.6 | 49.6 | 47.5 | 46.9–47.8 |
+| 8 | prion_nucleated_polymerization_rubenstein2007_benchmark | 5 | netgen 96.8 | bngsim | 6.46 | 4.96 | 108 | 5.02 | 4.90–5.27 |
+|  |  |  |  | bngsim@nc=10 | 0.0259 | 2.13 | 98.9 | 2.12 | 2.11–2.13 |
+|  |  |  |  | bngsim@nc=30 | 0.0253 | 2.61 | 99.4 | 2.59 | 2.59–2.68 |
+|  |  |  |  | bngsim@nc=100 | 0.0255 | 2.28 | 99.1 | 2.26 | 2.26–2.27 |
+|  |  |  |  | bngsim@nc=300 | 0.0263 | 1.90 | 98.7 | 1.87 | 1.86–1.88 |
+|  |  |  |  | bngsim@nc=1000 | 0.0257 | 2.48 | 99.3 | 2.48 | 2.44–2.56 |
+|  |  |  |  | run_network | in sim | 7.00 | 104 | 6.94 | 6.87–6.99 |
+|  |  |  |  | run_network@nc=10 | in sim | 0.999 | 97.8 | 1.03 | 1.00–1.06 |
+|  |  |  |  | run_network@nc=30 | in sim | 1.39 | 98.2 | 1.40 | 1.38–1.41 |
+|  |  |  |  | run_network@nc=100 | in sim | 1.70 | 98.5 | 1.62 | 1.62–1.72 |
+|  |  |  |  | run_network@nc=300 | in sim | 1.64 | 98.4 | 1.65 | 1.64–1.73 |
+|  |  |  |  | run_network@nc=1000 | in sim | 2.77 | 99.5 | 2.80 | 2.77–2.87 |
+| 9 | early_fceri_signaling_faeder2003 | 5 | netgen 5.97 | bngsim | 5.81 | 2.41 | 14.2 | 2.31 | 2.30–2.33 |
+|  |  |  |  | bngsim@nc=10 | 0.0243 | 6.32 | 12.3 | 6.43 | 6.35–6.47 |
+|  |  |  |  | bngsim@nc=30 | 0.0234 | 6.11 | 12.1 | 6.06 | 6.02–6.12 |
+|  |  |  |  | bngsim@nc=100 | 0.0240 | 6.09 | 12.1 | 6.07 | 6.03–6.13 |
+|  |  |  |  | bngsim@nc=300 | 0.0227 | 6.20 | 12.2 | 6.22 | 6.20–6.27 |
+|  |  |  |  | bngsim@nc=1000 | 0.0235 | 6.21 | 12.2 | 6.22 | 6.20–6.26 |
+|  |  |  |  | run_network | in sim | 6.89 | 12.9 | 6.97 | 6.88–6.98 |
+|  |  |  |  | run_network@nc=10 | in sim | 8.28 | 14.2 | 8.09 | 8.06–8.16 |
+|  |  |  |  | run_network@nc=30 | in sim | 8.05 | 14.0 | 8.03 | 7.98–8.17 |
+|  |  |  |  | run_network@nc=100 | in sim | 8.01 | 14.0 | 8.14 | 8.02–8.19 |
+|  |  |  |  | run_network@nc=300 | in sim | 8.08 | 14.0 | 8.04 | 7.97–8.10 |
+|  |  |  |  | run_network@nc=1000 | in sim | 8.18 | 14.2 | 8.17 | 8.09–9.34 |
+| 10 | combinatorial_egfr_signaling_blinov2006 | 5 | netgen 8.21 | bngsim | 5.93 | 98.0 | 112 | 94.6 | 94.3–94.8 |
+|  |  |  |  | bngsim@nc=10 | 0.0265 | 9.67 | 17.9 | 9.32 | 9.27–9.40 |
+|  |  |  |  | bngsim@nc=30 | 0.0257 | 18.6 | 26.8 | 17.9 | 17.8–18.0 |
+|  |  |  |  | bngsim@nc=100 | 0.0256 | 35.9 | 44.2 | 34.5 | 34.4–34.7 |
+|  |  |  |  | bngsim@nc=300 | 0.0255 | 60.7 | 68.9 | 59.9 | 59.6–60.4 |
+|  |  |  |  | bngsim@nc=1000 | 0.0260 | 104 | 112 | 104 | 103–105 |
+|  |  |  |  | run_network | in sim | 101 | 109 | 101 | 100–102 |
+|  |  |  |  | run_network@nc=10 | in sim | 11.2 | 19.4 | 11.2 | 11.1–11.3 |
+|  |  |  |  | run_network@nc=30 | in sim | 16.9 | 25.1 | 16.9 | 16.8–16.9 |
+|  |  |  |  | run_network@nc=100 | in sim | 27.7 | 35.9 | 26.5 | 26.3–26.5 |
+|  |  |  |  | run_network@nc=300 | in sim | 40.9 | 49.1 | 40.5 | 40.4–41.3 |
+|  |  |  |  | run_network@nc=1000 | in sim | 65.3 | 73.5 | 65.4 | 65.0–65.7 |
 
 ### Speedup (derived)
 

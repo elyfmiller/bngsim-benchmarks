@@ -49,55 +49,55 @@ Nothing: every reference that applies ran and agreed with BNGsim, or disagreed w
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
 - bngsim: warm, in-process (system under test)
 - nfsim: fresh subprocess
 
-| # | model | setting | rounds | shared input | engine | pre-sim | solve | 95% CI |
-|--:|---|---|--:|--:|---|--:|--:|---|
-| 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_exact | 5 | xml 0.458 | bngsim | 0.0290 | 2.84 | 2.82–3.24 |
-|  |  |  |  |  | nfsim |  | 53.5 | 49.7–63.9 |
-|  |  | nf_reject | 5 | xml 0.669 | bngsim | 0.0467 | 7.52 | 7.46–7.83 |
-|  |  |  |  |  | nfsim |  | 48.1 | 35.1–61.6 |
-| 2 | lambda_switch_cortes2017_pergenome | nf_exact | 5 | xml 0.550 | bngsim | 0.0363 | 20.3 | 20.2–21.2 |
-|  |  |  |  |  | nfsim |  | 17.5 | 17.4–17.6 |
-|  |  | nf_reject | 5 | xml 0.596 | bngsim | 0.0393 | 15.93 | 15.86–15.94 |
-|  |  |  |  |  | nfsim |  | 17.7 | 17.3–20.0 |
-| 3 | lambda_switch_arkin1998_fullcircuit_exact | nf_exact | 5 | xml 0.881 | bngsim | 0.0815 | 11.4 | 11.3–11.8 |
-|  |  |  |  |  | nfsim |  | 9.61 | 9.56–9.79 |
-|  |  | nf_reject | 5 | xml 0.744 | bngsim | 0.124 | 9.43 | 9.28–9.59 |
-|  |  |  |  |  | nfsim |  | 9.64 | 9.53–10.3 |
-| 4 | p53_nhej_dolan2015 | nf_exact | 5 | xml 6.26 | bngsim | 1.53 | 12.9 | 11.3–13.0 |
-|  |  |  |  |  | nfsim |  | 29.9 | 29.8–30.1 |
-|  |  | nf_reject | 5 | xml 6.26 | bngsim | 2.72 | 2.44 | 2.43–2.47 |
-|  |  |  |  |  | nfsim |  | 30.0 | 29.9–30.3 |
-| 5 | early_fceri_signaling_faeder2003 | nf_exact | 5 | xml 0.525 | bngsim | 0.0295 | 19.5 | 19.5–19.6 |
-|  |  |  |  |  | nfsim |  | 10.0 | 9.88–10.1 |
-|  |  | nf_reject | 5 | xml 0.721 | bngsim | 0.0292 | 13.7 | 13.6–14.4 |
-|  |  |  |  |  | nfsim |  | 10.1 | 10.0–10.8 |
-| 6 | car_cd3zeta_phosphorylation_rohrs2018 | nf_exact | 8 | xml 1.06 | bngsim | 0.0272 | 4.09 | 4.08–4.11 |
-|  |  |  |  |  | nfsim |  | 5.54 | 5.53–5.62 |
-|  |  | nf_reject | 9 | xml 1.06 | bngsim | 0.0328 | 3.23 | 3.21–3.26 |
-|  |  |  |  |  | nfsim |  | 5.53 | 5.52–5.61 |
-| 7 | camkii_holoenzyme_activation_michalski2012_nfsim | nf_exact | 9 | xml 1.01 | bngsim | 0.0292 | 1.92 | 1.91–1.93 |
-|  |  |  |  |  | nfsim |  | 8.54 | 8.48–9.95 |
-|  |  | nf_reject | 8 | xml 1.30 | bngsim | 0.0228 | 3.38 | 3.13–3.61 |
-|  |  |  |  |  | nfsim |  | 8.61 | 8.54–8.68 |
-| 8 | tcr_signaling_chylek2014 | nf_exact | 5 | xml 1.58 | bngsim | 0.126 | 24.2 | 23.9–24.4 |
-|  |  |  |  |  | nfsim |  | 15.3 | 15.2–15.8 |
-|  |  | nf_reject | 5 | xml 1.70 | bngsim | 0.203 | 19.6 | 19.5–20.0 |
-|  |  |  |  |  | nfsim |  | 15.1 | 15.0–15.3 |
-| 9 | erbb_receptor_signaling_creamer2012 | nf_exact | 5 | xml 4.03 | bngsim | 0.495 | 30.8 | 30.8–31.0 |
-|  |  |  |  |  | nfsim |  | 18.2 | 18.1–18.4 |
-|  |  | nf_reject | 5 | xml 3.81 | bngsim | 0.815 | 18.4 | 18.0–18.5 |
-|  |  |  |  |  | nfsim |  | 18.1 | 17.9–18.2 |
-| 10 | tcr_signaling_bistability_lipniacki2008 | nf_exact | 5 | xml 0.588 | bngsim | 0.0542 | 63.0 | 62.8–64.6 |
-|  |  |  |  |  | nfsim |  | 32.5 | 32.1–32.6 |
-|  |  | nf_reject | 5 | xml 0.538 | bngsim | 0.0566 | 42.6 | 40.5–43.0 |
-|  |  |  |  |  | nfsim |  | 32.8 | 32.4–33.2 |
+| # | model | setting | rounds | shared input | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|---|--:|--:|---|--:|--:|--:|--:|---|
+| 1 | membrane_anchored_multisite_phosphorylation_dushek2011 | nf_exact | 5 | xml 0.458 | bngsim | 0.0290 | 3.23 | 3.72 | 2.84 | 2.82–3.24 |
+|  |  |  |  |  | nfsim | in sim | 59.7 | 59.7 | 53.5 | 49.7–63.9 |
+|  |  | nf_reject | 5 | xml 0.669 | bngsim | 0.0467 | 7.85 | 8.56 | 7.52 | 7.46–7.83 |
+|  |  |  |  |  | nfsim | in sim | 35.7 | 35.7 | 48.1 | 35.1–61.6 |
+| 2 | lambda_switch_cortes2017_pergenome | nf_exact | 5 | xml 0.550 | bngsim | 0.0363 | 21.5 | 22.0 | 20.3 | 20.2–21.2 |
+|  |  |  |  |  | nfsim | in sim | 17.6 | 17.6 | 17.5 | 17.4–17.6 |
+|  |  | nf_reject | 5 | xml 0.596 | bngsim | 0.0393 | 16.2 | 16.9 | 15.93 | 15.86–15.94 |
+|  |  |  |  |  | nfsim | in sim | 17.4 | 17.4 | 17.7 | 17.3–20.0 |
+| 3 | lambda_switch_arkin1998_fullcircuit_exact | nf_exact | 5 | xml 0.881 | bngsim | 0.0815 | 12.1 | 13.1 | 11.4 | 11.3–11.8 |
+|  |  |  |  |  | nfsim | in sim | 9.63 | 9.63 | 9.61 | 9.56–9.79 |
+|  |  | nf_reject | 5 | xml 0.744 | bngsim | 0.124 | 9.70 | 10.6 | 9.43 | 9.28–9.59 |
+|  |  |  |  |  | nfsim | in sim | 9.59 | 9.59 | 9.64 | 9.53–10.3 |
+| 4 | p53_nhej_dolan2015 | nf_exact | 5 | xml 6.26 | bngsim | 1.53 | 12.8 | 20.6 | 12.9 | 11.3–13.0 |
+|  |  |  |  |  | nfsim | in sim | 29.9 | 29.9 | 29.9 | 29.8–30.1 |
+|  |  | nf_reject | 5 | xml 6.26 | bngsim | 2.72 | 2.82 | 11.8 | 2.44 | 2.43–2.47 |
+|  |  |  |  |  | nfsim | in sim | 30.1 | 30.1 | 30.0 | 29.9–30.3 |
+| 5 | early_fceri_signaling_faeder2003 | nf_exact | 5 | xml 0.525 | bngsim | 0.0295 | 19.5 | 20.1 | 19.5 | 19.5–19.6 |
+|  |  |  |  |  | nfsim | in sim | 9.94 | 9.94 | 10.0 | 9.88–10.1 |
+|  |  | nf_reject | 5 | xml 0.721 | bngsim | 0.0292 | 14.0 | 14.8 | 13.7 | 13.6–14.4 |
+|  |  |  |  |  | nfsim | in sim | 9.89 | 9.89 | 10.1 | 10.0–10.8 |
+| 6 | car_cd3zeta_phosphorylation_rohrs2018 | nf_exact | 8 | xml 1.06 | bngsim | 0.0272 | 4.51 | 5.59 | 4.09 | 4.08–4.11 |
+|  |  |  |  |  | nfsim | in sim | 5.63 | 5.63 | 5.54 | 5.53–5.62 |
+|  |  | nf_reject | 9 | xml 1.06 | bngsim | 0.0328 | 3.64 | 4.73 | 3.23 | 3.21–3.26 |
+|  |  |  |  |  | nfsim | in sim | 5.59 | 5.59 | 5.53 | 5.52–5.61 |
+| 7 | camkii_holoenzyme_activation_michalski2012_nfsim | nf_exact | 9 | xml 1.01 | bngsim | 0.0292 | 2.39 | 3.43 | 1.92 | 1.91–1.93 |
+|  |  |  |  |  | nfsim | in sim | 8.69 | 8.69 | 8.54 | 8.48–9.95 |
+|  |  | nf_reject | 8 | xml 1.30 | bngsim | 0.0228 | 3.24 | 4.57 | 3.38 | 3.13–3.61 |
+|  |  |  |  |  | nfsim | in sim | 8.53 | 8.53 | 8.61 | 8.54–8.68 |
+| 8 | tcr_signaling_chylek2014 | nf_exact | 5 | xml 1.58 | bngsim | 0.126 | 24.1 | 25.8 | 24.2 | 23.9–24.4 |
+|  |  |  |  |  | nfsim | in sim | 15.2 | 15.2 | 15.3 | 15.2–15.8 |
+|  |  | nf_reject | 5 | xml 1.70 | bngsim | 0.203 | 19.7 | 21.6 | 19.6 | 19.5–20.0 |
+|  |  |  |  |  | nfsim | in sim | 15.3 | 15.3 | 15.1 | 15.0–15.3 |
+| 9 | erbb_receptor_signaling_creamer2012 | nf_exact | 5 | xml 4.03 | bngsim | 0.495 | 30.4 | 35.0 | 30.8 | 30.8–31.0 |
+|  |  |  |  |  | nfsim | in sim | 18.1 | 18.1 | 18.2 | 18.1–18.4 |
+|  |  | nf_reject | 5 | xml 3.81 | bngsim | 0.815 | 18.6 | 23.2 | 18.4 | 18.0–18.5 |
+|  |  |  |  |  | nfsim | in sim | 18.1 | 18.1 | 18.1 | 17.9–18.2 |
+| 10 | tcr_signaling_bistability_lipniacki2008 | nf_exact | 5 | xml 0.588 | bngsim | 0.0542 | 67.0 | 67.6 | 63.0 | 62.8–64.6 |
+|  |  |  |  |  | nfsim | in sim | 33.0 | 33.0 | 32.5 | 32.1–32.6 |
+|  |  | nf_reject | 5 | xml 0.538 | bngsim | 0.0566 | 42.0 | 42.6 | 42.6 | 40.5–43.0 |
+|  |  |  |  |  | nfsim | in sim | 32.6 | 32.6 | 32.8 | 32.4–33.2 |
 
 ### Speedup (derived)
 

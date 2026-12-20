@@ -31,7 +31,7 @@ A simulator is run only in the tests to which it applies; for example, an SBML s
 
 ## Suites
 
-Each table below covers one suite, and the suite's name links to its full results, which give the record of every test and the verdict on each reference simulator. A table has one row per model, or one row per model and setting where the suite tests a model in more than one way. The ok column gives BNGsim's result: ✓ (correct), ✗ (wrong) or declines (BNGsim declined the model and said why). Unless a note under a table says otherwise, each time is the median of repeated runs, in seconds, after a first run that is not timed; it excludes setup, such as reading and compiling the model. After a reference simulator's time, in parentheses, is that time divided by BNGsim's, so a ratio above 1× means that BNGsim was faster. A ✗ after a time marks a wrong answer. A cell without a time says why there is none: wrong answer, crash, timeout, unsupported (the simulator, or our code for running it, cannot run the model faithfully), withheld (BNGsim's answer had not yet passed its correctness test when the timing ran) or – (the simulator does not apply). Each model name links to the model file, and the link's tooltip gives the model's identifier.
+Each table below covers one suite, and the suite's name links to its full results, which give the record of every test and the verdict on each reference simulator. A table has one row per model, or one row per model and setting where the suite tests a model in more than one way. The ok column gives BNGsim's result: ✓ (correct), ✗ (wrong) or declines (BNGsim declined the model and said why). Unless a note under a table says otherwise, each time is the median of repeated runs, in seconds, after a first run that is not timed. In the simulation suites, each cell also gives the one-shot *cold* cost below the warm solve: pre-sim (code generation and load) + first solve + the shared input step where the engine reads it. After a reference simulator's warm or cold time, in parentheses, is that time divided by BNGsim's, so a ratio above 1× means that BNGsim was faster. A cold `–` means a part was not measured, not that it cost nothing. A ✗ after a time marks a wrong answer. A cell without a time says why there is none: wrong answer, crash, timeout, unsupported (the simulator, or our code for running it, cannot run the model faithfully), withheld (BNGsim's answer had not yet passed its correctness test when the timing ran) or – (the simulator does not apply). Each model name links to the model file, and the link's tooltip gives the model's identifier.
 
 ### [fit-net](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -68,16 +68,26 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 
 | model | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI | BNG3 |
 |---|:-:|--:|--:|--:|--:|--:|--:|
-| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl "cell_cycle_mitotic_oscillator_lang2024") | ✓ | 0.00314 | 0.0277 (8.8×) | 0.00478 (1.5×) | 0.0534 (17×) | 0.0102 (3.3×) | 0.203 (65×) |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | ✓ | 0.00464 | 0.0368 (7.9×) | 0.00451 (0.97×) | 0.0381 (8.2×) | 0.00759 (1.6×) | 0.0394 (8.5×) |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | ✓ | 0.00778 | 0.0658 (8.5×) | 0.0112 (1.4×) | 0.285 (37×) | 0.0228 (2.9×) | 0.123 (16×) |
-| [Kocieniewski 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mek_isoform_erk_feedback_miller2026/mek_isoform_erk_feedback_miller2026_kocieniewski2013.bngl "mek_isoform_erk_feedback_miller2026_kocieniewski2013") | ✓ | 0.0113 | 0.145 (13×) | 0.0339 (3.0×) | 1.73 (154×) | 0.0363 (3.2×) | 0.196 (17×) |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | ✓ | 0.00633 | 0.0835 (13×) | 0.0162 (2.6×) | 0.563 (89×) | 0.0144 (2.3×) | 0.251 (40×) |
-| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 0.180 | 0.969 (5.4×) | 0.409 (2.3×) | 8.04 (45×) | 0.209 (1.2×) | 1.17 (6.5×) |
-| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | ✓ | 0.259 | 0.593 (2.3×) | 0.630 (2.4×) | 3.93 (15×) | 1.30 (5.0×) | 1.71 (6.6×) |
-| [Zhang 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl "endothelial_vegfr2_and_cd47_signaling_zhang2023") | ✓ | 0.379 | 80.2 (212×) | 1.47 (3.9×) | 118 (312×) | too slow | 109 (287×) |
-| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023") | ✓ | 1.38 | 132 (96×) | 24.2 (17×) | 1375 (994×) | too slow | crash |
-| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl "ksr1_raf_mek_inhibitor_response_imoto2026") | ✓ | 4.34 | 393 (91×) | 196 (45×) | too slow | too slow | did not converge |
+| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl "cell_cycle_mitotic_oscillator_lang2024") | ✓ | 0.00314<br>cold 1.12 | 0.0277 (8.8×)<br>cold 0.784 (0.70×) | 0.00478 (1.5×)<br>cold 0.784 (0.70×) | 0.0534 (17×)<br>cold 0.946 (0.84×) | 0.0102 (3.3×)<br>cold 28.7 (26×) | 0.203 (65×)<br>cold 1.10 (0.98×) |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | ✓ | 0.00464<br>cold 1.85 | 0.0368 (7.9×)<br>cold 1.33 (0.72×) | 0.00451 (0.97×)<br>cold 1.45 (0.78×) | 0.0381 (8.2×)<br>cold 1.56 (0.84×) | 0.00759 (1.6×)<br>cold 31.6 (17×) | 0.0394 (8.5×)<br>cold 1.34 (0.73×) |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | ✓ | 0.00778<br>cold 4.89 | 0.0658 (8.5×)<br>cold 2.13 (0.44×) | 0.0112 (1.4×)<br>cold 2.69 (0.55×) | 0.285 (37×)<br>cold 2.98 (0.61×) | 0.0228 (2.9×)<br>cold 38.7 (7.9×) | 0.123 (16×)<br>cold 2.18 (0.45×) |
+| [Kocieniewski 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mek_isoform_erk_feedback_miller2026/mek_isoform_erk_feedback_miller2026_kocieniewski2013.bngl "mek_isoform_erk_feedback_miller2026_kocieniewski2013") | ✓ | 0.0113<br>cold 7.09 | 0.145 (13×)<br>cold 2.46 (0.35×) | 0.0339 (3.0×)<br>cold 3.18 (0.45×) | 1.73 (154×)<br>cold 5.36 (0.76×) | 0.0363 (3.2×)<br>cold 49.2 (6.9×) | 0.196 (17×)<br>cold 2.59 (0.37×) |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | ✓ | 0.00633<br>cold 8.65 | 0.0835 (13×)<br>cold 3.18 (0.37×) | 0.0162 (2.6×)<br>cold 4.57 (0.53×) | 0.563 (89×)<br>cold 5.21 (0.60×) | 0.0144 (2.3×)<br>cold 62.2 (7.2×) | 0.251 (40×)<br>cold 3.50 (0.40×) |
+| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 0.180<br>cold 22.3 | 0.969 (5.4×)<br>cold 5.98 (0.27×) | 0.409 (2.3×)<br>cold 21.7 (0.97×) | 8.04 (45×)<br>cold 26.2 (1.2×) | 0.209 (1.2×)<br>cold 259 (12×) | 1.17 (6.5×)<br>cold 6.25 (0.28×) |
+| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | ✓ | 0.259<br>cold 28.3 | 0.593 (2.3×)<br>cold 9.24 (0.33×) | 0.630 (2.4×)<br>cold 27.2 (0.96×) | 3.93 (15×)<br>cold 26.7 (0.94×) | 1.30 (5.0×)<br>cold 284 (10×) | 1.71 (6.6×)<br>cold 10.4 (0.37×) |
+| [Zhang 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl "endothelial_vegfr2_and_cd47_signaling_zhang2023") | ✓ | 0.379<br>cold 51.6 | 80.2 (212×)<br>cold 101 (2.0×) | 1.47 (3.9×)<br>cold 57.9 (1.1×) | 118 (312×)<br>cold 190 (3.7×) | too slow | 109 (287×)<br>cold 132 (2.6×) |
+| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023") | ✓ | 1.38<br>cold 132 | 132 (96×)<br>cold 166 (1.3×) | 24.2 (17×)<br>cold 363 (2.7×) | 1375 (994×)<br>cold 1826 (14×) | too slow | crash |
+| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl "ksr1_raf_mek_inhibitor_response_imoto2026") | ✓ | 4.34<br>cold 343 | 393 (91×)<br>cold 440 (1.3×) | 196 (45×)<br>cold 849 (2.5×) | too slow | too slow | did not converge |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 11.4 | 15.5 | 1.0× | 0.0959 | 1.0× | – |
+| run_network | in sim | 4.58 | 0.30× | 0.369 | 3.9× | one-shot |
+| RoadRunner | 8.92 | 13.2 | 0.85× | 0.221 | 2.3× | one-shot |
+| COPASI | 1.60 | 5.36 | 0.35× | 1.73 | 18× | one-shot |
+| AMICI | 46.9 | 49.2 | 3.2× | 0.0228 | 0.24× | 462 |
+| BNG3 | in sim | 3.05 | 0.20× | 0.227 | 2.4× | one-shot |
 
 ### [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -85,16 +95,26 @@ This suite tests ODE simulation of published SBML models, read as they are. The 
 
 | model | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI | BNG3 |
 |---|:-:|--:|--:|--:|--:|--:|--:|
-| [Yuraszeck 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml "tau_network_ultrasensitivity_yuraszeck2010") | ✓ | 0.00280 | 0.126 (45×) | 0.00455 (1.6×) | 0.0572 (20×) | 0.00734 (2.6×) | 0.794 (284×) |
-| [Pappalardo 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml "pi3k_akt_mapk_melanoma_pappalardo2016") | ✓ | 0.00622 | 0.172 (28×) | 0.00553 (0.89×) | 0.0482 (7.8×) | 0.0112 (1.8×) | 0.947 (152×) |
-| [Krohn 2011](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000618/BIOMD0000000618_url.xml "amyloid_beta_proteostasis_abcc1_krohn2011") | ✓ | 0.00396 | 0.102 (26×) | 0.00700 (1.8×) | 0.0535 (13×) | 0.00808 (2.0×) | 0.368 (93×) |
-| [Hat 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml "p53_cell_fate_irradiation_hat2016") | ✓ | 0.0157 | – | 0.0104 (0.66×) | 0.103 (6.6×) | 0.0183 (1.2×) | – |
-| [Iwamoto 2011](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000939/Iwamoto2010.xml "cell_cycle_dna_damage_iwamoto2011") | ✓ | 0.00629 | 0.173 (27×) | 0.00693 (1.1×) | 0.0917 (15×) | 0.0115 (1.8×) | 0.759 (121×) |
-| [Gianì 2019](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml "map3k8_vemurafenib_resistance_giani2019") | ✓ | 0.00968 | 0.223 (23×) | 0.00769 (0.79×) | 0.0891 (9.2×) | 0.0127 (1.3×) | 1.21 (125×) |
-| [Sass 2009](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000575/BIOMD0000000575_url.xml "alpha_synuclein_parkinsons_bst_sass2009") | ✓ | 0.00220 | 0.164 (75×) | 0.00332 (1.5×) | 0.0521 (24×) | 0.0112 (5.1×) | 0.904 (411×) |
-| [Nishio 2008](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml "glucose_phosphotransferase_system_nishio2008") | ✓ | 0.00861 | 0.194 (23×) | 0.00719 (0.83×) | 0.115 (13×) | 0.0132 (1.5×) | 0.538 (62×) |
-| [Verma 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000834/Verma2016.xml "hepatocyte_calcium_propagation_verma2016") | ✓ | 0.00921 | 0.203 (22×) | 0.0114 (1.2×) | 0.113 (12×) | 0.0118 (1.3×) | 1.62 (176×) |
-| [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014") | ✓ | 0.00262 | 0.157 (60×) | 0.00556 (2.1×) | 0.105 (40×) | 0.0243 (9.3×) | 0.113 (43×) |
+| [Yuraszeck 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml "tau_network_ultrasensitivity_yuraszeck2010") | ✓ | 0.00280<br>cold 0.258 | 0.126 (45×)<br>cold 0.129 (0.50×) | 0.00455 (1.6×)<br>cold 0.130 (0.50×) | 0.0572 (20×)<br>cold 0.396 (1.5×) | 0.00734 (2.6×)<br>cold 30.1 (117×) | 0.794 (284×)<br>cold 0.860 (3.3×) |
+| [Pappalardo 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml "pi3k_akt_mapk_melanoma_pappalardo2016") | ✓ | 0.00622<br>cold 0.213 | 0.172 (28×)<br>cold 0.264 (1.2×) | 0.00553 (0.89×)<br>cold 0.139 (0.66×) | 0.0482 (7.8×)<br>cold 0.304 (1.4×) | 0.0112 (1.8×)<br>cold 27.9 (131×) | 0.947 (152×)<br>cold 1.03 (4.8×) |
+| [Krohn 2011](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000618/BIOMD0000000618_url.xml "amyloid_beta_proteostasis_abcc1_krohn2011") | ✓ | 0.00396<br>cold 0.184 | 0.102 (26×)<br>cold 0.163 (0.89×) | 0.00700 (1.8×)<br>cold 0.124 (0.67×) | 0.0535 (13×)<br>cold 0.334 (1.8×) | 0.00808 (2.0×)<br>cold 32.2 (175×) | 0.368 (93×)<br>cold 0.461 (2.5×) |
+| [Hat 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml "p53_cell_fate_irradiation_hat2016") | ✓ | 0.0157<br>cold 2.09 | – | 0.0104 (0.66×)<br>cold 0.234 (0.11×) | 0.103 (6.6×)<br>cold 0.541 (0.26×) | 0.0183 (1.2×)<br>cold 30.8 (15×) | – |
+| [Iwamoto 2011](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000939/Iwamoto2010.xml "cell_cycle_dna_damage_iwamoto2011") | ✓ | 0.00629<br>cold 0.696 | 0.173 (27×)<br>cold 0.175 (0.25×) | 0.00693 (1.1×)<br>cold 0.258 (0.37×) | 0.0917 (15×)<br>cold 0.572 (0.82×) | 0.0115 (1.8×)<br>cold 29.8 (43×) | 0.759 (121×)<br>cold 1.14 (1.6×) |
+| [Gianì 2019](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml "map3k8_vemurafenib_resistance_giani2019") | ✓ | 0.00968<br>cold 0.323 | 0.223 (23×)<br>cold 0.333 (1.0×) | 0.00769 (0.79×)<br>cold 0.226 (0.70×) | 0.0891 (9.2×)<br>cold 0.537 (1.7×) | 0.0127 (1.3×)<br>cold 31.4 (97×) | 1.21 (125×)<br>cold 1.21 (3.7×) |
+| [Sass 2009](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000575/BIOMD0000000575_url.xml "alpha_synuclein_parkinsons_bst_sass2009") | ✓ | 0.00220<br>cold 0.434 | 0.164 (75×)<br>cold 0.250 (0.57×) | 0.00332 (1.5×)<br>cold 0.227 (0.52×) | 0.0521 (24×)<br>cold 0.500 (1.2×) | 0.0112 (5.1×)<br>cold 33.2 (76×) | 0.904 (411×)<br>cold 0.905 (2.1×) |
+| [Nishio 2008](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml "glucose_phosphotransferase_system_nishio2008") | ✓ | 0.00861<br>cold 1.08 | 0.194 (23×)<br>cold 0.379 (0.35×) | 0.00719 (0.83×)<br>cold 0.215 (0.20×) | 0.115 (13×)<br>cold 0.542 (0.50×) | 0.0132 (1.5×)<br>cold 31.8 (30×) | 0.538 (62×)<br>cold 0.535 (0.50×) |
+| [Verma 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000834/Verma2016.xml "hepatocyte_calcium_propagation_verma2016") | ✓ | 0.00921<br>cold 0.794 | 0.203 (22×)<br>cold 0.206 (0.26×) | 0.0114 (1.2×)<br>cold 0.215 (0.27×) | 0.113 (12×)<br>cold 0.564 (0.71×) | 0.0118 (1.3×)<br>cold 35.7 (45×) | 1.62 (176×)<br>cold 1.70 (2.1×) |
+| [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014") | ✓ | 0.00262<br>cold 0.350 | 0.157 (60×)<br>cold 0.161 (0.46×) | 0.00556 (2.1×)<br>cold 0.304 (0.87×) | 0.105 (40×)<br>cold 0.691 (2.0×) | 0.0243 (9.3×)<br>cold 31.9 (91×) | 0.113 (43×)<br>cold 0.246 (0.70×) |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.308 | 0.392 | 1.0× | 0.00625 | 1.0× | – |
+| run_network | in sim | 0.206 | 0.53× | 0.172 | 28× | one-shot |
+| RoadRunner | 0.209 | 0.221 | 0.56× | 0.00696 | 1.1× | one-shot |
+| COPASI | 0.384 | 0.539 | 1.4× | 0.0904 | 14× | never |
+| AMICI | 31.6 | 31.6 | 81× | 0.0117 | 1.9× | never |
+| BNG3 | in sim | 0.905 | 2.3× | 0.794 | 127× | never |
 
 ### [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -102,16 +122,24 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of publishe
 
 | model | ok | BNGsim (s) | run_network | RoadRunner | COPASI |
 |---|:-:|--:|--:|--:|--:|
-| [Evans 2008](https://github.com/sbmlteam/sbml-test-suite/blob/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml "dimerisation_dsmts_003_06") | ✓ | 0.0391 | 1.22 (31×) | 0.0327 (0.84×) | 0.0394 (1.0×) |
-| [Proctor 2012](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml "abeta_dimer_aggregation_proctor2012") | ✓ | 15.0 | – | 7.85 (0.52×) | 23.9 (1.6×) |
-| [Elowitz 2000](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000012/BIOMD0000000012_url.xml "repressilator_elowitz2000") | ✓ | 36.5 | – | 12.6 (0.35×) | 6.09 (0.17×) |
-| [Proctor 2017](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml "mirna_positive_feedback_osteoarthritis_proctor2017") | ✓ | 2.79 | – | 0.589 (0.21×) ✗ | 0.558 (0.20×) |
-| [Vilar 2002](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000035/BIOMD0000000035_url.xml "noise_resistant_circadian_oscillator_vilar2002_sbml") | ✓ | 12.6 | 33.7 (2.7×) | 27.6 (2.2×) | 21.8 (1.7×) |
-| [Passos 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000287/BIOMD0000000287_url.xml "p21_ros_senescence_passos2010") | ✓ | 173 | – | 72.4 (0.42×) | 59.2 (0.34×) |
-| [Besozzi 2012](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000478/BIOMD0000000478_url.xml "ras_camp_pka_oscillations_besozzi2012") | ✓ | 40.5 | – | 30.9 (0.76×) | 16.5 (0.41×) |
-| [Proctor 2007 (proteasome)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000105/BIOMD0000000105_url.xml "ubiquitin_proteasome_system_proctor2007") | ✓ | 12.6 | – | 6.01 (0.48×) | 7.27 (0.58×) |
-| [Proctor 2007 (telomere)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml "telomere_uncapping_checkpoint_proctor2007") | ✓ | 5.67 | – | 1.02 (0.18×) ✗ | 55.3 (9.7×) ✗ |
-| [Proctor 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000293/BIOMD0000000293_url.xml "uchl1_protein_aggregation_proctor2010") | ✓ | 40.8 | – | 29.6 (0.73×) | 9.98 (0.24×) |
+| [Evans 2008](https://github.com/sbmlteam/sbml-test-suite/blob/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml "dimerisation_dsmts_003_06") | ✓ | 0.0391<br>cold 0.0527 | 1.22 (31×)<br>cold 1.29 (25×) | 0.0327 (0.84×)<br>cold 0.0633 (1.2×) | 0.0394 (1.0×)<br>cold 0.0745 (1.4×) |
+| [Proctor 2012](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml "abeta_dimer_aggregation_proctor2012") | ✓ | 15.0<br>cold 15.9 | – | 7.85 (0.52×)<br>cold 7.82 (0.49×) | 23.9 (1.6×)<br>cold 23.9 (1.5×) |
+| [Elowitz 2000](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000012/BIOMD0000000012_url.xml "repressilator_elowitz2000") | ✓ | 36.5<br>cold 38.8 | – | 12.6 (0.35×)<br>cold 12.8 (0.33×) | 6.09 (0.17×)<br>cold 6.30 (0.16×) |
+| [Proctor 2017](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml "mirna_positive_feedback_osteoarthritis_proctor2017") | ✓ | 2.79<br>cold 4.35 | – | 0.589 (0.21×) ✗<br>cold 0.627 (0.14×) | 0.558 (0.20×)<br>cold 0.643 (0.15×) |
+| [Vilar 2002](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000035/BIOMD0000000035_url.xml "noise_resistant_circadian_oscillator_vilar2002_sbml") | ✓ | 12.6<br>cold 13.5 | 33.7 (2.7×)<br>cold 33.7 (2.5×) | 27.6 (2.2×)<br>cold 28.2 (2.1×) | 21.8 (1.7×)<br>cold 22.2 (1.7×) |
+| [Passos 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000287/BIOMD0000000287_url.xml "p21_ros_senescence_passos2010") | ✓ | 173<br>cold 182 | – | 72.4 (0.42×)<br>cold 72.8 (0.40×) | 59.2 (0.34×)<br>cold 60.2 (0.33×) |
+| [Besozzi 2012](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000478/BIOMD0000000478_url.xml "ras_camp_pka_oscillations_besozzi2012") | ✓ | 40.5<br>cold 41.3 | – | 30.9 (0.76×)<br>cold 31.0 (0.75×) | 16.5 (0.41×)<br>cold 16.8 (0.41×) |
+| [Proctor 2007 (proteasome)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000105/BIOMD0000000105_url.xml "ubiquitin_proteasome_system_proctor2007") | ✓ | 12.6<br>cold 13.1 | – | 6.01 (0.48×)<br>cold 6.27 (0.48×) | 7.27 (0.58×)<br>cold 7.60 (0.58×) |
+| [Proctor 2007 (telomere)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml "telomere_uncapping_checkpoint_proctor2007") | ✓ | 5.67<br>cold 6.30 | – | 1.02 (0.18×) ✗<br>cold 1.14 (0.18×) | 55.3 (9.7×) ✗<br>cold 53.6 (8.5×) |
+| [Proctor 2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000293/BIOMD0000000293_url.xml "uchl1_protein_aggregation_proctor2010") | ✓ | 40.8<br>cold 44.0 | – | 29.6 (0.73×)<br>cold 30.4 (0.69×) | 9.98 (0.24×)<br>cold 10.8 (0.25×) |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.132 | 14.7 | 1.0× | 13.8 | 1.0× | – |
+| run_network | in sim | 17.5 | 1.2× | 17.4 | 1.3× | never |
+| RoadRunner | 0.0607 | 10.3 | 0.70× | 10.2 | 0.74× | 1 |
+| COPASI | 0.182 | 13.8 | 0.94× | 13.3 | 0.96× | 1 |
 
 ### [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -119,26 +147,36 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 
 | model | setting | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI | AMICI (Newton) | AMICI (Newton only) |
 |---|---|:-:|--:|--:|--:|--:|--:|--:|--:|
-| [Gardner 2000](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl "genetic_switch_gardner2000") | amici-direct | ✓ | 0.157 | 1.32 (8.4×) | wrong answer | wrong answer | 0.296 (1.9×) | 0.349 (2.2×) | crash |
-|  | integration | ✓ | 0.157 | 1.36 (8.6×) | wrong answer | wrong answer | 0.283 (1.8×) | – | – |
-| [Dreisigmeyer 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl "lac_operon_dreisigmeyer2008") | amici-direct | ✓ | 0.109 | 1.62 (15×) | 0.0769 (0.71×) | 0.175 (1.6×) | 0.134 (1.2×) | 0.136 (1.2×) | crash |
-|  | integration | ✓ | 0.111 | 1.64 (15×) | 0.0790 (0.71×) | 0.190 (1.7×) | 0.135 (1.2×) | – | – |
-| [Hlavacek 2001](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl "kinetic_proofreading_hlavacek2001") | amici-direct | ✓ | 0.0513 | 0.293 (5.7×) | 0.00294 (0.057×) | 0.0625 (1.2×) | 0.0556 (1.1×) | crash | crash |
-|  | integration | ✓ | 0.0224 | 0.189 (8.4×) | 0.00135 (0.060×) | 0.0267 (1.2×) | 0.0233 (1.0×) | – | – |
-| [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | amici-direct | ✓ | 0.0129 | 0.0781 (6.1×) | 0.000970 (0.075×) | 0.0248 (1.9×) | 0.0180 (1.4×) | 0.0301 (2.3×) | crash |
-|  | integration | ✓ | 0.0243 | 0.119 (4.9×) | 0.00200 (0.082×) | 0.0492 (2.0×) | 0.0296 (1.2×) | – | – |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | amici-direct | ✓ | 0.100 | 0.453 (4.5×) | wrong answer | did not converge | 0.0762 (0.76×) | 0.108 (1.1×) | crash |
-|  | integration | ✓ | 0.102 | 0.463 (4.5×) | wrong answer | did not converge | 0.0811 (0.79×) | – | – |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | amici-direct | ✓ | 0.609 | 2.36 (3.9×) | 0.265 (0.43×) | did not converge | 0.324 (0.53×) | 0.440 (0.72×) | crash |
-|  | integration | ✓ | 0.611 | 2.35 (3.8×) | 0.258 (0.42×) | did not converge | 0.317 (0.52×) | – | – |
-| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl "camkii_holoenzyme_activation_michalski2012_pp1") | amici-direct | ✓ | 0.815 | 2.37 (2.9×) | wrong answer | 14.2 (17×) | 1.20 (1.5×) | crash | crash |
-|  | integration | ✓ | 0.829 | 2.38 (2.9×) | wrong answer | 14.1 (17×) | 1.18 (1.4×) | – | – |
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | amici-direct | ✓ | 0.655 | 3.96 (6.0×) | wrong answer | did not converge | 0.424 (0.65×) | crash | crash |
-|  | integration | ✓ | 0.663 | 3.96 (6.0×) | wrong answer | did not converge | 0.424 (0.64×) | – | – |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | amici-direct | ✓ | 0.181 | 0.850 (4.7×) | 0.142 (0.79×) | 355 (1963×) | wrong answer | wrong answer | wrong answer |
-|  | integration | ✓ | 0.182 | 0.848 (4.7×) | 0.139 (0.77×) | 354 (1950×) | wrong answer | wrong answer | wrong answer |
-| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl "beta_catenin_destruction_complex_barua2013") | amici-direct | ✓ | 5.58 | 18.4 (3.3×) | did not converge | did not converge | 1.70 (0.30×) | crash | crash |
-|  | integration | ✓ | 5.53 | 18.5 (3.3×) | did not converge | did not converge | 1.69 (0.30×) | – | – |
+| [Gardner 2000](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl "genetic_switch_gardner2000") | amici-direct | ✓ | 0.157<br>cold 1.39 | 1.32 (8.4×)<br>cold 1.95 (1.4×) | wrong answer | wrong answer | 0.296 (1.9×)<br>cold 27.5 (20×) | 0.349 (2.2×)<br>cold 27.7 (20×) | crash |
+|  | integration | ✓ | 0.157<br>cold 1.28 | 1.36 (8.6×)<br>cold 2.10 (1.6×) | wrong answer | wrong answer | 0.283 (1.8×)<br>cold 28.9 (23×) | – | – |
+| [Dreisigmeyer 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl "lac_operon_dreisigmeyer2008") | amici-direct | ✓ | 0.109<br>cold 1.03 | 1.62 (15×)<br>cold 2.06 (2.0×) | 0.0769 (0.71×)<br>cold 0.736 (0.71×) | 0.175 (1.6×)<br>cold 0.793 (0.77×) | 0.134 (1.2×)<br>cold 27.7 (27×) | 0.136 (1.2×)<br>cold 29.7 (29×) | crash |
+|  | integration | ✓ | 0.111<br>cold 1.14 | 1.64 (15×)<br>cold 2.27 (2.0×) | 0.0790 (0.71×)<br>cold 0.805 (0.71×) | 0.190 (1.7×)<br>cold 0.891 (0.78×) | 0.135 (1.2×)<br>cold 28.4 (25×) | – | – |
+| [Hlavacek 2001](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl "kinetic_proofreading_hlavacek2001") | amici-direct | ✓ | 0.0513<br>cold 1.59 | 0.293 (5.7×)<br>cold 1.54 (0.97×) | 0.00294 (0.057×)<br>cold 1.28 (0.81×) | 0.0625 (1.2×)<br>cold 1.32 (0.83×) | 0.0556 (1.1×)<br>cold 28.9 (18×) | crash | crash |
+|  | integration | ✓ | 0.0224<br>cold 1.59 | 0.189 (8.4×)<br>cold 1.40 (0.88×) | 0.00135 (0.060×)<br>cold 1.33 (0.84×) | 0.0267 (1.2×)<br>cold 1.32 (0.83×) | 0.0233 (1.0×)<br>cold 28.1 (18×) | – | – |
+| [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | amici-direct | ✓ | 0.0129<br>cold 1.50 | 0.0781 (6.1×)<br>cold 1.18 (0.79×) | 0.000970 (0.075×)<br>cold 1.20 (0.80×) | 0.0248 (1.9×)<br>cold 1.22 (0.81×) | 0.0180 (1.4×)<br>cold 28.3 (19×) | 0.0301 (2.3×)<br>cold 27.6 (18×) | crash |
+|  | integration | ✓ | 0.0243<br>cold 1.31 | 0.119 (4.9×)<br>cold 1.07 (0.82×) | 0.00200 (0.082×)<br>cold 1.08 (0.83×) | 0.0492 (2.0×)<br>cold 1.10 (0.84×) | 0.0296 (1.2×)<br>cold 27.9 (21×) | – | – |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | amici-direct | ✓ | 0.100<br>cold 1.97 | 0.453 (4.5×)<br>cold 1.53 (0.77×) | wrong answer | did not converge | 0.0762 (0.76×)<br>cold 39.4 (20×) | 0.108 (1.1×)<br>cold 34.2 (17×) | crash |
+|  | integration | ✓ | 0.102<br>cold 2.19 | 0.463 (4.5×)<br>cold 1.87 (0.85×) | wrong answer | did not converge | 0.0811 (0.79×)<br>cold 30.5 (14×) | – | – |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | amici-direct | ✓ | 0.609<br>cold 5.67 | 2.36 (3.9×)<br>cold 4.69 (0.83×) | 0.265 (0.43×)<br>cold 8.00 (1.4×) | did not converge | 0.324 (0.53×)<br>cold 38.9 (6.9×) | 0.440 (0.72×)<br>cold 39.2 (6.9×) | crash |
+|  | integration | ✓ | 0.611<br>cold 5.19 | 2.35 (3.8×)<br>cold 4.13 (0.80×) | 0.258 (0.42×)<br>cold 6.99 (1.3×) | did not converge | 0.317 (0.52×)<br>cold 39.0 (7.5×) | – | – |
+| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl "camkii_holoenzyme_activation_michalski2012_pp1") | amici-direct | ✓ | 0.815<br>cold 99.1 | 2.37 (2.9×)<br>cold 48.6 (0.49×) | wrong answer | 14.2 (17×)<br>cold 62.2 (0.63×) | 1.20 (1.5×)<br>cold 109 (1.1×) | crash | crash |
+|  | integration | ✓ | 0.829<br>cold 98.4 | 2.38 (2.9×)<br>cold 48.5 (0.49×) | wrong answer | 14.1 (17×)<br>cold 61.6 (0.63×) | 1.18 (1.4×)<br>cold 110 (1.1×) | – | – |
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | amici-direct | ✓ | 0.655<br>cold 8.00 | 3.96 (6.0×)<br>cold 9.78 (1.2×) | wrong answer | did not converge | 0.424 (0.65×)<br>cold 44.7 (5.6×) | crash | crash |
+|  | integration | ✓ | 0.663<br>cold 8.43 | 3.96 (6.0×)<br>cold 10.1 (1.2×) | wrong answer | did not converge | 0.424 (0.64×)<br>cold 44.4 (5.3×) | – | – |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | amici-direct | ✓ | 0.181<br>cold 9.62 | 0.850 (4.7×)<br>cold 4.27 (0.44×) | 0.142 (0.79×)<br>cold 39.3 (4.1×) | 355 (1963×)<br>cold 380 (39×) | wrong answer | wrong answer | wrong answer |
+|  | integration | ✓ | 0.182<br>cold 9.36 | 0.848 (4.7×)<br>cold 4.02 (0.43×) | 0.139 (0.77×)<br>cold 39.4 (4.2×) | 354 (1950×)<br>cold 382 (41×) | wrong answer | wrong answer | wrong answer |
+| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl "beta_catenin_destruction_complex_barua2013") | amici-direct | ✓ | 5.58<br>cold 41.3 | 18.4 (3.3×)<br>cold 42.6 (1.0×) | did not converge | did not converge | 1.70 (0.30×)<br>cold 252 (6.1×) | crash | crash |
+|  | integration | ✓ | 5.53<br>cold 40.9 | 18.5 (3.3×)<br>cold 42.3 (1.0×) | did not converge | did not converge | 1.69 (0.30×)<br>cold 249 (6.1×) | – | – |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.981 | 3.69 | 1.0× | 0.169 | 1.0× | – |
+| run_network | in sim | 3.15 | 0.85× | 1.49 | 8.8× | one-shot |
+| RoadRunner | 0.150 | 1.31 | 0.35× | 0.0779 | 0.46× | 1 |
+| COPASI | 0.113 | 1.32 | 0.36× | 0.183 | 1.1× | one-shot |
+| AMICI | 32.6 | 34.7 | 9.4× | 0.289 | 1.7× | never |
+| AMICI (Newton) | 29.0 | 29.7 | 8.1× | 0.136 | 0.80× | 784 |
 
 ### [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -146,26 +184,37 @@ This suite tests steady-state calculation for published SBML models, read as the
 
 | model | setting | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI | AMICI (Newton) | AMICI (Newton only) |
 |---|---|:-:|--:|--:|--:|--:|--:|--:|--:|
-| [Baker 2013](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml "inflammation_rheumatoid_arthritis_baker2013") | amici-direct | ✓ | 0.0255 | 0.258 (10×) | 0.0171 (0.67×) | 0.0280 (1.1×) | 0.0267 (1.0×) | 0.0399 (1.6×) | crash |
-|  | integration | ✓ | 0.0265 | 0.265 (10×) | 0.0169 (0.64×) | 0.0285 (1.1×) | 0.0268 (1.0×) | – | – |
-| [Tyson 2003 (negative feedback)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000309/BIOMD0000000309_url.xml "negative_feedback_homeostasis_tyson2003") | amici-direct | ✓ | 0.0136 | 0.248 (18×) | 0.214 (16×) | 0.0183 (1.3×) | 0.0115 (0.84×) | 0.00582 (0.43×) | 0.00575 (0.42×) |
-|  | integration | ✓ | 0.0136 | 0.216 (16×) | 0.208 (15×) | 0.0189 (1.4×) | 0.0120 (0.88×) | – | – |
-| [Tyson 2003 (activation)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml "mutual_activation_switch_tyson2003") | amici-direct | ✓ | 0.0152 | 0.215 (14×) | 0.210 (14×) | 0.0300 (2.0×) | 0.0133 (0.88×) | 0.0219 (1.4×) | crash |
-|  | integration | ✓ | 0.0149 | 0.229 (15×) | 0.219 (15×) | 0.0300 (2.0×) | 0.0131 (0.88×) | – | – |
-| [Tyson 2003 (inhibition)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml "mutual_inhibition_toggle_switch_tyson2003") | amici-direct | ✓ | 0.0137 | 0.225 (16×) | 0.222 (16×) | 0.0220 (1.6×) | 0.0120 (0.87×) | 0.0111 (0.81×) | crash |
-|  | integration | ✓ | 0.0139 | 0.222 (16×) | 0.225 (16×) | 0.0221 (1.6×) | 0.0118 (0.85×) | – | – |
-| [Markevich 2004 (ordered)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml "mapk_double_phosphorylation_ordered_markevich2004") | amici-direct | ✓ | 0.0195 | 0.260 (13×) | 0.219 (11×) | 0.0480 (2.5×) | 0.0200 (1.0×) | crash | crash |
-|  | integration | ✓ | 0.0196 | 0.262 (13×) | 0.229 (12×) | 0.0475 (2.4×) | 0.0203 (1.0×) | – | – |
-| [Markevich 2004 (two kinases)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml "mapk_double_phosphorylation_two_kinases_markevich2004") | amici-direct | ✓ | 0.0177 | 0.260 (15×) | 0.239 (13×) | 0.0406 (2.3×) | 0.0176 (0.99×) | 0.0630 (3.6×) | crash |
-|  | integration | ✓ | 0.0179 | 0.264 (15×) | 0.232 (13×) | 0.0406 (2.3×) | 0.0175 (0.98×) | – | – |
-| [Chickarmane 2006](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml "embryonic_stem_cell_switch_chickarmane2006") | amici-direct | ✓ | 0.0242 | 0.337 (14×) | 0.297 (12×) | 0.0610 (2.5×) | 0.0236 (0.98×) | 0.0173 (0.71×) | crash |
-|  | integration | ✓ | 0.0243 | 0.338 (14×) | 0.289 (12×) | 0.0667 (2.7×) | 0.0247 (1.0×) | – | – |
-| [Markevich 2004 (random)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml "mapk_double_phosphorylation_random_markevich2004") | amici-direct | ✓ | 0.0437 | 0.223 (5.1×) | 0.734 (17×) | 0.178 (4.1×) | 0.0372 (0.85×) | 0.0560 (1.3×) | crash |
-|  | integration | ✓ | 0.0441 | 0.223 (5.0×) | 0.728 (16×) | 0.180 (4.1×) | 0.0379 (0.86×) | – | – |
-| [Blasi 2016](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml "histone_h4_acetylation_motifs_blasi2016") | amici-direct | ✓ | 0.00147 | 0.0259 (18×) | 0.000367 (0.25×) | 0.0376 (26×) | 0.00112 (0.76×) | crash | crash |
-|  | integration | ✓ | 0.00171 | 0.0318 (19×) | 0.000390 (0.23×) | 0.0428 (25×) | 0.00129 (0.75×) | – | – |
-| [Ralser 2007](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml "carbohydrate_flux_oxidative_stress_ralser2007") | amici-direct | ✓ | 0.131 | 1.07 (8.2×) | 0.149 (1.1×) | 16.1 (123×) | 0.0685 (0.52×) | 0.105 (0.80×) | crash |
-|  | integration | ✓ | 0.132 | 1.06 (8.0×) | 0.149 (1.1×) | 16.2 (123×) | 0.0712 (0.54×) | – | – |
+| [Baker 2013](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml "inflammation_rheumatoid_arthritis_baker2013") | amici-direct | ✓ | 0.0255<br>cold 0.0754 | 0.258 (10×)<br>cold 0.167 (2.2×) | 0.0171 (0.67×)<br>cold 0.0769 (1.0×) | 0.0280 (1.1×)<br>cold 0.0666 (0.88×) | 0.0267 (1.0×)<br>cold 24.1 (320×) | 0.0399 (1.6×)<br>cold 24.2 (321×) | crash |
+|  | integration | ✓ | 0.0265<br>cold 0.0760 | 0.265 (10×)<br>cold 0.260 (3.4×) | 0.0169 (0.64×)<br>cold 0.0821 (1.1×) | 0.0285 (1.1×)<br>cold 0.0793 (1.0×) | 0.0268 (1.0×)<br>cold 24.3 (320×) | – | – |
+| [Tyson 2003 (negative feedback)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000309/BIOMD0000000309_url.xml "negative_feedback_homeostasis_tyson2003") | amici-direct | ✓ | 0.0136<br>cold 0.102 | 0.248 (18×)<br>cold 0.358 (3.5×) | 0.214 (16×)<br>cold 0.589 (5.8×) | 0.0183 (1.3×)<br>cold 0.102 (1.0×) | 0.0115 (0.84×)<br>cold 30.4 (298×) | 0.00582 (0.43×)<br>cold 29.3 (288×) | 0.00575 (0.42×)<br>cold 33.0 (325×) |
+|  | integration | ✓ | 0.0136<br>cold 0.101 | 0.216 (16×)<br>cold 0.288 (2.9×) | 0.208 (15×)<br>cold 0.598 (5.9×) | 0.0189 (1.4×)<br>cold 0.103 (1.0×) | 0.0120 (0.88×)<br>cold 31.1 (308×) | – | – |
+| [Tyson 2003 (activation)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml "mutual_activation_switch_tyson2003") | amici-direct | ✓ | 0.0152<br>cold 0.107 | 0.215 (14×)<br>cold 0.207 (1.9×) | 0.210 (14×)<br>cold 0.460 (4.3×) | 0.0300 (2.0×)<br>cold 0.100 (0.94×) | 0.0133 (0.88×)<br>cold 32.4 (303×) | 0.0219 (1.4×)<br>cold 31.2 (292×) | crash |
+|  | integration | ✓ | 0.0149<br>cold 0.107 | 0.229 (15×)<br>cold 0.152 (1.4×) | 0.219 (15×)<br>cold 0.385 (3.6×) | 0.0300 (2.0×)<br>cold 0.102 (0.96×) | 0.0131 (0.88×)<br>cold 30.2 (283×) | – | – |
+| [Tyson 2003 (inhibition)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml "mutual_inhibition_toggle_switch_tyson2003") | amici-direct | ✓ | 0.0137<br>cold 0.111 | 0.225 (16×)<br>cold 0.310 (2.8×) | 0.222 (16×)<br>cold 0.622 (5.6×) | 0.0220 (1.6×)<br>cold 0.111 (1.0×) | 0.0120 (0.87×)<br>cold 31.4 (283×) | 0.0111 (0.81×)<br>cold 33.2 (300×) | crash |
+|  | integration | ✓ | 0.0139<br>cold 0.111 | 0.222 (16×)<br>cold 0.195 (1.8×) | 0.225 (16×)<br>cold 0.595 (5.4×) | 0.0221 (1.6×)<br>cold 0.114 (1.0×) | 0.0118 (0.85×)<br>cold 30.2 (273×) | – | – |
+| [Markevich 2004 (ordered)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml "mapk_double_phosphorylation_ordered_markevich2004") | amici-direct | ✓ | 0.0195<br>cold 0.124 | 0.260 (13×)<br>cold 0.187 (1.5×) | 0.219 (11×)<br>cold 0.380 (3.1×) | 0.0480 (2.5×)<br>cold 0.0976 (0.79×) | 0.0200 (1.0×)<br>cold 32.4 (261×) | crash | crash |
+|  | integration | ✓ | 0.0196<br>cold 0.124 | 0.262 (13×)<br>cold 0.349 (2.8×) | 0.229 (12×)<br>cold 0.617 (5.0×) | 0.0475 (2.4×)<br>cold 0.116 (0.94×) | 0.0203 (1.0×)<br>cold 31.7 (256×) | – | – |
+| [Markevich 2004 (two kinases)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml "mapk_double_phosphorylation_two_kinases_markevich2004") | amici-direct | ✓ | 0.0177<br>cold 0.117 | 0.260 (15×)<br>cold 0.346 (3.0×) | 0.239 (13×)<br>cold 0.594 (5.1×) | 0.0406 (2.3×)<br>cold 0.102 (0.87×) | 0.0176 (0.99×)<br>cold 31.6 (270×) | 0.0630 (3.6×)<br>cold 31.1 (266×) | crash |
+|  | integration | ✓ | 0.0179<br>cold 0.117 | 0.264 (15×)<br>cold 0.360 (3.1×) | 0.232 (13×)<br>cold 0.611 (5.2×) | 0.0406 (2.3×)<br>cold 0.106 (0.91×) | 0.0175 (0.98×)<br>cold 32.1 (275×) | – | – |
+| [Chickarmane 2006](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml "embryonic_stem_cell_switch_chickarmane2006") | amici-direct | ✓ | 0.0242<br>cold 0.113 | 0.337 (14×)<br>cold 0.475 (4.2×) | 0.297 (12×)<br>cold 0.825 (7.3×) | 0.0610 (2.5×)<br>cold 0.168 (1.5×) | 0.0236 (0.98×)<br>cold 32.7 (288×) | 0.0173 (0.71×)<br>cold 31.4 (277×) | crash |
+|  | integration | ✓ | 0.0243<br>cold 0.167 | 0.338 (14×)<br>cold 0.355 (2.1×) | 0.289 (12×)<br>cold 0.741 (4.4×) | 0.0667 (2.7×)<br>cold 0.173 (1.0×) | 0.0247 (1.0×)<br>cold 32.7 (196×) | – | – |
+| [Markevich 2004 (random)](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml "mapk_double_phosphorylation_random_markevich2004") | amici-direct | ✓ | 0.0437<br>cold 0.182 | 0.223 (5.1×)<br>cold 0.249 (1.4×) | 0.734 (17×)<br>cold 1.25 (6.9×) | 0.178 (4.1×)<br>cold 0.393 (2.2×) | 0.0372 (0.85×)<br>cold 26.7 (146×) | 0.0560 (1.3×)<br>cold 26.7 (146×) | crash |
+|  | integration | ✓ | 0.0441<br>cold 0.127 | 0.223 (5.0×)<br>cold 0.345 (2.7×) | 0.728 (16×)<br>cold 1.47 (12×) | 0.180 (4.1×)<br>cold 0.314 (2.5×) | 0.0379 (0.86×)<br>cold 25.9 (205×) | – | – |
+| [Blasi 2016](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml "histone_h4_acetylation_motifs_blasi2016") | amici-direct | ✓ | 0.00147<br>cold 0.189 | 0.0259 (18×)<br>cold 0.0430 (0.23×) | 0.000367 (0.25×)<br>cold 0.189 (1.0×) | 0.0376 (26×)<br>cold 0.198 (1.1×) | 0.00112 (0.76×)<br>cold 29.3 (155×) | crash | crash |
+|  | integration | ✓ | 0.00171<br>cold 0.143 | 0.0318 (19×)<br>cold 0.0393 (0.27×) | 0.000390 (0.23×)<br>cold 0.179 (1.3×) | 0.0428 (25×)<br>cold 0.189 (1.3×) | 0.00129 (0.75×)<br>cold 27.9 (195×) | – | – |
+| [Ralser 2007](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml "carbohydrate_flux_oxidative_stress_ralser2007") | amici-direct | ✓ | 0.131<br>cold 0.688 | 1.07 (8.2×)<br>cold 1.29 (1.9×) | 0.149 (1.1×)<br>cold 0.395 (0.57×) | 16.1 (123×)<br>cold 16.3 (24×) | 0.0685 (0.52×)<br>cold 44.2 (64×) | 0.105 (0.80×)<br>cold 45.1 (66×) | crash |
+|  | integration | ✓ | 0.132<br>cold 0.609 | 1.06 (8.0×)<br>cold 1.06 (1.7×) | 0.149 (1.1×)<br>cold 0.306 (0.50×) | 16.2 (123×)<br>cold 16.3 (27×) | 0.0712 (0.54×)<br>cold 44.6 (73×) | – | – |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.0838 | 0.117 | 1.0× | 0.0187 | 1.0× | – |
+| run_network | in sim | 0.299 | 2.6× | 0.253 | 14× | never |
+| RoadRunner | 0.0895 | 0.592 | 5.1× | 0.219 | 12× | never |
+| COPASI | 0.0866 | 0.112 | 0.96× | 0.0406 | 2.2× | one-shot |
+| AMICI | 31.2 | 31.2 | 267× | 0.0188 | 1.0× | never |
+| AMICI (Newton) | 31.1 | 31.2 | 267× | 0.0309 | 1.7× | never |
+| AMICI (Newton only) | 33.0 | 33.0 | 283× | 0.00575 | 0.31× | 2,547 |
 
 ### [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -173,16 +222,24 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction
 
 | model | ok | BNGsim (s) | run_network | RoadRunner | COPASI |
 |---|:-:|--:|--:|--:|--:|
-| [Lin 2016](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl "bursty_autoregulated_gene_expression_lin2016") | ✓ | 0.0401 | 1.28 (32×) | 0.0561 (1.4×) | 0.137 (3.4×) |
-| [McKane 2005](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/demographic_noise_predator_prey_cycles_mckane2005/demographic_noise_predator_prey_cycles_mckane2005.bngl "demographic_noise_predator_prey_cycles_mckane2005") | ✓ | 0.259 | 1.17 (4.5×) | 0.424 (1.6×) | 0.509 (2.0×) |
-| [Shahrezaei 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/three_stage_stochastic_gene_expression_shahrezaei2008/three_stage_stochastic_gene_expression_shahrezaei2008.bngl "three_stage_stochastic_gene_expression_shahrezaei2008") | ✓ | 0.0440 | 1.35 (31×) | 0.0760 (1.7×) | 0.190 (4.3×) |
-| [Hlavacek 2001](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl "kinetic_proofreading_hlavacek2001") | ✓ | 0.989 | 5.57 (5.6×) | 2.17 (2.2×) | 1.98 (2.0×) |
-| [Vilar 2002](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl "noise_resistant_circadian_oscillator_vilar2002") | ✓ | 1.26 | 3.69 (2.9×) | 2.99 (2.4×) | 2.30 (1.8×) |
-| [Munsky 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/two_state_gene_expression_noise_munsky2012/two_state_gene_expression_noise_munsky2012.bngl "two_state_gene_expression_noise_munsky2012") | ✓ | 0.132 | 1.02 (7.7×) | 0.107 (0.81×) | 0.946 (7.2×) |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | ✓ | 49.1 | 47.1 (0.96×) | 164 (3.3×) | 30.4 (0.62×) |
-| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl "prion_nucleated_polymerization_rubenstein2007") | ✓ | 7.11 | 12.0 (1.7×) | 17.0 (2.4×) | 11.7 (1.6×) |
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | ✓ | 0.0946 | 1.73 (18×) | 0.696 (7.4×) | 13.5 (142×) |
-| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 2.25 | 7.00 (3.1×) | 40.3 (18×) | 28.5 (13×) |
+| [Lin 2016](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl "bursty_autoregulated_gene_expression_lin2016") | ✓ | 0.0401<br>cold 0.686 | 1.28 (32×)<br>cold 1.97 (2.9×) | 0.0561 (1.4×)<br>cold 0.696 (1.0×) | 0.137 (3.4×)<br>cold 0.780 (1.1×) |
+| [McKane 2005](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/demographic_noise_predator_prey_cycles_mckane2005/demographic_noise_predator_prey_cycles_mckane2005.bngl "demographic_noise_predator_prey_cycles_mckane2005") | ✓ | 0.259<br>cold 1.21 | 1.17 (4.5×)<br>cold 1.93 (1.6×) | 0.424 (1.6×)<br>cold 1.03 (0.85×) | 0.509 (2.0×)<br>cold 1.15 (0.95×) |
+| [Shahrezaei 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/three_stage_stochastic_gene_expression_shahrezaei2008/three_stage_stochastic_gene_expression_shahrezaei2008.bngl "three_stage_stochastic_gene_expression_shahrezaei2008") | ✓ | 0.0440<br>cold 1.12 | 1.35 (31×)<br>cold 2.19 (2.0×) | 0.0760 (1.7×)<br>cold 0.935 (0.83×) | 0.190 (4.3×)<br>cold 1.05 (0.93×) |
+| [Hlavacek 2001](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl "kinetic_proofreading_hlavacek2001") | ✓ | 0.989<br>cold 2.77 | 5.57 (5.6×)<br>cold 7.13 (2.6×) | 2.17 (2.2×)<br>cold 3.27 (1.2×) | 1.98 (2.0×)<br>cold 3.10 (1.1×) |
+| [Vilar 2002](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl "noise_resistant_circadian_oscillator_vilar2002") | ✓ | 1.26<br>cold 2.94 | 3.69 (2.9×)<br>cold 4.71 (1.6×) | 2.99 (2.4×)<br>cold 3.98 (1.4×) | 2.30 (1.8×)<br>cold 3.33 (1.1×) |
+| [Munsky 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/two_state_gene_expression_noise_munsky2012/two_state_gene_expression_noise_munsky2012.bngl "two_state_gene_expression_noise_munsky2012") | ✓ | 0.132<br>cold 0.927 | 1.02 (7.7×)<br>cold 2.60 (2.8×) | 0.107 (0.81×)<br>cold 0.920 (0.99×) | 0.946 (7.2×)<br>cold 2.24 (2.4×) |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | ✓ | 49.1<br>cold 51.4 | 47.1 (0.96×)<br>cold 48.5 (0.94×) | 164 (3.3×)<br>cold 165 (3.2×) | 30.4 (0.62×)<br>cold 32.5 (0.63×) |
+| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl "prion_nucleated_polymerization_rubenstein2007") | ✓ | 7.11<br>cold 16.4 | 12.0 (1.7×)<br>cold 20.6 (1.3×) | 17.0 (2.4×)<br>cold 26.2 (1.6×) | 11.7 (1.6×)<br>cold 21.2 (1.3×) |
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | ✓ | 0.0946<br>cold 6.67 | 1.73 (18×)<br>cold 7.95 (1.2×) | 0.696 (7.4×)<br>cold 7.25 (1.1×) | 13.5 (142×)<br>cold 20.3 (3.0×) |
+| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 2.25<br>cold 14.0 | 7.00 (3.1×)<br>cold 12.9 (0.92×) | 40.3 (18×)<br>cold 61.8 (4.4×) | 28.5 (13×)<br>cold 47.7 (3.4×) |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.202 | 2.85 | 1.0× | 0.624 | 1.0× | – |
+| run_network | in sim | 5.92 | 2.1× | 2.71 | 4.3× | never |
+| RoadRunner | 0.0378 | 3.63 | 1.3× | 1.43 | 2.3× | never |
+| COPASI | 0.0822 | 3.22 | 1.1× | 2.14 | 3.4× | never |
 
 ### [psa-net](psa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -190,18 +247,34 @@ This suite tests partial scaling (PSA), an approximate stochastic method, on rea
 
 | model | ok | reactions | exact SSA (s) | N_c = 10 | N_c = 30 | N_c = 100 | N_c = 300 | N_c = 1000 |
 |---|:-:|--:|--:|--:|--:|--:|--:|--:|
-| [Lin 2016](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl "bursty_autoregulated_gene_expression_lin2016") | ✓ | 4 | 0.360 | 0.284 (1.3×) ≠ | 0.291 (1.2×) ≈ | 0.328 (1.1×) ≈ | 0.368 (0.98×) ≈ | 0.396 (0.91×) ≈ |
-| [Samoilov 2005](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_induced_bistable_futile_cycle_samoilov2005/noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair.bngl "noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair") | ✓ | 10 | 1.44 | 5.48 (0.26×) ≈ | 5.58 (0.26×) ≈ | 5.68 (0.25×) ≈ | 5.46 (0.26×) ≈ | 5.48 (0.26×) ≈ |
-| [Vilar 2002](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl "noise_resistant_circadian_oscillator_vilar2002") | ✓ | 16 | 0.631 | 1.45 (0.43×) ≠ | 1.98 (0.32×) ≈ | 2.12 (0.30×) ≈ | 2.16 (0.29×) ≈ | 2.34 (0.27×) ≈ |
-| [Kochanczyk 2017](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_relaxation_oscillations_kochanczyk2017/mapk_relaxation_oscillations_kochanczyk2017.bngl "mapk_relaxation_oscillations_kochanczyk2017") | ✓ | 65 | 163 | 6.28 (26×) ≈ | 7.46 (22×) ≈ | 9.84 (17×) ≈ | 14.2 (11×) ≈ | 30.0 (5.4×) ≈ |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | ✓ | 97 | 48.9 | 1.14 (43×) ≈ | 2.11 (23×) ≈ | 4.88 (10×) ≈ | 8.90 (5.5×) ≈ | 26.4 (1.9×) ≈ |
-| [Rohrs 2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl "car_cd3zeta_phosphorylation_rohrs2018") | ✓ | 192 | 9.11 | 7.20 (1.3×) ≈ | 13.8 (0.66×) ≈ | 13.9 (0.66×) ≈ | 13.7 (0.66×) ≈ | 13.8 (0.66×) ≈ |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | ✓ | 487 | 53.5 | 38.0 (1.4×) ≈ | 51.0 (1.0×) ≈ | 53.4 (1.0×) ≈ | 60.0 (0.89×) ≈ | 75.5 (0.71×) ≈ |
-| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007_benchmark.bngl "prion_nucleated_polymerization_rubenstein2007_benchmark") | ✓ | 3843 | 5.02 | 2.12 (2.4×) ≈ | 2.59 (1.9×) ≈ | 2.26 (2.2×) ≈ | 1.87 (2.7×) ≈ | 2.48 (2.0×) ≈ |
-| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 3680 | 2.31 | 6.43 (0.36×) ≈ | 6.06 (0.38×) ≈ | 6.07 (0.38×) ≈ | 6.22 (0.37×) ≈ | 6.22 (0.37×) ≈ |
-| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | ✓ | 3749 | 94.6 | 9.32 (10×) ≈ | 17.9 (5.3×) ≈ | 34.5 (2.7×) ≈ | 59.9 (1.6×) ≈ | 104 (0.91×) ≈ |
+| [Lin 2016](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl "bursty_autoregulated_gene_expression_lin2016") | ✓ | 4 | 0.360<br>cold 1.11 | 0.284 (1.3×) ≠<br>cold 0.960 (0.87×) | 0.291 (1.2×) ≈<br>cold 0.966 (0.87×) | 0.328 (1.1×) ≈<br>cold 1.01 (0.91×) | 0.368 (0.98×) ≈<br>cold 0.958 (0.86×) | 0.396 (0.91×) ≈<br>cold 0.949 (0.86×) |
+| [Samoilov 2005](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_induced_bistable_futile_cycle_samoilov2005/noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair.bngl "noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair") | ✓ | 10 | 1.44<br>cold 2.76 | 5.48 (0.26×) ≈<br>cold 6.32 (2.3×) | 5.58 (0.26×) ≈<br>cold 6.29 (2.3×) | 5.68 (0.25×) ≈<br>cold 6.29 (2.3×) | 5.46 (0.26×) ≈<br>cold 6.11 (2.2×) | 5.48 (0.26×) ≈<br>cold 6.13 (2.2×) |
+| [Vilar 2002](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl "noise_resistant_circadian_oscillator_vilar2002") | ✓ | 16 | 0.631<br>cold 1.93 | 1.45 (0.43×) ≠<br>cold 2.12 (1.1×) | 1.98 (0.32×) ≈<br>cold 2.62 (1.4×) | 2.12 (0.30×) ≈<br>cold 2.73 (1.4×) | 2.16 (0.29×) ≈<br>cold 2.88 (1.5×) | 2.34 (0.27×) ≈<br>cold 2.98 (1.5×) |
+| [Kochanczyk 2017](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_relaxation_oscillations_kochanczyk2017/mapk_relaxation_oscillations_kochanczyk2017.bngl "mapk_relaxation_oscillations_kochanczyk2017") | ✓ | 65 | 163<br>cold 166 | 6.28 (26×) ≈<br>cold 7.53 (0.045×) | 7.46 (22×) ≈<br>cold 8.86 (0.053×) | 9.84 (17×) ≈<br>cold 11.3 (0.068×) | 14.2 (11×) ≈<br>cold 15.5 (0.094×) | 30.0 (5.4×) ≈<br>cold 31.4 (0.19×) |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | ✓ | 97 | 48.9<br>cold 51.3 | 1.14 (43×) ≈<br>cold 2.26 (0.044×) | 2.11 (23×) ≈<br>cold 3.23 (0.063×) | 4.88 (10×) ≈<br>cold 6.05 (0.12×) | 8.90 (5.5×) ≈<br>cold 10.2 (0.20×) | 26.4 (1.9×) ≈<br>cold 27.4 (0.53×) |
+| [Rohrs 2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl "car_cd3zeta_phosphorylation_rohrs2018") | ✓ | 192 | 9.11<br>cold 11.2 | 7.20 (1.3×) ≈<br>cold 8.52 (0.76×) | 13.8 (0.66×) ≈<br>cold 15.5 (1.4×) | 13.9 (0.66×) ≈<br>cold 16.0 (1.4×) | 13.7 (0.66×) ≈<br>cold 15.4 (1.4×) | 13.8 (0.66×) ≈<br>cold 15.4 (1.4×) |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | ✓ | 487 | 53.5<br>cold 57.6 | 38.0 (1.4×) ≈<br>cold 44.1 (0.76×) | 51.0 (1.0×) ≈<br>cold 55.2 (0.96×) | 53.4 (1.0×) ≈<br>cold 58.5 (1.0×) | 60.0 (0.89×) ≈<br>cold 63.0 (1.1×) | 75.5 (0.71×) ≈<br>cold 77.8 (1.4×) |
+| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007_benchmark.bngl "prion_nucleated_polymerization_rubenstein2007_benchmark") | ✓ | 3843 | 5.02<br>cold 108 | 2.12 (2.4×) ≈<br>cold 98.9 (0.91×) | 2.59 (1.9×) ≈<br>cold 99.4 (0.92×) | 2.26 (2.2×) ≈<br>cold 99.1 (0.92×) | 1.87 (2.7×) ≈<br>cold 98.7 (0.91×) | 2.48 (2.0×) ≈<br>cold 99.3 (0.92×) |
+| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 3680 | 2.31<br>cold 14.2 | 6.43 (0.36×) ≈<br>cold 12.3 (0.87×) | 6.06 (0.38×) ≈<br>cold 12.1 (0.85×) | 6.07 (0.38×) ≈<br>cold 12.1 (0.85×) | 6.22 (0.37×) ≈<br>cold 12.2 (0.86×) | 6.22 (0.37×) ≈<br>cold 12.2 (0.86×) |
+| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | ✓ | 3749 | 94.6<br>cold 112 | 9.32 (10×) ≈<br>cold 17.9 (0.16×) | 17.9 (5.3×) ≈<br>cold 26.8 (0.24×) | 34.5 (2.7×) ≈<br>cold 44.2 (0.39×) | 59.9 (1.6×) ≈<br>cold 68.9 (0.61×) | 104 (0.91×) ≈<br>cold 112 (1.0×) |
 
 Correctness is checked against run_network's PSA at the same population level, N_c. Accuracy is checked against BNGsim's exact stochastic simulation: ≈ means that the ensemble means agree with those of exact simulation, and ≠ means that they differ (a permutation max-T test over every species and time, with the Westfall-Young correction and α = 0.001). BNGsim's documentation gives N_c = 100 to 1000 as the working range of PSA. Below this range, a difference from exact simulation is expected, so the suite flags a difference only for N_c of 100 or more. Each time is the median for one trajectory. In parentheses is the exact simulation's time divided by it, which is the speedup gained by scaling.
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.268 | 32.8 | 1.0× | 7.06 | 1.0× | – |
+| BNGsim N_c = 10 | 0.00250 | 8.03 | 0.25× | 5.88 | 0.83× | 1 |
+| BNGsim N_c = 30 | 0.00214 | 10.5 | 0.32× | 5.82 | 0.82× | 1 |
+| BNGsim N_c = 100 | 0.00216 | 11.7 | 0.36× | 5.87 | 0.83× | 1 |
+| BNGsim N_c = 300 | 0.00216 | 13.8 | 0.42× | 7.56 | 1.1× | one-shot |
+| BNGsim N_c = 1000 | 0.00258 | 21.4 | 0.65× | 10.0 | 1.4× | one-shot |
+| run_network | in sim | 31.5 | 0.96× | 10.3 | 1.5× | one-shot |
+| run_network N_c = 10 | in sim | 10.1 | 0.31× | 5.07 | 0.72× | 1 |
+| run_network N_c = 30 | in sim | 11.1 | 0.34× | 5.93 | 0.84× | 1 |
+| run_network N_c = 100 | in sim | 12.0 | 0.37× | 6.54 | 0.93× | 1 |
+| run_network N_c = 300 | in sim | 14.8 | 0.45× | 8.81 | 1.2× | one-shot |
+| run_network N_c = 1000 | in sim | 22.9 | 0.70× | 13.6 | 1.9× | one-shot |
 
 ### [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -209,23 +282,30 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 
 | model | setting | ok | BNGsim (s) | AMICI | COPASI | run_network (central FD) |
 |---|---|:-:|--:|--:|--:|--:|
-| [Jaruszewicz-Blonska 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl "nfkb_reduced_onoff_jaruszewiczblonska2023") | auto | ✓ | 0.0155 | 0.0313 (2.0×) | wrong answer | 0.277 (18×) |
-| [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl "igf1r_ligand_binding_erickson2019") | auto | ✓ | 0.0105 | 0.0280 (2.7×) | crash | 0.235 (22×) |
-|  | fitted | ✓ | 0.00556 | 0.0198 (3.6×) | wrong answer | 0.147 (26×) |
-| [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl "atf2_phosphoswitch_kirsch2020") | auto | ✓ | 0.0531 | 0.112 (2.1×) | – | 1.18 (22×) |
-|  | fitted | ✓ | 0.0217 | 0.0633 (2.9×) | – | 0.315 (15×) |
-| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl "multisite_egfr_phosphorylation_salazarcavazos2020") | auto | ✓ | 0.185 | 0.646 (3.5×) | too slow | 3.59 (19×) |
-|  | fitted | ✓ | 0.0568 | 0.271 (4.8×) | wrong answer | 0.884 (16×) |
-| [Rukhlenko 2022 (SKMEL-133)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl "cstar_skmel133_melanoma_rukhlenko2022") | auto | ✓ | 0.372 | 0.576 (1.5×) | – | 8.80 (24×) |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | auto | ✓ | 0.0927 | 0.225 (2.4×) | too slow | 3.74 (40×) |
-| [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl "cstar_trka_ngf_rukhlenko2022") | auto | ✓ | 2.85 | 3.35 (1.2×) | – | 38.7 (14×) |
-|  | fitted | ✓ | 0.312 | 0.635 (2.0×) | – | 3.53 (11×) |
-| [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl "cstar_trkb_bdnf_rukhlenko2022") | auto | ✓ | 5.56 | 6.71 (1.2×) | – | 91.1 (16×) |
-|  | fitted | ✓ | 0.619 | 1.32 (2.1×) | – | 7.99 (13×) |
-| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl "cell_cycle_oscillator_lang2024") | auto | ✓ | 8.72 | did not converge | too slow | 114 (13×) |
-| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | auto | ✓ | 6.00 | 19.5 (3.2×) | too slow | 169 (28×) |
+| [Jaruszewicz-Blonska 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl "nfkb_reduced_onoff_jaruszewiczblonska2023") | auto | ✓ | 0.0155<br>cold 2.71 | 0.0313 (2.0×)<br>cold 32.1 (12×) | wrong answer | 0.277 (18×)<br>cold 1.11 (0.41×) |
+| [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl "igf1r_ligand_binding_erickson2019") | auto | ✓ | 0.0105<br>cold 4.26 | 0.0280 (2.7×)<br>cold 30.1 (7.1×) | crash | 0.235 (22×)<br>cold 1.47 (0.34×) |
+|  | fitted | ✓ | 0.00556<br>cold 3.99 | 0.0198 (3.6×)<br>cold 29.7 (7.4×) | wrong answer | 0.147 (26×)<br>cold 1.31 (0.33×) |
+| [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl "atf2_phosphoswitch_kirsch2020") | auto | ✓ | 0.0531<br>cold 3.68 | 0.112 (2.1×)<br>cold 30.7 (8.4×) | – | 1.18 (22×)<br>cold 3.04 (0.83×) |
+|  | fitted | ✓ | 0.0217<br>cold 3.80 | 0.0633 (2.9×)<br>cold 30.6 (8.1×) | – | 0.315 (15×)<br>cold 1.65 (0.43×) |
+| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl "multisite_egfr_phosphorylation_salazarcavazos2020") | auto | ✓ | 0.185<br>cold 15.3 | 0.646 (3.5×)<br>cold 48.3 (3.2×) | too slow | 3.59 (19×)<br>cold 5.80 (0.38×) |
+|  | fitted | ✓ | 0.0568<br>cold 15.1 | 0.271 (4.8×)<br>cold 47.5 (3.2×) | wrong answer | 0.884 (16×)<br>cold 2.76 (0.18×) |
+| [Rukhlenko 2022 (SKMEL-133)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl "cstar_skmel133_melanoma_rukhlenko2022") | auto | ✓ | 0.372<br>cold 7.92 | 0.576 (1.5×)<br>cold 51.3 (6.5×) | – | 8.80 (24×)<br>cold 10.6 (1.3×) |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | auto | ✓ | 0.0927<br>cold 15.6 | 0.225 (2.4×)<br>cold 57.0 (3.7×) | too slow | 3.74 (40×)<br>cold 7.24 (0.46×) |
+| [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl "cstar_trka_ngf_rukhlenko2022") | auto | ✓ | 2.85<br>cold 19.5 | 3.35 (1.2×)<br>cold 54.2 (2.8×) | – | 38.7 (14×)<br>cold 41.1 (2.1×) |
+|  | fitted | ✓ | 0.312<br>cold 15.7 | 0.635 (2.0×)<br>cold 50.1 (3.2×) | – | 3.53 (11×)<br>cold 5.67 (0.36×) |
+| [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl "cstar_trkb_bdnf_rukhlenko2022") | auto | ✓ | 5.56<br>cold 19.8 | 6.71 (1.2×)<br>cold 71.7 (3.6×) | – | 91.1 (16×)<br>cold 96.4 (4.9×) |
+|  | fitted | ✓ | 0.619<br>cold 15.1 | 1.32 (2.1×)<br>cold 72.7 (4.8×) | – | 7.99 (13×)<br>cold 10.9 (0.72×) |
+| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl "cell_cycle_oscillator_lang2024") | auto | ✓ | 8.72<br>cold 15.9 | did not converge | too slow | 114 (13×)<br>cold 114 (7.2×) |
+| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | auto | ✓ | 6.00<br>cold 52.2 | 19.5 (3.2×)<br>cold 321 (6.1×) | too slow | 169 (28×)<br>cold 177 (3.4×) |
 
 Central FD means central finite differences. For N parameters, they take 2N ordinary simulations, which is how a user of that simulator would obtain the same sensitivities. The time given is 2N times the simulator's measured simulation time.
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 11.7 | 15.1 | 1.0× | 0.185 | 1.0× | – |
+| AMICI | 46.3 | 49.2 | 3.3× | 0.423 | 2.3× | never |
+| run_network (central FD) | in sim | 5.80 | 0.38× | 3.59 | 19× | one-shot |
 
 ### [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -233,16 +313,24 @@ This suite tests ODE simulation of Antimony files converted from ode-net and ode
 
 | model | ok | BNGsim (s) | RoadRunner | COPASI | AMICI |
 |---|:-:|--:|--:|--:|--:|
-| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl "cell_cycle_mitotic_oscillator_lang2024_antimony") | ✓ | 0.00571 | 0.00482 (0.84×) | 0.0527 (9.2×) | 0.0102 (1.8×) |
-| [Pappalardo 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml "pi3k_akt_mapk_melanoma_pappalardo2016_antimony") | ✓ | 0.00602 | 0.00565 (0.94×) | crash | 0.0117 (1.9×) |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012_antimony") | ✓ | 0.00799 | 0.0117 (1.5×) | 0.290 (36×) | 0.0219 (2.7×) |
-| [Hat 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml "p53_cell_fate_irradiation_hat2016_antimony") | ✓ | 0.0144 | 0.0104 (0.72×) | 0.106 (7.3×) | 0.0188 (1.3×) |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007_antimony") | ✓ | 0.00916 | 0.0158 (1.7×) | 0.566 (62×) | 0.0143 (1.6×) |
-| [Gianì 2019](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml "map3k8_vemurafenib_resistance_giani2019_antimony") | ✓ | 0.00989 | 0.00767 (0.78×) | 0.0881 (8.9×) | 0.0118 (1.2×) |
-| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006_antimony") | ✓ | 0.259 | 0.634 (2.4×) | 3.92 (15×) | 1.31 (5.0×) |
-| [Nishio 2008](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml "glucose_phosphotransferase_system_nishio2008_antimony") | ✓ | 0.00860 | 0.00724 (0.84×) | 0.112 (13×) | 0.0129 (1.5×) |
-| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023_antimony") | ✓ | 1.74 | 24.4 (14×) | too slow | too slow |
-| [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony") | ✓ | 0.00258 | 0.00556 (2.2×) | 0.105 (41×) | 0.0227 (8.8×) |
+| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl "cell_cycle_mitotic_oscillator_lang2024_antimony") | ✓ | 0.00571<br>cold 1.22 | 0.00482 (0.84×)<br>cold 0.849 (0.69×) | 0.0527 (9.2×)<br>cold 1.03 (0.84×) | 0.0102 (1.8×)<br>cold 28.2 (23×) |
+| [Pappalardo 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml "pi3k_akt_mapk_melanoma_pappalardo2016_antimony") | ✓ | 0.00602<br>cold 0.923 | 0.00565 (0.94×)<br>cold 0.285 (0.31×) | crash | 0.0117 (1.9×)<br>cold 28.7 (31×) |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012_antimony") | ✓ | 0.00799<br>cold 5.56 | 0.0117 (1.5×)<br>cold 3.19 (0.57×) | 0.290 (36×)<br>cold 3.68 (0.66×) | 0.0219 (2.7×)<br>cold 40.0 (7.2×) |
+| [Hat 2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml "p53_cell_fate_irradiation_hat2016_antimony") | ✓ | 0.0144<br>cold 1.74 | 0.0104 (0.72×)<br>cold 0.365 (0.21×) | 0.106 (7.3×)<br>cold 0.746 (0.43×) | 0.0188 (1.3×)<br>cold 32.0 (18×) |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007_antimony") | ✓ | 0.00916<br>cold 10.9 | 0.0158 (1.7×)<br>cold 5.89 (0.54×) | 0.566 (62×)<br>cold 6.66 (0.61×) | 0.0143 (1.6×)<br>cold 62.9 (5.8×) |
+| [Gianì 2019](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml "map3k8_vemurafenib_resistance_giani2019_antimony") | ✓ | 0.00989<br>cold 1.56 | 0.00767 (0.78×)<br>cold 0.483 (0.31×) | 0.0881 (8.9×)<br>cold 0.776 (0.50×) | 0.0118 (1.2×)<br>cold 31.7 (20×) |
+| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006_antimony") | ✓ | 0.259<br>cold 38.2 | 0.634 (2.4×)<br>cold 32.3 (0.85×) | 3.92 (15×)<br>cold 33.7 (0.88×) | 1.31 (5.0×)<br>cold 292 (7.6×) |
+| [Nishio 2008](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml "glucose_phosphotransferase_system_nishio2008_antimony") | ✓ | 0.00860<br>cold 2.40 | 0.00724 (0.84×)<br>cold 0.443 (0.18×) | 0.112 (13×)<br>cold 0.719 (0.30×) | 0.0129 (1.5×)<br>cold 33.5 (14×) |
+| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023_antimony") | ✓ | 1.74<br>cold 239 | 24.4 (14×)<br>cold 447 (1.9×) | too slow | too slow |
+| [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony") | ✓ | 0.00258<br>cold 1.54 | 0.00556 (2.2×)<br>cold 0.530 (0.34×) | 0.105 (41×)<br>cold 0.850 (0.55×) | 0.0227 (8.8×)<br>cold 32.3 (21×) |
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 1.53 | 2.07 | 1.0× | 0.00888 | 1.0× | – |
+| RoadRunner | 0.496 | 0.690 | 0.33× | 0.00903 | 1.0× | one-shot |
+| COPASI | 0.659 | 0.940 | 0.45× | 0.109 | 12× | one-shot |
+| AMICI | 32.2 | 32.3 | 16× | 0.0143 | 1.6× | never |
 
 ### [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -250,18 +338,25 @@ This suite tests forward sensitivity analysis of SBML models from the PEtab benc
 
 | model | ok | BNGsim (s) | AMICI | RoadRunner (central FD) |
 |---|:-:|--:|--:|--:|
-| [Armistead 2024](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Armistead_CellDeathDis2024/model_Armistead_CellDeathDis2024.xml "sphingolipid_rheostat_apoptosis_armistead2024") | ✓ | 0.00729 | 0.0171 (2.4×) | 0.0279 (3.8×) |
-| [Boehm 2014](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Boehm_JProteomeRes2014/model_Boehm_JProteomeRes2014.xml "stat5_dimerization_isoforms_boehm2014") | ✓ | 0.00614 | 0.0153 (2.5×) | 0.0127 (2.1×) |
-| [Sneyd 2002](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Sneyd_PNAS2002/model_Sneyd_PNAS2002.xml "ip3_receptor_type2_dynamics_sneyd2002") | ✓ | 0.0461 | 0.0810 (1.8×) | 0.131 (2.8×) |
-| [Fujita 2010](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml "akt_pathway_low_pass_filter_fujita2010") | ✓ | 0.0699 | 0.159 (2.3×) | 0.155 (2.2×) |
-| [Raia 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Raia_CancerResearch2011/model_Raia_CancerResearch2011.xml "il13_signaling_lymphoma_raia2011") | ✓ | 0.0585 | 0.130 (2.2×) | 0.148 (2.5×) |
-| [Giordano 2020](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Giordano_Nature2020/model_Giordano_Nature2020.xml "covid19_italy_interventions_giordano2020") | ✓ | 0.0353 | 0.0309 (0.87×) | 0.133 (3.8×) |
-| [Zheng 2012](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Zheng_PNAS2012/model_Zheng_PNAS2012.xml "histone_h3_k27_k36_methylation_zheng2012") | ✓ | 0.0570 | 0.0677 (1.2×) | 0.161 (2.8×) |
-| [Bachmann 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml "jak2_stat5_dual_feedback_bachmann2011") | ✓ | 1.08 | 1.26 (1.2×) | 1.70 (1.6×) |
-| [Smith 2013](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml "insulin_signalling_oxidative_stress_smith2013_petab") | ✓ | 14.1 | 6.77 (0.48×) | 11.3 (0.80×) |
-| [Lucarelli 2018](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml "smad_complex_gene_expression_lucarelli2018") | ✓ | 1.11 | 1.70 (1.5×) | 3.09 (2.8×) |
+| [Armistead 2024](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Armistead_CellDeathDis2024/model_Armistead_CellDeathDis2024.xml "sphingolipid_rheostat_apoptosis_armistead2024") | ✓ | 0.00729<br>cold 0.721 | 0.0171 (2.4×)<br>cold 29.6 (41×) | 0.0279 (3.8×)<br>cold 0.112 (0.16×) |
+| [Boehm 2014](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Boehm_JProteomeRes2014/model_Boehm_JProteomeRes2014.xml "stat5_dimerization_isoforms_boehm2014") | ✓ | 0.00614<br>cold 0.803 | 0.0153 (2.5×)<br>cold 30.6 (38×) | 0.0127 (2.1×)<br>cold 0.0794 (0.099×) |
+| [Sneyd 2002](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Sneyd_PNAS2002/model_Sneyd_PNAS2002.xml "ip3_receptor_type2_dynamics_sneyd2002") | ✓ | 0.0461<br>cold 1.93 | 0.0810 (1.8×)<br>cold 30.0 (16×) | 0.131 (2.8×)<br>cold 0.409 (0.21×) |
+| [Fujita 2010](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml "akt_pathway_low_pass_filter_fujita2010") | ✓ | 0.0699<br>cold 0.847 | 0.159 (2.3×)<br>cold 34.3 (40×) | 0.155 (2.2×)<br>cold 0.487 (0.57×) |
+| [Raia 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Raia_CancerResearch2011/model_Raia_CancerResearch2011.xml "il13_signaling_lymphoma_raia2011") | ✓ | 0.0585<br>cold 0.858 | 0.130 (2.2×)<br>cold 30.7 (36×) | 0.148 (2.5×)<br>cold 0.409 (0.48×) |
+| [Giordano 2020](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Giordano_Nature2020/model_Giordano_Nature2020.xml "covid19_italy_interventions_giordano2020") | ✓ | 0.0353<br>cold 2.62 | 0.0309 (0.87×)<br>cold 33.8 (13×) | 0.133 (3.8×)<br>cold 0.295 (0.11×) |
+| [Zheng 2012](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Zheng_PNAS2012/model_Zheng_PNAS2012.xml "histone_h3_k27_k36_methylation_zheng2012") | ✓ | 0.0570<br>cold 2.24 | 0.0677 (1.2×)<br>cold 32.6 (15×) | 0.161 (2.8×)<br>cold 0.349 (0.16×) |
+| [Bachmann 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml "jak2_stat5_dual_feedback_bachmann2011") | ✓ | 1.08<br>cold 3.23 | 1.26 (1.2×)<br>cold 37.6 (12×) | 1.70 (1.6×)<br>cold 2.33 (0.72×) |
+| [Smith 2013](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml "insulin_signalling_oxidative_stress_smith2013_petab") | ✓ | 14.1<br>cold 28.0 | 6.77 (0.48×)<br>cold 53.6 (1.9×) | 11.3 (0.80×)<br>cold 11.5 (0.41×) |
+| [Lucarelli 2018](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml "smad_complex_gene_expression_lucarelli2018") | ✓ | 1.11<br>cold 3.27 | 1.70 (1.5×)<br>cold 46.4 (14×) | 3.09 (2.8×)<br>cold 5.03 (1.5×) |
 
 Central FD means central finite differences. For N parameters, they take 2N ordinary simulations, which is how a user of that simulator would obtain the same sensitivities. The time given is 2N times the simulator's measured simulation time.
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 1.90 | 2.08 | 1.0× | 0.0577 | 1.0× | – |
+| AMICI | 33.0 | 33.2 | 16× | 0.106 | 1.8× | never |
+| RoadRunner (central FD) | 0.0637 | 0.409 | 0.20× | 0.152 | 2.6× | one-shot |
 
 ### [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -269,28 +364,34 @@ This suite tests network-free simulation of multivalent aggregation models, read
 
 | model | setting | ok | BNGsim (s) | NFsim |
 |---|---|:-:|--:|--:|
-| [Goldstein 1980](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl "blbr_heterogeneity_goldstein1980") | nf_exact | ✓ | 5.50 | 12.7 (2.3×) |
-|  | nf_reject | ✓ | 5.47 | 10.2 (1.9×) |
-| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl "prion_nucleated_polymerization_rubenstein2007") | nf_exact | ✓ | 28.1 | 15.8 (0.56×) |
-|  | nf_reject | ✓ | 17.1 | 15.7 (0.92×) |
-| [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | nf_exact | ✓ | 25.6 | 18.3 (0.72×) |
-|  | nf_reject | ✓ | 15.1 | 18.3 (1.2×) |
-| [Macken 1982](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl "tlbr_solution_macken1982") | nf_exact | ✓ | 1.79 | 7.89 (4.4×) |
-|  | nf_reject | ✓ | 2.41 | 7.87 (3.3×) |
-| [Yang 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_yang2008/tlbr_yang2008.bngl "tlbr_yang2008") | nf_exact | ✓ | 2.72 | 9.34 (3.4×) |
-|  | nf_reject | ✓ | 4.28 | 9.45 (2.2×) |
-| [Dembo 1978](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_dembo1978/blbr_dembo1978.bngl "blbr_dembo1978") | nf_exact | ✓ | 20.0 | 27.8 (1.4×) |
-|  | nf_reject | ✓ | 29.6 | 27.8 (0.94×) |
-| [Posner 1995](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_rings_posner1995/blbr_rings_posner1995.bngl "blbr_rings_posner1995") | nf_exact | ✓ | 28.2 | 31.9 (1.1×) |
-|  | nf_reject | ✓ | 38.8 | 31.6 (0.82×) |
-| [Monine 2010](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl "tlbr_steric_monine2010") | nf_exact | ✓ | 9.95 | 34.7 (3.5×) |
-|  | nf_reject | ✓ | 38.4 | 34.1 (0.89×) |
-| [Posner 2004](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl "blbr_cooperativity_posner2004") | nf_exact | ✓ | 19.5 | 21.4 (1.1×) |
-|  | nf_reject | ✓ | 18.7 | 20.9 (1.1×) |
-| [Mitra 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl "egfr_oligomerization_mitra2019") | nf_exact | ✓ | 91.3 | 57.0 (0.62×) |
-|  | nf_reject | ✓ | 73.8 | 56.8 (0.77×) |
+| [Goldstein 1980](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl "blbr_heterogeneity_goldstein1980") | nf_exact | ✓ | 5.50<br>cold 6.40 | 12.7 (2.3×)<br>cold 10.2 (1.6×) |
+|  | nf_reject | ✓ | 5.47<br>cold 6.41 | 10.2 (1.9×)<br>cold 10.1 (1.6×) |
+| [Rubenstein 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl "prion_nucleated_polymerization_rubenstein2007") | nf_exact | ✓ | 28.1<br>cold 28.7 | 15.8 (0.56×)<br>cold 15.8 (0.55×) |
+|  | nf_reject | ✓ | 17.1<br>cold 19.7 | 15.7 (0.92×)<br>cold 15.7 (0.80×) |
+| [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | nf_exact | ✓ | 25.6<br>cold 28.6 | 18.3 (0.72×)<br>cold 18.0 (0.63×) |
+|  | nf_reject | ✓ | 15.1<br>cold 16.7 | 18.3 (1.2×)<br>cold 20.0 (1.2×) |
+| [Macken 1982](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl "tlbr_solution_macken1982") | nf_exact | ✓ | 1.79<br>cold 2.87 | 7.89 (4.4×)<br>cold 7.72 (2.7×) |
+|  | nf_reject | ✓ | 2.41<br>cold 3.28 | 7.87 (3.3×)<br>cold 7.72 (2.4×) |
+| [Yang 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_yang2008/tlbr_yang2008.bngl "tlbr_yang2008") | nf_exact | ✓ | 2.72<br>cold 3.58 | 9.34 (3.4×)<br>cold 9.31 (2.6×) |
+|  | nf_reject | ✓ | 4.28<br>cold 5.23 | 9.45 (2.2×)<br>cold 13.2 (2.5×) |
+| [Dembo 1978](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_dembo1978/blbr_dembo1978.bngl "blbr_dembo1978") | nf_exact | ✓ | 20.0<br>cold 21.1 | 27.8 (1.4×)<br>cold 27.9 (1.3×) |
+|  | nf_reject | ✓ | 29.6<br>cold 30.3 | 27.8 (0.94×)<br>cold 28.6 (0.94×) |
+| [Posner 1995](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_rings_posner1995/blbr_rings_posner1995.bngl "blbr_rings_posner1995") | nf_exact | ✓ | 28.2<br>cold 29.0 | 31.9 (1.1×)<br>cold 31.7 (1.1×) |
+|  | nf_reject | ✓ | 38.8<br>cold 42.0 | 31.6 (0.82×)<br>cold 31.4 (0.75×) |
+| [Monine 2010](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl "tlbr_steric_monine2010") | nf_exact | ✓ | 9.95<br>cold 11.5 | 34.7 (3.5×)<br>cold 35.2 (3.1×) |
+|  | nf_reject | ✓ | 38.4<br>cold 41.9 | 34.1 (0.89×)<br>cold 34.3 (0.82×) |
+| [Posner 2004](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl "blbr_cooperativity_posner2004") | nf_exact | ✓ | 19.5<br>cold 21.0 | 21.4 (1.1×)<br>cold 20.7 (0.99×) |
+|  | nf_reject | ✓ | 18.7<br>cold 20.1 | 20.9 (1.1×)<br>cold 20.8 (1.0×) |
+| [Mitra 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl "egfr_oligomerization_mitra2019") | nf_exact | ✓ | 91.3<br>cold 95.9 | 57.0 (0.62×)<br>cold 56.0 (0.58×) |
+|  | nf_reject | ✓ | 73.8<br>cold 78.4 | 56.8 (0.77×)<br>cold 57.9 (0.74×) |
 
 NFsim is the standalone NFsim program, started as a new process for each trajectory.
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.0230 | 20.6 | 1.0× | 19.1 | 1.0× | – |
+| NFsim | in sim | 20.3 | 0.99× | 19.6 | 1.0× | one-shot |
 
 ### [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -298,28 +399,34 @@ This suite tests network-free simulation of signaling and gene circuit models, r
 
 | model | setting | ok | BNGsim (s) | NFsim |
 |---|---|:-:|--:|--:|
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | nf_exact | ✓ | 2.84 | 53.5 (19×) |
-|  | nf_reject | ✓ | 7.52 | 48.1 (6.4×) |
-| [Cortes 2017](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl "lambda_switch_cortes2017_pergenome") | nf_exact | ✓ | 20.3 | 17.5 (0.86×) |
-|  | nf_reject | ✓ | 15.9 | 17.7 (1.1×) |
-| [Arkin 1998](https://github.com/wshlavacek/BNGL-Models/blob/e511c4acb367898758dc7794ed89157428d73cb9/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl "lambda_switch_arkin1998_fullcircuit_exact") | nf_exact | ✓ | 11.4 | 9.61 (0.85×) |
-|  | nf_reject | ✓ | 9.43 | 9.64 (1.0×) |
-| [Dolan 2015](https://github.com/wshlavacek/BNGL-Models/blob/dc5c8a028485c8fcd206d26a667f166a40cccd92/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl "p53_nhej_dolan2015") | nf_exact | ✓ | 12.9 | 29.9 (2.3×) |
-|  | nf_reject | ✓ | 2.44 | 30.0 (12×) |
-| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | nf_exact | ✓ | 19.5 | 10.0 (0.51×) |
-|  | nf_reject | ✓ | 13.7 | 10.1 (0.73×) |
-| [Rohrs 2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl "car_cd3zeta_phosphorylation_rohrs2018") | nf_exact | ✓ | 4.09 | 5.54 (1.4×) |
-|  | nf_reject | ✓ | 3.23 | 5.53 (1.7×) |
-| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl "camkii_holoenzyme_activation_michalski2012_nfsim") | nf_exact | ✓ | 1.92 | 8.54 (4.4×) |
-|  | nf_reject | ✓ | 3.38 | 8.61 (2.5×) |
-| [Chylek 2014](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl "tcr_signaling_chylek2014") | nf_exact | ✓ | 24.2 | 15.3 (0.63×) |
-|  | nf_reject | ✓ | 19.6 | 15.1 (0.77×) |
-| [Creamer 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl "erbb_receptor_signaling_creamer2012") | nf_exact | ✓ | 30.8 | 18.2 (0.59×) |
-|  | nf_reject | ✓ | 18.4 | 18.1 (0.98×) |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | nf_exact | ✓ | 63.0 | 32.5 (0.52×) |
-|  | nf_reject | ✓ | 42.6 | 32.8 (0.77×) |
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | nf_exact | ✓ | 2.84<br>cold 3.72 | 53.5 (19×)<br>cold 59.7 (16×) |
+|  | nf_reject | ✓ | 7.52<br>cold 8.56 | 48.1 (6.4×)<br>cold 35.7 (4.2×) |
+| [Cortes 2017](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl "lambda_switch_cortes2017_pergenome") | nf_exact | ✓ | 20.3<br>cold 22.0 | 17.5 (0.86×)<br>cold 17.6 (0.80×) |
+|  | nf_reject | ✓ | 15.9<br>cold 16.9 | 17.7 (1.1×)<br>cold 17.4 (1.0×) |
+| [Arkin 1998](https://github.com/wshlavacek/BNGL-Models/blob/e511c4acb367898758dc7794ed89157428d73cb9/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl "lambda_switch_arkin1998_fullcircuit_exact") | nf_exact | ✓ | 11.4<br>cold 13.1 | 9.61 (0.85×)<br>cold 9.63 (0.74×) |
+|  | nf_reject | ✓ | 9.43<br>cold 10.6 | 9.64 (1.0×)<br>cold 9.59 (0.91×) |
+| [Dolan 2015](https://github.com/wshlavacek/BNGL-Models/blob/dc5c8a028485c8fcd206d26a667f166a40cccd92/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl "p53_nhej_dolan2015") | nf_exact | ✓ | 12.9<br>cold 20.6 | 29.9 (2.3×)<br>cold 29.9 (1.5×) |
+|  | nf_reject | ✓ | 2.44<br>cold 11.8 | 30.0 (12×)<br>cold 30.1 (2.6×) |
+| [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | nf_exact | ✓ | 19.5<br>cold 20.1 | 10.0 (0.51×)<br>cold 9.94 (0.50×) |
+|  | nf_reject | ✓ | 13.7<br>cold 14.8 | 10.1 (0.73×)<br>cold 9.89 (0.67×) |
+| [Rohrs 2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl "car_cd3zeta_phosphorylation_rohrs2018") | nf_exact | ✓ | 4.09<br>cold 5.59 | 5.54 (1.4×)<br>cold 5.63 (1.0×) |
+|  | nf_reject | ✓ | 3.23<br>cold 4.73 | 5.53 (1.7×)<br>cold 5.59 (1.2×) |
+| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl "camkii_holoenzyme_activation_michalski2012_nfsim") | nf_exact | ✓ | 1.92<br>cold 3.43 | 8.54 (4.4×)<br>cold 8.69 (2.5×) |
+|  | nf_reject | ✓ | 3.38<br>cold 4.57 | 8.61 (2.5×)<br>cold 8.53 (1.9×) |
+| [Chylek 2014](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl "tcr_signaling_chylek2014") | nf_exact | ✓ | 24.2<br>cold 25.8 | 15.3 (0.63×)<br>cold 15.2 (0.59×) |
+|  | nf_reject | ✓ | 19.6<br>cold 21.6 | 15.1 (0.77×)<br>cold 15.3 (0.71×) |
+| [Creamer 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl "erbb_receptor_signaling_creamer2012") | nf_exact | ✓ | 30.8<br>cold 35.0 | 18.2 (0.59×)<br>cold 18.1 (0.52×) |
+|  | nf_reject | ✓ | 18.4<br>cold 23.2 | 18.1 (0.98×)<br>cold 18.1 (0.78×) |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | nf_exact | ✓ | 63.0<br>cold 67.6 | 32.5 (0.52×)<br>cold 33.0 (0.49×) |
+|  | nf_reject | ✓ | 42.6<br>cold 42.6 | 32.8 (0.77×)<br>cold 32.6 (0.76×) |
 
 NFsim is the standalone NFsim program, started as a new process for each trajectory.
+
+One-shot cost and break-even, from the medians over this suite's models (the ratios are ratios of those medians). *cold* is pre-sim + first solve + the shared input step where the engine reads it; *break-even* is the number of solves after which cold + n × warm drops below BNGsim's. `one-shot` means cheaper for one solve but slower warm, and `never` means the warm solve is not faster.
+| engine | pre-sim (s) | cold (s) | cold vs BNGsim | warm (s) | warm vs BNGsim | break-even |
+|---|--:|--:|--:|--:|--:|--:|
+| BNGsim | 0.0504 | 15.8 | 1.0× | 13.3 | 1.0× | – |
+| NFsim | in sim | 16.4 | 1.0× | 16.4 | 1.2× | never |
 
 ## Sweeps
 

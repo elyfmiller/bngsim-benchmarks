@@ -63,7 +63,7 @@ Not applicable by design:
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
@@ -71,48 +71,48 @@ How each engine is timed:
 - run_network: fresh subprocess
 - roadrunner, copasi: warm, in-process
 
-| # | model | rounds | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|---|--:|--:|---|
-| 1 | dimerisation_dsmts_003_06 | 20 | bngsim | 0.0156 | 0.0391 | 0.0388–0.0394 |
-|  |  |  | run_network |  | 1.22 | 1.19–1.23 |
-|  |  |  | roadrunner | 0.0299 | 0.0327 | 0.0326–0.0328 |
-|  |  |  | copasi | 0.0352 | 0.0394 | 0.0393–0.0398 |
-| 2 | abeta_dimer_aggregation_proctor2012 | 5 | bngsim | 0.0485 | 15.0 | 14.9–15.1 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.0479 | 7.85 | 7.77–7.86 |
-|  |  |  | copasi | 0.169 | 23.9 | 23.8–24.0 |
-| 3 | repressilator_elowitz2000 | 5 | bngsim | 1.14 | 36.5 | 36.4–36.9 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.0548 | 12.6 | 12.6–12.7 |
-|  |  |  | copasi | 0.122 | 6.09 | 6.08–6.16 |
-| 4 | mirna_positive_feedback_osteoarthritis_proctor2017 | 20 | bngsim | 0.0778 | 2.79 | 2.79–2.81 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.0364 | 0.589 | 0.589–0.590 |
-|  |  |  | copasi | 0.0789 | 0.558 | 0.553–0.563 |
-| 5 | noise_resistant_circadian_oscillator_vilar2002_sbml | 5 | bngsim | 0.205 | 12.6 | 12.5–12.6 |
-|  |  |  | run_network |  | 33.7 | 33.6–33.9 |
-|  |  |  | roadrunner | 0.0270 | 27.6 | 27.5–27.6 |
-|  |  |  | copasi | 0.103 | 21.8 | 21.7–21.9 |
-| 6 | p21_ros_senescence_passos2010 | 5 | bngsim | 0.133 | 173 | 172–173 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.121 | 72.4 | 72.3–72.5 |
-|  |  |  | copasi | 0.206 | 59.2 | 59.1–59.2 |
-| 7 | ras_camp_pka_oscillations_besozzi2012 | 5 | bngsim | 0.125 | 40.5 | 40.3–40.7 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.0666 | 30.9 | 30.9–31.1 |
-|  |  |  | copasi | 0.196 | 16.5 | 16.4–16.6 |
-| 8 | ubiquitin_proteasome_system_proctor2007 | 5 | bngsim | 0.168 | 12.6 | 12.6–12.7 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.227 | 6.01 | 5.93–6.08 |
-|  |  |  | copasi | 0.340 | 7.27 | 7.23–7.38 |
-| 9 | telomere_uncapping_checkpoint_proctor2007 | 5 | bngsim | 0.132 | 5.67 | 5.66–5.69 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.121 | 1.02 (not reproducible) | 1.02–1.10 |
-|  |  |  | copasi | 0.273 | 55.3 | 53.6–55.4 |
-| 10 | uchl1_protein_aggregation_proctor2010 | 5 | bngsim | 0.604 | 40.8 | 40.4–41.2 |
-|  |  |  | run_network |  | not timed: not applicable |  |
-|  |  |  | roadrunner | 0.547 | 29.6 | 29.4–29.8 |
-|  |  |  | copasi | 0.886 | 9.98 | 9.93–10.0 |
+| # | model | rounds | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|---|--:|--:|--:|--:|---|
+| 1 | dimerisation_dsmts_003_06 | 20 | bngsim | 0.0156 | 0.0371 | 0.0527 | 0.0391 | 0.0388–0.0394 |
+|  |  |  | run_network | in sim | 1.29 | 1.29 | 1.22 | 1.19–1.23 |
+|  |  |  | roadrunner | 0.0299 | 0.0335 | 0.0633 | 0.0327 | 0.0326–0.0328 |
+|  |  |  | copasi | 0.0352 | 0.0394 | 0.0745 | 0.0394 | 0.0393–0.0398 |
+| 2 | abeta_dimer_aggregation_proctor2012 | 5 | bngsim | 0.0485 | 15.8 | 15.9 | 15.0 | 14.9–15.1 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.0479 | 7.77 | 7.82 | 7.85 | 7.77–7.86 |
+|  |  |  | copasi | 0.169 | 23.8 | 23.9 | 23.9 | 23.8–24.0 |
+| 3 | repressilator_elowitz2000 | 5 | bngsim | 1.14 | 37.7 | 38.8 | 36.5 | 36.4–36.9 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.0548 | 12.8 | 12.8 | 12.6 | 12.6–12.7 |
+|  |  |  | copasi | 0.122 | 6.18 | 6.30 | 6.09 | 6.08–6.16 |
+| 4 | mirna_positive_feedback_osteoarthritis_proctor2017 | 20 | bngsim | 0.0778 | 4.27 | 4.35 | 2.79 | 2.79–2.81 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.0364 | 0.590 | 0.627 | 0.589 | 0.589–0.590 |
+|  |  |  | copasi | 0.0789 | 0.564 | 0.643 | 0.558 | 0.553–0.563 |
+| 5 | noise_resistant_circadian_oscillator_vilar2002_sbml | 5 | bngsim | 0.205 | 13.2 | 13.5 | 12.6 | 12.5–12.6 |
+|  |  |  | run_network | in sim | 33.7 | 33.7 | 33.7 | 33.6–33.9 |
+|  |  |  | roadrunner | 0.0270 | 28.2 | 28.2 | 27.6 | 27.5–27.6 |
+|  |  |  | copasi | 0.103 | 22.1 | 22.2 | 21.8 | 21.7–21.9 |
+| 6 | p21_ros_senescence_passos2010 | 5 | bngsim | 0.133 | 182 | 182 | 173 | 172–173 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.121 | 72.6 | 72.8 | 72.4 | 72.3–72.5 |
+|  |  |  | copasi | 0.206 | 60.0 | 60.2 | 59.2 | 59.1–59.2 |
+| 7 | ras_camp_pka_oscillations_besozzi2012 | 5 | bngsim | 0.125 | 41.2 | 41.3 | 40.5 | 40.3–40.7 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.0666 | 30.9 | 31.0 | 30.9 | 30.9–31.1 |
+|  |  |  | copasi | 0.196 | 16.6 | 16.8 | 16.5 | 16.4–16.6 |
+| 8 | ubiquitin_proteasome_system_proctor2007 | 5 | bngsim | 0.168 | 12.9 | 13.1 | 12.6 | 12.6–12.7 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.227 | 6.04 | 6.27 | 6.01 | 5.93–6.08 |
+|  |  |  | copasi | 0.340 | 7.26 | 7.60 | 7.27 | 7.23–7.38 |
+| 9 | telomere_uncapping_checkpoint_proctor2007 | 5 | bngsim | 0.132 | 6.17 | 6.30 | 5.67 | 5.66–5.69 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.121 | 1.02 | 1.14 | 1.02 (not reproducible) | 1.02–1.10 |
+|  |  |  | copasi | 0.273 | 53.4 | 53.6 | 55.3 | 53.6–55.4 |
+| 10 | uchl1_protein_aggregation_proctor2010 | 5 | bngsim | 0.604 | 43.4 | 44.0 | 40.8 | 40.4–41.2 |
+|  |  |  | run_network |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner | 0.547 | 29.8 | 30.4 | 29.6 | 29.4–29.8 |
+|  |  |  | copasi | 0.886 | 9.92 | 10.8 | 9.98 | 9.93–10.0 |
 
 ### Speedup (derived)
 
