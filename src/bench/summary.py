@@ -2123,41 +2123,148 @@ def _showcases_section(entries: list[dict[str, Any]]) -> list[str]:
             "the totals above.", "", *items]
 
 
+#: A head-to-head set's per-engine classes, in the order its table lists them.
+#: ``right`` and ``refused_as_owed`` are passes; ``cannot_express`` says the
+#: engine could not be given the case; ``reference_failed`` and ``harness_error``
+#: say nothing about the engine; every other class is a failure.
+_HEAD_TO_HEAD_CLASSES = (
+    ("right", "right"),
+    ("refused_as_owed", "refused as owed"),
+    ("wrong_warned", "wrong (warned)"),
+    ("wrong_silent", "wrong (silent)"),
+    ("refused", "refused"),
+    ("answered_where_none_exists", "answered where none exists"),
+    ("solver_failure", "solver failure"),
+    ("crashed", "crashed"),
+    ("timeout", "timeout"),
+    ("cannot_express", "cannot express"),
+    ("reference_failed", "reference failed"),
+    ("harness_error", "harness error"),
+)
+
+
+def _engine_name(engine: str) -> str:
+    return "BNGsim" if engine == "bngsim" else ENGINE_NAMES.get(engine, engine)
+
+
+def _head_to_head_section(e: dict[str, Any]) -> list[str]:
+    """One head-to-head set (the discontinuity suite): each engine's points by
+    class, so the page compares BNGsim with the other engine instead of showing
+    a conformance score the set does not have."""
+    counts = e.get("counts") or {}
+    classes = counts.get("classes") or {}
+    engines = [x for x in ("bngsim", "amici") if x in classes]
+    engines += sorted(set(classes) - set(engines))
+    shown = [(key, label) for key, label in _HEAD_TO_HEAD_CLASSES
+             if any((classes.get(x) or {}).get(key) for x in engines)]
+    cases = counts.get("cases_by_engine") or {}
+    with_points = counts.get("cases_with_points_by_engine") or {}
+    points = counts.get("points_by_engine") or {}
+    rows = []
+    for engine in engines:
+        c = classes.get(engine) or {}
+        n = points.get(engine)
+        right = c.get("right", 0)
+        cell = {}
+        for key, _ in shown:
+            value = c.get(key, 0)
+            if key == "right" and n:
+                cell[key] = f"{value:,} ({100 * value / n:.1f}%)"
+            else:
+                cell[key] = f"{value:,}"
+        rows.append([_engine_name(engine),
+                     f"{cases[engine]:,}" if isinstance(cases.get(engine), int) else "–",
+                     f"{with_points[engine]:,}"
+                     if isinstance(with_points.get(engine), int) else "–",
+                     f"{n:,}" if isinstance(n, int) else "–",
+                     *(cell[key] for key, _ in shown)])
+    # What the reader needs to compare the columns fairly.
+    notes = ["Right means the point matched the exact answer within the case's "
+             "allowance; refused as owed means no answer exists and the engine "
+             "refused as the case requires. Wrong (warned or silent), refused, "
+             "answered where none exists, solver failure, crashed and timeout are "
+             "failures. Cannot express means the engine could not be given the case; "
+             "reference failed and harness error say nothing about the engine."]
+    coverage = counts.get("amici_coverage") or {}
+    total_cases = counts.get("set_cases")
+    if coverage and total_cases:
+        bits = []
+        if coverage.get("out"):
+            bits.append(f"it cannot express {coverage['out']}")
+        if coverage.get("not_built"):
+            bits.append(f"{coverage['not_built']} did not finish building")
+        notes.append(f"AMICI could be given {coverage.get('in', 0)} of the {total_cases} "
+                     f"cases" + (f": {', '.join(bits)}" if bits else "")
+                     + f". BNGsim ran {cases.get('bngsim', total_cases)}.")
+    owes = (counts.get("owes_refusal") or {}).get("points_per_engine")
+    if owes:
+        notes.append(f"On the {owes:,} points per engine where the case owes a refusal, "
+                     "AMICI has no way to refuse, so a result there is answered where "
+                     "none exists rather than wrong.")
+    if with_points:
+        notes.append("Only "
+                     + _join([f"{with_points[x]} of {_engine_name(x)}'s {cases[x]} cases"
+                              for x in engines if x in with_points and x in cases])
+                     + " have time-course points; the others have none.")
+    versus = " vs ".join(_engine_name(x) for x in engines)
+    return ["", f"### {e['name']}: {versus}", "",
+            f"Each engine is judged against the suite's exact answer at every point, "
+            f"so this compares {' and '.join(_engine_name(x) for x in engines)} directly "
+            f"rather than reporting a conformance score. The "
+            f"[{e['name']} page]({e['snapshot']}/{README}) gives every case and family. "
+            + " ".join(notes), "",
+            *_table(["engine", "cases", "with points", "points",
+                     *(label for _, label in shown)],
+                    "l" + "r" * (3 + len(shown)), rows)]
+
+
 def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
-    """The landing page's standards-conformance section, empty when there is none."""
+    """The landing page's standards-conformance section, empty when there is none.
+
+    A set with an official score or BNGsim's fair runner gets the match/pass
+    table. A head-to-head set (the discontinuity suite) has neither, so it gets
+    its own per-engine table instead of a fallback number in both columns.
+    """
     if not entries:
         return []
-    rows = []
-    for e in entries:
-        std = e.get("standard") or {}
-        counts = e.get("counts") or {}
-        official = counts.get("official") or {}
-        fair = (counts.get("fair") or {}).get("summary") or {}
-        fair_pass = (fair.get("bngsim") or {}).get("pass")
-        outcomes = counts.get("outcomes") or {}
-        match = official.get("match", outcomes.get("PASS", "–"))
-        passed = fair_pass if fair_pass is not None else outcomes.get("PASS", "–")
-        rows.append([f"[{e['name']}]({e['snapshot']}/{README})",
-                     f"{std.get('describe')} ({str(std.get('commit'))[:8]})",
-                     str(match), str(passed)])
-    # A set that runs BNGsim outside its defaults says so here, not only in its
-    # own README: everywhere else every engine runs at its defaults.
-    suite_conventions = sorted({e["name"] for e in entries
-                                if e.get("conventions") == "sbml-test-suite"})
-    note = ([f"For {_join(suite_conventions)}, BNGsim runs in its SBML Test Suite mode, "
-             "which is not its default. We use this mode because the expected results of "
-             "the test suite use the constants of the SBML specification (for example, "
-             "its value of Avogadro's number). The set's page says what the mode changes. "
-             "Everywhere else, every simulator runs with its default settings.", ""]
-            if suite_conventions else [])
-    return ["", "## Standards conformance", "",
-            "We also ran published test sets in full. These results are not counted in the "
-            "totals above. Match is the number of test cases that the official scoring of "
-            "a test set accepts, and pass is the number that pass under the grading of "
-            "BNGsim's own test runner. The page for each set gives the result for every "
-            "test case.", "",
-            *note,
-            *_table(["test set", "version", "match", "pass"], "llrr", rows)]
+    scored = [e for e in entries if not (e.get("counts") or {}).get("classes")]
+    head_to_head = [e for e in entries if (e.get("counts") or {}).get("classes")]
+    lines = ["", "## Standards conformance", "",
+             "We also ran published test sets in full. These results are not counted in the "
+             "totals above.", ""]
+    if scored:
+        rows = []
+        for e in scored:
+            std = e.get("standard") or {}
+            counts = e.get("counts") or {}
+            official = counts.get("official") or {}
+            fair = (counts.get("fair") or {}).get("summary") or {}
+            fair_pass = (fair.get("bngsim") or {}).get("pass")
+            outcomes = counts.get("outcomes") or {}
+            match = official.get("match", outcomes.get("PASS", "–"))
+            passed = fair_pass if fair_pass is not None else outcomes.get("PASS", "–")
+            rows.append([f"[{e['name']}]({e['snapshot']}/{README})",
+                         f"{std.get('describe')} ({str(std.get('commit'))[:8]})",
+                         str(match), str(passed)])
+        # A set that runs BNGsim outside its defaults says so here, not only in its
+        # own README: everywhere else every engine runs at its defaults.
+        suite_conventions = sorted({e["name"] for e in scored
+                                    if e.get("conventions") == "sbml-test-suite"})
+        note = ([f"For {_join(suite_conventions)}, BNGsim runs in its SBML Test Suite mode, "
+                 "which is not its default. We use this mode because the expected results of "
+                 "the test suite use the constants of the SBML specification (for example, "
+                 "its value of Avogadro's number). The set's page says what the mode changes. "
+                 "Everywhere else, every simulator runs with its default settings.", ""]
+                if suite_conventions else [])
+        lines += ["Match is the number of test cases that the official scoring of a test "
+                  "set accepts, and pass is the number that pass under the grading of "
+                  "BNGsim's own test runner. The page for each set gives the result for "
+                  "every test case.", "",
+                  *note,
+                  *_table(["test set", "version", "match", "pass"], "llrr", rows)]
+    for e in head_to_head:
+        lines += _head_to_head_section(e)
+    return lines
 
 
 def _count_cell(recipe: str) -> str:

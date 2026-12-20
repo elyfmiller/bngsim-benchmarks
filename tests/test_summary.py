@@ -1218,3 +1218,50 @@ def test_the_standards_section_says_which_set_runs_in_the_suite_conventions():
     # A section whose sets all run at BNGsim's defaults has no such note.
     assert "SBML Test Suite mode" not in "\n".join(summary._standards_section(
         [{**entry, "name": "dsmts"}]))
+
+
+def test_a_head_to_head_set_shows_both_engines_points_not_a_fallback_score():
+    """The discontinuity set has no official or fair-runner score. Its row must
+    compare BNGsim with AMICI over all their points, not put one job-outcome
+    count in both the match and pass columns."""
+    entry = {
+        "name": "discontinuity",
+        "snapshot": "standards/discontinuity/bngsim-x",
+        "standard": {"describe": "d", "commit": "c"},
+        "counts": {
+            "classes": {
+                "bngsim": {"right": 80, "refused_as_owed": 5, "wrong_silent": 10,
+                          "refused": 5, "answered_where_none_exists": 2,
+                          "solver_failure": 3, "timeout": 1},
+                "amici": {"right": 70, "wrong_warned": 1, "wrong_silent": 20,
+                         "answered_where_none_exists": 4, "solver_failure": 6,
+                         "timeout": 2, "cannot_express": 3},
+            },
+            "cases_by_engine": {"bngsim": 3, "amici": 3},
+            "cases_with_points_by_engine": {"bngsim": 2, "amici": 2},
+            "points_by_engine": {"bngsim": 106, "amici": 106},
+            "set_cases": 3,
+            "amici_coverage": {"in": 2, "out": 1, "not_built": 0},
+            "owes_refusal": {"points_per_engine": 7},
+        },
+    }
+    lines = "\n".join(summary._standards_section([entry]))
+    assert "### discontinuity: BNGsim vs AMICI" in lines
+    assert "| test set | version | match | pass |" not in lines
+    assert ("| engine | cases | with points | points | right | refused as owed | "
+            "wrong (warned) | wrong (silent) | refused | answered where none exists | "
+            "solver failure | timeout | cannot express |") in lines
+    assert ("| BNGsim | 3 | 2 | 106 | 80 (75.5%) | 5 | 0 | 10 | 5 | 2 | 3 | 1 | 0 |"
+            ) in lines
+    assert ("| AMICI | 3 | 2 | 106 | 70 (66.0%) | 0 | 1 | 20 | 0 | 4 | 6 | 2 | 3 |"
+            ) in lines
+    assert "On the 7 points per engine where the case owes a refusal" in lines
+
+
+def test_the_published_discontinuity_row_shows_its_points_and_failures():
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    lines = "\n".join(summary._standards_section(idx["standards"]))
+    assert "| BNGsim | 102 | 93 | 15,326 | 11,774 (76.8%) |" in lines
+    assert "| AMICI | 101 | 92 | 15,324 | 11,431 (74.6%) |" in lines
+    # The old fallback: 18 case-job outcomes in both columns, and no failures.
+    assert "| 18 | 18 |" not in lines
