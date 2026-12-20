@@ -158,7 +158,20 @@ def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
      "missing output", "the time course returned is not at the requested times: 1001 times "
      "from 0 to 1000"),
     (_row(engine="amici", status="timeout", error="TIMEOUT: no result within the 3600 s budget"),
-     "timeout", "no result within the 3600 s budget"),
+     "too slow", "no result within the 3600 s budget"),
+    (_row(engine="copasi", status="crash", error="RuntimeError: COPASI steady state not found at point 0"),
+     "did not converge", "COPASI steady state not found at point 0"),
+    (_row(engine="amici", status="crash",
+          error="RuntimeError: AMICI steady state failed at point 0 with status -99"),
+     "did not converge", "AMICI steady state failed at point 0 with status -99"),
+    (_row(engine="roadrunner", status="crash",
+          error="RuntimeError: steadyState() failed: Jacobian matrix singular in NLEQ. "
+                "Failed to converge to steady state."),
+     "did not converge", "steadyState() failed: Jacobian matrix singular in NLEQ. "
+     "Failed to converge to steady state."),
+    (_row(engine="amici", status="crash",
+          error="OFF_MANIFOLD: at point 0 a conservation law's total moved"),
+     "wrong answer", "OFF_MANIFOLD: at point 0 a conservation law's total moved"),
     (_row(engine="nfsim", status="n/a", error="UNSUPPORTED: NFsim cannot replay it"),
      "unsupported", "NFsim cannot replay it"),
     (_row(engine="roadrunner", status="crash", error="OTHER_STATE: at point 7 it returned x"),
@@ -174,6 +187,27 @@ def test_engines_are_grouped_by_the_engine_their_variants_belong_to():
 ])
 def test_a_reference_row_says_what_it_got_wrong_in_one_line(row, kind, symptom):
     assert (a.kind(row), a.symptom(row)) == (kind, symptom)
+
+
+def test_non_default_modes_are_marked_apart():
+    assert a.is_extra_mode({"engine": "amici_newton"})
+    assert a.is_extra_mode({"engine": "amici_newton_only"})
+    assert a.is_extra_mode({"engine": "amici_newton", "setting": "amici-direct"})
+    assert not a.is_extra_mode({"engine": "amici_newton", "setting": "required"})
+    assert not a.is_extra_mode({"engine": "amici"})
+    assert not a.is_extra_mode({"engine": "run_network@nc=10"})
+
+
+def test_the_kind_of_wrong_answer_is_named():
+    assert a.subkind({"status": "crash", "error": "OFF_MANIFOLD: a conservation law moved"}) \
+        == "off the conservation laws"
+    assert a.subkind({"status": "crash", "error": "OTHER_STATE: an unstable steady state"}) \
+        == "a different steady state"
+    assert a.subkind({"status": "crash", "error": "NOT_A_STEADY_STATE: net rate"}) \
+        == "not a steady state"
+    assert a.subkind({"status": "DIFF", "attributed_to": "reference",
+                      "attribution": "steps over the event's discontinuity"}) \
+        == "event semantics"
 
 
 def test_a_row_that_got_nothing_wrong_has_no_kind():

@@ -16,18 +16,18 @@ We checked BNGsim's answers in 185 tests of 130 models in 13 suites. Each test r
 
 The table below gives the results of every simulator in the same tests. A simulator is counted once in each test, whichever of its modes ran.
 
-| simulator | version | tests | correct | wrong answer | crash | timeout | unsupported |
-|---|---|--:|--:|--:|--:|--:|--:|
-| **BNGsim** | 0.20.0 | 185 | 185 | 0 | 0 | 0 | 0 |
-| BioNetGen run_network | 2.9.5 | 110 | 110 | 0 | 0 | 0 | 0 |
-| libRoadRunner | 2.12.0 | 100 | 88 | 8 | 4 | 0 | 0 |
-| COPASI | 4.49.313 | 98 | 76 | 6 | 10 | 6 | 0 |
-| AMICI | 1.3.0 | 95 | 70 | 3 | 18 | 4 | 0 |
-| NFsim | 2.0.1 | 40 | 40 | 0 | 0 | 0 | 0 |
-| BioNetGen 3 (BNG3) | 3.0.0a1 | 19 | 17 | 0 | 2 | 0 | 0 |
-| PyBioNetFit + BioNetGen | 2.9.5 | 10 | 10 | 0 | 0 | 0 | 0 |
+| simulator | version | tests | correct | wrong answer | did not converge | crash | too slow | unsupported |
+|---|---|--:|--:|--:|--:|--:|--:|--:|
+| **BNGsim** | 0.20.0 | 185 | 185 | 0 | 0 | 0 | 0 | 0 |
+| BioNetGen run_network | 2.9.5 | 110 | 110 | 0 | 0 | 0 | 0 | 0 |
+| libRoadRunner | 2.12.0 | 100 | 88 | 10 | 2 | 0 | 0 | 0 |
+| COPASI | 4.49.313 | 98 | 76 | 6 | 8 | 2 | 6 | 0 |
+| AMICI | 1.3.0 | 95 | 88 | 2 | 1 | 0 | 4 | 0 |
+| NFsim | 2.0.1 | 40 | 40 | 0 | 0 | 0 | 0 | 0 |
+| BioNetGen 3 (BNG3) | 3.0.0a1 | 19 | 17 | 0 | 1 | 1 | 0 | 0 |
+| PyBioNetFit + BioNetGen | 2.9.5 | 10 | 10 | 0 | 0 | 0 | 0 | 0 |
 
-A simulator is run only in the tests to which it applies; for example, an SBML simulator is not run on a BioNetGen XML file. For BNGsim, correct means that the test judged its answer correct. For a reference simulator, correct means that it ran and agreed with BNGsim's checked answer. Wrong answer means that it disagreed with BNGsim while two other simulators agreed with BNGsim, that a review traced a disagreement to it, that it returned no value for a compared species or time, or that its steady state failed our direct check of the model's rates of change. Crash and timeout mean that it did not finish. Unsupported means that the simulator, or our code for running it, cannot run the model or protocol faithfully. Each failure of a reference simulator is listed, with its report to the simulator's developers, in [reference-failures.md](reference-failures.md).
+A simulator is run only in the tests to which it applies; for example, an SBML simulator is not run on a BioNetGen XML file. For BNGsim, correct means that the test judged its answer correct. For a reference simulator, correct means that it ran and agreed with BNGsim's checked answer. Wrong answer means that it disagreed with BNGsim while two other simulators agreed with BNGsim, that a review traced a disagreement to it, that it returned no value for a compared species or time, or that its steady state failed our direct check of the model's rates of change. Did not converge means the solver ran and reported that it could not reach a result; crash means it died or raised an unexpected error; too slow means it returned nothing within its time budget. Unsupported means that the simulator, or our code for running it, cannot run the model or protocol faithfully. Each failure of a reference simulator is listed, with its report to the simulator's developers, in [reference-failures.md](reference-failures.md).
 
 ## Suites
 
@@ -75,9 +75,9 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 | [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | ✓ | 0.00633 | 0.0835 (13×) | 0.0162 (2.6×) | 0.563 (89×) | 0.0144 (2.3×) | 0.251 (40×) |
 | [Faeder 2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl "early_fceri_signaling_faeder2003") | ✓ | 0.180 | 0.969 (5.4×) | 0.409 (2.3×) | 8.04 (45×) | 0.209 (1.2×) | 1.17 (6.5×) |
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | ✓ | 0.259 | 0.593 (2.3×) | 0.630 (2.4×) | 3.93 (15×) | 1.30 (5.0×) | 1.71 (6.6×) |
-| [Zhang 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl "endothelial_vegfr2_and_cd47_signaling_zhang2023") | ✓ | 0.379 | 80.2 (212×) | 1.47 (3.9×) | 118 (312×) | timeout | 109 (287×) |
-| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023") | ✓ | 1.38 | 132 (96×) | 24.2 (17×) | 1375 (994×) | timeout | crash |
-| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl "ksr1_raf_mek_inhibitor_response_imoto2026") | ✓ | 4.34 | 393 (91×) | 196 (45×) | timeout | timeout | crash |
+| [Zhang 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl "endothelial_vegfr2_and_cd47_signaling_zhang2023") | ✓ | 0.379 | 80.2 (212×) | 1.47 (3.9×) | 118 (312×) | too slow | 109 (287×) |
+| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023") | ✓ | 1.38 | 132 (96×) | 24.2 (17×) | 1375 (994×) | too slow | crash |
+| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl "ksr1_raf_mek_inhibitor_response_imoto2026") | ✓ | 4.34 | 393 (91×) | 196 (45×) | too slow | too slow | did not converge |
 
 ### [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -127,18 +127,18 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 |  | integration | ✓ | 0.0224 | 0.189 (8.4×) | 0.00135 (0.060×) | 0.0267 (1.2×) | 0.0233 (1.0×) | – | – |
 | [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl "tnf_tnfr1_sequential_binding_mcmillan2021") | amici-direct | ✓ | 0.0129 | 0.0781 (6.1×) | 0.000970 (0.075×) | 0.0248 (1.9×) | 0.0180 (1.4×) | 0.0301 (2.3×) | crash |
 |  | integration | ✓ | 0.0243 | 0.119 (4.9×) | 0.00200 (0.082×) | 0.0492 (2.0×) | 0.0296 (1.2×) | – | – |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | amici-direct | ✓ | 0.100 | 0.453 (4.5×) | wrong answer | crash | 0.0762 (0.76×) | 0.108 (1.1×) | crash |
-|  | integration | ✓ | 0.102 | 0.463 (4.5×) | wrong answer | crash | 0.0811 (0.79×) | – | – |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | amici-direct | ✓ | 0.609 | 2.36 (3.9×) | 0.265 (0.43×) | crash | 0.324 (0.53×) | 0.440 (0.72×) | crash |
-|  | integration | ✓ | 0.611 | 2.35 (3.8×) | 0.258 (0.42×) | crash | 0.317 (0.52×) | – | – |
-| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl "camkii_holoenzyme_activation_michalski2012_pp1") | amici-direct | ✓ | 0.815 | 2.37 (2.9×) | crash | 14.2 (17×) | 1.20 (1.5×) | crash | crash |
-|  | integration | ✓ | 0.829 | 2.38 (2.9×) | crash | 14.1 (17×) | 1.18 (1.4×) | – | – |
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | amici-direct | ✓ | 0.655 | 3.96 (6.0×) | wrong answer | crash | 0.424 (0.65×) | crash | crash |
-|  | integration | ✓ | 0.663 | 3.96 (6.0×) | wrong answer | crash | 0.424 (0.64×) | – | – |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl "tcr_signaling_bistability_lipniacki2008") | amici-direct | ✓ | 0.100 | 0.453 (4.5×) | wrong answer | did not converge | 0.0762 (0.76×) | 0.108 (1.1×) | crash |
+|  | integration | ✓ | 0.102 | 0.463 (4.5×) | wrong answer | did not converge | 0.0811 (0.79×) | – | – |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl "scaffolded_mapk_cascade_kocieniewski2012") | amici-direct | ✓ | 0.609 | 2.36 (3.9×) | 0.265 (0.43×) | did not converge | 0.324 (0.53×) | 0.440 (0.72×) | crash |
+|  | integration | ✓ | 0.611 | 2.35 (3.8×) | 0.258 (0.42×) | did not converge | 0.317 (0.52×) | – | – |
+| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl "camkii_holoenzyme_activation_michalski2012_pp1") | amici-direct | ✓ | 0.815 | 2.37 (2.9×) | wrong answer | 14.2 (17×) | 1.20 (1.5×) | crash | crash |
+|  | integration | ✓ | 0.829 | 2.38 (2.9×) | wrong answer | 14.1 (17×) | 1.18 (1.4×) | – | – |
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl "membrane_anchored_multisite_phosphorylation_dushek2011") | amici-direct | ✓ | 0.655 | 3.96 (6.0×) | wrong answer | did not converge | 0.424 (0.65×) | crash | crash |
+|  | integration | ✓ | 0.663 | 3.96 (6.0×) | wrong answer | did not converge | 0.424 (0.64×) | – | – |
 | [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | amici-direct | ✓ | 0.181 | 0.850 (4.7×) | 0.142 (0.79×) | 355 (1963×) | wrong answer | wrong answer | wrong answer |
 |  | integration | ✓ | 0.182 | 0.848 (4.7×) | 0.139 (0.77×) | 354 (1950×) | wrong answer | wrong answer | wrong answer |
-| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl "beta_catenin_destruction_complex_barua2013") | amici-direct | ✓ | 5.58 | 18.4 (3.3×) | crash | crash | 1.70 (0.30×) ✗ | wrong answer | wrong answer |
-|  | integration | ✓ | 5.53 | 18.5 (3.3×) | crash | crash | 1.69 (0.30×) | – | – |
+| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl "beta_catenin_destruction_complex_barua2013") | amici-direct | ✓ | 5.58 | 18.4 (3.3×) | did not converge | did not converge | 1.70 (0.30×) | crash | crash |
+|  | integration | ✓ | 5.53 | 18.5 (3.3×) | did not converge | did not converge | 1.69 (0.30×) | – | – |
 
 ### [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)
 
@@ -214,16 +214,16 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 |  | fitted | ✓ | 0.00556 | 0.0198 (3.6×) | wrong answer | 0.147 (26×) |
 | [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl "atf2_phosphoswitch_kirsch2020") | auto | ✓ | 0.0531 | 0.112 (2.1×) | – | 1.18 (22×) |
 |  | fitted | ✓ | 0.0217 | 0.0633 (2.9×) | – | 0.315 (15×) |
-| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl "multisite_egfr_phosphorylation_salazarcavazos2020") | auto | ✓ | 0.185 | 0.646 (3.5×) | timeout | 3.59 (19×) |
+| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl "multisite_egfr_phosphorylation_salazarcavazos2020") | auto | ✓ | 0.185 | 0.646 (3.5×) | too slow | 3.59 (19×) |
 |  | fitted | ✓ | 0.0568 | 0.271 (4.8×) | wrong answer | 0.884 (16×) |
 | [Rukhlenko 2022 (SKMEL-133)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl "cstar_skmel133_melanoma_rukhlenko2022") | auto | ✓ | 0.372 | 0.576 (1.5×) | – | 8.80 (24×) |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | auto | ✓ | 0.0927 | 0.225 (2.4×) | timeout | 3.74 (40×) |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl "shp2_regulation_and_function_barua2007") | auto | ✓ | 0.0927 | 0.225 (2.4×) | too slow | 3.74 (40×) |
 | [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl "cstar_trka_ngf_rukhlenko2022") | auto | ✓ | 2.85 | 3.35 (1.2×) | – | 38.7 (14×) |
 |  | fitted | ✓ | 0.312 | 0.635 (2.0×) | – | 3.53 (11×) |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl "cstar_trkb_bdnf_rukhlenko2022") | auto | ✓ | 5.56 | 6.71 (1.2×) | – | 91.1 (16×) |
 |  | fitted | ✓ | 0.619 | 1.32 (2.1×) | – | 7.99 (13×) |
-| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl "cell_cycle_oscillator_lang2024") | auto | ✓ | 8.72 | crash | timeout | 114 (13×) |
-| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | auto | ✓ | 6.00 | 19.5 (3.2×) | timeout | 169 (28×) |
+| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl "cell_cycle_oscillator_lang2024") | auto | ✓ | 8.72 | did not converge | too slow | 114 (13×) |
+| [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006") | auto | ✓ | 6.00 | 19.5 (3.2×) | too slow | 169 (28×) |
 
 Central FD means central finite differences. For N parameters, they take 2N ordinary simulations, which is how a user of that simulator would obtain the same sensitivities. The time given is 2N times the simulator's measured simulation time.
 
@@ -241,7 +241,7 @@ This suite tests ODE simulation of Antimony files converted from ode-net and ode
 | [Gianì 2019](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml "map3k8_vemurafenib_resistance_giani2019_antimony") | ✓ | 0.00989 | 0.00767 (0.78×) | 0.0881 (8.9×) | 0.0118 (1.2×) |
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl "combinatorial_egfr_signaling_blinov2006_antimony") | ✓ | 0.259 | 0.634 (2.4×) | 3.92 (15×) | 1.31 (5.0×) |
 | [Nishio 2008](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml "glucose_phosphotransferase_system_nishio2008_antimony") | ✓ | 0.00860 | 0.00724 (0.84×) | 0.112 (13×) | 0.0129 (1.5×) |
-| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023_antimony") | ✓ | 1.74 | 24.4 (14×) | timeout | timeout |
+| [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl "mapk_adaptive_resistance_frohlich2023_antimony") | ✓ | 1.74 | 24.4 (14×) | too slow | too slow |
 | [Ouzounoglou 2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony") | ✓ | 0.00258 | 0.00556 (2.2×) | 0.105 (41×) | 0.0227 (8.8×) |
 
 ### [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md)

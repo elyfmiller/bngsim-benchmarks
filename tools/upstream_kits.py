@@ -42,7 +42,7 @@ from bench import attribution, upstream  # noqa: E402  (both need only the stand
 
 LEDGER = Path("published") / "reference-failures.json"
 PLAN = "PLAN.md"
-SECTIONS = ("published", "screening", "bngsim_own")
+SECTIONS = ("published", "screening", "extra_modes", "bngsim_own")
 # Where each kind of kit runs on the cluster (``verify``): the benchmark's own pixi
 # environment (AMICI 1.3.0 since 2026-12-15, 1.2.0 with backported fixes before;
 # COPASI 4.49.313 since main 61c1d7d), the AMICI worktree it was built in first, or
@@ -104,7 +104,8 @@ def row_id(section: str, e: dict[str, Any]) -> str:
 def row_text(section: str, e: dict[str, Any]) -> str:
     """What an ``error`` pattern is searched in: a snapshot row's error (as the ledger
     matches an issue), a screening finding's symptom."""
-    if section == "published" or (section == "bngsim_own" and e.get("source") != "screening"):
+    if section in ("published", "extra_modes") or (
+            section == "bngsim_own" and e.get("source") != "screening"):
         return str(e.get("error") or "")
     return str(e.get("symptom") or "")
 

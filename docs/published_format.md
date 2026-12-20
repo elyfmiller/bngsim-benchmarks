@@ -136,6 +136,19 @@ BNGsim's agreement with one reference.
 | `issue` | upstream issues about this row's engine that this row matches, space-separated |
 | `bngsim_issue` | upstream issues about BNGsim's result on this job, space-separated (the same on every row of the job) |
 
+The raw `status` and `error` stay as scored. For readers, `attribution.kind` derives
+one of a finer vocabulary: `crash` (the engine or process died, or raised an
+unexpected error), `did not converge` (the solver ran and reported that it could not
+reach a result: a steady state not found, a Newton failure, an exhausted step
+budget), `too slow` (no result within the time budget, with where it stopped),
+`missing output` (no value for a compared species or time), `wrong answer` (a check
+proves the result wrong, with a sub-label: not a steady state, a different steady
+state from the one the initial state reaches, or off the conservation laws),
+`refuted`, `DIFF (attributed)`, or `unsupported`. A non-default configuration the
+harness adds (AMICI's `amici_newton` and `amici_newton_only` steady-state modes) is
+marked `extra`: it is reported in its own section, not in its engine's headline
+totals. A suite's own settings (run_network's N_c, AMICI's adjoint) are not extra.
+
 ## timing.csv
 
 One row per (problem, engine), BNGsim included, and in a `sens` suite one more per
@@ -343,9 +356,11 @@ drift from the data:
   `node_types` of the suites shown). It leads with **Correctness**: BNGsim's result
   totalled over the suites shown, then every simulator's result on the same jobs
   (`simulators`, from `summary.simulator_tally`: per simulator, its `versions`, the
-  `jobs` it ran in and how many were `correct`, a `wrong answer`, a `crash`, a
-  `timeout`, `unsupported` or `not judged`, each simulator counted once per job, at the
-  worst result of its modes). Then
+  `jobs` it ran in and how many were `correct`, a `wrong answer`, `did not converge`,
+  a `crash`, `too slow`, `unsupported` or `not judged`, each simulator counted once
+  per job, at the worst result of its modes). Only an engine's default or
+  suite-required configurations count toward these headline totals; extra modes are
+  reported apart. Then
   **Suites**: one compact table per suite, one row per model (and setting), the model
   named by its short label (`labels`, from a problem's `label`, else its first
   publication's first author and year, unique within a suite, else its id) linking to
@@ -380,11 +395,12 @@ drift from the data:
   job's record, any note) and its upstream issue, never blank: a link, or `not filed
   yet`. The counts per engine, with how many are not filed yet, lead. A failure our
   harness caused is not listed. The JSON has `engines` (`label`, `failures`,
-  `not_filed`), `published`, `screening` and `bngsim_screening` (each entry: `suite`,
+  `not_filed`), `published`, `screening`, `extra_modes` (the non-default
+  configurations, reported apart) and `bngsim_screening` (each entry: `suite`,
   `problem`, `model`, `setting`, `engine`, `engine_version`, `label`, `kind`,
-  `symptom`, `evidence`, `issue`; a published one also `snapshot`, `position`,
-  `variants`, `error`; a screening one `how`, how it was run) and `pins` (the engine
-  versions the environment pins now).
+  `subkind`, `symptom`, `evidence`, `issue`; a published one also `snapshot`,
+  `position`, `variants`, `error`, `extra`; a screening one `how`, how it was run)
+  and `pins` (the engine versions the environment pins now).
 
 `bench publish SUITE` regenerates all of them; `bench publish --index` regenerates them
 without publishing (`--offline`: judge by the release `index.json` records instead of

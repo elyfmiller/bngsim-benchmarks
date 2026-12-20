@@ -48,9 +48,16 @@ NOT_FILED = "not filed yet"
 
 # Who a disagreement is attributed to.
 WRONG = ("reference", "convention")
-# What a reference's failure is, for people (``kind``).
-KINDS = ("crash", "timeout", "missing output", "wrong answer", "refuted", "DIFF (attributed)",
-         "unsupported")
+# What a reference's failure is, for people (``kind``). ``timeout`` was the old
+# word for ``too slow``; it is gone from the vocabulary, and a screening entry
+# that still uses it is refused.
+KINDS = ("crash", "did not converge", "too slow", "missing output", "wrong answer",
+         "refuted", "DIFF (attributed)", "unsupported")
+# Configurations the harness adds beyond an engine's default or the method a
+# suite needs: AMICI's two direct Newton steady-state modes. Their results are
+# reported apart from the engine's headline totals (a suite's own settings, such
+# as run_network's N_c or AMICI's adjoint, are not extra: the suite asks for them).
+EXTRA_MODES = frozenset({"amici_newton", "amici_newton_only"})
 
 # The engine a row's name belongs to: a reference variant (run_network@nc=10,
 # run_network_fd, fd_roadrunner, amici_adjoint, amici_gradient) is its engine's;
@@ -492,6 +499,23 @@ def annotate(notes: Notes, row: dict[str, Any]) -> dict[str, Any]:
 _MISSING = re.compile(r"KeyError: \"?\[(?P<names>[^\]]*)\] not in index")
 _OFF_GRID = re.compile(r"output is not at the protocol's times: (?P<what>.*)")
 _STATE = re.compile(r"^(OTHER_STATE|NOT_A_STEADY_STATE): ")
+_OFF_MANIFOLD = re.compile(r"^OFF_MANIFOLD: ")
+# A solver that ran and reported that it could not reach a result: not a crash.
+_NONCONVERGENCE = re.compile(
+    r"steady state not found|Jacobian matrix singular|failed to converge"
+    r"|SteadyStateSolver failed|AMICI steady state failed"
+    r"|AMICI simulation failed with status -1\b|step budget|too much work",
+    re.I)
+
+
+def is_extra_mode(row: dict[str, Any]) -> bool:
+    """Whether ``row`` is a configuration the harness adds beyond the engine's
+    default or the suite's required method (``EXTRA_MODES``). The setting must be
+    the additive one: a suite that made such a mode its own required method would
+    not be extra."""
+    base = str(row.get("engine") or "").split("@", 1)[0]
+    setting = row.get("setting")
+    return base in EXTRA_MODES and (not setting or setting == "amici-direct")
 
 
 def kind(row: dict[str, Any]) -> str | None:
@@ -504,16 +528,45 @@ def kind(row: dict[str, Any]) -> str | None:
             return "refuted"
         return "DIFF (attributed)" if row.get("attributed_to") == "reference" else None
     if status == "timeout":
-        return "timeout"
+        return "too slow"
     if status == "n/a":
         return "unsupported"
     if status == "crash":
         if _MISSING.search(err) or _OFF_GRID.search(err):
             return "missing output"
-        if _STATE.search(err):
+        if _STATE.search(err) or _OFF_MANIFOLD.search(err):
             return "wrong answer"
+        if _NONCONVERGENCE.search(err):
+            return "did not converge"
         return "crash"
     return None
+
+
+def subkind_text(k: str | None, text: str) -> str:
+    """The kind of wrong answer in ``text`` (a row's error, or a screening
+    finding's symptom), for the ledger's ``what`` column."""
+    if k == "wrong answer":
+        if _OFF_MANIFOLD.search(text) or "conservation law" in text:
+            return "off the conservation laws"
+        if re.match(r"^OTHER_STATE: ", text) or "unstable steady state" in text:
+            return "a different steady state"
+        if re.match(r"^NOT_A_STEADY_STATE: ", text) or "not a steady state" in text:
+            return "not a steady state"
+    if k == "DIFF (attributed)":
+        low = text.lower()
+        if "event" in low:
+            return "event semantics"
+        if "conservation law" in low:
+            return "off the conservation laws"
+        if "steady state" in low:
+            return "steady state"
+    return ""
+
+
+def subkind(row: dict[str, Any]) -> str:
+    """``subkind_text`` for a correctness.csv row, with its reviewed attribution."""
+    text = f"{row.get('error') or ''} {row.get('attribution') or ''}"
+    return subkind_text(kind(row), text)
 
 
 # A job's scratch directory in a scrubbed error, which says nothing to a reader.

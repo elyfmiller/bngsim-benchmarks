@@ -308,9 +308,9 @@ def test_publish_writes_the_snapshot_readme_from_its_own_files(spec_data, write_
     assert "The outcome codes are in correctness.csv: 10 PASS." in text
     # A reference that timed out is the reference's failure, listed once per member
     # under its own heading, with an upstream issue or "not filed yet".
-    assert ("| COPASI 4.48.311 | 1 | model_01 | timeout | no result within the 3600 s "
+    assert ("| COPASI 4.48.311 | 1 | model_01 | too slow | no result within the 3600 s "
             "per-engine budget | not filed yet |") in text
-    assert text.count("| timeout | no result within the 3600 s") == 10
+    assert text.count("| too slow | no result within the 3600 s") == 10
     assert "10 failures, each the reference's own, not BNGsim's: COPASI 4.48.311 10 (10 not "\
         "filed yet)." in text
     # Absolute times; the speedup only derived from them.
@@ -339,7 +339,7 @@ def test_a_diff_a_withheld_timing_and_a_reference_that_does_not_apply(spec_data,
     assert "- **BNGsim correct: 9 of 10**" in text and "- **BNGsim wrong: 1**:" in text
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 DIFF." in text
     assert ("| 2 | [model_02](https://github.com/owner/models/blob/" + "a" * 40
-            + "/models/m2/m2.bngl) | 9 / 14 | wrong (DIFF) |  | DIFF (species) | timeout |"
+            + "/models/m2/m2.bngl) | 9 / 14 | wrong (DIFF) |  | DIFF (species) | too slow |"
             ) in text
     # The one BNGsim got wrong is named, with how far off, and linked to its record.
     assert ("  - #2 model_02: disagrees with roadrunner (max error / peak 0.25; failed the "
@@ -961,7 +961,7 @@ def test_bngsims_result_on_a_job(rows, caps, result):
       _r("REFERENCE_FAILED", "amici")], ["steady_state"],
      {"bngsim": "correct", "roadrunner": "correct", "amici": "crash"}),
     ([_r("PASS", "run_network@nc=10"), _r("PASS", "run_network@nc=30", "timeout")], ["psa"],
-     {"bngsim": "correct", "run_network": "timeout"}),
+     {"bngsim": "correct", "run_network": "too slow"}),
     # What our harness cannot run is unsupported, not a failure of the engine's.
     ([_r("PASS", "nfsim"), _r("PASS", "run_network", "n/a", attributed_to="harness")], ["nf"],
      {"bngsim": "correct", "nfsim": "correct", "run_network": "unsupported"}),
@@ -979,6 +979,17 @@ def test_bngsims_result_on_a_job(rows, caps, result):
 ])
 def test_each_simulators_result_on_a_job(rows, caps, expected):
     assert summary.simulator_results(rows, caps) == expected
+
+
+def test_headline_results_leave_out_non_default_modes():
+    rows = [_r("REFERENCE_FAILED"),
+            _r("REFERENCE_FAILED", "amici_newton", "crash"),
+            _r("REFERENCE_FAILED", "amici_newton_only", "crash"),
+            _r("REFERENCE_FAILED", "amici")]
+    assert summary.simulator_results(rows, ["steady_state"]) == {
+        "bngsim": "correct", "roadrunner": "correct", "amici": "crash"}
+    assert summary.simulator_results(rows, ["steady_state"], headline=True) == {
+        "bngsim": "correct", "roadrunner": "correct", "amici": "correct"}
 
 
 def test_the_simulator_tally_adds_up_over_the_shown_suites():
@@ -1034,6 +1045,7 @@ def test_a_single_amici_mode_failure_names_the_mode():
                engine_version="1.2.0", error="RuntimeError: off the manifold")]
     [one] = summary.collapse(summary.reference_failures(rows))
     assert one["variants"] == ["amici_newton"]
+    assert one["extra"] is True
     assert one["symptom"].startswith("in amici_newton: ")
 
 
@@ -1078,7 +1090,7 @@ def test_an_attributed_diff_reads_correct_and_names_the_reference_and_the_eviden
             "(below))") in text
     assert ("- #2 model_02, libRoadRunner 2.11.0: steps over the stimulus "
             "([evidence](https://example.org/note))") in text
-    assert "| correct (attributed) | DIFF, attributed | timeout |" in text
+    assert "| correct (attributed) | DIFF, attributed | too slow |" in text
     assert ("| libRoadRunner 2.11.0 | 2 | model_02 | DIFF (attributed) | steps over the "
             "stimulus | not filed yet |") in text
     # The raw verdict is still the CSV's.
