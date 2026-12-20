@@ -254,6 +254,23 @@ read against how much of the run it actually scaled.
 A correctness job's come from each variant's `engines` entry (else `psa.accuracy`), a
 timing's from its `references`.
 
+**The PSA table.** `published/psa-net/<label>/README.md` gives, per model and N_c,
+BNGsim's and run_network's warm median per trajectory and their ratio, gated on the
+cross-engine correctness check at that N_c: a timing is shown only where the check
+passed and both engines were timed, and the last column says why a row is blank.
+The ∞ row is each engine's exact SSA under the PSA suite's own protocol and horizons,
+timed in the same interleave, so it is a like-for-like anchor rather than the ssa-net
+suite's exact row. *BNGsim vs run_network* is run_network's per-trajectory time over
+BNGsim's (above 1, BNGsim is faster); *vs own exact* is BNGsim's exact SSA time over
+its PSA time. *events* is bngsim's median exact/scaled event count per trajectory, the
+diagnostic `speedup_median` of psa.csv, not a wall-clock speed-up. Accuracy against
+each engine's own exact SSA is reported, not gated: *means vs exact* is the means-only
+permutation max-T test, *mean shift d* is the largest |mean PSA − mean exact| in
+exact-SD units with its standard error, and *variance ratio* is the median and largest
+PSA/exact variance ratio over cells. The landing page's PSA table gives the same
+per-trajectory warm times and BNGsim-vs-run_network ratios, with the one-shot cost per
+timed ensemble (`cold/ens`) from #224.
+
 ## Older snapshots
 
 The snapshots published before December 2026 (bngsim 0.17.2) are regenerated with
@@ -394,7 +411,10 @@ drift from the data:
   end-to-end rows also show each backend's final/best objective; fixed-point rows
   compare the shared parameter vectors and have no single objective. A `psa` suite's
   table shows BNGsim's time at each N_c beside its exact SSA, with whether the scaled
-  means agree with the exact ones. Then **Sweeps** (the figures first, the table of the
+  means agree with the exact ones. A `psa` suite's table gives BNGsim's and
+  run_network's warm cost per trajectory at each N_c and at exact (∞), with BNGsim's
+  speed-up over run_network where the cross-engine check passed, its one-shot cost per
+  timed ensemble, and whether the scaled means agree with the exact ones. Then **Sweeps** (the figures first, the table of the
   sweeps behind them folded), **Parameter sharding**, **Standards conformance**,
   **Showcases** (a pointer to `showcases/`, when it holds a study), and last
   **Status**, every suite's snapshot, whether it is shown and why it is out of date.
