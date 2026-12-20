@@ -34,7 +34,12 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 
 AMICI is the one engine with two sweeps on each of its corpora: `amici-ode-*` for
 plain ODE integration and `amici-sens-*` for full forward sensitivities. The names
-say which is which, and the published sections carry the same names.
+say which is which, and the published sections carry the same names. The two do
+not share compiled AMICI models: the build cache's key includes
+`generate_sensitivity_code`, the observation model and fixed parameters, so a plain
+ODE build is made for `amici-ode-*` even where `amici-sens-*` has already compiled
+the same SBML. A sensitivity build can run a plain trajectory, but it is not the
+build a plain-ODE user would make, and its compile cost is not the plain one's.
 
 Why each:
 
