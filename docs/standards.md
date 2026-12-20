@@ -82,6 +82,11 @@ Published snapshots are `published/standards/sbml-semantic/<build>/` with
 `README.md`, and the scrubbed payloads. `published/index.json` gains a
 `standards` array; the core `suites` array is unchanged.
 
+A release run includes the set: `tools/release_run.py publish` checks the record
+and its payloads against the frozen run and, on a compute node, runs `bench
+standards fetch`, `bench standards run` and `bench standards score` when they are
+missing or stale, then publishes the snapshot with the suites.
+
 ### Measured result
 
 On the pinned bngsim 0.20.0 build `ffa0ddc5ec43` and suite `473e119d`, in the
@@ -225,6 +230,11 @@ Results are `results/standards/sens-conformance/`:
 `record.json`. Published snapshots are
 `published/standards/sens-conformance/<build>/` with `conformance.csv` and the
 scrubbed records.
+
+A release run includes the set: `tools/release_run.py publish` checks the record
+against the frozen bngsim/AMICI environment and, on a compute node, runs `bench
+sens-conformance prepare` and `bench sens-conformance run` when the results are
+missing or stale, then publishes the snapshot with the suites.
 
 ### Measured result
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Re-run every suite, sweep and the DSMTS conformance set for a new bngsim release:
-check, bump, launch, status, publish.
+"""Re-run every suite, sweep, standards conformance set and parameter sharding for
+a new bngsim release: check, bump, launch, status, publish.
 
     release_run.py check                is a bngsim release waiting? (exit 0: no; 10: a release
                                         to bump to; 11: the pinned release is measured nowhere
@@ -10,14 +10,17 @@ check, bump, launch, status, publish.
                                         the sweeps' launch (tools/sweeps_run.py)
     release_run.py bump VERSION         pin it on a new branch: lock, install, doctor, commit
     release_run.py launch VERSION       once the bump is merged: freeze the code and submit the run
-    release_run.py status VERSION       where the run's Slurm jobs, suites, sweeps and DSMTS stand
-    release_run.py publish VERSION      publish every complete suite, sweep and DSMTS set on a new branch
+    release_run.py status VERSION       where the run's Slurm jobs, suites, sweeps, standards
+                                        and parameter sharding stand
+    release_run.py publish VERSION      publish every complete suite, sweep, standards set and
+                                        parameter-sharding snapshot on a new branch
     release_run.py estimate             what a run costs, from the jobs' estimates
 
 A run is correctness on any node, then timing on the timing nodes, then a report:
 
     launch    -> correctness arrays (slurm.correctness.yaml; units too long for it in a
-                 second array, slurm.correctness-long.yaml), the suites and DSMTS
+                 second array, slurm.correctness-long.yaml), the suites, the opt-in
+                 standards jobs and parameter sharding
               -> chain job, after the correctness arrays (afterany)
     chain     -> timing arrays (slurm.yaml; slurm.timing-long.yaml for units too long)
               -> collect job, after the timing arrays (afterany)
@@ -102,6 +105,12 @@ STATE = "release-run"  # scripts, logs, doctor output and the report (git-ignore
 # Their jobs are opt-in, so each is named by its pattern (bench submit 'dsmts/',
 # bench submit 'discontinuity/').
 STANDARDS = ("dsmts", "discontinuity")
+# The other published artifacts a release covers. The first two are standalone
+# commands, not bench submit patterns: publish runs them on a compute node when
+# their results are missing or stale. sens_shard's are ordinary jobs selected by
+# pattern, so launch submits them with the suites and the chain times them.
+EXTRA_STANDARDS = ("sbml-semantic", "sens-conformance")
+SHARDING_PATTERN = "sens_shard/"
 # The sweeps' manifest (tools/sweeps_run.py), in the same run worktree, or in a worktree of
 # their own (<home>/sweeps-bngsim-VERSION) when they were launched without a release run.
 SWEEPS_MANIFEST = "SWEEPS.json"
@@ -168,6 +177,8 @@ DEFAULT_PYTHON = "pixi run --frozen python"
 INSTALL_MINUTES = 120
 DOCTOR_MINUTES = 20
 STEP_MINUTES = 60
+# Publishing may first run the standalone standards on the compute node.
+PUBLISH_MINUTES = 240
 CHAIN_TIME = "1:00:00"
 COLLECT_TIME = "4:00:00"
 
@@ -1074,6 +1085,16 @@ class Run:
         return list(self.manifest.get("standards") or [])
 
     @property
+    def extra_standards(self) -> list[str]:
+        """Standalone standards artifacts this run publishes (empty for an older run)."""
+        return list(self.manifest.get("extra_standards") or [])
+
+    @property
+    def sharding(self) -> bool:
+        """Whether this run includes the sens_shard jobs (false for an older run)."""
+        return bool(self.manifest.get("sharding"))
+
+    @property
     def round(self) -> int:
         return int(self.manifest.get("round") or 1)
 
@@ -1090,6 +1111,12 @@ class Run:
         if not path.is_file():
             raise DriverError(f"no {MANIFEST} in {self.path}: launch the run first")
         self.manifest = json.loads(path.read_text(encoding="utf-8"))
+        # A run launched with --results records it; status and publish must use that
+        # directory, not silently fall back to the worktree's results/. The default
+        # needs no override (and keeps the commands' usual shape).
+        recorded = self.manifest.get("results")
+        if self.results is None and recorded and Path(recorded) != self.path / "results":
+            self.results = Path(recorded)
         return self
 
     def save(self) -> None:
@@ -2337,7 +2364,8 @@ def cmd_launch(args: argparse.Namespace) -> int:
             "schema": SCHEMA, "version": version, "commit": commit, "worktree": str(run.path),
             "results": str(run.results or run.path / "results"), "created": now(),
             "dry_run": run.dry, "round": 1, "suites": suite_names(run.path),
-            "standards": list(STANDARDS),
+            "standards": list(STANDARDS), "extra_standards": list(EXTRA_STANDARDS),
+            "sharding": True,
             "configs": sorted(configs), "bench": args.bench or DEFAULT_BENCH,
             "python": args.python or DEFAULT_PYTHON, "mail": not args.no_mail,
             "mail_user": args.mail_user,
@@ -2360,7 +2388,8 @@ def cmd_launch(args: argparse.Namespace) -> int:
         submit_phase(run, kind="correctness", role="correctness",
                      config=run.config(CORRECTNESS_CONFIG),
                      long_config=run.config(CORRECTNESS_LONG_CONFIG),
-                     patterns=[*run.suites, *(f"{s}/" for s in run.standards)],
+                     patterns=[*run.suites, *(f"{s}/" for s in run.standards),
+                              *([SHARDING_PATTERN] if run.sharding else [])],
                      budget=budget or None,
                      own_configs=(run.config(TIMING_CONFIG), run.config(TIMING_LONG_CONFIG)))
         _submit_chain(run)
@@ -2561,7 +2590,7 @@ def launch_plan(run: Run, args: argparse.Namespace) -> dict[str, Any]:
                                  check=False, log=f"plan-timing-assumed-r{run.round}-{n}.txt")
             return parse_submit(done.out)
 
-        got = assumed(run.suites, 1)
+        got = assumed([*run.suites, *([SHARDING_PATTERN] if run.sharding else [])], 1)
         own_units = own_prefixes(run)
         if got["directory"] and own_units:
             # The models with a node of their own are timed in their own tasks.
@@ -2667,12 +2696,16 @@ def cmd_chain(args: argparse.Namespace) -> int:
     run = _attach(args)
     ok = True
     try:
-        run.run_bench(["rescore", *run.suites], log=f"rescore-chain-r{run.round}.txt")
+        run.run_bench(["rescore", *run.suites,
+                       *([SHARDING_PATTERN] if run.sharding else [])],
+                      log=f"rescore-chain-r{run.round}.txt")
         replan_for_timing(run, other=lambda: sweeps_manifest(run.path, run.path.parent,
                                                              run.manifest.get("version")),
                           writer="tools/release_run.py chain", what="the suites' timing arrays")
         submit_phase(run, kind="timing", role="timing", config=run.config(TIMING_CONFIG),
-                     long_config=run.config(TIMING_LONG_CONFIG), patterns=run.suites,
+                     long_config=run.config(TIMING_LONG_CONFIG),
+                     patterns=[*run.suites,
+                              *([SHARDING_PATTERN] if run.sharding else [])],
                      exclude=own_prefixes(run))
     except Exception as exc:  # noqa: BLE001 - recorded, then the report still runs
         ok = False
@@ -2730,7 +2763,9 @@ def hand_over(track: Any, other: Any, *, what: str) -> None:
 
 def cmd_collect(args: argparse.Namespace) -> int:
     run = _attach(args)
-    run.run_bench(["rescore", *run.suites], log=f"rescore-collect-r{run.round}.txt", check=False)
+    run.run_bench(["rescore", *run.suites,
+                   *([SHARDING_PATTERN] if run.sharding else [])],
+                  log=f"rescore-collect-r{run.round}.txt", check=False)
     run.run_bench(["gather", "--reports", str(run.path / "reports")],
                   log=f"gather-r{run.round}.txt", check=False)
     report = write_report(run)
@@ -2814,6 +2849,24 @@ def suite_states(run: Run) -> dict[str, Any]:
                 open_jobs.append({"job": j.id, "state": state, "reason": st.reason})
         out[suite] = {"jobs": len(sj), "states": counts, "complete": not open_jobs,
                       "open": open_jobs}
+    if run.sharding:
+        sj = [j for j in all_jobs if j.id.startswith(SHARDING_PATTERN)]
+        counts = {}
+        states = []
+        open_jobs = []
+        for j in sj:
+            st = results.status(j, res, fps, by_id, attributions=notes)
+            counts[st.state] = counts.get(st.state, 0) + 1
+            states.append(st.state)
+            # sharding.publish is all-or-nothing: every job must be fresh. A timing
+            # blocked by a correctness DIFF is not publishable, unlike a suite's.
+            if st.state != "fresh":
+                open_jobs.append({"job": j.id, "state": st.state, "reason": st.reason})
+        out["sens_shard"] = {"jobs": len(sj), "states": counts,
+                             "complete": bool(sj) and all(s == "fresh" for s in states),
+                             "open": open_jobs}
+    for name in run.extra_standards:
+        out[name] = _extra_state(run, name)
     return out
 
 
@@ -3552,12 +3605,236 @@ def _publish_discontinuity(run: Run, pub: Path) -> tuple[bool, str]:
     return True, f"{len(list(dest.iterdir()))} snapshot"
 
 
-def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
-    """``bench publish`` of every suite and conformance set into the publication
-    worktree, then the index, and one commit; its body, or None when nothing is
-    complete. Each suite snapshot's manifest.json says what the release run cost
-    (``release_run_cost``)."""
+EXTRA_FILES = {
+    "sbml-semantic": ("record.json", "sbml_test_suite_results.json",
+                      "score_results.json"),
+    "sens-conformance": ("record.json", "oracle.json", "fixtures.json",
+                         "arbitration.json"),
+}
+SBML_SELECTION = {"effort": "high", "quick": 0, "case": "", "tag_prefix": ""}
+SENS_SELECTION = {"kind": "all", "case": ""}
+
+
+def _extra_results(run: Run, name: str) -> Path:
+    return (run.results or run.path / "results") / "standards" / name
+
+
+def _extra_complete(run: Run, name: str) -> bool:
+    """Whether a standalone standard's result payloads are all present."""
+    files = EXTRA_FILES.get(name, ())
+    return bool(files) and all((_extra_results(run, name) / f).is_file() for f in files)
+
+
+def _extra_current(run: Run, name: str) -> tuple[bool, str]:
+    """Whether a standalone standard is complete and current for this run's frozen
+    harness, and, when it is not, why. Runs in the run's environment (``suite_states``)."""
+    files = EXTRA_FILES.get(name, ())
+    if not files:
+        return False, f"unknown standard {name}"
+    missing = [f for f in files if not (_extra_results(run, name) / f).is_file()]
+    if missing:
+        return False, "missing " + ", ".join(missing)
+    record = read_json(_extra_results(run, name) / "record.json")
+    if record is None:
+        return False, "record.json is unreadable"
+    try:
+        from bench import sens_conformance, standards
+    except Exception as exc:  # noqa: BLE001 - a missing harness is not current
+        return False, f"cannot import the run's harness: {type(exc).__name__}: {exc}"
+    if name == "sbml-semantic":
+        if record.get("name") != standards.NAME:
+            return False, f"record.json is for {record.get('name')}, not {standards.NAME}"
+        if record.get("conventions") != standards.CONVENTIONS:
+            return False, "record.json used different SBML conventions"
+        if record.get("selection") != SBML_SELECTION:
+            return False, "record.json is a subset, not the full SBML semantic selection"
+        for key, filename in (("fair", "sbml_test_suite_results.json"),
+                              ("official", "score_results.json")):
+            entry = (record.get("files") or {}).get(key) or {}
+            payload = _extra_results(run, name) / filename
+            if not entry.get("sha256") or standards.sha256_file(payload) != entry["sha256"]:
+                return False, f"{filename} does not match record.json"
+        if not standards._current(record):
+            return False, "record.json is stale for this run's bngsim and SBML suite"
+        return True, "complete and current"
+    if record.get("name") != sens_conformance.NAME:
+        return False, f"record.json is for {record.get('name')}, not {sens_conformance.NAME}"
+    if record.get("selection") != SENS_SELECTION:
+        return False, "record.json is a subset, not the full sensitivity conformance selection"
+    if not sens_conformance.current(record):
+        return False, "record.json is stale for this run's bngsim and AMICI"
+    return True, "complete and current"
+
+
+def _extra_state(run: Run, name: str) -> dict[str, Any]:
+    """One standalone standard as a status row: one artifact, missing/stale/fresh."""
+    ok, why = _extra_current(run, name)
+    state = "fresh" if ok else ("missing" if why.startswith("missing ") else "stale")
+    return {"jobs": 1, "states": {state: 1}, "complete": ok,
+            "open": [] if ok else [{"job": name, "state": state, "reason": why}]}
+
+
+def _extra_states_for_publish(run: Run) -> dict[str, Any] | None:
+    """The standalone standards' states from the frozen run environment, or None when
+    the run's ``suites`` command could not answer (an old harness, a failed step)."""
+    if not run.extra_standards:
+        return {}
+    done = SHELL.run(_driver(run, "suites"), cwd=run.path, env=clean_env(), check=False,
+                     log=run.state / "logs" / "suites-publish.txt")
+    if done.returncode != 0:
+        return None
+    try:
+        data = json.loads(done.out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return None
+    return {name: data.get(name) for name in run.extra_standards}
+
+
+def _failure_text(r) -> str:
+    why = [ln for ln in (r.err or r.out).strip().splitlines()
+           if ln.strip() and not ln.lstrip().startswith("WARN ")]
+    return " ".join(why[:2])[:300] or f"exit {r.returncode}"
+
+
+def _run_extra_standard(run: Run, name: str, *, force: bool = False) -> tuple[bool, str]:
+    """Run a standalone standard on the compute node when its results are missing or
+    stale. These two standards are commands, not ``bench submit`` patterns.
+    Publishing runs on a compute node, so it can produce them in the frozen run
+    worktree before it publishes them; a complete result is reused unless ``force``
+    is set, and a dry run never executes them.
+    """
+    if not force and _extra_complete(run, name):
+        return True, "results already complete"
+    if run.manifest.get("dry_run"):
+        return False, "a dry run has no results"
+    cache = run.path / ".cache"
+    results = _extra_results(run, name)
+    if name == "sbml-semantic":
+        commands = [
+            ["standards", "fetch", "--cache", str(cache)],
+            ["standards", "run", "--cache", str(cache), "--results", str(results)],
+            ["standards", "score", "--cache", str(cache), "--results", str(results)],
+        ]
+    elif name == "sens-conformance":
+        commands = [
+            ["sens-conformance", "prepare", "--cache", str(cache)],
+            ["sens-conformance", "run", "--cache", str(cache),
+             "--results", str(results)],
+        ]
+    else:
+        return False, f"unknown standard {name}"
+    for i, argv in enumerate(commands, 1):
+        r = run.run_bench(argv, check=False, log=f"{name}-{i}.txt")
+        if r.returncode != 0:
+            return False, _failure_text(r)
+    missing = [f for f in EXTRA_FILES[name]
+               if not (_extra_results(run, name) / f).is_file()]
+    if missing:
+        return False, ("the commands finished but results are incomplete: missing "
+                       + ", ".join(missing))
+    if read_json(_extra_results(run, name) / "record.json") is None:
+        return False, "the commands finished but record.json is unreadable"
+    return True, "commands finished; results written"
+
+
+def _prepare_extra_standards(run: Run) -> dict[str, tuple[bool, str]]:
+    """Run the standalone standards whose results are missing or stale, on the
+    compute node, before the publication worktree exists. Returns each one's
+    publishability and why. The states come from the frozen run environment; if it
+    cannot answer, a complete result is reused and a missing one is run."""
+    if not run.extra_standards:
+        return {}
+    states = _extra_states_for_publish(run)
+    prepared: dict[str, list[Any]] = {}
+    ran = []
+    for name in run.extra_standards:
+        state = (states or {}).get(name)
+        if state is not None and state.get("complete"):
+            prepared[name] = [True, "results already complete and current"]
+            continue
+        ok, info = _run_extra_standard(run, name, force=state is not None)
+        prepared[name] = [ok, info]
+        if ok:
+            ran.append(name)
+    if ran:
+        after = _extra_states_for_publish(run)
+        if after is not None:
+            for name in ran:
+                state = after.get(name)
+                if state is None:
+                    prepared[name] = [False, "could not check the results after running"]
+                elif not state.get("complete"):
+                    why = "; ".join(str(o.get("reason") or o.get("state"))
+                                    for o in state.get("open") or []) or "not current"
+                    prepared[name] = [False, f"results written but not current: {why}"]
+                else:
+                    prepared[name] = [True, "results written and current"]
+    return {name: (bool(ok), str(info)) for name, (ok, info) in prepared.items()}
+
+
+def _publish_extra_standard(run: Run, pub: Path, name: str) -> tuple[bool, str]:
+    """Publish one standalone standard into the publication worktree."""
+    tmp = pub / f".{name}-publish"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    results = _extra_results(run, name)
+    command = "standards" if name == "sbml-semantic" else name
+    r = run.run_bench(
+        [command, "publish", "--results", str(results), "--out", str(tmp),
+         "--root", str(run.path)],
+        check=False, log=f"publish-{name}.txt")
+    if r.returncode != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False, _failure_text(r)
+    src = tmp / "standards" / name
+    if not src.is_dir():
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False, f"the publish command wrote no {name} snapshot"
+    dest = pub / "published" / "standards" / name
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dest)
+    shutil.rmtree(tmp)
+    return True, f"{len(list(dest.iterdir()))} snapshot"
+
+
+def _publish_sharding(run: Run, pub: Path) -> tuple[bool, str]:
+    """Publish the sens_shard snapshot into the publication worktree."""
+    tmp = pub / ".sharding-publish"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    results = run.results or run.path / "results"
+    r = run.run_bench(
+        ["sharding", "publish", "--problems", str(run.path / "problems"),
+         "--results", str(results), "--out", str(tmp), "--root", str(run.path)],
+        check=False, log="publish-sharding.txt")
+    if r.returncode != 0:
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False, _failure_text(r)
+    src = tmp / "sharding"
+    if not src.is_dir():
+        shutil.rmtree(tmp, ignore_errors=True)
+        return False, "the publish command wrote no sharding snapshot"
+    dest = pub / "published" / "sharding"
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, dest)
+    shutil.rmtree(tmp)
+    return True, f"{len(list(dest.iterdir()))} snapshot"
+
+
+def _publish_suites(run: Run, pub: Path, version: str,
+                    prepared: dict[str, tuple[bool, str]] | None = None) -> list[str] | None:
+    """``bench publish`` of every suite, the standards sets and parameter sharding
+    into the publication worktree, then the index, and one commit; its body, or
+    None when nothing is complete. Each suite snapshot's manifest.json says what
+    the release run cost (``release_run_cost``). ``prepared`` is the standalone
+    standards' state from ``_prepare_extra_standards``."""
     done, skipped = [], []
+    if prepared is None:
+        prepared = _prepare_extra_standards(run)
     cost = read_cost(run.path / MANIFEST, suite_groups(run.path), by="suites")
     for suite in run.suites:
         r = run.run_bench(["publish", suite, "--offline", "--out", str(pub / "published")],
@@ -3584,8 +3861,30 @@ def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
         else:
             skipped.append((name, info))
             say(f"NOT published {name}: {info}")
-    if not done and not standards_done:
-        say("no suite or conformance set is complete: nothing published")
+    for name in run.extra_standards:
+        ok, info = prepared.get(name, (False, "not prepared"))
+        if not ok:
+            skipped.append((name, info))
+            say(f"NOT published {name}: {info}")
+            continue
+        ok, info = _publish_extra_standard(run, pub, name)
+        if ok:
+            standards_done.append((name, info))
+            say(f"published {name} ({info})")
+        else:
+            skipped.append((name, info))
+            say(f"NOT published {name}: {info}")
+    sharding_done = []
+    if run.sharding:
+        ok, info = _publish_sharding(run, pub)
+        if ok:
+            sharding_done.append(("parameter sharding", info))
+            say(f"published parameter sharding ({info})")
+        else:
+            skipped.append(("parameter sharding", info))
+            say(f"NOT published parameter sharding: {info}")
+    if not done and not standards_done and not sharding_done:
+        say("no suite, standard or sharding result is complete: nothing published")
         return None
     run.run_bench(["publish", "--index", "--out", str(pub / "published")], log="publish-index.txt")
     rep = {}
@@ -3601,7 +3900,8 @@ def _publish_suites(run: Run, pub: Path, version: str) -> list[str] | None:
     body = [f"bench publish on the results of the bngsim {version} release run (commit",
             f"{run.manifest['commit'][:12]}; docs/release_run.md), then bench publish --index.", "",
             *[f"- {s}{tally(s)}" for s in done],
-            *[f"- {s}: {what}" for s, what in standards_done]]
+            *[f"- {s}: {what}" for s, what in standards_done],
+            *[f"- {s}: {what}" for s, what in sharding_done]]
     if skipped:
         body += ["", "Not published, not complete and current:",
                  *[f"- {s}: {w}" for s, w in skipped]]
@@ -3706,9 +4006,10 @@ def free_branch(repo: Path, branch: str, main: str) -> None:
 
 
 def cmd_publish(args: argparse.Namespace) -> int:
-    """Every complete suite (``bench publish``), the DSMTS conformance set and every
-    complete sweep (``bench sweep publish``), on a new branch, one commit each; what is
-    not complete is listed."""
+    """Every complete suite (``bench publish``), the standards sets, parameter
+    sharding and every complete sweep (``bench sweep publish``), on a new branch,
+    one commit each; what is not complete is listed. The standalone standards are
+    run on the compute node first when their results are missing or stale."""
     version = _version(args.version)
     if args.sweeps_only and args.no_sweeps:
         raise DriverError("--sweeps-only and --no-sweeps leave nothing to publish")
@@ -3741,7 +4042,10 @@ def cmd_publish(args: argparse.Namespace) -> int:
         # Before going to a compute node: what the remote's main has merged and publishes.
         git(repo, "fetch", "--quiet", args.remote, check=False)
     if not in_allocation() and not args.here:
-        return reexec_on_node(args, load_yaml(base.config(CORRECTNESS_CONFIG)), STEP_MINUTES)
+        return reexec_on_node(args, load_yaml(base.config(CORRECTNESS_CONFIG)), PUBLISH_MINUTES)
+    # Before the publication worktree exists: the standalone standards may need to
+    # run, and an interrupted publish must not leave a worktree the next one refuses.
+    prepared = _prepare_extra_standards(run) if run is not None else {}
     free_branch(repo, branch, f"{args.remote}/main")
     commit = base.manifest["commit"]
     if run is not None and sweeps is not None and sweeps.manifest.get("commit") != commit:
@@ -3751,7 +4055,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
     git(repo, "worktree", "add", "--quiet", "-b", branch, str(pub), commit)
     body: list[str] = []
     if run is not None:
-        body += _publish_suites(run, pub, version) or []
+        body += _publish_suites(run, pub, version, prepared) or []
     pending: list[tuple[str, str]] = []
     if sweeps is not None:
         sbody, pending = _publish_sweeps(sweeps, sr, pub, version, names, on_main=on_main,
@@ -4219,6 +4523,8 @@ def cmd_estimate(args: argparse.Namespace) -> int:
         cap = specs.SUITES[suite][0]
         ids = {p.id for p in members.get(suite, [])}
         chosen.update({j.id: j for j in all_jobs if j.problem in ids and j.capability == cap})
+    # A new release run also submits parameter sharding; its jobs are not a suite.
+    chosen.update({j.id: j for j in all_jobs if j.id.startswith(SHARDING_PATTERN)})
     fps = results.fingerprints_now()
     if args.results:
         corr = slurm.to_run(list(chosen.values()), Path(args.results).resolve(), fps,
@@ -4472,7 +4778,9 @@ def main(argv: list[str] | None = None) -> int:
                         "srun, the default on a login node), here, or not at all")
     p.set_defaults(fn=cmd_status)
 
-    p = sub.add_parser("publish", help="publish every complete suite and sweep on a new branch")
+    p = sub.add_parser(
+        "publish", help="publish every complete suite, sweep, standards set and sharding "
+                        "snapshot on a new branch")
     common(p)
     p.add_argument("version")
     p.add_argument("--run")

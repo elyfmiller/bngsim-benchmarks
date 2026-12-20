@@ -669,9 +669,19 @@ def gather(results_root: Path | str) -> list[dict[str, Any]]:
             rec = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        name = rec.get("name")
+        if name == NAME:
+            current = _current(rec)
+        elif name == "sens-conformance":
+            from ..sens_conformance import current as sens_current
+            current = sens_current(rec)
+        else:
+            # Another standard's record (DSMTS, discontinuity): its own publisher
+            # judges freshness. It is not an SBML-suite record.
+            current = False
         rows.append({
-            "name": rec.get("name"),            "path": str(path.parent),
-            "current": _current(rec),
+            "name": name,                        "path": str(path.parent),
+            "current": current,
             "bngsim": rec.get("bngsim"),
             "standard": rec.get("standard"),
             "conventions": rec.get("conventions"),

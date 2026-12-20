@@ -1,8 +1,8 @@
 # Re-running the suites for a new bngsim release
 
 Every bngsim release is measured the same way: bump the pin, run every suite, every
-sweep and the standards conformance sets (DSMTS and discontinuity), collect the
-results, publish them.
+sweep, the standards conformance sets (DSMTS, discontinuity, SBML semantic and
+sensitivity conformance) and parameter sharding, collect the results, publish them.
 `tools/release_run.py` does each step (the sweeps' own steps are
 `tools/sweeps_run.py`'s, which it calls). A person starts each one with a single command
 and reviews what needs judgment: two pull requests (the bump, then the results) and any
@@ -12,10 +12,10 @@ disagreement the run finds that no one has explained yet.
 |---|---|---|
 | 1. notice | `tools/release_run.py check` (daily) | nothing; it exits 10 when a release waits |
 | 2. bump | `tools/release_run.py bump 0.19.0` | the bump PR: lock, verdict code, doctor, tests |
-| 3. run | `tools/release_run.py launch 0.19.0` (after the bump is merged), then `tools/sweeps_run.py launch 0.19.0` | nothing; each mails its report. The suites' launch also submits the opt-in DSMTS and discontinuity cases. |
+| 3. run | `tools/release_run.py launch 0.19.0` (after the bump is merged), then `tools/sweeps_run.py launch 0.19.0` | nothing; each mails its report. The suites' launch also submits the opt-in DSMTS and discontinuity jobs and the parameter-sharding jobs. |
 | 4. watch | `tools/release_run.py status 0.19.0` | nothing |
 | 5. review | read the run report, the sweeps' report, `reports/dsmts-correctness.json` and `reports/discontinuity-correctness.json` | each disagreement that stands, each new reference failure |
-| 6. publish | `tools/release_run.py publish 0.19.0` | the results PR (suites, sweeps and standards sets) |
+| 6. publish | `tools/release_run.py publish 0.19.0` | the results PR (suites, sweeps, standards sets and sharding). Publish runs the SBML semantic and sensitivity-conformance commands on a compute node first when their results are missing or stale. |
 
 `tools/release_run.py go 0.19.0` does steps 2 and 3 in one command: it bumps, pushes the
 branch, opens the bump PR, and once the PR is merged launches the run (the suites and
@@ -311,16 +311,17 @@ refuses unless `origin/main` pins VERSION (`--commit` names another commit). The
    `bench fetch-models` for every suite, then `bench doctor`, which must say READY (its
    output: `release-run/doctor-<partition>.txt`).
 3. **Correctness, on any node.** `bench submit --kind correctness` with
-   `slurm.correctness.yaml`, for every suite and for the standards conformance sets
-   (the `dsmts/` and `discontinuity/` patterns, which name their opt-in jobs).
-   `--kind correctness` packs no timing
+   `slurm.correctness.yaml`, for every suite, the standards conformance sets (the
+   `dsmts/` and `discontinuity/` patterns, which name their opt-in jobs) and the
+   parameter-sharding jobs (`sens_shard/`). `--kind correctness` packs no timing
    job (a plain `bench submit` puts a correctness job and the timing jobs that need it in
    one array task, which would put correctness on the timing nodes too). A job one of
    whose units is too long for that config goes, whole, to a second array on
    `slurm.correctness-long.yaml`; so does a job split into parts, so no part runs twice.
 4. **The chain job**, after every correctness array ends (`--dependency=afterany`): it
-   runs `bench rescore`, then `bench submit --kind timing` with `slurm.yaml`, which packs
-   only the timing jobs whose correctness result is current and lets them run (PASS,
+   runs `bench rescore`, then `bench submit --kind timing` with `slurm.yaml`, including
+   the `sens_shard/` timing jobs, which packs only the timing jobs whose correctness
+   result is current and lets them run (PASS,
    REFERENCE_FAILED, or a DIFF attributed to the reference): never a correctness job,
    and never one whose correctness result is missing (its task ran out of time or
    crashed); those stay waiting. A timing job behind a DIFF, EXCEPTION, TIMEOUT, BAD_TEST
@@ -487,9 +488,13 @@ The run's timing pool and node shares, one table of the run's Slurm jobs (`sacct
 waiting, blocked or withheld, and whether the suite is complete (`bench plan`'s states,
 timing judged on `slurm.yaml`'s node type), and one of the sweeps: each sweep's jobs by
 `bench sweep plan`'s states and whether it is complete (none missing, stale or waiting).
-On a login node both tables are made in one `srun` (`--plan here` makes them where it
-runs; `--plan none` skips them). Sweeps launched without a release run, in
-`<home>/sweeps-bngsim-VERSION`, are shown alone.
+The same table has a row for parameter sharding (`sens_shard`), which is complete only
+when every one of its 16 jobs is fresh (its publisher is all-or-nothing), and for each
+standalone standard in `RUN.json`'s `extra_standards`, whose one artifact is missing,
+stale or fresh as `record.json` and its payloads match the frozen run. On a login node
+both tables are made in one `srun` (`--plan here` makes them where it runs; `--plan none`
+skips them). Sweeps launched without a release run, in `<home>/sweeps-bngsim-VERSION`,
+are shown alone.
 
 **What it cost.** `status` also reads Slurm accounting (`sacct`) for every job the
 suites' and the sweeps' manifests record, and prints, per phase (correctness, timing,
@@ -557,7 +562,17 @@ pending; a stale result still refuses it). When the run includes the standards
 conformance sets (`RUN.json`'s `standards`), it also runs `bench standards dsmts
 publish` and `bench discontinuity publish` into the same worktree before the index,
 so `published/index.json` carries the standards array; a missing or incomplete set is
-listed and does not hold up the suites. It commits the snapshots.
+listed and does not hold up the suites. For `RUN.json`'s `extra_standards`, publish
+asks the frozen run's `suites` command whether each artifact is complete and current
+(a full default selection, its payloads, and its record's key for this bngsim/AMICI),
+and on the compute node runs `bench standards run`/`score` (SBML semantic) and `bench
+sens-conformance prepare`/`run` first when one is missing or stale. This happens before
+the publication worktree is created, so an interrupted run of a standard leaves no
+branch behind. When `sharding` is set, it publishes the `sens_shard` snapshot too;
+that publisher requires every sharding job to be current. All of it goes into the
+same worktree before the index. It commits the snapshots. A `RUN.json` written before
+these artifacts were part of a release has neither field, so resuming or publishing
+it does not add work.
 
 Then the sweeps, in a second commit: each sweep the run launched that is complete
 (`bench sweep plan` shows none of its jobs missing, stale or waiting) is published with

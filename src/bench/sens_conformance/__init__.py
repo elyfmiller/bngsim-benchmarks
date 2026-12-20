@@ -262,6 +262,31 @@ def _per_param(b_sx: np.ndarray, a_sx: np.ndarray, param_ids: list[str],
     return out
 
 
+def _key(*, bngsim: dict[str, Any], amici: dict[str, Any], fixture_source: Any,
+         selection: dict[str, Any]) -> str:
+    """The freshness key of a conformance record for this environment and selection."""
+    return digest({"name": NAME, "harness": HARNESS_VERSION,
+                   "bngsim": bngsim, "amici": amici,
+                   "fixture_source": fixture_source,
+                   "oracles": [(c.id, c.net, c.params, c.t_end, c.n_points)
+                               for c in oracles.CASES],
+                   "fixtures": [(f.id, f.importer, f.t_end, f.n_points)
+                                for f in fixtures.FIXTURES],
+                   "selection": selection})
+
+
+def current(record: dict[str, Any]) -> bool:
+    """Whether ``record`` is what this environment and the conformance definitions
+    would produce now. A record made by another build, AMICI or selection is stale."""
+    try:
+        return record.get("key") == _key(
+            bngsim=env.bngsim_identity(), amici=env.amici_identity(),
+            fixture_source=fixtures.FIXTURE_SOURCE,
+            selection=record.get("selection") or {})
+    except Exception:  # noqa: BLE001 - an unreadable record is not current
+        return False
+
+
 def run(args) -> int:
     manifest = _ensure(args)
     cache = Path(args.cache)
@@ -400,21 +425,17 @@ def run(args) -> int:
                                    if r.get("outcome") == k)
                            for k in sorted({r.get("outcome")
                                             for r in oracle_records + fixture_records})}}
+    selection = {"kind": kind, "case": only}
     record = {
         "schema": 1, "kind": "standard", "name": NAME,
         "harness": {"version": HARNESS_VERSION, "bench": env.harness_identity().get("bench")},
         "bngsim": env.bngsim_identity(), "amici": env.amici_identity(),
         "fixture_source": fixtures.source_info(),
-        "selection": {"kind": kind, "case": only},
+        "selection": selection,
         "counts": counts,
-        "key": digest({"name": NAME, "harness": HARNESS_VERSION,
-                        "bngsim": env.bngsim_identity(), "amici": env.amici_identity(),
-                        "fixture_source": fixtures.FIXTURE_SOURCE,
-                        "oracles": [(c.id, c.net, c.params, c.t_end, c.n_points)
-                                    for c in oracles.CASES],
-                        "fixtures": [(f.id, f.importer, f.t_end, f.n_points)
-                                     for f in fixtures.FIXTURES],
-                        "selection": {"kind": kind, "case": only}}),
+        "key": _key(bngsim=env.bngsim_identity(), amici=env.amici_identity(),
+                     fixture_source=fixtures.FIXTURE_SOURCE,
+                     selection=selection),
         "created": dt.datetime.now(dt.UTC).isoformat(),
     }
     (out / "record.json").write_text(json.dumps(record, indent=1, default=str) + "\n",
@@ -578,5 +599,5 @@ def _list() -> int:
     return 0
 
 
-__all__ = ["NAME", "TITLE", "HARNESS_VERSION", "prepare", "run", "publish", "index",
-           "add_parser"]
+__all__ = ["NAME", "TITLE", "HARNESS_VERSION", "prepare", "run", "current", "publish",
+           "index", "add_parser"]

@@ -459,6 +459,8 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     assert m["commit"] == head and m["version"] == "0.19.0" and m["suites"] == ["ode-net",
                                                                                "ssa-net"]
     assert m["standards"] == ["dsmts", "discontinuity"]
+    assert m["extra_standards"] == ["sbml-semantic", "sens-conformance"]
+    assert m["sharding"] is True
     assert (run / ".cache").resolve() == (repo / ".cache").resolve()
     assert sorted(m["configs"]) == sorted(rr.CONFIGS)
     # The timing pool is model X (the only one in sinfo here), as the config names it.
@@ -471,7 +473,7 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     assert {s["kind"] for s in bench.submits} == {"correctness"}
     plan, normal, long = bench.submits
     assert plan["dry"] and plan["patterns"] == ["ode-net", "ssa-net", "dsmts/",
-                                                   "discontinuity/"]
+                                                   "discontinuity/", "sens_shard/"]
     assert not normal["dry"] and normal["config"] == rr.CORRECTNESS_CONFIG
     assert normal["patterns"] == [C.format(i) for i in (1, 2, 3)]
     assert long["config"] == rr.CORRECTNESS_LONG_CONFIG and long["patterns"] == [C.format(9)]
@@ -494,6 +496,127 @@ def test_launch_freezes_the_code_and_submits_correctness_then_the_chain(tmp_path
     m = json.loads((run / "RUN.json").read_text())
     assert m["round"] == 2 and m["submissions"][-1]["role"] == "chain"
     assert m["submissions"][-1]["round"] == 2
+
+
+def test_an_old_run_does_not_gain_the_new_artifacts(tmp_path):
+    """A run launched before #202 keeps its original scope on resume and publish."""
+    run = rr.Run(tmp_path, manifest={"standards": ["dsmts", "discontinuity"]})
+    assert run.extra_standards == []
+    assert run.sharding is False
+
+
+def test_extra_results_are_complete_only_with_every_payload(tmp_path):
+    run = rr.Run(tmp_path, manifest={})
+    for name, files in (("sbml-semantic", ("record.json", "sbml_test_suite_results.json",
+                                           "score_results.json")),
+                        ("sens-conformance", ("record.json", "oracle.json", "fixtures.json",
+                                              "arbitration.json"))):
+        dest = tmp_path / "results" / "standards" / name
+        dest.mkdir(parents=True)
+        assert not rr._extra_complete(run, name)
+        for i, f in enumerate(files):
+            (dest / f).write_text("{}")
+            assert rr._extra_complete(run, name) == (i == len(files) - 1)
+
+
+def test_extra_standard_commands_must_write_their_payloads(tmp_path, monkeypatch):
+    """A zero exit is not enough: the publish step needs every result file."""
+    run = rr.Run(tmp_path, manifest={"bench": "fakebench"})
+    calls = []
+
+    def no_output(argv, **kw):
+        calls.append(argv)
+        return rr.Done(0, "", "")
+
+    monkeypatch.setattr(run, "run_bench", no_output)
+    ok, info = rr._run_extra_standard(run, "sbml-semantic")
+    assert not ok and "incomplete" in info
+    assert [c[:2] for c in calls] == [
+        ["standards", "fetch"], ["standards", "run"], ["standards", "score"]]
+    assert all("--cache" in c and "--results" in c for c in calls[1:])
+
+    calls.clear()
+    run.results = tmp_path / "results"
+
+    def write_payloads(argv, **kw):
+        calls.append(argv)
+        if argv[:2] == ["standards", "score"]:
+            dest = rr._extra_results(run, "sbml-semantic")
+            dest.mkdir(parents=True, exist_ok=True)
+            for name in rr.EXTRA_FILES["sbml-semantic"]:
+                (dest / name).write_text("{}")
+        return rr.Done(0, "", "")
+
+    monkeypatch.setattr(run, "run_bench", write_payloads)
+    assert rr._run_extra_standard(run, "sbml-semantic") == (
+        True, "commands finished; results written")
+    assert [c[:2] for c in calls] == [
+        ["standards", "fetch"], ["standards", "run"], ["standards", "score"]]
+
+
+def test_extra_standard_states_are_missing_stale_or_fresh(tmp_path, monkeypatch):
+    from bench import sens_conformance, standards
+
+    run = rr.Run(tmp_path, manifest={})
+    assert rr._extra_state(run, "sbml-semantic")["states"] == {"missing": 1}
+
+    dest = rr._extra_results(run, "sbml-semantic")
+    dest.mkdir(parents=True)
+    (dest / "record.json").write_text("{}")
+    for name in rr.EXTRA_FILES["sbml-semantic"][1:]:
+        (dest / name).write_text("{}")
+    assert rr._extra_state(run, "sbml-semantic")["states"] == {"stale": 1}
+
+    fair, official = dest / "sbml_test_suite_results.json", dest / "score_results.json"
+    record = {
+        "name": standards.NAME, "conventions": standards.CONVENTIONS,
+        "selection": rr.SBML_SELECTION,
+        "files": {"fair": {"sha256": standards.sha256_file(fair)},
+                  "official": {"sha256": standards.sha256_file(official)}},
+    }
+    (dest / "record.json").write_text(json.dumps(record))
+    monkeypatch.setattr(standards, "_current", lambda rec: True)
+    assert rr._extra_state(run, "sbml-semantic") == {
+        "jobs": 1, "states": {"fresh": 1}, "complete": True, "open": []}
+
+    dest = rr._extra_results(run, "sens-conformance")
+    dest.mkdir(parents=True)
+    for name in rr.EXTRA_FILES["sens-conformance"]:
+        (dest / name).write_text("{}")
+    (dest / "record.json").write_text(json.dumps({
+        "name": sens_conformance.NAME, "selection": rr.SENS_SELECTION}))
+    assert rr._extra_state(run, "sens-conformance")["states"] == {"stale": 1}
+    monkeypatch.setattr(sens_conformance, "current", lambda rec: True)
+    assert rr._extra_state(run, "sens-conformance")["complete"]
+
+
+def test_prepare_extra_standards_runs_only_what_is_not_current(tmp_path, monkeypatch):
+    run = rr.Run(tmp_path, manifest={"extra_standards": list(rr.EXTRA_STANDARDS)})
+    before = {
+        "sbml-semantic": {"complete": True, "open": []},
+        "sens-conformance": {"complete": False, "open": [
+            {"reason": "record.json is stale"}]},
+    }
+    after = {
+        "sbml-semantic": {"complete": True, "open": []},
+        "sens-conformance": {"complete": True, "open": []},
+    }
+    answers = iter((before, after))
+    calls = []
+    monkeypatch.setattr(rr, "_extra_states_for_publish", lambda run: next(answers))
+    monkeypatch.setattr(rr, "_run_extra_standard",
+                        lambda run, name, force=False: calls.append((name, force)) or (
+                            True, "commands finished; results written"))
+    prepared = rr._prepare_extra_standards(run)
+    assert calls == [("sens-conformance", True)]
+    assert prepared["sbml-semantic"] == (True, "results already complete and current")
+    assert prepared["sens-conformance"] == (True, "results written and current")
+
+
+def test_a_run_remembers_its_results_directory(tmp_path):
+    results_dir = tmp_path / "elsewhere" / "results"
+    (tmp_path / rr.MANIFEST).write_text(json.dumps({"results": str(results_dir)}))
+    assert rr.Run(tmp_path).load().results == results_dir
 
 
 def test_sweeps_driver_reenters_the_environment_with_yaml(monkeypatch):
@@ -586,6 +709,9 @@ def test_chain_submits_timing_then_collect_after_it(tmp_path, shell):
     timing = [s for s in bench.submits if s["kind"] == "timing"]
     assert [s["config"] for s in timing] == [rr.TIMING_CONFIG, rr.TIMING_CONFIG,
                                              rr.TIMING_LONG_CONFIG]
+    # The plan selects the sharding jobs by pattern; the submissions then name the
+    # selected job ids (the fake has no sens_shard tasks).
+    assert timing[0]["patterns"] == ["ode-net", "ssa-net", "sens_shard/"]
     assert shell.called(["fakebench", "rescore"])
     roles = [(s["role"], s["job_id"]) for s in m["submissions"]]
     assert roles[-3:] == [("timing", "7003"), ("timing-long", "7004"), ("collect", "7005")]
@@ -793,6 +919,33 @@ def test_an_empty_run_is_incomplete_everywhere(report_run):
                                 "waiting": sum(j.kind == jobs.TIMING for j in ode)}
 
 
+def test_sharding_is_complete_only_when_every_job_is_fresh(report_run):
+    run, _ = report_run
+    run.manifest["sharding"] = True
+    problems = specs.load_all(REPO / "problems")
+    shard = [j for j in jobs.jobs_for(problems) if j.id.startswith(rr.SHARDING_PATTERN)]
+    assert len(shard) == 16
+
+    state = rr.suite_states(run)["sens_shard"]
+    assert state["jobs"] == 16 and not state["complete"]
+    assert state["states"] == {"missing": 8, "waiting": 8}
+
+    for job in shard:
+        put(run.results, job, {"outcome": "PASS"})
+    state = rr.suite_states(run)["sens_shard"]
+    assert state["complete"] and not state["open"]
+
+    # A correctness DIFF blocks its whole-node timing, and sharding.publish refuses
+    # the snapshot: unlike a suite, blocked is not complete.
+    corr = next(j for j in shard if j.kind == jobs.CORRECTNESS)
+    timing = next(j for j in shard if j.kind == jobs.TIMING and j.requires == corr.id)
+    put(run.results, corr, {"outcome": "DIFF"})
+    results.result_path(run.results, timing).unlink()
+    state = rr.suite_states(run)["sens_shard"]
+    assert not state["complete"]
+    assert any(o["job"] == timing.id and o["state"] == "blocked" for o in state["open"])
+
+
 def test_the_report_tallies_bngsim_and_lists_what_needs_a_human(report_run):
     run, ode = report_run
     res = run.results
@@ -848,6 +1001,10 @@ def test_estimate_and_the_assumed_pass_records_the_chain_dry_run_reads(tmp_path,
               if j.problem in {p.id for p in ms} and j.capability == specs.SUITES[s][0]]
     recs = [json.loads(p.read_text()) for p in dest.rglob("*.json")]
     assert recs and all(r["outcome"] == "PASS" and r["synthetic"] for r in recs)
+    # A new run also plans parameter sharding, which is not a suite.
+    shard = [j for j in all_jobs if j.id.startswith(rr.SHARDING_PATTERN)]
+    assert shard and {j.id for j in shard if j.kind == jobs.CORRECTNESS} <= {
+        r["job_id"] for r in recs}
     todo = slurm.to_run(chosen, dest, FPS, kind=jobs.TIMING)
     assert {j.id for j in todo} == {j.id for j in chosen if j.kind == jobs.TIMING}
 
@@ -962,6 +1119,7 @@ def test_publish_commits_the_complete_suites_and_lists_the_rest(tmp_path, shell,
         (snap / "manifest.json").write_text("{}\n")
         return rr.Done(0, f"published {suite} -> {snap}\n")
     shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "publish"], publish))
+    fake_extra_states(shell)
     # What the run cost: its correctness task (one job, of ode-net) and its chain job.
     run = tmp_path / "home" / "run-bngsim-0.19.0"
     m = json.loads((run / "RUN.json").read_text())
@@ -2107,6 +2265,17 @@ def test_status_shows_the_suites_and_the_sweeps_from_one_node(tmp_path, shell, c
     assert re.search(r"^rm-nfsim\s+3\s+0\s+2\s+0\s+1\s+0\s+no$", out, re.M)
 
 
+def fake_extra_states(shell):
+    """The frozen run's answer to `suites`: both standalone standards are current."""
+    def extra_states(argv, kw):
+        return rr.Done(0, json.dumps({
+            name: {"jobs": 1, "states": {"fresh": 1}, "complete": True, "open": []}
+            for name in rr.EXTRA_STANDARDS}) + "\n")
+
+    shell.handlers.insert(0, (lambda a: a[0] == "fakepython" and "suites" in a,
+                              extra_states))
+
+
 def fake_publishers(shell, *, broken=("structure-biomodels",)):
     """bench publish (ode-net complete, ssa-net not) and bench sweep publish (each sweep
     gets a section with a provenance; ``broken`` refuse); sacct's accounting, nothing."""
@@ -2148,12 +2317,37 @@ def fake_publishers(shell, *, broken=("structure-biomodels",)):
         dest.mkdir(parents=True)
         (dest / "record.json").write_text("{}\n")
         return rr.Done(0, f"published discontinuity -> {dest}\n")
+
+    def extra_standard_publish(name):
+        def publish_extra(argv, kw):
+            out = Path(argv[argv.index("--out") + 1])
+            dest = out / "standards" / name / "bngsim-0.19.0-abc"
+            dest.mkdir(parents=True)
+            (dest / "record.json").write_text("{}\n")
+            return rr.Done(0, f"published {name} -> {dest}\n")
+        return publish_extra
+
+    def sharding_publish(argv, kw):
+        out = Path(argv[argv.index("--out") + 1])
+        dest = out / "sharding" / "bngsim-0.19.0-abc"
+        dest.mkdir(parents=True)
+        (dest / "sharding.csv").write_text("problem\n")
+        return rr.Done(0, f"published parameter sharding -> {dest}\n")
+
+    fake_extra_states(shell)
     shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "publish"], publish))
     shell.handlers.insert(0, (lambda a: a[:3] == ["fakebench", "sweep", "publish"], sweep_publish))
     shell.handlers.insert(0, (lambda a: a[:3] == ["fakebench", "standards", "dsmts"],
                              dsmts_publish))
     shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "discontinuity"],
                              discontinuity_publish))
+    shell.handlers.insert(0, (lambda a: a[:3] == ["fakebench", "standards", "publish"],
+                             extra_standard_publish("sbml-semantic")))
+    shell.handlers.insert(0, (lambda a: len(a) > 2 and a[:2] == ["fakebench", "sens-conformance"]
+                             and a[2] == "publish",
+                             extra_standard_publish("sens-conformance")))
+    shell.handlers.insert(0, (lambda a: a[:2] == ["fakebench", "sharding"],
+                             sharding_publish))
 
 
 def log_of(repo: Path, ref: str) -> str:
@@ -2176,6 +2370,15 @@ def test_publish_commits_the_complete_sweeps_after_the_suites(tmp_path, shell, c
     assert "- discontinuity: 1 snapshot" in suites
     assert (pub / "published" / "standards" / "discontinuity"
             / "bngsim-0.19.0-abc-disc-test" / "record.json").is_file()
+    assert "- sbml-semantic: 1 snapshot" in suites
+    assert (pub / "published" / "standards" / "sbml-semantic"
+            / "bngsim-0.19.0-abc" / "record.json").is_file()
+    assert "- sens-conformance: 1 snapshot" in suites
+    assert (pub / "published" / "standards" / "sens-conformance"
+            / "bngsim-0.19.0-abc" / "record.json").is_file()
+    assert "- parameter sharding: 1 snapshot" in suites
+    assert (pub / "published" / "sharding" / "bngsim-0.19.0-abc"
+            / "sharding.csv").is_file()
     assert sweeps.startswith("Publish the bngsim 0.19.0 results of 1 sweep\n")
     assert "- rr-sbml: 2 models, 1 timed" in sweeps
     assert "published/sweeps/rr-sbml/bngsim-0.19.0-abc/provenance.json" in sweeps
