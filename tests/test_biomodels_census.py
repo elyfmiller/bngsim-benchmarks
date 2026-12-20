@@ -82,6 +82,50 @@ def test_a_delay_counts_but_a_zero_delay_does_not():
     assert census_tool.scan(_sbml(_reaction(_delay("<ci>k</ci>"))))["delay"]
 
 
+def _event(trigger: str = "<cn>1</cn>", delay: str = "", priority: str = "",
+           assign: str = "<cn>0</cn>") -> str:
+    d = f"<delay><math {MATH}>{delay}</math></delay>" if delay else ""
+    pr = f"<priority><math {MATH}>{priority}</math></priority>" if priority else ""
+    return f"""<listOfEvents><event id="e" useValuesFromTriggerTime="true">
+      <trigger initialValue="false" persistent="true"><math {MATH}><apply><gt/>
+        <ci>A</ci>{trigger}</apply></math></trigger>{d}{pr}
+      <listOfEventAssignments><eventAssignment variable="B"><math {MATH}>{assign}</math>
+      </eventAssignment></listOfEventAssignments></event></listOfEvents>"""
+
+
+DELAYED = (f"<apply><csymbol encoding='text' definitionURL='{DELAY}'>delay</csymbol>"
+           "<ci>A</ci><cn>2</cn></apply>")
+
+
+@pytest.mark.parametrize("where", ["rule", "initial assignment", "function definition",
+                                   "event trigger", "event delay", "event priority",
+                                   "event assignment", "stoichiometryMath"])
+def test_a_delay_counts_wherever_math_is(where):
+    m = f"<math {MATH}>{DELAYED}</math>"
+    level, version = "2", "4"
+    if where == "rule":
+        body = f'<listOfRules><assignmentRule variable="k">{m}</assignmentRule></listOfRules>'
+    elif where == "initial assignment":
+        body = f'<listOfInitialAssignments><initialAssignment symbol="k">{m}' \
+               "</initialAssignment></listOfInitialAssignments>"
+    elif where == "function definition":
+        body = (f'<listOfFunctionDefinitions><functionDefinition id="f"><math {MATH}>'
+                f"<lambda><bvar><ci>x</ci></bvar>{DELAYED}</lambda></math>"
+                "</functionDefinition></listOfFunctionDefinitions>")
+    elif where == "stoichiometryMath":
+        body = _reaction(PLAIN).replace(
+            '<speciesReference species="A" stoichiometry="1"/>',
+            f'<speciesReference species="A"><stoichiometryMath>{m}</stoichiometryMath>'
+            "</speciesReference>")
+    else:
+        level, version = "3", "1"
+        part = {"event trigger": "trigger", "event delay": "delay",
+                "event priority": "priority", "event assignment": "assign"}[where]
+        body = _event(**{part: DELAYED})
+    record = census_tool.scan(_sbml(body, level=level, version=version))
+    assert record is not None and record["delay"], where
+
+
 def test_an_algebraic_rule_and_a_fast_reaction_count():
     rule = f"<listOfRules><algebraicRule><math {MATH}><apply><minus/><ci>A</ci>" \
            f"<ci>B</ci></apply></math></algebraicRule></listOfRules>"
@@ -98,6 +142,32 @@ def test_a_required_package_counts_except_comp():
     assert census_tool.scan(text)["required_packages"] == []
     layout = 'xmlns:layout="http://www.sbml.org/sbml/level3/version1/layout/version1"'
     text = _sbml(ns=layout, attrs='layout:required="false"', level="3", version="1")
+    assert census_tool.scan(text)["required_packages"] == []
+
+
+QUAL = "http://www.sbml.org/sbml/level3/version1/qual/version1"
+COMP = "http://www.sbml.org/sbml/level3/version1/comp/version1"
+
+
+@pytest.mark.parametrize("ns, attrs, expected", [
+    (f'xmlns:qual="{QUAL}"', 'qual:required="1"', ["qual"]),       # xs:boolean 1
+    (f'xmlns:qual="{QUAL}"', "qual:required='true'", ["qual"]),     # single quotes
+    (f'xmlns:q="{QUAL}"', 'q:required="true"', ["qual"]),           # another prefix
+    (f'xmlns:c="{COMP}"', 'c:required="true"', []),                 # comp, another prefix
+    ('xmlns:x="http://example.org/x"', 'x:required="true"', ["http://example.org/x"]),
+    # a namespace with no required attribute (invalid; libSBML calls it required)
+    ('xmlns:groups="http://www.sbml.org/sbml/level3/version1/groups/version1"', "", []),
+])
+def test_required_packages_are_read_by_namespace_not_prefix(ns, attrs, expected):
+    text = _sbml(ns=ns, attrs=attrs, level="3", version="1")
+    assert census_tool.scan(text)["required_packages"] == expected
+
+
+def test_required_does_not_exist_below_level_3_and_a_note_is_not_a_declaration():
+    # libSBML reports layout and render required on every Level 2 document.
+    assert census_tool.scan(_sbml(_reaction(PLAIN)))["required_packages"] == []
+    note = '<notes><p xmlns="http://www.w3.org/1999/xhtml">qual:required="true"</p></notes>'
+    text = _sbml(note, level="3", version="1")
     assert census_tool.scan(text)["required_packages"] == []
 
 
@@ -123,6 +193,14 @@ def test_an_omex_is_opened_and_a_file_that_is_not_sbml_gives_nothing():
     assert len(texts) == 1 and census_tool.scan(texts[0])["fast"]
     assert census_tool.sbml_documents("m.omex", b"not a zip") == []
     assert census_tool.sbml_documents("m.xml", b"<cellml/>") == []
+    # Every SBML member is read, and a construct in any of them counts.
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("a.xml", _sbml(_reaction(PLAIN)))
+        z.writestr("b.sbml", _sbml(_reaction(PLAIN, fast=True)))
+    texts = census_tool.sbml_documents("m.omex", buf.getvalue())
+    record = census_tool.combine([census_tool.scan(t) for t in texts])
+    assert len(texts) == 2 and record["fast"]
     # The <sbml> element after a long preamble is still found.
     long = "<!-- " + "x" * 10_000 + " -->\n" + _sbml()
     assert census_tool.sbml_documents("m.xml", long.encode()) != []
@@ -179,6 +257,23 @@ def test_listing_asks_again_for_an_id_that_did_not_answer():
     assert calls[2] == 2
 
 
+def test_an_id_that_did_not_answer_and_has_no_entry_is_dropped_and_the_listing_goes_on():
+    # Id 3 does not exist, but its first lookup times out: it must not take the place
+    # of the last real model.
+    calls = {}
+
+    def lookup(mid):
+        n = int(mid[5:])
+        calls[n] = calls.get(n, 0) + 1
+        if n == 3 and calls[n] == 1:
+            return None, None
+        return (200, {"main": []}) if n in (1, 2, 4, 5) else (404, None)
+
+    listed = census_tool.list_curated(4, 20, lookup, workers=2)
+    assert list(listed) == [f"BIOMD{n:010d}" for n in (1, 2, 4, 5)]
+    assert all(e["status"] == 200 for e in listed.values())
+
+
 def test_fetch_checks_the_sha256_and_reuses_a_matching_cached_file(tmp_path):
     data = _sbml().encode()
     good = hashlib.sha256(data).hexdigest()
@@ -196,6 +291,15 @@ def test_fetch_checks_the_sha256_and_reuses_a_matching_cached_file(tmp_path):
     bad = [{"name": "n.xml", "sha256sum": "0" * 64}]
     got, failed = census_tool.fetch("BIOMD0000000002", bad, tmp_path, get)
     assert got == [] and failed == ["n.xml"]
+    assert not (tmp_path / "BIOMD0000000002" / "n.xml").exists()  # not cached
+    # A cached file whose sha256 no longer matches is fetched again.
+    (tmp_path / "BIOMD0000000001" / "m.xml").write_bytes(b"stale")
+    got, failed = census_tool.fetch("BIOMD0000000001", main, tmp_path, get)
+    assert len(calls) == 3 and got == [("m.xml", data)]
+    # A download that did not answer fails, whatever its body.
+    got, failed = census_tool.fetch("BIOMD0000000003", [{"name": "x.sbml"}], tmp_path,
+                                    lambda url: (None, data))
+    assert got == [] and failed == ["x.sbml"]
 
 
 def test_the_census_counts_and_writes(tmp_path):
@@ -207,12 +311,23 @@ def test_the_census_counts_and_writes(tmp_path):
     listed = {mid: {"status": 200, "main": [{"name": f"{mid}.xml"}]} for mid in files}
     listed["BIOMD0000000005"] = {"status": 200, "main": [{"name": "model.cellml"}]}
     listed["BIOMD0000000006"] = {"status": None, "main": []}
+    # SBML that libSBML cannot read, and a model read with one SBML file missing
+    listed["BIOMD0000000007"] = {"status": 200, "main": [{"name": "broken.xml"}]}
+    listed["BIOMD0000000008"] = {"status": 200, "main": [{"name": "a.xml"}, {"name": "b.xml"}]}
 
     def files_of(mid, main):
         if mid in files:
             return [(main[0]["name"], files[mid].encode())], []
+        if mid == "BIOMD0000000007":
+            return [("broken.xml", b"<?xml version='1.0'?><sbml><model")], []
+        if mid == "BIOMD0000000008":
+            return [("a.xml", _sbml(_reaction(PLAIN)).encode())], ["b.xml"]
         return [], []
 
+    rows, counts = census_tool.census(listed, files_of)
+    assert counts["unreadable"] == ["BIOMD0000000007"]
+    assert counts["partly_read"] == ["BIOMD0000000008"]
+    del listed["BIOMD0000000007"], listed["BIOMD0000000008"]
     rows, counts = census_tool.census(listed, files_of)
     assert counts["sbml"] == 3 and counts["listed"] == 5
     assert counts["delay"] == ["BIOMD0000000001"] and counts["fast"] == ["BIOMD0000000002"]
@@ -224,4 +339,29 @@ def test_the_census_counts_and_writes(tmp_path):
     assert summary["curated_reported_by_biomodels"] == 6
     text = (folder / "README.md").read_text()
     assert "| **any of these** | 2 | 66.7% |" in text
-    assert (folder / "models.csv").read_text().count("\n") == 6  # header + 5 rows
+    lines = (folder / "models.csv").read_text().splitlines()
+    assert len(lines) == 6  # header + 5 rows
+    assert lines[1].startswith("BIOMD0000000001,sbml,True,False,False,,False,False,")
+
+
+def test_main_keeps_the_answers_it_has_when_the_listing_fails(tmp_path, monkeypatch):
+    def lookup(mid):
+        if int(mid[5:]) == 9:
+            raise RuntimeError("the network went away")
+        return 200, {"main": []}
+
+    monkeypatch.setattr(census_tool, "curated_count", lambda: 50)
+    monkeypatch.setattr(census_tool, "_lookup", lookup)
+    with pytest.raises(RuntimeError):
+        census_tool.main(["--cache", str(tmp_path), "--out", str(tmp_path / "out"),
+                          "--workers", "1"])
+    (saved,) = tmp_path.glob("listing-*.json")
+    answers = json.loads(saved.read_text())
+    assert "BIOMD0000000001" in answers and "BIOMD0000000009" not in answers
+
+
+def test_the_readme_has_no_percentages_when_nothing_was_read(tmp_path):
+    rows, counts = census_tool.census({"BIOMD0000000001": {"status": None, "main": []}},
+                                      lambda mid, main: ([], []))
+    folder = census_tool.write(tmp_path, "2026-12-20", 1, rows, counts)
+    assert "| n/a |" in (folder / "README.md").read_text()
