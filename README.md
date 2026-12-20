@@ -241,6 +241,8 @@ failed result counts as current: run it again with `--force`.
 | `pixi run bench run --until slurm` | the same, up to the end of the current Slurm allocation |
 | `pixi run bench rescore` | re-score stored correctness results after the verdict changes, without re-simulating |
 | `pixi run bench gather` | collect results into `reports/`, with a readable `reports/summary.md` |
+| `pixi run bench bundle create --out DIR` | package current results, reports and the environment lock into a portable, checksummed bundle ([docs/bundles.md](docs/bundles.md)) |
+| `pixi run bench bundle validate DIR` | check a bundle without its original results tree |
 | `pixi run bench publish SUITE` | write a complete suite's results, scrubbed of where they ran, to `published/` for committing |
 | `pixi run bench publish --index` | regenerate every published README, the results page and `reference-failures.md` from the committed data |
 | `pixi run bench staleness` | which published results are out of date (a newer bngsim on PyPI, or changed members, models, protocols, verdicts, harness or engine pins), and why |

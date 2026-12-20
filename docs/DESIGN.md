@@ -35,8 +35,7 @@ Implemented so far:
   reference; the direct family has its own setting and harness version, so existing
   jobs keep their identity and results.
 
-Not yet: bundles, the container, the validation of section 9, and every other
-capability.
+Not yet: the container, the validation of section 9, and every other capability.
 
 ## 1. What the suite is for
 
@@ -1018,7 +1017,8 @@ reason, or that stored no trajectories, is left to re-run.
 
   Bundles are published as GitHub release assets and linked from
   [lanl/bngsim](https://github.com/lanl/bngsim). Each bundle comes with a rendered
-  summary page.
+  summary page. `bench bundle create` writes one and `bench bundle validate` checks
+  it on another checkout ([bundles.md](bundles.md)).
 - Raw outputs are never committed to git history.
 
 ### 6.4 The correctness verdict
@@ -1190,7 +1190,8 @@ Other commands:
 - `bench fetch-bionetgen`, `bench fetch-models`, `bench doctor`: set up and check the
   environment;
 - `bench submit`: the Slurm mode below;
-- `bench bundle`: not yet written.
+- `bench bundle`: a portable, checksummed result bundle and its validator
+  ([bundles.md](bundles.md)).
 
 `bench run` takes `--budget 9h30m`, `--until HH:MM`, or `--until slurm` (the end of
 the current allocation, from `squeue`).

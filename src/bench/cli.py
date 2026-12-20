@@ -6,6 +6,9 @@
     bench submit [PATTERN...]        the same, as a Slurm job array (see slurm.example.yaml)
     bench rescore [PATTERN...]       re-score stored correctness results with the current verdict
     bench gather                     assemble results into reports/
+    bench bundle create [PATTERN...]  package current results, reports and the environment
+                                     lock into a portable, checksummed bundle
+    bench bundle validate BUNDLE     check a bundle without its original results tree
     bench publish SUITE              a suite's results, scrubbed, into published/ (to commit)
     bench publish --index            regenerate published/README.md, index.json and every
                                      snapshot's CSVs and README.md from the committed data
@@ -1148,6 +1151,43 @@ def cmd_doctor(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_bundle(args) -> int:
+    """Create or validate a portable result bundle."""
+    from . import bundle
+
+    if args.bundle_cmd == "validate":
+        try:
+            manifest = bundle.validate(args.bundle)
+        except bundle.BundleError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        bng = manifest.get("bngsim") or {}
+        print(f"valid bundle: {len(manifest.get('jobs') or [])} job results, "
+              f"bngsim {bng.get('version')} ({bng.get('build_commit')})")
+        return 0
+    try:
+        selected = [] if args.sweeps_only else _load_jobs(args, every=args.all)
+        sweep_jobs = []
+        if args.sweeps:
+            names = [n.strip() for n in args.sweeps.split(",") if n.strip()]
+            from . import sweeps as sweeps_mod
+            bad = [n for n in names if n not in sweeps_mod.SWEEPS]
+            if bad:
+                raise bundle.BundleError(
+                    f"unknown sweep {', '.join(bad)} (one of {', '.join(sweeps_mod.SWEEPS)})")
+            _, sweep_jobs = sweeps_mod.load_all(args.sweeps_root, names)
+        dest = bundle.create(
+            selected, problems=specs.load_all(args.problems), results_dir=args.results,
+            out_dir=args.out, root=ROOT, sweep_jobs=sweep_jobs,
+            sweeps_results=args.sweeps_results or args.results / "sweeps",
+            reports_dir=args.reports)
+    except (bundle.BundleError, OSError, ValueError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(f"wrote {dest}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bench", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1217,6 +1257,33 @@ def main(argv: list[str] | None = None) -> int:
     _common(p)
     p.add_argument("--reports", type=Path, default=ROOT / "reports")
     p.set_defaults(fn=cmd_gather, patterns=None)
+
+    p = sub.add_parser("bundle", help="create or validate a portable result bundle")
+    bs = p.add_subparsers(dest="bundle_cmd", required=True)
+    q = bs.add_parser("create", help="package selected current results and reports")
+    _common(q)
+    q.add_argument("patterns", nargs="*")
+    q.add_argument("--out", type=Path, default=ROOT / "result-bundle",
+                   help="new bundle directory (default: ./result-bundle)")
+    q.add_argument("--reports", type=Path,
+                   help="copy these gathered reports instead of generating them")
+    q.add_argument("--jobs-from", type=Path,
+                   help="exactly the job ids in this file, one per line")
+    q.add_argument("--all", action="store_true",
+                   help="also select opt-in jobs and showcase demonstrations")
+    q.add_argument("--sweeps",
+                   help="also bundle these sweeps, comma-separated (their jobs come from "
+                        "the pinned corpora)")
+    q.add_argument("--sweeps-root", type=Path, default=ROOT / "sweeps",
+                   help="the sweeps directory holding corpora/ (default: ./sweeps)")
+    q.add_argument("--sweeps-results", type=Path,
+                   help="the sweeps' results (default: RESULTS/sweeps)")
+    q.add_argument("--sweeps-only", action="store_true",
+                   help="bundle only the sweeps named by --sweeps, no suite jobs")
+    q.set_defaults(fn=cmd_bundle)
+    q = bs.add_parser("validate", help="check a bundle without its original results")
+    q.add_argument("bundle", type=Path)
+    q.set_defaults(fn=cmd_bundle)
 
     p = sub.add_parser("publish",
                        help="write a suite's results, scrubbed, to published/ for committing")
