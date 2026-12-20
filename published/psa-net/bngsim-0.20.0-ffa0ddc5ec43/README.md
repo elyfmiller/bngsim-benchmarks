@@ -39,135 +39,260 @@ Nothing: every reference that applies ran and agreed with BNGsim, or disagreed w
 
 ## Partial scaling
 
-What scaling bought on each member, and what it cost in accuracy. *N_c*: the population level below which a reaction channel is not scaled (∞: exact SSA). The ∞ row is each engine's exact SSA under this suite's own protocol and horizons, timed in the same interleave, so it is a like-for-like anchor, not the ssa-net suite's exact row. *regime*: whether any bngsim trajectory scaled; where none did, PSA is exact SSA and the row also says whether its ensemble agrees with the exact one (*= exact*). *scaled*: the share of trajectories that scaled; *max m̄*: the largest mean firing multiplicity; *events*: bngsim's median exact/scaled event count per trajectory, a diagnostic, not a wall-clock speed-up. *BNGsim* and *run_network* are warm medians per trajectory. *BNGsim vs run_network* is the headline speed-up, run_network's time over BNGsim's, shown only where the cross-engine correctness check passed and both engines were timed; above 1, BNGsim is faster. *vs own exact* is BNGsim's exact SSA time over its PSA time. *vs run_network*: the cross-engine correctness check at the same N_c, which gates the timings.
+Warm times are medians per trajectory. *N_c*: the population level below which a reaction channel is not scaled (∞: exact SSA). The ∞ row is each engine's exact SSA under this suite's own protocol and horizons, timed in the same interleave, so it is a like-for-like anchor, not the ssa-net suite's exact row. *BNGsim vs run_network* is run_network's time over BNGsim's; above 1, BNGsim is faster. *vs own exact* is BNGsim's exact SSA time over its PSA time. A timing is shown only where the cross-engine correctness check passed and both engines were timed; the last column says why a row is blank.
 
-| model | N_c | regime | scaled | max m̄ | events | BNGsim (s/traj) | run_network (s/traj) | BNGsim vs run_network | vs own exact | vs run_network |
-|---|--:|---|--:|--:|--:|--:|--:|--:|--:|---|
-| #1 Lin 2016 | ∞ (exact SSA) | exact | – | – | – | 0.00360 | 0.0178 | 4.9× | 1× | agrees |
-|  | 10 | scaled | 100% | 74 | 1.7× | 0.00284 | 0.0164 | 5.8× | 1.3× | agrees |
-|  | 30 | scaled | 100% | 20 | 1.5× | 0.00291 | 0.0171 | 5.9× | 1.2× | agrees |
-|  | 100 | scaled | 81% | 5.8 | 1.3× | 0.00328 | 0.0173 | 5.3× | 1.1× | agrees |
-|  | 300 | scaled | 41% | 1.7 | 1.0× | 0.00368 | 0.0173 | 4.7× | 0.98× | agrees |
-|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 0.00396 | 0.0181 | 4.6× | 0.91× | agrees |
-| #2 Samoilov 2005 | ∞ (exact SSA) | exact | – | – | – | 1.44 | 3.85 | 2.7× | 1× | agrees |
-|  | 10 | scaled | 100% | 1.0 | 1.0× | 5.48 | 5.14 | 0.94× | 0.26× | agrees |
-|  | 30 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 5.58 | 4.93 | 0.88× | 0.26× | agrees |
-|  | 100 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 5.68 | 4.86 | 0.86× | 0.25× | agrees |
-|  | 300 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 5.46 | 5.00 | 0.92× | 0.26× | agrees |
-|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 5.48 | 4.84 | 0.88× | 0.26× | agrees |
-| #3 Vilar 2002 | ∞ (exact SSA) | exact | – | – | – | 0.126 | 0.371 | 2.9× | 1× | agrees |
-|  | 10 | scaled | 100% | 62 | 1.7× | 0.290 | 0.303 | 1.0× | 0.43× | agrees |
-|  | 30 | scaled | 100% | 20 | 1.3× | 0.396 | 0.377 | 0.95× | 0.32× | agrees |
-|  | 100 | scaled | 100% | 5.7 | 1.2× | 0.425 | 0.400 | 0.94× | 0.30× | agrees |
-|  | 300 | scaled | 100% | 2.0 | 1.1× | 0.431 | 0.438 | 1.0× | 0.29× | agrees |
-|  | 1000 | scaled | 18% | 1.0 | 1.0× | 0.468 | 0.458 | 0.98× | 0.27× | agrees |
-| #4 Kochanczyk 2017 | ∞ (exact SSA) | exact | – | – | – | 163 | 179 | 1.1× | 1× | agrees |
-|  | 10 | scaled | 100% | 94837 | 36× | 6.28 | 5.01 | 0.80× | 26× | agrees |
-|  | 30 | scaled | 100% | 32942 | 30× | 7.46 | 6.93 | 0.93× | 22× | agrees |
-|  | 100 | scaled | 100% | 9926 | 25× | 9.84 | 8.78 | 0.89× | 17× | agrees |
-|  | 300 | scaled | 100% | 3214 | 18× | 14.2 | 14.1 | 0.99× | 11× | agrees |
-|  | 1000 | scaled | 100% | 959 | 9.0× | 30.0 | 32.1 | 1.1× | 5.4× | agrees |
-| #5 Lipniacki 2008 | ∞ (exact SSA) | exact | – | – | – | 48.9 | 47.0 | 0.96× | 1× | agrees |
-|  | 10 | scaled | 100% | 5638 | 69× | 1.14 | 1.25 | 1.1× | 43× | agrees |
-|  | 30 | scaled | 100% | 1868 | 34× | 2.11 | 2.20 | 1.0× | 23× | agrees |
-|  | 100 | scaled | 100% | 665 | 14× | 4.88 | 4.94 | 1.0× | 10× | agrees |
-|  | 300 | scaled | 100% | 212 | 7.7× | 8.90 | 9.58 | 1.1× | 5.5× | agrees |
-|  | 1000 | scaled | 100% | 61 | 3.9× | 26.4 | 24.4 | 0.93× | 1.9× | agrees |
-| #6 Rohrs 2018 | ∞ (exact SSA) | exact | – | – | – | 0.911 | 1.37 | 1.5× | 1× | agrees |
-|  | 10 | scaled | 100% | 2.0 | 2.0× | 0.720 | 1.26 | 1.8× | 1.3× | agrees |
-|  | 30 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 1.38 | 1.89 | 1.4× | 0.66× | agrees |
-|  | 100 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 1.39 | 1.90 | 1.4× | 0.66× | agrees |
-|  | 300 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 1.37 | 1.90 | 1.4× | 0.66× | agrees |
-|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 1.38 | 1.91 | 1.4× | 0.66× | agrees |
-| #7 Kocieniewski 2012 | ∞ (exact SSA) | exact | – | – | – | 53.5 | 65.8 | 1.2× | 1× | agrees |
-|  | 10 | scaled | 100% | 3467 | 3.3× | 38.0 | 26.0 | 0.68× | 1.4× | agrees |
-|  | 30 | scaled | 100% | 1095 | 2.4× | 51.0 | 31.3 | 0.61× | 1.0× | agrees |
-|  | 100 | scaled | 100% | 315 | 2.3× | 53.4 | 32.9 | 0.62× | 1.0× | agrees |
-|  | 300 | scaled | 100% | 102 | 2.2× | 60.0 | 37.1 | 0.62× | 0.89× | agrees |
-|  | 1000 | scaled | 100% | 30 | 1.8× | 75.5 | 47.5 | 0.63× | 0.71× | agrees |
-| #8 Rubenstein 2007 | ∞ (exact SSA) | exact | – | – | – | 2.51 | 3.47 | 1.4× | 1× | agrees |
-|  | 10 | scaled | 100% | 781 | 19× | 1.06 | 0.514 | 0.49× | 2.4× | agrees |
-|  | 30 | scaled | 100% | 248 | 16× | 1.30 | 0.700 | 0.54× | 1.9× | agrees |
-|  | 100 | scaled | 100% | 73 | 13× | 1.13 | 0.812 | 0.72× | 2.2× | agrees |
-|  | 300 | scaled | 100% | 24 | 10× | 0.937 | 0.825 | 0.88× | 2.7× | agrees |
-|  | 1000 | scaled | 100% | 6.9 | 4.7× | 1.24 | 1.40 | 1.1× | 2.0× | agrees |
-| #9 Faeder 2003 | ∞ (exact SSA) | exact | – | – | – | 2.31 | 6.97 | 3.0× | 1× | agrees |
-|  | 10 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 6.43 | 8.09 | 1.3× | 0.36× | agrees |
-|  | 30 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 6.06 | 8.03 | 1.3× | 0.38× | agrees |
-|  | 100 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 6.07 | 8.14 | 1.3× | 0.38× | agrees |
-|  | 300 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 6.22 | 8.04 | 1.3× | 0.37× | agrees |
-|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× | 6.22 | 8.17 | 1.3× | 0.37× | agrees |
-| #10 Blinov 2006 | ∞ (exact SSA) | exact | – | – | – | 94.6 | 101 | 1.1× | 1× | agrees |
-|  | 10 | scaled | 100% | 3211 | 24× | 9.32 | 11.2 | 1.2× | 10× | agrees |
-|  | 30 | scaled | 100% | 1094 | 12× | 17.9 | 16.9 | 0.94× | 5.3× | agrees |
-|  | 100 | scaled | 100% | 331 | 5.7× | 34.5 | 26.5 | 0.77× | 2.7× | agrees |
-|  | 300 | scaled | 100% | 110 | 3.1× | 59.9 | 40.5 | 0.68× | 1.6× | agrees |
-|  | 1000 | scaled | 100% | 32 | 2.1× | 104 | 65.4 | 0.63× | 0.91× | agrees |
+| model | N_c | BNGsim (s/traj) | run_network (s/traj) | BNGsim vs run_network | vs own exact | vs run_network |
+|---|--:|--:|--:|--:|--:|---|
+| #1 Lin 2016 | ∞ (exact SSA) | 0.00360 | 0.0178 | 4.9× | 1× | agrees |
+|  | 10 | 0.00284 | 0.0164 | 5.8× | 1.3× | agrees |
+|  | 30 | 0.00291 | 0.0171 | 5.9× | 1.2× | agrees |
+|  | 100 | 0.00328 | 0.0173 | 5.3× | 1.1× | agrees |
+|  | 300 | 0.00368 | 0.0173 | 4.7× | 0.98× | agrees |
+|  | 1000 | 0.00396 | 0.0181 | 4.6× | 0.91× | agrees |
+| #2 Samoilov 2005 | ∞ (exact SSA) | 1.44 | 3.85 | 2.7× | 1× | agrees |
+|  | 10 | 5.48 | 5.14 | 0.94× | 0.26× | agrees |
+|  | 30 | 5.58 | 4.93 | 0.88× | 0.26× | agrees |
+|  | 100 | 5.68 | 4.86 | 0.86× | 0.25× | agrees |
+|  | 300 | 5.46 | 5.00 | 0.92× | 0.26× | agrees |
+|  | 1000 | 5.48 | 4.84 | 0.88× | 0.26× | agrees |
+| #3 Vilar 2002 | ∞ (exact SSA) | 0.126 | 0.371 | 2.9× | 1× | agrees |
+|  | 10 | 0.290 | 0.303 | 1.0× | 0.43× | agrees |
+|  | 30 | 0.396 | 0.377 | 0.95× | 0.32× | agrees |
+|  | 100 | 0.425 | 0.400 | 0.94× | 0.30× | agrees |
+|  | 300 | 0.431 | 0.438 | 1.0× | 0.29× | agrees |
+|  | 1000 | 0.468 | 0.458 | 0.98× | 0.27× | agrees |
+| #4 Kochanczyk 2017 | ∞ (exact SSA) | 163 | 179 | 1.1× | 1× | agrees |
+|  | 10 | 6.28 | 5.01 | 0.80× | 26× | agrees |
+|  | 30 | 7.46 | 6.93 | 0.93× | 22× | agrees |
+|  | 100 | 9.84 | 8.78 | 0.89× | 17× | agrees |
+|  | 300 | 14.2 | 14.1 | 0.99× | 11× | agrees |
+|  | 1000 | 30.0 | 32.1 | 1.1× | 5.4× | agrees |
+| #5 Lipniacki 2008 | ∞ (exact SSA) | 48.9 | 47.0 | 0.96× | 1× | agrees |
+|  | 10 | 1.14 | 1.25 | 1.1× | 43× | agrees |
+|  | 30 | 2.11 | 2.20 | 1.0× | 23× | agrees |
+|  | 100 | 4.88 | 4.94 | 1.0× | 10× | agrees |
+|  | 300 | 8.90 | 9.58 | 1.1× | 5.5× | agrees |
+|  | 1000 | 26.4 | 24.4 | 0.93× | 1.9× | agrees |
+| #6 Rohrs 2018 | ∞ (exact SSA) | 0.911 | 1.37 | 1.5× | 1× | agrees |
+|  | 10 | 0.720 | 1.26 | 1.8× | 1.3× | agrees |
+|  | 30 | 1.38 | 1.89 | 1.4× | 0.66× | agrees |
+|  | 100 | 1.39 | 1.90 | 1.4× | 0.66× | agrees |
+|  | 300 | 1.37 | 1.90 | 1.4× | 0.66× | agrees |
+|  | 1000 | 1.38 | 1.91 | 1.4× | 0.66× | agrees |
+| #7 Kocieniewski 2012 | ∞ (exact SSA) | 53.5 | 65.8 | 1.2× | 1× | agrees |
+|  | 10 | 38.0 | 26.0 | 0.68× | 1.4× | agrees |
+|  | 30 | 51.0 | 31.3 | 0.61× | 1.0× | agrees |
+|  | 100 | 53.4 | 32.9 | 0.62× | 1.0× | agrees |
+|  | 300 | 60.0 | 37.1 | 0.62× | 0.89× | agrees |
+|  | 1000 | 75.5 | 47.5 | 0.63× | 0.71× | agrees |
+| #8 Rubenstein 2007 | ∞ (exact SSA) | 2.51 | 3.47 | 1.4× | 1× | agrees |
+|  | 10 | 1.06 | 0.514 | 0.49× | 2.4× | agrees |
+|  | 30 | 1.30 | 0.700 | 0.54× | 1.9× | agrees |
+|  | 100 | 1.13 | 0.812 | 0.72× | 2.2× | agrees |
+|  | 300 | 0.937 | 0.825 | 0.88× | 2.7× | agrees |
+|  | 1000 | 1.24 | 1.40 | 1.1× | 2.0× | agrees |
+| #9 Faeder 2003 | ∞ (exact SSA) | 2.31 | 6.97 | 3.0× | 1× | agrees |
+|  | 10 | 6.43 | 8.09 | 1.3× | 0.36× | agrees |
+|  | 30 | 6.06 | 8.03 | 1.3× | 0.38× | agrees |
+|  | 100 | 6.07 | 8.14 | 1.3× | 0.38× | agrees |
+|  | 300 | 6.22 | 8.04 | 1.3× | 0.37× | agrees |
+|  | 1000 | 6.22 | 8.17 | 1.3× | 0.37× | agrees |
+| #10 Blinov 2006 | ∞ (exact SSA) | 94.6 | 101 | 1.1× | 1× | agrees |
+|  | 10 | 9.32 | 11.2 | 1.2× | 10× | agrees |
+|  | 30 | 17.9 | 16.9 | 0.94× | 5.3× | agrees |
+|  | 100 | 34.5 | 26.5 | 0.77× | 2.7× | agrees |
+|  | 300 | 59.9 | 40.5 | 0.68× | 1.6× | agrees |
+|  | 1000 | 104 | 65.4 | 0.63× | 0.91× | agrees |
 
-Accuracy against each engine's own exact SSA, which is reported and never gates a job. *means*: a means-only permutation max-T test (Westfall-Young, α = 0.001), with its p. *mean shift d*: the largest |mean PSA − mean exact| in exact-SD units, ± its standard error. *variance ratio*: the median and largest PSA/exact variance ratio over cells. *FLAG*: at an N_c in PSA's working range (100 to 1000) bngsim's PSA scaled and its means differ from exact SSA; below that range a difference is expected and is reported only.
+Scaling diagnostics. *regime*: whether any bngsim trajectory scaled; where none did, PSA is exact SSA and the row also says whether its ensemble agrees with the exact one (*= exact*). *scaled*: the share of trajectories that scaled; *max m̄*: the largest mean firing multiplicity; *events*: bngsim's median exact/scaled event count per trajectory, a diagnostic, not a wall-clock speed-up.
 
-| model | N_c | BNGsim means | run_network means | BNGsim mean shift d | run_network mean shift d | BNGsim variance ratio | run_network variance ratio | flag |
-|---|--:|---|---|---|---|---|---|---|
-| #1 Lin 2016 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | differ (p 0.00050) | differ (p 0.00050) | 0.13 ± 0.01 | 0.097 ± 0.01 | 1.06, 1.20 | 1.05, 1.19 |  |
-|  | 30 | same (p 0.017) | same (p 0.51) | 0.056 ± 0.01 | 0.041 ± 0.01 | 1.00, 1.13 | 0.991, 1.08 |  |
-|  | 100 | same (p 0.17) | same (p 0.61) | 0.048 ± 0.01 | 0.038 ± 0.01 | 1.02, 1.17 | 0.991, 1.10 |  |
-|  | 300 | same (p 0.71) | same (p 0.14) | 0.040 ± 0.01 | 0.046 ± 0.01 | 1.01, 1.14 | 0.980, 1.09 |  |
-|  | 1000 | same (p 0.83) | same (p 1.0) | 0.038 ± 0.01 | 0.034 ± 0.01 | 1.00, 1.12 | 1.00, 1.13 |  |
-| #2 Samoilov 2005 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.44) | same (p 0.47) | 0.52 ± 0.2 | 0.45 ± 0.1 | 1.00, 2.85 | 1.02, 1.92 |  |
-|  | 30 | same (p 0.87) | same (p 0.80) | 0.50 ± 0.2 | 0.45 ± 0.2 | 1.02, 1.96 | 1.01, 1.87 |  |
-|  | 100 | same (p 0.57) | same (p 1.0) | 0.47 ± 0.2 | 0.41 ± 0.1 | 1.01, 2.27 | 0.987, 1.97 |  |
-|  | 300 | same (p 0.67) | same (p 0.081) | 0.48 ± 0.2 | 0.54 ± 0.1 | 1.02, 2.44 | 0.996, 2.24 |  |
-|  | 1000 | same (p 0.77) | same (p 0.50) | 0.57 ± 0.2 | 0.46 ± 0.2 | 1.00, 2.63 | 1.02, 2.13 |  |
-| #3 Vilar 2002 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | differ (p 0.00050) | differ (p 0.00050) | 24 ± 8 | 53 ± 12 | 1.07, 32116 | 1.08, 71877 |  |
-|  | 30 | same (p 0.098) | same (p 0.017) | 3.9 ± 3 | 1.2 ± 0.9 | 1.03, 4015 | 1.04, 411 |  |
-|  | 100 | same (p 0.39) | same (p 0.80) | 2.3 ± 2 | 2.3 ± 2 | 1.00, 2435 | 1.00, 2196 |  |
-|  | 300 | same (p 0.49) | same (p 0.33) | 0.72 ± 0.8 | 0.96 ± 0.9 | 0.992, 292 | 1.00, 403 |  |
-|  | 1000 | same (p 0.87) | same (p 0.50) | 1.8 ± 2 | 0.30 ± 0.09 | 0.992, 1536 | 1.00, 33.0 |  |
-| #4 Kochanczyk 2017 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.25) | same (p 0.068) | 119 ± 16 | 204 ± 24 | 506, 55367 | 715, 118742 |  |
-|  | 30 | same (p 0.91) | same (p 0.95) | 32 ± 6 | 39 ± 9 | 136, 22862 | 188, 20664 |  |
-|  | 100 | same (p 0.74) | same (p 0.91) | 7.5 ± 2 | 12 ± 2 | 38.6, 5822 | 49.0, 6418 |  |
-|  | 300 | same (p 0.22) | same (p 0.74) | 4.2 ± 3 | 5.4 ± 2 | 13.7, 2518 | 17.9, 1948 |  |
-|  | 1000 | same (p 0.95) | same (p 0.11) | 4.2 ± 2 | 3.0 ± 2 | 4.22, 750 | 5.32, 648 |  |
-| #5 Lipniacki 2008 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.13) | same (p 0.062) | 1.2 ± 0.3 | 2.2 ± 0.4 | 1.17, 52.1 | 1.12, 78.0 |  |
-|  | 30 | same (p 1.0) | same (p 0.26) | 0.81 ± 0.2 | 1.3 ± 0.3 | 1.16, 20.0 | 1.03, 24.4 |  |
-|  | 100 | same (p 0.91) | same (p 0.070) | 0.51 ± 0.2 | 0.83 ± 0.2 | 1.11, 6.72 | 1.06, 10.9 |  |
-|  | 300 | same (p 0.51) | same (p 0.83) | 0.67 ± 0.2 | 0.64 ± 0.2 | 1.10, 8.12 | 1.07, 6.58 |  |
-|  | 1000 | same (p 0.71) | same (p 1.0) | 0.64 ± 0.2 | 0.80 ± 0.2 | 1.07, 8.02 | 1.05, 8.82 |  |
-| #6 Rohrs 2018 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.65) | same (p 0.62) | 0.19 ± 0.06 | 0.20 ± 0.07 | 1.46, 5.97 | 1.49, 5.97 |  |
-|  | 30 | same (p 0.26) | same (p 0.31) | 0.32 ± 0.1 | 0.17 ± 0.05 | 0.996, 10.9 | 0.999, 4.98 |  |
-|  | 100 | same (p 0.91) | same (p 0.23) | 0.19 ± 0.09 | 0.17 ± 0.04 | 1.00, 6.98 | 0.989, 5.97 |  |
-|  | 300 | same (p 0.43) | same (p 0.11) | 0.28 ± 0.1 | 0.19 ± 0.09 | 0.992, 9.91 | 1.00, 6.96 |  |
-|  | 1000 | same (p 0.50) | same (p 0.13) | 0.19 ± 0.09 | 0.19 ± 0.09 | 1.00, 6.96 | 0.998, 6.96 |  |
-| #7 Kocieniewski 2012 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.12) | same (p 0.070) | 13 ± 4 | 13 ± 5 | 2.69, 3866 | 2.59, 3600 |  |
-|  | 30 | same (p 0.35) | same (p 0.012) | 8.4 ± 3 | 9.2 ± 3 | 1.83, 1052 | 1.72, 1134 |  |
-|  | 100 | same (p 0.95) | same (p 0.91) | 4.0 ± 1 | 3.5 ± 1 | 1.52, 325 | 1.53, 369 |  |
-|  | 300 | same (p 0.35) | same (p 0.31) | 2.5 ± 0.9 | 2.3 ± 0.9 | 1.39, 111 | 1.37, 98.8 |  |
-|  | 1000 | same (p 0.45) | same (p 0.56) | 1.6 ± 0.5 | 1.1 ± 0.4 | 1.18, 31.9 | 1.16, 34.6 |  |
-| #8 Rubenstein 2007 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.14) | same (p 0.56) | 5.9 ± 2 | 5.4 ± 2 | 1.21, 1187 | 1.15, 942 |  |
-|  | 30 | same (p 0.65) | same (p 0.25) | 2.3 ± 1 | 2.5 ± 1 | 1.08, 331 | 1.05, 365 |  |
-|  | 100 | same (p 0.017) | same (p 0.59) | 1.1 ± 0.7 | 1.0 ± 0.6 | 1.00, 101 | 1.02, 86.8 |  |
-|  | 300 | same (p 0.29) | same (p 0.12) | 0.94 ± 0.4 | 1.0 ± 0.3 | 0.989, 32.8 | 1.03, 32.5 |  |
-|  | 1000 | same (p 0.61) | same (p 0.31) | 0.53 ± 0.2 | 0.71 ± 0.2 | 0.984, 9.91 | 1.03, 11.6 |  |
-| #9 Faeder 2003 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.080) | same (p 0.71) | 0.85 ± 0.3 | 0.71 ± 0.2 | 0.949, 14.2 | 0.957, 10.4 |  |
-|  | 30 | same (p 0.0030) | same (p 0.32) | 0.71 ± 0.3 | 0.71 ± 0.2 | 0.930, 12.5 | 0.928, 10.4 |  |
-|  | 100 | same (p 0.71) | same (p 0.30) | 0.66 ± 0.2 | 0.64 ± 0.2 | 0.922, 7.72 | 0.948, 9.73 |  |
-|  | 300 | same (p 0.87) | same (p 0.69) | 0.64 ± 0.2 | 0.64 ± 0.2 | 0.934, 9.73 | 0.944, 10.6 |  |
-|  | 1000 | same (p 0.15) | same (p 0.87) | 0.64 ± 0.2 | 0.85 ± 0.3 | 0.937, 9.55 | 0.937, 12.2 |  |
-| #10 Blinov 2006 | ∞ | – | – | – | – | – | – |  |
-|  | 10 | same (p 0.42) | same (p 0.38) | 15 ± 5 | 15 ± 5 | 1.26, 4014 | 1.29, 3905 |  |
-|  | 30 | same (p 0.74) | same (p 0.42) | 7.2 ± 3 | 7.6 ± 3 | 1.14, 1529 | 1.15, 1371 |  |
-|  | 100 | same (p 0.74) | same (p 0.39) | 3.9 ± 2 | 5.2 ± 2 | 1.06, 436 | 1.07, 427 |  |
-|  | 300 | same (p 0.83) | same (p 0.17) | 2.7 ± 1 | 2.7 ± 1 | 1.03, 135 | 1.03, 154 |  |
-|  | 1000 | same (p 0.30) | same (p 0.16) | 1.4 ± 0.4 | 1.3 ± 0.5 | 1.00, 42.1 | 1.00, 48.1 |  |
+| model | N_c | regime | scaled | max m̄ | events |
+|---|--:|---|--:|--:|--:|
+| #1 Lin 2016 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 74 | 1.7× |
+|  | 30 | scaled | 100% | 20 | 1.5× |
+|  | 100 | scaled | 81% | 5.8 | 1.3× |
+|  | 300 | scaled | 41% | 1.7 | 1.0× |
+|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+| #2 Samoilov 2005 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 1.0 | 1.0× |
+|  | 30 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 100 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 300 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+| #3 Vilar 2002 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 62 | 1.7× |
+|  | 30 | scaled | 100% | 20 | 1.3× |
+|  | 100 | scaled | 100% | 5.7 | 1.2× |
+|  | 300 | scaled | 100% | 2.0 | 1.1× |
+|  | 1000 | scaled | 18% | 1.0 | 1.0× |
+| #4 Kochanczyk 2017 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 94837 | 36× |
+|  | 30 | scaled | 100% | 32942 | 30× |
+|  | 100 | scaled | 100% | 9926 | 25× |
+|  | 300 | scaled | 100% | 3214 | 18× |
+|  | 1000 | scaled | 100% | 959 | 9.0× |
+| #5 Lipniacki 2008 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 5638 | 69× |
+|  | 30 | scaled | 100% | 1868 | 34× |
+|  | 100 | scaled | 100% | 665 | 14× |
+|  | 300 | scaled | 100% | 212 | 7.7× |
+|  | 1000 | scaled | 100% | 61 | 3.9× |
+| #6 Rohrs 2018 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 2.0 | 2.0× |
+|  | 30 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 100 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 300 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+| #7 Kocieniewski 2012 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 3467 | 3.3× |
+|  | 30 | scaled | 100% | 1095 | 2.4× |
+|  | 100 | scaled | 100% | 315 | 2.3× |
+|  | 300 | scaled | 100% | 102 | 2.2× |
+|  | 1000 | scaled | 100% | 30 | 1.8× |
+| #8 Rubenstein 2007 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 781 | 19× |
+|  | 30 | scaled | 100% | 248 | 16× |
+|  | 100 | scaled | 100% | 73 | 13× |
+|  | 300 | scaled | 100% | 24 | 10× |
+|  | 1000 | scaled | 100% | 6.9 | 4.7× |
+| #9 Faeder 2003 | ∞ | exact | – | – | – |
+|  | 10 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 30 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 100 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 300 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+|  | 1000 | exact (= exact: ok) | 0% | 1.0 | 1.0× |
+| #10 Blinov 2006 | ∞ | exact | – | – | – |
+|  | 10 | scaled | 100% | 3211 | 24× |
+|  | 30 | scaled | 100% | 1094 | 12× |
+|  | 100 | scaled | 100% | 331 | 5.7× |
+|  | 300 | scaled | 100% | 110 | 3.1× |
+|  | 1000 | scaled | 100% | 32 | 2.1× |
+
+Accuracy against each engine's own exact SSA, reported and never gating a job. *means*: a means-only permutation max-T test (Westfall-Young, α = 0.001), with its p. *mean shift d*: the largest |mean PSA − mean exact| in exact-SD units, ± its standard error. *variance ratio*: the median and largest PSA/exact variance ratio over cells. *FLAG*: at an N_c in PSA's working range (100 to 1000) bngsim's PSA scaled and its means differ from exact SSA; below that range a difference is expected and is reported only.
+
+| model | N_c | engine | means vs exact | mean shift d | variance ratio | flag |
+|---|--:|---|---|---|---|---|
+| #1 Lin 2016 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | differ (p 0.00050) | 0.13 ± 0.01 | 1.06, 1.20 |  |
+|  |  | run_network | differ (p 0.00050) | 0.097 ± 0.01 | 1.05, 1.19 |  |
+|  | 30 | BNGsim | same (p 0.017) | 0.056 ± 0.01 | 1.00, 1.13 |  |
+|  |  | run_network | same (p 0.51) | 0.041 ± 0.01 | 0.991, 1.08 |  |
+|  | 100 | BNGsim | same (p 0.17) | 0.048 ± 0.01 | 1.02, 1.17 |  |
+|  |  | run_network | same (p 0.61) | 0.038 ± 0.01 | 0.991, 1.10 |  |
+|  | 300 | BNGsim | same (p 0.71) | 0.040 ± 0.01 | 1.01, 1.14 |  |
+|  |  | run_network | same (p 0.14) | 0.046 ± 0.01 | 0.980, 1.09 |  |
+|  | 1000 | BNGsim | same (p 0.83) | 0.038 ± 0.01 | 1.00, 1.12 |  |
+|  |  | run_network | same (p 1.0) | 0.034 ± 0.01 | 1.00, 1.13 |  |
+| #2 Samoilov 2005 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.44) | 0.52 ± 0.2 | 1.00, 2.85 |  |
+|  |  | run_network | same (p 0.47) | 0.45 ± 0.1 | 1.02, 1.92 |  |
+|  | 30 | BNGsim | same (p 0.87) | 0.50 ± 0.2 | 1.02, 1.96 |  |
+|  |  | run_network | same (p 0.80) | 0.45 ± 0.2 | 1.01, 1.87 |  |
+|  | 100 | BNGsim | same (p 0.57) | 0.47 ± 0.2 | 1.01, 2.27 |  |
+|  |  | run_network | same (p 1.0) | 0.41 ± 0.1 | 0.987, 1.97 |  |
+|  | 300 | BNGsim | same (p 0.67) | 0.48 ± 0.2 | 1.02, 2.44 |  |
+|  |  | run_network | same (p 0.081) | 0.54 ± 0.1 | 0.996, 2.24 |  |
+|  | 1000 | BNGsim | same (p 0.77) | 0.57 ± 0.2 | 1.00, 2.63 |  |
+|  |  | run_network | same (p 0.50) | 0.46 ± 0.2 | 1.02, 2.13 |  |
+| #3 Vilar 2002 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | differ (p 0.00050) | 24 ± 8 | 1.07, 32116 |  |
+|  |  | run_network | differ (p 0.00050) | 53 ± 12 | 1.08, 71877 |  |
+|  | 30 | BNGsim | same (p 0.098) | 3.9 ± 3 | 1.03, 4015 |  |
+|  |  | run_network | same (p 0.017) | 1.2 ± 0.9 | 1.04, 411 |  |
+|  | 100 | BNGsim | same (p 0.39) | 2.3 ± 2 | 1.00, 2435 |  |
+|  |  | run_network | same (p 0.80) | 2.3 ± 2 | 1.00, 2196 |  |
+|  | 300 | BNGsim | same (p 0.49) | 0.72 ± 0.8 | 0.992, 292 |  |
+|  |  | run_network | same (p 0.33) | 0.96 ± 0.9 | 1.00, 403 |  |
+|  | 1000 | BNGsim | same (p 0.87) | 1.8 ± 2 | 0.992, 1536 |  |
+|  |  | run_network | same (p 0.50) | 0.30 ± 0.09 | 1.00, 33.0 |  |
+| #4 Kochanczyk 2017 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.25) | 119 ± 16 | 506, 55367 |  |
+|  |  | run_network | same (p 0.068) | 204 ± 24 | 715, 118742 |  |
+|  | 30 | BNGsim | same (p 0.91) | 32 ± 6 | 136, 22862 |  |
+|  |  | run_network | same (p 0.95) | 39 ± 9 | 188, 20664 |  |
+|  | 100 | BNGsim | same (p 0.74) | 7.5 ± 2 | 38.6, 5822 |  |
+|  |  | run_network | same (p 0.91) | 12 ± 2 | 49.0, 6418 |  |
+|  | 300 | BNGsim | same (p 0.22) | 4.2 ± 3 | 13.7, 2518 |  |
+|  |  | run_network | same (p 0.74) | 5.4 ± 2 | 17.9, 1948 |  |
+|  | 1000 | BNGsim | same (p 0.95) | 4.2 ± 2 | 4.22, 750 |  |
+|  |  | run_network | same (p 0.11) | 3.0 ± 2 | 5.32, 648 |  |
+| #5 Lipniacki 2008 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.13) | 1.2 ± 0.3 | 1.17, 52.1 |  |
+|  |  | run_network | same (p 0.062) | 2.2 ± 0.4 | 1.12, 78.0 |  |
+|  | 30 | BNGsim | same (p 1.0) | 0.81 ± 0.2 | 1.16, 20.0 |  |
+|  |  | run_network | same (p 0.26) | 1.3 ± 0.3 | 1.03, 24.4 |  |
+|  | 100 | BNGsim | same (p 0.91) | 0.51 ± 0.2 | 1.11, 6.72 |  |
+|  |  | run_network | same (p 0.070) | 0.83 ± 0.2 | 1.06, 10.9 |  |
+|  | 300 | BNGsim | same (p 0.51) | 0.67 ± 0.2 | 1.10, 8.12 |  |
+|  |  | run_network | same (p 0.83) | 0.64 ± 0.2 | 1.07, 6.58 |  |
+|  | 1000 | BNGsim | same (p 0.71) | 0.64 ± 0.2 | 1.07, 8.02 |  |
+|  |  | run_network | same (p 1.0) | 0.80 ± 0.2 | 1.05, 8.82 |  |
+| #6 Rohrs 2018 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.65) | 0.19 ± 0.06 | 1.46, 5.97 |  |
+|  |  | run_network | same (p 0.62) | 0.20 ± 0.07 | 1.49, 5.97 |  |
+|  | 30 | BNGsim | same (p 0.26) | 0.32 ± 0.1 | 0.996, 10.9 |  |
+|  |  | run_network | same (p 0.31) | 0.17 ± 0.05 | 0.999, 4.98 |  |
+|  | 100 | BNGsim | same (p 0.91) | 0.19 ± 0.09 | 1.00, 6.98 |  |
+|  |  | run_network | same (p 0.23) | 0.17 ± 0.04 | 0.989, 5.97 |  |
+|  | 300 | BNGsim | same (p 0.43) | 0.28 ± 0.1 | 0.992, 9.91 |  |
+|  |  | run_network | same (p 0.11) | 0.19 ± 0.09 | 1.00, 6.96 |  |
+|  | 1000 | BNGsim | same (p 0.50) | 0.19 ± 0.09 | 1.00, 6.96 |  |
+|  |  | run_network | same (p 0.13) | 0.19 ± 0.09 | 0.998, 6.96 |  |
+| #7 Kocieniewski 2012 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.12) | 13 ± 4 | 2.69, 3866 |  |
+|  |  | run_network | same (p 0.070) | 13 ± 5 | 2.59, 3600 |  |
+|  | 30 | BNGsim | same (p 0.35) | 8.4 ± 3 | 1.83, 1052 |  |
+|  |  | run_network | same (p 0.012) | 9.2 ± 3 | 1.72, 1134 |  |
+|  | 100 | BNGsim | same (p 0.95) | 4.0 ± 1 | 1.52, 325 |  |
+|  |  | run_network | same (p 0.91) | 3.5 ± 1 | 1.53, 369 |  |
+|  | 300 | BNGsim | same (p 0.35) | 2.5 ± 0.9 | 1.39, 111 |  |
+|  |  | run_network | same (p 0.31) | 2.3 ± 0.9 | 1.37, 98.8 |  |
+|  | 1000 | BNGsim | same (p 0.45) | 1.6 ± 0.5 | 1.18, 31.9 |  |
+|  |  | run_network | same (p 0.56) | 1.1 ± 0.4 | 1.16, 34.6 |  |
+| #8 Rubenstein 2007 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.14) | 5.9 ± 2 | 1.21, 1187 |  |
+|  |  | run_network | same (p 0.56) | 5.4 ± 2 | 1.15, 942 |  |
+|  | 30 | BNGsim | same (p 0.65) | 2.3 ± 1 | 1.08, 331 |  |
+|  |  | run_network | same (p 0.25) | 2.5 ± 1 | 1.05, 365 |  |
+|  | 100 | BNGsim | same (p 0.017) | 1.1 ± 0.7 | 1.00, 101 |  |
+|  |  | run_network | same (p 0.59) | 1.0 ± 0.6 | 1.02, 86.8 |  |
+|  | 300 | BNGsim | same (p 0.29) | 0.94 ± 0.4 | 0.989, 32.8 |  |
+|  |  | run_network | same (p 0.12) | 1.0 ± 0.3 | 1.03, 32.5 |  |
+|  | 1000 | BNGsim | same (p 0.61) | 0.53 ± 0.2 | 0.984, 9.91 |  |
+|  |  | run_network | same (p 0.31) | 0.71 ± 0.2 | 1.03, 11.6 |  |
+| #9 Faeder 2003 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.080) | 0.85 ± 0.3 | 0.949, 14.2 |  |
+|  |  | run_network | same (p 0.71) | 0.71 ± 0.2 | 0.957, 10.4 |  |
+|  | 30 | BNGsim | same (p 0.0030) | 0.71 ± 0.3 | 0.930, 12.5 |  |
+|  |  | run_network | same (p 0.32) | 0.71 ± 0.2 | 0.928, 10.4 |  |
+|  | 100 | BNGsim | same (p 0.71) | 0.66 ± 0.2 | 0.922, 7.72 |  |
+|  |  | run_network | same (p 0.30) | 0.64 ± 0.2 | 0.948, 9.73 |  |
+|  | 300 | BNGsim | same (p 0.87) | 0.64 ± 0.2 | 0.934, 9.73 |  |
+|  |  | run_network | same (p 0.69) | 0.64 ± 0.2 | 0.944, 10.6 |  |
+|  | 1000 | BNGsim | same (p 0.15) | 0.64 ± 0.2 | 0.937, 9.55 |  |
+|  |  | run_network | same (p 0.87) | 0.85 ± 0.3 | 0.937, 12.2 |  |
+| #10 Blinov 2006 | ∞ | BNGsim | – | – | – |  |
+|  |  | run_network | – | – | – |  |
+|  | 10 | BNGsim | same (p 0.42) | 15 ± 5 | 1.26, 4014 |  |
+|  |  | run_network | same (p 0.38) | 15 ± 5 | 1.29, 3905 |  |
+|  | 30 | BNGsim | same (p 0.74) | 7.2 ± 3 | 1.14, 1529 |  |
+|  |  | run_network | same (p 0.42) | 7.6 ± 3 | 1.15, 1371 |  |
+|  | 100 | BNGsim | same (p 0.74) | 3.9 ± 2 | 1.06, 436 |  |
+|  |  | run_network | same (p 0.39) | 5.2 ± 2 | 1.07, 427 |  |
+|  | 300 | BNGsim | same (p 0.83) | 2.7 ± 1 | 1.03, 135 |  |
+|  |  | run_network | same (p 0.17) | 2.7 ± 1 | 1.03, 154 |  |
+|  | 1000 | BNGsim | same (p 0.30) | 1.4 ± 0.4 | 1.00, 42.1 |  |
+|  |  | run_network | same (p 0.16) | 1.3 ± 0.5 | 1.00, 48.1 |  |
 
 ## Timing
 
