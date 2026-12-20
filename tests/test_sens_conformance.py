@@ -7,8 +7,26 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from bench import sens_conformance
 from bench.sens_conformance import arbitration, fixtures, oracles, xval
 from bench.sens_conformance.engines import amici_oracle, bngsim_oracle
+
+
+def test_current_key_tracks_selection_and_environment(monkeypatch):
+    monkeypatch.setattr(sens_conformance.env, "bngsim_identity",
+                        lambda: {"version": "0.20.0", "build_commit": "abc"})
+    monkeypatch.setattr(sens_conformance.env, "amici_identity",
+                        lambda: {"version": "1.3.0"})
+    selection = {"kind": "all", "case": ""}
+    record = {"selection": selection,
+              "key": sens_conformance._key(
+                  bngsim=sens_conformance.env.bngsim_identity(),
+                  amici=sens_conformance.env.amici_identity(),
+                  fixture_source=fixtures.FIXTURE_SOURCE, selection=selection)}
+    assert sens_conformance.current(record)
+    assert not sens_conformance.current({**record, "key": "stale"})
+    assert not sens_conformance.current({
+        **record, "selection": {"kind": "oracle", "case": ""}})
 
 
 def test_membership_and_order():

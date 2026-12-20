@@ -1120,7 +1120,9 @@ Timing reports wall and process CPU (which includes every worker thread) beside
 the serial coupled solve and the plain solve (`base`, the floor each shard
 repeats, since every chunk integrates the trajectory again). Snapshots are
 `published/sharding/<label>/` (`bench sharding publish`, then
-`bench publish --index`); see `docs/published_format.md`.
+`bench publish --index`); see `docs/published_format.md`. A release run submits
+the `sens_shard/` correctness jobs with the suites, times them in the chain job,
+and publishes the snapshot with the suites.
 
 ## sens-sbml: forward sensitivities on SBML, from PEtab benchmark problems
 
