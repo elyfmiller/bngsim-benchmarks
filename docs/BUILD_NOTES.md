@@ -153,9 +153,9 @@ Confirm the result before trusting it:
 
 ## run_network on aarch64 (BioNetGen 2.9.3 from source)
 
-The x86-64 harness now pins BioNetGen 2.9.5; the recipe below was verified on 2.9.3's
-tag and has not yet been re-run on 2.9.4's or 2.9.5's (2.9.4's run_network changes `if()`, bionetgen
-#342, and the writing of `(-2)^k`, #341).
+The x86-64 harness now pins BioNetGen 2.9.6; the recipe below was verified on 2.9.3's
+tag and has not yet been re-run on 2.9.4's, 2.9.5's or 2.9.6's (2.9.4's run_network changes
+`if()`, bionetgen #342, and the writing of `(-2)^k`, #341).
 
 The BioNetGen 2.9.3 **release tarball is x86-only and ships no source**, so the
 source has to come from the tagged commit in the repository. The build vendors
@@ -695,23 +695,27 @@ engine beside BNGsim's embedded copies. It is not in the pinned environment.
 
 ### NFsim: the binary BioNetGen bundles, under the loader swap
 
-BioNetGen 2.9.5's `bin/NFsim` is NFsim 2.0.1, as 2.9.4's is (2.9.4 is the first BioNetGen
-release to bundle NFsim 2; 2.9.3's, NFsim 1.14.3, is kept for comparison runs only, by pointing
-`BNGPATH` at an unpacked 2.9.3). Like `run_network` it needs glibc ≥ 2.34 and
-`GLIBCXX_3.4.29` (2.9.3's through 2.9.5's binaries alike); on an older host (RHEL 8,
-glibc 2.28) it fails to start with `GLIBC_2.34 not found`. It is run, unchanged, under the same newer loader
-`pixi run fetch-glibc` installs for `run_network` (section "run_network" above). The
-twist is that the capability runs NFsim through BNG2.pl, which execs
-`$BNGPATH/bin/NFsim` itself, so the loader prefix cannot be put on its command line.
-Each job therefore builds, in its own scratch directory, a mirror of the fetched
-distribution (`env.bng_launch_tree`): every entry a symlink to the original, except
-`bin/NFsim` and `bin/run_network`, which are two-line shell scripts that `exec` the
-unchanged binary under the loader. BNG2.pl is run with `BNGPATH` naming the mirror.
-The binaries' bytes, and so BioNetGen's sha256 in every fingerprint, are untouched.
-Where no loader swap is configured (a host whose glibc is new enough, macOS), the
-distribution is used as it is. Nothing to install beyond `fetch-bionetgen` and
-`fetch-glibc`; `bench doctor` launches NFsim and checks that its banner reports the
-version the distribution bundles (v2.0.1 for 2.9.4 and 2.9.5).
+BioNetGen 2.9.6's `bin/NFsim` is NFsim 2.0.2 (2.9.5's and 2.9.4's were 2.0.1; 2.9.4 is
+the first BioNetGen release to bundle NFsim 2; 2.9.3's, NFsim 1.14.3, is kept for
+comparison runs only, by pointing `BNGPATH` at an unpacked 2.9.3). Like `run_network` it
+needs glibc ≥ 2.34 and `GLIBCXX_3.4.29` (2.9.3's through 2.9.6's binaries alike); on an
+older host (RHEL 8, glibc 2.28) it fails to start with `GLIBC_2.34 not found`. It is
+run, unchanged, under the same newer loader `pixi run fetch-glibc` installs for
+`run_network` (section "run_network" above). The twist is that the capability runs NFsim
+through BNG2.pl, which execs `$BNGPATH/bin/NFsim` itself, so the loader prefix cannot be
+put on its command line. Each job therefore builds, in its own scratch directory, a
+mirror of the fetched distribution (`env.bng_launch_tree`): every entry a symlink to the
+original, except `bin/NFsim` and `bin/run_network`, which are two-line shell scripts that
+`exec` the unchanged binary under the loader. BNG2.pl is run with `BNGPATH` naming the
+mirror. The binaries' bytes, and so BioNetGen's sha256 in every fingerprint, are
+untouched. Where no loader swap is configured (a host whose glibc is new enough, macOS),
+the distribution is used as it is. On macOS, `fetch-bionetgen` clears
+`com.apple.quarantine` after unpacking, so Gatekeeper does not stop NFsim or
+`run_network`. Nothing to install beyond `fetch-bionetgen` and `fetch-glibc`;
+`bench doctor` launches NFsim and checks that its banner reports the version the
+distribution bundles (v2.0.2 for 2.9.6). The 2.9.6 / 2.0.2 validation, including the
+NFsim seed-rounding change and the reference-failure re-checks, is in
+[evidence/bionetgen_2.9.6.md](evidence/bionetgen_2.9.6.md).
 
 ### RuleMonkey: not built
 

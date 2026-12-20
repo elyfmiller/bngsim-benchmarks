@@ -82,6 +82,23 @@ def test_bionetgen_with_wrong_tarball_is_refused(tmp_path, monkeypatch):
     assert not list((tmp_path / "bionetgen").glob("*.tar.gz"))
 
 
+def test_macos_quarantine_is_cleared_after_unpack(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(fetch.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(fetch.shutil, "which", lambda name: "/usr/bin/xattr")
+    monkeypatch.setattr(fetch.subprocess, "run",
+                        lambda argv, **kwargs: calls.append(argv))
+    fetch._clear_macos_quarantine(tmp_path)
+    assert calls == [["/usr/bin/xattr", "-dr", "com.apple.quarantine", str(tmp_path)]]
+
+
+def test_quarantine_is_not_touched_off_macos(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(fetch.shutil, "which",
+                        lambda name: pytest.fail("xattr looked up off macOS"))
+    fetch._clear_macos_quarantine(tmp_path)
+
+
 # --------------------------------------------------------------------------- #
 # The glibc loader swap (fetch + how env builds the launch prefix from it)
 # --------------------------------------------------------------------------- #
@@ -197,7 +214,7 @@ def test_run_network_launch_prefixes_the_loader_when_present(tmp_path, monkeypat
 def test_bionetgen_is_pinned_to_the_release_that_bundles_nfsim_2():
     from bench import env
 
-    assert fetch.BIONETGEN_VERSION == "2.9.5"
-    assert env.NFSIM_VERSION[fetch.BIONETGEN_VERSION] == "2.0.1"
+    assert fetch.BIONETGEN_VERSION == "2.9.6"
+    assert env.NFSIM_VERSION[fetch.BIONETGEN_VERSION] == "2.0.2"
     assert set(fetch.BIONETGEN_SHA256) == {"mac", "linux"}
     assert all(len(h) == 64 and int(h, 16) >= 0 for h in fetch.BIONETGEN_SHA256.values())

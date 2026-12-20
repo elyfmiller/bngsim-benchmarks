@@ -97,10 +97,11 @@ stay, with their references' failures recorded:
 BNGsim agrees with every reference that ran on all three (libRoadRunner and run_network;
 AMICI on Zhang 2023).
 
-- **BioNetGen 2.9.5**, which the harness pins, generates Fröhlich 2023's network, the
-  same network as 2.9.3's (1612 species, 17516 reactions). 2.9.4 refused it: its new check
-  that an Arrhenius rate law's activation energy not depend on the energy pattern's
-  parameter rejected the file's 14 `Ea0_*` (each `-ln(kf) - phi*dG`, the authors' own
+- **BioNetGen 2.9.6**, which the harness pins, generates Fröhlich 2023's network with
+  the same 1612 species, 17516 reactions and parameter/reaction content as 2.9.5 (2.9.6
+  adds unit annotations to the `.net` comments). 2.9.4 refused it: its new check that an
+  Arrhenius rate law's activation energy not depend on the energy pattern's parameter
+  rejected the file's 14 `Ea0_*` (each `-ln(kf) - phi*dG`, the authors' own
   parametrization, `labsyspharm/marm2-supplement` @ `7e97789`), although BioNetGen's rate
   law keeps kr/kf = exp(dG) whatever Ea0 is. 2.9.5 removes the check
   (RuleWorld/bionetgen#360).
@@ -1502,10 +1503,11 @@ Members are ordered by particle count.
   session"), a documented BNGsim limitation their `nf_exact` jobs record. `NfsimSession`
   applies a live change to the rates.
 - **Non-integer seed counts.** BNGsim and run_network round a fractional seed count half up;
-  NFsim truncates it (RuleWorld/nfsim#160, lanl/bngsim#1954). So every one is
-  rounded half up first, for every engine, by BNG2.pl's own `setConcentration` before the
-  protocol (DESIGN §5.5; decided 2026-12-04), and the record lists each species rounded:
-  Rohrs 2018's LCK 19.703 -> 20, CaMKII's, Chylek's and Creamer's seeds here, and in the
+  NFsim through 2.0.1 truncated it (RuleWorld/nfsim#160, lanl/bngsim#1954), while 2.0.2
+  rounds half up; libRoadRunner reads it as written. So every one is rounded half up
+  first, for every engine, by BNG2.pl's own `setConcentration` before the protocol
+  (DESIGN §5.5; decided 2026-12-04), and the record lists each species rounded: Rohrs
+  2018's LCK 19.703 -> 20, CaMKII's, Chylek's and Creamer's seeds here, and in the
   aggregation suite TNF 2021's, Monine 2010's, Posner 2004's and Mitra 2019's.
 
 ### Outcomes and attribution (standalone NFsim 2.0.1, BioNetGen 2.9.4; 2026-11-25)

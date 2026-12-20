@@ -442,10 +442,11 @@ only, like the rest of `size`; so is `size.ssa_ms_<engine>`, an engine's measure
 milliseconds per trajectory, which replaces the estimate from events where given.
 
 **Model preparation.** Every engine samples whole molecules, and the engines read a
-count that is not whole in different ways: BNGsim and run_network round it half up,
-NFsim truncates it (RuleWorld/nfsim#160), libRoadRunner starts from it as
-written. So every non-integer initial count is rounded half up, as BNGsim and
-run_network round it, before any engine reads the model: float noise from evaluating
+count that is not whole in different ways: BNGsim and run_network round it half up;
+NFsim through 2.0.1 truncated it (RuleWorld/nfsim#160), while 2.0.2 rounds half up;
+libRoadRunner starts from it as written. So every non-integer initial count is
+rounded half up, as BNGsim and run_network round it, before any engine reads the
+model: float noise from evaluating
 the file's expression (Munsky 2012's `m_avg_reg`, 24.999999999999996 -> 25) and a
 fraction the file itself makes (Rohrs 2018's LCK, 19.703 -> 20) alike (decided
 2026-12-04; until then only float noise was rounded). The ssa and psa jobs round it in
@@ -724,14 +725,15 @@ trajectory under either (measured on `tlbr_yang2008` and `blbr_rings_posner1995`
 and no-ops in NFsim 2, which blocks it by default (`-no-bscb` turns that off) -- so
 either sets BNGsim's `block_same_complex_binding`, as `complex=>1`, BNG2.pl's
 default, does; and `-utl N`, the traversal limit. Every core member runs `complex=>1`:
-under NFsim 2 a `complex=>0` run would still block (BNG2.pl 2.9.4 and 2.9.5 do not pass
-`-no-bscb` for it). BNG2.pl execs `$BNGPATH/bin/NFsim` itself,
+under NFsim 2 a `complex=>0` run would still block (BNG2.pl 2.9.4 through 2.9.6 do not
+pass `-no-bscb` for it). BNG2.pl execs `$BNGPATH/bin/NFsim` itself,
 so on a host whose glibc is too old the job points BNG2.pl at a mirror of the fetched
 distribution whose `NFsim` launches the unchanged binary under the loader swap.
 
-**Seed counts.** NFsim truncates a fractional seed count, BNGsim and
-run_network round it half up, so a file that seeds a fraction (a concentration times
-a volume) would start the engines from different states. Every one is rounded half up
+**Seed counts.** NFsim through 2.0.1 truncated a fractional seed count where BNGsim
+and run_network round it half up; NFsim 2.0.2 rounds half up, and libRoadRunner reads
+the fraction as written. A file that seeds a fraction (a concentration times a volume)
+would therefore start the engines from different states. Every one is rounded half up
 first, for every engine (§5.3): after BNG2.pl writes the XML, each seed species whose
 count is not whole gets BNG2.pl's own `setConcentration` to its rounded count before
 the protocol, and BNG2.pl writes the XML again; BNGsim reads that XML,
@@ -741,7 +743,7 @@ for exact SSA is generated after it. The record lists each species rounded.
 
 **References.**
 
-- `nfsim`: BNG2.pl and NFsim 2.0.1 (BioNetGen 2.9.5, the latest release of each;
+- `nfsim`: BNG2.pl and NFsim 2.0.2 (BioNetGen 2.9.6, the latest release of each;
   2.9.3's NFsim 1.14.3 only for comparison runs), one BNG2.pl process per
   trajectory, each step's seed replaced. Its NaN stop on a rate law that divides by a
   single-copy count (RuleWorld/nfsim#115) is recorded as such. The protocol's last step

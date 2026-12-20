@@ -99,6 +99,7 @@ filed:
     covers:
       suites: ["nf-xml-aggregation", "nf-xml-signaling"]
       problems: ["blbr_cooperativity_posner2004", "egfr_oligomerization_mitra2019", "car_cd3zeta_phosphorylation_rohrs2018"]
+    recheck: "2026-12-20 on NFsim 2.0.2 (BioNetGen 2.9.6): B() 1806.64 starts at 1807, so the truncation no longer reproduces; the harness still rounds every engine's seed counts half up."
   - url: "https://github.com/lanl/bngsim/issues/1954"
     repo: "lanl/bngsim"
     kind: "issue"

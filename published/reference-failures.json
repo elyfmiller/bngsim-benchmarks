@@ -10,10 +10,10 @@
   "petab": "0.11.0",
   "antimony": "3.3.0",
   "bionetgen": {
-   "version": "2.9.5",
+   "version": "2.9.6",
    "sha256": [
-    "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
-    "fa14035c165e4c0f54e35297178ee477cb41dec0632d345c3024fc9d2f256559"
+    "00cde12a9df7fe6141fe9e14aa4024bbbc8467e968627c7f8e39656b7c8577e7",
+    "a3085ad30df037b1b117b8a82a7ff568c6b7112f281783755c4a0e29720bb648"
    ]
   },
   "pybnf": {

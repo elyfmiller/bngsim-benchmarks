@@ -201,8 +201,8 @@ pixi run doctor
 `pixi install` builds the pinned environment: the bngsim release under test, and the
 reference engines, each at the version pinned in [`pixi.toml`](pixi.toml). AMICI
 compiles from source; see [docs/BUILD_NOTES.md](docs/BUILD_NOTES.md).
-`fetch-bionetgen` downloads the pinned BioNetGen 2 release, which bundles NFsim, and
-checks its sha256. On a Linux host whose glibc is
+`fetch-bionetgen` downloads BioNetGen 2.9.6, which bundles NFsim 2.0.2, and checks
+its sha256. On a Linux host whose glibc is
 too old for `run_network`, `pixi run fetch-glibc` installs a newer loader.
 
 `precompile` compiles the environment's Python to bytecode, as pip does when it

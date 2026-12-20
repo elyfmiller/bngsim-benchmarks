@@ -532,23 +532,34 @@ The newest bngsim release on PyPI is 0.20.0 (checked on 2026-12-16). We skipped 
 
 | suite | models | tests | bngsim, published | BNGsim's result | status |
 |---|--:|---|---|---|---|
-| [fit-net](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 amici-direct, 10 integration) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | current |
-| [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 amici-direct, 10 integration) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | current |
-| [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [psa-net](psa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
-| [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 15 (10 auto, 5 fitted) | 0.20.0, 2026-12-16 | 15 of 15 correct, 0 wrong | current |
-| [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 self-consistency, 10 with references) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | current |
-| [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | current |
+| [fit-net](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
+| [ode-net](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
+| [ode-sbml](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
+| [ssa-sbml](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
+| [ss-net](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 amici-direct, 10 integration) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
+| [ss-sbml](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 amici-direct, 10 integration) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
+| [ssa-net](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
+| [psa-net](psa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
+| [sens-net](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 15 (10 auto, 5 fitted) | 0.20.0, 2026-12-16 | 15 of 15 correct, 0 wrong | out of date |
+| [ode-antimony](ode-antimony/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 self-consistency, 10 with references) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
+| [sens-sbml](sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 10 | 0.20.0, 2026-12-16 | 10 of 10 correct, 0 wrong | out of date |
 | [nf-xml-aggregation](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 nf_exact, 10 nf_reject) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
 | [nf-xml-signaling](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 10 | 20 (10 nf_exact, 10 nf_reject) | 0.20.0, 2026-12-16 | 20 of 20 correct, 0 wrong | out of date |
 
 <details>
-<summary>Why the results of 2 suites are out of date</summary>
+<summary>Why the results of 13 suites are out of date</summary>
 
+- fit-net (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ode-net (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ode-sbml (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ssa-sbml (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ss-net (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ss-sbml (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ssa-net (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- psa-net (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- sens-net (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- ode-antimony (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
+- sens-sbml (bngsim 0.20.0): BioNetGen is now 2.9.6 (snapshot: 2.9.5).
 - nf-xml-aggregation (bngsim 0.20.0): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members.
 - nf-xml-signaling (bngsim 0.20.0): jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members.
 

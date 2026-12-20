@@ -701,7 +701,7 @@ def test_every_nf_job_names_its_model_preparation(nf_spec, write_spec):
 
 
 def test_a_fractional_seed_is_rounded_half_up_for_every_engine(tmp_path, monkeypatch):
-    # NFsim would truncate 19.703 to 19, BNGsim round it to 20: every engine is
+    # NFsim 2.0.1 truncated 19.703 to 19, BNGsim rounded it to 20: every engine is
     # given 20, by BNG2.pl's own setConcentration, and the record says so.
     bng = tmp_path / "bng"
     _exe(bng / "BNG2.pl", FAKE_WRITEXML)
