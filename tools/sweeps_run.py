@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Run every sweep for a bngsim release, on demand: launch, status, estimate.
+"""Run every release sweep for a bngsim release, on demand: launch, status, estimate.
+
+One-off studies (``Sweep.once``, e.g. the COPASI sweep) are left out of a release's
+list; ``bench sweep`` still runs them on demand.
 
     sweeps_run.py launch VERSION     queue every sweep's correctness, then (chained) its
                                      timing, then (chained) a report
@@ -97,12 +100,20 @@ ROUND_PIN = 1
 
 
 def sweep_names(root: Path, bench: list[str]) -> list[str]:
-    """Every sweep ``bench.sweeps`` defines, read from the source as ``bench sweep list``
-    prints them (the driver does not import the harness): the structure sweeps first,
-    so each model's structure is there for every other sweep's rows."""
-    done = rr.SHELL.run([*bench, "sweep", "list", "--names"], cwd=root,
+    """Every release sweep ``bench.sweeps`` defines, read from the source as
+    ``bench sweep list --release`` prints them (the driver does not import the
+    harness): the structure sweeps first, so each model's structure is there for
+    every other sweep's rows. One-off studies are left out."""
+    done = rr.SHELL.run([*bench, "sweep", "list", "--names", "--release"], cwd=root,
                         env=rr.clean_env(), check=False)
     names = [ln.strip() for ln in done.out.splitlines() if ln.strip() and " " not in ln.strip()]
+    if done.returncode != 0 or not names:
+        # A run worktree frozen before --release existed: its list has no one-off
+        # studies anyway, so the plain list is the same set.
+        done = rr.SHELL.run([*bench, "sweep", "list", "--names"], cwd=root,
+                            env=rr.clean_env(), check=False)
+        names = [ln.strip() for ln in done.out.splitlines()
+                 if ln.strip() and " " not in ln.strip()]
     if not names:
         raise DriverError(f"`bench sweep list --names` gave no sweeps in {root}: "
                           f"{(done.out + done.err)[-400:]}")

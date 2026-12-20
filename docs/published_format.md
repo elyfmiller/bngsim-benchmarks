@@ -520,11 +520,11 @@ section, with its provenance fields and the outcome counts read from `rows.csv`;
 `rows.csv` and figure. A structure sweep has no timing, so its timed cell is
 `–`. Below the table, the **Sweep figures** are generated from those same
 committed rows: `published/sweeps/figures/*.svg` (parity against the legacy
-stack, libRoadRunner and AMICI, network-free engines, settings against their
-defaults, KLU against built-in and BLAS/LAPACK dense, and model structure).
+stack, libRoadRunner, COPASI and AMICI, network-free engines, settings against
+their defaults, KLU against built-in and BLAS/LAPACK dense, and model structure).
 Every panel names its source sweep, and each parity axis names its engine
-(libRoadRunner or AMICI), so a point can be traced to the `rows.csv` linked in
-the table. A targeted partial section (the LAPACK routing build, for example)
+(libRoadRunner, COPASI or AMICI), so a point can be traced to the `rows.csv` linked
+in the table. A targeted partial section (the LAPACK routing build, for example)
 is listed separately and gets its own figure; the full-corpus snapshots remain
 the source for the corpus figures. The figures are a function of the committed
 rows alone, so `bench publish --index` regenerates them and the summary test

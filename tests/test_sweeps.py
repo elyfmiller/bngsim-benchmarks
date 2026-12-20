@@ -78,6 +78,35 @@ def test_sweep_jobs_are_their_own_and_never_a_suites(tmp_path):
     assert not set(sweeps.SWEEPS) & set(specs.SUITES)
 
 
+def test_the_copasi_sweep_is_a_one_off_not_a_release_sweep(capsys):
+    from bench import cli
+
+    assert "copasi-sbml" in sweeps.SWEEPS
+    assert "copasi-sbml" not in sweeps.release_names()
+    assert "rr-sbml" in sweeps.release_names()
+    assert cli.main(["sweep", "list", "--names", "--release"]) == 0
+    names = capsys.readouterr().out.split()
+    assert "copasi-sbml" not in names and "rr-sbml" in names
+
+
+def test_the_copasi_sweep_is_the_one_copasi_pair(tmp_path):
+    sw = sweeps.SWEEPS["copasi-sbml"]
+    assert sw.pair == "copasi" and sw.arbiters == ("roadrunner", "amici")
+    assert sw.timing_names == ("bngsim", "copasi")
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    _, (correctness, timing) = sweeps.jobs(sw, root)
+    assert correctness.id == (
+        "copasi-sbml/biomd0000000001/bngsim-vs-copasi/auto/correctness")
+    assert correctness.definition["pair"] == "copasi"
+    assert correctness.definition["arbitration"]["arbiters"] == ["roadrunner", "amici"]
+    assert "copasi" in correctness.definition["reference_versions"]
+    assert timing.id == "copasi-sbml/biomd0000000001/bngsim-vs-copasi/auto/timing"
+    assert timing.requires == correctness.id and timing.requires_outcomes == ("PASS",)
+    assert (timing.definition["timing"]["min_rounds"],
+            timing.definition["timing"]["max_rounds"],
+            timing.definition["timing"]["budget_seconds"]) == (5, 20, 120.0)
+
+
 def test_amici_and_rr_sweeps_on_one_corpus_have_distinct_jobs(tmp_path):
     root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
     _, rr = sweeps.jobs(sweeps.SWEEPS["rr-sbml"], root)
@@ -1095,9 +1124,9 @@ def test_how_bngsims_names_meet_sbml_ids_keys_the_sbml_and_antimony_correctness_
             if j.definition.get("bngsim_names") == ode.BNGSIM_NAMES:
                 keyed.add((name, j.kind))
     assert keyed == {(n, "correctness") for n in (
-        "rr-sbml", "amici-ode-sbml", "amici-sens-sbml", "bngsim-bng3-sbml",
-        "settings-ode-sbml", "settings-sens-sbml", "rr-antimony", "amici-ode-antimony",
-        "amici-sens-antimony")}
+        "rr-sbml", "copasi-sbml", "amici-ode-sbml", "amici-sens-sbml",
+        "bngsim-bng3-sbml", "settings-ode-sbml", "settings-sens-sbml", "rr-antimony",
+        "amici-ode-antimony", "amici-sens-antimony")}
 
 
 def test_the_sensitivity_path_hands_amici_the_sedml_step_count():
