@@ -2122,12 +2122,10 @@ def _psa_gate(verdict: str, bngsim_row: dict[str, str] | None,
     return True, ""
 
 
-def _psa_cell(exact: float | None, level: dict[str, Any],
-              exact_cold: float | None = None) -> str:
-    """One N_c cell of the landing page: BNGsim's per-trajectory PSA time, whether
-    its means agree with exact SSA, its warm speed-up over run_network at the same
-    N_c (gated on the cross-engine check), and its one-shot cost per timed
-    ensemble."""
+def _psa_cell(level: dict[str, Any]) -> str:
+    """One N_c cell of the landing page: BNGsim's per-trajectory PSA time, its
+    warm speed-up over run_network at the same N_c in parentheses (gated on the
+    cross-engine check), and whether its means agree with exact SSA."""
     shown, why = _psa_gate(level.get("verdict") or "", level.get("bn_row"),
                            level.get("rn_row"))
     if not shown:
@@ -2136,21 +2134,16 @@ def _psa_cell(exact: float | None, level: dict[str, Any],
     if t is None:
         return "–"
     cell = _sig(t, 3)
-    passed = level.get("passed")
-    cell += f" {ACCURATE[passed]}" if isinstance(passed, bool) else ""
     rn = level.get("rn_seconds")
     if rn and t:
-        cell += f"<br>vs RN {_ratio(rn / t)}×"
-    cold = level.get("cold")
-    cell += f"<br>cold/ens {_sig(cold, 3) if cold is not None else '–'}"
-    if cold is not None and exact_cold:
-        cell += f" ({_ratio(cold / exact_cold)}×)"
-    return cell
+        cell += f" ({_ratio(rn / t)}×)"
+    passed = level.get("passed")
+    return cell + (f" {ACCURATE[passed]}" if isinstance(passed, bool) else "")
 
 
 def _psa_exact_cell(p: dict[str, Any]) -> str:
-    """The ∞ cell: BNGsim's exact SSA per trajectory, its warm speed-up over
-    run_network's exact SSA (gated), and its one-shot cost per timed ensemble."""
+    """The ∞ cell: BNGsim's exact SSA per trajectory and, in parentheses, its
+    warm speed-up over run_network's exact SSA (gated)."""
     shown, why = _psa_gate(p.get("exact_verdict") or "", p.get("exact_bn_row"),
                            p.get("exact_rn_row"))
     if not shown:
@@ -2159,9 +2152,7 @@ def _psa_exact_cell(p: dict[str, Any]) -> str:
         return "–"
     cell = _sig(p["exact"], 3)
     if p.get("exact_rn"):
-        cell += f"<br>vs RN {_ratio(p['exact_rn'] / p['exact'])}×"
-    cold = p.get("exact_cold")
-    cell += f"<br>cold/ens {_sig(cold, 3) if cold is not None else '–'}"
+        cell += f" ({_ratio(p['exact_rn'] / p['exact'])}×)"
     return cell
 
 
@@ -2173,10 +2164,10 @@ PSA_NOTE = (
     "correction and α = 0.001). BNGsim's documentation gives N_c = 100 to 1000 as the "
     "working range of PSA. Below this range, a difference from exact simulation is "
     "expected, so the suite flags a difference only for N_c of 100 or more. Warm times "
-    "are medians per trajectory. *vs RN* is BNGsim's warm time against run_network's at "
+    "are medians per trajectory. In parentheses is run_network's time over BNGsim's at "
     "the same N_c, shown only where the cross-engine correctness check passed and both "
-    "engines were timed; above 1, BNGsim is faster. *cold/ens* is the one-shot cost per "
-    "timed ensemble of trajectories, with its ratio to exact SSA's.")
+    "engines were timed; above 1, BNGsim is faster. The one-shot costs per timed "
+    "ensemble are in the cost table below.")
 
 
 def _psa_compact(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -2189,8 +2180,7 @@ def _psa_compact(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
         by = {lv["nc"]: lv for lv in p["levels"]}
         rows.append([_model_cell(snap, p["problem"], labels), OK_CELLS.get(p["ok"], "–"),
                      str(p["reactions"] or "–"), _psa_exact_cell(p),
-                     *(_psa_cell(p["exact"], by[nc], p.get("exact_cold"))
-                       if nc in by else "–" for nc in ncs)])
+                     *(_psa_cell(by[nc]) if nc in by else "–" for nc in ncs)])
     header = ["model", "ok", "reactions", "exact (s/traj)",
               *(f"N_c = {nc.split('=', 1)[-1]} (s/traj)" for nc in ncs)]
     engines = [e for e in _engine_order({r.get("engine") or "" for r in snap.timing},
@@ -2222,7 +2212,7 @@ def _psa_section(snap: Snapshot) -> list[str]:
     def variance(med: Any, hi: Any) -> str:
         return f"{_sig(med, 3)}, {_sig(hi, 3)}" if hi is not None else "–"
 
-    cost_rows, accuracy_rows = [], []
+    cost_rows, diagnostic_rows, accuracy_rows = [], [], []
     for p in points:
         label = model_label(next((m for m in snap.manifest.get("members") or []
                                   if m.get("problem") == p["problem"]), {"id": p["problem"]}))
@@ -2235,11 +2225,11 @@ def _psa_section(snap: Snapshot) -> list[str]:
                            if p.get("exact_rn") and p.get("exact") else "–")
         else:
             exact_bn = exact_rn = exact_ratio = "–"
-        cost_rows.append([f"#{p['position']} {label}", "∞ (exact SSA)", "exact",
-                          "–", "–", "–", exact_bn, exact_rn, exact_ratio, "1×",
-                          "agrees" if shown else why])
-        accuracy_rows.append([f"#{p['position']} {label}", "∞", "–", "–", "–", "–",
-                              "–", "–", ""])
+        cost_rows.append([f"#{p['position']} {label}", "∞ (exact SSA)", exact_bn,
+                          exact_rn, exact_ratio, "1×", "agrees" if shown else why])
+        diagnostic_rows.append([f"#{p['position']} {label}", "∞", "exact", "–", "–", "–"])
+        accuracy_rows.append([f"#{p['position']} {label}", "∞", "BNGsim", "–", "–", "–", ""])
+        accuracy_rows.append(["", "", "run_network", "–", "–", "–", ""])
         for lv in p["levels"]:
             shown, why = _psa_gate(lv["verdict"], lv.get("bn_row"), lv.get("rn_row"))
             t, rn = lv["seconds"], lv["rn_seconds"]
@@ -2250,61 +2240,65 @@ def _psa_section(snap: Snapshot) -> list[str]:
                 own = f"{_ratio(p['exact'] / t)}×" if t and p.get("exact") else "–"
             else:
                 bngsim = reference = ratio = own = "–"
+            cost_rows.append(["", lv["nc"].split("=", 1)[-1], bngsim, reference, ratio,
+                              own, "agrees" if shown else why])
             regime = lv["regime"] or "–"
             if lv.get("exactness"):
                 regime += (" (= exact: ok)" if lv["exactness"] == "ok"
                            else f" (= exact: {lv['exactness']})")
-            cost_rows.append([
+            diagnostic_rows.append([
                 "", lv["nc"].split("=", 1)[-1], regime,
                 f"{lv['scaled_fraction']:.0%}"
                 if lv["scaled_fraction"] is not None else "–",
                 _sig(lv["mbar_max"], 2) if lv["mbar_max"] else "–",
                 f"{_ratio(lv['predicted'])}×" if lv["predicted"] else "–",
-                bngsim, reference, ratio, own, "agrees" if shown else why,
             ])
             accuracy_rows.append([
-                "", lv["nc"].split("=", 1)[-1],
+                "", lv["nc"].split("=", 1)[-1], "BNGsim",
                 means(lv["passed"], lv["p_value"]),
-                means(lv["rn_passed"], lv["rn_p_value"]),
                 shift(lv["mean_shift"], lv["mean_shift_se"]),
-                shift(lv["rn_mean_shift"], lv["rn_mean_shift_se"]),
                 variance(lv["variance_median"], lv["variance_max"]),
-                variance(lv["rn_variance_median"], lv["rn_variance_max"]),
                 "FLAG" if lv["flagged"] else "",
             ])
+            accuracy_rows.append([
+                "", "", "run_network",
+                means(lv["rn_passed"], lv["rn_p_value"]),
+                shift(lv["rn_mean_shift"], lv["rn_mean_shift_se"]),
+                variance(lv["rn_variance_median"], lv["rn_variance_max"]), "",
+            ])
     return ["", "## Partial scaling", "",
-            "What scaling bought on each member, and what it cost in accuracy. *N_c*: the "
-            "population level below which a reaction channel is not scaled (∞: exact SSA). "
-            "The ∞ row is each engine's exact SSA under this suite's own protocol and "
-            "horizons, timed in the same interleave, so it is a like-for-like anchor, not "
-            "the ssa-net suite's exact row. *regime*: whether any bngsim trajectory "
-            "scaled; where none did, PSA is exact SSA and the row also says whether its "
-            "ensemble agrees with the exact one (*= exact*). *scaled*: the share of "
-            "trajectories that scaled; *max m̄*: the largest mean firing multiplicity; "
-            "*events*: bngsim's median exact/scaled event count per trajectory, a "
-            "diagnostic, not a wall-clock speed-up. *BNGsim* and *run_network* are warm "
-            "medians per trajectory. *BNGsim vs run_network* is the headline speed-up, "
-            "run_network's time over BNGsim's, shown only where the cross-engine "
-            "correctness check passed and both engines were timed; above 1, BNGsim is "
-            "faster. *vs own exact* is BNGsim's exact SSA time over its PSA time. "
-            "*vs run_network*: the cross-engine correctness check at the same N_c, which "
-            "gates the timings.", "",
-            *_table(["model", "N_c", "regime", "scaled", "max m̄", "events",
-                     "BNGsim (s/traj)", "run_network (s/traj)", "BNGsim vs run_network",
-                     "vs own exact", "vs run_network"],
-                    "lrl" + "r" * 7 + "l", cost_rows),
+            "Warm times are medians per trajectory. *N_c*: the population level below "
+            "which a reaction channel is not scaled (∞: exact SSA). The ∞ row is each "
+            "engine's exact SSA under this suite's own protocol and horizons, timed in "
+            "the same interleave, so it is a like-for-like anchor, not the ssa-net "
+            "suite's exact row. *BNGsim vs run_network* is run_network's time over "
+            "BNGsim's; above 1, BNGsim is faster. *vs own exact* is BNGsim's exact SSA "
+            "time over its PSA time. A timing is shown only where the cross-engine "
+            "correctness check passed and both engines were timed; the last column says "
+            "why a row is blank.", "",
+            *_table(["model", "N_c", "BNGsim (s/traj)", "run_network (s/traj)",
+                     "BNGsim vs run_network", "vs own exact", "vs run_network"],
+                    "lrrrrrl", cost_rows),
             "",
-            "Accuracy against each engine's own exact SSA, which is reported and never "
-            "gates a job. *means*: a means-only permutation max-T test (Westfall-Young, "
-            "α = 0.001), with its p. *mean shift d*: the largest |mean PSA − mean exact| "
-            "in exact-SD units, ± its standard error. *variance ratio*: the median and "
+            "Scaling diagnostics. *regime*: whether any bngsim trajectory scaled; where "
+            "none did, PSA is exact SSA and the row also says whether its ensemble "
+            "agrees with the exact one (*= exact*). *scaled*: the share of trajectories "
+            "that scaled; *max m̄*: the largest mean firing multiplicity; *events*: "
+            "bngsim's median exact/scaled event count per trajectory, a diagnostic, not "
+            "a wall-clock speed-up.", "",
+            *_table(["model", "N_c", "regime", "scaled", "max m̄", "events"],
+                    "lrlrrr", diagnostic_rows),
+            "",
+            "Accuracy against each engine's own exact SSA, reported and never gating a "
+            "job. *means*: a means-only permutation max-T test (Westfall-Young, α = "
+            "0.001), with its p. *mean shift d*: the largest |mean PSA − mean exact| in "
+            "exact-SD units, ± its standard error. *variance ratio*: the median and "
             "largest PSA/exact variance ratio over cells. *FLAG*: at an N_c in PSA's "
             "working range (100 to 1000) bngsim's PSA scaled and its means differ from "
             "exact SSA; below that range a difference is expected and is reported only.", "",
-            *_table(["model", "N_c", "BNGsim means", "run_network means",
-                     "BNGsim mean shift d", "run_network mean shift d",
-                     "BNGsim variance ratio", "run_network variance ratio", "flag"],
-                    "lrlllllll", accuracy_rows)]
+            *_table(["model", "N_c", "engine", "means vs exact", "mean shift d",
+                     "variance ratio", "flag"],
+                    "lrlllll", accuracy_rows)]
 
 
 def _suite_section(snap: Snapshot, entry: dict[str, Any],

@@ -1263,14 +1263,13 @@ def test_psa_exact_anchor_is_both_engines_under_the_psa_protocol():
 def test_the_psa_table_compares_bngsim_with_run_network_per_trajectory():
     snap = summary.read_snapshot(PUBLISHED / "psa-net" / "bngsim-0.20.0-ffa0ddc5ec43")
     text = summary.snapshot_readme(snap)
-    assert ("| model | N_c | regime | scaled | max m̄ | events | BNGsim (s/traj) | "
-            "run_network (s/traj) | BNGsim vs run_network | vs own exact | vs run_network |"
+    assert ("| model | N_c | BNGsim (s/traj) | run_network (s/traj) | "
+            "BNGsim vs run_network | vs own exact | vs run_network |") in text
+    assert "| model | N_c | regime | scaled | max m̄ | events |" in text
+    assert ("| model | N_c | engine | means vs exact | mean shift d | variance ratio | flag |"
             ) in text
-    assert ("| model | N_c | BNGsim means | run_network means | BNGsim mean shift d | "
-            "run_network mean shift d | BNGsim variance ratio | run_network variance ratio | "
-            "flag |") in text
-    assert ("| #1 Lin 2016 | ∞ (exact SSA) | exact | – | – | – | 0.00360 | 0.0178 | "
-            "4.9× | 1× | agrees |") in text
+    assert ("| #1 Lin 2016 | ∞ (exact SSA) | 0.00360 | 0.0178 | 4.9× | 1× | agrees |"
+            ) in text
     assert "mean shift d" in text and "per trajectory" in text
 
 
@@ -1283,7 +1282,7 @@ def test_psa_timings_are_gated_on_the_cross_engine_check():
         False, "withheld: correctness DIFF")
     assert summary._psa_gate("ok", None, timed) == (False, "not timed")
     level = {"verdict": "DIFF", "bn_row": timed, "rn_row": timed, "seconds": 1.0}
-    assert summary._psa_cell(1.0, level) == "– (differs)"
+    assert summary._psa_cell(level) == "– (differs)"
 
 
 def test_cold_cost_adds_presim_first_solve_and_shared_input():
