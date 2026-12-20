@@ -43,85 +43,85 @@ Not applicable by design:
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
 - bngsim: warm, in-process (system under test, staggered corrector, every condition)
 - bngsim_ode, roadrunner: warm, in-process (plain solve of every condition: the unit of an FD gradient)
-- bngsim_ode_central_fd: computed, not measured: central differences, 2N plain solves by bngsim_ode (N, the parameters)
+- bngsim_ode_central_fd: computed, not measured: central differences, 2N plain solves by bngsim_ode (N, the parameters); warm, in-process (plain solve of every condition: the unit of an FD gradient)
 - bngsim_simultaneous: warm, in-process (system under test, simultaneous corrector, every condition)
 - amici: warm, in-process (simulate_petab with forward sensitivities, every condition)
 - amici_adjoint: warm, in-process (simulate_petab with adjoint sensitivities: the PEtab log-likelihood gradient; timing only)
-- roadrunner_central_fd: computed, not measured: central differences, 2N plain solves by roadrunner (N, the parameters)
+- roadrunner_central_fd: computed, not measured: central differences, 2N plain solves by roadrunner (N, the parameters); warm, in-process (plain solve of every condition: the unit of an FD gradient)
 
 
 ### Forward sensitivities
 
 Every engine here computes the sensitivities BNGsim does: each output's derivative with respect to each parameter. A `*_central_fd` row is computed, not measured: central differences, 2N of the plain solves below by the engine it names, N the parameters (given beside it), at the protocol's tolerances; its interval is the plain solve's, scaled by 2N. It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take two steps (4N solves) at tighter tolerances.
 
-| # | model | rounds | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|---|--:|--:|---|
-| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 20 | bngsim | 0.690 | 0.00729 | 0.00727–0.00732 |
-|  |  |  | bngsim_ode_central_fd (2 × 10 bngsim_ode solves) | 0.255 | 0.0289 | 0.0287–0.0292 |
-|  |  |  | bngsim_simultaneous | 0.0212 | 0.00717 | 0.00716–0.00721 |
-|  |  |  | amici | 29.2 | 0.0171 | 0.0169–0.0181 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 10 roadrunner solves) | 0.0584 | 0.0279 | 0.0270–0.0281 |
-| 2 | stat5_dimerization_isoforms_boehm2014 | 20 | bngsim | 0.766 | 0.00614 | 0.00606–0.00618 |
-|  |  |  | bngsim_ode_central_fd (2 × 6 bngsim_ode solves) | 0.326 | 0.0128 | 0.0125–0.0129 |
-|  |  |  | bngsim_simultaneous | 0.0298 | 0.00617 | 0.00609–0.00627 |
-|  |  |  | amici | 30.3 | 0.0153 | 0.0150–0.0160 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 6 roadrunner solves) | 0.0543 | 0.0127 | 0.0124–0.0130 |
-| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 20 | bngsim | 1.84 | 0.0461 | 0.0457–0.0463 |
-|  |  |  | bngsim_ode_central_fd (2 × 14 bngsim_ode solves) | 0.214 | 0.141 | 0.141–0.142 |
-|  |  |  | bngsim_simultaneous | 0.0283 | 0.0449 | 0.0446–0.0450 |
-|  |  |  | amici | 29.5 | 0.0810 | 0.0804–0.0815 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 14 roadrunner solves) | 0.0524 | 0.131 | 0.130–0.131 |
-| 4 | akt_pathway_low_pass_filter_fujita2010 | 20 | bngsim | 0.694 | 0.0699 | 0.0693–0.0705 |
-|  |  |  | bngsim_ode_central_fd (2 × 16 bngsim_ode solves) | 0.276 | 0.253 | 0.253–0.254 |
-|  |  |  | bngsim_simultaneous | 0.0364 | 0.0778 | 0.0773–0.0781 |
-|  |  |  | amici | 33.9 | 0.159 | 0.158–0.160 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 16 roadrunner solves) | 0.0588 | 0.155 | 0.155–0.156 |
-| 5 | il13_signaling_lymphoma_raia2011 | 20 | bngsim | 0.729 | 0.0585 | 0.0583–0.0589 |
-|  |  |  | bngsim_ode_central_fd (2 × 18 bngsim_ode solves) | 0.293 | 0.149 | 0.148–0.150 |
-|  |  |  | bngsim_simultaneous | 0.0395 | 0.0634 | 0.0633–0.0638 |
-|  |  |  | amici | 30.4 | 0.130 | 0.129–0.131 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 18 roadrunner solves) | 0.0394 | 0.148 | 0.148–0.149 |
-| 6 | covid19_italy_interventions_giordano2020 | 20 | bngsim | 2.46 | 0.0353 | 0.0343–0.0359 |
-|  |  |  | bngsim_ode_central_fd (2 × 43 bngsim_ode solves) | 1.04 | 0.199 | 0.193–0.201 |
-|  |  |  | bngsim_simultaneous | 0.230 | 0.0338 | 0.0337–0.0347 |
-|  |  |  | amici | 33.6 | 0.0309 | 0.0305–0.0313 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 43 roadrunner solves) | 0.133 | 0.133 | 0.133–0.135 |
-| 7 | histone_h3_k27_k36_methylation_zheng2012 | 20 | bngsim | 2.03 | 0.0570 | 0.0566–0.0575 |
-|  |  |  | bngsim_ode_central_fd (2 × 45 bngsim_ode solves) | 0.451 | 0.165 | 0.163–0.165 |
-|  |  |  | bngsim_simultaneous | 0.112 | 0.0551 | 0.0546–0.0557 |
-|  |  |  | amici | 32.4 | 0.0677 | 0.0674–0.0681 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 45 roadrunner solves) | 0.0685 | 0.161 | 0.159–0.164 |
-| 8 | jak2_stat5_dual_feedback_bachmann2011 | 20 | bngsim | 1.95 | 1.08 | 1.07–1.09 |
-|  |  |  | bngsim_ode_central_fd (2 × 27 bngsim_ode solves) | 0.416 | 2.14 | 2.12–2.16 |
-|  |  |  | bngsim_simultaneous | 0.0660 | 1.28 | 1.28–1.29 |
-|  |  |  | amici | 35.6 | 1.26 | 1.25–1.26 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 27 roadrunner solves) | 0.0964 | 1.70 | 1.69–1.72 |
-| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 5 | bngsim | 12.5 | 14.1 | 14.1–14.3 |
-|  |  |  | bngsim_ode_central_fd (2 × 16 bngsim_ode solves) | 4.46 | 16.8 | 16.7–18.9 |
-|  |  |  | bngsim_simultaneous | 0.601 | 14.0 | 13.9–14.1 |
-|  |  |  | amici | 47.3 | 6.77 | 6.60–6.78 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 16 roadrunner solves) | 0.351 | 11.3 | 11.0–11.5 |
-| 10 | smad_complex_gene_expression_lucarelli2018 | 20 | bngsim | 2.13 | 1.11 | 1.10–1.11 |
-|  |  |  | bngsim_ode_central_fd (2 × 69 bngsim_ode solves) | 0.511 | 2.34 | 2.33–2.35 |
-|  |  |  | bngsim_simultaneous | 0.104 | 1.128 | 1.126–1.132 |
-|  |  |  | amici | 43.9 | 1.70 | 1.69–1.71 |
-|  |  |  | copasi |  | not timed: not applicable |  |
-|  |  |  | roadrunner_central_fd (2 × 69 roadrunner solves) | 0.138 | 3.09 | 3.08–3.09 |
+| # | model | rounds | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|---|--:|--:|--:|--:|---|
+| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 20 | bngsim | 0.690 | 0.0304 | 0.721 | 0.00729 | 0.00727–0.00732 |
+|  |  |  | bngsim_ode_central_fd (2 × 10 bngsim_ode solves) | 0.255 | 0.0585 | 0.313 | 0.0289 | 0.0287–0.0292 |
+|  |  |  | bngsim_simultaneous | 0.0212 | 0.0285 | 0.0498 | 0.00717 | 0.00716–0.00721 |
+|  |  |  | amici | 29.2 | 0.402 | 29.6 | 0.0171 | 0.0169–0.0181 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 10 roadrunner solves) | 0.0584 | 0.0540 | 0.112 | 0.0279 | 0.0270–0.0281 |
+| 2 | stat5_dimerization_isoforms_boehm2014 | 20 | bngsim | 0.766 | 0.0368 | 0.803 | 0.00614 | 0.00606–0.00618 |
+|  |  |  | bngsim_ode_central_fd (2 × 6 bngsim_ode solves) | 0.326 | 0.0575 | 0.384 | 0.0128 | 0.0125–0.0129 |
+|  |  |  | bngsim_simultaneous | 0.0298 | 0.0311 | 0.0609 | 0.00617 | 0.00609–0.00627 |
+|  |  |  | amici | 30.3 | 0.313 | 30.6 | 0.0153 | 0.0150–0.0160 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 6 roadrunner solves) | 0.0543 | 0.0252 | 0.0794 | 0.0127 | 0.0124–0.0130 |
+| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 20 | bngsim | 1.84 | 0.0839 | 1.93 | 0.0461 | 0.0457–0.0463 |
+|  |  |  | bngsim_ode_central_fd (2 × 14 bngsim_ode solves) | 0.214 | 0.160 | 0.373 | 0.141 | 0.141–0.142 |
+|  |  |  | bngsim_simultaneous | 0.0283 | 0.0714 | 0.0997 | 0.0449 | 0.0446–0.0450 |
+|  |  |  | amici | 29.5 | 0.480 | 30.0 | 0.0810 | 0.0804–0.0815 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 14 roadrunner solves) | 0.0524 | 0.357 | 0.409 | 0.131 | 0.130–0.131 |
+| 4 | akt_pathway_low_pass_filter_fujita2010 | 20 | bngsim | 0.694 | 0.153 | 0.847 | 0.0699 | 0.0693–0.0705 |
+|  |  |  | bngsim_ode_central_fd (2 × 16 bngsim_ode solves) | 0.276 | 0.633 | 0.909 | 0.253 | 0.253–0.254 |
+|  |  |  | bngsim_simultaneous | 0.0364 | 0.126 | 0.163 | 0.0778 | 0.0773–0.0781 |
+|  |  |  | amici | 33.9 | 0.351 | 34.3 | 0.159 | 0.158–0.160 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 16 roadrunner solves) | 0.0588 | 0.428 | 0.487 | 0.155 | 0.155–0.156 |
+| 5 | il13_signaling_lymphoma_raia2011 | 20 | bngsim | 0.729 | 0.129 | 0.858 | 0.0585 | 0.0583–0.0589 |
+|  |  |  | bngsim_ode_central_fd (2 × 18 bngsim_ode solves) | 0.293 | 0.290 | 0.583 | 0.149 | 0.148–0.150 |
+|  |  |  | bngsim_simultaneous | 0.0395 | 0.121 | 0.161 | 0.0634 | 0.0633–0.0638 |
+|  |  |  | amici | 30.4 | 0.233 | 30.7 | 0.130 | 0.129–0.131 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 18 roadrunner solves) | 0.0394 | 0.369 | 0.409 | 0.148 | 0.148–0.149 |
+| 6 | covid19_italy_interventions_giordano2020 | 20 | bngsim | 2.46 | 0.160 | 2.62 | 0.0353 | 0.0343–0.0359 |
+|  |  |  | bngsim_ode_central_fd (2 × 43 bngsim_ode solves) | 1.04 | 2.20 | 3.24 | 0.199 | 0.193–0.201 |
+|  |  |  | bngsim_simultaneous | 0.230 | 0.0722 | 0.302 | 0.0338 | 0.0337–0.0347 |
+|  |  |  | amici | 33.6 | 0.248 | 33.8 | 0.0309 | 0.0305–0.0313 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 43 roadrunner solves) | 0.133 | 0.162 | 0.295 | 0.133 | 0.133–0.135 |
+| 7 | histone_h3_k27_k36_methylation_zheng2012 | 20 | bngsim | 2.03 | 0.203 | 2.24 | 0.0570 | 0.0566–0.0575 |
+|  |  |  | bngsim_ode_central_fd (2 × 45 bngsim_ode solves) | 0.451 | 0.421 | 0.872 | 0.165 | 0.163–0.165 |
+|  |  |  | bngsim_simultaneous | 0.112 | 0.131 | 0.243 | 0.0551 | 0.0546–0.0557 |
+|  |  |  | amici | 32.4 | 0.253 | 32.6 | 0.0677 | 0.0674–0.0681 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 45 roadrunner solves) | 0.0685 | 0.280 | 0.349 | 0.161 | 0.159–0.164 |
+| 8 | jak2_stat5_dual_feedback_bachmann2011 | 20 | bngsim | 1.95 | 1.28 | 3.23 | 1.08 | 1.07–1.09 |
+|  |  |  | bngsim_ode_central_fd (2 × 27 bngsim_ode solves) | 0.416 | 2.26 | 2.67 | 2.14 | 2.12–2.16 |
+|  |  |  | bngsim_simultaneous | 0.0660 | 1.28 | 1.34 | 1.28 | 1.28–1.29 |
+|  |  |  | amici | 35.6 | 1.97 | 37.6 | 1.26 | 1.25–1.26 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 27 roadrunner solves) | 0.0964 | 2.23 | 2.33 | 1.70 | 1.69–1.72 |
+| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 5 | bngsim | 12.5 | 15.5 | 28.0 | 14.1 | 14.1–14.3 |
+|  |  |  | bngsim_ode_central_fd (2 × 16 bngsim_ode solves) | 4.46 | 19.7 | 24.2 | 16.8 | 16.7–18.9 |
+|  |  |  | bngsim_simultaneous | 0.601 | 15.3 | 15.9 | 14.0 | 13.9–14.1 |
+|  |  |  | amici | 47.3 | 6.32 | 53.6 | 6.77 | 6.60–6.78 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 16 roadrunner solves) | 0.351 | 11.2 | 11.5 | 11.3 | 11.0–11.5 |
+| 10 | smad_complex_gene_expression_lucarelli2018 | 20 | bngsim | 2.13 | 1.14 | 3.27 | 1.11 | 1.10–1.11 |
+|  |  |  | bngsim_ode_central_fd (2 × 69 bngsim_ode solves) | 0.511 | 2.58 | 3.09 | 2.34 | 2.33–2.35 |
+|  |  |  | bngsim_simultaneous | 0.104 | 1.16 | 1.26 | 1.128 | 1.126–1.132 |
+|  |  |  | amici | 43.9 | 2.52 | 46.4 | 1.70 | 1.69–1.71 |
+|  |  |  | copasi |  |  |  | not timed: not applicable |  |
+|  |  |  | roadrunner_central_fd (2 × 69 roadrunner solves) | 0.138 | 4.90 | 5.03 | 3.09 | 3.08–3.09 |
 
 #### Speedup (derived)
 
@@ -144,45 +144,45 @@ Each reference's solve median divided by BNGsim's (`bngsim`; for a reference at 
 
 One derivative per parameter of one number, not the sensitivity matrix above, so not comparable with it. `amici_adjoint` is AMICI's adjoint; `bngsim_gradient`, where the suite times one, is BNGsim's, from its forward sensitivities (BNGsim has no adjoint). A member with no row here timed no gradient; why, if a reason was recorded, is in the first table.
 
-| # | model | rounds | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|---|--:|--:|---|
-| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 20 | amici_adjoint | 29.2 | 0.0246 | 0.0245–0.0250 |
-| 2 | stat5_dimerization_isoforms_boehm2014 | 20 | amici_adjoint | 30.3 | 0.0258 | 0.0257–0.0258 |
-| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 20 | amici_adjoint | 29.5 | 0.1132 | 0.1130–0.1133 |
-| 4 | akt_pathway_low_pass_filter_fujita2010 | 20 | amici_adjoint | 33.9 | 0.0638 | 0.0637–0.0639 |
-| 5 | il13_signaling_lymphoma_raia2011 | 20 | amici_adjoint | 30.4 | 0.0611 | 0.0608–0.0613 |
-| 6 | covid19_italy_interventions_giordano2020 | 20 | amici_adjoint | 33.6 | 0.0197 | 0.0195–0.0200 |
-| 7 | histone_h3_k27_k36_methylation_zheng2012 | 20 | amici_adjoint | 32.4 | 0.0565 | 0.0564–0.0567 |
-| 8 | jak2_stat5_dual_feedback_bachmann2011 | 20 | amici_adjoint | 35.6 | 0.425 | 0.424–0.428 |
-| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 5 | amici_adjoint | 47.3 | 1.02 | 1.01–1.03 |
-| 10 | smad_complex_gene_expression_lucarelli2018 | 20 | amici_adjoint | 43.9 | 0.309 | 0.306–0.311 |
+| # | model | rounds | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|---|--:|--:|--:|--:|---|
+| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 20 | amici_adjoint | 29.2 | 0.0595 | 29.2 | 0.0246 | 0.0245–0.0250 |
+| 2 | stat5_dimerization_isoforms_boehm2014 | 20 | amici_adjoint | 30.3 | 0.0611 | 30.3 | 0.0258 | 0.0257–0.0258 |
+| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 20 | amici_adjoint | 29.5 | 0.260 | 29.8 | 0.1132 | 0.1130–0.1133 |
+| 4 | akt_pathway_low_pass_filter_fujita2010 | 20 | amici_adjoint | 33.9 | 0.184 | 34.1 | 0.0638 | 0.0637–0.0639 |
+| 5 | il13_signaling_lymphoma_raia2011 | 20 | amici_adjoint | 30.4 | 0.118 | 30.5 | 0.0611 | 0.0608–0.0613 |
+| 6 | covid19_italy_interventions_giordano2020 | 20 | amici_adjoint | 33.6 | 0.0525 | 33.6 | 0.0197 | 0.0195–0.0200 |
+| 7 | histone_h3_k27_k36_methylation_zheng2012 | 20 | amici_adjoint | 32.4 | 0.137 | 32.5 | 0.0565 | 0.0564–0.0567 |
+| 8 | jak2_stat5_dual_feedback_bachmann2011 | 20 | amici_adjoint | 35.6 | 0.568 | 36.2 | 0.425 | 0.424–0.428 |
+| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 5 | amici_adjoint | 47.3 | 1.09 | 48.4 | 1.02 | 1.01–1.03 |
+| 10 | smad_complex_gene_expression_lucarelli2018 | 20 | amici_adjoint | 43.9 | 0.381 | 44.2 | 0.309 | 0.306–0.311 |
 
 ### One plain solve
 
 No derivatives: the unit a finite-difference gradient repeats, timed beside the sensitivities so that cost can be derived. Not comparable with the derivatives above.
 
-| # | model | rounds | engine | pre-sim | solve | 95% CI |
-|--:|---|--:|---|--:|--:|---|
-| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 20 | bngsim_ode | 0.255 | 0.00144 | 0.00144–0.00146 |
-|  |  |  | roadrunner | 0.0584 | 0.00140 | 0.00135–0.00140 |
-| 2 | stat5_dimerization_isoforms_boehm2014 | 20 | bngsim_ode | 0.326 | 0.00107 | 0.00104–0.00107 |
-|  |  |  | roadrunner | 0.0543 | 0.00106 | 0.00104–0.00108 |
-| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 20 | bngsim_ode | 0.214 | 0.00503 | 0.00502–0.00506 |
-|  |  |  | roadrunner | 0.0524 | 0.00466 | 0.00464–0.00467 |
-| 4 | akt_pathway_low_pass_filter_fujita2010 | 20 | bngsim_ode | 0.276 | 0.00791 | 0.00789–0.00793 |
-|  |  |  | roadrunner | 0.0588 | 0.00486 | 0.00484–0.00488 |
-| 5 | il13_signaling_lymphoma_raia2011 | 20 | bngsim_ode | 0.293 | 0.00413 | 0.00410–0.00416 |
-|  |  |  | roadrunner | 0.0394 | 0.00412 | 0.00411–0.00413 |
-| 6 | covid19_italy_interventions_giordano2020 | 20 | bngsim_ode | 1.04 | 0.00231 | 0.00225–0.00233 |
-|  |  |  | roadrunner | 0.133 | 0.00155 | 0.00155–0.00158 |
-| 7 | histone_h3_k27_k36_methylation_zheng2012 | 20 | bngsim_ode | 0.451 | 0.00183 | 0.00182–0.00184 |
-|  |  |  | roadrunner | 0.0685 | 0.00179 | 0.00177–0.00183 |
-| 8 | jak2_stat5_dual_feedback_bachmann2011 | 20 | bngsim_ode | 0.416 | 0.0396 | 0.0393–0.0401 |
-|  |  |  | roadrunner | 0.0964 | 0.0315 | 0.0313–0.0318 |
-| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 5 | bngsim_ode | 4.46 | 0.525 | 0.523–0.592 |
-|  |  |  | roadrunner | 0.351 | 0.353 | 0.343–0.359 |
-| 10 | smad_complex_gene_expression_lucarelli2018 | 20 | bngsim_ode | 0.511 | 0.0170 | 0.0169–0.0170 |
-|  |  |  | roadrunner | 0.138 | 0.0224 | 0.0223–0.0224 |
+| # | model | rounds | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|--:|---|--:|--:|--:|--:|---|
+| 1 | sphingolipid_rheostat_apoptosis_armistead2024 | 20 | bngsim_ode | 0.255 | 0.00293 | 0.258 | 0.00144 | 0.00144–0.00146 |
+|  |  |  | roadrunner | 0.0584 | 0.00270 | 0.0611 | 0.00140 | 0.00135–0.00140 |
+| 2 | stat5_dimerization_isoforms_boehm2014 | 20 | bngsim_ode | 0.326 | 0.00479 | 0.331 | 0.00107 | 0.00104–0.00107 |
+|  |  |  | roadrunner | 0.0543 | 0.00210 | 0.0564 | 0.00106 | 0.00104–0.00108 |
+| 3 | ip3_receptor_type2_dynamics_sneyd2002 | 20 | bngsim_ode | 0.214 | 0.00570 | 0.219 | 0.00503 | 0.00502–0.00506 |
+|  |  |  | roadrunner | 0.0524 | 0.0128 | 0.0652 | 0.00466 | 0.00464–0.00467 |
+| 4 | akt_pathway_low_pass_filter_fujita2010 | 20 | bngsim_ode | 0.276 | 0.0198 | 0.296 | 0.00791 | 0.00789–0.00793 |
+|  |  |  | roadrunner | 0.0588 | 0.0134 | 0.0722 | 0.00486 | 0.00484–0.00488 |
+| 5 | il13_signaling_lymphoma_raia2011 | 20 | bngsim_ode | 0.293 | 0.00806 | 0.301 | 0.00413 | 0.00410–0.00416 |
+|  |  |  | roadrunner | 0.0394 | 0.0103 | 0.0496 | 0.00412 | 0.00411–0.00413 |
+| 6 | covid19_italy_interventions_giordano2020 | 20 | bngsim_ode | 1.04 | 0.0256 | 1.07 | 0.00231 | 0.00225–0.00233 |
+|  |  |  | roadrunner | 0.133 | 0.00189 | 0.135 | 0.00155 | 0.00155–0.00158 |
+| 7 | histone_h3_k27_k36_methylation_zheng2012 | 20 | bngsim_ode | 0.451 | 0.00468 | 0.455 | 0.00183 | 0.00182–0.00184 |
+|  |  |  | roadrunner | 0.0685 | 0.00311 | 0.0716 | 0.00179 | 0.00177–0.00183 |
+| 8 | jak2_stat5_dual_feedback_bachmann2011 | 20 | bngsim_ode | 0.416 | 0.0418 | 0.458 | 0.0396 | 0.0393–0.0401 |
+|  |  |  | roadrunner | 0.0964 | 0.0413 | 0.138 | 0.0315 | 0.0313–0.0318 |
+| 9 | insulin_signalling_oxidative_stress_smith2013_petab | 5 | bngsim_ode | 4.46 | 0.616 | 5.08 | 0.525 | 0.523–0.592 |
+|  |  |  | roadrunner | 0.351 | 0.350 | 0.701 | 0.353 | 0.343–0.359 |
+| 10 | smad_complex_gene_expression_lucarelli2018 | 20 | bngsim_ode | 0.511 | 0.0187 | 0.530 | 0.0170 | 0.0169–0.0170 |
+|  |  |  | roadrunner | 0.138 | 0.0355 | 0.173 | 0.0224 | 0.0223–0.0224 |
 
 #### Speedup (derived)
 

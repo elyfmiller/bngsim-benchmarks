@@ -39,55 +39,55 @@ Nothing: every reference that applies ran and agreed with BNGsim, or disagreed w
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
 - bngsim: warm, in-process (PyBNF BngsimModel)
 - bngsim: fresh subprocess (PyBNF)
 
-| # | model | setting | rounds | engine | pre-sim | solve | 95% CI |
-|--:|---|---|--:|---|--:|--:|---|
-| 1 | fit_igf1r_erickson2019 | end-to-end | 1 | bngsim |  | 1152.94 | 1152.94–1152.94 |
-|  |  |  |  | PyBioNetFit |  | 12727.2 | 12727.2–12727.2 |
-|  |  | fixed-points | 5 | bngsim |  | 0.146 | 0.120–0.157 |
-|  |  |  |  | PyBioNetFit |  | 2.62 | 2.52–2.64 |
-| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | end-to-end | 1 | bngsim |  | 1220.43 | 1220.43–1220.43 |
-|  |  |  |  | PyBioNetFit |  | 9123.30 | 9123.30–9123.30 |
-|  |  | fixed-points | 5 | bngsim |  | 0.0749 | 0.0616–0.0759 |
-|  |  |  |  | PyBioNetFit |  | 1.37 | 1.30–1.47 |
-| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 1 | bngsim |  | 38.8226 | 38.8226–38.8226 |
-|  |  |  |  | PyBioNetFit |  | 150.771 | 150.771–150.771 |
-|  |  | fixed-points | 8 | bngsim |  | 0.0385 | 0.0379–0.0419 |
-|  |  |  |  | PyBioNetFit |  | 0.740 | 0.734–0.771 |
-| 4 | fit_ppatf2_phospho_kirsch2020 | end-to-end | 1 | bngsim |  | 25.3835 | 25.3835–25.3835 |
-|  |  |  |  | PyBioNetFit |  | 105.746 | 105.746–105.746 |
-|  |  | fixed-points | 6 | bngsim |  | 0.0522 | 0.0484–0.0547 |
-|  |  |  |  | PyBioNetFit |  | 0.921 | 0.899–0.928 |
-| 5 | fit_nyc_multiphase_lin2021 | end-to-end | 1 | bngsim |  | 388.318 | 388.318–388.318 |
-|  |  |  |  | PyBioNetFit |  | 1818.57 | 1818.57–1818.57 |
-|  |  | fixed-points | 7 | bngsim |  | 0.0638 | 0.0589–0.0744 |
-|  |  |  |  | PyBioNetFit |  | 0.748 | 0.731–0.757 |
-| 6 | fit_egfr_simpull_salazarcavazos2019 | end-to-end | 1 | bngsim |  | 150.620 | 150.620–150.620 |
-|  |  |  |  | PyBioNetFit |  | 1015.60 | 1015.60–1015.60 |
-|  |  | fixed-points | 5 | bngsim |  | 0.116 | 0.0990–0.118 |
-|  |  |  |  | PyBioNetFit |  | 1.21 | 1.14–1.21 |
-| 7 | fit_tumor_growth_zhang2023 | end-to-end | 1 | bngsim |  | 802.724 | 802.724–802.724 |
-|  |  |  |  | – |  | timing failed: TIMEOUT |  |
-|  |  | fixed-points | 5 | bngsim |  | 0.0859 | 0.0817–0.0877 |
-|  |  |  |  | PyBioNetFit |  | 3.21 | 3.17–3.22 |
-| 8 | fit_cstar_trka_rukhlenko2022 | end-to-end | 1 | bngsim |  | 69.2595 | 69.2595–69.2595 |
-|  |  |  |  | PyBioNetFit |  | 227.774 | 227.774–227.774 |
-|  |  | fixed-points | 5 | bngsim |  | 0.111 | 0.101–0.111 |
-|  |  |  |  | PyBioNetFit |  | 1.04 | 1.02–1.09 |
-| 9 | fit_cstar_trkb_rukhlenko2022 | end-to-end | 1 | bngsim |  | 79.6800 | 79.6800–79.6800 |
-|  |  |  |  | PyBioNetFit |  | 265.969 | 265.969–265.969 |
-|  |  | fixed-points | 5 | bngsim |  | 0.142 | 0.128–0.158 |
-|  |  |  |  | PyBioNetFit |  | 1.28 | 1.24–1.29 |
-| 10 | fit_cstar_skmel133_rukhlenko2022 | end-to-end | 1 | bngsim |  | 63.5871 | 63.5871–63.5871 |
-|  |  |  |  | PyBioNetFit |  | 319.690 | 319.690–319.690 |
-|  |  | fixed-points | 5 | bngsim |  | 0.118 | 0.116–0.120 |
-|  |  |  |  | PyBioNetFit |  | 1.54 | 1.52–1.55 |
+| # | model | setting | rounds | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|---|--:|---|--:|--:|--:|--:|---|
+| 1 | fit_igf1r_erickson2019 | end-to-end | 1 | bngsim | in sim | – | – | 1152.94 | 1152.94–1152.94 |
+|  |  |  |  | PyBioNetFit | – | – | – | 12727.2 | 12727.2–12727.2 |
+|  |  | fixed-points | 5 | bngsim | – | 0.136 | – | 0.146 | 0.120–0.157 |
+|  |  |  |  | PyBioNetFit | – | 2.51 | – | 2.62 | 2.52–2.64 |
+| 2 | fit_nfkb_reduced_onoff_jaruszewiczblonska2023 | end-to-end | 1 | bngsim | in sim | – | – | 1220.43 | 1220.43–1220.43 |
+|  |  |  |  | PyBioNetFit | – | – | – | 9123.30 | 9123.30–9123.30 |
+|  |  | fixed-points | 5 | bngsim | – | 0.0764 | – | 0.0749 | 0.0616–0.0759 |
+|  |  |  |  | PyBioNetFit | – | 1.38 | – | 1.37 | 1.30–1.47 |
+| 3 | fit_p38atf2_binding_kirsch2020 | end-to-end | 1 | bngsim | in sim | – | – | 38.8226 | 38.8226–38.8226 |
+|  |  |  |  | PyBioNetFit | – | – | – | 150.771 | 150.771–150.771 |
+|  |  | fixed-points | 8 | bngsim | – | 0.0413 | – | 0.0385 | 0.0379–0.0419 |
+|  |  |  |  | PyBioNetFit | – | 0.734 | – | 0.740 | 0.734–0.771 |
+| 4 | fit_ppatf2_phospho_kirsch2020 | end-to-end | 1 | bngsim | in sim | – | – | 25.3835 | 25.3835–25.3835 |
+|  |  |  |  | PyBioNetFit | – | – | – | 105.746 | 105.746–105.746 |
+|  |  | fixed-points | 6 | bngsim | – | 0.0534 | – | 0.0522 | 0.0484–0.0547 |
+|  |  |  |  | PyBioNetFit | – | 0.915 | – | 0.921 | 0.899–0.928 |
+| 5 | fit_nyc_multiphase_lin2021 | end-to-end | 1 | bngsim | in sim | – | – | 388.318 | 388.318–388.318 |
+|  |  |  |  | PyBioNetFit | – | – | – | 1818.57 | 1818.57–1818.57 |
+|  |  | fixed-points | 7 | bngsim | – | 0.123 | – | 0.0638 | 0.0589–0.0744 |
+|  |  |  |  | PyBioNetFit | – | 0.745 | – | 0.748 | 0.731–0.757 |
+| 6 | fit_egfr_simpull_salazarcavazos2019 | end-to-end | 1 | bngsim | in sim | – | – | 150.620 | 150.620–150.620 |
+|  |  |  |  | PyBioNetFit | – | – | – | 1015.60 | 1015.60–1015.60 |
+|  |  | fixed-points | 5 | bngsim | – | 0.117 | – | 0.116 | 0.0990–0.118 |
+|  |  |  |  | PyBioNetFit | – | 1.22 | – | 1.21 | 1.14–1.21 |
+| 7 | fit_tumor_growth_zhang2023 | end-to-end | 1 | bngsim | in sim | – | – | 802.724 | 802.724–802.724 |
+|  |  |  |  | – |  |  |  | timing failed: TIMEOUT |  |
+|  |  | fixed-points | 5 | bngsim | – | 0.0666 | – | 0.0859 | 0.0817–0.0877 |
+|  |  |  |  | PyBioNetFit | – | 3.18 | – | 3.21 | 3.17–3.22 |
+| 8 | fit_cstar_trka_rukhlenko2022 | end-to-end | 1 | bngsim | in sim | – | – | 69.2595 | 69.2595–69.2595 |
+|  |  |  |  | PyBioNetFit | – | – | – | 227.774 | 227.774–227.774 |
+|  |  | fixed-points | 5 | bngsim | – | 0.0480 | – | 0.111 | 0.101–0.111 |
+|  |  |  |  | PyBioNetFit | – | 0.953 | – | 1.04 | 1.02–1.09 |
+| 9 | fit_cstar_trkb_rukhlenko2022 | end-to-end | 1 | bngsim | in sim | – | – | 79.6800 | 79.6800–79.6800 |
+|  |  |  |  | PyBioNetFit | – | – | – | 265.969 | 265.969–265.969 |
+|  |  | fixed-points | 5 | bngsim | – | 0.138 | – | 0.142 | 0.128–0.158 |
+|  |  |  |  | PyBioNetFit | – | 1.29 | – | 1.28 | 1.24–1.29 |
+| 10 | fit_cstar_skmel133_rukhlenko2022 | end-to-end | 1 | bngsim | in sim | – | – | 63.5871 | 63.5871–63.5871 |
+|  |  |  |  | PyBioNetFit | – | – | – | 319.690 | 319.690–319.690 |
+|  |  | fixed-points | 5 | bngsim | – | 0.115 | – | 0.118 | 0.116–0.120 |
+|  |  |  |  | PyBioNetFit | – | 1.56 | – | 1.54 | 1.52–1.55 |
 
 Timing jobs that failed:
 

@@ -32,6 +32,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from . import attribution, specs, staleness
@@ -1090,8 +1091,15 @@ def _timing(snap: Snapshot) -> list[str]:
     lines = ["", "## Timing", "",
              "Absolute seconds on the timing node. *pre-sim*: the one-time cost before the "
              "timed solves, measured cold: each engine's own code generation and load, "
-             "BNGsim's as a reference's; blank for an engine started fresh for every "
-             "solve, whose load is inside every solve. *shared input*: BNG2.pl generating "
+             "BNGsim's as a reference's; `in sim` for an engine started fresh for every "
+             "solve, or reading the .net in every run, whose load is inside every solve; "
+             "`–` where it was not recorded. A stored build's compile is marked †: it was "
+             "measured where the build was made, on the node named by `codegen_built_on` "
+             "in timing.csv, and its load here. *first solve*: the first solve after the "
+             "build, before the timed rounds. *cold*: pre-sim + first solve + the shared "
+             "input step where the engine reads it, the cost of simulating the model once; "
+             "`–` where a part was not measured, since a blank pre-sim is not zero. "
+             "*shared input*: BNG2.pl generating "
              "the network every engine reads (the `.net`, or the SBML exported from it) or, "
              "network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside "
              "every trajectory); it is timed once beside BNGsim and is in no engine's "
@@ -1150,10 +1158,12 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
     multi = len({s for (_, s), _ in _groups(snap.timing)}) > 1
     attributed = _attributed(snap)
     ours = _ours(snap)
-    shared = any(_shared_input(r) for _, g in groups for r in g)
+    has_shared = any(_shared_input(r) for _, g in groups for r in g)
     header = ["#", "model", *(["setting"] if multi else []), "rounds",
-              *(["shared input"] if shared else []), "engine", "pre-sim", "solve", "95% CI"]
-    align = "rl" + ("l" if multi else "") + "r" + ("r" if shared else "") + "lrrl"
+              *(["shared input"] if has_shared else []), "engine", "pre-sim",
+              "first solve", "cold", "solve", "95% CI"]
+    align = ("rl" + ("l" if multi else "") + "r" + ("r" if has_shared else "")
+            + "l" + "r" * 4 + "l")
     rows, failed = [], []
     solve: dict[tuple[int, str], dict[str, float]] = {}
     last = None
@@ -1162,13 +1172,14 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
         problem = g[0]["problem"]
         rounds = next((r.get("rounds") for r in g if r.get("rounds")), "") or ""
         step = next((x for x in map(_shared_input, g) if x), "")
+        shared_key, shared_seconds = _shared_input_value(g)
         again, last = pos == last, pos
         for i, r in enumerate(g):
             first = i == 0
             lead = [str(pos) if first and not again else "",
                     problem if first and not again else "",
                     *([setting if first else ""] if multi else []), rounds if first else "",
-                    *([step if first else ""] if shared else [])]
+                    *([step if first else ""] if has_shared else [])]
             status = r.get("status") or ""
             engine = _fit_engine_label(r.get("engine") or "", capability)
             if r.get("derived_from") and r.get("parameters"):
@@ -1178,13 +1189,14 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                                       r.get("sim_ci_high_seconds"))
                 if r.get("reproducible") == "False":
                     med += " (not reproducible)"
-                rows.append([*lead, engine, seconds(r.get("presim_seconds")), med, ci])
+                rows.append([*lead, engine, _presim_cell(r), _first_solve_cell(r),
+                                 _cold_cell(r, shared_key, shared_seconds), med, ci])
                 if r.get("sim_median_seconds"):
                     solve.setdefault((pos, setting), {})[r["engine"]] = \
                         float(r["sim_median_seconds"])
             elif not r.get("engine") and status == "pending":
-                rows.append([*lead, "–", "", f"pending: {r.get('error') or 'no result yet'}",
-                             ""])
+                rows.append([*lead, "–", "", "", "",
+                                 f"pending: {r.get('error') or 'no result yet'}", ""])
             elif not r.get("engine"):
                 what = (f"withheld: {r.get('error')}" if status == "withheld"
                         else f"timing failed: {status}")
@@ -1194,12 +1206,12 @@ def _timing_table(snap: Snapshot, groups: list, engines: list[str],
                     what += ", since attributed to the reference; no timing in this snapshot"
                 elif status == "withheld" and (pos, setting) in ours:
                     what += ", since found to be our harness's; no timing in this snapshot"
-                rows.append([*lead, "–", "", what, ""])
+                rows.append([*lead, "–", "", "", "", what, ""])
                 if status != "withheld":
                     failed.append(f"- #{pos} {problem}" + (f" [{setting}]" if multi else "")
                                   + f": {status}, {one_line(r.get('error'))}")
             else:
-                rows.append([*lead, engine, "",
+                rows.append([*lead, engine, "", "", "",
                              f"not timed: {NOT_TIMED.get(status, status)}", ""])
     lines = _table(header, align, rows)
     if failed:
@@ -1237,6 +1249,116 @@ def _shared_input(row: dict[str, str]) -> str:
         if row.get(key):
             return f"{label} {seconds(row[key])}"
     return ""
+
+
+def _number(value: Any) -> float | None:
+    """A CSV cell as a float, or None where it is blank or not a number."""
+    try:
+        return float(value) if value not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _shared_input_value(rows: list[dict[str, str]]) -> tuple[str | None, float]:
+    """The shared BNG2.pl step of one timing job, from whichever row records it
+    (``netgen_seconds`` or ``xml_seconds``), and its seconds."""
+    for key in ("netgen_seconds", "xml_seconds"):
+        for r in rows:
+            value = _number(r.get(key))
+            if value is not None:
+                return key, value
+    return None, 0.0
+
+
+def _reads_shared_input(engine: str, key: str | None) -> bool:
+    """Whether ``engine``'s one-shot cost includes the shared input step. Every
+    engine reads BNG2.pl's .net (or the SBML exported from it); network-free, only
+    BNGsim reads the shared BNG-XML, since standalone NFsim writes its own inside
+    every trajectory."""
+    if key == "netgen_seconds":
+        return True
+    if key == "xml_seconds":
+        return engine.startswith("bngsim")
+    return False
+
+
+def _in_sim(row: dict[str, str]) -> bool:
+    """Whether an engine's load/start-up is inside every timed solve, so it has no
+    separate pre-sim: a fresh subprocess, or BNG3 reading the .net in every run."""
+    role = row.get("role") or ""
+    return "fresh subprocess" in role or "reads the .net in every run" in role
+
+
+def _presim_value(row: dict[str, str]) -> tuple[float | None, bool]:
+    """An engine's pre-sim in seconds and whether it includes a stored build's
+    compile. ``presim_seconds`` is blank for a stored build (its compile was measured
+    where the build was made), so sum the recorded parts and mark it."""
+    stored = row.get("codegen_from") == "stored build"
+    value = _number(row.get("presim_seconds"))
+    if value is not None:
+        return value, stored
+    if stored:
+        codegen = _number(row.get("codegen_seconds"))
+        load = _number(row.get("load_seconds"))
+        if codegen is not None:
+            return codegen + (load or 0.0), True
+    return None, stored
+
+
+def _cold_value(row: dict[str, str], shared_key: str | None = None,
+                shared: float = 0.0) -> float | None:
+    """A one-shot cost: pre-sim + first solve + the shared input step where the
+    engine reads it. None where a part was not measured: a blank pre-sim is not
+    zero. A fresh-subprocess engine's first solve already includes its start-up."""
+    first = _number(row.get("first_solve_seconds"))
+    if first is None:
+        return None
+    presim, _ = _presim_value(row)
+    if _in_sim(row):
+        cold = first
+    elif presim is not None:
+        cold = presim + first
+    else:
+        return None
+    if shared and _reads_shared_input(row.get("engine") or "", shared_key):
+        cold += shared
+    return cold
+
+
+def _presim_cell(row: dict[str, str]) -> str:
+    value, stored = _presim_value(row)
+    if value is not None:
+        return seconds(value) + ("†" if stored else "")
+    return "in sim" if _in_sim(row) else "–"
+
+
+def _first_solve_cell(row: dict[str, str]) -> str:
+    value = _number(row.get("first_solve_seconds"))
+    return seconds(value) if value is not None else "–"
+
+
+def _cold_cell(row: dict[str, str], shared_key: str | None = None,
+               shared: float = 0.0) -> str:
+    value = _cold_value(row, shared_key, shared)
+    if value is None:
+        return "–"
+    return seconds(value) + ("†" if _presim_value(row)[1] else "")
+
+
+def _break_even(cold: float | None, warm: float | None,
+                bngsim_cold: float | None, bngsim_warm: float | None) -> str:
+    """The solves after which ``cold + n × warm`` drops below BNGsim's, from the
+    suite's median costs. ``never`` where the engine's warm solve is not faster, and
+    ``one-shot`` where it is cheaper cold but slower warm."""
+    if cold is None or warm is None or bngsim_cold is None or bngsim_warm is None:
+        return "–"
+    if warm < bngsim_warm:
+        if cold <= bngsim_cold:
+            return "1"
+        return f"{int((cold - bngsim_cold) / (bngsim_warm - warm)) + 1:,}"
+    if cold < bngsim_cold:
+        return "one-shot"
+    return "never"
 
 
 # Network-free: BNGsim's two engines, divided one by the other in the speedup view.
@@ -1628,15 +1750,18 @@ SUITES_INTRO = (
     "a model in more than one way. The ok column gives "
     "BNGsim's result: ✓ (correct), ✗ (wrong) or declines (BNGsim declined the model and "
     "said why). Unless a note under a table says otherwise, each time is the median of "
-    "repeated runs, in seconds, after a first run that is not timed; it excludes setup, "
-    "such as reading and compiling the model. After a reference simulator's time, in "
-    "parentheses, is that time divided by BNGsim's, so a ratio above 1× means that BNGsim "
-    "was faster. A ✗ after a time marks a wrong answer. A cell without a time says why "
-    "there is none: wrong answer, crash, timeout, unsupported (the simulator, or our code "
-    "for running it, cannot run the model faithfully), withheld (BNGsim's answer had not "
-    "yet passed its correctness test when the timing ran) or – (the simulator does not "
-    "apply). Each model name links to the model file, and the link's tooltip gives the "
-    "model's identifier.")
+    "repeated runs, in seconds, after a first run that is not timed. In the simulation "
+    "suites, each cell also gives the one-shot *cold* cost below the warm solve: "
+    "pre-sim (code generation and load) + first solve + the shared input step where "
+    "the engine reads it. After a reference simulator's warm or cold time, in "
+    "parentheses, is that time divided by BNGsim's, so a ratio above 1× means that "
+    "BNGsim was faster. A cold `–` means a part was not measured, not that it cost "
+    "nothing. A ✗ after a time marks a wrong answer. A cell without a "
+    "time says why there is none: wrong answer, crash, timeout, unsupported (the "
+    "simulator, or our code for running it, cannot run the model faithfully), withheld "
+    "(BNGsim's answer had not yet passed its correctness test when the timing ran) or "
+    "– (the simulator does not apply). Each model name links to the model file, and "
+    "the link's tooltip gives the model's identifier.")
 
 
 def _model_cell(snap: Snapshot, problem: str, labels: dict[str, str]) -> str:
@@ -1656,6 +1781,88 @@ def _model_cell(snap: Snapshot, problem: str, labels: dict[str, str]) -> str:
 def _worst(a: str | None, b: str) -> str:
     order = list(OK_CELLS)
     return b if a is None or order.index(b) < order.index(a) else a
+
+
+def _cost_engine_label(engine: str) -> str:
+    """An engine's name in a cost table, including a PSA population level's."""
+    if engine == "bngsim":
+        return "BNGsim"
+    if "@nc=" in engine:
+        base, nc = engine.split("@nc=", 1)
+        return f"{_cost_engine_label(base)} N_c = {nc}"
+    return COLUMNS.get(engine, engine)
+
+
+def _cost_summary(snap: Snapshot, trows: list[dict[str, str]], engines: list[str],
+                  order: list[tuple[int, str]]) -> str:
+    """Per engine, the median pre-sim, one-shot and warm costs over a suite's models,
+    the one-shot and warm ratios to BNGsim, and the solve count where the one-shot
+    cost's head start is paid back. Empty for a suite with no BNGsim one-shot cost
+    (fitting, whose first solve is a whole fit)."""
+    capability = next(iter(snap.manifest.get("capabilities") or []), "")
+    if capability == "fit":
+        return ""
+    by_job: dict[tuple[int, str], list[dict[str, str]]] = {}
+    for (pos, setting), g in _groups(trows):
+        by_job.setdefault((pos, setting), []).extend(g)
+    series: dict[str, tuple[list[float], list[float], list[float], bool, bool]] = {}
+    for engine in ["bngsim", *engines]:
+        presims, colds, warms, in_sim, stored = [], [], [], False, False
+        for key in order:
+            g = by_job.get(key) or []
+            shared_key, shared_seconds = _shared_input_value(g)
+            r = next((r for r in g if (r.get("engine") or "") == engine), None)
+            if r is None or r.get("status") != "timed":
+                continue
+            presim, was_stored = _presim_value(r)
+            if presim is not None:
+                presims.append(presim)
+            stored = stored or was_stored
+            in_sim = in_sim or _in_sim(r)
+            cold = _cold_value(r, shared_key, shared_seconds)
+            if cold is not None:
+                colds.append(cold)
+            warm = _number(r.get("sim_median_seconds"))
+            if warm is not None:
+                warms.append(warm)
+        series[engine] = (presims, colds, warms, in_sim, stored)
+    bngsim = series["bngsim"]
+    if not bngsim[1] or not bngsim[2]:
+        return ""
+    bngsim_cold, bngsim_warm = median(bngsim[1]), median(bngsim[2])
+    rows = []
+    for engine in ["bngsim", *engines]:
+        presims, colds, warms, in_sim, stored = series[engine]
+        if not warms:
+            continue
+        warm = median(warms)
+        cold = median(colds) if colds else None
+        presim = median(presims) if presims else None
+        mark = "†" if stored else ""
+        presim_cell = ("in sim" if in_sim and presim is None else
+                       (seconds(presim) + mark if presim is not None else "–"))
+        cold_cell = seconds(cold) + mark if cold is not None else "–"
+        rows.append([
+            _cost_engine_label(engine),
+            presim_cell, cold_cell,
+            f"{_ratio(cold / bngsim_cold)}×" if cold is not None and bngsim_cold else "–",
+            seconds(warm),
+            f"{_ratio(warm / bngsim_warm)}×" if bngsim_warm else "–",
+            "–" if engine == "bngsim" else
+            _break_even(cold, warm, bngsim_cold, bngsim_warm),
+        ])
+    if len(rows) < 2:
+        return ""
+    return "\n".join([
+        "One-shot cost and break-even, from the medians over this suite's models "
+        "(the ratios are ratios of those medians). *cold* is pre-sim + first solve + "
+        "the shared input step where the engine reads it; *break-even* is the number "
+        "of solves after which cold + n × warm drops below BNGsim's. `one-shot` means "
+        "cheaper for one solve but slower warm, and `never` means the warm solve is "
+        "not faster.",
+        *_table(["engine", "pre-sim (s)", "cold (s)", "cold vs BNGsim", "warm (s)",
+                 "warm vs BNGsim", "break-even"], "lrrrrrr", rows),
+    ])
 
 
 def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -1704,11 +1911,17 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
     for pos, setting in order:
         g = timing.get((pos, setting)) or []
         by = {r.get("engine") or "": r for r in g}
-        mine = number(by.get("bngsim"))
+        shared_key, shared_seconds = _shared_input_value(g)
+        bngsim_row = by.get("bngsim")
+        mine = number(bngsim_row)
+        mine_cold = _cold_value(bngsim_row, shared_key, shared_seconds) \
+            if bngsim_row is not None else None
         if mine is not None:
-            own = seconds(by["bngsim"]["sim_median_seconds"])
+            own = seconds(bngsim_row["sim_median_seconds"])
+            if capability != "fit":
+                own += f"<br>cold {_cold_cell(bngsim_row, shared_key, shared_seconds)}"
         else:
-            r = by.get("bngsim") or by.get("")
+            r = bngsim_row or by.get("")
             own = NOT_TIMED_CELLS.get((r or {}).get("status") or "", "–") if r else "–"
         res = results.get((pos, setting)) or {}
         cells = []
@@ -1721,6 +1934,11 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
                     cell += f" ({_ratio(t / mine)}×)"
                 if res.get(fam) == "wrong answer":
                     cell += " ✗"
+                if capability != "fit":
+                    cold = _cold_value(r, shared_key, shared_seconds)
+                    cell += f"<br>cold {_cold_cell(r, shared_key, shared_seconds)}"
+                    if cold is not None and mine_cold:
+                        cell += f" ({_ratio(cold / mine_cold)}×)"
                 used.add(e)
             elif res.get(fam) not in (None, "correct", "not judged"):
                 cell = res[fam]
@@ -1776,6 +1994,9 @@ def _suite_table(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
                      "at each of 21 shared parameter sets. In the end-to-end setting, one "
                      "whole fit is run for a fixed number of iterations, and the objective "
                      "columns give the best value found (lower is better).")
+    cost = _cost_summary(snap, trows, engines, order)
+    if cost:
+        notes.append(cost)
     return _table(header, align, rows), notes
 
 
@@ -1790,12 +2011,18 @@ def _psa_points(snap: Snapshot) -> list[dict[str, Any]]:
     and its verdict against run_network's PSA at the same N_c (correctness.csv)."""
     caps = snap.manifest.get("capabilities") or []
     times: dict[tuple[str, str], float] = {}
+    rows: dict[tuple[str, str], dict[str, str]] = {}
+    shared: dict[tuple[str, str], tuple[str | None, float]] = {}
     for r in snap.timing:
+        rows[(r["problem"], r.get("engine") or "")] = r
         if r.get("status") == "timed" and r.get("sim_median_seconds"):
             times[(r["problem"], r.get("engine") or "")] = float(r["sim_median_seconds"])
+    for (pos, setting), g in _groups(snap.timing):
+        shared[(g[0]["problem"], setting)] = _shared_input_value(g)
     out = []
     for (pos, setting), g in _groups(snap.correctness):
         problem = g[0]["problem"]
+        shared_key, shared_seconds = shared.get((problem, setting), (None, 0.0))
         try:
             rec = json.loads((snap.path / (_job_file(snap, problem, setting) or "")).read_text(
                 encoding="utf-8"))
@@ -1811,9 +2038,12 @@ def _psa_points(snap: Snapshot) -> list[dict[str, Any]]:
             means = (acc.get("bngsim") or {}).get("means") or {}
             d = acc.get("bngsim_psa") or {}
             scaled = d.get("scaled_reactions")
+            level_row = rows.get((problem, f"bngsim@{nc}"))
             levels.append({
                 "nc": nc, "poplevel": acc.get("poplevel"),
                 "seconds": times.get((problem, f"bngsim@{nc}")),
+                "cold": (_cold_value(level_row, shared_key, shared_seconds)
+                         if level_row is not None else None),
                 "regime": d.get("regime"),
                 "scaled": len(scaled) if isinstance(scaled, list) else None,
                 "mbar_max": (d.get("mbar_max") or {}).get("value"),
@@ -1821,23 +2051,33 @@ def _psa_points(snap: Snapshot) -> list[dict[str, Any]]:
                 "passed": means.get("passed"), "z_max": means.get("z_max"),
                 "p_value": means.get("p_value"), "alpha": means.get("alpha"),
                 "verdict": verdicts.get(nc, "")})
+        exact_row = rows.get((problem, "bngsim"))
         out.append({"position": pos, "problem": problem, "setting": setting,
                     "ok": bngsim_result(g, caps)[0],
                     "reactions": (m.get("network") or {}).get("reactions"),
                     "species": (m.get("network") or {}).get("species"),
-                    "exact": times.get((problem, "bngsim")), "levels": levels})
+                    "exact": times.get((problem, "bngsim")),
+                    "exact_cold": (_cold_value(exact_row, shared_key, shared_seconds)
+                                   if exact_row is not None else None),
+                    "levels": levels})
     return out
 
 
-def _psa_cell(exact: float | None, level: dict[str, Any]) -> str:
+def _psa_cell(exact: float | None, level: dict[str, Any],
+              exact_cold: float | None = None) -> str:
     """``1.15 (44×) ≈``: BNGsim's PSA time, exact SSA's over it, and whether it agrees
-    with exact SSA."""
+    with exact SSA, with its one-shot cost below."""
     t = level.get("seconds")
     if t is None:
         return "–"
     cell = _sig(t, 3) + (f" ({_ratio(exact / t)}×)" if exact else "")
     passed = level.get("passed")
-    return cell + (f" {ACCURATE[passed]}" if isinstance(passed, bool) else "")
+    cell += f" {ACCURATE[passed]}" if isinstance(passed, bool) else ""
+    cold = level.get("cold")
+    cell += f"<br>cold {_sig(cold, 3) if cold is not None else '–'}"
+    if cold is not None and exact_cold:
+        cell += f" ({_ratio(cold / exact_cold)}×)"
+    return cell
 
 
 PSA_NOTE = (
@@ -1860,13 +2100,22 @@ def _psa_compact(snap: Snapshot, labels: dict[str, str]) -> tuple[list[str], lis
     rows = []
     for p in points:
         by = {lv["nc"]: lv for lv in p["levels"]}
+        exact_cold = p.get("exact_cold")
+        exact_cell = _sig(p["exact"], 3) if p["exact"] else "–"
+        if p["exact"]:
+            exact_cell += f"<br>cold {_sig(exact_cold, 3) if exact_cold is not None else '–'}"
         rows.append([_model_cell(snap, p["problem"], labels), OK_CELLS.get(p["ok"], "–"),
-                     str(p["reactions"] or "–"),
-                     _sig(p["exact"], 3) if p["exact"] else "–",
-                     *(_psa_cell(p["exact"], by[nc]) if nc in by else "–" for nc in ncs)])
+                     str(p["reactions"] or "–"), exact_cell,
+                     *(_psa_cell(p["exact"], by[nc], exact_cold)
+                       if nc in by else "–" for nc in ncs)])
     header = ["model", "ok", "reactions", "exact SSA (s)",
               *(f"N_c = {nc.split('=', 1)[-1]}" for nc in ncs)]
-    return _table(header, "lcrr" + "r" * len(ncs), rows), [PSA_NOTE]
+    engines = [e for e in _engine_order({r.get("engine") or "" for r in snap.timing},
+                                        snap.manifest) if e and e != "bngsim"]
+    cost = _cost_summary(snap, snap.timing, engines,
+                         [(p["position"], p["setting"]) for p in points])
+    return (_table(header, "lcrr" + "r" * len(ncs), rows),
+            [PSA_NOTE, *([cost] if cost else [])])
 
 
 def _psa_section(snap: Snapshot) -> list[str]:

@@ -67,7 +67,7 @@ Configurations the harness adds beyond the engine's default (AMICI's direct Newt
 
 ## Timing
 
-Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; blank for an engine started fresh for every solve, whose load is inside every solve. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
+Absolute seconds on the timing node. *pre-sim*: the one-time cost before the timed solves, measured cold: each engine's own code generation and load, BNGsim's as a reference's; `in sim` for an engine started fresh for every solve, or reading the .net in every run, whose load is inside every solve; `–` where it was not recorded. A stored build's compile is marked †: it was measured where the build was made, on the node named by `codegen_built_on` in timing.csv, and its load here. *first solve*: the first solve after the build, before the timed rounds. *cold*: pre-sim + first solve + the shared input step where the engine reads it, the cost of simulating the model once; `–` where a part was not measured, since a blank pre-sim is not zero. *shared input*: BNG2.pl generating the network every engine reads (the `.net`, or the SBML exported from it) or, network-free, writing the BNG-XML (standalone NFsim's BNG2.pl writes it inside every trajectory); it is timed once beside BNGsim and is in no engine's pre-sim. *solve*: the median warm solve over the timed rounds, with its bootstrap 95% confidence interval. An engine that did not run in the correctness job is not timed (its reason is under Correctness); a timing whose correctness outcome does not let it run is withheld, except beside a DIFF attributed to the reference, where BNGsim is counted correct and its timing is shown where one was run.
 
 How each engine is timed:
 
@@ -75,148 +75,148 @@ How each engine is timed:
 - bngsim_newton, roadrunner, copasi, amici, amici_newton, amici_newton_only: warm, in-process
 - run_network: fresh subprocess
 
-| # | model | setting | rounds | engine | pre-sim | solve | 95% CI |
-|--:|---|---|--:|---|--:|--:|---|
-| 1 | inflammation_rheumatoid_arthritis_baker2013 | amici-direct | 20 | bngsim | 0.0482 | 0.0255 | 0.0224–0.0261 |
-|  |  |  |  | bngsim_newton | 0.0213 | 0.0252 | 0.0213–0.0265 |
-|  |  |  |  | run_network |  | 0.258 | 0.228–0.263 |
-|  |  |  |  | roadrunner | 0.0647 | 0.0171 | 0.0170–0.0172 |
-|  |  |  |  | copasi | 0.0457 | 0.0280 | 0.0242–0.0283 |
-|  |  |  |  | amici | 24.1 | 0.0267 | 0.0230–0.0268 |
-|  |  |  |  | amici_newton | 24.2 | 0.0399 | 0.0362–0.0400 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.0482 | 0.0265 | 0.0264–0.0266 |
-|  |  |  |  | bngsim_newton | 0.0213 | 0.0271 | 0.0270–0.0272 |
-|  |  |  |  | run_network |  | 0.265 | 0.264–0.266 |
-|  |  |  |  | roadrunner | 0.0646 | 0.0169 | 0.0169–0.0170 |
-|  |  |  |  | copasi | 0.0492 | 0.0285 | 0.0281–0.0287 |
-|  |  |  |  | amici | 24.3 | 0.0268 | 0.0267–0.0268 |
-| 2 | negative_feedback_homeostasis_tyson2003 | amici-direct | 20 | bngsim | 0.0758 | 0.0136 | 0.0136–0.0138 |
-|  |  |  |  | bngsim_newton | 0.0462 | 0.0153 | 0.0152–0.0155 |
-|  |  |  |  | run_network |  | 0.248 | 0.241–0.271 |
-|  |  |  |  | roadrunner | 0.0895 | 0.214 | 0.209–0.230 |
-|  |  |  |  | copasi | 0.0815 | 0.0183 | 0.0181–0.0185 |
-|  |  |  |  | amici | 30.4 | 0.0115 | 0.0114–0.0117 |
-|  |  |  |  | amici_newton | 29.3 | 0.00582 | 0.00579–0.00601 |
-|  |  |  |  | amici_newton_only | 33.0 | 0.00575 | 0.00567–0.00591 |
-|  |  | integration | 20 | bngsim | 0.0755 | 0.0136 | 0.0135–0.0138 |
-|  |  |  |  | bngsim_newton | 0.0464 | 0.0151 | 0.0151–0.0153 |
-|  |  |  |  | run_network |  | 0.216 | 0.214–0.223 |
-|  |  |  |  | roadrunner | 0.0894 | 0.208 | 0.185–0.217 |
-|  |  |  |  | copasi | 0.0847 | 0.0189 | 0.0185–0.0194 |
-|  |  |  |  | amici | 31.0 | 0.0120 | 0.0117–0.0122 |
-| 3 | mutual_activation_switch_tyson2003 | amici-direct | 20 | bngsim | 0.0785 | 0.0152 | 0.0151–0.0152 |
-|  |  |  |  | bngsim_newton | 0.0431 | 0.0157 | 0.0156–0.0160 |
-|  |  |  |  | run_network |  | 0.215 | 0.212–0.223 |
-|  |  |  |  | roadrunner | 0.0889 | 0.210 | 0.182–0.217 |
-|  |  |  |  | copasi | 0.0802 | 0.0300 | 0.0299–0.0303 |
-|  |  |  |  | amici | 32.4 | 0.0133 | 0.0132–0.0135 |
-|  |  |  |  | amici_newton | 31.2 | 0.0219 | 0.0216–0.0220 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.0788 | 0.0149 | 0.0148–0.0151 |
-|  |  |  |  | bngsim_newton | 0.0429 | 0.0155 | 0.0154–0.0159 |
-|  |  |  |  | run_network |  | 0.229 | 0.214–0.254 |
-|  |  |  |  | roadrunner | 0.0895 | 0.219 | 0.214–0.226 |
-|  |  |  |  | copasi | 0.0811 | 0.0300 | 0.0296–0.0303 |
-|  |  |  |  | amici | 30.2 | 0.0131 | 0.0130–0.0132 |
-| 4 | mutual_inhibition_toggle_switch_tyson2003 | amici-direct | 20 | bngsim | 0.0845 | 0.0137 | 0.0137–0.0141 |
-|  |  |  |  | bngsim_newton | 0.0491 | 0.0142 | 0.0142–0.0143 |
-|  |  |  |  | run_network |  | 0.225 | 0.221–0.228 |
-|  |  |  |  | roadrunner | 0.0939 | 0.222 | 0.215–0.227 |
-|  |  |  |  | copasi | 0.0884 | 0.0220 | 0.0217–0.0223 |
-|  |  |  |  | amici | 31.4 | 0.0120 | 0.0119–0.0121 |
-|  |  |  |  | amici_newton | 33.2 | 0.0111 | 0.0110–0.0112 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.0847 | 0.0139 | 0.0138–0.0142 |
-|  |  |  |  | bngsim_newton | 0.0489 | 0.0143 | 0.0143–0.0145 |
-|  |  |  |  | run_network |  | 0.222 | 0.218–0.225 |
-|  |  |  |  | roadrunner | 0.0948 | 0.225 | 0.221–0.235 |
-|  |  |  |  | copasi | 0.0917 | 0.0221 | 0.0219–0.0223 |
-|  |  |  |  | amici | 30.2 | 0.0118 | 0.0117–0.0120 |
-| 5 | mapk_double_phosphorylation_ordered_markevich2004 | amici-direct | 20 | bngsim | 0.0876 | 0.0195 | 0.0194–0.0196 |
-|  |  |  |  | bngsim_newton | 0.0448 | 0.0204 | 0.0203–0.0206 |
-|  |  |  |  | run_network |  | 0.260 | 0.252–0.264 |
-|  |  |  |  | roadrunner | 0.0862 | 0.219 | 0.191–0.234 |
-|  |  |  |  | copasi | 0.0643 | 0.0480 | 0.0478–0.0483 |
-|  |  |  |  | amici | 32.4 | 0.0200 | 0.0200–0.0204 |
-|  |  |  |  | amici_newton |  | not timed: crash |  |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.0879 | 0.0196 | 0.0195–0.0197 |
-|  |  |  |  | bngsim_newton | 0.0447 | 0.0205 | 0.0204–0.0209 |
-|  |  |  |  | run_network |  | 0.262 | 0.256–0.266 |
-|  |  |  |  | roadrunner | 0.0860 | 0.229 | 0.216–0.243 |
-|  |  |  |  | copasi | 0.0681 | 0.0475 | 0.0474–0.0479 |
-|  |  |  |  | amici | 31.7 | 0.0203 | 0.0203–0.0207 |
-| 6 | mapk_double_phosphorylation_two_kinases_markevich2004 | amici-direct | 20 | bngsim | 0.0841 | 0.0177 | 0.0177–0.0181 |
-|  |  |  |  | bngsim_newton | 0.0315 | 0.0219 | 0.0218–0.0220 |
-|  |  |  |  | run_network |  | 0.260 | 0.256–0.263 |
-|  |  |  |  | roadrunner | 0.0892 | 0.239 | 0.233–0.240 |
-|  |  |  |  | copasi | 0.0607 | 0.0406 | 0.0404–0.0407 |
-|  |  |  |  | amici | 31.6 | 0.0176 | 0.0176–0.0180 |
-|  |  |  |  | amici_newton | 31.1 | 0.0630 | 0.0630–0.0632 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.0835 | 0.0179 | 0.0178–0.0182 |
-|  |  |  |  | bngsim_newton | 0.0427 | 0.0221 | 0.0220–0.0222 |
-|  |  |  |  | run_network |  | 0.264 | 0.260–0.266 |
-|  |  |  |  | roadrunner | 0.0885 | 0.232 | 0.222–0.252 |
-|  |  |  |  | copasi | 0.0648 | 0.0406 | 0.0405–0.0408 |
-|  |  |  |  | amici | 32.1 | 0.0175 | 0.0175–0.0179 |
-| 7 | embryonic_stem_cell_switch_chickarmane2006 | amici-direct | 20 | bngsim | 0.0828 | 0.0242 | 0.0241–0.0243 |
-|  |  |  |  | bngsim_newton | 0.0531 | 0.0240 | 0.0239–0.0240 |
-|  |  |  |  | run_network |  | 0.337 | 0.333–0.345 |
-|  |  |  |  | roadrunner | 0.119 | 0.297 | 0.290–0.309 |
-|  |  |  |  | copasi | 0.106 | 0.0610 | 0.0607–0.0612 |
-|  |  |  |  | amici | 32.6 | 0.0236 | 0.0236–0.0239 |
-|  |  |  |  | amici_newton | 31.4 | 0.0173 | 0.0171–0.0176 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.123 | 0.0243 | 0.0242–0.0246 |
-|  |  |  |  | bngsim_newton | 0.0581 | 0.0241 | 0.0240–0.0243 |
-|  |  |  |  | run_network |  | 0.338 | 0.334–0.342 |
-|  |  |  |  | roadrunner | 0.0702 | 0.289 | 0.285–0.295 |
-|  |  |  |  | copasi | 0.106 | 0.0667 | 0.0666–0.0668 |
-|  |  |  |  | amici | 32.7 | 0.0247 | 0.0242–0.0250 |
-| 8 | mapk_double_phosphorylation_random_markevich2004 | amici-direct | 20 | bngsim | 0.0792 | 0.0437 | 0.0436–0.0440 |
-|  |  |  |  | bngsim_newton | 0.0423 | 0.0613 | 0.0610–0.0615 |
-|  |  |  |  | run_network |  | 0.223 | 0.220–0.225 |
-|  |  |  |  | roadrunner | 0.119 | 0.734 | 0.733–0.734 |
-|  |  |  |  | copasi | 0.135 | 0.178 | 0.178–0.179 |
-|  |  |  |  | amici | 26.7 | 0.0372 | 0.0371–0.0375 |
-|  |  |  |  | amici_newton | 26.7 | 0.0560 | 0.0557–0.0562 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.0518 | 0.0441 | 0.0440–0.0446 |
-|  |  |  |  | bngsim_newton | 0.0487 | 0.0618 | 0.0617–0.0620 |
-|  |  |  |  | run_network |  | 0.223 | 0.220–0.225 |
-|  |  |  |  | roadrunner | 0.0654 | 0.728 | 0.728–0.729 |
-|  |  |  |  | copasi | 0.134 | 0.1797 | 0.1796–0.1801 |
-|  |  |  |  | amici | 25.9 | 0.0379 | 0.0377–0.0381 |
-| 9 | histone_h4_acetylation_motifs_blasi2016 | amici-direct | 20 | bngsim | 0.183 | 0.00147 | 0.00145–0.00242 |
-|  |  |  |  | bngsim_newton | 0.139 | 0.00142 | 0.00138–0.00227 |
-|  |  |  |  | run_network |  | 0.0259 | 0.0246–0.0388 |
-|  |  |  |  | roadrunner | 0.189 | 0.000367 | 0.000277–0.000458 |
-|  |  |  |  | copasi | 0.146 | 0.0376 | 0.0300–0.0502 |
-|  |  |  |  | amici | 29.3 | 0.00112 | 0.00110–0.00185 |
-|  |  |  |  | amici_newton |  | not timed: crash |  |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 20 | bngsim | 0.139 | 0.00171 | 0.00160–0.00241 |
-|  |  |  |  | bngsim_newton | 0.109 | 0.00162 | 0.00150–0.00229 |
-|  |  |  |  | run_network |  | 0.0318 | 0.0289–0.0409 |
-|  |  |  |  | roadrunner | 0.179 | 0.000390 | 0.000307–0.000461 |
-|  |  |  |  | copasi | 0.136 | 0.0428 | 0.0340–0.0502 |
-|  |  |  |  | amici | 27.9 | 0.00129 | 0.00119–0.00180 |
-| 10 | carbohydrate_flux_oxidative_stress_ralser2007 | amici-direct | 7 | bngsim | 0.555 | 0.131 | 0.130–0.131 |
-|  |  |  |  | bngsim_newton | 0.295 | 0.127 | 0.127–0.129 |
-|  |  |  |  | run_network |  | 1.07 | 1.07–1.08 |
-|  |  |  |  | roadrunner | 0.245 | 0.149 | 0.149–0.151 |
-|  |  |  |  | copasi | 0.315 | 16.1 | 16.0–16.1 |
-|  |  |  |  | amici | 44.1 | 0.0685 | 0.0683–0.0688 |
-|  |  |  |  | amici_newton | 45.0 | 0.105 | 0.104–0.106 |
-|  |  |  |  | amici_newton_only |  | not timed: crash |  |
-|  |  | integration | 7 | bngsim | 0.476 | 0.132 | 0.131–0.132 |
-|  |  |  |  | bngsim_newton | 0.291 | 0.129 | 0.128–0.129 |
-|  |  |  |  | run_network |  | 1.06 | 1.06–1.07 |
-|  |  |  |  | roadrunner | 0.157 | 0.1491 | 0.1487–0.1493 |
-|  |  |  |  | copasi | 0.141 | 16.2 | 16.2–16.3 |
-|  |  |  |  | amici | 44.5 | 0.0712 | 0.0709–0.0714 |
+| # | model | setting | rounds | engine | pre-sim | first solve | cold | solve | 95% CI |
+|--:|---|---|--:|---|--:|--:|--:|--:|---|
+| 1 | inflammation_rheumatoid_arthritis_baker2013 | amici-direct | 20 | bngsim | 0.0482 | 0.0271 | 0.0754 | 0.0255 | 0.0224–0.0261 |
+|  |  |  |  | bngsim_newton | 0.0213 | 0.0267 | 0.0480 | 0.0252 | 0.0213–0.0265 |
+|  |  |  |  | run_network | in sim | 0.167 | 0.167 | 0.258 | 0.228–0.263 |
+|  |  |  |  | roadrunner | 0.0647 | 0.0122 | 0.0769 | 0.0171 | 0.0170–0.0172 |
+|  |  |  |  | copasi | 0.0457 | 0.0208 | 0.0666 | 0.0280 | 0.0242–0.0283 |
+|  |  |  |  | amici | 24.1 | 0.0196 | 24.1 | 0.0267 | 0.0230–0.0268 |
+|  |  |  |  | amici_newton | 24.2 | 0.0290 | 24.2 | 0.0399 | 0.0362–0.0400 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.0482 | 0.0277 | 0.0760 | 0.0265 | 0.0264–0.0266 |
+|  |  |  |  | bngsim_newton | 0.0213 | 0.0272 | 0.0486 | 0.0271 | 0.0270–0.0272 |
+|  |  |  |  | run_network | in sim | 0.260 | 0.260 | 0.265 | 0.264–0.266 |
+|  |  |  |  | roadrunner | 0.0646 | 0.0174 | 0.0821 | 0.0169 | 0.0169–0.0170 |
+|  |  |  |  | copasi | 0.0492 | 0.0301 | 0.0793 | 0.0285 | 0.0281–0.0287 |
+|  |  |  |  | amici | 24.3 | 0.0280 | 24.3 | 0.0268 | 0.0267–0.0268 |
+| 2 | negative_feedback_homeostasis_tyson2003 | amici-direct | 20 | bngsim | 0.0758 | 0.0260 | 0.102 | 0.0136 | 0.0136–0.0138 |
+|  |  |  |  | bngsim_newton | 0.0462 | 0.0272 | 0.0733 | 0.0153 | 0.0152–0.0155 |
+|  |  |  |  | run_network | in sim | 0.358 | 0.358 | 0.248 | 0.241–0.271 |
+|  |  |  |  | roadrunner | 0.0895 | 0.500 | 0.589 | 0.214 | 0.209–0.230 |
+|  |  |  |  | copasi | 0.0815 | 0.0204 | 0.102 | 0.0183 | 0.0181–0.0185 |
+|  |  |  |  | amici | 30.4 | 0.0120 | 30.4 | 0.0115 | 0.0114–0.0117 |
+|  |  |  |  | amici_newton | 29.3 | 0.00586 | 29.3 | 0.00582 | 0.00579–0.00601 |
+|  |  |  |  | amici_newton_only | 33.0 | 0.00580 | 33.0 | 0.00575 | 0.00567–0.00591 |
+|  |  | integration | 20 | bngsim | 0.0755 | 0.0253 | 0.101 | 0.0136 | 0.0135–0.0138 |
+|  |  |  |  | bngsim_newton | 0.0464 | 0.0271 | 0.0734 | 0.0151 | 0.0151–0.0153 |
+|  |  |  |  | run_network | in sim | 0.288 | 0.288 | 0.216 | 0.214–0.223 |
+|  |  |  |  | roadrunner | 0.0894 | 0.509 | 0.598 | 0.208 | 0.185–0.217 |
+|  |  |  |  | copasi | 0.0847 | 0.0187 | 0.103 | 0.0189 | 0.0185–0.0194 |
+|  |  |  |  | amici | 31.0 | 0.0122 | 31.1 | 0.0120 | 0.0117–0.0122 |
+| 3 | mutual_activation_switch_tyson2003 | amici-direct | 20 | bngsim | 0.0785 | 0.0284 | 0.107 | 0.0152 | 0.0151–0.0152 |
+|  |  |  |  | bngsim_newton | 0.0431 | 0.0279 | 0.0710 | 0.0157 | 0.0156–0.0160 |
+|  |  |  |  | run_network | in sim | 0.207 | 0.207 | 0.215 | 0.212–0.223 |
+|  |  |  |  | roadrunner | 0.0889 | 0.372 | 0.460 | 0.210 | 0.182–0.217 |
+|  |  |  |  | copasi | 0.0802 | 0.0200 | 0.100 | 0.0300 | 0.0299–0.0303 |
+|  |  |  |  | amici | 32.4 | 0.00907 | 32.4 | 0.0133 | 0.0132–0.0135 |
+|  |  |  |  | amici_newton | 31.2 | 0.0142 | 31.2 | 0.0219 | 0.0216–0.0220 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.0788 | 0.0277 | 0.107 | 0.0149 | 0.0148–0.0151 |
+|  |  |  |  | bngsim_newton | 0.0429 | 0.0251 | 0.0680 | 0.0155 | 0.0154–0.0159 |
+|  |  |  |  | run_network | in sim | 0.152 | 0.152 | 0.229 | 0.214–0.254 |
+|  |  |  |  | roadrunner | 0.0895 | 0.295 | 0.385 | 0.219 | 0.214–0.226 |
+|  |  |  |  | copasi | 0.0811 | 0.0213 | 0.102 | 0.0300 | 0.0296–0.0303 |
+|  |  |  |  | amici | 30.2 | 0.00900 | 30.2 | 0.0131 | 0.0130–0.0132 |
+| 4 | mutual_inhibition_toggle_switch_tyson2003 | amici-direct | 20 | bngsim | 0.0845 | 0.0262 | 0.111 | 0.0137 | 0.0137–0.0141 |
+|  |  |  |  | bngsim_newton | 0.0491 | 0.0256 | 0.0747 | 0.0142 | 0.0142–0.0143 |
+|  |  |  |  | run_network | in sim | 0.310 | 0.310 | 0.225 | 0.221–0.228 |
+|  |  |  |  | roadrunner | 0.0939 | 0.528 | 0.622 | 0.222 | 0.215–0.227 |
+|  |  |  |  | copasi | 0.0884 | 0.0223 | 0.111 | 0.0220 | 0.0217–0.0223 |
+|  |  |  |  | amici | 31.4 | 0.0126 | 31.4 | 0.0120 | 0.0119–0.0121 |
+|  |  |  |  | amici_newton | 33.2 | 0.0114 | 33.2 | 0.0111 | 0.0110–0.0112 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.0847 | 0.0258 | 0.111 | 0.0139 | 0.0138–0.0142 |
+|  |  |  |  | bngsim_newton | 0.0489 | 0.0255 | 0.0743 | 0.0143 | 0.0143–0.0145 |
+|  |  |  |  | run_network | in sim | 0.195 | 0.195 | 0.222 | 0.218–0.225 |
+|  |  |  |  | roadrunner | 0.0948 | 0.500 | 0.595 | 0.225 | 0.221–0.235 |
+|  |  |  |  | copasi | 0.0917 | 0.0220 | 0.114 | 0.0221 | 0.0219–0.0223 |
+|  |  |  |  | amici | 30.2 | 0.0122 | 30.2 | 0.0118 | 0.0117–0.0120 |
+| 5 | mapk_double_phosphorylation_ordered_markevich2004 | amici-direct | 20 | bngsim | 0.0876 | 0.0365 | 0.124 | 0.0195 | 0.0194–0.0196 |
+|  |  |  |  | bngsim_newton | 0.0448 | 0.0361 | 0.0808 | 0.0204 | 0.0203–0.0206 |
+|  |  |  |  | run_network | in sim | 0.187 | 0.187 | 0.260 | 0.252–0.264 |
+|  |  |  |  | roadrunner | 0.0862 | 0.294 | 0.380 | 0.219 | 0.191–0.234 |
+|  |  |  |  | copasi | 0.0643 | 0.0332 | 0.0976 | 0.0480 | 0.0478–0.0483 |
+|  |  |  |  | amici | 32.4 | 0.0135 | 32.4 | 0.0200 | 0.0200–0.0204 |
+|  |  |  |  | amici_newton |  |  |  | not timed: crash |  |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.0879 | 0.0361 | 0.124 | 0.0196 | 0.0195–0.0197 |
+|  |  |  |  | bngsim_newton | 0.0447 | 0.0339 | 0.0786 | 0.0205 | 0.0204–0.0209 |
+|  |  |  |  | run_network | in sim | 0.349 | 0.349 | 0.262 | 0.256–0.266 |
+|  |  |  |  | roadrunner | 0.0860 | 0.531 | 0.617 | 0.229 | 0.216–0.243 |
+|  |  |  |  | copasi | 0.0681 | 0.0483 | 0.116 | 0.0475 | 0.0474–0.0479 |
+|  |  |  |  | amici | 31.7 | 0.0208 | 31.7 | 0.0203 | 0.0203–0.0207 |
+| 6 | mapk_double_phosphorylation_two_kinases_markevich2004 | amici-direct | 20 | bngsim | 0.0841 | 0.0329 | 0.117 | 0.0177 | 0.0177–0.0181 |
+|  |  |  |  | bngsim_newton | 0.0315 | 0.0231 | 0.0546 | 0.0219 | 0.0218–0.0220 |
+|  |  |  |  | run_network | in sim | 0.346 | 0.346 | 0.260 | 0.256–0.263 |
+|  |  |  |  | roadrunner | 0.0892 | 0.505 | 0.594 | 0.239 | 0.233–0.240 |
+|  |  |  |  | copasi | 0.0607 | 0.0410 | 0.102 | 0.0406 | 0.0404–0.0407 |
+|  |  |  |  | amici | 31.6 | 0.0183 | 31.6 | 0.0176 | 0.0176–0.0180 |
+|  |  |  |  | amici_newton | 31.1 | 0.0633 | 31.1 | 0.0630 | 0.0630–0.0632 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.0835 | 0.0331 | 0.117 | 0.0179 | 0.0178–0.0182 |
+|  |  |  |  | bngsim_newton | 0.0427 | 0.0386 | 0.0813 | 0.0221 | 0.0220–0.0222 |
+|  |  |  |  | run_network | in sim | 0.360 | 0.360 | 0.264 | 0.260–0.266 |
+|  |  |  |  | roadrunner | 0.0885 | 0.522 | 0.611 | 0.232 | 0.222–0.252 |
+|  |  |  |  | copasi | 0.0648 | 0.0412 | 0.106 | 0.0406 | 0.0405–0.0408 |
+|  |  |  |  | amici | 32.1 | 0.0177 | 32.1 | 0.0175 | 0.0175–0.0179 |
+| 7 | embryonic_stem_cell_switch_chickarmane2006 | amici-direct | 20 | bngsim | 0.0828 | 0.0305 | 0.113 | 0.0242 | 0.0241–0.0243 |
+|  |  |  |  | bngsim_newton | 0.0531 | 0.0292 | 0.0823 | 0.0240 | 0.0239–0.0240 |
+|  |  |  |  | run_network | in sim | 0.475 | 0.475 | 0.337 | 0.333–0.345 |
+|  |  |  |  | roadrunner | 0.119 | 0.706 | 0.825 | 0.297 | 0.290–0.309 |
+|  |  |  |  | copasi | 0.106 | 0.0621 | 0.168 | 0.0610 | 0.0607–0.0612 |
+|  |  |  |  | amici | 32.6 | 0.0242 | 32.7 | 0.0236 | 0.0236–0.0239 |
+|  |  |  |  | amici_newton | 31.4 | 0.0174 | 31.4 | 0.0173 | 0.0171–0.0176 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.123 | 0.0433 | 0.167 | 0.0243 | 0.0242–0.0246 |
+|  |  |  |  | bngsim_newton | 0.0581 | 0.0250 | 0.0831 | 0.0241 | 0.0240–0.0243 |
+|  |  |  |  | run_network | in sim | 0.355 | 0.355 | 0.338 | 0.334–0.342 |
+|  |  |  |  | roadrunner | 0.0702 | 0.671 | 0.741 | 0.289 | 0.285–0.295 |
+|  |  |  |  | copasi | 0.106 | 0.0670 | 0.173 | 0.0667 | 0.0666–0.0668 |
+|  |  |  |  | amici | 32.7 | 0.0244 | 32.7 | 0.0247 | 0.0242–0.0250 |
+| 8 | mapk_double_phosphorylation_random_markevich2004 | amici-direct | 20 | bngsim | 0.0792 | 0.103 | 0.182 | 0.0437 | 0.0436–0.0440 |
+|  |  |  |  | bngsim_newton | 0.0423 | 0.0941 | 0.136 | 0.0613 | 0.0610–0.0615 |
+|  |  |  |  | run_network | in sim | 0.249 | 0.249 | 0.223 | 0.220–0.225 |
+|  |  |  |  | roadrunner | 0.119 | 1.13 | 1.25 | 0.734 | 0.733–0.734 |
+|  |  |  |  | copasi | 0.135 | 0.258 | 0.393 | 0.178 | 0.178–0.179 |
+|  |  |  |  | amici | 26.7 | 0.0383 | 26.7 | 0.0372 | 0.0371–0.0375 |
+|  |  |  |  | amici_newton | 26.7 | 0.0566 | 26.7 | 0.0560 | 0.0557–0.0562 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.0518 | 0.0747 | 0.127 | 0.0441 | 0.0440–0.0446 |
+|  |  |  |  | bngsim_newton | 0.0487 | 0.0980 | 0.147 | 0.0618 | 0.0617–0.0620 |
+|  |  |  |  | run_network | in sim | 0.345 | 0.345 | 0.223 | 0.220–0.225 |
+|  |  |  |  | roadrunner | 0.0654 | 1.40 | 1.47 | 0.728 | 0.728–0.729 |
+|  |  |  |  | copasi | 0.134 | 0.180 | 0.314 | 0.1797 | 0.1796–0.1801 |
+|  |  |  |  | amici | 25.9 | 0.0384 | 25.9 | 0.0379 | 0.0377–0.0381 |
+| 9 | histone_h4_acetylation_motifs_blasi2016 | amici-direct | 20 | bngsim | 0.183 | 0.00540 | 0.189 | 0.00147 | 0.00145–0.00242 |
+|  |  |  |  | bngsim_newton | 0.139 | 0.00267 | 0.141 | 0.00142 | 0.00138–0.00227 |
+|  |  |  |  | run_network | in sim | 0.0430 | 0.0430 | 0.0259 | 0.0246–0.0388 |
+|  |  |  |  | roadrunner | 0.189 | 0.000637 | 0.189 | 0.000367 | 0.000277–0.000458 |
+|  |  |  |  | copasi | 0.146 | 0.0519 | 0.198 | 0.0376 | 0.0300–0.0502 |
+|  |  |  |  | amici | 29.3 | 0.00258 | 29.3 | 0.00112 | 0.00110–0.00185 |
+|  |  |  |  | amici_newton |  |  |  | not timed: crash |  |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 20 | bngsim | 0.139 | 0.00467 | 0.143 | 0.00171 | 0.00160–0.00241 |
+|  |  |  |  | bngsim_newton | 0.109 | 0.00258 | 0.111 | 0.00162 | 0.00150–0.00229 |
+|  |  |  |  | run_network | in sim | 0.0393 | 0.0393 | 0.0318 | 0.0289–0.0409 |
+|  |  |  |  | roadrunner | 0.179 | 0.000642 | 0.179 | 0.000390 | 0.000307–0.000461 |
+|  |  |  |  | copasi | 0.136 | 0.0522 | 0.189 | 0.0428 | 0.0340–0.0502 |
+|  |  |  |  | amici | 27.9 | 0.00260 | 27.9 | 0.00129 | 0.00119–0.00180 |
+| 10 | carbohydrate_flux_oxidative_stress_ralser2007 | amici-direct | 7 | bngsim | 0.555 | 0.133 | 0.688 | 0.131 | 0.130–0.131 |
+|  |  |  |  | bngsim_newton | 0.295 | 0.130 | 0.425 | 0.127 | 0.127–0.129 |
+|  |  |  |  | run_network | in sim | 1.29 | 1.29 | 1.07 | 1.07–1.08 |
+|  |  |  |  | roadrunner | 0.245 | 0.149 | 0.395 | 0.149 | 0.149–0.151 |
+|  |  |  |  | copasi | 0.315 | 16.0 | 16.3 | 16.1 | 16.0–16.1 |
+|  |  |  |  | amici | 44.1 | 0.0693 | 44.2 | 0.0685 | 0.0683–0.0688 |
+|  |  |  |  | amici_newton | 45.0 | 0.105 | 45.1 | 0.105 | 0.104–0.106 |
+|  |  |  |  | amici_newton_only |  |  |  | not timed: crash |  |
+|  |  | integration | 7 | bngsim | 0.476 | 0.133 | 0.609 | 0.132 | 0.131–0.132 |
+|  |  |  |  | bngsim_newton | 0.291 | 0.131 | 0.421 | 0.129 | 0.128–0.129 |
+|  |  |  |  | run_network | in sim | 1.06 | 1.06 | 1.06 | 1.06–1.07 |
+|  |  |  |  | roadrunner | 0.157 | 0.149 | 0.306 | 0.1491 | 0.1487–0.1493 |
+|  |  |  |  | copasi | 0.141 | 16.2 | 16.3 | 16.2 | 16.2–16.3 |
+|  |  |  |  | amici | 44.5 | 0.0718 | 44.6 | 0.0712 | 0.0709–0.0714 |
 
 ### Speedup (derived)
 

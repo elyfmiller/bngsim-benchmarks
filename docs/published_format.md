@@ -162,13 +162,13 @@ speedup is a ratio of two rows of the same `quantity`, not stored.
 | `engine_version` | the version of the engine that was timed, as in correctness.csv (BNGsim's own rows, `bngsim@nc=N` and `bngsim_ode` included, BNGsim's version); a computed row has its plain solve's |
 | `quantity` | what the engine computed, so a time is compared only with one that computed the same thing: in every suite but the `sens` ones, the capability's own output, named by the capability (`ode`, `steady_state`, `psa`, `ssa`, `nf`); in a `sens` suite, `sensitivities` (every output's derivative with respect to every parameter: BNGsim, AMICI and COPASI forward sensitivities, and the finite-difference rows), `llh_gradient` (the gradient of a log-likelihood, one derivative per parameter of one number: `bngsim_gradient`, `amici_adjoint`) or `plain_solve` (a solve without derivatives, the unit of a finite-difference gradient: `bngsim_ode`, `run_network`, `roadrunner`); empty on a row with no engine |
 | `parameters`, `k_fit` | sens suites, on every row: N_p and the fitted set's size, as in correctness.csv |
-| `derived_from`, `parameters` | on a row computed rather than measured, the plain solve it is computed from and N, the parameters: a central finite-difference gradient costs 2N plain solves, so its `sim_*` columns are that solve's times 2N, and its pre-sim, rounds and `reproducible` are the plain solve's. Its engine is the plain solve's with `_central_fd` (`roadrunner_central_fd`, `run_network_central_fd`, `bngsim_ode_central_fd`). It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take steps h and h/2 (4N solves) at the tighter `fd_rtol`/`fd_atol`. Empty on a measured row |
+| `derived_from`, `parameters` | on a row computed rather than measured, the plain solve it is computed from and N, the parameters: a central finite-difference gradient costs 2N plain solves, so its `sim_*` columns and its `first_solve_seconds` are that solve's times 2N, and its pre-sim, rounds and `reproducible` are the plain solve's. Its engine is the plain solve's with `_central_fd` (`roadrunner_central_fd`, `run_network_central_fd`, `bngsim_ode_central_fd`). It is not the cost of the correctness references `fd_roadrunner` and `run_network_fd`, which take steps h and h/2 (4N solves) at the tighter `fd_rtol`/`fd_atol`. Empty on a measured row |
 | `status` | `timed`, or why it was not: `crash`, `timeout` (it ran past its budget in the correctness job), `n/a`, `not_applicable` (as in correctness.csv), or `withheld`: the member's correctness outcome does not let it be timed, so the row has no engine and no numbers; `pending`: a partial snapshot's timing with no result yet, the same way |
 | `presim_seconds` | the one-time cost before the timed solve, measured cold on the timing node: the engine's own code generation + load, for BNGsim as for a reference; empty for a fresh subprocess, whose load is inside every solve, and for AMICI where its `codegen_from` is `stored build`, whose compile was measured on another node (its parts are still given) |
 | `codegen_seconds`, `load_seconds`, `backend` | the parts of `presim_seconds`, and BNGsim's code-generation backend. AMICI's `codegen_seconds` is its model's code generation and C++ compile; `load_seconds` is always measured in the job |
 | `codegen_from`, `codegen_built_on` | for AMICI, where its `codegen_seconds` come from: `compiled` (this job compiled the model) or `stored build` (it imported a build a job, or a long compile of its own, made before: docs/BUILD_NOTES.md), whose compile seconds were measured when it was made, on the CPU `codegen_built_on` names and with the parallelism its record gives (`codegen_build.parallelism`); so a stored build's `codegen_seconds` may come from another node type than the timing's, and are left out of `presim_seconds`. A timing job compiles AMICI again on the timing node unless the stored compile took over 600 s (in the 0.19.0 sweeps, five builds of 718-1,167 s; in the suites, the day-long `.net` exports) or the compile there failed, so in a timing `stored build` marks only those, and timings recorded before this rule, which imported every stored build. Empty for every other engine, and in snapshots before December 2026, which did not record it |
 | `linear_solver`, `jacobian`, `integrator` | how the engine solved, as its configuration names it, so a time can be read against the method behind it: `linear_solver` BNGsim's (`dense`, `KLU`), AMICI's as its solver reports it (`KLU`), run_network's (`dense`, `sparse (-b)`); `jacobian` BNGsim's (`analytical`, ...); `integrator` the engine's method (`CVODES BDF, forward sensitivities`, `cvode`, `ssa`, `psa`, `newton`, ...). Empty where the record names none (BNGsim's ODE integrator is CVODE BDF throughout, and its record names it by its linear solver and Jacobian) |
-| `first_solve_seconds`, `first_solve_from` | the engine's first solve in the timing job, apart from its pre-sim and its warm median: the cost a user pays once per model, after the build and before anything is warm. `first_solve_from` says what it was: `after build` (timed right after the engine's cold build, nothing else run by it between: BNGsim's cold run, an in-process reference's trial run), `after trial` (the first warm-up round of the interleave, after a smaller trial run: a stochastic reference's one-trajectory trial) or `fresh subprocess` (an engine whose every solve is a new process, so every solve is a cold one: its first warm-up round, or the trial the timing job runs right after preparing its input, as for run_network on an SBML model). A first ensemble or a first scan of the points where the timed unit is one. Empty on a computed row, and in snapshots before December 2026, which did not record it |
+| `first_solve_seconds`, `first_solve_from` | the engine's first solve in the timing job, apart from its pre-sim and its warm median: the cost a user pays once per model, after the build and before anything is warm. `first_solve_from` says what it was: `after build` (timed right after the engine's cold build, nothing else run by it between: BNGsim's cold run, an in-process reference's trial run), `after trial` (the first warm-up round of the interleave, after a smaller trial run: a stochastic reference's one-trajectory trial), `fresh subprocess` (an engine whose every solve is a new process, so every solve is a cold one: its first warm-up round, or the trial the timing job runs right after preparing its input, as for run_network on an SBML model) or `derived` (a finite-difference row: 2N times its plain solve's first solve). A first ensemble or a first scan of the points where the timed unit is one. Empty in snapshots before December 2026, which did not record it |
 | `netgen_seconds`, `xml_seconds` | on BNGsim's row, the shared input step timed beside it, in no engine's `presim_seconds`: BNG2.pl generating the network every engine reads (the `.net`, and the SBML exported from it), or, network-free, writing the BNG-XML BNGsim reads (standalone NFsim's BNG2.pl writes it inside every trajectory) |
 | `sim_median_seconds` | median warm solve over the timed rounds; where a sens-sbml job timed some conditions once (its record's `timed_once`: BNGsim took their sensitivities from a time course to the steady state), each round's seconds include theirs, and the interval and `reproducible` cover the repeated conditions only (docs/core_suites.md, sens-sbml) |
 | `sim_ci_low_seconds`, `sim_ci_high_seconds` | bootstrap 95% confidence interval of that median |
@@ -187,6 +187,24 @@ engine's `presim_seconds` is its own code generation + load, and BNGsim's row gi
 shared input step apart, as `netgen_seconds` (a column before, then a part of the total)
 and `xml_seconds` (new). The committed snapshots' timing.csv were regenerated so;
 `netgen_seconds` + `presim_seconds` gives the old total.
+
+**Cold cost and break-even.** A *cold* cost is what one simulation of a model costs
+before anything is warm: the engine's pre-sim + its first solve + the shared input step
+where the engine reads it (`netgen_seconds` for every engine that reads BNG2.pl's .net,
+or the SBML exported from it; `xml_seconds` for BNGsim's network-free engines, since
+standalone NFsim writes its own BNG-XML inside every trajectory). A fresh-subprocess
+engine, or BNG3 reading the .net in every run, has its start-up in every solve, so its
+cold cost is its first solve + the shared input step, and its pre-sim is shown as
+`in sim`. A stored AMICI build's compile was measured on the node `codegen_built_on`
+names, so its pre-sim and cold cost carry a † and sum that compile with the load and
+first solve measured here. A cold cost is shown as `–` where any part was not measured:
+a blank pre-sim is never read as zero. *Break-even* is the number of solves after which
+`cold + n × warm` drops below BNGsim's, computed from a suite's median cold and warm
+costs; `one-shot` marks an engine that is cheaper for one solve but slower warm, and
+`never` one whose warm solve is not faster. The top-level page shows each model's warm
+and cold times with their ratios to BNGsim, then a per-suite table of median pre-sim,
+cold and warm costs and the break-even; each snapshot's timing table shows pre-sim,
+first solve, cold and warm solve per engine.
 
 The full record of each job, under `jobs/`, carries everything the CSVs summarize, plus
 the per-repetition times, the per-engine configuration and the environment.
@@ -309,7 +327,8 @@ drift from the data:
   and its upstream issue or `not filed yet`, then any failure our harness caused and the
   references that do not apply by design; and a timing table (absolute pre-sim and solve
   medians with their 95% CI, per engine), one per `quantity` where a suite timed more
-  than one, BNGsim's own first. A speedup appears only as a view derived from one table
+  than one, BNGsim's own first. Each timing table gives pre-sim, first solve, cold
+  (one-shot) and warm solve per engine. A speedup appears only as a view derived from one table
   (a reference's solve median over BNGsim's engine of the same quantity: `bngsim`,
   `bngsim_gradient`, `bngsim_ode`); it is not stored. It divides only times of the same
   quantity, whatever the method, and names a method that differs from BNGsim's in the
@@ -367,8 +386,11 @@ drift from the data:
   its file with the id as the link's title; BNGsim's verdict (*ok*); BNGsim's time in
   seconds and each reference's, its time divided by BNGsim's in parentheses; and, in
   place of a time, why there is none (a reference's wrong answer, crash, timeout or
-  unsupported model, or a withheld BNGsim timing). A timing is published only where
-  BNGsim's correctness job passed, or its references failed. For `fit-net`, the
+  unsupported model, or a withheld BNGsim timing). In the simulation suites each cell
+  also gives the one-shot *cold* cost below the warm solve, with its ratio to
+  BNGsim's, and a per-suite table gives each engine's median pre-sim, cold and warm
+  costs and its break-even (above). A timing is published only where BNGsim's
+  correctness job passed, or its references failed. For `fit-net`, the
   end-to-end rows also show each backend's final/best objective; fixed-point rows
   compare the shared parameter vectors and have no single objective. A `psa` suite's
   table shows BNGsim's time at each N_c beside its exact SSA, with whether the scaled
