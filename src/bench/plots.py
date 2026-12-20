@@ -28,6 +28,7 @@ FIGURES = {
     "legacy-parity.svg": "BNGsim compared with BioNetGen 2 (run_network and NFsim)",
     "bng3-parity.svg": "BNGsim compared with BioNetGen 3 (BNG3)",
     "rr-parity.svg": "BNGsim compared with libRoadRunner",
+    "copasi-parity.svg": "BNGsim compared with COPASI",
     "amici-parity.svg": "BNGsim compared with AMICI",
     "network-free.svg": "BNGsim's network-free methods compared with each other and with NFsim",
     "settings.svg": "BNGsim's default settings compared with the alternatives",
@@ -43,6 +44,7 @@ FIGURE_FOR = {
     "rr-net": "rr-parity.svg",
     "rr-sbml": "rr-parity.svg",
     "rr-antimony": "rr-parity.svg",
+    "copasi-sbml": "copasi-parity.svg",
     "amici-ode-net": "amici-parity.svg",
     "amici-ode-sbml": "amici-parity.svg",
     "amici-ode-antimony": "amici-parity.svg",
@@ -240,6 +242,17 @@ def _pair_grid(published: Path, panels: list[tuple[str, str, str, str]], *,
         for ax, points, (sweep, _, _, title) in zip(axes, all_points, panels):
             _scatter(ax, points, title=title, xlabel=f"{reference} warm solve (s)",
                      ylabel="BNGsim warm solve (s)", limits=limits)
+    return _svg(fig)
+
+
+def _copasi(published: Path, version: str | None = None) -> str:
+    """The one COPASI sweep: BNGsim against COPASI on BioModels SBML."""
+    points = _points(_rows(published, "copasi-sbml", version),
+                     "other_solve_s", "bngsim_solve_s")
+    with plt.rc_context(RC):
+        fig, ax = plt.subplots(figsize=(4.4, 3.6), constrained_layout=True)
+        _scatter(ax, points, title="copasi-sbml: BioModels SBML",
+                 xlabel="COPASI warm solve (s)", ylabel="BNGsim warm solve (s)")
     return _svg(fig)
 
 
@@ -840,6 +853,7 @@ def generated(published: Path | str, version: str | None = None) -> dict[Path, s
         "legacy-parity.svg": _legacy,
         "bng3-parity.svg": _bng3,
         "rr-parity.svg": _rr,
+        "copasi-parity.svg": _copasi,
         "amici-parity.svg": _amici,
         "network-free.svg": _network_free,
         "settings.svg": _settings,

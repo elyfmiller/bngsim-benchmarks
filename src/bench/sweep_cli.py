@@ -56,6 +56,8 @@ def add_parser(sub, root: Path) -> None:
     common(q)
     q.add_argument("--names", dest="names_only", action="store_true",
                    help="only the sweeps' names, one a line")
+    q.add_argument("--release", action="store_true",
+                   help="with --names: leave out one-off studies a release does not rerun")
     q.set_defaults(fn=cmd_list)
 
     q = ss.add_parser("fetch", help="download and check every corpus file")
@@ -160,7 +162,10 @@ def load(args):
 
 def cmd_list(args) -> int:
     if args.names_only:
-        for name in _names(args):
+        names = _names(args)
+        if args.release:
+            names = [n for n in names if not sweeps.SWEEPS[n].once]
+        for name in names:
             print(name)
         return 0
     for name in _names(args):

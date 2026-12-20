@@ -17,6 +17,7 @@ When the code disagrees with this note, one of the two is wrong and gets fixed.
 | Sweep | Pair | Corpus | BNGsim reads | The other engine reads | Parity finding | Timings |
 |---|---|---|---|---|---|---|
 | `rr-sbml` | BNGsim vs libRoadRunner | `biomodels` (992) | the SBML | the SBML | ODE trajectories | warm solve, first solve, pre-sim |
+| `copasi-sbml` | BNGsim vs COPASI | `biomodels` (992) | the SBML | the SBML | ODE trajectories | warm solve, first solve, pre-sim |
 | `rr-net` | BNGsim vs libRoadRunner | `bngl-ode` (585) | the BNG-generated `.net` | SBML exported from the `.net` | ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-ode-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | plain ODE trajectories | warm solve, first solve, pre-sim |
 | `amici-sens-sbml` | BNGsim vs AMICI | `biomodels` (992) | the SBML | the SBML | trajectories **and** full forward sensitivities (trajectories alone where the model has no parameter to differentiate) | forward-sensitivity solve, with each engine's plain solve beside it; first solve, pre-sim |
@@ -53,6 +54,21 @@ Why each:
   trajectories, at tolerances tight enough that a pass is an agreement of two
   converged solutions, and what each costs to load and to solve, warm, on the same
   models.
+- **copasi-sbml.** COPASI is the other widely used SBML ODE simulator, and the core
+  suites already show it is much slower than BNGsim. This is the one sweep that
+  measures that claim over a whole corpus rather than ten models: every BioModels
+  file, BNGsim against COPASI, with libRoadRunner and AMICI as the third engines on
+  a DIFF. There are no COPASI sweeps on the BNGL corpora, for SSA, sensitivities or
+  steady state. COPASI gets the sweep's per-engine wall budget (20 min), and a timing
+  stops at the usual cap (5 rounds minimum, 20 at most, 120 s of measuring), so a slow
+  model is a recorded timeout rather than a run that never ends. It is a one-off
+  study (`once` in `bench.sweeps`): `bench sweep` runs it on demand, but
+  `tools/sweeps_run.py` leaves it out of later releases' sweep runs. On bngsim
+  0.20.0 the two engines agreed on 939 of the 992 models (all 939 timed); COPASI's
+  warm solve was 6.47× BNGsim's geometric mean (95% CI 6.13–6.83), and its
+  pre-simulation cost 0.179× (0.172–0.186). The other 53: 28 BAD_TEST, 9 DIFF, 5
+  EXCEPTION and 11 REFERENCE_FAILED; four DIFFs were attributed to COPASI, one to
+  both, and four are unattributed.
 - **amici-ode-sbml, amici-ode-net.** AMICI is also an independent ODE integrator, so
   these sweeps compare plain ODE trajectories with it over the same corpora as the
   sensitivity sweeps, with the ODE sweeps' verdicts and arbiters. They answer the
@@ -430,7 +446,8 @@ engine is wrong**, by checks that each may name a side (`bench.arbitration`):
 | a **fresh draw** of both ensembles from new seeds | -- | -- | yes | yes | yes |
 
 The plain AMICI sweeps use the ODE column with their own third engines: libRoadRunner
-and COPASI on SBML and Antimony, run_network and COPASI on a `.net`. The BNG3 sweeps
+and COPASI on SBML and Antimony, run_network and COPASI on a `.net`. The COPASI
+sweep, `copasi-sbml`, uses libRoadRunner and AMICI. The BNG3 sweeps
 use libRoadRunner and COPASI on either corpus (on `.net`, both read the SBML exported
 from it), so a disagreement is checked against engines independent of both BNG3 and
 BioNetGen 2. BNG3 can cap its step, so the capped-step re-run applies to it.
@@ -475,6 +492,7 @@ network-free engine).
 
 ```sh
 bench sweep list                      # the sweeps, their corpora, job counts
+bench sweep list --names --release    # what a release run queues (one-offs omitted)
 bench sweep fetch                     # download and check every corpus file
 bench sweep run rr-sbml --sample 10 --kind correctness --workers 8   # a pilot
 bench sweep submit rr-sbml --config <correctness config> --kind correctness
@@ -496,9 +514,11 @@ partition first (`--kind correctness`), then its timing to the timing node type
 (`--kind timing`), which packs only the timing jobs whose correctness result is a
 current PASS: correctness can run anywhere, at any parallelism; timing only on the
 one node type the run's timing uses (DESIGN §7.4), one timing worker per node.
-`tools/sweeps_run.py` does all of that for every sweep, and `tools/release_run.py go
-VERSION` runs it right after the suites, in the same run worktree; its `status` and
-`publish` cover the sweeps ([release_run.md](release_run.md)).
+`tools/sweeps_run.py` does all of that for every release sweep, and
+`tools/release_run.py go VERSION` runs it right after the suites, in the same run
+worktree; its `status` and `publish` cover the sweeps ([release_run.md](release_run.md)).
+A one-off study (`copasi-sbml`) is launched on demand with `bench sweep`, not queued
+by every release.
 
 ## 6. Pilot and cost
 

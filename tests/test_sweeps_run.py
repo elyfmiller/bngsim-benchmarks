@@ -25,6 +25,21 @@ TIMING = {**CORR, "cpus_per_task": 24, "node_type": "CPU X | x86_64 | Linux"}
 NAMES = ["rr-sbml", "structure-biomodels", "rm-nfsim"]
 
 
+def test_release_sweep_names_falls_back_to_a_harness_without_the_flag(monkeypatch):
+    calls = []
+
+    class OldHarness:
+        def run(self, argv, **kw):
+            calls.append(argv)
+            if "--release" in argv:
+                return rr.Done(2, "", "no such option: --release")
+            return rr.Done(0, "rr-sbml\nstructure-biomodels\n")
+
+    monkeypatch.setattr(rr, "SHELL", OldHarness())
+    assert sr.sweep_names(REPO, ["fakebench"]) == ["structure-biomodels", "rr-sbml"]
+    assert calls[0][-1] == "--release" and calls[1][-1] == "--names"
+
+
 class Fake:
     """bench (``fakebench``) and sbatch: ``bench sweep submit`` packs ``tasks[kind]``
     and sets ``long[kind]`` aside for a config that is not long."""

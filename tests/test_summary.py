@@ -199,6 +199,18 @@ def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]], *,
     (snap / "rows.csv").write_text("\n".join(lines) + "\n")
 
 
+def test_the_copasi_sweep_has_its_own_figure(tmp_path):
+    ok = {"outcome": "PASS", "timing": "PASS",
+          "other_solve_s": "0.2", "bngsim_solve_s": "0.1"}
+    _sweep_rows(tmp_path, "copasi-sbml", [ok])
+    assert plots.figure_for("copasi-sbml") == "copasi-parity.svg"
+    files = plots.generated(tmp_path)
+    path = tmp_path / "sweeps" / plots.FIGURE_DIR / "copasi-parity.svg"
+    assert set(files) == {path}
+    assert "copasi-sbml" in files[path]
+    assert "COPASI warm solve (s)" in files[path]
+
+
 def test_the_amici_figure_plots_plain_ode_from_the_sensitivity_sweeps_until_its_own(
         tmp_path):
     ok = {"outcome": "PASS", "timing": "PASS"}

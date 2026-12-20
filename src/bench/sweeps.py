@@ -116,6 +116,9 @@ class Sweep:
     # BNGsim's side, as the sweep's records name it: "bngsim", or in a network-free
     # sweep the BNGsim method under test (``nf_exact``, ``nf_reject``).
     system: str = "bngsim"
+    # A one-off study, not part of every release's sweep run (``sweeps_run``):
+    # it stays a ``bench sweep`` like any other, and its published section stays.
+    once: bool = False
 
     @property
     def engines(self) -> str:
@@ -139,6 +142,10 @@ class Sweep:
 SWEEPS: dict[str, Sweep] = {s.name: s for s in (
     Sweep("rr-sbml", "BNGsim vs libRoadRunner: ODE on BioModels SBML", "biomodels", "ode",
           "roadrunner", arbiters=("amici", "copasi")),
+    # The one COPASI sweep: the core suites' COPASI comparison over the whole
+    # BioModels corpus. COPASI is otherwise an arbiter, not a sweep's other engine.
+    Sweep("copasi-sbml", "BNGsim vs COPASI: ODE on BioModels SBML", "biomodels", "ode",
+          "copasi", arbiters=("roadrunner", "amici"), once=True),
     Sweep("rr-net", "BNGsim vs libRoadRunner: ODE on SBML exported from BNG .net",
           "bngl-ode", "ode", "roadrunner", arbiters=("run_network", "copasi")),
     # AMICI is paired twice on each corpus: plain ODE (``amici-ode-*``) and full
@@ -196,6 +203,11 @@ for _corpus in ("biomodels", "bngl-ode", "bngl-nf", "bngl-ssa", "ssys"):
     SWEEPS[f"structure-{_corpus}"] = Sweep(
         f"structure-{_corpus}", f"Each {_corpus} model's structure (size, Jacobian sparsity, "
         "conservation laws, stiffness at t0)", _corpus, "structure", "")
+# The sweeps a release runs: every sweep except the one-off studies.
+def release_names() -> list[str]:
+    return [name for name, sweep in SWEEPS.items() if not sweep.once]
+
+
 # The pairwise sweeps, BNGsim's own settings sweeps, and the structure sweeps.
 PAIRWISE = tuple(n for n, s in SWEEPS.items() if s.kind not in ("settings", "structure"))
 SETTINGS = tuple(n for n, s in SWEEPS.items() if s.kind == "settings")

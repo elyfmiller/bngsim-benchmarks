@@ -444,6 +444,10 @@ A sweep compares BNGsim with another simulator, or compares two settings of BNGs
 
 ![BNGsim compared with libRoadRunner](sweeps/figures/rr-parity.svg)
 
+**BNGsim compared with COPASI.** Sweep: copasi-sbml.
+
+![BNGsim compared with COPASI](sweeps/figures/copasi-parity.svg)
+
 **BNGsim compared with AMICI.** Sweeps: amici-ode-sbml, amici-sens-antimony, amici-sens-net and amici-sens-sbml.
 
 ![BNGsim compared with AMICI](sweeps/figures/amici-parity.svg)
@@ -460,7 +464,7 @@ A sweep compares BNGsim with another simulator, or compares two settings of BNGs
 
 ![Size and structure of the models in each corpus](sweeps/figures/structure.svg)
 
-<details><summary>The 22 sweeps behind the figures</summary>
+<details><summary>The 23 sweeps behind the figures</summary>
 
 Agree gives the number of models on which the answers agreed (the rows of the sweep's rows.csv with the outcome PASS), and timed gives the number with a time. In a settings sweep, a model is still timed when one alternative setting disagrees with the default, so timed can be larger than agree. The summary of each sweep says how it was run and gives every outcome.
 
@@ -475,6 +479,7 @@ Agree gives the number of models on which the answers agreed (the rows of the sw
 | [bngsim-nfsim](sweeps/bngsim-nfsim/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-nf (227) | 211 of 227 | 211 of 227 | [rows.csv](sweeps/bngsim-nfsim/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
 | [bngsim-run_network](sweeps/bngsim-run_network/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ode (585) | 560 of 585 | 560 of 585 | [rows.csv](sweeps/bngsim-run_network/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
 | [bngsim-run_network-ssa](sweeps/bngsim-run_network-ssa/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ssa (425) | 416 of 425 | 416 of 425 | [rows.csv](sweeps/bngsim-run_network-ssa/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/legacy-parity.svg) |
+| [copasi-sbml](sweeps/copasi-sbml/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | biomodels (992) | 939 of 992 | 939 of 992 | [rows.csv](sweeps/copasi-sbml/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/copasi-parity.svg) |
 | [rm-nfsim](sweeps/rm-nfsim/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-nf (227) | 208 of 227 | 208 of 227 | [rows.csv](sweeps/rm-nfsim/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/network-free.svg) |
 | [rr-antimony](sweeps/rr-antimony/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | ssys (117) | 109 of 117 | 109 of 117 | [rows.csv](sweeps/rr-antimony/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
 | [rr-net](sweeps/rr-net/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ode (585) | 560 of 585 | 560 of 585 | [rows.csv](sweeps/rr-net/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/rr-parity.svg) |
