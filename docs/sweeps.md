@@ -63,7 +63,12 @@ Why each:
   stops at the usual cap (5 rounds minimum, 20 at most, 120 s of measuring), so a slow
   model is a recorded timeout rather than a run that never ends. It is a one-off
   study (`once` in `bench.sweeps`): `bench sweep` runs it on demand, but
-  `tools/sweeps_run.py` leaves it out of later releases' sweep runs.
+  `tools/sweeps_run.py` leaves it out of later releases' sweep runs. On bngsim
+  0.20.0 the two engines agreed on 939 of the 992 models (all 939 timed); COPASI's
+  warm solve was 6.47× BNGsim's geometric mean (95% CI 6.13–6.83), and its
+  pre-simulation cost 0.179× (0.172–0.186). The other 53: 28 BAD_TEST, 9 DIFF, 5
+  EXCEPTION and 11 REFERENCE_FAILED; four DIFFs were attributed to COPASI, one to
+  both, and four are unattributed.
 - **amici-ode-sbml, amici-ode-net.** AMICI is also an independent ODE integrator, so
   these sweeps compare plain ODE trajectories with it over the same corpora as the
   sensitivity sweeps, with the ODE sweeps' verdicts and arbiters. They answer the

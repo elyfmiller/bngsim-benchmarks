@@ -2104,6 +2104,67 @@
    "created": "2026-12-15T19:22:00+00:00"
   },
   {
+   "sweep": "copasi-sbml",
+   "title": "BNGsim vs COPASI: ODE on BioModels SBML",
+   "snapshot": "sweeps/copasi-sbml/bngsim-0.20.0-ffa0ddc5ec43",
+   "figure": "copasi-parity.svg",
+   "bngsim": {
+    "version": "0.20.0",
+    "build_commit": "ffa0ddc5ec43",
+    "features": {
+     "antimony": true,
+     "antimony_import": true,
+     "bngl": true,
+     "codegen": true,
+     "cross_compartment_sensitivities": true,
+     "effective_ic_sensitivity": true,
+     "event_sensitivities": true,
+     "klu": true,
+     "lapack_dense": false,
+     "libsbml": true,
+     "mir": true,
+     "nfsim": true,
+     "output_sensitivities": true,
+     "per_species_atol": true,
+     "rulemonkey": true,
+     "sbml_import": true,
+     "sbml_psa": true,
+     "sbml_ssa": true,
+     "tracking_atol": true,
+     "vivarium": false
+    },
+    "codegen_compiler": {
+     "command": "cc",
+     "version": "cc (conda-forge gcc 15.3.0-7) 15.3.0"
+    }
+   },
+   "corpus": {
+    "name": "biomodels",
+    "built_from": {
+     "repo": "lanl/bngsim",
+     "commit": "08f4fe4b0a3b65089f93ad3cb004249cc519c978",
+     "files": [
+      "parity_checks/rr_parity/ode_jobs.json",
+      "parity_checks/rr_parity/temp_biomodels_manifest.json"
+     ]
+    },
+    "n_models": 992,
+    "n_excluded": 331
+   },
+   "rows": 992,
+   "timed": 939,
+   "untimed": 0,
+   "partial": false,
+   "outcomes": {
+    "BAD_TEST": 28,
+    "DIFF": 9,
+    "EXCEPTION": 5,
+    "PASS": 939,
+    "REFERENCE_FAILED": 11
+   },
+   "created": "2026-12-20T20:55:59+00:00"
+  },
+  {
    "sweep": "rm-nfsim",
    "title": "RuleMonkey vs NFsim: BNGsim's two network-free engines (nf_exact vs nf_reject), standalone NFsim the tiebreaker and timed beside them",
    "snapshot": "sweeps/rm-nfsim/bngsim-0.20.0-ffa0ddc5ec43",
