@@ -444,7 +444,7 @@ A sweep compares BNGsim with another simulator, or compares two settings of BNGs
 
 ![BNGsim compared with libRoadRunner](sweeps/figures/rr-parity.svg)
 
-**BNGsim compared with AMICI.** Sweeps: amici-sens-antimony, amici-sens-net and amici-sens-sbml.
+**BNGsim compared with AMICI.** Sweeps: amici-ode-sbml, amici-sens-antimony, amici-sens-net and amici-sens-sbml.
 
 ![BNGsim compared with AMICI](sweeps/figures/amici-parity.svg)
 
@@ -460,12 +460,13 @@ A sweep compares BNGsim with another simulator, or compares two settings of BNGs
 
 ![Size and structure of the models in each corpus](sweeps/figures/structure.svg)
 
-<details><summary>The 21 sweeps behind the figures</summary>
+<details><summary>The 22 sweeps behind the figures</summary>
 
 Agree gives the number of models on which the answers agreed (the rows of the sweep's rows.csv with the outcome PASS), and timed gives the number with a time. In a settings sweep, a model is still timed when one alternative setting disagrees with the default, so timed can be larger than agree. The summary of each sweep says how it was run and gives every outcome.
 
 | sweep | corpus (models) | agree | timed | data | figure |
 |---|---|--:|--:|---|---|
+| [amici-ode-sbml](sweeps/amici-ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | biomodels (992) | 861 of 992 | 861 of 992 | [rows.csv](sweeps/amici-ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
 | [amici-sens-antimony](sweeps/amici-sens-antimony/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | ssys (117) | 109 of 117 | 72 of 117 | [rows.csv](sweeps/amici-sens-antimony/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
 | [amici-sens-net](sweeps/amici-sens-net/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | bngl-ode (585) | 460 of 585 | 456 of 585 | [rows.csv](sweeps/amici-sens-net/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
 | [amici-sens-sbml](sweeps/amici-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | biomodels (992) | 718 of 992 | 713 of 992 | [rows.csv](sweeps/amici-sens-sbml/bngsim-0.20.0-ffa0ddc5ec43/rows.csv) | [view](sweeps/figures/amici-parity.svg) |
