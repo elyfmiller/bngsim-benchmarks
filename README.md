@@ -162,6 +162,19 @@ release, such as the 20-dose steady-state scan of the KSR1 model (Imoto 2026). I
 run only when a pattern names them, and its results go to `showcases/`, beside
 `published/`. See [docs/showcases.md](docs/showcases.md).
 
+### Census of curated BioModels
+
+BNGsim leaves out on purpose what few models need: delay equations, algebraic rules,
+fast reactions, and SBML packages such as `qual` that change a model's meaning.
+`tools/biomodels_census.py` measures how few, from BioModels' own files: it lists
+every manually curated model, reads its SBML and counts the models that use each
+construct. Each run writes a dated folder under [`census/biomodels/`](census/biomodels/),
+with one row per model. It needs network access and libSBML:
+
+```sh
+python tools/biomodels_census.py --cache ~/.cache/biomodels-census
+```
+
 ## Goals
 
 - **Runnable by anyone**, from a pinned, documented software environment.
