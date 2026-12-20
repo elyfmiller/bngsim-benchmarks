@@ -29,20 +29,20 @@ from . import suite_record
 BAD = frozenset(CLASSES) - {"right", "refused_as_owed", "cannot_express"}
 
 
-def _current_jobs(problems_dir: Path, results_dir: Path):
-    """Every case's current job record, or raise naming what is missing/stale.
-
-    A case whose job ended EXCEPTION is not a publishable result either: its
-    rows may be partial, and a build/harness failure is not a measurement.
-    """
+def _current_jobs(problems_dir: Path, results_dir: Path, names: set[str]):
+    """Every selected case's current job record, or raise naming what is
+    missing/stale. A case whose job ended EXCEPTION is not publishable either:
+    its rows may be partial, and a build/harness failure is not a measurement."""
     from .. import env, specs
     from .. import jobs as jobs_mod
     from ..results import freshness_key, read_result
 
     problems = [p for p in specs.load_all(problems_dir) if NAME in p.capabilities]
-    jobs = [j for j in jobs_mod.jobs_for(problems) if j.capability == NAME]
-    if len(jobs) != 102:
-        raise RuntimeError(f"expected 102 discontinuity jobs, found {len(jobs)}")
+    jobs = [j for j in jobs_mod.jobs_for(problems)
+            if j.capability == NAME and j.definition.get("case") in names]
+    if len(jobs) != len(names):
+        raise RuntimeError(f"expected {len(names)} selected discontinuity jobs, "
+                           f"found {len(jobs)}")
     fp = env.fingerprint(timing=False)
     current, bad = [], []
     for job in jobs:
@@ -74,21 +74,41 @@ def _amici_coverage(cache: Path, names: set[str]) -> dict[str, Any]:
     missing = sorted(names - set(cover))
     if missing:
         raise RuntimeError(f"AMICI coverage is missing for {len(missing)} cases: {missing[:5]}")
-    return {n: cover[n] for n in sorted(names)}
+    return {n: cover[n] for n in sorted(cover)}
 
 
-def _check_coverage(record: dict[str, Any], total_points: int,
-                    cases_with_points: int) -> None:
+def _check_coverage(record: dict[str, Any],
+                    expected: dict[str, tuple[int, int]]) -> None:
+    """Each engine's rows must cover its selected cases and points exactly."""
     cov = record.get("coverage") or {}
-    for engine in ENGINES:
+    for engine, (cases, points) in expected.items():
+        got = record.get("points", {}).get(engine, 0)
         c = cov.get(engine)
-        if (not c or c.get("cases") != cases_with_points or c.get("missing")
-                or c.get("unknown")
-                or record.get("points", {}).get(engine) != total_points):
+        if not cases and not points:
+            if got:
+                raise RuntimeError(f"{engine} has {got} runs, but its selection is empty")
+            continue
+        if (not c or c.get("cases") != cases or c.get("missing")
+                or c.get("unknown") or got != points):
             raise RuntimeError(
                 f"the run is incomplete: {engine} coverage is {c}, "
-                f"points {record.get('points', {}).get(engine)} of {total_points}"
+                f"points {got} of {points}"
             )
+
+
+def _parse_skips(text: str) -> set[tuple[str, str]]:
+    """``case:engine`` pairs a named selection leaves out on one engine."""
+    out: set[tuple[str, str]] = set()
+    for item in str(text or "").split(","):
+        item = item.strip()
+        if not item:
+            continue
+        case, sep, engine = item.partition(":")
+        if not sep or engine not in ENGINES:
+            raise RuntimeError(
+                f"--skip wants case:engine, e.g. many_switches_3000:amici, not {item!r}")
+        out.add((case.strip(), engine.strip()))
+    return out
 
 
 def _csv_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -154,6 +174,11 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]],
     by_family = _counts_by_family(rows)
     classes = [c for c in CLASSES if any((counts.get("classes", {}).get(e) or {}).get(c)
                                          for e in ENGINES)]
+    selection = manifest.get("selection") or {}
+    named = selection.get("kind") == "named"
+    reason = str(selection.get("reason") or "").strip()
+    if reason and not reason.endswith((".", "!", "?")):
+        reason += "."
     lines = [
         f"# {NAME}",
         "",
@@ -161,16 +186,56 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]],
         f"AMICI {amici.get('version')}, suite {standard.get('ref')} "
         f"(`{str(standard.get('commit'))[:12]}`).",
         "",
+    ]
+    if named:
+        parts = []
+        if selection.get("excluded"):
+            parts.append("every case except "
+                         f"{', '.join(selection['excluded'])} on both engines")
+        for engine in ENGINES:
+            skipped = [x["case"] for x in selection.get("skipped") or []
+                       if x.get("engine") == engine]
+            if skipped:
+                parts.append(f"{engine}: every case except {', '.join(skipped)}")
+        lines += [
+            f"**Named selection:** {'; '.join(parts)}. {reason}",
+            "",
+        ]
+    lines += [
         "These cases were written to catch bngsim's failures during its integrator "
         "refactor (lanl/bngsim#1781), and bngsim's next integrator is being built "
         "against them. The set was not written neutrally.",
         "",
-        f"The set is {counts.get('cases')} cases in 10 families, "
-        f"{counts.get('points_per_engine')} points per engine, each judged against "
-        f"its exact answer. {counts.get('cases_with_points')} cases have time-course "
-        "points; the other nine are steady-state or diffrax-only cases and have no "
-        "rows. `runs.csv` has one row per run; `record.json` is the summary; "
-        "`amici_coverage.json` says which cases AMICI could be given.",
+    ]
+    if named:
+        by_engine = counts.get("cases_by_engine") or {}
+        points_by_engine = counts.get("points_by_engine") or {}
+        lines.append(
+            "This snapshot covers "
+            + " and ".join(f"{by_engine.get(e)} cases on {e} "
+                           f"({points_by_engine.get(e)} points)" for e in ENGINES)
+            + ", each judged against its exact answer.")
+    else:
+        lines.append(
+            f"The set is {counts.get('cases')} cases in 10 families, "
+            f"{counts.get('points_per_engine')} points per engine, each judged against "
+            "its exact answer.")
+    if named:
+        by_points = counts.get("cases_with_points_by_engine") or {}
+        lines.append(
+            f"{by_points.get('bngsim')} of bngsim's {by_engine.get('bngsim')} cases and "
+            f"{by_points.get('amici')} of AMICI's {by_engine.get('amici')} cases have "
+            "time-course points; the others are steady-state or diffrax-only cases and "
+            "have no rows. `runs.csv` has one row per run; `record.json` is the summary; "
+            "`amici_coverage.json` says which cases AMICI could be given.")
+    else:
+        lines.append(
+            f"{counts.get('cases_with_points')} cases have time-course points; the other "
+            f"{counts.get('cases', 0) - counts.get('cases_with_points', 0)} are "
+            "steady-state or diffrax-only cases and have no rows. `runs.csv` has one row "
+            "per run; `record.json` is the summary; `amici_coverage.json` says which cases "
+            "AMICI could be given.")
+    lines += [
         "",
         "## Results by family",
         "",
@@ -254,7 +319,12 @@ def _sha(path: Path) -> str:
 
 
 def publish(args) -> Path:
-    """Write a scrubbed snapshot under ``published/standards/discontinuity``."""
+    """Write a scrubbed snapshot under ``published/standards/discontinuity``.
+
+    A named selection may leave a case out on both engines (``--exclude-case``)
+    or on one (``--skip case:engine``), which is how a case whose AMICI build did
+    not finish can still publish bngsim's judged points.
+    """
     from .. import env
     from ..publish import forbidden_tokens, home_paths, leaks, replace_older, scrub
 
@@ -262,11 +332,31 @@ def publish(args) -> Path:
     jobs_results = Path(args.jobs_results)
     problems = Path(args.problems)
     cache = Path(args.cache)
-    current = _current_jobs(problems, jobs_results)
-    names = {job.definition["case"] for job, _ in current}
-    if len(names) != 102:
-        raise RuntimeError(f"the run names {len(names)} cases, not 102")
-    rows, duplicates = _read_rows_for(results, names)
+    all_cases = suite_cases()
+    all_names = {c.name for c in all_cases}
+    excluded = {s.strip() for s in str(getattr(args, "exclude_case", "")).split(",")
+                if s.strip()}
+    skips = _parse_skips(getattr(args, "skip", ""))
+    unknown = sorted((excluded | {c for c, _ in skips}) - all_names)
+    if unknown:
+        raise RuntimeError(f"not cases of the suite: {', '.join(unknown)}")
+    if excluded & {c for c, _ in skips}:
+        raise RuntimeError("a case cannot be both excluded and skipped on one engine")
+    names_by_engine = {
+        e: all_names - excluded - {c for c, engine in skips if engine == e}
+        for e in ENGINES
+    }
+    job_names = all_names - excluded - {c for c, _ in skips}
+    if not any(names_by_engine.values()):
+        raise RuntimeError("the selection names no cases")
+    reason = str(getattr(args, "exclude_reason", "") or "")
+    current = _current_jobs(problems, jobs_results, job_names)
+    rows: list[dict[str, Any]] = []
+    duplicates = 0
+    for engine in ENGINES:
+        got, dup = _read_rows_for(results, names_by_engine[engine], engines=(engine,))
+        rows += got
+        duplicates += dup
     if duplicates:
         raise RuntimeError(f"{duplicates} points are recorded twice; run the set again")
     # Class each row again by this harness's rules, as ``summarize`` does, so a
@@ -279,12 +369,15 @@ def publish(args) -> Path:
             f"{len(broken)} runs are harness errors (e.g. {broken[0]['case']}): "
             "the run is not publishable"
         )
-    all_cases = suite_cases()
-    total_points = sum(len(suite_points(c)) for c in all_cases)
-    cases_with_points = sum(1 for c in all_cases if suite_points(c))
+    selected_cases = {e: [c for c in all_cases if c.name in names_by_engine[e]]
+                      for e in ENGINES}
+    total_points = {e: sum(len(suite_points(c)) for c in selected_cases[e]) for e in ENGINES}
+    cases_with_points = {e: sum(1 for c in selected_cases[e] if suite_points(c))
+                         for e in ENGINES}
+    set_points = sum(len(suite_points(c)) for c in all_cases)
     record = _record_from_rows(rows, duplicates)
-    _check_coverage(record, total_points, cases_with_points)
-    cover = _amici_coverage(cache, names)
+    _check_coverage(record, {e: (cases_with_points[e], total_points[e]) for e in ENGINES})
+    cover = _amici_coverage(cache, job_names | {c for c, _ in skips})
     _write_json(results / "record.json", record)
     _write_json(results / "amici_coverage.json", cover)
 
@@ -330,6 +423,29 @@ def publish(args) -> Path:
                      for c in cover.values())
     outcomes = Counter(rec.get("outcome") for _, rec in current)
     suite = suite_record()
+    named = bool(excluded or skips)
+    selection = ({"kind": "named", "excluded": sorted(excluded),
+                  "skipped": [{"case": c, "engine": e} for c, e in sorted(skips)],
+                  "reason": reason} if named else {"kind": "all", "case": ""})
+    counts = {
+        "cases": len(job_names),
+        "set_cases": len(all_names),
+        "cases_by_engine": {e: len(names_by_engine[e]) for e in ENGINES},
+        "cases_with_points": min(cases_with_points.values()),
+        "cases_with_points_by_engine": cases_with_points,
+        "points_per_engine": min(total_points.values()),
+        "points_by_engine": total_points,
+        "set_points_per_engine": set_points,
+        "runs": record.get("points"),
+        "outcomes": dict(sorted(outcomes.items())),
+        "classes": record.get("counts"),
+        "known": {"marked": known_marked, "wrong": wrong, "wrong_marked": known_wrong},
+        "left_out_by_suite": {"points_per_engine": left_per_engine.get("bngsim", 0),
+                              "runs": left_per_engine, "classes": left_classes},
+        "owes_refusal": {"points_per_engine": owes_per_engine.get("bngsim", 0),
+                         "answered_where_none_exists": answered},
+        "amici_coverage": dict(states),
+    }
     manifest = {
         "schema": 1,
         "kind": "standard",
@@ -342,25 +458,16 @@ def publish(args) -> Path:
             "path": suite["path"],
             "ref": suite["ref"],
             "commit": suite["commit"],
-            "describe": f"{len(names)} cases, 10 families, {total_points} points per engine",
+            "describe": (f"{len(names_by_engine['bngsim'])} bngsim / "
+                         f"{len(names_by_engine['amici'])} AMICI cases, "
+                         f"{total_points['bngsim']} / {total_points['amici']} points"
+                         if named else
+                         f"{len(all_names)} cases, 10 families, {set_points} points per engine"),
             "license": suite.get("license"),
         },
         "conventions": "bngsim",
-        "selection": {"kind": "all", "case": ""},
-        "counts": {
-            "cases": len(names),
-            "cases_with_points": cases_with_points,
-            "points_per_engine": total_points,
-            "runs": record.get("points"),
-            "outcomes": dict(sorted(outcomes.items())),
-            "classes": record.get("counts"),
-            "known": {"marked": known_marked, "wrong": wrong, "wrong_marked": known_wrong},
-            "left_out_by_suite": {"points_per_engine": left_per_engine.get("bngsim", 0),
-                                  "runs": left_per_engine, "classes": left_classes},
-            "owes_refusal": {"points_per_engine": owes_per_engine.get("bngsim", 0),
-                             "answered_where_none_exists": answered},
-            "amici_coverage": dict(states),
-        },
+        "selection": selection,
+        "counts": counts,
     }
     (dest / "README.md").write_text(_readme(manifest, rows, cover), encoding="utf-8")
     manifest["files"] = {p.name: {"sha256": _sha(p)} for p in sorted(dest.iterdir())
@@ -384,6 +491,7 @@ def index(published: Path | str) -> list[dict[str, Any]]:
             continue
         out.append({"name": NAME, "snapshot": path.relative_to(published).as_posix(),
                     "bngsim": man.get("bngsim"), "standard": man.get("standard"),
+                    "selection": man.get("selection"),
                     "counts": man.get("counts") or {}, "published": man.get("published")})
     return out
 

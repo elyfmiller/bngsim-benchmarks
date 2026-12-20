@@ -804,8 +804,10 @@ def _coverage(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
-def _read_rows_for(results: Path, names: set[str] | None = None) -> tuple[list[dict[str, Any]], int]:
-    """Every recorded run of ``names`` (all cases when None), each point once.
+def _read_rows_for(results: Path, names: set[str] | None = None,
+                   engines: tuple[str, ...] = ENGINES) -> tuple[list[dict[str, Any]], int]:
+    """Every recorded run of ``names`` (all cases when None) on ``engines``, each
+    point once.
 
     Returns the rows and how many duplicates were dropped. A case's rows are
     the files ``run`` writes; a caller that has checked the jobs' freshness
@@ -814,7 +816,7 @@ def _read_rows_for(results: Path, names: set[str] | None = None) -> tuple[list[d
     rows: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
     duplicates = 0
-    for engine in ENGINES:
+    for engine in engines:
         for path in sorted((results / "rows" / engine).glob("*.jsonl")):
             for r in read_rows(path):
                 if names is not None and r.get("case") not in names:
@@ -935,6 +937,14 @@ def add_parser(sub) -> None:
     q.add_argument("--problems", type=Path, default=Path("problems"))
     q.add_argument("--cache", type=Path, default=Path(".cache"))
     q.add_argument("--out", type=Path, default=Path("published"))
+    q.add_argument("--exclude-case", default="",
+                   help="comma-separated cases to leave out on both engines, named on "
+                        "the page (a selection)")
+    q.add_argument("--skip", default="",
+                   help="comma-separated case:engine pairs to leave out on one engine, "
+                        "e.g. many_switches_3000:amici (named on the page)")
+    q.add_argument("--exclude-reason", default="",
+                   help="why the named cases are left out (shown on the page)")
     q.add_argument("--root", type=Path, default=Path.cwd(),
                    help="the checkout the results were made in (for scrubbing)")
     q.set_defaults(fn=lambda args: (_publish(args), 0)[1])

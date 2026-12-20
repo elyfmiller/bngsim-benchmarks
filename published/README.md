@@ -406,6 +406,7 @@ For sbml-semantic, BNGsim runs in its SBML Test Suite mode, which is not its def
 | [sbml-semantic](standards/sbml-semantic/bngsim-0.20.0-ffa0ddc5ec43-sbml-473e119d/README.md) | 3.4.0-36-g473e119dd (473e119d) | 1580 | 1580 |
 | [sens-conformance](standards/sens-conformance/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 6 analytic oracles + 7 AMICI fixtures (5dd7069c) | 12 | 12 |
 | [dsmts](standards/dsmts/bngsim-0.20.0-ffa0ddc5ec43-dsmts-473e119d/README.md) | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
+| [discontinuity](standards/discontinuity/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 102 bngsim / 101 AMICI cases, 15326 / 15324 points (ffa0ddc5) | 18 | 18 |
 
 ## Status
 
