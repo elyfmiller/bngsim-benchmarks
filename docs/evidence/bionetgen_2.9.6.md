@@ -26,10 +26,13 @@ is not available on this Linux host.
   identical to 2.9.5's; 2.9.6 adds unit annotations to parameter comments.
 - Imoto 2026 (`ksr1_raf_mek_inhibitor_response_imoto2026`): 2.9.6 generates the same
   2709 species and 27457 reactions as the pinned spec records.
-- A sweep-corpus generation check (all 895 unique `bngl-ode`, `bngl-nf` and `bngl-ssa`
-  models, including the previously excluded ones) was started on the login node and
-  stopped at the maintainer's request. It must be run on a compute node; the targeted
-  Fröhlich and Imoto checks above are complete.
+- A sweep-corpus generation check ran on a compute node: all 585 `bngl-ode` models and
+  all 425 `bngl-ssa` models were checked. 578 of the 585 `bngl-ode` models generated
+  successfully on 2.9.6, and every `bngl-ssa` model generated. The seven `bngl-ode`
+  failures are the same on 2.9.5 and 2.9.6 (the same syntax/block errors), so they are
+  pre-existing, not a 2.9.6 regression. No generated network changed size. The seven
+  previously excluded `bngl-ode` entries were not part of this check; the manifest
+  records their 180 s generation timeouts.
 
 ## NFsim behavior
 
@@ -63,6 +66,16 @@ is not available on this Linux host.
 
 ## Corpus generation check
 
-The full 895-model check is not complete. It was started on the login node and stopped
-at the maintainer's request; run it through Slurm on a compute node before the release.
-The pinned manifests are `sweeps/corpora/`; the completed targeted checks are above.
+The check ran through Slurm on a compute node over the 895 unique model paths in the
+three sweep manifests. For the `.net`-generating corpora:
+
+- `bngl-ode`: 578 of 585 models generated on 2.9.6. The seven failures reproduce
+  identically on 2.9.5 (two syntax errors, four `begin block` errors and one more syntax
+  error), so none is new in 2.9.6. No generated network changed size.
+- `bngl-ssa`: all 425 models generated on 2.9.6.
+
+The network-free `bngl-nf` corpus does not require `.net` generation; 156 of its models
+generated within the 180 s probe limit and 71 did not. That is a property of the probe,
+not a `.net`-generation regression. Thirty-one excluded manifest entries have no `source`
+field and were not checked from the manifests alone. The seven `bngl-ode` exclusions are
+recorded in the manifest as 180 s generation timeouts and were not re-run.
