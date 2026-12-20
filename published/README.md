@@ -397,7 +397,9 @@ BNGsim computes sensitivities, the derivatives of a model's solution with respec
 
 ## Standards conformance
 
-We also ran published test sets in full. These results are not counted in the totals above. Match is the number of test cases that the official scoring of a test set accepts, and pass is the number that pass under the grading of BNGsim's own test runner. The page for each set gives the result for every test case.
+We also ran published test sets in full. These results are not counted in the totals above.
+
+Match is the number of test cases that the official scoring of a test set accepts, and pass is the number that pass under the grading of BNGsim's own test runner. The page for each set gives the result for every test case.
 
 For sbml-semantic, BNGsim runs in its SBML Test Suite mode, which is not its default. We use this mode because the expected results of the test suite use the constants of the SBML specification (for example, its value of Avogadro's number). The set's page says what the mode changes. Everywhere else, every simulator runs with its default settings.
 
@@ -406,7 +408,15 @@ For sbml-semantic, BNGsim runs in its SBML Test Suite mode, which is not its def
 | [sbml-semantic](standards/sbml-semantic/bngsim-0.20.0-ffa0ddc5ec43-sbml-473e119d/README.md) | 3.4.0-36-g473e119dd (473e119d) | 1580 | 1580 |
 | [sens-conformance](standards/sens-conformance/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 6 analytic oracles + 7 AMICI fixtures (5dd7069c) | 12 | 12 |
 | [dsmts](standards/dsmts/bngsim-0.20.0-ffa0ddc5ec43-dsmts-473e119d/README.md) | 3.4.0-36-g473e119dd (473e119d) | 39 | 39 |
-| [discontinuity](standards/discontinuity/bngsim-0.20.0-ffa0ddc5ec43/README.md) | 102 bngsim / 101 AMICI cases, 15326 / 15324 points (ffa0ddc5) | 18 | 18 |
+
+### discontinuity: BNGsim vs AMICI
+
+Each engine is judged against the suite's exact answer at every point, so this compares BNGsim and AMICI directly rather than reporting a conformance score. The [discontinuity page](standards/discontinuity/bngsim-0.20.0-ffa0ddc5ec43/README.md) gives every case and family. Right means the point matched the exact answer within the case's allowance; refused as owed means no answer exists and the engine refused as the case requires. A permitted refusal is one the suite allows where an answer exists but the engine may decline it, and it passes under the suite's own rules; an unsupported refusal declines a case that has an answer. Wrong (warned or silent), answered where none exists, solver failure, crashed and timeout are failures. Cannot express means the engine could not be given the case; reference failed and harness error say nothing about the engine. AMICI could be given 95 of the 102 cases: it cannot express 6, 1 did not finish building. BNGsim ran 102. On the 704 points per engine where the case owes a refusal, AMICI has no way to refuse, so a result there is answered where none exists rather than wrong. Only 93 of BNGsim's 102 cases and 92 of AMICI's 101 cases have time-course points; the others have none.
+
+| engine | cases | with points | points | right | refused as owed | wrong (warned) | wrong (silent) | refused (permitted) | refused (unsupported) | answered where none exists | solver failure | timeout | cannot express |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| BNGsim | 102 | 93 | 15,326 | 11,774 (76.8%) | 200 | 144 | 746 | 946 | 412 | 310 | 545 | 249 | 0 |
+| AMICI | 101 | 92 | 15,324 | 11,431 (74.6%) | 0 | 1 | 1,261 | 0 | 0 | 540 | 1,775 | 160 | 156 |
 
 ## Status
 
