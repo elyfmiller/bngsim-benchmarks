@@ -19,6 +19,8 @@
   "BIOMD0000001101"
  ],
  "download_failed": [],
+ "unreadable": [],
+ "partly_read": [],
  "unreachable": [
   "BIOMD0000001075"
  ],
