@@ -20,21 +20,25 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-BIONETGEN_VERSION = "2.9.5"
+BIONETGEN_VERSION = "2.9.6"
 _BIONETGEN_BASE = (
     "https://github.com/RuleWorld/bionetgen/releases/download/"
     f"BioNetGen-{BIONETGEN_VERSION}/BioNetGen-{BIONETGEN_VERSION}"
 )
 # sha256 of the published release assets (GitHub's own digests of them agree).
-# 2.9.5 bundles NFsim 2.0.1, as 2.9.4 (the first release to bundle NFsim 2) did;
-# 2.9.4 was: mac 712df23d1c64db0b85a4c3f7ae1027f480ddad06e1565828aa88c911c843f00c,
-# linux 8af3bbf86a157b9474664c2bc7a647f0aa624219244bccc2ce5fd8f3c43d4ff1. 2.9.3,
-# with NFsim 1.14.3, was: mac 5ddf0ebf76b9573bbfef794bc8335438b46962f704c3fffffff7db425eb8ebf9, linux
+# 2.9.6 bundles NFsim 2.0.2; 2.9.5 bundled 2.0.1, as 2.9.4 (the first release to
+# bundle NFsim 2) did. 2.9.5 was: mac
+# fa14035c165e4c0f54e35297178ee477cb41dec0632d345c3024fc9d2f256559, linux
+# 857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca. 2.9.4 was:
+# mac 712df23d1c64db0b85a4c3f7ae1027f480ddad06e1565828aa88c911c843f00c, linux
+# 8af3bbf86a157b9474664c2bc7a647f0aa624219244bccc2ce5fd8f3c43d4ff1. 2.9.3, with
+# NFsim 1.14.3, was: mac
+# 5ddf0ebf76b9573bbfef794bc8335438b46962f704c3fffffff7db425eb8ebf9, linux
 # b85743d422aa3fd112aceb3725dd1b1f2ff1ad829d20d71682680426582bcb5d (comparison runs
 # only: unpack it and point BNGPATH at it).
 BIONETGEN_SHA256 = {
-    "mac": "fa14035c165e4c0f54e35297178ee477cb41dec0632d345c3024fc9d2f256559",
-    "linux": "857aae078d30e02c47a54db02f1d94c565abb96c0c0b9dc2a582eba91ee2deca",
+    "mac": "00cde12a9df7fe6141fe9e14aa4024bbbc8467e968627c7f8e39656b7c8577e7",
+    "linux": "a3085ad30df037b1b117b8a82a7ff568c6b7112f281783755c4a0e29720bb648",
 }
 # Written into the extracted distribution; what jobs read to record which
 # BioNetGen they ran, and to tell a fetched copy from one found elsewhere.
@@ -71,6 +75,22 @@ def bionetgen_platform_key() -> str:
     if system == "Linux":
         return "linux"
     raise SystemExit(f"unsupported platform {system!r}: BioNetGen is fetched for macOS and Linux")
+
+
+def _clear_macos_quarantine(path: Path) -> None:
+    """Let macOS run a freshly unpacked BioNetGen's binaries.
+
+    A downloaded archive can carry ``com.apple.quarantine`` into the extracted
+    files, which makes macOS stop NFsim or run_network. Command-line downloads
+    usually do not set it, but clearing it is harmless when it is absent.
+    """
+    if platform.system() != "Darwin":
+        return
+    xattr = shutil.which("xattr")
+    if xattr is not None:
+        subprocess.run([xattr, "-dr", "com.apple.quarantine", str(path)],
+                       check=False, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
 
 
 def fetch_bionetgen(cache_dir: str | Path) -> Path:
@@ -111,6 +131,7 @@ def fetch_bionetgen(cache_dir: str | Path) -> Path:
     for exe in [dest / "BNG2.pl", *sorted((dest / "bin").glob("*"))]:
         if exe.is_file():
             exe.chmod(exe.stat().st_mode | 0o111)
+    _clear_macos_quarantine(dest)
     marker.write_text(
         json.dumps({"version": BIONETGEN_VERSION, "url": url, "sha256": want}, indent=2) + "\n",
         encoding="utf-8",
@@ -121,7 +142,7 @@ def fetch_bionetgen(cache_dir: str | Path) -> Path:
 # --------------------------------------------------------------------------- #
 # A newer glibc, for machines whose own is too old to load run_network
 # --------------------------------------------------------------------------- #
-# BioNetGen's prebuilt Linux run_network and NFsim (2.9.3 through 2.9.5 alike) need
+# BioNetGen's prebuilt Linux run_network and NFsim (2.9.3 through 2.9.6 alike) need
 # glibc >= 2.34 and libstdc++ GLIBCXX_3.4.29; a cluster on an older OS (e.g. RHEL
 # 8 / glibc 2.28) cannot load them. Rather than rebuild them or pin an older
 # BioNetGen, we run the unchanged binaries under a newer loader, extracted (no
