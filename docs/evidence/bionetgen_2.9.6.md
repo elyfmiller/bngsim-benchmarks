@@ -56,6 +56,10 @@ is not available on this Linux host.
   carry the 2.0.2 re-checks. The old NFsim 2.0.1 seed-rounding notes in
   `published/attributions.yaml` now say that 2.0.2 rounds half up; the historical p-values
   remain those of the runs that produced them.
+- run_network 2.9.6 no longer dies when an edge-population prompt gets end-of-file
+  (bionetgen#361): it completes without a reply. The two integration tests that asserted
+  the old SIGSEGV now accept completion on 2.9.6 and keep the old assertion for older
+  pins; the harness still answers the prompt as before.
 
 ## Corpus generation check
 

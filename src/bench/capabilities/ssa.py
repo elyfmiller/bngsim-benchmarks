@@ -441,9 +441,11 @@ def run_network_command(net: Path, proto: dict[str, Any], out_prefix: Path, seed
 # on-the-fly generation sees it) first becomes populated, and then read their stdin
 # for BNG2.pl's reply: ``read`` and new network blocks, or ``continue``. BNG2.pl,
 # running a simulation from a finished network, replies ``continue``
-# (BNGAction.pm, simulate). A run_network given no reply reads end of file and
-# crashes (signal 11; Rohrs 2018's fully phosphorylated CD3z). So every trajectory
-# gets BNG2.pl's reply on stdin once per species, more than it can ask for.
+# (BNGAction.pm, simulate). Through BioNetGen 2.9.5, a run_network given no reply
+# reads end of file and crashes (signal 11; Rohrs 2018's fully phosphorylated CD3z);
+# 2.9.6 completes without one (bionetgen#361). Every trajectory still gets BNG2.pl's
+# reply on stdin once per species, more than it can ask for, so runs on older pins
+# are unchanged.
 EDGEPOP_REPLY = "continue\n"
 
 

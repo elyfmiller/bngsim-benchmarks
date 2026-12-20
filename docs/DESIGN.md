@@ -459,9 +459,11 @@ path reads the pinned file as it is: no `ssa-sbml` member has a fractional count
 `edgepop: <species>` when a species no reaction consumes first becomes populated
 (the edge of the network, for on-the-fly generation) and wait on stdin for BNG2.pl's
 reply; simulating from a finished network, BNG2.pl replies `continue`. Every
-trajectory is given that reply once per species, and once more; without it
-run_network reads end of file and crashes (signal 11; Rohrs 2018's fully
-phosphorylated CD3z, or a bare `A -> B`). CVODE never asks.
+trajectory is given that reply once per species, and once more. Through BioNetGen
+2.9.5, no reply made run_network read end of file and crash (signal 11; Rohrs 2018's
+fully phosphorylated CD3z, or a bare `A -> B`); 2.9.6 completes without one
+(bionetgen#361). The harness still supplies BNG2.pl's replies, so its runs and older
+pins are unchanged. CVODE never asks.
 
 **SBML models** (the `ssa-sbml` suite; `bench.capabilities.ssa_sbml`) have no
 `netgen`: BNGsim, libRoadRunner and COPASI read the pinned SBML, its amounts as

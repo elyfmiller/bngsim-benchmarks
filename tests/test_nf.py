@@ -201,15 +201,20 @@ def test_run_network_is_answered_as_bng2pl_answers_an_edgepop(monkeypatch, tmp_p
 
 @pytest.mark.integration
 def test_the_real_run_network_completes_once_its_edgepop_is_answered(tmp_path):
-    # Without a reply run_network reads end of file and is killed by signal 11
-    # (stock BioNetGen 2.9.3 through 2.9.5; bionetgen#361); with BNG2.pl's, it finishes.
+    # Through BioNetGen 2.9.5, no reply makes run_network read end of file and die
+    # by signal 11 (bionetgen#361). 2.9.6 completes without one. With BNG2.pl's
+    # reply, every version finishes.
     import subprocess
 
     prep = _edge_prep(tmp_path)
     eng = nf.RunNetworkSSA(prep, tmp_path / "rn" / "rn", timeout=60)
     bare = subprocess.run(eng.command(1), stdin=subprocess.DEVNULL, capture_output=True,
                           text=True, cwd=tmp_path, check=False)
-    assert bare.returncode == -11 and "edgepop: B()" in bare.stdout
+    version = tuple(int(p) for p in nf.env.bionetgen_identity()["version"].split("."))
+    if version >= (2, 9, 6):
+        assert bare.returncode == 0 and (tmp_path / "rn" / "rn.gdat").exists()
+    else:
+        assert bare.returncode == -11 and "edgepop: B()" in bare.stdout
     values = eng.trajectory(1)
     assert values.shape == (6, 2) and values[-1].sum() == 10
 
