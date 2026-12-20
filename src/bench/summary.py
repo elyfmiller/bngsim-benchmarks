@@ -2124,9 +2124,10 @@ def _showcases_section(entries: list[dict[str, Any]]) -> list[str]:
 
 
 #: A head-to-head set's per-engine classes, in the order its table lists them.
-#: ``right`` and ``refused_as_owed`` are passes; ``cannot_express`` says the
-#: engine could not be given the case; ``reference_failed`` and ``harness_error``
-#: say nothing about the engine; every other class is a failure.
+#: ``right``, ``refused_as_owed`` and a suite-permitted refusal are passes;
+#: ``cannot_express`` says the engine could not be given the case;
+#: ``reference_failed`` and ``harness_error`` say nothing about the engine;
+#: every other class is a failure.
 _HEAD_TO_HEAD_CLASSES = (
     ("right", "right"),
     ("refused_as_owed", "refused as owed"),
@@ -2155,8 +2156,16 @@ def _head_to_head_section(e: dict[str, Any]) -> list[str]:
     classes = counts.get("classes") or {}
     engines = [x for x in ("bngsim", "amici") if x in classes]
     engines += sorted(set(classes) - set(engines))
-    shown = [(key, label) for key, label in _HEAD_TO_HEAD_CLASSES
-             if any((classes.get(x) or {}).get(key) for x in engines)]
+    split = counts.get("refused_split") or {}
+    shown = []
+    for key, label in _HEAD_TO_HEAD_CLASSES:
+        if key == "refused" and split:
+            for kind, kind_label in (("permitted", "refused (permitted)"),
+                                     ("unsupported", "refused (unsupported)")):
+                if any((split.get(x) or {}).get(kind) for x in engines):
+                    shown.append((f"refused_{kind}", kind_label))
+        elif any((classes.get(x) or {}).get(key) for x in engines):
+            shown.append((key, label))
     cases = counts.get("cases_by_engine") or {}
     with_points = counts.get("cases_with_points_by_engine") or {}
     points = counts.get("points_by_engine") or {}
@@ -2167,7 +2176,10 @@ def _head_to_head_section(e: dict[str, Any]) -> list[str]:
         right = c.get("right", 0)
         cell = {}
         for key, _ in shown:
-            value = c.get(key, 0)
+            if key in ("refused_permitted", "refused_unsupported"):
+                value = (split.get(engine) or {}).get(key[len("refused_"):], 0)
+            else:
+                value = c.get(key, 0)
             if key == "right" and n:
                 cell[key] = f"{value:,} ({100 * value / n:.1f}%)"
             else:
@@ -2181,10 +2193,13 @@ def _head_to_head_section(e: dict[str, Any]) -> list[str]:
     # What the reader needs to compare the columns fairly.
     notes = ["Right means the point matched the exact answer within the case's "
              "allowance; refused as owed means no answer exists and the engine "
-             "refused as the case requires. Wrong (warned or silent), refused, "
-             "answered where none exists, solver failure, crashed and timeout are "
-             "failures. Cannot express means the engine could not be given the case; "
-             "reference failed and harness error say nothing about the engine."]
+             "refused as the case requires. A permitted refusal is one the suite "
+             "allows where an answer exists but the engine may decline it, and it "
+             "passes under the suite's own rules; an unsupported refusal declines a "
+             "case that has an answer. Wrong (warned or silent), answered where none "
+             "exists, solver failure, crashed and timeout are failures. Cannot express "
+             "means the engine could not be given the case; reference failed and "
+             "harness error say nothing about the engine."]
     coverage = counts.get("amici_coverage") or {}
     total_cases = counts.get("set_cases")
     if coverage and total_cases:

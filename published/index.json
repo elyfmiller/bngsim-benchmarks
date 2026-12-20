@@ -1500,7 +1500,17 @@
      "bngsim": 15326
     },
     "set_cases": 102,
-    "set_points_per_engine": 15326
+    "set_points_per_engine": 15326,
+    "refused_split": {
+     "bngsim": {
+      "permitted": 946,
+      "unsupported": 412
+     },
+     "amici": {
+      "permitted": 0,
+      "unsupported": 0
+     }
+    }
    },
    "published": "2026-12-20T02:01:00.833659+00:00"
   }

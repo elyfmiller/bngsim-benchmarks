@@ -158,6 +158,21 @@ def _counts_by_family(rows: list[dict[str, Any]]) -> dict[str, dict[str, Counter
     return out
 
 
+def _refused_split(rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """``refused`` is two different things. A refusal the suite permits is a
+    pass under its rules (a slide's sensitivities, an ulp from a tie); an
+    unsupported one declines a case that has an answer. Keep them apart so the
+    landing page does not call a permitted refusal a failure."""
+    out = {e: {"permitted": 0, "unsupported": 0} for e in ENGINES}
+    for r in rows:
+        if r.get("class") != "refused":
+            continue
+        kind = ("permitted" if str(r.get("note") or "").startswith("refused as permitted")
+                else "unsupported")
+        out[r["engine"]][kind] += 1
+    return out
+
+
 def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
     return ["| " + " | ".join(headers) + " |",
             "|" + "|".join(["---"] + ["---:"] * (len(headers) - 1)) + "|"] + [
@@ -439,6 +454,7 @@ def publish(args) -> Path:
         "runs": record.get("points"),
         "outcomes": dict(sorted(outcomes.items())),
         "classes": record.get("counts"),
+        "refused_split": _refused_split(rows),
         "known": {"marked": known_marked, "wrong": wrong, "wrong_marked": known_wrong},
         "left_out_by_suite": {"points_per_engine": left_per_engine.get("bngsim", 0),
                               "runs": left_per_engine, "classes": left_classes},
@@ -489,10 +505,18 @@ def index(published: Path | str) -> list[dict[str, Any]]:
             man = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        counts = man.get("counts") or {}
+        # Snapshots published before the split still have their runs.csv, so the
+        # index can tell a permitted refusal from an unsupported one.
+        try:
+            with (path / "runs.csv").open(newline="", encoding="utf-8") as fh:
+                counts = {**counts, "refused_split": _refused_split(list(csv.DictReader(fh)))}
+        except OSError:
+            pass
         out.append({"name": NAME, "snapshot": path.relative_to(published).as_posix(),
                     "bngsim": man.get("bngsim"), "standard": man.get("standard"),
                     "selection": man.get("selection"),
-                    "counts": man.get("counts") or {}, "published": man.get("published")})
+                    "counts": counts, "published": man.get("published")})
     return out
 
 
