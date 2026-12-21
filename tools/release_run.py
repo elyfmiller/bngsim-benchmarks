@@ -4839,6 +4839,14 @@ def main(argv: list[str] | None = None) -> int:
                         "(repeatable), as launch does")
     p.set_defaults(fn=cmd_estimate)
 
+    # The autopilot (tools/autopilot.py): next, tick and autopilot. It imports this
+    # module by name, so it must be this one (one SHELL, one DriverError).
+    sys.modules.setdefault("release_run", sys.modules[__name__])
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import autopilot
+
+    autopilot.add_parsers(sub, common)
+
     args = ap.parse_args(argv)
     _ARGV[:] = sys.argv[1:] if argv is None else list(argv)
     if args.cmd != "check":

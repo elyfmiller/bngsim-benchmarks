@@ -24,6 +24,48 @@ itself). Otherwise
 nothing is pushed for you: `bump` and `publish` commit on a new branch and print the `git
 push` and `gh pr create` lines.
 
+## Autopilot: the whole release, unattended
+
+```
+tools/release_run.py autopilot 0.21.0           # start it; safe to run again
+tools/release_run.py next 0.21.0                # what it would do now, in one line
+tools/release_run.py autopilot 0.21.0 --stop    # stop it
+```
+
+`autopilot` submits one small Slurm job, the *tick*. A tick queues the next tick first
+(to start 30 minutes after it ends, whatever becomes of it), then takes the one step the
+release needs now, then ends. So the release goes on through disconnects and the end of
+the session that started it, and no one manages its jobs. Each tick decides afresh from
+what the driver's own steps leave behind: origin/main's pin, the pull requests, RUN.json
+and SWEEPS.json, Slurm's accounting and the run's report.
+
+`next` prints that one step and exits with its kind:
+
+| line | exit | what the tick does |
+|---|---|---|
+| `RUN: <step>` | 0 | runs it: `go VERSION --merge-on-green` (bump, pull request, merge on green CI, launch, sweeps), `collect`, `launch --resume` and the sweeps' `--resume` (up to 4 rounds), `publish`, push and open the results pull request, merge it on green CI |
+| `WAIT: <why>` | 10 | nothing: jobs or CI are still running |
+| `PERSON: <what>` | 20 | mails you once, then looks again every 2 hours, so it goes on by itself once you have settled it |
+| `DONE: <what>` | 30 | mails you the sweeps' report and stops ticking |
+
+It stops for a person only for what a person must decide: a bump that is not clean, CI
+that fails, a pull request closed by hand, a disagreement that stands in a core suite
+(`needs_human` in the run report), BNGsim wrong there otherwise, units that fit no
+allocation, jobs still without a result after 4 rounds, and a step that exits with an
+error. A sweep's findings do not stop it: each sweep is published with them (its row on
+the results page says how many models were left out, and why), and the mail at DONE
+lists them. New reference failures do not stop it either; they are results
+(published/reference-failures.md).
+
+Its files are in `<home>/autopilot-bngsim-VERSION/`: `log.jsonl` (every decision and
+step, with its exit code), `steps/` (each step's full output), `tick-<job>.log` (each
+tick job's output), `mailed.json` (the PERSON lines already mailed), and `STOP` and
+`DONE` markers. It needs, on the compute nodes, access to GitHub (`gh` logged in) and
+PyPI, and `mail`; the tick job runs on the correctness config's partition, account and
+QOS. Slurm's `scrontab` is not used, since some clusters disable it.
+
+The sections below are the steps it takes, for a person who wants to take one by hand.
+
 ## Before the first run
 
 The driver needs Python 3.11 and PyYAML: any `python3` that has it, or the

@@ -1,0 +1,152 @@
+"""tools/autopilot.py: the one action a release needs now, from its evidence, and the
+self-queueing Slurm job that takes it. The decision is a pure function of the evidence,
+so each state of a release is a test here; nothing runs."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+from conftest import REPO
+
+if "release_run" not in sys.modules:
+    _spec = importlib.util.spec_from_file_location("release_run",
+                                                   REPO / "tools" / "release_run.py")
+    _rr = importlib.util.module_from_spec(_spec)
+    sys.modules["release_run"] = _rr
+    _spec.loader.exec_module(_rr)
+sys.path.insert(0, str(REPO / "tools"))
+import autopilot as ap  # noqa: E402
+
+V = "0.21.0"
+CMDS = {name: [name] for name in ("go", "go-sweeps", "collect", "sweeps-collect", "resume",
+                                  "sweeps-resume", "publish")}
+
+
+def decide(**kw):
+    e = ap.Evidence(V, **kw)
+    return ap.decide(e, report_md=Path("REPORT.md"), sweeps_report=Path("SWEEPS.md"),
+                     cmds=CMDS)
+
+
+def report(open_=(), **kw):
+    return {"generated": "2026-12-22T00:00:00Z",
+            "suites": {"ode-net": {"open": list(open_), "complete": not open_}}, **kw}
+
+
+LAUNCHED = dict(pinned=True, launched=True, run_round=1, report_current=True,
+                sweeps_launched=True, sweeps_round=1, sweeps_collected=True)
+
+
+def test_a_new_release_starts_with_go_which_bumps_merges_on_green_and_launches():
+    a = decide()
+    assert (a.kind, a.steps) == (ap.RUN, [["go"]])
+    assert "bump" in a.text
+    # Once main pins it, go launches.
+    assert "launch the run" in decide(pinned=True).text
+
+
+def test_a_closed_bump_pull_request_needs_a_person():
+    a = decide(bump_pr={"state": "CLOSED", "url": "u"})
+    assert a.kind == ap.PERSON and "closed" in a.text
+
+
+def test_running_jobs_are_waited_for():
+    assert decide(**{**LAUNCHED, "suites_active": True}).kind == ap.WAIT
+    assert decide(**{**LAUNCHED, "sweeps_active": True}).kind == ap.WAIT
+
+
+def test_ended_jobs_without_a_report_are_collected():
+    a = decide(**{**LAUNCHED, "report_current": False, "report": report()})
+    assert a.steps == [["collect"]]
+    a = decide(**{**LAUNCHED, "report": report(), "sweeps_collected": False})
+    assert a.steps == [["sweeps-collect"]]
+
+
+def test_unlaunched_sweeps_are_launched_by_go():
+    a = decide(**{**LAUNCHED, "sweeps_launched": False, "report": report()})
+    assert a.steps == [["go-sweeps"]]
+
+
+def test_jobs_without_a_result_get_another_round_up_to_the_cap():
+    rep = report([{"job": "ode/x", "state": "missing", "reason": ""}])
+    a = decide(**{**LAUNCHED, "report": rep, "sweeps_open": {"rr-sbml": 3}})
+    assert a.kind == ap.RUN and a.steps == [["resume"], ["sweeps-resume"]]
+    a = decide(**{**LAUNCHED, "run_round": ap.MAX_ROUNDS, "report": rep})
+    assert a.kind == ap.PERSON and "rounds" in a.text
+
+
+def test_blocked_and_withheld_timings_wait_for_a_person_not_another_round():
+    rep = report([{"job": "ode/x/timing", "state": "blocked", "reason": "DIFF"}],
+                 needs_human=[{"where": "ode-net #1 x (auto)", "diffs": ["S1"]}])
+    a = decide(**{**LAUNCHED, "report": rep})
+    assert a.kind == ap.PERSON and "disagreement that stands: ode-net #1 x (auto)" in a.text
+
+
+def test_bngsim_wrong_in_a_core_suite_stops_before_publishing():
+    rep = report(bngsim_wrong=[{"where": "ss-net #2 y (auto)", "outcome": "EXCEPTION"}])
+    assert decide(**{**LAUNCHED, "report": rep}).kind == ap.PERSON
+
+
+def test_new_reference_failures_and_sweep_findings_do_not_stop_publishing():
+    rep = report(new_reference_failures=[{"where": "w", "engine": "copasi"}])
+    a = decide(**{**LAUNCHED, "report": rep})
+    assert a.kind == ap.RUN and a.steps == [["publish"]]
+
+
+def test_sweeps_still_open_after_the_cap_are_published_without_and_named():
+    a = decide(**{**LAUNCHED, "report": report(), "sweeps_round": ap.MAX_ROUNDS,
+                  "sweeps_open": {"rr-sbml": 2}})
+    assert a.steps == [["publish"]] and "rr-sbml" in a.text
+
+
+def test_the_results_pull_request_is_pushed_then_merged_on_green():
+    assert decide(**{**LAUNCHED, "publish_branch": True}).steps == [["push-publish", V]]
+    pr = {"state": "OPEN", "url": "u", "number": 7}
+    assert decide(publish_pr=pr, publish_ci=None).kind == ap.WAIT
+    assert decide(publish_pr=pr, publish_ci="timeout").kind == ap.WAIT
+    assert decide(publish_pr=pr, publish_ci="fail").kind == ap.PERSON
+    a = decide(publish_pr=pr, publish_ci="pass", publish_head="abc123")
+    assert a.kind == ap.RUN
+    assert a.steps[0][:4] == ["gh", "pr", "merge", "7"] and a.steps[0][-1] == "abc123"
+    assert decide(publish_pr={**pr, "state": "MERGED"}).kind == ap.DONE
+
+
+def test_every_action_is_one_line_with_its_exit_code():
+    for a in (decide(), decide(**{**LAUNCHED, "suites_active": True}),
+              decide(bump_pr={"state": "CLOSED", "url": "u"}),
+              decide(publish_pr={"state": "MERGED", "url": "u"})):
+        assert "\n" not in a.line() and a.line().startswith(f"{a.kind}: ")
+    assert ap.EXIT == {"RUN": 0, "WAIT": 10, "PERSON": 20, "DONE": 30}
+
+
+def test_the_tick_job_queues_its_successor_before_it_ticks(tmp_path):
+    args = argparse.Namespace(repo=str(tmp_path), home=str(tmp_path / "home"), configs=None,
+                              mail_user="me@example.org", no_mail=False)
+    text = ap.tick_script(args, V, {"account": "acct", "partition": "scaling",
+                                    "qos": "normal", "setup": ["export X=1"],
+                                    "cpus_per_task": 36, "exclusive": True})
+    assert "#SBATCH --partition=scaling" in text and "#SBATCH --account=acct" in text
+    assert "#SBATCH --cpus-per-task=36" in text and "#SBATCH --exclusive" in text
+    lines = text.splitlines()
+    queue = next(i for i, ln in enumerate(lines) if ln.startswith("next=$(sbatch"))
+    tick = next(i for i, ln in enumerate(lines) if " tick " in ln)
+    # Queued first, to start after this job ends whatever becomes of it, so a tick that
+    # is killed does not end the chain.
+    assert queue < tick and "--dependency=afterany:$SLURM_JOB_ID" in lines[queue]
+    # DONE (30) or a STOP file cancels the successor; PERSON (20) looks again later.
+    assert f"$rc -eq {ap.EXIT['DONE']}" in text and 'scancel "$next"' in text
+    assert f"StartTime=now+{ap.PERSON_TICK_MINUTES}minutes" in text
+    assert "--mail-user me@example.org" in text
+
+
+def test_the_driver_offers_next_tick_and_autopilot(capsys):
+    rr = sys.modules["release_run"]
+    with pytest.raises(SystemExit):
+        rr.main(["--help"])
+    out = capsys.readouterr().out
+    for name in ("next", "tick", "autopilot"):
+        assert name in out
