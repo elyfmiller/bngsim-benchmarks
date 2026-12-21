@@ -604,15 +604,16 @@ def _cores_section(m: dict[str, Any], rows: list[dict[str, str]],
 
 def _cpus_note(m: dict[str, Any]) -> list[str]:
     """What ``usable_cpus`` counts in records made before the worker recorded the
-    CPUs from before its pin: there, every host the manifest lists gives 1."""
+    CPUs from before its pin, which give 1: said whenever a host the manifest lists
+    gives 1, so a snapshot that mixes them with later records still says it."""
     hosts = [h for h in m.get("hosts") or [] if isinstance(h, dict)]
-    if not hosts or any(h.get("usable_cpus") != 1 for h in hosts):
+    if not any(h.get("usable_cpus") == 1 for h in hosts):
         return []
-    return ["", "In these records, `environment.host.usable_cpus` is 1: it was read after "
-            "each job's worker had pinned itself to one CPU (`pinned_cpu`), so it counts "
-            "that CPU, not the CPUs the job could use. A sharded job's shards ran on the "
-            "node's other CPUs, and `measurements.sweep.shards.cpus_available` in its "
-            "record gives how many they had."]
+    return ["", "Where a record gives `environment.host.usable_cpus` as 1, it was read "
+            "after the job's worker had pinned itself to one CPU (`pinned_cpu`), so it "
+            "counts that CPU, not the CPUs the job could use. A sharded job's shards ran "
+            "on the node's other CPUs, and `measurements.sweep.shards.cpus_available` in "
+            "its record gives how many they had."]
 
 
 def readme(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> str:
