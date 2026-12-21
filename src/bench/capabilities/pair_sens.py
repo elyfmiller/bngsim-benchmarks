@@ -96,7 +96,9 @@ from ._common import amici_budget_key, amici_failure, \
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only
 #    after a PASS. The SBML path's one condition is a petab_problem.Condition, as
 #    sens_sbml's engines now read one (its steady_state).
-HARNESS_VERSION = "2"
+# 3: a species a rate rule integrates is compared (petab_problem.state_species): the
+#    compared set changes, so a stored record measured another set of columns.
+HARNESS_VERSION = "3"
 # A sweep times a model only where its two engines agreed (pair_ode.TIMED_AFTER).
 TIMED_AFTER = ("PASS",)
 TIMING_PROTOCOL = dict(sens.TIMING_PROTOCOL)
@@ -423,9 +425,11 @@ def prepare(problem: Problem, ctx: dict[str, Any]) -> dict[str, Any]:
         sbml = files["sbml"] = workdir / "sbml" / pinned.name
         shutil.copyfile(pinned, sbml)
     model_info = read_sbml(sbml)
-    # The SBML path compares the species no rule sets (petab_problem.state_species); an
-    # Antimony model's variables are all set by rate rules, so there every variable
-    # the model integrates is compared, as on the ODE path (ode.sbml_species).
+    # The SBML path compares the species the model integrates -- a rate rule's target
+    # among them (petab_problem.state_species), as on the ODE path
+    # (ode.sbml_species) -- and not those an assignment or algebraic rule determines.
+    # An Antimony model's variables are all set by rate rules, so there every variable
+    # is compared.
     states = ap["species_ids"] if files.get("ant") else state_species(model_info)
     if not states:
         raise ValueError("the SBML has no state species to compare")
