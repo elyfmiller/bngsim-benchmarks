@@ -54,7 +54,8 @@ td.s.fast{border-left-color:var(--fast)}td.s.slow{border-left-color:var(--slow)}
 td.s small,td.suite small,td.n small{display:block;color:var(--ink2);font-size:13px}
 td.suite{min-width:190px;max-width:240px}td.suite a{font-weight:600}tr.foot td{border-top:1px solid var(--axis);
 background:var(--band)}.wrap{overflow-x:auto}
-.toggle{margin:8px 0}.toggle button{font:inherit;padding:4px 12px;margin-right:6px;
+.toggle{margin:8px 0}.toggle select{font:inherit;padding:3px 6px;margin-right:12px;
+border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:4px}.toggle button{font:inherit;padding:4px 12px;margin-right:6px;
 border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:4px;
 cursor:pointer}.toggle button[aria-pressed=true]{border-color:var(--fast);
 box-shadow:inset 0 -2px 0 var(--fast)}
@@ -84,15 +85,29 @@ document.querySelectorAll('table.sortable').forEach(function(t){
     });
   });
 });
-document.querySelectorAll('.toggle').forEach(function(box){
-  var buttons=box.querySelectorAll('button');
-  function show(m){buttons.forEach(function(b){b.setAttribute('aria-pressed',
-    b.dataset.m===m?'true':'false')});
+(function(){
+  var sel=document.getElementById('base');
+  var buttons=document.querySelectorAll('.toggle button');
+  if(!buttons.length)return;
+  // ?base=amici opens that view, so a link can point at it.
+  var want=new URLSearchParams(location.search).get('base');
+  if(sel&&want&&sel.querySelector('option[value="'+want+'"]'))sel.value=want;
+  var state={b:sel?sel.value:'bngsim',m:buttons[0].dataset.m};
+  function show(){
+    buttons.forEach(function(x){x.setAttribute('aria-pressed',
+      x.dataset.m===state.m?'true':'false')});
+    document.querySelectorAll('[data-base]').forEach(function(el){
+      el.hidden=el.dataset.base!==state.b});
     document.querySelectorAll('[data-measure]').forEach(function(el){
-      el.hidden=el.dataset.measure!==m})}
-  buttons.forEach(function(b){b.addEventListener('click',function(){show(b.dataset.m)})});
-  show(buttons[0].dataset.m);
-});
+      el.hidden=el.dataset.measure!==state.m});
+  }
+  buttons.forEach(function(x){x.addEventListener('click',function(){
+    state.m=x.dataset.m;show()})});
+  if(sel)sel.addEventListener('change',function(){state.b=sel.value;show();
+    if(history.replaceState){var u=new URL(location.href);u.searchParams.set('base',state.b);
+      history.replaceState(null,'',u)}});
+  show();
+})();
 """
 
 
@@ -161,16 +176,18 @@ def _speed_td(s: P.Summary | None, column: str = "") -> str:
             f"<small>faster on {s.faster} of {s.n}</small>{miss}</td>")
 
 
-def _speed_matrix(groups: list[P.Group], measure: str) -> str:
-    rows_of = [g for g in groups if measure in g.measures
-               and any(g.summary(measure, c) for c in g.columns)]
-    columns = [c for c in P.COLUMNS if any(c in g.columns and g.summary(measure, c)
-                                           for g in rows_of)]
+def _speed_matrix(groups: list[P.Group], measure: str, base: str = P.BNGSIM) -> str:
+    """One row per comparison ``base`` is in, one column per other simulator, each cell
+    that simulator's time over ``base``'s."""
+    rows_of = [g for g in groups if measure in g.measures and base in g.participants
+               and any(g.summary(measure, c, base) for c in g.participants if c != base)]
+    columns = [c for c in P.NAMES if c != base and any(
+        c in g.participants and g.summary(measure, c, base) for g in rows_of)]
     rows = [[f'<td class="suite"><a href="#{escape(g.key)}">{escape(g.title)}</a>'
              f"<small>{escape(g.what)}</small></td>",
-             *(_speed_td(g.summary(measure, c)) if c in g.columns else "<td></td>"
+             *(_speed_td(g.summary(measure, c, base)) if c in g.participants else "<td></td>"
                for c in columns)] for g in rows_of]
-    return _table(["suite", *(P.COLUMNS[c] for c in columns)], rows)
+    return _table(["suite", *(P.NAMES[c] for c in columns)], rows)
 
 
 def _time_td(t: P.Time | None, best: float | None) -> str:
@@ -275,30 +292,47 @@ def report(idx: dict[str, Any], published: Path | None, snaps: dict[Path, S.Snap
                  f"Every failure of another simulator is listed in [{S.REFERENCE_FAILURES}]"
                  f"({S.REFERENCE_FAILURES}).", "note")]
     if groups:
-        b += ['<h2 id="speed">Speed</h2>', f'<div class="callout">{inline(P.HOW_TO_READ)}</div>',
-              '<div class="toggle" role="group" aria-label="Which cost">'
+        from . import figures
+
+        bases = [x for x in P.NAMES if any(x in g.participants for g in groups)]
+        measures = [m for m in P.MEASURES if any(m in g.measures for g in groups)]
+        b += ['<h2 id="speed">Speed</h2>',
+              '<div class="toggle"><label for="base">Compare against: </label>'
+              '<select id="base">' + "".join(
+                  f'<option value="{x}">{escape(P.NAMES[x])}</option>' for x in bases)
+              + '</select> <span role="group" aria-label="Which cost">'
               + "".join(f'<button type="button" data-m="{m}">{escape(P.MEASURES[m][0])}'
-                        "</button>" for m in P.MEASURES
-                        if any(m in g.measures for g in groups)) + "</div>"]
-        for m in P.MEASURES:
-            if not any(m in g.measures for g in groups):
-                continue
-            t, meaning = P.MEASURES[m]
-            extra = ("BNGsim compiles each ODE model to machine code before its first run. "
-                     "On a small model, run once, that costs more than it saves, and a "
-                     "simulator that does not compile can finish first; the compiled code "
-                     "pays off when the model is run again." if m == P.ONCE else
-                     "What a fit or a parameter scan repeats. Each time is the median of "
-                     "repeated runs after one run that is not timed.")
-            b.append(f'<section data-measure="{m}"><h3>{escape(t)} '
-                     f'<span class="mute">({escape(meaning)})</span></h3>'
-                     + _p(P.tally_sentence(groups, m))
-                     + _speed_matrix(groups, m) + _p(extra, "note") + "</section>")
-        if forest:
-            b.append("<figure>" + forest + "<figcaption>Each dot is one case (a model, or a "
-                     "model in one setting); the diamond is the median; dots right of the 1× "
-                     "line are cases where BNGsim was faster. Point at a dot or a diamond for "
-                     "its numbers.</figcaption></figure>")
+                        "</button>" for m in measures) + "</span></div>"]
+        for x in bases:
+            who = P.NAMES[x]
+            # Without JavaScript only BNGsim's view shows; the selector shows the others.
+            part = [f'<div data-base="{x}"{"" if x == P.BNGSIM else " hidden"}>',
+                    f'<div class="callout">{inline(P.how_to_read(x))}</div>']
+            if x != P.BNGSIM:
+                part.append(_p(f"The suites were chosen to test BNGsim: {who} is compared "
+                               "here on the models of those suites it ran, so two simulators "
+                               "other than BNGsim may share only a few models.", "note"))
+            for m in measures:
+                t, meaning = P.MEASURES[m]
+                extra = ("BNGsim compiles each ODE model to machine code before its first "
+                         "run. On a small model, run once, that costs more than it saves, "
+                         "and a simulator that does not compile can finish first; the "
+                         "compiled code pays off when the model is run again."
+                         if m == P.ONCE else
+                         "What a fit or a parameter scan repeats. Each time is the median of "
+                         "repeated runs after one run that is not timed.")
+                part.append(f'<section data-measure="{m}"><h3>{escape(t)} '
+                            f'<span class="mute">({escape(meaning)})</span></h3>'
+                            + _p(P.tally_sentence(groups, m, base=x))
+                            + _speed_matrix(groups, m, x) + _p(extra, "note") + "</section>")
+            svg = forest if x == P.BNGSIM else figures.forest(groups, comps, x)
+            if svg:
+                part.append("<figure>" + svg + "<figcaption>Each dot is one case (a model, or "
+                            "a model in one setting); the diamond is the median; dots right of "
+                            f"the 1× line are cases where {escape(who)} was faster. Point at a "
+                            "dot or a diamond for its numbers.</figcaption></figure>")
+            part.append("</div>")
+            b.append("".join(part))
     if comps:
         b += ['<h2 id="sweeps">Sweeps: large collections of models</h2>',
               _p("A sweep runs BNGsim and one other simulator on every model of a large "

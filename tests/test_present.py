@@ -214,3 +214,26 @@ def test_a_model_link_opens_the_model_file_itself():
         "https://raw.githubusercontent.com/Benchmarking-Initiative/Benchmark-Models-PEtab/"
         "4d20850/Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml")
     assert summary.model_url({"repo": "r"}) is None
+
+
+def test_any_simulator_can_be_the_one_compared_against():
+    g = _group([_line("a", 1.0, 3.0), _line("b", 2.0, 1.0), _line("c", 1.0, 4.0)])
+    over_bngsim = g.summary(P.REPEAT, "amici")
+    over_amici = g.summary(P.REPEAT, P.BNGSIM, base="amici")
+    # The same pairs, each ratio inverted, so the median is inverted too.
+    assert sorted(1 / r for r in over_bngsim.ratios) == pytest.approx(over_amici.ratios)
+    assert over_amici.median == pytest.approx(1 / over_bngsim.median)
+    assert over_amici.faster == 1 and over_amici.base == "amici"
+    # The base's own failures are named by the base.
+    g = _group([_line("a", 1.0, None, "too slow"), _line("b", 1.0, 2.0)])
+    s = g.summary(P.REPEAT, P.BNGSIM, base="amici")
+    assert "AMICI 1 too slow" in P.notes_of(s)
+
+
+def test_the_html_report_switches_the_simulator_compared_against(pages):
+    _, files = pages
+    html = files[P.HTML_PAGE]
+    assert '<select id="base">' in html and '<option value="amici">AMICI</option>' in html
+    # BNGsim's view shows without JavaScript; each other view waits for the selector.
+    assert '<div data-base="bngsim">' in html and '<div data-base="amici" hidden>' in html
+    assert "AMICI faster →" in html and "Above 1× means AMICI was faster" in html

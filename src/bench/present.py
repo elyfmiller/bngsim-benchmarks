@@ -65,6 +65,10 @@ FIGURE_DIR, FOREST = "figures", "speedups.svg"
 COLUMNS = {"run_network": "run_network", "roadrunner": "libRoadRunner", "copasi": "COPASI",
            "amici": "AMICI", "nfsim": "NFsim", "bng3": "BNG3"}
 COLUMN_OF = {"bionetgen": "run_network"}
+# Any simulator can be the one compared against (the HTML report's "compare against"):
+# BNGsim, or a reference by its column.
+BNGSIM = "bngsim"
+NAMES = {BNGSIM: "BNGsim", **COLUMNS}
 # Configurations beyond an engine's default that a suite adds (AMICI's Newton modes in
 # ss-*), BNGsim's own alternatives (its Newton mode, its simultaneous sensitivity
 # corrector, its finite differences) and the building block of a finite difference (a
@@ -160,8 +164,9 @@ class Summary:
     names: list[str] = field(default_factory=list)
     # Where BNGsim had no usable time but the reference applied; how the compared
     # times were checked (``Time.basis``), by count.
-    bngsim_missing: Counter = field(default_factory=Counter)
+    bngsim_missing: Counter = field(default_factory=Counter)  # the base's own failures
     bases: Counter = field(default_factory=Counter)
+    base: str = BNGSIM  # whose time is the denominator
 
     @property
     def n(self) -> int:
@@ -215,11 +220,22 @@ class Group:
             return "for one run" if self.unit == "per run" else self.unit
         return self.unit
 
-    def summary(self, measure: str, column: str) -> Summary:
+    @property
+    def participants(self) -> list[str]:
+        """BNGsim and every reference of the comparison, each a possible base."""
+        return [BNGSIM, *self.columns]
+
+    def time_of(self, line: Line, who: str, measure: str) -> Time | None:
+        return line.bngsim.get(measure) if who == BNGSIM else \
+            (line.refs.get(who) or {}).get(measure)
+
+    def summary(self, measure: str, column: str, base: str = BNGSIM) -> Summary:
+        """``column``'s time over ``base``'s, model by model (BNGsim's by default): only
+        where both answers are usable, every other case counted by why."""
         ratios, names, missing, ours, bases = [], [], Counter(), Counter(), Counter()
         for line in self.lines:
-            b = line.bngsim.get(measure)
-            o = (line.refs.get(column) or {}).get(measure)
+            b = self.time_of(line, base, measure)
+            o = self.time_of(line, column, measure)
             if b is None or o is None or o.state in ABSENT or b.state in ABSENT:
                 continue
             if not b.usable:
@@ -238,7 +254,7 @@ class Group:
                 missing[o.state or "not measured"] += 1
         order = sorted(range(len(ratios)), key=lambda i: ratios[i])
         return Summary([ratios[i] for i in order], missing, [names[i] for i in order],
-                       ours, bases)
+                       ours, bases, base)
 
     def bngsim_missing(self, measure: str) -> Counter:
         return Counter(line.bngsim[measure].state or "not measured" for line in self.lines
@@ -330,7 +346,7 @@ def notes_of(s: Summary) -> list[str]:
     if s.missing:
         out.append(missing_text(s.missing))
     if s.bngsim_missing:
-        out.append(f"BNGsim {missing_text(s.bngsim_missing)}")
+        out.append(f"{NAMES.get(s.base, s.base)} {missing_text(s.bngsim_missing)}")
     if s.bases.get(UNCHECKED):
         out.append("times not checked for correctness")
     if s.bases.get(ESTIMATED):
@@ -724,6 +740,17 @@ class SweepComparison:
     def faster(self) -> int:
         return sum(1 for r in self.ratios if r > 1)
 
+    def against(self, base: str) -> SweepComparison | None:
+        """The same comparison over ``base``'s times: itself for BNGsim, inverted (BNGsim's
+        time over the other's) for its other simulator, None for any third."""
+        if base == BNGSIM:
+            return self
+        if base != self.column:
+            return None
+        return SweepComparison(self.sweep, self.snapshot, BNGSIM, self.what, self.corpus,
+                               self.models, [1 / r for r in self.ratios],
+                               [(m, y, x) for m, x, y in self.points], self.excluded)
+
 
 def sweep_comparisons(sweeps: list[dict[str, Any]],
                       published: Path | None) -> list[SweepComparison]:
@@ -776,36 +803,46 @@ def _group_heading(g: Group) -> str:
     return f"{g.title}: {g.what}"
 
 
-HOW_TO_READ = (
-    "Each number is how many times faster BNGsim was than the simulator in that column: "
-    "the other simulator's time divided by BNGsim's, on the same model. **Above 1× means "
-    "BNGsim was faster; below 1× means it was slower.** A cell gives the median over the "
-    "suite's cases (a case is one model, or one model in one setting or at one PSA "
-    "level), the lowest and highest ratios in brackets, and in how many cases BNGsim was "
-    "faster. Only cases where both simulators gave a correct answer are compared. Where "
-    "either one gave no usable answer (too slow, a crash, a wrong answer), the count is "
-    "given after the semicolon, and those cases are not in the median. A cell also says "
-    "where a time could not be checked for correctness (a whole fit, an adjoint "
-    "gradient) or is an estimate (finite differences, from the simulator's plain runs).")
+def how_to_read(base: str = BNGSIM) -> str:
+    """How to read a speed table whose ratios are over ``base``'s times."""
+    b = NAMES.get(base, base)
+    return (
+        f"Each number is how many times faster {b} was than the simulator in that column: "
+        f"the other simulator's time divided by {b}'s, on the same model. **Above 1× means "
+        f"{b} was faster; below 1× means it was slower.** A cell gives the median over the "
+        "suite's cases (a case is one model, or one model in one setting or at one PSA "
+        "level), the lowest and highest ratios in brackets, and in how many cases "
+        f"{b} was faster. Only cases where both simulators gave a correct answer are "
+        "compared. Where either one gave no usable answer (too slow, a crash, a wrong "
+        "answer), the count is given after the semicolon, and those cases are not in the "
+        "median. A cell also says where a time could not be checked for correctness (a "
+        "whole fit, an adjoint gradient) or is an estimate (finite differences, from the "
+        "simulator's plain runs).")
 
 
-def tally_sentence(groups_: list[Group], measure: str, *, limit: int = 8) -> str:
+HOW_TO_READ = how_to_read()
+
+
+def tally_sentence(groups_: list[Group], measure: str, *, limit: int = 8,
+                   base: str = BNGSIM) -> str:
     """How the comparisons of one cost came out, counted by their medians, with every
-    one where BNGsim was slower named (up to ``limit`` of them): so that no reader has
+    one where ``base`` was slower named (up to ``limit`` of them): so that no reader has
     to find the unfavorable cells, and no reader takes one cell for the whole."""
     words: dict[str, list[str]] = {"faster": [], "about the same": [], "slower": []}
     for g in groups_:
-        if measure not in g.measures:
+        if measure not in g.measures or base not in g.participants:
             continue
-        for c in g.columns:
-            s = g.summary(measure, c)
+        for c in g.participants:
+            if c == base:
+                continue
+            s = g.summary(measure, c, base)
             if s.n:
                 words[direction(s.median)].append(f"{g.title}{_qualifier(g)} against "
-                                                  f"{COLUMNS[c]}")
+                                                  f"{NAMES[c]}")
     n = sum(len(v) for v in words.values())
     if not n:
         return ""
-    text = (f"Of these {n} comparisons, BNGsim's median was faster in "
+    text = (f"Of these {n} comparisons, {NAMES[base]}'s median was faster in "
             f"{len(words['faster'])}, about the same (within 10%) in "
             f"{len(words['about the same'])} and slower in {len(words['slower'])}")
     slower = words["slower"]
