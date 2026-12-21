@@ -169,3 +169,37 @@ def test_a_sweep_summary_uses_its_middle_80_percent():
                           [float(v) for v in range(1, 11)], [])
     assert c.median == pytest.approx(math.sqrt(30))
     assert c.p10 < c.median < c.p90
+
+
+def test_a_reference_that_failed_its_correctness_job_is_named_by_how_it_failed(pages):
+    _, files = pages
+    text = files[summary.README]
+    # timing.csv says "crash" for every reference its correctness job failed; the
+    # verdict says what it was (ss-net: libRoadRunner's unstable or wrong steady states).
+    assert "faster on 0 of 5; 1 did not converge, 4 wrong answer" in text
+
+
+def test_a_sweep_says_which_models_it_left_out_and_why_bngsims_first(pages):
+    _, files = pages
+    row = next(r for r in files[summary.README].splitlines() if r.startswith("| [rm-nfsim]"))
+    assert row.endswith("| 18 BNGsim too slow, 1 BNGsim error |")
+
+
+def test_a_time_no_correctness_test_checked_says_so(pages):
+    _, files = pages
+    text = files[summary.README]
+    once = text[text.index("### One run from scratch"):]
+    # A whole fit runs once, from a fresh start, and has no answer of its own to check.
+    assert "one whole fit)</sub> | **4.7×**" in once
+    assert "1 too slow; times not checked for correctness</sub>" in once
+    # Central finite differences are 2N plain runs, computed rather than measured.
+    assert "time estimated from plain runs" in text
+
+
+def test_the_status_page_does_not_point_to_itself(pages):
+    _, files = pages
+    assert f"]({P.STATUS_PAGE})" not in files[P.STATUS_PAGE]
+
+
+def test_a_large_share_is_rounded_down():
+    assert P.share(9999, 10000) == "9999 of 10000 (99.9%)"

@@ -2,7 +2,7 @@
 
 Every suite's times for bngsim 0.20.0, one number per cell, the fastest in each row in bold. [README.md](README.md) summarizes them, and each suite's own page (linked under its heading) has the full record: every engine's load, compile and first run, the number of timed runs and the confidence interval of each median.
 
-How to read the speedup at the foot of each table: each number is how many times faster BNGsim was than the simulator in that column: the other simulator's time divided by BNGsim's, on the same model. **Above 1× means BNGsim was faster; below 1× means it was slower.** A cell gives the median over the suite's models, the lowest and highest ratios in brackets, and on how many models BNGsim was faster. Only models on which both simulators gave a checked, correct answer are compared. Where the other simulator gave no usable answer (too slow, a crash), the count is given after the semicolon; those models are not in the median, which favors the other simulator.
+How to read the speedup at the foot of each table: each number is how many times faster BNGsim was than the simulator in that column: the other simulator's time divided by BNGsim's, on the same model. **Above 1× means BNGsim was faster; below 1× means it was slower.** A cell gives the median over the suite's cases (a case is one model, or one model in one setting or at one PSA level), the lowest and highest ratios in brackets, and in how many cases BNGsim was faster. Only cases where both simulators gave a correct answer are compared. Where either one gave no usable answer (too slow, a crash, a wrong answer), the count is given after the semicolon, and those cases are not in the median. A cell also says where a time could not be checked for correctness (a whole fit, an adjoint gradient) or is an estimate (finite differences, from the simulator's plain runs).
 
 A cell without a time says why: too slow (the simulator did not finish within its time limit), crash, did not converge, unsupported (the simulator, or our code for running it, cannot run the model faithfully), withheld (BNGsim's answer had not passed its check when the timing ran), or – (the simulator does not apply to the model). A ✗ marks the time of a wrong answer, which is never compared.
 
@@ -51,7 +51,7 @@ This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or BioN
 | [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | **1.15 min** | 3.80 min |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | **1.33 min** | 4.43 min |
 | [Rukhlenko 2022 (SKMEL-133)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133/cstar_skmel133.bngl) | **1.06 min** | 5.33 min |
-| **BNGsim speedup** |  | **4.7×** [3.3×, 11×]<br><sub>faster on 9 of 9; 1 too slow</sub> |
+| **BNGsim speedup** |  | **4.7×** [3.3×, 11×]<br><sub>faster on 9 of 9; 1 too slow; times not checked for correctness</sub> |
 
 Both columns run PyBioNetFit, the same fitting program: with BNGsim, or with BioNetGen (run_network) simulating the model.
 
@@ -73,8 +73,8 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | **259 ms** | 593 ms | 630 ms | 3.93 s | 1.30 s | 1.71 s |
 | [Zhang 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl) | **379 ms** | 1.34 min | 1.47 s | 1.97 min | too slow | 1.82 min |
 | [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl) | **1.38 s** | 2.20 min | 24.2 s | 22.9 min | too slow | crash |
-| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl) | **4.34 s** | 6.55 min | 3.27 min | too slow | too slow | crash |
-| **BNGsim speedup** |  | **11×** [2.3×, 212×]<br><sub>faster on 10 of 10</sub> | **2.5×** [0.97×, 45×]<br><sub>faster on 9 of 10</sub> | **45×** [8.2×, 994×]<br><sub>faster on 9 of 9; 1 too slow</sub> | **2.9×** [1.2×, 5.0×]<br><sub>faster on 7 of 7; 3 too slow</sub> | **17×** [6.5×, 287×]<br><sub>faster on 8 of 8; 2 crash</sub> |
+| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl) | **4.34 s** | 6.55 min | 3.27 min | too slow | too slow | did not converge |
+| **BNGsim speedup** |  | **11×** [2.3×, 212×]<br><sub>faster on 10 of 10</sub> | **2.5×** [0.97×, 45×]<br><sub>faster on 9 of 10</sub> | **45×** [8.2×, 994×]<br><sub>faster on 9 of 9; 1 too slow</sub> | **2.9×** [1.2×, 5.0×]<br><sub>faster on 7 of 7; 3 too slow</sub> | **17×** [6.5×, 287×]<br><sub>faster on 8 of 8; 1 crash, 1 did not converge</sub> |
 
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
@@ -90,8 +90,8 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | 28.3 s | **9.24 s** | 27.2 s | 26.7 s | 4.73 min | 10.4 s |
 | [Zhang 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl) | **51.6 s** | 1.69 min | 57.9 s | 3.17 min | too slow | 2.19 min |
 | [Fröhlich 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl) | **2.20 min** | 2.77 min | 6.05 min | 30.4 min | too slow | crash |
-| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl) | **5.72 min** | 7.34 min | 14.2 min | too slow | too slow | crash |
-| **BNGsim speedup** |  | **0.55×** [0.27×, 2.0×]<br><sub>faster on 3 of 10</sub> | **0.87×** [0.45×, 2.7×]<br><sub>faster on 3 of 10</sub> | **0.84×** [0.60×, 14×]<br><sub>faster on 3 of 9; 1 too slow</sub> | **10×** [6.9×, 26×]<br><sub>faster on 7 of 7; 3 too slow</sub> | **0.43×** [0.28×, 2.6×]<br><sub>faster on 1 of 8; 2 crash</sub> |
+| [Imoto 2026](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl) | **5.72 min** | 7.34 min | 14.2 min | too slow | too slow | did not converge |
+| **BNGsim speedup** |  | **0.55×** [0.27×, 2.0×]<br><sub>faster on 3 of 10</sub> | **0.87×** [0.45×, 2.7×]<br><sub>faster on 3 of 10</sub> | **0.84×** [0.60×, 14×]<br><sub>faster on 3 of 9; 1 too slow</sub> | **10×** [6.9×, 26×]<br><sub>faster on 7 of 7; 3 too slow</sub> | **0.43×** [0.28×, 2.6×]<br><sub>faster on 1 of 8; 1 crash, 1 did not converge</sub> |
 
 </details>
 
@@ -190,34 +190,34 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 
 | model | BNGsim | run_network | libRoadRunner | COPASI | AMICI |
 |---|--:|--:|--:|--:|--:|
-| [Gardner 2000](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | **157 ms** | 1.36 s | crash | crash | 283 ms |
+| [Gardner 2000](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | **157 ms** | 1.36 s | wrong answer | wrong answer | 283 ms |
 | [Dreisigmeyer 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl) | 111 ms | 1.64 s | **79.0 ms** | 190 ms | 135 ms |
 | [Hlavacek 2001](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl) | 22.4 ms | 189 ms | **1.35 ms** | 26.7 ms | 23.3 ms |
 | [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl) | 24.3 ms | 119 ms | **2.00 ms** | 49.2 ms | 29.6 ms |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | 102 ms | 463 ms | crash | crash | **81.1 ms** |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl) | 611 ms | 2.35 s | **258 ms** | crash | 317 ms |
-| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl) | **829 ms** | 2.38 s | crash | 14.1 s | 1.18 s |
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | 663 ms | 3.96 s | crash | crash | **424 ms** |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 182 ms | 848 ms | **139 ms** | 5.90 min | crash |
-| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl) | 5.53 s | 18.5 s | crash | crash | **1.69 s** |
-| **BNGsim speedup** |  | **4.8×** [2.9×, 15×]<br><sub>faster on 10 of 10</sub> | **0.42×** [0.060×, 0.77×]<br><sub>faster on 0 of 5; 5 crash</sub> | **2.0×** [1.2×, 1950×]<br><sub>faster on 5 of 5; 5 crash</sub> | **1.0×** [0.30×, 1.8×]<br><sub>faster on 5 of 9; 1 crash</sub> |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | 102 ms | 463 ms | wrong answer | did not converge | **81.1 ms** |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl) | 611 ms | 2.35 s | **258 ms** | did not converge | 317 ms |
+| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl) | **829 ms** | 2.38 s | wrong answer | 14.1 s | 1.18 s |
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | 663 ms | 3.96 s | wrong answer | did not converge | **424 ms** |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 182 ms | 848 ms | **139 ms** | 5.90 min | wrong answer |
+| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl) | 5.53 s | 18.5 s | did not converge | did not converge | **1.69 s** |
+| **BNGsim speedup** |  | **4.8×** [2.9×, 15×]<br><sub>faster on 10 of 10</sub> | **0.42×** [0.060×, 0.77×]<br><sub>faster on 0 of 5; 1 did not converge, 4 wrong answer</sub> | **2.0×** [1.2×, 1950×]<br><sub>faster on 5 of 5; 4 did not converge, 1 wrong answer</sub> | **1.0×** [0.30×, 1.8×]<br><sub>faster on 5 of 9; 1 wrong answer</sub> |
 
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
 | model | BNGsim | run_network | libRoadRunner | COPASI | AMICI |
 |---|--:|--:|--:|--:|--:|
-| [Gardner 2000](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | **1.28 s** | 2.10 s | crash | crash | 28.9 s |
+| [Gardner 2000](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | **1.28 s** | 2.10 s | wrong answer | wrong answer | 28.9 s |
 | [Dreisigmeyer 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl) | 1.14 s | 2.27 s | **805 ms** | 891 ms | 28.4 s |
 | [Hlavacek 2001](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl) | 1.59 s | 1.40 s | 1.33 s | **1.32 s** | 28.1 s |
 | [McMillan 2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl) | 1.31 s | **1.07 s** | 1.08 s | 1.10 s | 27.9 s |
-| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | 2.19 s | **1.87 s** | crash | crash | 30.5 s |
-| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl) | 5.19 s | **4.13 s** | 6.99 s | crash | 39.0 s |
-| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl) | 1.64 min | **48.5 s** | crash | 1.03 min | 1.83 min |
-| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | **8.43 s** | 10.1 s | crash | crash | 44.4 s |
-| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 9.36 s | **4.02 s** | 39.4 s | 6.36 min | crash |
-| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl) | **40.9 s** | 42.3 s | crash | crash | 4.15 min |
-| **BNGsim speedup** |  | **0.87×** [0.43×, 2.0×]<br><sub>faster on 4 of 10</sub> | **0.84×** [0.71×, 4.2×]<br><sub>faster on 2 of 5; 5 crash</sub> | **0.83×** [0.63×, 41×]<br><sub>faster on 1 of 5; 5 crash</sub> | **14×** [1.1×, 25×]<br><sub>faster on 9 of 9; 1 crash</sub> |
+| [Lipniacki 2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | 2.19 s | **1.87 s** | wrong answer | did not converge | 30.5 s |
+| [Kocieniewski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl) | 5.19 s | **4.13 s** | 6.99 s | did not converge | 39.0 s |
+| [Michalski 2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl) | 1.64 min | **48.5 s** | wrong answer | 1.03 min | 1.83 min |
+| [Dushek 2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | **8.43 s** | 10.1 s | wrong answer | did not converge | 44.4 s |
+| [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 9.36 s | **4.02 s** | 39.4 s | 6.36 min | wrong answer |
+| [Barua 2013](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl) | **40.9 s** | 42.3 s | did not converge | did not converge | 4.15 min |
+| **BNGsim speedup** |  | **0.87×** [0.43×, 2.0×]<br><sub>faster on 4 of 10</sub> | **0.84×** [0.71×, 4.2×]<br><sub>faster on 2 of 5; 1 did not converge, 4 wrong answer</sub> | **0.83×** [0.63×, 41×]<br><sub>faster on 1 of 5; 4 did not converge, 1 wrong answer</sub> | **14×** [1.1×, 25×]<br><sub>faster on 9 of 9; 1 wrong answer</sub> |
 
 </details>
 
@@ -444,44 +444,44 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 
 | model | BNGsim | run_network | COPASI | AMICI |
 |---|--:|--:|--:|--:|
-| [Jaruszewicz-Blonska 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | **15.5 ms** | 277 ms | crash | 31.3 ms |
+| [Jaruszewicz-Blonska 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | **15.5 ms** | 277 ms | wrong answer | 31.3 ms |
 | [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | **10.5 ms** | 235 ms | crash | 28.0 ms |
-| [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | **5.56 ms** | 147 ms | crash | 19.8 ms |
+| [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | **5.56 ms** | 147 ms | wrong answer | 19.8 ms |
 | [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | **53.1 ms** | 1.18 s | – | 112 ms |
 | [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | **21.7 ms** | 315 ms | – | 63.3 ms |
 | [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | **185 ms** | 3.59 s | too slow | 646 ms |
-| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | **56.8 ms** | 884 ms | crash | 271 ms |
+| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | **56.8 ms** | 884 ms | wrong answer | 271 ms |
 | [Rukhlenko 2022 (SKMEL-133)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl) | **372 ms** | 8.80 s | – | 576 ms |
 | [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | **92.7 ms** | 3.74 s | too slow | 225 ms |
 | [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | **2.85 s** | 38.7 s | – | 3.35 s |
 | [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | **312 ms** | 3.53 s | – | 635 ms |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | **5.56 s** | 1.52 min | – | 6.71 s |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | **619 ms** | 7.99 s | – | 1.32 s |
-| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl) | **8.72 s** | 1.90 min | too slow | crash |
+| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl) | **8.72 s** | 1.90 min | too slow | did not converge |
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | **6.00 s** | 2.81 min | too slow | 19.5 s |
-| **BNGsim speedup** |  | **18×** [11×, 40×]<br><sub>faster on 15 of 15</sub> | no time to compare<br><sub>4 too slow, 4 crash</sub> | **2.3×** [1.2×, 4.8×]<br><sub>faster on 14 of 14; 1 crash</sub> |
+| **BNGsim speedup** |  | **18×** [11×, 40×]<br><sub>faster on 15 of 15; time estimated from plain runs</sub> | no time to compare<br><sub>4 too slow, 1 crash, 3 wrong answer</sub> | **2.3×** [1.2×, 4.8×]<br><sub>faster on 14 of 14; 1 did not converge</sub> |
 
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
 | model | BNGsim | run_network | COPASI | AMICI |
 |---|--:|--:|--:|--:|
-| [Jaruszewicz-Blonska 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | 2.71 s | **1.11 s** | crash | 32.1 s |
+| [Jaruszewicz-Blonska 2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | 2.71 s | **1.11 s** | wrong answer | 32.1 s |
 | [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | 4.26 s | **1.47 s** | crash | 30.1 s |
-| [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | 3.99 s | **1.31 s** | crash | 29.7 s |
+| [Erickson 2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | 3.99 s | **1.31 s** | wrong answer | 29.7 s |
 | [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | 3.68 s | **3.04 s** | – | 30.7 s |
 | [Kirsch 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | 3.80 s | **1.65 s** | – | 30.6 s |
 | [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | 15.3 s | **5.80 s** | too slow | 48.3 s |
-| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | 15.1 s | **2.76 s** | crash | 47.5 s |
+| [Salazar-Cavazos 2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | 15.1 s | **2.76 s** | wrong answer | 47.5 s |
 | [Rukhlenko 2022 (SKMEL-133)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl) | **7.92 s** | 10.6 s | – | 51.3 s |
 | [Barua 2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 15.6 s | **7.24 s** | too slow | 57.0 s |
 | [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | **19.5 s** | 41.1 s | – | 54.2 s |
 | [Rukhlenko 2022 (TrkA)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | 15.7 s | **5.67 s** | – | 50.1 s |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | **19.8 s** | 1.61 min | – | 1.19 min |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | 15.1 s | **10.9 s** | – | 1.21 min |
-| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl) | **15.9 s** | 1.90 min | too slow | crash |
+| [Lang 2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl) | **15.9 s** | 1.90 min | too slow | did not converge |
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | **52.2 s** | 2.95 min | too slow | 5.35 min |
-| **BNGsim speedup** |  | **0.46×** [0.18×, 7.2×]<br><sub>faster on 5 of 15</sub> | no time to compare<br><sub>4 too slow, 4 crash</sub> | **5.4×** [2.8×, 12×]<br><sub>faster on 14 of 14; 1 crash</sub> |
+| **BNGsim speedup** |  | **0.46×** [0.18×, 7.2×]<br><sub>faster on 5 of 15; time estimated from plain runs</sub> | no time to compare<br><sub>4 too slow, 1 crash, 3 wrong answer</sub> | **5.4×** [2.8×, 12×]<br><sub>faster on 14 of 14; 1 did not converge</sub> |
 
 </details>
 
@@ -512,7 +512,7 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | – | crash |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | – | crash |
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | 6.04 s | **6.01 s** |
-| **BNGsim speedup** |  | **5.0×** [1.0×, 22×]<br><sub>faster on 9 of 10</sub> |
+| **BNGsim speedup** |  | **5.0×** [1.0×, 22×]<br><sub>faster on 9 of 10; times not checked for correctness</sub> |
 
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
@@ -533,7 +533,7 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | – | crash |
 | [Rukhlenko 2022 (TrkB)](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | – | crash |
 | [Blinov 2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | **52.4 s** | 5.12 min |
-| **BNGsim speedup** |  | **6.9×** [3.2×, 12×]<br><sub>faster on 10 of 10</sub> |
+| **BNGsim speedup** |  | **6.9×** [3.2×, 12×]<br><sub>faster on 10 of 10; times not checked for correctness</sub> |
 
 </details>
 
@@ -598,7 +598,7 @@ This suite tests forward sensitivity analysis of SBML models from the PEtab benc
 | [Bachmann 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml) | **1.08 s** | 1.70 s | 1.26 s |
 | [Smith 2013](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml) | 14.1 s | 11.3 s | **6.77 s** |
 | [Lucarelli 2018](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml) | **1.11 s** | 3.09 s | 1.70 s |
-| **BNGsim speedup** |  | **2.7×** [0.80×, 3.8×]<br><sub>faster on 9 of 10</sub> | **1.6×** [0.48×, 2.5×]<br><sub>faster on 8 of 10</sub> |
+| **BNGsim speedup** |  | **2.7×** [0.80×, 3.8×]<br><sub>faster on 9 of 10; time estimated from plain runs</sub> | **1.6×** [0.48×, 2.5×]<br><sub>faster on 8 of 10</sub> |
 
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
@@ -615,7 +615,7 @@ This suite tests forward sensitivity analysis of SBML models from the PEtab benc
 | [Bachmann 2011](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml) | 3.23 s | **2.33 s** | 37.6 s |
 | [Smith 2013](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml) | 28.0 s | **11.5 s** | 53.6 s |
 | [Lucarelli 2018](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml) | **3.27 s** | 5.03 s | 46.4 s |
-| **BNGsim speedup** |  | **0.30×** [0.099×, 1.5×]<br><sub>faster on 1 of 10</sub> | **15×** [1.9×, 41×]<br><sub>faster on 10 of 10</sub> |
+| **BNGsim speedup** |  | **0.30×** [0.099×, 1.5×]<br><sub>faster on 1 of 10; time estimated from plain runs</sub> | **15×** [1.9×, 41×]<br><sub>faster on 10 of 10</sub> |
 
 </details>
 

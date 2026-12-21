@@ -59,14 +59,14 @@ def _kind(median: float | None) -> str:
 
 def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
     """The figure as SVG text; empty where there is nothing to compare."""
-    measures = [m for m in P.MEASURES if any(m in g.measures for g in groups)]
+    measures = [m for m in P.MEASURES if any(m in g.measures for g in groups)] or [P.REPEAT]
     rows = []  # (label, count, {measure: (Summary, line names)})
     for g in groups:
         for c in g.columns:
             per = {m: g.summary(m, c) for m in measures if m in g.measures}
             if any(s.n for s in per.values()):
-                s = per[P.REPEAT]
-                total = s.n + sum(s.missing.values())
+                s = next(x for x in per.values() if x.n)
+                total = s.n + sum(s.missing.values()) + sum(s.bngsim_missing.values())
                 rows.append((f"{g.title}{P._qualifier(g)} · {P.COLUMNS[c]}",
                              f"{s.n}/{total}" if total != s.n else f"{s.n}", per, g, c))
     if not rows and not sweeps:
@@ -89,7 +89,7 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
            'role="img" aria-labelledby="t d">',
            "<title id=\"t\">BNGsim's speedup over each simulator, model by model</title>",
            "<desc id=\"d\">Each row compares BNGsim with one simulator in one suite. Each "
-           "dot is a model at the other simulator's time divided by BNGsim's, on a log "
+           "dot is a case at the other simulator's time divided by BNGsim's, on a log "
            "scale; the mark is the median; right of the 1× line, BNGsim was faster.</desc>",
            f"<style>{STYLE.strip()}</style>",
            f'<rect class="bg" fill="#fcfcfb" width="{_f(width)}" height="{_f(height)}"/>']
@@ -145,7 +145,7 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
                            f"<title>{escape(name)}: {P.ratio(r)}</title></circle>")
             xm = x_of(p, s.median)
             tip = (f"{g.title} vs {P.COLUMNS[c]}, {P.MEASURES[m][0].lower()}: median "
-                   f"{P.ratio(s.median)} over {s.n} models, lowest {P.ratio(s.low)}, highest "
+                   f"{P.ratio(s.median)} over {s.n} cases, lowest {P.ratio(s.low)}, highest "
                    f"{P.ratio(s.high)}; BNGsim faster on {s.faster} of {s.n}"
                    + (f"; {P.missing_text(s.missing)}" if s.missing else ""))
             out.append(f'<path class="{_kind(s.median)}" fill="{FILL[_kind(s.median)]}" d="M{_f(xm)} {_f(cy - 5.5)}l4 5.5l-4 '

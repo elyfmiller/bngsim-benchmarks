@@ -1,6 +1,7 @@
 # Status
 
-These are the results for bngsim 0.20.0, published 2026-12-16. This is the newest release on PyPI (checked 2026-12-16). 13 suites are out of date: something they depend on has changed since they were run, such as a newer version of a simulator; [status.md](status.md) says what for each.
+These are the results for bngsim 0.20.0, published 2026-12-16. This is the newest release on PyPI (checked 2026-12-16). 13 suites are out of date: something they depend on has changed since they were run, such as a newer version of a simulator; the table says what for each.
+
 The newest bngsim release on PyPI is 0.20.0 (checked on 2026-12-16). We skipped 0.17.3 on purpose ([skipped-releases.json](skipped-releases.json)), so no results are out of date because of it.
 
 | suite | models | tests | bngsim, published | BNGsim's result | status |

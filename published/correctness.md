@@ -4,7 +4,7 @@ How an answer is judged: a test runs one model with BNGsim and with every other 
 
 In the tables, ✓ means correct; a word says what went wrong otherwise; – means the simulator does not apply to the model. A simulator run in several modes on one test (AMICI's Newton solver, for example) is counted once, by its default mode. Every failure of another simulator is listed, with its report to the simulator's developers, in [reference-failures.md](reference-failures.md).
 
-We checked BNGsim's answers in 185 tests of 130 models in 13 suites. Each test runs one model with BNGsim and with every reference simulator that can run it. Every time in these results is for an answer that passed this check.
+We checked BNGsim's answers in 185 tests of 130 models in 13 suites. Each test runs one model with BNGsim and with every reference simulator that can run it. Speed is compared only on answers that passed this check, except where a timing table says a time could not be checked.
 
 - BNGsim was correct in 185 of 185 tests. In 140 of these tests, every reference simulator agreed with BNGsim. In 43, a reference simulator failed (it crashed, timed out or was contradicted by two other simulators), and the others agreed with BNGsim. In 2, a review traced every disagreement to a reference simulator or to a difference in conventions ([attributions.yaml](attributions.yaml)).
 - BNGsim was never wrong. A result counts as wrong if a disagreement stands or if BNGsim fails or runs out of time.

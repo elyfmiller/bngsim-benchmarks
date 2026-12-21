@@ -28,11 +28,17 @@ The words the pages in this directory use.
 
 **One run from scratch**: Loading the model, compiling it where the simulator does, and running it once; for a BioNetGen model, the network generation by BNG2.pl that every simulator reading it needs is included too. What a single simulation costs.
 
+**Case**: One comparison of two times: one model, or one model in one setting where a suite runs it more than one way, or one model at one PSA population level.
+
+**Not checked**: A time compared although no correctness test checked that answer: a whole fit (each fit may end at a different point; the same model's objective function is checked at fixed points) or AMICI's adjoint gradient.
+
+**Estimated**: A time computed rather than measured: central finite differences, 2N of the simulator's measured plain runs for N parameters.
+
 **Speedup**: The other simulator's time divided by BNGsim's on the same model. Above 1× means BNGsim was faster: 3× means the other simulator took three times as long. Below 1× means BNGsim was slower.
 
-**Median [lowest, highest]**: How the speedups over a suite's models are summarized: the middle value, and the smallest and largest. With an even number of models the median is the geometric mean of the middle two. Only models where both simulators gave a correct answer are included.
+**Median [lowest, highest]**: How the speedups over a suite's cases are summarized: the middle value, and the smallest and largest. With an even number of cases the median is the geometric mean of the middle two. Only cases where both simulators gave a correct answer are included.
 
-**Faster on k of n**: On how many of the n compared models BNGsim's time was shorter.
+**Faster on k of n**: In how many of the n compared cases BNGsim's time was shorter.
 
 **Sweep**: BNGsim and one other simulator run on every model of a large collection (a corpus), such as BioModels. Not counted in the suites' totals.
 

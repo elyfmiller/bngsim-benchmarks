@@ -150,12 +150,12 @@ def _speed_td(s: P.Summary | None, column: str = "") -> str:
     if not s:
         return "<td></td>"
     if not s.n:
-        return (f'<td class="s"><small>no time to compare</small>'
-                f"<small>{escape(P.missing_text(s.missing))}</small></td>")
+        return ('<td class="s"><small>no time to compare</small>'
+                + "".join(f"<small>{escape(n)}</small>" for n in P.notes_of(s)) + "</td>")
     kind = {"faster": "fast", "slower": "slow"}.get(P.direction(s.median), "")
     tip = "; ".join(f"{n}: {P.ratio(r)}" for n, r in zip(s.names, s.ratios))
     rng = f" [{P.ratio(s.low)}, {P.ratio(s.high)}]" if s.n > 1 else ""
-    miss = f"<small>{escape(P.missing_text(s.missing))}</small>" if s.missing else ""
+    miss = "".join(f"<small>{escape(n)}</small>" for n in P.notes_of(s))
     return (f'<td class="s {kind}" data-v="{s.median:.6g}" title="{escape(tip)}">'
             f"<span class=\"top\"><strong>{P.ratio(s.median)}</strong>{rng}</span>"
             f"<small>faster on {s.faster} of {s.n}</small>{miss}</td>")
@@ -227,9 +227,11 @@ def _sweeps(comps: list[P.SweepComparison]) -> str:
                      f'<td class="s {kind}" data-v="{c.median:.6g}"><span class="top"><strong>'
                      f"{P.ratio(c.median)}</strong> [{P.ratio(c.p10)}, {P.ratio(c.p90)}]</span></td>",
                      f'<td class="n" data-v="{c.faster / c.n:.4f}">'
-                     f"{escape(P.share(c.faster, c.n))}</td>"])
+                     f"{escape(P.share(c.faster, c.n))}</td>",
+                     f'<td class="note">{escape(c.excluded_text)}</td>'])
     return _table(["sweep", "compared with", "models compared",
-                   "BNGsim speedup: median [10th, 90th percentile]", "BNGsim faster on"], rows)
+                   "BNGsim speedup: median [10th, 90th percentile]", "BNGsim faster on",
+                   "not compared, and why"], rows)
 
 
 def report(idx: dict[str, Any], published: Path | None, snaps: dict[Path, S.Snapshot],
@@ -293,15 +295,18 @@ def report(idx: dict[str, Any], published: Path | None, snaps: dict[Path, S.Snap
                      + _p(P.tally_sentence(groups, m))
                      + _speed_matrix(groups, m) + _p(extra, "note") + "</section>")
         if forest:
-            b.append("<figure>" + forest + "<figcaption>Each dot is one model; the mark is "
-                     "the median; dots right of the 1× line are models on which BNGsim was "
-                     "faster. Point at a dot or a mark for its numbers.</figcaption></figure>")
+            b.append("<figure>" + forest + "<figcaption>Each dot is one case (a model, or a "
+                     "model in one setting); the diamond is the median; dots right of the 1× "
+                     "line are cases where BNGsim was faster. Point at a dot or a diamond for "
+                     "its numbers.</figcaption></figure>")
     if comps:
         b += ['<h2 id="sweeps">Sweeps: large collections of models</h2>',
               _p("A sweep runs BNGsim and one other simulator on every model of a large "
                  "collection, such as BioModels, and compares the repeat-run times of the "
                  "models on which they agreed. The brackets give the 10th and 90th "
-                 "percentiles of the ratios: 80% of the models lie between them. Sweeps "
+                 "percentiles of the ratios: 80% of the models lie between them. The last "
+                 "column says how many models were not compared, and why, BNGsim's own "
+                 "failures first. Sweeps "
                  "are not counted in the correctness totals. The figures for each sweep "
                  f"are on [{P.TIMING_PAGE}]({P.TIMING_PAGE}#sweeps)."),
               _sweeps(comps)]

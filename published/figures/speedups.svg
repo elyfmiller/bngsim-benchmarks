@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1107.2 909" width="1107.2" height="909" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' font-size="11" role="img" aria-labelledby="t d">
 <title id="t">BNGsim's speedup over each simulator, model by model</title>
-<desc id="d">Each row compares BNGsim with one simulator in one suite. Each dot is a model at the other simulator's time divided by BNGsim's, on a log scale; the mark is the median; right of the 1× line, BNGsim was faster.</desc>
+<desc id="d">Each row compares BNGsim with one simulator in one suite. Each dot is a case at the other simulator's time divided by BNGsim's, on a log scale; the mark is the median; right of the 1× line, BNGsim was faster.</desc>
 <style>.bg{fill:#fcfcfb}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.mute{fill:#898781}
 .grid{stroke:#e1e0d9}.axis{stroke:#c3c2b7}.one{stroke:#52514e}.band{fill:#f3f2ee}
 .dot{fill:#52514e;fill-opacity:.55}.range{stroke:#898781}
@@ -61,23 +61,23 @@
 <circle class="dot" fill="#52514e" cx="526.3" cy="65.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 18×</title></circle>
 <circle class="dot" fill="#52514e" cx="527.4" cy="65.5" r="2.6"><title>Kirsch 2020 (binding): 19×</title></circle>
 <circle class="dot" fill="#52514e" cx="541.8" cy="65.5" r="2.6"><title>Zhang 2023: 37×</title></circle>
-<path class="fast" fill="#2a78d6" d="M522.3 60l4 5.5l-4 5.5l-4 -5.5z"><title>fit-net vs run_network, repeat runs: median 15× over 10 models, lowest 9.0×, highest 37×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M522.3 60l4 5.5l-4 5.5l-4 -5.5z"><title>fit-net vs run_network, repeat runs: median 15× over 10 cases, lowest 9.0×, highest 37×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="69.5">15×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="73" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="84.5" text-anchor="end">fit-net (one whole fit) · run_network</text>
 <text class="mute" fill="#898781" x="355.2" y="84.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
-<line class="range" stroke="#898781" x1="489.1" x2="515.3" y1="80.5" y2="80.5" stroke-width="1.5"/>
-<circle class="dot" fill="#52514e" cx="489.1" cy="80.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 3.3×</title></circle>
-<circle class="dot" fill="#52514e" cx="489.4" cy="80.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 3.3×</title></circle>
-<circle class="dot" fill="#52514e" cx="492.7" cy="80.5" r="2.6"><title>Kirsch 2020 (binding): 3.9×</title></circle>
-<circle class="dot" fill="#52514e" cx="494.2" cy="80.5" r="2.6"><title>Kirsch 2020 (phosphorylation): 4.2×</title></circle>
-<circle class="dot" fill="#52514e" cx="496.7" cy="80.5" r="2.6"><title>Lin 2021: 4.7×</title></circle>
-<circle class="dot" fill="#52514e" cx="498.3" cy="80.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 5.0×</title></circle>
-<circle class="dot" fill="#52514e" cx="504.6" cy="80.5" r="2.6"><title>Salazar-Cavazos 2019: 6.7×</title></circle>
-<circle class="dot" fill="#52514e" cx="506.9" cy="80.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 7.5×</title></circle>
-<circle class="dot" fill="#52514e" cx="515.3" cy="80.5" r="2.6"><title>Erickson 2019: 11×</title></circle>
-<path class="fast" fill="#2a78d6" d="M496.7 75l4 5.5l-4 5.5l-4 -5.5z"><title>fit-net vs run_network, repeat runs: median 4.7× over 9 models, lowest 3.3×, highest 11×; BNGsim faster on 9 of 9; 1 too slow</title></path>
-<text class="ink2" fill="#52514e" x="669.2" y="84.5">4.7×</text>
+<line class="range" stroke="#898781" x1="879.1" x2="905.3" y1="80.5" y2="80.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="879.1" cy="80.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="879.4" cy="80.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="882.7" cy="80.5" r="2.6"><title>Kirsch 2020 (binding): 3.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="884.2" cy="80.5" r="2.6"><title>Kirsch 2020 (phosphorylation): 4.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="886.7" cy="80.5" r="2.6"><title>Lin 2021: 4.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="888.3" cy="80.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 5.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="894.6" cy="80.5" r="2.6"><title>Salazar-Cavazos 2019: 6.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="896.9" cy="80.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 7.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="905.3" cy="80.5" r="2.6"><title>Erickson 2019: 11×</title></circle>
+<path class="fast" fill="#2a78d6" d="M886.7 75l4 5.5l-4 5.5l-4 -5.5z"><title>fit-net vs run_network, one run from scratch: median 4.7× over 9 cases, lowest 3.3×, highest 11×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="84.5">4.7×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="99.5" text-anchor="end">ode-net · run_network</text>
 <text class="mute" fill="#898781" x="355.2" y="99.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
 <line class="range" stroke="#898781" x1="481.2" x2="579.5" y1="95.5" y2="95.5" stroke-width="1.5"/>
@@ -91,7 +91,7 @@
 <circle class="dot" fill="#52514e" cx="561.1" cy="95.5" r="2.6"><title>Imoto 2026: 91×</title></circle>
 <circle class="dot" fill="#52514e" cx="562.2" cy="95.5" r="2.6"><title>Fröhlich 2023: 96×</title></circle>
 <circle class="dot" fill="#52514e" cx="579.5" cy="95.5" r="2.6"><title>Zhang 2023: 212×</title></circle>
-<path class="fast" fill="#2a78d6" d="M514.6 90l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs run_network, repeat runs: median 11× over 10 models, lowest 2.3×, highest 212×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M514.6 90l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs run_network, repeat runs: median 11× over 10 cases, lowest 2.3×, highest 212×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="99.5">11×</text>
 <line class="range" stroke="#898781" x1="824.6" x2="867.8" y1="95.5" y2="95.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="824.6" cy="95.5" r="2.6"><title>Faeder 2003: 0.27×</title></circle>
@@ -104,7 +104,7 @@
 <circle class="dot" fill="#52514e" cx="858.2" cy="95.5" r="2.6"><title>Fröhlich 2023: 1.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="858.6" cy="95.5" r="2.6"><title>Imoto 2026: 1.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="867.8" cy="95.5" r="2.6"><title>Zhang 2023: 2.0×</title></circle>
-<path class="slow" fill="#e34948" d="M840.3 90l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs run_network, one run from scratch: median 0.55× over 10 models, lowest 0.27×, highest 2.0×; BNGsim faster on 3 of 10</title></path>
+<path class="slow" fill="#e34948" d="M840.3 90l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs run_network, one run from scratch: median 0.55× over 10 cases, lowest 0.27×, highest 2.0×; BNGsim faster on 3 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="99.5">0.55×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="114.5" text-anchor="end">ode-net · libRoadRunner</text>
 <text class="mute" fill="#898781" x="355.2" y="114.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -119,7 +119,7 @@
 <circle class="dot" fill="#52514e" cx="492.6" cy="110.5" r="2.6"><title>Zhang 2023: 3.9×</title></circle>
 <circle class="dot" fill="#52514e" cx="525.3" cy="110.5" r="2.6"><title>Fröhlich 2023: 17×</title></circle>
 <circle class="dot" fill="#52514e" cx="546" cy="110.5" r="2.6"><title>Imoto 2026: 45×</title></circle>
-<path class="fast" fill="#2a78d6" d="M483 105l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs libRoadRunner, repeat runs: median 2.5× over 10 models, lowest 0.97×, highest 45×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M483 105l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs libRoadRunner, repeat runs: median 2.5× over 10 cases, lowest 0.97×, highest 45×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="114.5">2.5×</text>
 <line class="range" stroke="#898781" x1="835.8" x2="875.1" y1="110.5" y2="110.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="835.8" cy="110.5" r="2.6"><title>Kocieniewski 2013: 0.45×</title></circle>
@@ -132,7 +132,7 @@
 <circle class="dot" fill="#52514e" cx="855.7" cy="110.5" r="2.6"><title>Zhang 2023: 1.1×</title></circle>
 <circle class="dot" fill="#52514e" cx="872.9" cy="110.5" r="2.6"><title>Imoto 2026: 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="875.1" cy="110.5" r="2.6"><title>Fröhlich 2023: 2.7×</title></circle>
-<path class="slow" fill="#e34948" d="M850.1 105l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs libRoadRunner, one run from scratch: median 0.87× over 10 models, lowest 0.45×, highest 2.7×; BNGsim faster on 3 of 10</title></path>
+<path class="slow" fill="#e34948" d="M850.1 105l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs libRoadRunner, one run from scratch: median 0.87× over 10 cases, lowest 0.45×, highest 2.7×; BNGsim faster on 3 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="114.5">0.87×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="129.5" text-anchor="end">ode-net · COPASI</text>
 <text class="mute" fill="#898781" x="355.2" y="129.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
@@ -146,7 +146,7 @@
 <circle class="dot" fill="#52514e" cx="572.5" cy="125.5" r="2.6"><title>Kocieniewski 2013: 154×</title></circle>
 <circle class="dot" fill="#52514e" cx="587.9" cy="125.5" r="2.6"><title>Zhang 2023: 312×</title></circle>
 <circle class="dot" fill="#52514e" cx="613.1" cy="125.5" r="2.6"><title>Fröhlich 2023: 994×</title></circle>
-<path class="fast" fill="#2a78d6" d="M545.6 120l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs COPASI, repeat runs: median 45× over 9 models, lowest 8.2×, highest 994×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<path class="fast" fill="#2a78d6" d="M545.6 120l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs COPASI, repeat runs: median 45× over 9 cases, lowest 8.2×, highest 994×; BNGsim faster on 9 of 9; 1 too slow</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="129.5">45×</text>
 <line class="range" stroke="#898781" x1="842.2" x2="910.2" y1="125.5" y2="125.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="842.2" cy="125.5" r="2.6"><title>Barua 2007: 0.60×</title></circle>
@@ -158,7 +158,7 @@
 <circle class="dot" fill="#52514e" cx="856.7" cy="125.5" r="2.6"><title>Faeder 2003: 1.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="881.5" cy="125.5" r="2.6"><title>Zhang 2023: 3.7×</title></circle>
 <circle class="dot" fill="#52514e" cx="910.2" cy="125.5" r="2.6"><title>Fröhlich 2023: 14×</title></circle>
-<path class="slow" fill="#e34948" d="M849.5 120l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs COPASI, one run from scratch: median 0.84× over 9 models, lowest 0.60×, highest 14×; BNGsim faster on 3 of 9; 1 too slow</title></path>
+<path class="slow" fill="#e34948" d="M849.5 120l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs COPASI, one run from scratch: median 0.84× over 9 cases, lowest 0.60×, highest 14×; BNGsim faster on 3 of 9; 1 too slow</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="129.5">0.84×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="144.5" text-anchor="end">ode-net · AMICI</text>
 <text class="mute" fill="#898781" x="355.2" y="144.5" text-anchor="end"><title>models compared, of those both simulators ran</title>7/10</text>
@@ -170,7 +170,7 @@
 <circle class="dot" fill="#52514e" cx="488.6" cy="140.5" r="2.6"><title>Kocieniewski 2013: 3.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="488.8" cy="140.5" r="2.6"><title>Lang 2024: 3.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="498.3" cy="140.5" r="2.6"><title>Blinov 2006: 5.0×</title></circle>
-<path class="fast" fill="#2a78d6" d="M486.5 135l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs AMICI, repeat runs: median 2.9× over 7 models, lowest 1.2×, highest 5.0×; BNGsim faster on 7 of 7; 3 too slow</title></path>
+<path class="fast" fill="#2a78d6" d="M486.5 135l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs AMICI, repeat runs: median 2.9× over 7 cases, lowest 1.2×, highest 5.0×; BNGsim faster on 7 of 7; 3 too slow</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="144.5">2.9×</text>
 <line class="range" stroke="#898781" x1="895.3" x2="923.5" y1="140.5" y2="140.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="895.3" cy="140.5" r="2.6"><title>Kocieniewski 2013: 6.9×</title></circle>
@@ -180,7 +180,7 @@
 <circle class="dot" fill="#52514e" cx="906.4" cy="140.5" r="2.6"><title>Faeder 2003: 12×</title></circle>
 <circle class="dot" fill="#52514e" cx="914.8" cy="140.5" r="2.6"><title>Lipniacki 2008: 17×</title></circle>
 <circle class="dot" fill="#52514e" cx="923.5" cy="140.5" r="2.6"><title>Lang 2024: 26×</title></circle>
-<path class="fast" fill="#2a78d6" d="M903.3 135l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs AMICI, one run from scratch: median 10× over 7 models, lowest 6.9×, highest 26×; BNGsim faster on 7 of 7; 3 too slow</title></path>
+<path class="fast" fill="#2a78d6" d="M903.3 135l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs AMICI, one run from scratch: median 10× over 7 cases, lowest 6.9×, highest 26×; BNGsim faster on 7 of 7; 3 too slow</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="144.5">10×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="159.5" text-anchor="end">ode-net · BNG3</text>
 <text class="mute" fill="#898781" x="355.2" y="159.5" text-anchor="end"><title>models compared, of those both simulators ran</title>8/10</text>
@@ -193,7 +193,7 @@
 <circle class="dot" fill="#52514e" cx="543.1" cy="155.5" r="2.6"><title>Barua 2007: 40×</title></circle>
 <circle class="dot" fill="#52514e" cx="553.7" cy="155.5" r="2.6"><title>Lang 2024: 65×</title></circle>
 <circle class="dot" fill="#52514e" cx="586.1" cy="155.5" r="2.6"><title>Zhang 2023: 287×</title></circle>
-<path class="fast" fill="#2a78d6" d="M524.2 150l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs BNG3, repeat runs: median 17× over 8 models, lowest 6.5×, highest 287×; BNGsim faster on 8 of 8; 2 crash</title></path>
+<path class="fast" fill="#2a78d6" d="M524.2 150l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs BNG3, repeat runs: median 17× over 8 cases, lowest 6.5×, highest 287×; BNGsim faster on 8 of 8; 1 crash, 1 did not converge</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="159.5">17×</text>
 <line class="range" stroke="#898781" x1="825.6" x2="873.5" y1="155.5" y2="155.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="825.6" cy="155.5" r="2.6"><title>Faeder 2003: 0.28×</title></circle>
@@ -204,7 +204,7 @@
 <circle class="dot" fill="#52514e" cx="846.2" cy="155.5" r="2.6"><title>Lipniacki 2008: 0.73×</title></circle>
 <circle class="dot" fill="#52514e" cx="852.7" cy="155.5" r="2.6"><title>Lang 2024: 0.98×</title></circle>
 <circle class="dot" fill="#52514e" cx="873.5" cy="155.5" r="2.6"><title>Zhang 2023: 2.6×</title></circle>
-<path class="slow" fill="#e34948" d="M834.6 150l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs BNG3, one run from scratch: median 0.43× over 8 models, lowest 0.28×, highest 2.6×; BNGsim faster on 1 of 8; 2 crash</title></path>
+<path class="slow" fill="#e34948" d="M834.6 150l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs BNG3, one run from scratch: median 0.43× over 8 cases, lowest 0.28×, highest 2.6×; BNGsim faster on 1 of 8; 1 crash, 1 did not converge</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="159.5">0.43×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="163" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="174.5" text-anchor="end">ode-sbml · run_network</text>
@@ -219,7 +219,7 @@
 <circle class="dot" fill="#52514e" cx="545.8" cy="170.5" r="2.6"><title>Yuraszeck 2010: 45×</title></circle>
 <circle class="dot" fill="#52514e" cx="552.1" cy="170.5" r="2.6"><title>Ouzounoglou 2014: 60×</title></circle>
 <circle class="dot" fill="#52514e" cx="556.9" cy="170.5" r="2.6"><title>Sass 2009: 75×</title></circle>
-<path class="fast" fill="#2a78d6" d="M535.1 165l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs run_network, repeat runs: median 27× over 9 models, lowest 22×, highest 75×; BNGsim faster on 9 of 9</title></path>
+<path class="fast" fill="#2a78d6" d="M535.1 165l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs run_network, repeat runs: median 27× over 9 cases, lowest 22×, highest 75×; BNGsim faster on 9 of 9</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="174.5">27×</text>
 <line class="range" stroke="#898781" x1="823.2" x2="857.9" y1="170.5" y2="170.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="823.2" cy="170.5" r="2.6"><title>Iwamoto 2011: 0.25×</title></circle>
@@ -231,7 +231,7 @@
 <circle class="dot" fill="#52514e" cx="850.6" cy="170.5" r="2.6"><title>Krohn 2011: 0.89×</title></circle>
 <circle class="dot" fill="#52514e" cx="853.9" cy="170.5" r="2.6"><title>Gianì 2019: 1.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="857.9" cy="170.5" r="2.6"><title>Pappalardo 2016: 1.2×</title></circle>
-<path class="slow" fill="#e34948" d="M838.2 165l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs run_network, one run from scratch: median 0.50× over 9 models, lowest 0.25×, highest 1.2×; BNGsim faster on 2 of 9</title></path>
+<path class="slow" fill="#e34948" d="M838.2 165l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs run_network, one run from scratch: median 0.50× over 9 cases, lowest 0.25×, highest 1.2×; BNGsim faster on 2 of 9</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="174.5">0.50×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="178" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="189.5" text-anchor="end">ode-sbml · libRoadRunner</text>
@@ -247,7 +247,7 @@
 <circle class="dot" fill="#52514e" cx="473.7" cy="185.5" r="2.6"><title>Yuraszeck 2010: 1.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="475.5" cy="185.5" r="2.6"><title>Krohn 2011: 1.8×</title></circle>
 <circle class="dot" fill="#52514e" cx="479.6" cy="185.5" r="2.6"><title>Ouzounoglou 2014: 2.1×</title></circle>
-<path class="fast" fill="#2a78d6" d="M466.6 180l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs libRoadRunner, repeat runs: median 1.2× over 10 models, lowest 0.66×, highest 2.1×; BNGsim faster on 6 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M466.6 180l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs libRoadRunner, repeat runs: median 1.2× over 10 cases, lowest 0.66×, highest 2.1×; BNGsim faster on 6 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="189.5">1.2×</text>
 <line class="range" stroke="#898781" x1="805.7" x2="850.1" y1="185.5" y2="185.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="805.7" cy="185.5" r="2.6"><title>Hat 2016: 0.11×</title></circle>
@@ -260,7 +260,7 @@
 <circle class="dot" fill="#52514e" cx="844.6" cy="185.5" r="2.6"><title>Krohn 2011: 0.67×</title></circle>
 <circle class="dot" fill="#52514e" cx="845.4" cy="185.5" r="2.6"><title>Gianì 2019: 0.70×</title></circle>
 <circle class="dot" fill="#52514e" cx="850.1" cy="185.5" r="2.6"><title>Ouzounoglou 2014: 0.87×</title></circle>
-<path class="slow" fill="#e34948" d="M838.7 180l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs libRoadRunner, one run from scratch: median 0.51× over 10 models, lowest 0.11×, highest 0.87×; BNGsim faster on 0 of 10</title></path>
+<path class="slow" fill="#e34948" d="M838.7 180l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs libRoadRunner, one run from scratch: median 0.51× over 10 cases, lowest 0.11×, highest 0.87×; BNGsim faster on 0 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="189.5">0.51×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="193" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="204.5" text-anchor="end">ode-sbml · COPASI</text>
@@ -276,7 +276,7 @@
 <circle class="dot" fill="#52514e" cx="528.7" cy="200.5" r="2.6"><title>Yuraszeck 2010: 20×</title></circle>
 <circle class="dot" fill="#52514e" cx="531.9" cy="200.5" r="2.6"><title>Sass 2009: 24×</title></circle>
 <circle class="dot" fill="#52514e" cx="543.3" cy="200.5" r="2.6"><title>Ouzounoglou 2014: 40×</title></circle>
-<path class="fast" fill="#2a78d6" d="M519.5 195l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs COPASI, repeat runs: median 13× over 10 models, lowest 6.6×, highest 40×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M519.5 195l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs COPASI, repeat runs: median 13× over 10 cases, lowest 6.6×, highest 40×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="204.5">13×</text>
 <line class="range" stroke="#898781" x1="823.8" x2="867.9" y1="200.5" y2="200.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="823.8" cy="200.5" r="2.6"><title>Hat 2016: 0.26×</title></circle>
@@ -289,7 +289,7 @@
 <circle class="dot" fill="#52514e" cx="864.2" cy="200.5" r="2.6"><title>Gianì 2019: 1.7×</title></circle>
 <circle class="dot" fill="#52514e" cx="866.2" cy="200.5" r="2.6"><title>Krohn 2011: 1.8×</title></circle>
 <circle class="dot" fill="#52514e" cx="867.9" cy="200.5" r="2.6"><title>Ouzounoglou 2014: 2.0×</title></circle>
-<path class="fast" fill="#2a78d6" d="M858.6 195l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs COPASI, one run from scratch: median 1.3× over 10 models, lowest 0.26×, highest 2.0×; BNGsim faster on 6 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M858.6 195l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs COPASI, one run from scratch: median 1.3× over 10 cases, lowest 0.26×, highest 2.0×; BNGsim faster on 6 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="204.5">1.3×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="208" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="219.5" text-anchor="end">ode-sbml · AMICI</text>
@@ -305,7 +305,7 @@
 <circle class="dot" fill="#52514e" cx="484.1" cy="215.5" r="2.6"><title>Yuraszeck 2010: 2.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="498.5" cy="215.5" r="2.6"><title>Sass 2009: 5.1×</title></circle>
 <circle class="dot" fill="#52514e" cx="511.5" cy="215.5" r="2.6"><title>Ouzounoglou 2014: 9.3×</title></circle>
-<path class="fast" fill="#2a78d6" d="M476.1 210l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs AMICI, repeat runs: median 1.8× over 10 models, lowest 1.2×, highest 9.3×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M476.1 210l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs AMICI, repeat runs: median 1.8× over 10 cases, lowest 1.2×, highest 9.3×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="219.5">1.8×</text>
 <line class="range" stroke="#898781" x1="911.6" x2="965.4" y1="215.5" y2="215.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="911.6" cy="215.5" r="2.6"><title>Hat 2016: 15×</title></circle>
@@ -318,7 +318,7 @@
 <circle class="dot" fill="#52514e" cx="956.5" cy="215.5" r="2.6"><title>Yuraszeck 2010: 117×</title></circle>
 <circle class="dot" fill="#52514e" cx="959.1" cy="215.5" r="2.6"><title>Pappalardo 2016: 131×</title></circle>
 <circle class="dot" fill="#52514e" cx="965.4" cy="215.5" r="2.6"><title>Krohn 2011: 175×</title></circle>
-<path class="fast" fill="#2a78d6" d="M949.3 210l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs AMICI, one run from scratch: median 83× over 10 models, lowest 15×, highest 175×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M949.3 210l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs AMICI, one run from scratch: median 83× over 10 cases, lowest 15×, highest 175×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="219.5">83×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="223" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="234.5" text-anchor="end">ode-sbml · BNG3</text>
@@ -333,7 +333,7 @@
 <circle class="dot" fill="#52514e" cx="575.4" cy="230.5" r="2.6"><title>Verma 2016: 176×</title></circle>
 <circle class="dot" fill="#52514e" cx="585.8" cy="230.5" r="2.6"><title>Yuraszeck 2010: 284×</title></circle>
 <circle class="dot" fill="#52514e" cx="593.9" cy="230.5" r="2.6"><title>Sass 2009: 411×</title></circle>
-<path class="fast" fill="#2a78d6" d="M568.1 225l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs BNG3, repeat runs: median 125× over 9 models, lowest 43×, highest 411×; BNGsim faster on 9 of 9</title></path>
+<path class="fast" fill="#2a78d6" d="M568.1 225l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs BNG3, repeat runs: median 125× over 9 cases, lowest 43×, highest 411×; BNGsim faster on 9 of 9</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="234.5">125×</text>
 <line class="range" stroke="#898781" x1="838" x2="887.4" y1="230.5" y2="230.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="838" cy="230.5" r="2.6"><title>Nishio 2008: 0.50×</title></circle>
@@ -345,19 +345,19 @@
 <circle class="dot" fill="#52514e" cx="879.3" cy="230.5" r="2.6"><title>Yuraszeck 2010: 3.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="881.8" cy="230.5" r="2.6"><title>Gianì 2019: 3.7×</title></circle>
 <circle class="dot" fill="#52514e" cx="887.4" cy="230.5" r="2.6"><title>Pappalardo 2016: 4.8×</title></circle>
-<path class="fast" fill="#2a78d6" d="M869.7 225l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs BNG3, one run from scratch: median 2.1× over 9 models, lowest 0.50×, highest 4.8×; BNGsim faster on 7 of 9</title></path>
+<path class="fast" fill="#2a78d6" d="M869.7 225l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs BNG3, one run from scratch: median 2.1× over 9 cases, lowest 0.50×, highest 4.8×; BNGsim faster on 7 of 9</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="234.5">2.1×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="249.5" text-anchor="end">ssa-sbml · run_network</text>
 <text class="mute" fill="#898781" x="355.2" y="249.5" text-anchor="end"><title>models compared, of those both simulators ran</title>2</text>
 <line class="range" stroke="#898781" x1="484.6" x2="537.9" y1="245.5" y2="245.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="484.6" cy="245.5" r="2.6"><title>Vilar 2002: 2.7×</title></circle>
 <circle class="dot" fill="#52514e" cx="537.9" cy="245.5" r="2.6"><title>Evans 2008: 31×</title></circle>
-<path class="fast" fill="#2a78d6" d="M511.2 240l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs run_network, repeat runs: median 9.1× over 2 models, lowest 2.7×, highest 31×; BNGsim faster on 2 of 2</title></path>
+<path class="fast" fill="#2a78d6" d="M511.2 240l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs run_network, repeat runs: median 9.1× over 2 cases, lowest 2.7×, highest 31×; BNGsim faster on 2 of 2</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="249.5">9.1×</text>
 <line class="range" stroke="#898781" x1="873.1" x2="922.7" y1="245.5" y2="245.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="873.1" cy="245.5" r="2.6"><title>Vilar 2002: 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="922.7" cy="245.5" r="2.6"><title>Evans 2008: 25×</title></circle>
-<path class="fast" fill="#2a78d6" d="M897.9 240l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs run_network, one run from scratch: median 7.8× over 2 models, lowest 2.5×, highest 25×; BNGsim faster on 2 of 2</title></path>
+<path class="fast" fill="#2a78d6" d="M897.9 240l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs run_network, one run from scratch: median 7.8× over 2 cases, lowest 2.5×, highest 25×; BNGsim faster on 2 of 2</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="249.5">7.8×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="264.5" text-anchor="end">ssa-sbml · libRoadRunner</text>
 <text class="mute" fill="#898781" x="355.2" y="264.5" text-anchor="end"><title>models compared, of those both simulators ran</title>8/10</text>
@@ -370,7 +370,7 @@
 <circle class="dot" fill="#52514e" cx="457.4" cy="260.5" r="2.6"><title>Besozzi 2012: 0.76×</title></circle>
 <circle class="dot" fill="#52514e" cx="459.3" cy="260.5" r="2.6"><title>Evans 2008: 0.84×</title></circle>
 <circle class="dot" fill="#52514e" cx="480.2" cy="260.5" r="2.6"><title>Vilar 2002: 2.2×</title></circle>
-<path class="slow" fill="#e34948" d="M452.7 255l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs libRoadRunner, repeat runs: median 0.62× over 8 models, lowest 0.35×, highest 2.2×; BNGsim faster on 1 of 8; 2 wrong answer</title></path>
+<path class="slow" fill="#e34948" d="M452.7 255l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs libRoadRunner, repeat runs: median 0.62× over 8 cases, lowest 0.35×, highest 2.2×; BNGsim faster on 1 of 8; 2 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="264.5">0.62×</text>
 <line class="range" stroke="#898781" x1="829.1" x2="869.3" y1="260.5" y2="260.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="829.1" cy="260.5" r="2.6"><title>Elowitz 2000: 0.33×</title></circle>
@@ -381,7 +381,7 @@
 <circle class="dot" fill="#52514e" cx="846.9" cy="260.5" r="2.6"><title>Besozzi 2012: 0.75×</title></circle>
 <circle class="dot" fill="#52514e" cx="857.2" cy="260.5" r="2.6"><title>Evans 2008: 1.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="869.3" cy="260.5" r="2.6"><title>Vilar 2002: 2.1×</title></circle>
-<path class="slow" fill="#e34948" d="M841.5 255l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs libRoadRunner, one run from scratch: median 0.58× over 8 models, lowest 0.33×, highest 2.1×; BNGsim faster on 2 of 8; 2 wrong answer</title></path>
+<path class="slow" fill="#e34948" d="M841.5 255l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs libRoadRunner, one run from scratch: median 0.58× over 8 cases, lowest 0.33×, highest 2.1×; BNGsim faster on 2 of 8; 2 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="264.5">0.58×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="279.5" text-anchor="end">ssa-sbml · COPASI</text>
 <text class="mute" fill="#898781" x="355.2" y="279.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
@@ -395,7 +395,7 @@
 <circle class="dot" fill="#52514e" cx="463.4" cy="275.5" r="2.6"><title>Evans 2008: 1.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="473.3" cy="275.5" r="2.6"><title>Proctor 2012: 1.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="475.1" cy="275.5" r="2.6"><title>Vilar 2002: 1.7×</title></circle>
-<path class="slow" fill="#e34948" d="M443.7 270l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs COPASI, repeat runs: median 0.41× over 9 models, lowest 0.17×, highest 1.7×; BNGsim faster on 3 of 9; 1 wrong answer</title></path>
+<path class="slow" fill="#e34948" d="M443.7 270l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs COPASI, repeat runs: median 0.41× over 9 cases, lowest 0.17×, highest 1.7×; BNGsim faster on 3 of 9; 1 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="279.5">0.41×</text>
 <line class="range" stroke="#898781" x1="811.7" x2="864.1" y1="275.5" y2="275.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="811.7" cy="275.5" r="2.6"><title>Proctor 2017: 0.15×</title></circle>
@@ -407,7 +407,7 @@
 <circle class="dot" fill="#52514e" cx="860.8" cy="275.5" r="2.6"><title>Evans 2008: 1.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="862.1" cy="275.5" r="2.6"><title>Proctor 2012: 1.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="864.1" cy="275.5" r="2.6"><title>Vilar 2002: 1.7×</title></circle>
-<path class="slow" fill="#e34948" d="M833.7 270l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs COPASI, one run from scratch: median 0.41× over 9 models, lowest 0.15×, highest 1.7×; BNGsim faster on 3 of 9; 1 wrong answer</title></path>
+<path class="slow" fill="#e34948" d="M833.7 270l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs COPASI, one run from scratch: median 0.41× over 9 cases, lowest 0.15×, highest 1.7×; BNGsim faster on 3 of 9; 1 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="279.5">0.41×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="283" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="294.5" text-anchor="end">ss-net · run_network</text>
@@ -423,7 +423,7 @@
 <circle class="dot" fill="#52514e" cx="509.5" cy="290.5" r="2.6"><title>Hlavacek 2001: 8.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="510" cy="290.5" r="2.6"><title>Gardner 2000: 8.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="521.7" cy="290.5" r="2.6"><title>Dreisigmeyer 2008: 15×</title></circle>
-<path class="fast" fill="#2a78d6" d="M497.2 285l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs run_network, repeat runs: median 4.8× over 10 models, lowest 2.9×, highest 15×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M497.2 285l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs run_network, repeat runs: median 4.8× over 10 cases, lowest 2.9×, highest 15×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="294.5">4.8×</text>
 <line class="range" stroke="#898781" x1="834.8" x2="868.2" y1="290.5" y2="290.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="834.8" cy="290.5" r="2.6"><title>Barua 2007: 0.43×</title></circle>
@@ -436,7 +436,7 @@
 <circle class="dot" fill="#52514e" cx="857.1" cy="290.5" r="2.6"><title>Dushek 2011: 1.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="864.1" cy="290.5" r="2.6"><title>Gardner 2000: 1.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="868.2" cy="290.5" r="2.6"><title>Dreisigmeyer 2008: 2.0×</title></circle>
-<path class="slow" fill="#e34948" d="M850.1 285l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs run_network, one run from scratch: median 0.87× over 10 models, lowest 0.43×, highest 2.0×; BNGsim faster on 4 of 10</title></path>
+<path class="slow" fill="#e34948" d="M850.1 285l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs run_network, one run from scratch: median 0.87× over 10 cases, lowest 0.43×, highest 2.0×; BNGsim faster on 4 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="294.5">0.87×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="298" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="309.5" text-anchor="end">ss-net · libRoadRunner</text>
@@ -447,7 +447,7 @@
 <circle class="dot" fill="#52514e" cx="444.5" cy="305.5" r="2.6"><title>Kocieniewski 2012: 0.42×</title></circle>
 <circle class="dot" fill="#52514e" cx="455.8" cy="305.5" r="2.6"><title>Dreisigmeyer 2008: 0.71×</title></circle>
 <circle class="dot" fill="#52514e" cx="457.4" cy="305.5" r="2.6"><title>Barua 2007: 0.77×</title></circle>
-<path class="slow" fill="#e34948" d="M444.5 300l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs libRoadRunner, repeat runs: median 0.42× over 5 models, lowest 0.060×, highest 0.77×; BNGsim faster on 0 of 5; 5 crash</title></path>
+<path class="slow" fill="#e34948" d="M444.5 300l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs libRoadRunner, repeat runs: median 0.42× over 5 cases, lowest 0.060×, highest 0.77×; BNGsim faster on 0 of 5; 1 did not converge, 4 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="309.5">0.42×</text>
 <line class="range" stroke="#898781" x1="845.7" x2="884.4" y1="305.5" y2="305.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="845.7" cy="305.5" r="2.6"><title>Dreisigmeyer 2008: 0.71×</title></circle>
@@ -455,7 +455,7 @@
 <circle class="dot" fill="#52514e" cx="849.3" cy="305.5" r="2.6"><title>Hlavacek 2001: 0.84×</title></circle>
 <circle class="dot" fill="#52514e" cx="859.7" cy="305.5" r="2.6"><title>Kocieniewski 2012: 1.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="884.4" cy="305.5" r="2.6"><title>Barua 2007: 4.2×</title></circle>
-<path class="slow" fill="#e34948" d="M849.3 300l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs libRoadRunner, one run from scratch: median 0.84× over 5 models, lowest 0.71×, highest 4.2×; BNGsim faster on 2 of 5; 5 crash</title></path>
+<path class="slow" fill="#e34948" d="M849.3 300l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs libRoadRunner, one run from scratch: median 0.84× over 5 cases, lowest 0.71×, highest 4.2×; BNGsim faster on 2 of 5; 1 did not converge, 4 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="309.5">0.84×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="313" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="324.5" text-anchor="end">ss-net · COPASI</text>
@@ -466,7 +466,7 @@
 <circle class="dot" fill="#52514e" cx="478.5" cy="320.5" r="2.6"><title>McMillan 2021: 2.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="524.7" cy="320.5" r="2.6"><title>Michalski 2012: 17×</title></circle>
 <circle class="dot" fill="#52514e" cx="627.7" cy="320.5" r="2.6"><title>Barua 2007: 1950×</title></circle>
-<path class="fast" fill="#2a78d6" d="M478.5 315l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs COPASI, repeat runs: median 2.0× over 5 models, lowest 1.2×, highest 1950×; BNGsim faster on 5 of 5; 5 crash</title></path>
+<path class="fast" fill="#2a78d6" d="M478.5 315l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs COPASI, repeat runs: median 2.0× over 5 cases, lowest 1.2×, highest 1950×; BNGsim faster on 5 of 5; 4 did not converge, 1 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="324.5">2.0×</text>
 <line class="range" stroke="#898781" x1="843" x2="933.7" y1="320.5" y2="320.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="843" cy="320.5" r="2.6"><title>Michalski 2012: 0.63×</title></circle>
@@ -474,7 +474,7 @@
 <circle class="dot" fill="#52514e" cx="849.1" cy="320.5" r="2.6"><title>Hlavacek 2001: 0.83×</title></circle>
 <circle class="dot" fill="#52514e" cx="849.5" cy="320.5" r="2.6"><title>McMillan 2021: 0.84×</title></circle>
 <circle class="dot" fill="#52514e" cx="933.7" cy="320.5" r="2.6"><title>Barua 2007: 41×</title></circle>
-<path class="slow" fill="#e34948" d="M849.1 315l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs COPASI, one run from scratch: median 0.83× over 5 models, lowest 0.63×, highest 41×; BNGsim faster on 1 of 5; 5 crash</title></path>
+<path class="slow" fill="#e34948" d="M849.1 315l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs COPASI, one run from scratch: median 0.83× over 5 cases, lowest 0.63×, highest 41×; BNGsim faster on 1 of 5; 4 did not converge, 1 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="324.5">0.83×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="328" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="339.5" text-anchor="end">ss-net · AMICI</text>
@@ -489,7 +489,7 @@
 <circle class="dot" fill="#52514e" cx="467.5" cy="335.5" r="2.6"><title>McMillan 2021: 1.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="470.9" cy="335.5" r="2.6"><title>Michalski 2012: 1.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="476" cy="335.5" r="2.6"><title>Gardner 2000: 1.8×</title></circle>
-<path class="same" fill="#52514e" d="M464 330l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs AMICI, repeat runs: median 1.0× over 9 models, lowest 0.30×, highest 1.8×; BNGsim faster on 5 of 9; 1 crash</title></path>
+<path class="same" fill="#52514e" d="M464 330l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs AMICI, repeat runs: median 1.0× over 9 cases, lowest 0.30×, highest 1.8×; BNGsim faster on 5 of 9; 1 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="339.5">1.0×</text>
 <line class="range" stroke="#898781" x1="855.5" x2="923.1" y1="335.5" y2="335.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="855.5" cy="335.5" r="2.6"><title>Michalski 2012: 1.1×</title></circle>
@@ -501,7 +501,7 @@
 <circle class="dot" fill="#52514e" cx="919.7" cy="335.5" r="2.6"><title>McMillan 2021: 21×</title></circle>
 <circle class="dot" fill="#52514e" cx="921" cy="335.5" r="2.6"><title>Gardner 2000: 23×</title></circle>
 <circle class="dot" fill="#52514e" cx="923.1" cy="335.5" r="2.6"><title>Dreisigmeyer 2008: 25×</title></circle>
-<path class="fast" fill="#2a78d6" d="M910.4 330l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs AMICI, one run from scratch: median 14× over 9 models, lowest 1.1×, highest 25×; BNGsim faster on 9 of 9; 1 crash</title></path>
+<path class="fast" fill="#2a78d6" d="M910.4 330l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs AMICI, one run from scratch: median 14× over 9 cases, lowest 1.1×, highest 25×; BNGsim faster on 9 of 9; 1 wrong answer</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="339.5">14×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="354.5" text-anchor="end">ss-sbml · run_network</text>
 <text class="mute" fill="#898781" x="355.2" y="354.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -516,7 +516,7 @@
 <circle class="dot" fill="#52514e" cx="523.2" cy="350.5" r="2.6"><title>Tyson 2003 (negative feedback): 16×</title></circle>
 <circle class="dot" fill="#52514e" cx="523.4" cy="350.5" r="2.6"><title>Tyson 2003 (inhibition): 16×</title></circle>
 <circle class="dot" fill="#52514e" cx="526.7" cy="350.5" r="2.6"><title>Blasi 2016: 19×</title></circle>
-<path class="fast" fill="#2a78d6" d="M521 345l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs run_network, repeat runs: median 14× over 10 models, lowest 5.0×, highest 19×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M521 345l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs run_network, repeat runs: median 14× over 10 cases, lowest 5.0×, highest 19×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="354.5">14×</text>
 <line class="range" stroke="#898781" x1="825.1" x2="879.9" y1="350.5" y2="350.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="825.1" cy="350.5" r="2.6"><title>Blasi 2016: 0.27×</title></circle>
@@ -529,7 +529,7 @@
 <circle class="dot" fill="#52514e" cx="876" cy="350.5" r="2.6"><title>Tyson 2003 (negative feedback): 2.9×</title></circle>
 <circle class="dot" fill="#52514e" cx="877.7" cy="350.5" r="2.6"><title>Markevich 2004 (two kinases): 3.1×</title></circle>
 <circle class="dot" fill="#52514e" cx="879.9" cy="350.5" r="2.6"><title>Baker 2013: 3.4×</title></circle>
-<path class="fast" fill="#2a78d6" d="M872.3 345l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs run_network, one run from scratch: median 2.4× over 10 models, lowest 0.27×, highest 3.4×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M872.3 345l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs run_network, one run from scratch: median 2.4× over 10 cases, lowest 0.27×, highest 3.4×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="354.5">2.4×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="369.5" text-anchor="end">ss-sbml · libRoadRunner</text>
 <text class="mute" fill="#898781" x="355.2" y="369.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -544,7 +544,7 @@
 <circle class="dot" fill="#52514e" cx="522.5" cy="365.5" r="2.6"><title>Tyson 2003 (negative feedback): 15×</title></circle>
 <circle class="dot" fill="#52514e" cx="523.6" cy="365.5" r="2.6"><title>Tyson 2003 (inhibition): 16×</title></circle>
 <circle class="dot" fill="#52514e" cx="524.1" cy="365.5" r="2.6"><title>Markevich 2004 (random): 16×</title></circle>
-<path class="fast" fill="#2a78d6" d="M517.9 360l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs libRoadRunner, repeat runs: median 12× over 10 models, lowest 0.23×, highest 16×; BNGsim faster on 8 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M517.9 360l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs libRoadRunner, repeat runs: median 12× over 10 cases, lowest 0.23×, highest 16×; BNGsim faster on 8 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="369.5">12×</text>
 <line class="range" stroke="#898781" x1="838.3" x2="906.4" y1="365.5" y2="365.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="838.3" cy="365.5" r="2.6"><title>Ralser 2007: 0.50×</title></circle>
@@ -557,7 +557,7 @@
 <circle class="dot" fill="#52514e" cx="889.7" cy="365.5" r="2.6"><title>Tyson 2003 (inhibition): 5.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="891.9" cy="365.5" r="2.6"><title>Tyson 2003 (negative feedback): 5.9×</title></circle>
 <circle class="dot" fill="#52514e" cx="906.4" cy="365.5" r="2.6"><title>Markevich 2004 (random): 12×</title></circle>
-<path class="fast" fill="#2a78d6" d="M886.8 360l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs libRoadRunner, one run from scratch: median 4.7× over 10 models, lowest 0.50×, highest 12×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M886.8 360l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs libRoadRunner, one run from scratch: median 4.7× over 10 cases, lowest 0.50×, highest 12×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="369.5">4.7×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="384.5" text-anchor="end">ss-sbml · COPASI</text>
 <text class="mute" fill="#898781" x="355.2" y="384.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -572,7 +572,7 @@
 <circle class="dot" fill="#52514e" cx="493.7" cy="380.5" r="2.6"><title>Markevich 2004 (random): 4.1×</title></circle>
 <circle class="dot" fill="#52514e" cx="533.1" cy="380.5" r="2.6"><title>Blasi 2016: 25×</title></circle>
 <circle class="dot" fill="#52514e" cx="567.7" cy="380.5" r="2.6"><title>Ralser 2007: 123×</title></circle>
-<path class="fast" fill="#2a78d6" d="M481.7 375l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs COPASI, repeat runs: median 2.3× over 10 models, lowest 1.1×, highest 123×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M481.7 375l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs COPASI, repeat runs: median 2.3× over 10 cases, lowest 1.1×, highest 123×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="384.5">2.3×</text>
 <line class="range" stroke="#898781" x1="851.1" x2="924.6" y1="380.5" y2="380.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="851.1" cy="380.5" r="2.6"><title>Markevich 2004 (two kinases): 0.91×</title></circle>
@@ -585,7 +585,7 @@
 <circle class="dot" fill="#52514e" cx="859.2" cy="380.5" r="2.6"><title>Blasi 2016: 1.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="872.9" cy="380.5" r="2.6"><title>Markevich 2004 (random): 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="924.6" cy="380.5" r="2.6"><title>Ralser 2007: 27×</title></circle>
-<path class="same" fill="#52514e" d="M853.9 375l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs COPASI, one run from scratch: median 1.0× over 10 models, lowest 0.91×, highest 27×; BNGsim faster on 7 of 10</title></path>
+<path class="same" fill="#52514e" d="M853.9 375l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs COPASI, one run from scratch: median 1.0× over 10 cases, lowest 0.91×, highest 27×; BNGsim faster on 7 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="384.5">1.0×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="399.5" text-anchor="end">ss-sbml · AMICI</text>
 <text class="mute" fill="#898781" x="355.2" y="399.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -600,7 +600,7 @@
 <circle class="dot" fill="#52514e" cx="463.4" cy="395.5" r="2.6"><title>Baker 2013: 1.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="463.5" cy="395.5" r="2.6"><title>Chickarmane 2006: 1.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="464" cy="395.5" r="2.6"><title>Markevich 2004 (ordered): 1.0×</title></circle>
-<path class="slow" fill="#e34948" d="M460.4 390l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs AMICI, repeat runs: median 0.88× over 10 models, lowest 0.54×, highest 1.0×; BNGsim faster on 3 of 10</title></path>
+<path class="slow" fill="#e34948" d="M460.4 390l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs AMICI, repeat runs: median 0.88× over 10 cases, lowest 0.54×, highest 1.0×; BNGsim faster on 3 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="399.5">0.88×</text>
 <line class="range" stroke="#898781" x1="946.4" x2="978.5" y1="395.5" y2="395.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="946.4" cy="395.5" r="2.6"><title>Ralser 2007: 73×</title></circle>
@@ -613,7 +613,7 @@
 <circle class="dot" fill="#52514e" cx="975.8" cy="395.5" r="2.6"><title>Tyson 2003 (activation): 283×</title></circle>
 <circle class="dot" fill="#52514e" cx="977.6" cy="395.5" r="2.6"><title>Tyson 2003 (negative feedback): 308×</title></circle>
 <circle class="dot" fill="#52514e" cx="978.5" cy="395.5" r="2.6"><title>Baker 2013: 320×</title></circle>
-<path class="fast" fill="#2a78d6" d="M974.3 390l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs AMICI, one run from scratch: median 264× over 10 models, lowest 73×, highest 320×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M974.3 390l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs AMICI, one run from scratch: median 264× over 10 cases, lowest 73×, highest 320×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="399.5">264×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="403" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="414.5" text-anchor="end">ssa-net · run_network</text>
@@ -629,7 +629,7 @@
 <circle class="dot" fill="#52514e" cx="526.4" cy="410.5" r="2.6"><title>Dushek 2011: 18×</title></circle>
 <circle class="dot" fill="#52514e" cx="537.5" cy="410.5" r="2.6"><title>Shahrezaei 2008: 31×</title></circle>
 <circle class="dot" fill="#52514e" cx="538.4" cy="410.5" r="2.6"><title>Lin 2016: 32×</title></circle>
-<path class="fast" fill="#2a78d6" d="M498.3 405l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs run_network, repeat runs: median 5.0× over 10 models, lowest 0.96×, highest 32×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M498.3 405l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs run_network, repeat runs: median 5.0× over 10 cases, lowest 0.96×, highest 32×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="414.5">5.0×</text>
 <line class="range" stroke="#898781" x1="851.5" x2="876.1" y1="410.5" y2="410.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="851.5" cy="410.5" r="2.6"><title>Faeder 2003: 0.92×</title></circle>
@@ -642,7 +642,7 @@
 <circle class="dot" fill="#52514e" cx="873.7" cy="410.5" r="2.6"><title>Hlavacek 2001: 2.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="875.6" cy="410.5" r="2.6"><title>Munsky 2012: 2.8×</title></circle>
 <circle class="dot" fill="#52514e" cx="876.1" cy="410.5" r="2.6"><title>Lin 2016: 2.9×</title></circle>
-<path class="fast" fill="#2a78d6" d="M863.4 405l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs run_network, one run from scratch: median 1.6× over 10 models, lowest 0.92×, highest 2.9×; BNGsim faster on 8 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M863.4 405l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs run_network, one run from scratch: median 1.6× over 10 cases, lowest 0.92×, highest 2.9×; BNGsim faster on 8 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="414.5">1.6×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="418" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="429.5" text-anchor="end">ssa-net · libRoadRunner</text>
@@ -658,7 +658,7 @@
 <circle class="dot" fill="#52514e" cx="489.4" cy="425.5" r="2.6"><title>Lipniacki 2008: 3.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="506.5" cy="425.5" r="2.6"><title>Dushek 2011: 7.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="525.8" cy="425.5" r="2.6"><title>Faeder 2003: 18×</title></circle>
-<path class="fast" fill="#2a78d6" d="M481.1 420l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs libRoadRunner, repeat runs: median 2.3× over 10 models, lowest 0.81×, highest 18×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M481.1 420l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs libRoadRunner, repeat runs: median 2.3× over 10 cases, lowest 0.81×, highest 18×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="429.5">2.3×</text>
 <line class="range" stroke="#898781" x1="849.3" x2="885.5" y1="425.5" y2="425.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="849.3" cy="425.5" r="2.6"><title>Shahrezaei 2008: 0.83×</title></circle>
@@ -671,7 +671,7 @@
 <circle class="dot" fill="#52514e" cx="863.4" cy="425.5" r="2.6"><title>Rubenstein 2007: 1.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="878.6" cy="425.5" r="2.6"><title>Lipniacki 2008: 3.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="885.5" cy="425.5" r="2.6"><title>Faeder 2003: 4.4×</title></circle>
-<path class="fast" fill="#2a78d6" d="M855.9 420l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs libRoadRunner, one run from scratch: median 1.1× over 10 models, lowest 0.83×, highest 4.4×; BNGsim faster on 7 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M855.9 420l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs libRoadRunner, one run from scratch: median 1.1× over 10 cases, lowest 0.83×, highest 4.4×; BNGsim faster on 7 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="429.5">1.1×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="433" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="444.5" text-anchor="end">ssa-net · COPASI</text>
@@ -687,7 +687,7 @@
 <circle class="dot" fill="#52514e" cx="505.9" cy="440.5" r="2.6"><title>Munsky 2012: 7.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="518.3" cy="440.5" r="2.6"><title>Faeder 2003: 13×</title></circle>
 <circle class="dot" fill="#52514e" cx="570.9" cy="440.5" r="2.6"><title>Dushek 2011: 142×</title></circle>
-<path class="fast" fill="#2a78d6" d="M484.1 435l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs COPASI, repeat runs: median 2.6× over 10 models, lowest 0.62×, highest 142×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M484.1 435l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs COPASI, repeat runs: median 2.6× over 10 cases, lowest 0.62×, highest 142×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="444.5">2.6×</text>
 <line class="range" stroke="#898781" x1="843.2" x2="879.8" y1="440.5" y2="440.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="843.2" cy="440.5" r="2.6"><title>Lipniacki 2008: 0.63×</title></circle>
@@ -700,7 +700,7 @@
 <circle class="dot" fill="#52514e" cx="872.4" cy="440.5" r="2.6"><title>Munsky 2012: 2.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="877.4" cy="440.5" r="2.6"><title>Dushek 2011: 3.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="879.8" cy="440.5" r="2.6"><title>Faeder 2003: 3.4×</title></circle>
-<path class="fast" fill="#2a78d6" d="M856 435l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs COPASI, one run from scratch: median 1.1× over 10 models, lowest 0.63×, highest 3.4×; BNGsim faster on 7 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M856 435l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs COPASI, one run from scratch: median 1.1× over 10 cases, lowest 0.63×, highest 3.4×; BNGsim faster on 7 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="444.5">1.1×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="459.5" text-anchor="end">psa-net · run_network</text>
 <text class="mute" fill="#898781" x="355.2" y="459.5" text-anchor="end"><title>models compared, of those both simulators ran</title>50</text>
@@ -755,7 +755,7 @@
 <circle class="dot" fill="#52514e" cx="499.3" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 100): 5.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="501.2" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 10): 5.8×</title></circle>
 <circle class="dot" fill="#52514e" cx="501.7" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 30): 5.9×</title></circle>
-<path class="same" fill="#52514e" d="M462.9 450l4 5.5l-4 5.5l-4 -5.5z"><title>psa-net vs run_network, repeat runs: median 0.99× over 50 models, lowest 0.49×, highest 5.9×; BNGsim faster on 24 of 50</title></path>
+<path class="same" fill="#52514e" d="M462.9 450l4 5.5l-4 5.5l-4 -5.5z"><title>psa-net vs run_network, repeat runs: median 0.99× over 50 cases, lowest 0.49×, highest 5.9×; BNGsim faster on 24 of 50</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="459.5">0.99×</text>
 <line class="range" stroke="#898781" x1="842.1" x2="873.9" y1="455.5" y2="455.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="842.1" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 100): 0.60×</title></circle>
@@ -808,7 +808,7 @@
 <circle class="dot" fill="#52514e" cx="872.9" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 10): 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="873.5" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 300): 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="873.9" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 1000): 2.6×</title></circle>
-<path class="same" fill="#52514e" d="M853.1 450l4 5.5l-4 5.5l-4 -5.5z"><title>psa-net vs run_network, one run from scratch: median 1.0× over 50 models, lowest 0.60×, highest 2.6×; BNGsim faster on 23 of 50</title></path>
+<path class="same" fill="#52514e" d="M853.1 450l4 5.5l-4 5.5l-4 -5.5z"><title>psa-net vs run_network, one run from scratch: median 1.0× over 50 cases, lowest 0.60×, highest 2.6×; BNGsim faster on 23 of 50</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="459.5">1.0×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="463" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="474.5" text-anchor="end">sens-net · run_network</text>
@@ -829,7 +829,7 @@
 <circle class="dot" fill="#52514e" cx="534.3" cy="470.5" r="2.6"><title>Erickson 2019: 26×</title></circle>
 <circle class="dot" fill="#52514e" cx="535.7" cy="470.5" r="2.6"><title>Blinov 2006: 28×</title></circle>
 <circle class="dot" fill="#52514e" cx="543.5" cy="470.5" r="2.6"><title>Barua 2007: 40×</title></circle>
-<path class="fast" fill="#2a78d6" d="M525.8 465l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs run_network, repeat runs: median 18× over 15 models, lowest 11×, highest 40×; BNGsim faster on 15 of 15</title></path>
+<path class="fast" fill="#2a78d6" d="M525.8 465l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs run_network, repeat runs: median 18× over 15 cases, lowest 11×, highest 40×; BNGsim faster on 15 of 15</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="474.5">18×</text>
 <line class="range" stroke="#898781" x1="816.3" x2="895.9" y1="470.5" y2="470.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="816.3" cy="470.5" r="2.6"><title>Salazar-Cavazos 2020: 0.18×</title></circle>
@@ -847,7 +847,7 @@
 <circle class="dot" fill="#52514e" cx="879.7" cy="470.5" r="2.6"><title>Blinov 2006: 3.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="887.6" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 4.9×</title></circle>
 <circle class="dot" fill="#52514e" cx="895.9" cy="470.5" r="2.6"><title>Lang 2024: 7.2×</title></circle>
-<path class="slow" fill="#e34948" d="M836.6 465l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs run_network, one run from scratch: median 0.46× over 15 models, lowest 0.18×, highest 7.2×; BNGsim faster on 5 of 15</title></path>
+<path class="slow" fill="#e34948" d="M836.6 465l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs run_network, one run from scratch: median 0.46× over 15 cases, lowest 0.18×, highest 7.2×; BNGsim faster on 5 of 15</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="474.5">0.46×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="478" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="489.5" text-anchor="end">sens-net · AMICI</text>
@@ -867,7 +867,7 @@
 <circle class="dot" fill="#52514e" cx="490.3" cy="485.5" r="2.6"><title>Salazar-Cavazos 2020: 3.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="490.8" cy="485.5" r="2.6"><title>Erickson 2019: 3.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="497.1" cy="485.5" r="2.6"><title>Salazar-Cavazos 2020: 4.8×</title></circle>
-<path class="fast" fill="#2a78d6" d="M481.1 480l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, repeat runs: median 2.3× over 14 models, lowest 1.2×, highest 4.8×; BNGsim faster on 14 of 14; 1 crash</title></path>
+<path class="fast" fill="#2a78d6" d="M481.1 480l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, repeat runs: median 2.3× over 14 cases, lowest 1.2×, highest 4.8×; BNGsim faster on 14 of 14; 1 did not converge</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="489.5">2.3×</text>
 <line class="range" stroke="#898781" x1="875.4" x2="906.9" y1="485.5" y2="485.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="875.4" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 2.8×</title></circle>
@@ -884,7 +884,7 @@
 <circle class="dot" fill="#52514e" cx="898.5" cy="485.5" r="2.6"><title>Kirsch 2020: 8.1×</title></circle>
 <circle class="dot" fill="#52514e" cx="899.3" cy="485.5" r="2.6"><title>Kirsch 2020: 8.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="906.9" cy="485.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 12×</title></circle>
-<path class="fast" fill="#2a78d6" d="M890 480l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, one run from scratch: median 5.4× over 14 models, lowest 2.8×, highest 12×; BNGsim faster on 14 of 14; 1 crash</title></path>
+<path class="fast" fill="#2a78d6" d="M890 480l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, one run from scratch: median 5.4× over 14 cases, lowest 2.8×, highest 12×; BNGsim faster on 14 of 14; 1 did not converge</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="489.5">5.4×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="493" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="504.5" text-anchor="end">sens-net (gradient) · AMICI</text>
@@ -900,7 +900,7 @@
 <circle class="dot" fill="#52514e" cx="515.3" cy="500.5" r="2.6"><title>Erickson 2019: 11×</title></circle>
 <circle class="dot" fill="#52514e" cx="526.1" cy="500.5" r="2.6"><title>Salazar-Cavazos 2020: 18×</title></circle>
 <circle class="dot" fill="#52514e" cx="530.8" cy="500.5" r="2.6"><title>Barua 2007: 22×</title></circle>
-<path class="fast" fill="#2a78d6" d="M498.3 495l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, repeat runs: median 5.0× over 10 models, lowest 1.0×, highest 22×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M498.3 495l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, repeat runs: median 5.0× over 10 cases, lowest 1.0×, highest 22×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="504.5">5.0×</text>
 <line class="range" stroke="#898781" x1="878.3" x2="907" y1="500.5" y2="500.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="878.3" cy="500.5" r="2.6"><title>Salazar-Cavazos 2020: 3.2×</title></circle>
@@ -913,7 +913,7 @@
 <circle class="dot" fill="#52514e" cx="898.4" cy="500.5" r="2.6"><title>Kirsch 2020: 8.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="898.8" cy="500.5" r="2.6"><title>Kirsch 2020: 8.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="907" cy="500.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 12×</title></circle>
-<path class="fast" fill="#2a78d6" d="M895.3 495l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, one run from scratch: median 6.9× over 10 models, lowest 3.2×, highest 12×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M895.3 495l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, one run from scratch: median 6.9× over 10 cases, lowest 3.2×, highest 12×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="504.5">6.9×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="519.5" text-anchor="end">ode-antimony · libRoadRunner</text>
 <text class="mute" fill="#898781" x="355.2" y="519.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -928,7 +928,7 @@
 <circle class="dot" fill="#52514e" cx="479.8" cy="515.5" r="2.6"><title>Ouzounoglou 2014: 2.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="482.6" cy="515.5" r="2.6"><title>Blinov 2006: 2.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="520.5" cy="515.5" r="2.6"><title>Fröhlich 2023: 14×</title></circle>
-<path class="fast" fill="#2a78d6" d="M466.7 510l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs libRoadRunner, repeat runs: median 1.2× over 10 models, lowest 0.72×, highest 14×; BNGsim faster on 5 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M466.7 510l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs libRoadRunner, repeat runs: median 1.2× over 10 cases, lowest 0.72×, highest 14×; BNGsim faster on 5 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="519.5">1.2×</text>
 <line class="range" stroke="#898781" x1="816.5" x2="866.8" y1="515.5" y2="515.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="816.5" cy="515.5" r="2.6"><title>Nishio 2008: 0.18×</title></circle>
@@ -941,7 +941,7 @@
 <circle class="dot" fill="#52514e" cx="845.3" cy="515.5" r="2.6"><title>Lang 2024: 0.69×</title></circle>
 <circle class="dot" fill="#52514e" cx="849.6" cy="515.5" r="2.6"><title>Blinov 2006: 0.85×</title></circle>
 <circle class="dot" fill="#52514e" cx="866.8" cy="515.5" r="2.6"><title>Fröhlich 2023: 1.9×</title></circle>
-<path class="slow" fill="#e34948" d="M834.9 510l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs libRoadRunner, one run from scratch: median 0.43× over 10 models, lowest 0.18×, highest 1.9×; BNGsim faster on 1 of 10</title></path>
+<path class="slow" fill="#e34948" d="M834.9 510l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs libRoadRunner, one run from scratch: median 0.43× over 10 cases, lowest 0.18×, highest 1.9×; BNGsim faster on 1 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="519.5">0.43×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="534.5" text-anchor="end">ode-antimony · COPASI</text>
 <text class="mute" fill="#898781" x="355.2" y="534.5" text-anchor="end"><title>models compared, of those both simulators ran</title>8/10</text>
@@ -954,7 +954,7 @@
 <circle class="dot" fill="#52514e" cx="541.2" cy="530.5" r="2.6"><title>Kocieniewski 2012: 36×</title></circle>
 <circle class="dot" fill="#52514e" cx="543.7" cy="530.5" r="2.6"><title>Ouzounoglou 2014: 41×</title></circle>
 <circle class="dot" fill="#52514e" cx="552.7" cy="530.5" r="2.6"><title>Barua 2007: 62×</title></circle>
-<path class="fast" fill="#2a78d6" d="M520.6 525l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs COPASI, repeat runs: median 14× over 8 models, lowest 7.3×, highest 62×; BNGsim faster on 8 of 8; 1 too slow, 1 crash</title></path>
+<path class="fast" fill="#2a78d6" d="M520.6 525l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs COPASI, repeat runs: median 14× over 8 cases, lowest 7.3×, highest 62×; BNGsim faster on 8 of 8; 1 too slow, 1 crash</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="534.5">14×</text>
 <line class="range" stroke="#898781" x1="827.1" x2="850.5" y1="530.5" y2="530.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="827.1" cy="530.5" r="2.6"><title>Nishio 2008: 0.30×</title></circle>
@@ -965,7 +965,7 @@
 <circle class="dot" fill="#52514e" cx="844.2" cy="530.5" r="2.6"><title>Kocieniewski 2012: 0.66×</title></circle>
 <circle class="dot" fill="#52514e" cx="849.4" cy="530.5" r="2.6"><title>Lang 2024: 0.84×</title></circle>
 <circle class="dot" fill="#52514e" cx="850.5" cy="530.5" r="2.6"><title>Blinov 2006: 0.88×</title></circle>
-<path class="slow" fill="#e34948" d="M841.4 525l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs COPASI, one run from scratch: median 0.58× over 8 models, lowest 0.30×, highest 0.88×; BNGsim faster on 0 of 8; 1 too slow, 1 crash</title></path>
+<path class="slow" fill="#e34948" d="M841.4 525l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs COPASI, one run from scratch: median 0.58× over 8 cases, lowest 0.30×, highest 0.88×; BNGsim faster on 0 of 8; 1 too slow, 1 crash</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="534.5">0.58×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="549.5" text-anchor="end">ode-antimony · AMICI</text>
 <text class="mute" fill="#898781" x="355.2" y="549.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
@@ -979,7 +979,7 @@
 <circle class="dot" fill="#52514e" cx="485" cy="545.5" r="2.6"><title>Kocieniewski 2012: 2.7×</title></circle>
 <circle class="dot" fill="#52514e" cx="498.3" cy="545.5" r="2.6"><title>Blinov 2006: 5.0×</title></circle>
 <circle class="dot" fill="#52514e" cx="510.4" cy="545.5" r="2.6"><title>Ouzounoglou 2014: 8.8×</title></circle>
-<path class="fast" fill="#2a78d6" d="M475.8 540l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs AMICI, repeat runs: median 1.8× over 9 models, lowest 1.2×, highest 8.8×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<path class="fast" fill="#2a78d6" d="M475.8 540l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs AMICI, repeat runs: median 1.8× over 9 cases, lowest 1.2×, highest 8.8×; BNGsim faster on 9 of 9; 1 too slow</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="549.5">1.8×</text>
 <line class="range" stroke="#898781" x1="891.3" x2="927.8" y1="545.5" y2="545.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="891.3" cy="545.5" r="2.6"><title>Barua 2007: 5.8×</title></circle>
@@ -991,7 +991,7 @@
 <circle class="dot" fill="#52514e" cx="919.3" cy="545.5" r="2.6"><title>Ouzounoglou 2014: 21×</title></circle>
 <circle class="dot" fill="#52514e" cx="921.3" cy="545.5" r="2.6"><title>Lang 2024: 23×</title></circle>
 <circle class="dot" fill="#52514e" cx="927.8" cy="545.5" r="2.6"><title>Pappalardo 2016: 31×</title></circle>
-<path class="fast" fill="#2a78d6" d="M916.4 540l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs AMICI, one run from scratch: median 18× over 9 models, lowest 5.8×, highest 31×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<path class="fast" fill="#2a78d6" d="M916.4 540l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs AMICI, one run from scratch: median 18× over 9 cases, lowest 5.8×, highest 31×; BNGsim faster on 9 of 9; 1 too slow</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="549.5">18×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="553" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="564.5" text-anchor="end">sens-sbml · libRoadRunner</text>
@@ -1007,7 +1007,7 @@
 <circle class="dot" fill="#52514e" cx="485.8" cy="560.5" r="2.6"><title>Sneyd 2002: 2.8×</title></circle>
 <circle class="dot" fill="#52514e" cx="492.1" cy="560.5" r="2.6"><title>Giordano 2020: 3.8×</title></circle>
 <circle class="dot" fill="#52514e" cx="492.4" cy="560.5" r="2.6"><title>Armistead 2024: 3.8×</title></circle>
-<path class="fast" fill="#2a78d6" d="M484.4 555l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs libRoadRunner, repeat runs: median 2.7× over 10 models, lowest 0.80×, highest 3.8×; BNGsim faster on 9 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M484.4 555l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs libRoadRunner, repeat runs: median 2.7× over 10 cases, lowest 0.80×, highest 3.8×; BNGsim faster on 9 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="564.5">2.7×</text>
 <line class="range" stroke="#898781" x1="803" x2="862.6" y1="560.5" y2="560.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="803" cy="560.5" r="2.6"><title>Boehm 2014: 0.099×</title></circle>
@@ -1020,7 +1020,7 @@
 <circle class="dot" fill="#52514e" cx="841.2" cy="560.5" r="2.6"><title>Fujita 2010: 0.57×</title></circle>
 <circle class="dot" fill="#52514e" cx="846" cy="560.5" r="2.6"><title>Bachmann 2011: 0.72×</title></circle>
 <circle class="dot" fill="#52514e" cx="862.6" cy="560.5" r="2.6"><title>Lucarelli 2018: 1.5×</title></circle>
-<path class="slow" fill="#e34948" d="M826.8 555l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs libRoadRunner, one run from scratch: median 0.30× over 10 models, lowest 0.099×, highest 1.5×; BNGsim faster on 1 of 10</title></path>
+<path class="slow" fill="#e34948" d="M826.8 555l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs libRoadRunner, one run from scratch: median 0.30× over 10 cases, lowest 0.099×, highest 1.5×; BNGsim faster on 1 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="564.5">0.30×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="568" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="579.5" text-anchor="end">sens-sbml · AMICI</text>
@@ -1036,7 +1036,7 @@
 <circle class="dot" fill="#52514e" cx="481.1" cy="575.5" r="2.6"><title>Fujita 2010: 2.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="481.8" cy="575.5" r="2.6"><title>Armistead 2024: 2.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="483" cy="575.5" r="2.6"><title>Boehm 2014: 2.5×</title></circle>
-<path class="fast" fill="#2a78d6" d="M474 570l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs AMICI, repeat runs: median 1.6× over 10 models, lowest 0.48×, highest 2.5×; BNGsim faster on 8 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M474 570l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs AMICI, repeat runs: median 1.6× over 10 cases, lowest 0.48×, highest 2.5×; BNGsim faster on 8 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="579.5">1.6×</text>
 <line class="range" stroke="#898781" x1="867.3" x2="933.9" y1="575.5" y2="575.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="867.3" cy="575.5" r="2.6"><title>Smith 2013: 1.9×</title></circle>
@@ -1049,7 +1049,7 @@
 <circle class="dot" fill="#52514e" cx="932.2" cy="575.5" r="2.6"><title>Boehm 2014: 38×</title></circle>
 <circle class="dot" fill="#52514e" cx="933.6" cy="575.5" r="2.6"><title>Fujita 2010: 40×</title></circle>
 <circle class="dot" fill="#52514e" cx="933.9" cy="575.5" r="2.6"><title>Armistead 2024: 41×</title></circle>
-<path class="fast" fill="#2a78d6" d="M912.1 570l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs AMICI, one run from scratch: median 15× over 10 models, lowest 1.9×, highest 41×; BNGsim faster on 10 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M912.1 570l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs AMICI, one run from scratch: median 15× over 10 cases, lowest 1.9×, highest 41×; BNGsim faster on 10 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="579.5">15×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="594.5" text-anchor="end">nf-xml-aggregation (RuleMonkey method) · NFsim</text>
 <text class="mute" fill="#898781" x="355.2" y="594.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -1064,7 +1064,7 @@
 <circle class="dot" fill="#52514e" cx="490" cy="590.5" r="2.6"><title>Yang 2008: 3.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="490.3" cy="590.5" r="2.6"><title>Monine 2010: 3.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="495.4" cy="590.5" r="2.6"><title>Macken 1982: 4.4×</title></circle>
-<path class="fast" fill="#2a78d6" d="M468.1 585l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, repeat runs: median 1.3× over 10 models, lowest 0.56×, highest 4.4×; BNGsim faster on 7 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M468.1 585l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, repeat runs: median 1.3× over 10 cases, lowest 0.56×, highest 4.4×; BNGsim faster on 7 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="594.5">1.3×</text>
 <line class="range" stroke="#898781" x1="840.3" x2="877.5" y1="590.5" y2="590.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="840.3" cy="590.5" r="2.6"><title>Rubenstein 2007: 0.55×</title></circle>
@@ -1077,7 +1077,7 @@
 <circle class="dot" fill="#52514e" cx="874" cy="590.5" r="2.6"><title>Yang 2008: 2.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="874.7" cy="590.5" r="2.6"><title>Macken 1982: 2.7×</title></circle>
 <circle class="dot" fill="#52514e" cx="877.5" cy="590.5" r="2.6"><title>Monine 2010: 3.1×</title></circle>
-<path class="fast" fill="#2a78d6" d="M857.2 585l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, one run from scratch: median 1.2× over 10 models, lowest 0.55×, highest 3.1×; BNGsim faster on 6 of 10</title></path>
+<path class="fast" fill="#2a78d6" d="M857.2 585l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, one run from scratch: median 1.2× over 10 cases, lowest 0.55×, highest 3.1×; BNGsim faster on 6 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="594.5">1.2×</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="609.5" text-anchor="end">nf-xml-aggregation (built-in NFsim method) · NFsim</text>
 <text class="mute" fill="#898781" x="355.2" y="609.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
@@ -1092,7 +1092,7 @@
 <circle class="dot" fill="#52514e" cx="476.8" cy="605.5" r="2.6"><title>Goldstein 1980: 1.9×</title></circle>
 <circle class="dot" fill="#52514e" cx="480.4" cy="605.5" r="2.6"><title>Yang 2008: 2.2×</title></circle>
 <circle class="dot" fill="#52514e" cx="488.9" cy="605.5" r="2.6"><title>Macken 1982: 3.3×</title></circle>
-<path class="same" fill="#52514e" d="M463.7 600l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, repeat runs: median 1.0× over 10 models, lowest 0.77×, highest 3.3×; BNGsim faster on 5 of 10</title></path>
+<path class="same" fill="#52514e" d="M463.7 600l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, repeat runs: median 1.0× over 10 cases, lowest 0.77×, highest 3.3×; BNGsim faster on 5 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="609.5">1.0×</text>
 <line class="range" stroke="#898781" x1="846.6" x2="873.3" y1="605.5" y2="605.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="846.6" cy="605.5" r="2.6"><title>Mitra 2019: 0.74×</title></circle>
@@ -1105,7 +1105,7 @@
 <circle class="dot" fill="#52514e" cx="863.2" cy="605.5" r="2.6"><title>Goldstein 1980: 1.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="871.8" cy="605.5" r="2.6"><title>Macken 1982: 2.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="873.3" cy="605.5" r="2.6"><title>Yang 2008: 2.5×</title></circle>
-<path class="same" fill="#52514e" d="M852.9 600l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, one run from scratch: median 0.99× over 10 models, lowest 0.74×, highest 2.5×; BNGsim faster on 5 of 10</title></path>
+<path class="same" fill="#52514e" d="M852.9 600l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, one run from scratch: median 0.99× over 10 cases, lowest 0.74×, highest 2.5×; BNGsim faster on 5 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="609.5">0.99×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="613" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="624.5" text-anchor="end">nf-xml-signaling (RuleMonkey method) · NFsim</text>
@@ -1121,7 +1121,7 @@
 <circle class="dot" fill="#52514e" cx="481.5" cy="620.5" r="2.6"><title>Dolan 2015: 2.3×</title></circle>
 <circle class="dot" fill="#52514e" cx="495.6" cy="620.5" r="2.6"><title>Michalski 2012: 4.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="527" cy="620.5" r="2.6"><title>Dushek 2011: 19×</title></circle>
-<path class="slow" fill="#e34948" d="M459.8 615l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, repeat runs: median 0.85× over 10 models, lowest 0.51×, highest 19×; BNGsim faster on 4 of 10</title></path>
+<path class="slow" fill="#e34948" d="M459.8 615l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, repeat runs: median 0.85× over 10 cases, lowest 0.51×, highest 19×; BNGsim faster on 4 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="624.5">0.85×</text>
 <line class="range" stroke="#898781" x1="837.7" x2="913.5" y1="620.5" y2="620.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="837.7" cy="620.5" r="2.6"><title>Lipniacki 2008: 0.49×</title></circle>
@@ -1134,7 +1134,7 @@
 <circle class="dot" fill="#52514e" cx="861.3" cy="620.5" r="2.6"><title>Dolan 2015: 1.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="873.4" cy="620.5" r="2.6"><title>Michalski 2012: 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="913.5" cy="620.5" r="2.6"><title>Dushek 2011: 16×</title></circle>
-<path class="slow" fill="#e34948" d="M847.4 615l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, one run from scratch: median 0.77× over 10 models, lowest 0.49×, highest 16×; BNGsim faster on 4 of 10</title></path>
+<path class="slow" fill="#e34948" d="M847.4 615l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, one run from scratch: median 0.77× over 10 cases, lowest 0.49×, highest 16×; BNGsim faster on 4 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="624.5">0.77×</text>
 <rect class="band" fill="#f3f2ee" x="0" y="628" width="1107.2" height="15"/>
 <text class="ink" fill="#0b0b0b" x="323.2" y="639.5" text-anchor="end">nf-xml-signaling (built-in NFsim method) · NFsim</text>
@@ -1150,7 +1150,7 @@
 <circle class="dot" fill="#52514e" cx="483.5" cy="635.5" r="2.6"><title>Michalski 2012: 2.5×</title></circle>
 <circle class="dot" fill="#52514e" cx="503.5" cy="635.5" r="2.6"><title>Dushek 2011: 6.4×</title></circle>
 <circle class="dot" fill="#52514e" cx="517.7" cy="635.5" r="2.6"><title>Dolan 2015: 12×</title></circle>
-<path class="same" fill="#52514e" d="M464.6 630l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, repeat runs: median 1.1× over 10 models, lowest 0.73×, highest 12×; BNGsim faster on 6 of 10</title></path>
+<path class="same" fill="#52514e" d="M464.6 630l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, repeat runs: median 1.1× over 10 cases, lowest 0.73×, highest 12×; BNGsim faster on 6 of 10</title></path>
 <text class="ink2" fill="#52514e" x="669.2" y="639.5">1.1×</text>
 <line class="range" stroke="#898781" x1="844.5" x2="884.2" y1="635.5" y2="635.5" stroke-width="1.5"/>
 <circle class="dot" fill="#52514e" cx="844.5" cy="635.5" r="2.6"><title>Faeder 2003: 0.67×</title></circle>
@@ -1163,7 +1163,7 @@
 <circle class="dot" fill="#52514e" cx="866.8" cy="635.5" r="2.6"><title>Michalski 2012: 1.9×</title></circle>
 <circle class="dot" fill="#52514e" cx="873.6" cy="635.5" r="2.6"><title>Dolan 2015: 2.6×</title></circle>
 <circle class="dot" fill="#52514e" cx="884.2" cy="635.5" r="2.6"><title>Dushek 2011: 4.2×</title></circle>
-<path class="same" fill="#52514e" d="M852.5 630l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, one run from scratch: median 0.97× over 10 models, lowest 0.67×, highest 4.2×; BNGsim faster on 5 of 10</title></path>
+<path class="same" fill="#52514e" d="M852.5 630l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, one run from scratch: median 0.97× over 10 cases, lowest 0.67×, highest 4.2×; BNGsim faster on 5 of 10</title></path>
 <text class="ink2" fill="#52514e" x="1059.2" y="639.5">0.97×</text>
 <text class="ink" fill="#0b0b0b" x="8" y="658" font-weight="600">Sweeps: hundreds of models each; the line spans the 10th to 90th percentile</text>
 <text class="ink" fill="#0b0b0b" x="323.2" y="676.5" text-anchor="end">bngsim-run_network · run_network</text>

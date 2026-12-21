@@ -2415,8 +2415,9 @@ def _correctness_section(entries: list[dict[str, Any]],
     lines = ["", "## Correctness", "",
              f"We checked BNGsim's answers in {total['jobs']} tests of {n_members} models "
              f"in {n_suites} suite{'s' if n_suites != 1 else ''}. Each test runs one model "
-             "with BNGsim and with every reference simulator that can run it. Every time "
-             "in these results is for an answer that passed this check.", "",
+             "with BNGsim and with every reference simulator that can run it. Speed is "
+             "compared only on answers that passed this check, except where a timing "
+             "table says a time could not be checked.", "",
              f"- BNGsim was correct in {total[CORRECT]} of {total['jobs']} tests."
              + "".join(f" {w}" for w in why),
              (f"- BNGsim was wrong in {_tests(total[WRONG])}. " if total[WRONG]
