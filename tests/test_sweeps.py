@@ -433,7 +433,8 @@ def test_cold_fd_moves_the_promoted_parameter_ids_it_compares(monkeypatch, tmp_p
         def __init__(self, prep):
             seen.update(prep)
 
-        def run(self):
+        def run(self, conditions=None):  # sens_sbml.FdRoadRunner.run's signature
+            seen["conditions"] = conditions
             return ([0.0],), ([0.0],), ([0.0],)
 
         def config(self):
@@ -448,6 +449,44 @@ def test_cold_fd_moves_the_promoted_parameter_ids_it_compares(monkeypatch, tmp_p
     assert seen["params"] == ["k1", "r_k2"]
     assert seen["fd_params"] == ["k1", "r_k2"]
     assert seen["files"] == {"sbml": "promoted.xml"}
+    assert seen["conditions"] == [0]
+
+
+def test_the_fd_arbiter_solves_the_sweeps_one_condition(monkeypatch, tmp_path):
+    # A sweep's prep has one condition and no PEtab verdict, so the arbiter has to be
+    # told which condition to solve: `run()`'s default iterates `prep["verdict"]`, and
+    # every ODE sweep that called the arbiter got KeyError: 'verdict' instead of a
+    # vote (#268). Runs the real FdRoadRunner over a faked libRoadRunner.
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from bench.capabilities import pair_sens, sens_sbml
+
+    solved = []
+
+    class FakeRoadRunner:
+        def __init__(self, prep, rtol, atol):
+            self.prep = prep
+
+        def solve(self, cond, over=None):
+            solved.append(over)
+            return np.ones((3, 2))
+
+        def config(self):
+            return {"engine": "libRoadRunner (fake)"}
+
+    monkeypatch.setattr(sens_sbml, "RoadRunnerPetab", FakeRoadRunner)
+    monkeypatch.setattr(pair_sens.sens, "pack",
+                        lambda fine, x, coarse: {"fine": fine, "x": x, "coarse": coarse})
+    prep = {"format": "sbml", "params": ["k1"], "engine_params": ["k1"],
+            "values": np.array([2.0]), "sbml": "m.xml",
+            "proto": {"fd_rtol": 1e-8, "fd_atol": 1e-10, "fd_step": 1e-3},
+            "petab": SimpleNamespace(model={}, conditions=[SimpleNamespace(id="c0")])}
+    out, config = pair_sens.cold_fd(prep, tmp_path, 1.0)(lambda stage: None)
+    # The nominal solve and the four perturbed ones (h and h/2, up and down).
+    assert len(solved) == 5 and out["x"].shape == (3, 2)
+    assert config["covered"] == [True] and config["fd_step"] == 1e-3
 
 
 def test_nf_arbitration_names_the_side_an_arbiter_disagrees_with(monkeypatch, tmp_path):
