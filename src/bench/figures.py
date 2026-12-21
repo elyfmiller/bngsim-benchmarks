@@ -57,24 +57,31 @@ def _kind(median: float | None) -> str:
     return {"faster": "fast", "slower": "slow"}.get(word, "same")
 
 
-def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
-    """The figure as SVG text; empty where there is nothing to compare."""
+def forest(groups: list[P.Group], sweeps: list[P.SweepComparison],
+           base: str = P.BNGSIM) -> str:
+    """The figure as SVG text, every ratio over ``base``'s time (BNGsim's by default);
+    empty where there is nothing to compare."""
+    groups = [g for g in groups if base in g.participants]
+    sweeps = [c for c in (x.against(base) for x in sweeps) if c is not None]
+    who = P.NAMES.get(base, base)
     measures = [m for m in P.MEASURES if any(m in g.measures for g in groups)] or [P.REPEAT]
-    rows = []  # (label, count, {measure: (Summary, line names)})
+    rows = []  # (label, count, {measure: Summary}, group, column)
     for g in groups:
-        for c in g.columns:
-            per = {m: g.summary(m, c) for m in measures if m in g.measures}
+        for c in g.participants:
+            if c == base:
+                continue
+            per = {m: g.summary(m, c, base) for m in measures if m in g.measures}
             if any(s.n for s in per.values()):
                 s = next(x for x in per.values() if x.n)
                 total = s.n + sum(s.missing.values()) + sum(s.bngsim_missing.values())
-                rows.append((f"{g.title}{P._qualifier(g)} · {P.COLUMNS[c]}",
+                rows.append((f"{g.title}{P._qualifier(g)} · {P.NAMES[c]}",
                              f"{s.n}/{total}" if total != s.n else f"{s.n}", per, g, c))
     if not rows and not sweeps:
         return ""
     values = [r for _, _, per, _, _ in rows for s in per.values() for r in s.ratios]
     values += [v for c in sweeps for v in (c.p10, c.p90) if v]
     lo, hi = _domain(values)
-    labels = [r[0] for r in rows] + [f"{c.sweep} · {P.COLUMNS[c.column]}" for c in sweeps]
+    labels = [r[0] for r in rows] + [f"{c.sweep} · {P.NAMES[c.column]}" for c in sweeps]
     lw = _label_width(labels) + 34
     width = lw + len(measures) * (PANEL + VALUE) + (len(measures) - 1) * GAP + 10
     top = 58
@@ -86,11 +93,13 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
 
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {_f(width)} {_f(height)}" '
            f'width="{_f(width)}" height="{_f(height)}" font-family=\'{FONT}\' font-size="11" '
-           'role="img" aria-labelledby="t d">',
-           "<title id=\"t\">BNGsim's speedup over each simulator, model by model</title>",
-           "<desc id=\"d\">Each row compares BNGsim with one simulator in one suite. Each "
-           "dot is a case at the other simulator's time divided by BNGsim's, on a log "
-           "scale; the mark is the median; right of the 1× line, BNGsim was faster.</desc>",
+           f'role="img" aria-labelledby="t-{base} d-{base}">',
+           f"<title id=\"t-{base}\">{escape(who)}'s speedup over each simulator, model by model"
+           "</title>",
+           f"<desc id=\"d-{base}\">Each row compares {escape(who)} with one simulator in one suite. Each "
+           f"dot is a case at the other simulator's time divided by {escape(who)}'s, on a "
+           f"log scale; the mark is the median; right of the 1× line, {escape(who)} was "
+           "faster.</desc>",
            f"<style>{STYLE.strip()}</style>",
            f'<rect class="bg" fill="#fcfcfb" width="{_f(width)}" height="{_f(height)}"/>']
     y_end = height - 30
@@ -101,8 +110,9 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
                    f'font-weight="600" font-size="12">{escape(title)}</text>')
         one = x_of(p, 1.0)
         out.append(f'<text class="ink2" fill="#52514e" x="{_f(one - 6)}" y="34" text-anchor="end">'
-                   '← BNGsim slower</text>')
-        out.append(f'<text class="ink2" fill="#52514e" x="{_f(one + 6)}" y="34">BNGsim faster →</text>')
+                   f'← {escape(who)} slower</text>')
+        out.append(f'<text class="ink2" fill="#52514e" x="{_f(one + 6)}" y="34">'
+                   f'{escape(who)} faster →</text>')
         for k in range(lo, hi + 1):
             x = x_of(p, 10.0 ** k)
             cls = "one" if k == 0 else "grid"
@@ -116,7 +126,7 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
                    f'y2="{_f(y_end)}" stroke-width="1"/>')
     out.append(f'<text class="mute" fill="#898781" x="{_f(lw + (len(measures) * (PANEL + VALUE + GAP) - GAP - VALUE) / 2)}" '
                f'y="{_f(height - 4)}" text-anchor="middle">other simulator\'s time ÷ '
-               "BNGsim's time (log scale)</text>")
+               f"{escape(who)}'s time (log scale)</text>")
     y = top
     last_suite = None
     band = False
@@ -144,9 +154,10 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
                 out.append(f'<circle class="dot" fill="#52514e" cx="{_f(x_of(p, r))}" cy="{_f(cy)}" r="2.6">'
                            f"<title>{escape(name)}: {P.ratio(r)}</title></circle>")
             xm = x_of(p, s.median)
-            tip = (f"{g.title} vs {P.COLUMNS[c]}, {P.MEASURES[m][0].lower()}: median "
+            tip = (f"{g.title}, {P.NAMES[c]} against {who}, {P.MEASURES[m][0].lower()}: "
+                   f"median "
                    f"{P.ratio(s.median)} over {s.n} cases, lowest {P.ratio(s.low)}, highest "
-                   f"{P.ratio(s.high)}; BNGsim faster on {s.faster} of {s.n}"
+                   f"{P.ratio(s.high)}; {who} faster on {s.faster} of {s.n}"
                    + (f"; {P.missing_text(s.missing)}" if s.missing else ""))
             out.append(f'<path class="{_kind(s.median)}" fill="{FILL[_kind(s.median)]}" d="M{_f(xm)} {_f(cy - 5.5)}l4 5.5l-4 '
                        f'5.5l-4 -5.5z"><title>{escape(tip)}</title></path>')
@@ -161,12 +172,12 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison]) -> str:
         for c in sweeps:
             cy = y + ROW / 2
             out.append(f'<text class="ink" fill="#0b0b0b" x="{_f(lw - 40)}" y="{_f(cy + 4)}" '
-                       f'text-anchor="end">{escape(c.sweep)} · {P.COLUMNS[c.column]}</text>')
+                       f'text-anchor="end">{escape(c.sweep)} · {P.NAMES[c.column]}</text>')
             out.append(f'<text class="mute" fill="#898781" x="{_f(lw - 8)}" y="{_f(cy + 4)}" '
                        f'text-anchor="end">{c.n}</text>')
             xa, xb, xm = x_of(0, c.p10), x_of(0, c.p90), x_of(0, c.median)
             tip = (f"{c.sweep}, {c.what}: median {P.ratio(c.median)} over {c.n} models; "
-                   f"10th percentile {P.ratio(c.p10)}, 90th {P.ratio(c.p90)}; BNGsim faster "
+                   f"10th percentile {P.ratio(c.p10)}, 90th {P.ratio(c.p90)}; {who} faster "
                    f"on {c.faster} of {c.n}")
             out.append(f'<line class="range" stroke="#898781" x1="{_f(xa)}" x2="{_f(xb)}" '
                        f'y1="{_f(cy)}" y2="{_f(cy)}" stroke-width="3"/>')
