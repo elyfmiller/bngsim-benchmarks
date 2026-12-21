@@ -3215,3 +3215,10 @@ def test_a_unit_too_long_is_named_by_its_own_task_ids(tmp_path, shell):
     assert rr.too_long_units(run, kind="timing", role="timing", config=tmp_path / "c.yaml",
                              patterns=["ode-net"]) == [
         ["ode/m9/x/auto/timing"], ["ode/m8/y/auto/correctness#a", "ode/m8/y/auto/correctness#b"]]
+
+
+def test_the_bump_regenerates_the_published_index_before_its_unit_tests():
+    # A new pin makes every published suite out of date, which changes the generated
+    # pages; the guard test must see them as the bump commits them.
+    script = rr._bump_script("scaling")
+    assert script.index("bench publish --index") < script.index("pixi run --frozen test")
