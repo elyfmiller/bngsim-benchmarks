@@ -23,25 +23,25 @@ BNGsim's result on each job (20 correctness jobs), then each reference's check o
 
 | # | model | setting | species / reactions | BNGsim | run_network | roadrunner | copasi | amici | amici_newton | amici_newton_only | engine_free |
 |--:|---|---|--:|---|---|---|---|---|---|---|---|
-| 1 | [inflammation_rheumatoid_arthritis_baker2013](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml) | amici-direct | 2 / 0 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 1 | [inflammation_rheumatoid_arthritis_baker2013](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml) | amici-direct | 2 / 0 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 2 | [negative_feedback_homeostasis_tyson2003](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000309/BIOMD0000000309_url.xml) | amici-direct | 4 / 4 | correct | ok | ok | ok | ok | ok | ok | ok |
+| 2 | [negative_feedback_homeostasis_tyson2003](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000309/BIOMD0000000309_url.xml) | amici-direct | 4 / 4 | correct | ok | ok | ok | ok | ok | ok | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 3 | [mutual_activation_switch_tyson2003](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml) | amici-direct | 4 / 5 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 3 | [mutual_activation_switch_tyson2003](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml) | amici-direct | 4 / 5 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 4 | [mutual_inhibition_toggle_switch_tyson2003](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml) | amici-direct | 4 / 6 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 4 | [mutual_inhibition_toggle_switch_tyson2003](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml) | amici-direct | 4 / 6 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 5 | [mapk_double_phosphorylation_ordered_markevich2004](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml) | amici-direct | 5 / 4 | correct | ok | ok | ok | ok | wrong answer (off the conservation laws) | did not converge | ok |
+| 5 | [mapk_double_phosphorylation_ordered_markevich2004](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml) | amici-direct | 5 / 4 | correct | ok | ok | ok | ok | wrong answer (off the conservation laws) | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 6 | [mapk_double_phosphorylation_two_kinases_markevich2004](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml) | amici-direct | 6 / 4 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 6 | [mapk_double_phosphorylation_two_kinases_markevich2004](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml) | amici-direct | 6 / 4 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 7 | [embryonic_stem_cell_switch_chickarmane2006](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml) | amici-direct | 12 / 10 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 7 | [embryonic_stem_cell_switch_chickarmane2006](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml) | amici-direct | 12 / 10 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 8 | [mapk_double_phosphorylation_random_markevich2004](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml) | amici-direct | 16 / 17 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 8 | [mapk_double_phosphorylation_random_markevich2004](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml) | amici-direct | 16 / 17 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 9 | [histone_h4_acetylation_motifs_blasi2016](https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml) | amici-direct | 16 / 32 | correct | ok | ok | ok | ok | wrong answer (off the conservation laws) | wrong answer (off the conservation laws) | ok |
+| 9 | [histone_h4_acetylation_motifs_blasi2016](https://raw.githubusercontent.com/Benchmarking-Initiative/Benchmark-Models-PEtab/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml) | amici-direct | 16 / 32 | correct | ok | ok | ok | ok | wrong answer (off the conservation laws) | wrong answer (off the conservation laws) | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
-| 10 | [carbohydrate_flux_oxidative_stress_ralser2007](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml) | amici-direct | 31 / 25 | correct | ok | ok | ok | ok | ok | did not converge | ok |
+| 10 | [carbohydrate_flux_oxidative_stress_ralser2007](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml) | amici-direct | 31 / 25 | correct | ok | ok | ok | ok | ok | did not converge | ok |
 |  |  | integration |  | correct | ok | ok | ok | ok |  |  | ok |
 
 ## What the reference engines got wrong

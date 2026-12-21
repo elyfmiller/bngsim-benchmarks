@@ -22,16 +22,16 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 
 | # | model | species / reactions | BNGsim | run_network | roadrunner | copasi | amici | bng3 |
 |--:|---|--:|---|---|---|---|---|---|
-| 1 | [tau_network_ultrasensitivity_yuraszeck2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml) | 45 / 84 | correct | ok | ok | ok | ok | ok |
-| 2 | [pi3k_akt_mapk_melanoma_pappalardo2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | 48 / 48 | correct | ok | ok | ok | ok | ok |
-| 3 | [amyloid_beta_proteostasis_abcc1_krohn2011](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000618/BIOMD0000000618_url.xml) | 52 / 0 | correct | ok | ok | ok | ok | ok |
-| 4 | [p53_cell_fate_irradiation_hat2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml) | 52 / 83 | correct | – | ok | ok | ok | – |
-| 5 | [cell_cycle_dna_damage_iwamoto2011](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000939/Iwamoto2010.xml) | 60 / 126 | correct | ok | ok | ok | ok | ok |
-| 6 | [map3k8_vemurafenib_resistance_giani2019](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml) | 75 / 85 | correct | ok | ok | ok | ok | ok |
-| 7 | [alpha_synuclein_parkinsons_bst_sass2009](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000575/BIOMD0000000575_url.xml) | 76 / 58 | correct | ok | ok | ok | ok | ok |
-| 8 | [glucose_phosphotransferase_system_nishio2008](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml) | 76 / 92 | correct | ok | ok | ok | ok | ok |
-| 9 | [hepatocyte_calcium_propagation_verma2016](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000834/Verma2016.xml) | 75 / 134 | correct | ok | ok | ok | ok | ok |
-| 10 | [alpha_synuclein_neuronal_homeostasis_ouzounoglou2014](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml) | 90 / 136 | correct | ok | ok | ok | ok | ok |
+| 1 | [tau_network_ultrasensitivity_yuraszeck2010](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml) | 45 / 84 | correct | ok | ok | ok | ok | ok |
+| 2 | [pi3k_akt_mapk_melanoma_pappalardo2016](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | 48 / 48 | correct | ok | ok | ok | ok | ok |
+| 3 | [amyloid_beta_proteostasis_abcc1_krohn2011](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000618/BIOMD0000000618_url.xml) | 52 / 0 | correct | ok | ok | ok | ok | ok |
+| 4 | [p53_cell_fate_irradiation_hat2016](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml) | 52 / 83 | correct | – | ok | ok | ok | – |
+| 5 | [cell_cycle_dna_damage_iwamoto2011](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000939/Iwamoto2010.xml) | 60 / 126 | correct | ok | ok | ok | ok | ok |
+| 6 | [map3k8_vemurafenib_resistance_giani2019](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml) | 75 / 85 | correct | ok | ok | ok | ok | ok |
+| 7 | [alpha_synuclein_parkinsons_bst_sass2009](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000575/BIOMD0000000575_url.xml) | 76 / 58 | correct | ok | ok | ok | ok | ok |
+| 8 | [glucose_phosphotransferase_system_nishio2008](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml) | 76 / 92 | correct | ok | ok | ok | ok | ok |
+| 9 | [hepatocyte_calcium_propagation_verma2016](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000834/Verma2016.xml) | 75 / 134 | correct | ok | ok | ok | ok | ok |
+| 10 | [alpha_synuclein_neuronal_homeostasis_ouzounoglou2014](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml) | 90 / 136 | correct | ok | ok | ok | ok | ok |
 
 ## What the reference engines got wrong
 

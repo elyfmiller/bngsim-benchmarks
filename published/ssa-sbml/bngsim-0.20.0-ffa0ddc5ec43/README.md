@@ -28,16 +28,16 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 
 | # | model | species / reactions | BNGsim | run_network | roadrunner | copasi | analytic |
 |--:|---|--:|---|---|---|---|---|
-| 1 | [dimerisation_dsmts_003_06](https://github.com/sbmlteam/sbml-test-suite/blob/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml) | 1 / 2 | correct | ok | ok | ok | ok |
-| 2 | [abeta_dimer_aggregation_proctor2012](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml) | 6 / 8 | correct | – | ok | ok |  |
-| 3 | [repressilator_elowitz2000](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000012/BIOMD0000000012_url.xml) | 6 / 12 | correct | – | ok | ok |  |
-| 4 | [mirna_positive_feedback_osteoarthritis_proctor2017](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml) | 9 / 11 | correct (attributed) | – | DIFF, attributed | ok |  |
-| 5 | [noise_resistant_circadian_oscillator_vilar2002_sbml](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000035/BIOMD0000000035_url.xml) | 10 / 16 | correct | ok | ok | ok |  |
-| 6 | [p21_ros_senescence_passos2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000287/BIOMD0000000287_url.xml) | 23 / 37 | correct | – | ok | ok |  |
-| 7 | [ras_camp_pka_oscillations_besozzi2012](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000478/BIOMD0000000478_url.xml) | 33 / 39 | correct | – | ok | ok |  |
-| 8 | [ubiquitin_proteasome_system_proctor2007](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000105/BIOMD0000000105_url.xml) | 39 / 94 | correct | – | ok | ok |  |
-| 9 | [telomere_uncapping_checkpoint_proctor2007](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml) | 55 / 43 | correct (attributed) | – | DIFF, attributed | DIFF, attributed |  |
-| 10 | [uchl1_protein_aggregation_proctor2010](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000293/BIOMD0000000293_url.xml) | 136 / 316 | correct | – | ok | ok |  |
+| 1 | [dimerisation_dsmts_003_06](https://raw.githubusercontent.com/sbmlteam/sbml-test-suite/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml) | 1 / 2 | correct | ok | ok | ok | ok |
+| 2 | [abeta_dimer_aggregation_proctor2012](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml) | 6 / 8 | correct | – | ok | ok |  |
+| 3 | [repressilator_elowitz2000](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000012/BIOMD0000000012_url.xml) | 6 / 12 | correct | – | ok | ok |  |
+| 4 | [mirna_positive_feedback_osteoarthritis_proctor2017](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml) | 9 / 11 | correct (attributed) | – | DIFF, attributed | ok |  |
+| 5 | [noise_resistant_circadian_oscillator_vilar2002_sbml](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000035/BIOMD0000000035_url.xml) | 10 / 16 | correct | ok | ok | ok |  |
+| 6 | [p21_ros_senescence_passos2010](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000287/BIOMD0000000287_url.xml) | 23 / 37 | correct | – | ok | ok |  |
+| 7 | [ras_camp_pka_oscillations_besozzi2012](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000478/BIOMD0000000478_url.xml) | 33 / 39 | correct | – | ok | ok |  |
+| 8 | [ubiquitin_proteasome_system_proctor2007](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000105/BIOMD0000000105_url.xml) | 39 / 94 | correct | – | ok | ok |  |
+| 9 | [telomere_uncapping_checkpoint_proctor2007](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml) | 55 / 43 | correct (attributed) | – | DIFF, attributed | DIFF, attributed |  |
+| 10 | [uchl1_protein_aggregation_proctor2010](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000293/BIOMD0000000293_url.xml) | 136 / 316 | correct | – | ok | ok |  |
 
 ## What the reference engines got wrong
 

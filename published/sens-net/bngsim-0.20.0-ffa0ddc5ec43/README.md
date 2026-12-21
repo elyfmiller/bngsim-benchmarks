@@ -22,21 +22,21 @@ BNGsim's result on each job (15 correctness jobs), then each reference's check o
 
 | # | model | setting | species / reactions | BNGsim | amici | run_network_fd | copasi |
 |--:|---|---|--:|---|---|---|---|
-| 1 | [nfkb_reduced_onoff_jaruszewiczblonska2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | auto | 7 / 15 | correct | ok | ok | refuted |
-| 2 | [igf1r_ligand_binding_erickson2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | auto | 27 / 96 | correct | ok | ok | crash |
+| 1 | [nfkb_reduced_onoff_jaruszewiczblonska2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | auto | 7 / 15 | correct | ok | ok | refuted |
+| 2 | [igf1r_ligand_binding_erickson2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | auto | 27 / 96 | correct | ok | ok | crash |
 |  |  | fitted |  | correct | ok | ok | refuted |
-| 3 | [atf2_phosphoswitch_kirsch2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | auto | 48 / 152 | correct | ok | ok | – |
+| 3 | [atf2_phosphoswitch_kirsch2020](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | auto | 48 / 152 | correct | ok | ok | – |
 |  |  | fitted |  | correct | ok | ok | – |
-| 4 | [multisite_egfr_phosphorylation_salazarcavazos2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | auto | 75 / 618 | correct | ok | ok | too slow |
+| 4 | [multisite_egfr_phosphorylation_salazarcavazos2020](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl) | auto | 75 / 618 | correct | ok | ok | too slow |
 |  |  | fitted |  | correct | ok | ok | refuted |
-| 5 | [cstar_skmel133_melanoma_rukhlenko2022](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl) | auto | 44 / 56 | correct | ok | ok | – |
-| 6 | [shp2_regulation_and_function_barua2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | auto | 149 / 1032 | correct | ok | ok | too slow |
-| 7 | [cstar_trka_ngf_rukhlenko2022](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | auto | 82 / 405 | correct | ok | ok | – |
+| 5 | [cstar_skmel133_melanoma_rukhlenko2022](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl) | auto | 44 / 56 | correct | ok | ok | – |
+| 6 | [shp2_regulation_and_function_barua2007](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | auto | 149 / 1032 | correct | ok | ok | too slow |
+| 7 | [cstar_trka_ngf_rukhlenko2022](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | auto | 82 / 405 | correct | ok | ok | – |
 |  |  | fitted |  | correct | ok | ok | – |
-| 8 | [cstar_trkb_bdnf_rukhlenko2022](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | auto | 114 / 645 | correct | ok | ok | – |
+| 8 | [cstar_trkb_bdnf_rukhlenko2022](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | auto | 114 / 645 | correct | ok | ok | – |
 |  |  | fitted |  | correct | ok | ok | – |
-| 9 | [cell_cycle_oscillator_lang2024](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl) | auto | 73 / 332 | correct | did not converge | ok | too slow |
-| 10 | [combinatorial_egfr_signaling_blinov2006](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | auto | 356 / 3749 | correct | ok | ok | too slow |
+| 9 | [cell_cycle_oscillator_lang2024](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl) | auto | 73 / 332 | correct | did not converge | ok | too slow |
+| 10 | [combinatorial_egfr_signaling_blinov2006](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | auto | 356 / 3749 | correct | ok | ok | too slow |
 
 ## What the reference engines got wrong
 

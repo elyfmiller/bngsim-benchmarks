@@ -331,13 +331,22 @@ def _engine_order(names: set[str], manifest: dict[str, Any]) -> list[str]:
     return own + refs + rest
 
 
+def model_url(src: dict[str, Any] | None) -> str | None:
+    """A member's model file at its pinned commit, as its raw text, so a link opens the
+    model itself rather than GitHub's page about it (and follows no redirect where the
+    repository has since moved)."""
+    src = src or {}
+    if not (src.get("repo") and src.get("commit") and src.get("path")):
+        return None
+    return f"https://raw.githubusercontent.com/{src['repo']}/{src['commit']}/{src['path']}"
+
+
 def _member_cell(snap: Snapshot, problem: str) -> str:
     for m in snap.manifest.get("members") or []:
         src = m.get("source") or {}
         if m.get("problem") == problem and src.get("repo") and src.get("commit") \
                 and src.get("path"):
-            return (f"[{problem}](https://github.com/{src['repo']}/blob/{src['commit']}/"
-                    f"{src['path']})")
+            return f"[{problem}]({model_url(src)})"
     return problem
 
 
@@ -1783,8 +1792,7 @@ def _model_cell(snap: Snapshot, problem: str, labels: dict[str, str]) -> str:
         src = m.get("source") or {}
         if m.get("problem") == problem and src.get("repo") and src.get("commit") \
                 and src.get("path"):
-            return (f"[{text}](https://github.com/{src['repo']}/blob/{src['commit']}/"
-                    f"{src['path']} \"{problem}\")")
+            return f"[{text}]({model_url(src)} \"{problem}\")"
     return text
 
 

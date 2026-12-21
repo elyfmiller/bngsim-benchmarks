@@ -44,7 +44,7 @@ def _issues(text: str | None) -> list[str]:
 
 def _published_entries(published: Path, snaps: dict[Path, Any]) -> list[dict[str, Any]]:
     """The snapshots' reference failures."""
-    from .summary import collapse, reference_failures
+    from .summary import collapse, model_url, reference_failures
 
     out = []
     for path, snap in sorted(snaps.items()):
@@ -59,8 +59,7 @@ def _published_entries(published: Path, snaps: dict[Path, Any]) -> list[dict[str
                 by_job[j["job_id"]] = j["file"]
         for f in collapse(reference_failures(snap.correctness)):
             src = sources.get(f["problem"]) or {}
-            model = (f"https://github.com/{src['repo']}/blob/{src['commit']}/{src['path']}"
-                     if src.get("repo") and src.get("commit") and src.get("path") else "")
+            model = model_url(src) or ""
             # The records of the jobs the failure is in (a member may have two jobs in a
             # setting), else of the member's job in each of its settings.
             records = ([f"{rel}/{by_job[j]}" for j in f.get("job_ids") or [] if j in by_job]

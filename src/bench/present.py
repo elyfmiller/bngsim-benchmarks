@@ -587,7 +587,7 @@ def _link(snap: S.Snapshot, problem: str) -> str | None:
         src = m.get("source") or {}
         if m.get("problem") == problem and src.get("repo") and src.get("commit") \
                 and src.get("path"):
-            return f"https://github.com/{src['repo']}/blob/{src['commit']}/{src['path']}"
+            return S.model_url(src)
     return None
 
 

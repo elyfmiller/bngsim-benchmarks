@@ -203,3 +203,14 @@ def test_the_status_page_does_not_point_to_itself(pages):
 
 def test_a_large_share_is_rounded_down():
     assert P.share(9999, 10000) == "9999 of 10000 (99.9%)"
+
+
+def test_a_model_link_opens_the_model_file_itself():
+    # Its raw text at the pinned commit, not GitHub's page about it, which may also go
+    # through a redirect where the repository has moved (Benchmark-Models-PEtab).
+    src = {"repo": "Benchmarking-Initiative/Benchmark-Models-PEtab", "commit": "4d20850",
+           "path": "Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml"}
+    assert summary.model_url(src) == (
+        "https://raw.githubusercontent.com/Benchmarking-Initiative/Benchmark-Models-PEtab/"
+        "4d20850/Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml")
+    assert summary.model_url({"repo": "r"}) is None

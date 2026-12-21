@@ -22,16 +22,16 @@ BNGsim's result on each job, then each reference's check of BNGsim: ok; DIFF (it
 
 | # | model | species / reactions | BNGsim | PyBioNetFit |
 |--:|---|--:|---|---|
-| 1 | [fit_igf1r_erickson2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Erickson-2019/igf1r/igf1r.bngl) | 27 / 96 | correct | ok |
-| 2 | [fit_nfkb_reduced_onoff_jaruszewiczblonska2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | 7 / 15 | correct | ok |
-| 3 | [fit_p38atf2_binding_kirsch2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | 48 / 152 | correct | ok |
-| 4 | [fit_ppatf2_phospho_kirsch2020](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/ppatf2_phospho/ppatf2_phospho.bngl) | 48 / 152 | correct | ok |
-| 5 | [fit_nyc_multiphase_lin2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Lin-2021/nyc_multiphase/nyc_multiphase.bngl) | 35 / 61 | correct | ok |
-| 6 | [fit_egfr_simpull_salazarcavazos2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Salazar-Cavazos-2019/egfr_simpull/egfr_simpull.bngl) | 75 / 618 | correct | ok |
-| 7 | [fit_tumor_growth_zhang2023](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Zhang-2023/tumor_growth/tumor_growth.bngl) | 3 / 2 | correct | ok |
-| 8 | [fit_cstar_trka_rukhlenko2022](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | 82 / 405 | correct | ok |
-| 9 | [fit_cstar_trkb_rukhlenko2022](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | 114 / 645 | correct | ok |
-| 10 | [fit_cstar_skmel133_rukhlenko2022](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133/cstar_skmel133.bngl) | 44 / 56 | correct | ok |
+| 1 | [fit_igf1r_erickson2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Erickson-2019/igf1r/igf1r.bngl) | 27 / 96 | correct | ok |
+| 2 | [fit_nfkb_reduced_onoff_jaruszewiczblonska2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | 7 / 15 | correct | ok |
+| 3 | [fit_p38atf2_binding_kirsch2020](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl) | 48 / 152 | correct | ok |
+| 4 | [fit_ppatf2_phospho_kirsch2020](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Kirsch-2020/ppatf2_phospho/ppatf2_phospho.bngl) | 48 / 152 | correct | ok |
+| 5 | [fit_nyc_multiphase_lin2021](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Lin-2021/nyc_multiphase/nyc_multiphase.bngl) | 35 / 61 | correct | ok |
+| 6 | [fit_egfr_simpull_salazarcavazos2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Salazar-Cavazos-2019/egfr_simpull/egfr_simpull.bngl) | 75 / 618 | correct | ok |
+| 7 | [fit_tumor_growth_zhang2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Zhang-2023/tumor_growth/tumor_growth.bngl) | 3 / 2 | correct | ok |
+| 8 | [fit_cstar_trka_rukhlenko2022](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl) | 82 / 405 | correct | ok |
+| 9 | [fit_cstar_trkb_rukhlenko2022](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl) | 114 / 645 | correct | ok |
+| 10 | [fit_cstar_skmel133_rukhlenko2022](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Rukhlenko-2022/cstar_skmel133/cstar_skmel133.bngl) | 44 / 56 | correct | ok |
 
 ## What the reference engines got wrong
 
