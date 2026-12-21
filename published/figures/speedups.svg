@@ -1,0 +1,1239 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1107.2 909" width="1107.2" height="909" font-family='system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif' font-size="11" role="img" aria-labelledby="t d">
+<title id="t">BNGsim's speedup over each simulator, model by model</title>
+<desc id="d">Each row compares BNGsim with one simulator in one suite. Each dot is a model at the other simulator's time divided by BNGsim's, on a log scale; the mark is the median; right of the 1× line, BNGsim was faster.</desc>
+<style>.bg{fill:#fcfcfb}.ink{fill:#0b0b0b}.ink2{fill:#52514e}.mute{fill:#898781}
+.grid{stroke:#e1e0d9}.axis{stroke:#c3c2b7}.one{stroke:#52514e}.band{fill:#f3f2ee}
+.dot{fill:#52514e;fill-opacity:.55}.range{stroke:#898781}
+.fast{fill:#2a78d6}.slow{fill:#e34948}.same{fill:#52514e}
+@media (prefers-color-scheme: dark){
+.bg{fill:#1a1a19}.ink{fill:#f0efec}.ink2{fill:#c3c2b7}.grid{stroke:#2c2c2a}
+.axis{stroke:#383835}.one{stroke:#c3c2b7}.band{fill:#232322}.dot{fill:#c3c2b7}
+.fast{fill:#3987e5}.slow{fill:#e66767}.same{fill:#c3c2b7}}</style>
+<rect class="bg" fill="#fcfcfb" width="1107.2" height="909"/>
+<text class="ink" fill="#0b0b0b" x="513.2" y="16" text-anchor="middle" font-weight="600" font-size="12">Repeat runs</text>
+<text class="ink2" fill="#52514e" x="457.2" y="34" text-anchor="end">← BNGsim slower</text>
+<text class="ink2" fill="#52514e" x="469.2" y="34">BNGsim faster →</text>
+<line class="grid" stroke="#e1e0d9" x1="363.2" x2="363.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="363.2" y="892" text-anchor="middle">0.01×</text>
+<line class="grid" stroke="#e1e0d9" x1="413.2" x2="413.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="413.2" y="892" text-anchor="middle">0.1×</text>
+<line class="one" stroke="#52514e" x1="463.2" x2="463.2" y1="50" y2="879" stroke-width="1" stroke-dasharray="3 2"/>
+<text class="mute" fill="#898781" x="463.2" y="892" text-anchor="middle">1×</text>
+<line class="grid" stroke="#e1e0d9" x1="513.2" x2="513.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="513.2" y="892" text-anchor="middle">10×</text>
+<line class="grid" stroke="#e1e0d9" x1="563.2" x2="563.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="563.2" y="892" text-anchor="middle">100×</text>
+<line class="grid" stroke="#e1e0d9" x1="613.2" x2="613.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="613.2" y="892" text-anchor="middle">10³×</text>
+<line class="grid" stroke="#e1e0d9" x1="663.2" x2="663.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="663.2" y="892" text-anchor="middle">10⁴×</text>
+<line class="axis" stroke="#c3c2b7" x1="363.2" x2="663.2" y1="879" y2="879" stroke-width="1"/>
+<text class="ink" fill="#0b0b0b" x="903.2" y="16" text-anchor="middle" font-weight="600" font-size="12">One run from scratch</text>
+<text class="ink2" fill="#52514e" x="847.2" y="34" text-anchor="end">← BNGsim slower</text>
+<text class="ink2" fill="#52514e" x="859.2" y="34">BNGsim faster →</text>
+<line class="grid" stroke="#e1e0d9" x1="753.2" x2="753.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="753.2" y="892" text-anchor="middle">0.01×</text>
+<line class="grid" stroke="#e1e0d9" x1="803.2" x2="803.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="803.2" y="892" text-anchor="middle">0.1×</text>
+<line class="one" stroke="#52514e" x1="853.2" x2="853.2" y1="50" y2="879" stroke-width="1" stroke-dasharray="3 2"/>
+<text class="mute" fill="#898781" x="853.2" y="892" text-anchor="middle">1×</text>
+<line class="grid" stroke="#e1e0d9" x1="903.2" x2="903.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="903.2" y="892" text-anchor="middle">10×</text>
+<line class="grid" stroke="#e1e0d9" x1="953.2" x2="953.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="953.2" y="892" text-anchor="middle">100×</text>
+<line class="grid" stroke="#e1e0d9" x1="1003.2" x2="1003.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="1003.2" y="892" text-anchor="middle">10³×</text>
+<line class="grid" stroke="#e1e0d9" x1="1053.2" x2="1053.2" y1="50" y2="879" stroke-width="0.7"/>
+<text class="mute" fill="#898781" x="1053.2" y="892" text-anchor="middle">10⁴×</text>
+<line class="axis" stroke="#c3c2b7" x1="753.2" x2="1053.2" y1="879" y2="879" stroke-width="1"/>
+<text class="mute" fill="#898781" x="708.2" y="905" text-anchor="middle">other simulator's time ÷ BNGsim's time (log scale)</text>
+<rect class="band" fill="#f3f2ee" x="0" y="58" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="69.5" text-anchor="end">fit-net (objective at 21 fixed points) · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="69.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="510.9" x2="541.8" y1="65.5" y2="65.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="510.9" cy="65.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 9.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="511.9" cy="65.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 9.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="514.1" cy="65.5" r="2.6"><title>Salazar-Cavazos 2019: 10×</title></circle>
+<circle class="dot" fill="#52514e" cx="516.7" cy="65.5" r="2.6"><title>Lin 2021: 12×</title></circle>
+<circle class="dot" fill="#52514e" cx="519" cy="65.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="525.5" cy="65.5" r="2.6"><title>Kirsch 2020 (phosphorylation): 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="525.8" cy="65.5" r="2.6"><title>Erickson 2019: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="526.3" cy="65.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="527.4" cy="65.5" r="2.6"><title>Kirsch 2020 (binding): 19×</title></circle>
+<circle class="dot" fill="#52514e" cx="541.8" cy="65.5" r="2.6"><title>Zhang 2023: 37×</title></circle>
+<path class="fast" fill="#2a78d6" d="M522.3 60l4 5.5l-4 5.5l-4 -5.5z"><title>fit-net vs run_network, repeat runs: median 15× over 10 models, lowest 9.0×, highest 37×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="69.5">15×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="73" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="84.5" text-anchor="end">fit-net (one whole fit) · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="84.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
+<line class="range" stroke="#898781" x1="489.1" x2="515.3" y1="80.5" y2="80.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="489.1" cy="80.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="489.4" cy="80.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="492.7" cy="80.5" r="2.6"><title>Kirsch 2020 (binding): 3.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="494.2" cy="80.5" r="2.6"><title>Kirsch 2020 (phosphorylation): 4.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="496.7" cy="80.5" r="2.6"><title>Lin 2021: 4.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="498.3" cy="80.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 5.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="504.6" cy="80.5" r="2.6"><title>Salazar-Cavazos 2019: 6.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="506.9" cy="80.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 7.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="515.3" cy="80.5" r="2.6"><title>Erickson 2019: 11×</title></circle>
+<path class="fast" fill="#2a78d6" d="M496.7 75l4 5.5l-4 5.5l-4 -5.5z"><title>fit-net vs run_network, repeat runs: median 4.7× over 9 models, lowest 3.3×, highest 11×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="84.5">4.7×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="99.5" text-anchor="end">ode-net · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="99.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="481.2" x2="579.5" y1="95.5" y2="95.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="481.2" cy="95.5" r="2.6"><title>Blinov 2006: 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="499.7" cy="95.5" r="2.6"><title>Faeder 2003: 5.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="508.1" cy="95.5" r="2.6"><title>Lipniacki 2008: 7.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="509.6" cy="95.5" r="2.6"><title>Kocieniewski 2012: 8.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="510.4" cy="95.5" r="2.6"><title>Lang 2024: 8.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="518.7" cy="95.5" r="2.6"><title>Kocieniewski 2013: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="519.2" cy="95.5" r="2.6"><title>Barua 2007: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="561.1" cy="95.5" r="2.6"><title>Imoto 2026: 91×</title></circle>
+<circle class="dot" fill="#52514e" cx="562.2" cy="95.5" r="2.6"><title>Fröhlich 2023: 96×</title></circle>
+<circle class="dot" fill="#52514e" cx="579.5" cy="95.5" r="2.6"><title>Zhang 2023: 212×</title></circle>
+<path class="fast" fill="#2a78d6" d="M514.6 90l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs run_network, repeat runs: median 11× over 10 models, lowest 2.3×, highest 212×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="99.5">11×</text>
+<line class="range" stroke="#898781" x1="824.6" x2="867.8" y1="95.5" y2="95.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="824.6" cy="95.5" r="2.6"><title>Faeder 2003: 0.27×</title></circle>
+<circle class="dot" fill="#52514e" cx="828.9" cy="95.5" r="2.6"><title>Blinov 2006: 0.33×</title></circle>
+<circle class="dot" fill="#52514e" cx="830.2" cy="95.5" r="2.6"><title>Kocieniewski 2013: 0.35×</title></circle>
+<circle class="dot" fill="#52514e" cx="831.5" cy="95.5" r="2.6"><title>Barua 2007: 0.37×</title></circle>
+<circle class="dot" fill="#52514e" cx="835.1" cy="95.5" r="2.6"><title>Kocieniewski 2012: 0.44×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.4" cy="95.5" r="2.6"><title>Lang 2024: 0.70×</title></circle>
+<circle class="dot" fill="#52514e" cx="846" cy="95.5" r="2.6"><title>Lipniacki 2008: 0.72×</title></circle>
+<circle class="dot" fill="#52514e" cx="858.2" cy="95.5" r="2.6"><title>Fröhlich 2023: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="858.6" cy="95.5" r="2.6"><title>Imoto 2026: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="867.8" cy="95.5" r="2.6"><title>Zhang 2023: 2.0×</title></circle>
+<path class="slow" fill="#e34948" d="M840.3 90l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs run_network, one run from scratch: median 0.55× over 10 models, lowest 0.27×, highest 2.0×; BNGsim faster on 3 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="99.5">0.55×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="114.5" text-anchor="end">ode-net · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="114.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="462.6" x2="546" y1="110.5" y2="110.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="462.6" cy="110.5" r="2.6"><title>Lipniacki 2008: 0.97×</title></circle>
+<circle class="dot" fill="#52514e" cx="471" cy="110.5" r="2.6"><title>Kocieniewski 2012: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="472.3" cy="110.5" r="2.6"><title>Lang 2024: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="481" cy="110.5" r="2.6"><title>Faeder 2003: 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="482.5" cy="110.5" r="2.6"><title>Blinov 2006: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="483.6" cy="110.5" r="2.6"><title>Barua 2007: 2.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="487.1" cy="110.5" r="2.6"><title>Kocieniewski 2013: 3.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="492.6" cy="110.5" r="2.6"><title>Zhang 2023: 3.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="525.3" cy="110.5" r="2.6"><title>Fröhlich 2023: 17×</title></circle>
+<circle class="dot" fill="#52514e" cx="546" cy="110.5" r="2.6"><title>Imoto 2026: 45×</title></circle>
+<path class="fast" fill="#2a78d6" d="M483 105l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs libRoadRunner, repeat runs: median 2.5× over 10 models, lowest 0.97×, highest 45×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="114.5">2.5×</text>
+<line class="range" stroke="#898781" x1="835.8" x2="875.1" y1="110.5" y2="110.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="835.8" cy="110.5" r="2.6"><title>Kocieniewski 2013: 0.45×</title></circle>
+<circle class="dot" fill="#52514e" cx="839.3" cy="110.5" r="2.6"><title>Barua 2007: 0.53×</title></circle>
+<circle class="dot" fill="#52514e" cx="840.3" cy="110.5" r="2.6"><title>Kocieniewski 2012: 0.55×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.4" cy="110.5" r="2.6"><title>Lang 2024: 0.70×</title></circle>
+<circle class="dot" fill="#52514e" cx="847.9" cy="110.5" r="2.6"><title>Lipniacki 2008: 0.78×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.3" cy="110.5" r="2.6"><title>Blinov 2006: 0.96×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.6" cy="110.5" r="2.6"><title>Faeder 2003: 0.97×</title></circle>
+<circle class="dot" fill="#52514e" cx="855.7" cy="110.5" r="2.6"><title>Zhang 2023: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="872.9" cy="110.5" r="2.6"><title>Imoto 2026: 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="875.1" cy="110.5" r="2.6"><title>Fröhlich 2023: 2.7×</title></circle>
+<path class="slow" fill="#e34948" d="M850.1 105l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs libRoadRunner, one run from scratch: median 0.87× over 10 models, lowest 0.45×, highest 2.7×; BNGsim faster on 3 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="114.5">0.87×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="129.5" text-anchor="end">ode-net · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="129.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
+<line class="range" stroke="#898781" x1="508.9" x2="613.1" y1="125.5" y2="125.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="508.9" cy="125.5" r="2.6"><title>Lipniacki 2008: 8.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="522.2" cy="125.5" r="2.6"><title>Blinov 2006: 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="524.7" cy="125.5" r="2.6"><title>Lang 2024: 17×</title></circle>
+<circle class="dot" fill="#52514e" cx="541.4" cy="125.5" r="2.6"><title>Kocieniewski 2012: 37×</title></circle>
+<circle class="dot" fill="#52514e" cx="545.6" cy="125.5" r="2.6"><title>Faeder 2003: 45×</title></circle>
+<circle class="dot" fill="#52514e" cx="560.7" cy="125.5" r="2.6"><title>Barua 2007: 89×</title></circle>
+<circle class="dot" fill="#52514e" cx="572.5" cy="125.5" r="2.6"><title>Kocieniewski 2013: 154×</title></circle>
+<circle class="dot" fill="#52514e" cx="587.9" cy="125.5" r="2.6"><title>Zhang 2023: 312×</title></circle>
+<circle class="dot" fill="#52514e" cx="613.1" cy="125.5" r="2.6"><title>Fröhlich 2023: 994×</title></circle>
+<path class="fast" fill="#2a78d6" d="M545.6 120l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs COPASI, repeat runs: median 45× over 9 models, lowest 8.2×, highest 994×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="129.5">45×</text>
+<line class="range" stroke="#898781" x1="842.2" x2="910.2" y1="125.5" y2="125.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="842.2" cy="125.5" r="2.6"><title>Barua 2007: 0.60×</title></circle>
+<circle class="dot" fill="#52514e" cx="842.4" cy="125.5" r="2.6"><title>Kocieniewski 2012: 0.61×</title></circle>
+<circle class="dot" fill="#52514e" cx="847.1" cy="125.5" r="2.6"><title>Kocieniewski 2013: 0.76×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.5" cy="125.5" r="2.6"><title>Lang 2024: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.5" cy="125.5" r="2.6"><title>Lipniacki 2008: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.9" cy="125.5" r="2.6"><title>Blinov 2006: 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.7" cy="125.5" r="2.6"><title>Faeder 2003: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="881.5" cy="125.5" r="2.6"><title>Zhang 2023: 3.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="910.2" cy="125.5" r="2.6"><title>Fröhlich 2023: 14×</title></circle>
+<path class="slow" fill="#e34948" d="M849.5 120l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs COPASI, one run from scratch: median 0.84× over 9 models, lowest 0.60×, highest 14×; BNGsim faster on 3 of 9; 1 too slow</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="129.5">0.84×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="144.5" text-anchor="end">ode-net · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="144.5" text-anchor="end"><title>models compared, of those both simulators ran</title>7/10</text>
+<line class="range" stroke="#898781" x1="466.4" x2="498.3" y1="140.5" y2="140.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="466.4" cy="140.5" r="2.6"><title>Faeder 2003: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="473.9" cy="140.5" r="2.6"><title>Lipniacki 2008: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="481" cy="140.5" r="2.6"><title>Barua 2007: 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="486.5" cy="140.5" r="2.6"><title>Kocieniewski 2012: 2.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="488.6" cy="140.5" r="2.6"><title>Kocieniewski 2013: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="488.8" cy="140.5" r="2.6"><title>Lang 2024: 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="498.3" cy="140.5" r="2.6"><title>Blinov 2006: 5.0×</title></circle>
+<path class="fast" fill="#2a78d6" d="M486.5 135l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs AMICI, repeat runs: median 2.9× over 7 models, lowest 1.2×, highest 5.0×; BNGsim faster on 7 of 7; 3 too slow</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="144.5">2.9×</text>
+<line class="range" stroke="#898781" x1="895.3" x2="923.5" y1="140.5" y2="140.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="895.3" cy="140.5" r="2.6"><title>Kocieniewski 2013: 6.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="896.1" cy="140.5" r="2.6"><title>Barua 2007: 7.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="898.1" cy="140.5" r="2.6"><title>Kocieniewski 2012: 7.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="903.3" cy="140.5" r="2.6"><title>Blinov 2006: 10×</title></circle>
+<circle class="dot" fill="#52514e" cx="906.4" cy="140.5" r="2.6"><title>Faeder 2003: 12×</title></circle>
+<circle class="dot" fill="#52514e" cx="914.8" cy="140.5" r="2.6"><title>Lipniacki 2008: 17×</title></circle>
+<circle class="dot" fill="#52514e" cx="923.5" cy="140.5" r="2.6"><title>Lang 2024: 26×</title></circle>
+<path class="fast" fill="#2a78d6" d="M903.3 135l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs AMICI, one run from scratch: median 10× over 7 models, lowest 6.9×, highest 26×; BNGsim faster on 7 of 7; 3 too slow</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="144.5">10×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="159.5" text-anchor="end">ode-net · BNG3</text>
+<text class="mute" fill="#898781" x="355.2" y="159.5" text-anchor="end"><title>models compared, of those both simulators ran</title>8/10</text>
+<line class="range" stroke="#898781" x1="503.8" x2="586.1" y1="155.5" y2="155.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="503.8" cy="155.5" r="2.6"><title>Faeder 2003: 6.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="504.1" cy="155.5" r="2.6"><title>Blinov 2006: 6.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="509.6" cy="155.5" r="2.6"><title>Lipniacki 2008: 8.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="523.2" cy="155.5" r="2.6"><title>Kocieniewski 2012: 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="525.2" cy="155.5" r="2.6"><title>Kocieniewski 2013: 17×</title></circle>
+<circle class="dot" fill="#52514e" cx="543.1" cy="155.5" r="2.6"><title>Barua 2007: 40×</title></circle>
+<circle class="dot" fill="#52514e" cx="553.7" cy="155.5" r="2.6"><title>Lang 2024: 65×</title></circle>
+<circle class="dot" fill="#52514e" cx="586.1" cy="155.5" r="2.6"><title>Zhang 2023: 287×</title></circle>
+<path class="fast" fill="#2a78d6" d="M524.2 150l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs BNG3, repeat runs: median 17× over 8 models, lowest 6.5×, highest 287×; BNGsim faster on 8 of 8; 2 crash</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="159.5">17×</text>
+<line class="range" stroke="#898781" x1="825.6" x2="873.5" y1="155.5" y2="155.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="825.6" cy="155.5" r="2.6"><title>Faeder 2003: 0.28×</title></circle>
+<circle class="dot" fill="#52514e" cx="831.4" cy="155.5" r="2.6"><title>Kocieniewski 2013: 0.37×</title></circle>
+<circle class="dot" fill="#52514e" cx="831.5" cy="155.5" r="2.6"><title>Blinov 2006: 0.37×</title></circle>
+<circle class="dot" fill="#52514e" cx="833.6" cy="155.5" r="2.6"><title>Barua 2007: 0.40×</title></circle>
+<circle class="dot" fill="#52514e" cx="835.7" cy="155.5" r="2.6"><title>Kocieniewski 2012: 0.45×</title></circle>
+<circle class="dot" fill="#52514e" cx="846.2" cy="155.5" r="2.6"><title>Lipniacki 2008: 0.73×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.7" cy="155.5" r="2.6"><title>Lang 2024: 0.98×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.5" cy="155.5" r="2.6"><title>Zhang 2023: 2.6×</title></circle>
+<path class="slow" fill="#e34948" d="M834.6 150l4 5.5l-4 5.5l-4 -5.5z"><title>ode-net vs BNG3, one run from scratch: median 0.43× over 8 models, lowest 0.28×, highest 2.6×; BNGsim faster on 1 of 8; 2 crash</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="159.5">0.43×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="163" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="174.5" text-anchor="end">ode-sbml · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="174.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9</text>
+<line class="range" stroke="#898781" x1="530.3" x2="556.9" y1="170.5" y2="170.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="530.3" cy="170.5" r="2.6"><title>Verma 2016: 22×</title></circle>
+<circle class="dot" fill="#52514e" cx="530.9" cy="170.5" r="2.6"><title>Nishio 2008: 23×</title></circle>
+<circle class="dot" fill="#52514e" cx="531.3" cy="170.5" r="2.6"><title>Gianì 2019: 23×</title></circle>
+<circle class="dot" fill="#52514e" cx="533.8" cy="170.5" r="2.6"><title>Krohn 2011: 26×</title></circle>
+<circle class="dot" fill="#52514e" cx="535.1" cy="170.5" r="2.6"><title>Iwamoto 2011: 27×</title></circle>
+<circle class="dot" fill="#52514e" cx="535.3" cy="170.5" r="2.6"><title>Pappalardo 2016: 28×</title></circle>
+<circle class="dot" fill="#52514e" cx="545.8" cy="170.5" r="2.6"><title>Yuraszeck 2010: 45×</title></circle>
+<circle class="dot" fill="#52514e" cx="552.1" cy="170.5" r="2.6"><title>Ouzounoglou 2014: 60×</title></circle>
+<circle class="dot" fill="#52514e" cx="556.9" cy="170.5" r="2.6"><title>Sass 2009: 75×</title></circle>
+<path class="fast" fill="#2a78d6" d="M535.1 165l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs run_network, repeat runs: median 27× over 9 models, lowest 22×, highest 75×; BNGsim faster on 9 of 9</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="174.5">27×</text>
+<line class="range" stroke="#898781" x1="823.2" x2="857.9" y1="170.5" y2="170.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="823.2" cy="170.5" r="2.6"><title>Iwamoto 2011: 0.25×</title></circle>
+<circle class="dot" fill="#52514e" cx="823.9" cy="170.5" r="2.6"><title>Verma 2016: 0.26×</title></circle>
+<circle class="dot" fill="#52514e" cx="830.5" cy="170.5" r="2.6"><title>Nishio 2008: 0.35×</title></circle>
+<circle class="dot" fill="#52514e" cx="836.3" cy="170.5" r="2.6"><title>Ouzounoglou 2014: 0.46×</title></circle>
+<circle class="dot" fill="#52514e" cx="838.2" cy="170.5" r="2.6"><title>Yuraszeck 2010: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="841.2" cy="170.5" r="2.6"><title>Sass 2009: 0.57×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.6" cy="170.5" r="2.6"><title>Krohn 2011: 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.9" cy="170.5" r="2.6"><title>Gianì 2019: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="857.9" cy="170.5" r="2.6"><title>Pappalardo 2016: 1.2×</title></circle>
+<path class="slow" fill="#e34948" d="M838.2 165l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs run_network, one run from scratch: median 0.50× over 9 models, lowest 0.25×, highest 1.2×; BNGsim faster on 2 of 9</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="174.5">0.50×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="178" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="189.5" text-anchor="end">ode-sbml · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="189.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="454.3" x2="479.6" y1="185.5" y2="185.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="454.3" cy="185.5" r="2.6"><title>Hat 2016: 0.66×</title></circle>
+<circle class="dot" fill="#52514e" cx="458.2" cy="185.5" r="2.6"><title>Gianì 2019: 0.79×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.3" cy="185.5" r="2.6"><title>Nishio 2008: 0.83×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.6" cy="185.5" r="2.6"><title>Pappalardo 2016: 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.3" cy="185.5" r="2.6"><title>Iwamoto 2011: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="467.8" cy="185.5" r="2.6"><title>Verma 2016: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="472.2" cy="185.5" r="2.6"><title>Sass 2009: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="473.7" cy="185.5" r="2.6"><title>Yuraszeck 2010: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.5" cy="185.5" r="2.6"><title>Krohn 2011: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="479.6" cy="185.5" r="2.6"><title>Ouzounoglou 2014: 2.1×</title></circle>
+<path class="fast" fill="#2a78d6" d="M466.6 180l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs libRoadRunner, repeat runs: median 1.2× over 10 models, lowest 0.66×, highest 2.1×; BNGsim faster on 6 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="189.5">1.2×</text>
+<line class="range" stroke="#898781" x1="805.7" x2="850.1" y1="185.5" y2="185.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="805.7" cy="185.5" r="2.6"><title>Hat 2016: 0.11×</title></circle>
+<circle class="dot" fill="#52514e" cx="818.2" cy="185.5" r="2.6"><title>Nishio 2008: 0.20×</title></circle>
+<circle class="dot" fill="#52514e" cx="824.9" cy="185.5" r="2.6"><title>Verma 2016: 0.27×</title></circle>
+<circle class="dot" fill="#52514e" cx="831.7" cy="185.5" r="2.6"><title>Iwamoto 2011: 0.37×</title></circle>
+<circle class="dot" fill="#52514e" cx="838.3" cy="185.5" r="2.6"><title>Yuraszeck 2010: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="839.1" cy="185.5" r="2.6"><title>Sass 2009: 0.52×</title></circle>
+<circle class="dot" fill="#52514e" cx="844" cy="185.5" r="2.6"><title>Pappalardo 2016: 0.66×</title></circle>
+<circle class="dot" fill="#52514e" cx="844.6" cy="185.5" r="2.6"><title>Krohn 2011: 0.67×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.4" cy="185.5" r="2.6"><title>Gianì 2019: 0.70×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.1" cy="185.5" r="2.6"><title>Ouzounoglou 2014: 0.87×</title></circle>
+<path class="slow" fill="#e34948" d="M838.7 180l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs libRoadRunner, one run from scratch: median 0.51× over 10 models, lowest 0.11×, highest 0.87×; BNGsim faster on 0 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="189.5">0.51×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="193" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="204.5" text-anchor="end">ode-sbml · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="204.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="504.1" x2="543.3" y1="200.5" y2="200.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="504.1" cy="200.5" r="2.6"><title>Hat 2016: 6.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="507.7" cy="200.5" r="2.6"><title>Pappalardo 2016: 7.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="511.4" cy="200.5" r="2.6"><title>Gianì 2019: 9.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="517.7" cy="200.5" r="2.6"><title>Verma 2016: 12×</title></circle>
+<circle class="dot" fill="#52514e" cx="519.4" cy="200.5" r="2.6"><title>Nishio 2008: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="519.7" cy="200.5" r="2.6"><title>Krohn 2011: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="521.4" cy="200.5" r="2.6"><title>Iwamoto 2011: 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="528.7" cy="200.5" r="2.6"><title>Yuraszeck 2010: 20×</title></circle>
+<circle class="dot" fill="#52514e" cx="531.9" cy="200.5" r="2.6"><title>Sass 2009: 24×</title></circle>
+<circle class="dot" fill="#52514e" cx="543.3" cy="200.5" r="2.6"><title>Ouzounoglou 2014: 40×</title></circle>
+<path class="fast" fill="#2a78d6" d="M519.5 195l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs COPASI, repeat runs: median 13× over 10 models, lowest 6.6×, highest 40×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="204.5">13×</text>
+<line class="range" stroke="#898781" x1="823.8" x2="867.9" y1="200.5" y2="200.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="823.8" cy="200.5" r="2.6"><title>Hat 2016: 0.26×</title></circle>
+<circle class="dot" fill="#52514e" cx="838.3" cy="200.5" r="2.6"><title>Nishio 2008: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.8" cy="200.5" r="2.6"><title>Verma 2016: 0.71×</title></circle>
+<circle class="dot" fill="#52514e" cx="849" cy="200.5" r="2.6"><title>Iwamoto 2011: 0.82×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.2" cy="200.5" r="2.6"><title>Sass 2009: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="860.9" cy="200.5" r="2.6"><title>Pappalardo 2016: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="862.5" cy="200.5" r="2.6"><title>Yuraszeck 2010: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="864.2" cy="200.5" r="2.6"><title>Gianì 2019: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="866.2" cy="200.5" r="2.6"><title>Krohn 2011: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="867.9" cy="200.5" r="2.6"><title>Ouzounoglou 2014: 2.0×</title></circle>
+<path class="fast" fill="#2a78d6" d="M858.6 195l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs COPASI, one run from scratch: median 1.3× over 10 models, lowest 0.26×, highest 2.0×; BNGsim faster on 6 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="204.5">1.3×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="208" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="219.5" text-anchor="end">ode-sbml · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="219.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="466.6" x2="511.5" y1="215.5" y2="215.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="466.6" cy="215.5" r="2.6"><title>Hat 2016: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="468.6" cy="215.5" r="2.6"><title>Verma 2016: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="469" cy="215.5" r="2.6"><title>Gianì 2019: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="472.4" cy="215.5" r="2.6"><title>Nishio 2008: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="476" cy="215.5" r="2.6"><title>Pappalardo 2016: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="476.3" cy="215.5" r="2.6"><title>Iwamoto 2011: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.7" cy="215.5" r="2.6"><title>Krohn 2011: 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="484.1" cy="215.5" r="2.6"><title>Yuraszeck 2010: 2.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="498.5" cy="215.5" r="2.6"><title>Sass 2009: 5.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="511.5" cy="215.5" r="2.6"><title>Ouzounoglou 2014: 9.3×</title></circle>
+<path class="fast" fill="#2a78d6" d="M476.1 210l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs AMICI, repeat runs: median 1.8× over 10 models, lowest 1.2×, highest 9.3×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="219.5">1.8×</text>
+<line class="range" stroke="#898781" x1="911.6" x2="965.4" y1="215.5" y2="215.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="911.6" cy="215.5" r="2.6"><title>Hat 2016: 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="926.7" cy="215.5" r="2.6"><title>Nishio 2008: 30×</title></circle>
+<circle class="dot" fill="#52514e" cx="934.8" cy="215.5" r="2.6"><title>Iwamoto 2011: 43×</title></circle>
+<circle class="dot" fill="#52514e" cx="935.9" cy="215.5" r="2.6"><title>Verma 2016: 45×</title></circle>
+<circle class="dot" fill="#52514e" cx="947.3" cy="215.5" r="2.6"><title>Sass 2009: 76×</title></circle>
+<circle class="dot" fill="#52514e" cx="951.2" cy="215.5" r="2.6"><title>Ouzounoglou 2014: 91×</title></circle>
+<circle class="dot" fill="#52514e" cx="952.6" cy="215.5" r="2.6"><title>Gianì 2019: 97×</title></circle>
+<circle class="dot" fill="#52514e" cx="956.5" cy="215.5" r="2.6"><title>Yuraszeck 2010: 117×</title></circle>
+<circle class="dot" fill="#52514e" cx="959.1" cy="215.5" r="2.6"><title>Pappalardo 2016: 131×</title></circle>
+<circle class="dot" fill="#52514e" cx="965.4" cy="215.5" r="2.6"><title>Krohn 2011: 175×</title></circle>
+<path class="fast" fill="#2a78d6" d="M949.3 210l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs AMICI, one run from scratch: median 83× over 10 models, lowest 15×, highest 175×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="219.5">83×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="223" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="234.5" text-anchor="end">ode-sbml · BNG3</text>
+<text class="mute" fill="#898781" x="355.2" y="234.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9</text>
+<line class="range" stroke="#898781" x1="545" x2="593.9" y1="230.5" y2="230.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="545" cy="230.5" r="2.6"><title>Ouzounoglou 2014: 43×</title></circle>
+<circle class="dot" fill="#52514e" cx="553" cy="230.5" r="2.6"><title>Nishio 2008: 62×</title></circle>
+<circle class="dot" fill="#52514e" cx="561.6" cy="230.5" r="2.6"><title>Krohn 2011: 93×</title></circle>
+<circle class="dot" fill="#52514e" cx="567.3" cy="230.5" r="2.6"><title>Iwamoto 2011: 121×</title></circle>
+<circle class="dot" fill="#52514e" cx="568.1" cy="230.5" r="2.6"><title>Gianì 2019: 125×</title></circle>
+<circle class="dot" fill="#52514e" cx="572.3" cy="230.5" r="2.6"><title>Pappalardo 2016: 152×</title></circle>
+<circle class="dot" fill="#52514e" cx="575.4" cy="230.5" r="2.6"><title>Verma 2016: 176×</title></circle>
+<circle class="dot" fill="#52514e" cx="585.8" cy="230.5" r="2.6"><title>Yuraszeck 2010: 284×</title></circle>
+<circle class="dot" fill="#52514e" cx="593.9" cy="230.5" r="2.6"><title>Sass 2009: 411×</title></circle>
+<path class="fast" fill="#2a78d6" d="M568.1 225l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs BNG3, repeat runs: median 125× over 9 models, lowest 43×, highest 411×; BNGsim faster on 9 of 9</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="234.5">125×</text>
+<line class="range" stroke="#898781" x1="838" x2="887.4" y1="230.5" y2="230.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="838" cy="230.5" r="2.6"><title>Nishio 2008: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.5" cy="230.5" r="2.6"><title>Ouzounoglou 2014: 0.70×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.9" cy="230.5" r="2.6"><title>Iwamoto 2011: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="869.1" cy="230.5" r="2.6"><title>Sass 2009: 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="869.7" cy="230.5" r="2.6"><title>Verma 2016: 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.2" cy="230.5" r="2.6"><title>Krohn 2011: 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="879.3" cy="230.5" r="2.6"><title>Yuraszeck 2010: 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="881.8" cy="230.5" r="2.6"><title>Gianì 2019: 3.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="887.4" cy="230.5" r="2.6"><title>Pappalardo 2016: 4.8×</title></circle>
+<path class="fast" fill="#2a78d6" d="M869.7 225l4 5.5l-4 5.5l-4 -5.5z"><title>ode-sbml vs BNG3, one run from scratch: median 2.1× over 9 models, lowest 0.50×, highest 4.8×; BNGsim faster on 7 of 9</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="234.5">2.1×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="249.5" text-anchor="end">ssa-sbml · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="249.5" text-anchor="end"><title>models compared, of those both simulators ran</title>2</text>
+<line class="range" stroke="#898781" x1="484.6" x2="537.9" y1="245.5" y2="245.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="484.6" cy="245.5" r="2.6"><title>Vilar 2002: 2.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="537.9" cy="245.5" r="2.6"><title>Evans 2008: 31×</title></circle>
+<path class="fast" fill="#2a78d6" d="M511.2 240l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs run_network, repeat runs: median 9.1× over 2 models, lowest 2.7×, highest 31×; BNGsim faster on 2 of 2</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="249.5">9.1×</text>
+<line class="range" stroke="#898781" x1="873.1" x2="922.7" y1="245.5" y2="245.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="873.1" cy="245.5" r="2.6"><title>Vilar 2002: 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="922.7" cy="245.5" r="2.6"><title>Evans 2008: 25×</title></circle>
+<path class="fast" fill="#2a78d6" d="M897.9 240l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs run_network, one run from scratch: median 7.8× over 2 models, lowest 2.5×, highest 25×; BNGsim faster on 2 of 2</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="249.5">7.8×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="264.5" text-anchor="end">ssa-sbml · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="264.5" text-anchor="end"><title>models compared, of those both simulators ran</title>8/10</text>
+<line class="range" stroke="#898781" x1="440.2" x2="480.2" y1="260.5" y2="260.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="440.2" cy="260.5" r="2.6"><title>Elowitz 2000: 0.35×</title></circle>
+<circle class="dot" fill="#52514e" cx="444.3" cy="260.5" r="2.6"><title>Passos 2010: 0.42×</title></circle>
+<circle class="dot" fill="#52514e" cx="447.1" cy="260.5" r="2.6"><title>Proctor 2007 (proteasome): 0.48×</title></circle>
+<circle class="dot" fill="#52514e" cx="449.2" cy="260.5" r="2.6"><title>Proctor 2012: 0.52×</title></circle>
+<circle class="dot" fill="#52514e" cx="456.2" cy="260.5" r="2.6"><title>Proctor 2010: 0.73×</title></circle>
+<circle class="dot" fill="#52514e" cx="457.4" cy="260.5" r="2.6"><title>Besozzi 2012: 0.76×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.3" cy="260.5" r="2.6"><title>Evans 2008: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="480.2" cy="260.5" r="2.6"><title>Vilar 2002: 2.2×</title></circle>
+<path class="slow" fill="#e34948" d="M452.7 255l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs libRoadRunner, repeat runs: median 0.62× over 8 models, lowest 0.35×, highest 2.2×; BNGsim faster on 1 of 8; 2 wrong answer</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="264.5">0.62×</text>
+<line class="range" stroke="#898781" x1="829.1" x2="869.3" y1="260.5" y2="260.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="829.1" cy="260.5" r="2.6"><title>Elowitz 2000: 0.33×</title></circle>
+<circle class="dot" fill="#52514e" cx="833.2" cy="260.5" r="2.6"><title>Passos 2010: 0.40×</title></circle>
+<circle class="dot" fill="#52514e" cx="837.3" cy="260.5" r="2.6"><title>Proctor 2007 (proteasome): 0.48×</title></circle>
+<circle class="dot" fill="#52514e" cx="837.8" cy="260.5" r="2.6"><title>Proctor 2012: 0.49×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.1" cy="260.5" r="2.6"><title>Proctor 2010: 0.69×</title></circle>
+<circle class="dot" fill="#52514e" cx="846.9" cy="260.5" r="2.6"><title>Besozzi 2012: 0.75×</title></circle>
+<circle class="dot" fill="#52514e" cx="857.2" cy="260.5" r="2.6"><title>Evans 2008: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="869.3" cy="260.5" r="2.6"><title>Vilar 2002: 2.1×</title></circle>
+<path class="slow" fill="#e34948" d="M841.5 255l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs libRoadRunner, one run from scratch: median 0.58× over 8 models, lowest 0.33×, highest 2.1×; BNGsim faster on 2 of 8; 2 wrong answer</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="264.5">0.58×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="279.5" text-anchor="end">ssa-sbml · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="279.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
+<line class="range" stroke="#898781" x1="424.3" x2="475.1" y1="275.5" y2="275.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="424.3" cy="275.5" r="2.6"><title>Elowitz 2000: 0.17×</title></circle>
+<circle class="dot" fill="#52514e" cx="428.2" cy="275.5" r="2.6"><title>Proctor 2017: 0.20×</title></circle>
+<circle class="dot" fill="#52514e" cx="432.7" cy="275.5" r="2.6"><title>Proctor 2010: 0.24×</title></circle>
+<circle class="dot" fill="#52514e" cx="439.9" cy="275.5" r="2.6"><title>Passos 2010: 0.34×</title></circle>
+<circle class="dot" fill="#52514e" cx="443.7" cy="275.5" r="2.6"><title>Besozzi 2012: 0.41×</title></circle>
+<circle class="dot" fill="#52514e" cx="451.2" cy="275.5" r="2.6"><title>Proctor 2007 (proteasome): 0.58×</title></circle>
+<circle class="dot" fill="#52514e" cx="463.4" cy="275.5" r="2.6"><title>Evans 2008: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="473.3" cy="275.5" r="2.6"><title>Proctor 2012: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.1" cy="275.5" r="2.6"><title>Vilar 2002: 1.7×</title></circle>
+<path class="slow" fill="#e34948" d="M443.7 270l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs COPASI, repeat runs: median 0.41× over 9 models, lowest 0.17×, highest 1.7×; BNGsim faster on 3 of 9; 1 wrong answer</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="279.5">0.41×</text>
+<line class="range" stroke="#898781" x1="811.7" x2="864.1" y1="275.5" y2="275.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="811.7" cy="275.5" r="2.6"><title>Proctor 2017: 0.15×</title></circle>
+<circle class="dot" fill="#52514e" cx="813.7" cy="275.5" r="2.6"><title>Elowitz 2000: 0.16×</title></circle>
+<circle class="dot" fill="#52514e" cx="822.7" cy="275.5" r="2.6"><title>Proctor 2010: 0.25×</title></circle>
+<circle class="dot" fill="#52514e" cx="829.1" cy="275.5" r="2.6"><title>Passos 2010: 0.33×</title></circle>
+<circle class="dot" fill="#52514e" cx="833.7" cy="275.5" r="2.6"><title>Besozzi 2012: 0.41×</title></circle>
+<circle class="dot" fill="#52514e" cx="841.5" cy="275.5" r="2.6"><title>Proctor 2007 (proteasome): 0.58×</title></circle>
+<circle class="dot" fill="#52514e" cx="860.8" cy="275.5" r="2.6"><title>Evans 2008: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="862.1" cy="275.5" r="2.6"><title>Proctor 2012: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="864.1" cy="275.5" r="2.6"><title>Vilar 2002: 1.7×</title></circle>
+<path class="slow" fill="#e34948" d="M833.7 270l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-sbml vs COPASI, one run from scratch: median 0.41× over 9 models, lowest 0.15×, highest 1.7×; BNGsim faster on 3 of 9; 1 wrong answer</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="279.5">0.41×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="283" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="294.5" text-anchor="end">ss-net · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="294.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="486.1" x2="521.7" y1="290.5" y2="290.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="486.1" cy="290.5" r="2.6"><title>Michalski 2012: 2.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="489.4" cy="290.5" r="2.6"><title>Barua 2013: 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="492.4" cy="290.5" r="2.6"><title>Kocieniewski 2012: 3.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="496" cy="290.5" r="2.6"><title>Lipniacki 2008: 4.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="496.6" cy="290.5" r="2.6"><title>Barua 2007: 4.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="497.8" cy="290.5" r="2.6"><title>McMillan 2021: 4.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="502" cy="290.5" r="2.6"><title>Dushek 2011: 6.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="509.5" cy="290.5" r="2.6"><title>Hlavacek 2001: 8.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="510" cy="290.5" r="2.6"><title>Gardner 2000: 8.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="521.7" cy="290.5" r="2.6"><title>Dreisigmeyer 2008: 15×</title></circle>
+<path class="fast" fill="#2a78d6" d="M497.2 285l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs run_network, repeat runs: median 4.8× over 10 models, lowest 2.9×, highest 15×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="294.5">4.8×</text>
+<line class="range" stroke="#898781" x1="834.8" x2="868.2" y1="290.5" y2="290.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="834.8" cy="290.5" r="2.6"><title>Barua 2007: 0.43×</title></circle>
+<circle class="dot" fill="#52514e" cx="837.8" cy="290.5" r="2.6"><title>Michalski 2012: 0.49×</title></circle>
+<circle class="dot" fill="#52514e" cx="848.2" cy="290.5" r="2.6"><title>Kocieniewski 2012: 0.80×</title></circle>
+<circle class="dot" fill="#52514e" cx="848.9" cy="290.5" r="2.6"><title>McMillan 2021: 0.82×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.8" cy="290.5" r="2.6"><title>Lipniacki 2008: 0.85×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.5" cy="290.5" r="2.6"><title>Hlavacek 2001: 0.88×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.9" cy="290.5" r="2.6"><title>Barua 2013: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="857.1" cy="290.5" r="2.6"><title>Dushek 2011: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="864.1" cy="290.5" r="2.6"><title>Gardner 2000: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="868.2" cy="290.5" r="2.6"><title>Dreisigmeyer 2008: 2.0×</title></circle>
+<path class="slow" fill="#e34948" d="M850.1 285l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs run_network, one run from scratch: median 0.87× over 10 models, lowest 0.43×, highest 2.0×; BNGsim faster on 4 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="294.5">0.87×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="298" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="309.5" text-anchor="end">ss-net · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="309.5" text-anchor="end"><title>models compared, of those both simulators ran</title>5/10</text>
+<line class="range" stroke="#898781" x1="402.2" x2="457.4" y1="305.5" y2="305.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="402.2" cy="305.5" r="2.6"><title>Hlavacek 2001: 0.060×</title></circle>
+<circle class="dot" fill="#52514e" cx="408.9" cy="305.5" r="2.6"><title>McMillan 2021: 0.082×</title></circle>
+<circle class="dot" fill="#52514e" cx="444.5" cy="305.5" r="2.6"><title>Kocieniewski 2012: 0.42×</title></circle>
+<circle class="dot" fill="#52514e" cx="455.8" cy="305.5" r="2.6"><title>Dreisigmeyer 2008: 0.71×</title></circle>
+<circle class="dot" fill="#52514e" cx="457.4" cy="305.5" r="2.6"><title>Barua 2007: 0.77×</title></circle>
+<path class="slow" fill="#e34948" d="M444.5 300l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs libRoadRunner, repeat runs: median 0.42× over 5 models, lowest 0.060×, highest 0.77×; BNGsim faster on 0 of 5; 5 crash</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="309.5">0.42×</text>
+<line class="range" stroke="#898781" x1="845.7" x2="884.4" y1="305.5" y2="305.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="845.7" cy="305.5" r="2.6"><title>Dreisigmeyer 2008: 0.71×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.1" cy="305.5" r="2.6"><title>McMillan 2021: 0.83×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.3" cy="305.5" r="2.6"><title>Hlavacek 2001: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="859.7" cy="305.5" r="2.6"><title>Kocieniewski 2012: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="884.4" cy="305.5" r="2.6"><title>Barua 2007: 4.2×</title></circle>
+<path class="slow" fill="#e34948" d="M849.3 300l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs libRoadRunner, one run from scratch: median 0.84× over 5 models, lowest 0.71×, highest 4.2×; BNGsim faster on 2 of 5; 5 crash</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="309.5">0.84×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="313" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="324.5" text-anchor="end">ss-net · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="324.5" text-anchor="end"><title>models compared, of those both simulators ran</title>5/10</text>
+<line class="range" stroke="#898781" x1="467" x2="627.7" y1="320.5" y2="320.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="467" cy="320.5" r="2.6"><title>Hlavacek 2001: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="474.9" cy="320.5" r="2.6"><title>Dreisigmeyer 2008: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.5" cy="320.5" r="2.6"><title>McMillan 2021: 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="524.7" cy="320.5" r="2.6"><title>Michalski 2012: 17×</title></circle>
+<circle class="dot" fill="#52514e" cx="627.7" cy="320.5" r="2.6"><title>Barua 2007: 1950×</title></circle>
+<path class="fast" fill="#2a78d6" d="M478.5 315l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs COPASI, repeat runs: median 2.0× over 5 models, lowest 1.2×, highest 1950×; BNGsim faster on 5 of 5; 5 crash</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="324.5">2.0×</text>
+<line class="range" stroke="#898781" x1="843" x2="933.7" y1="320.5" y2="320.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="843" cy="320.5" r="2.6"><title>Michalski 2012: 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="847.9" cy="320.5" r="2.6"><title>Dreisigmeyer 2008: 0.78×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.1" cy="320.5" r="2.6"><title>Hlavacek 2001: 0.83×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.5" cy="320.5" r="2.6"><title>McMillan 2021: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="933.7" cy="320.5" r="2.6"><title>Barua 2007: 41×</title></circle>
+<path class="slow" fill="#e34948" d="M849.1 315l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs COPASI, one run from scratch: median 0.83× over 5 models, lowest 0.63×, highest 41×; BNGsim faster on 1 of 5; 5 crash</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="324.5">0.83×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="328" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="339.5" text-anchor="end">ss-net · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="339.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
+<line class="range" stroke="#898781" x1="437.4" x2="476" y1="335.5" y2="335.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="437.4" cy="335.5" r="2.6"><title>Barua 2013: 0.30×</title></circle>
+<circle class="dot" fill="#52514e" cx="449" cy="335.5" r="2.6"><title>Kocieniewski 2012: 0.52×</title></circle>
+<circle class="dot" fill="#52514e" cx="453.5" cy="335.5" r="2.6"><title>Dushek 2011: 0.64×</title></circle>
+<circle class="dot" fill="#52514e" cx="458.2" cy="335.5" r="2.6"><title>Lipniacki 2008: 0.79×</title></circle>
+<circle class="dot" fill="#52514e" cx="464" cy="335.5" r="2.6"><title>Hlavacek 2001: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="467.5" cy="335.5" r="2.6"><title>Dreisigmeyer 2008: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="467.5" cy="335.5" r="2.6"><title>McMillan 2021: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.9" cy="335.5" r="2.6"><title>Michalski 2012: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="476" cy="335.5" r="2.6"><title>Gardner 2000: 1.8×</title></circle>
+<path class="same" fill="#52514e" d="M464 330l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs AMICI, repeat runs: median 1.0× over 9 models, lowest 0.30×, highest 1.8×; BNGsim faster on 5 of 9; 1 crash</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="339.5">1.0×</text>
+<line class="range" stroke="#898781" x1="855.5" x2="923.1" y1="335.5" y2="335.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="855.5" cy="335.5" r="2.6"><title>Michalski 2012: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="889.3" cy="335.5" r="2.6"><title>Dushek 2011: 5.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="892.4" cy="335.5" r="2.6"><title>Barua 2013: 6.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="897" cy="335.5" r="2.6"><title>Kocieniewski 2012: 7.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="910.4" cy="335.5" r="2.6"><title>Lipniacki 2008: 14×</title></circle>
+<circle class="dot" fill="#52514e" cx="915.6" cy="335.5" r="2.6"><title>Hlavacek 2001: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="919.7" cy="335.5" r="2.6"><title>McMillan 2021: 21×</title></circle>
+<circle class="dot" fill="#52514e" cx="921" cy="335.5" r="2.6"><title>Gardner 2000: 23×</title></circle>
+<circle class="dot" fill="#52514e" cx="923.1" cy="335.5" r="2.6"><title>Dreisigmeyer 2008: 25×</title></circle>
+<path class="fast" fill="#2a78d6" d="M910.4 330l4 5.5l-4 5.5l-4 -5.5z"><title>ss-net vs AMICI, one run from scratch: median 14× over 9 models, lowest 1.1×, highest 25×; BNGsim faster on 9 of 9; 1 crash</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="339.5">14×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="354.5" text-anchor="end">ss-sbml · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="354.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="498.3" x2="526.7" y1="350.5" y2="350.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="498.3" cy="350.5" r="2.6"><title>Markevich 2004 (random): 5.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="508.5" cy="350.5" r="2.6"><title>Ralser 2007: 8.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="513.2" cy="350.5" r="2.6"><title>Baker 2013: 10×</title></circle>
+<circle class="dot" fill="#52514e" cx="519.5" cy="350.5" r="2.6"><title>Markevich 2004 (ordered): 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="520.4" cy="350.5" r="2.6"><title>Chickarmane 2006: 14×</title></circle>
+<circle class="dot" fill="#52514e" cx="521.6" cy="350.5" r="2.6"><title>Markevich 2004 (two kinases): 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="522.5" cy="350.5" r="2.6"><title>Tyson 2003 (activation): 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="523.2" cy="350.5" r="2.6"><title>Tyson 2003 (negative feedback): 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="523.4" cy="350.5" r="2.6"><title>Tyson 2003 (inhibition): 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="526.7" cy="350.5" r="2.6"><title>Blasi 2016: 19×</title></circle>
+<path class="fast" fill="#2a78d6" d="M521 345l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs run_network, repeat runs: median 14× over 10 models, lowest 5.0×, highest 19×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="354.5">14×</text>
+<line class="range" stroke="#898781" x1="825.1" x2="879.9" y1="350.5" y2="350.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="825.1" cy="350.5" r="2.6"><title>Blasi 2016: 0.27×</title></circle>
+<circle class="dot" fill="#52514e" cx="861" cy="350.5" r="2.6"><title>Tyson 2003 (activation): 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="865.3" cy="350.5" r="2.6"><title>Ralser 2007: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="865.5" cy="350.5" r="2.6"><title>Tyson 2003 (inhibition): 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="869.6" cy="350.5" r="2.6"><title>Chickarmane 2006: 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="875" cy="350.5" r="2.6"><title>Markevich 2004 (random): 2.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="875.7" cy="350.5" r="2.6"><title>Markevich 2004 (ordered): 2.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="876" cy="350.5" r="2.6"><title>Tyson 2003 (negative feedback): 2.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="877.7" cy="350.5" r="2.6"><title>Markevich 2004 (two kinases): 3.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="879.9" cy="350.5" r="2.6"><title>Baker 2013: 3.4×</title></circle>
+<path class="fast" fill="#2a78d6" d="M872.3 345l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs run_network, one run from scratch: median 2.4× over 10 models, lowest 0.27×, highest 3.4×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="354.5">2.4×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="369.5" text-anchor="end">ss-sbml · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="369.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="431.1" x2="524.1" y1="365.5" y2="365.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="431.1" cy="365.5" r="2.6"><title>Blasi 2016: 0.23×</title></circle>
+<circle class="dot" fill="#52514e" cx="453.5" cy="365.5" r="2.6"><title>Baker 2013: 0.64×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.8" cy="365.5" r="2.6"><title>Ralser 2007: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="516.6" cy="365.5" r="2.6"><title>Markevich 2004 (ordered): 12×</title></circle>
+<circle class="dot" fill="#52514e" cx="516.9" cy="365.5" r="2.6"><title>Chickarmane 2006: 12×</title></circle>
+<circle class="dot" fill="#52514e" cx="518.9" cy="365.5" r="2.6"><title>Markevich 2004 (two kinases): 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="521.6" cy="365.5" r="2.6"><title>Tyson 2003 (activation): 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="522.5" cy="365.5" r="2.6"><title>Tyson 2003 (negative feedback): 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="523.6" cy="365.5" r="2.6"><title>Tyson 2003 (inhibition): 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="524.1" cy="365.5" r="2.6"><title>Markevich 2004 (random): 16×</title></circle>
+<path class="fast" fill="#2a78d6" d="M517.9 360l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs libRoadRunner, repeat runs: median 12× over 10 models, lowest 0.23×, highest 16×; BNGsim faster on 8 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="369.5">12×</text>
+<line class="range" stroke="#898781" x1="838.3" x2="906.4" y1="365.5" y2="365.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="838.3" cy="365.5" r="2.6"><title>Ralser 2007: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="854.9" cy="365.5" r="2.6"><title>Baker 2013: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="858.1" cy="365.5" r="2.6"><title>Blasi 2016: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="881.1" cy="365.5" r="2.6"><title>Tyson 2003 (activation): 3.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="885.6" cy="365.5" r="2.6"><title>Chickarmane 2006: 4.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="888.1" cy="365.5" r="2.6"><title>Markevich 2004 (ordered): 5.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="889.2" cy="365.5" r="2.6"><title>Markevich 2004 (two kinases): 5.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="889.7" cy="365.5" r="2.6"><title>Tyson 2003 (inhibition): 5.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="891.9" cy="365.5" r="2.6"><title>Tyson 2003 (negative feedback): 5.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="906.4" cy="365.5" r="2.6"><title>Markevich 2004 (random): 12×</title></circle>
+<path class="fast" fill="#2a78d6" d="M886.8 360l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs libRoadRunner, one run from scratch: median 4.7× over 10 models, lowest 0.50×, highest 12×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="369.5">4.7×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="384.5" text-anchor="end">ss-sbml · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="384.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="464.8" x2="567.7" y1="380.5" y2="380.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="464.8" cy="380.5" r="2.6"><title>Baker 2013: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.4" cy="380.5" r="2.6"><title>Tyson 2003 (negative feedback): 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="473.2" cy="380.5" r="2.6"><title>Tyson 2003 (inhibition): 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.4" cy="380.5" r="2.6"><title>Tyson 2003 (activation): 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="481" cy="380.5" r="2.6"><title>Markevich 2004 (two kinases): 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="482.5" cy="380.5" r="2.6"><title>Markevich 2004 (ordered): 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="485.1" cy="380.5" r="2.6"><title>Chickarmane 2006: 2.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="493.7" cy="380.5" r="2.6"><title>Markevich 2004 (random): 4.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="533.1" cy="380.5" r="2.6"><title>Blasi 2016: 25×</title></circle>
+<circle class="dot" fill="#52514e" cx="567.7" cy="380.5" r="2.6"><title>Ralser 2007: 123×</title></circle>
+<path class="fast" fill="#2a78d6" d="M481.7 375l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs COPASI, repeat runs: median 2.3× over 10 models, lowest 1.1×, highest 123×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="384.5">2.3×</text>
+<line class="range" stroke="#898781" x1="851.1" x2="924.6" y1="380.5" y2="380.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="851.1" cy="380.5" r="2.6"><title>Markevich 2004 (two kinases): 0.91×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.8" cy="380.5" r="2.6"><title>Markevich 2004 (ordered): 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.3" cy="380.5" r="2.6"><title>Tyson 2003 (activation): 0.96×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.7" cy="380.5" r="2.6"><title>Tyson 2003 (negative feedback): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.8" cy="380.5" r="2.6"><title>Tyson 2003 (inhibition): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="854" cy="380.5" r="2.6"><title>Chickarmane 2006: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="854.1" cy="380.5" r="2.6"><title>Baker 2013: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="859.2" cy="380.5" r="2.6"><title>Blasi 2016: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="872.9" cy="380.5" r="2.6"><title>Markevich 2004 (random): 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="924.6" cy="380.5" r="2.6"><title>Ralser 2007: 27×</title></circle>
+<path class="same" fill="#52514e" d="M853.9 375l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs COPASI, one run from scratch: median 1.0× over 10 models, lowest 0.91×, highest 27×; BNGsim faster on 7 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="384.5">1.0×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="399.5" text-anchor="end">ss-sbml · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="399.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="449.8" x2="464" y1="395.5" y2="395.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="449.8" cy="395.5" r="2.6"><title>Ralser 2007: 0.54×</title></circle>
+<circle class="dot" fill="#52514e" cx="457" cy="395.5" r="2.6"><title>Blasi 2016: 0.75×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.7" cy="395.5" r="2.6"><title>Tyson 2003 (inhibition): 0.85×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.9" cy="395.5" r="2.6"><title>Markevich 2004 (random): 0.86×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.4" cy="395.5" r="2.6"><title>Tyson 2003 (activation): 0.88×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.4" cy="395.5" r="2.6"><title>Tyson 2003 (negative feedback): 0.88×</title></circle>
+<circle class="dot" fill="#52514e" cx="462.7" cy="395.5" r="2.6"><title>Markevich 2004 (two kinases): 0.98×</title></circle>
+<circle class="dot" fill="#52514e" cx="463.4" cy="395.5" r="2.6"><title>Baker 2013: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="463.5" cy="395.5" r="2.6"><title>Chickarmane 2006: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="464" cy="395.5" r="2.6"><title>Markevich 2004 (ordered): 1.0×</title></circle>
+<path class="slow" fill="#e34948" d="M460.4 390l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs AMICI, repeat runs: median 0.88× over 10 models, lowest 0.54×, highest 1.0×; BNGsim faster on 3 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="399.5">0.88×</text>
+<line class="range" stroke="#898781" x1="946.4" x2="978.5" y1="395.5" y2="395.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="946.4" cy="395.5" r="2.6"><title>Ralser 2007: 73×</title></circle>
+<circle class="dot" fill="#52514e" cx="967.6" cy="395.5" r="2.6"><title>Blasi 2016: 195×</title></circle>
+<circle class="dot" fill="#52514e" cx="967.9" cy="395.5" r="2.6"><title>Chickarmane 2006: 196×</title></circle>
+<circle class="dot" fill="#52514e" cx="968.8" cy="395.5" r="2.6"><title>Markevich 2004 (random): 205×</title></circle>
+<circle class="dot" fill="#52514e" cx="973.6" cy="395.5" r="2.6"><title>Markevich 2004 (ordered): 256×</title></circle>
+<circle class="dot" fill="#52514e" cx="975" cy="395.5" r="2.6"><title>Tyson 2003 (inhibition): 273×</title></circle>
+<circle class="dot" fill="#52514e" cx="975.2" cy="395.5" r="2.6"><title>Markevich 2004 (two kinases): 275×</title></circle>
+<circle class="dot" fill="#52514e" cx="975.8" cy="395.5" r="2.6"><title>Tyson 2003 (activation): 283×</title></circle>
+<circle class="dot" fill="#52514e" cx="977.6" cy="395.5" r="2.6"><title>Tyson 2003 (negative feedback): 308×</title></circle>
+<circle class="dot" fill="#52514e" cx="978.5" cy="395.5" r="2.6"><title>Baker 2013: 320×</title></circle>
+<path class="fast" fill="#2a78d6" d="M974.3 390l4 5.5l-4 5.5l-4 -5.5z"><title>ss-sbml vs AMICI, one run from scratch: median 264× over 10 models, lowest 73×, highest 320×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="399.5">264×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="403" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="414.5" text-anchor="end">ssa-net · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="414.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="462.3" x2="538.4" y1="410.5" y2="410.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="462.3" cy="410.5" r="2.6"><title>Lipniacki 2008: 0.96×</title></circle>
+<circle class="dot" fill="#52514e" cx="474.6" cy="410.5" r="2.6"><title>Rubenstein 2007: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="486.5" cy="410.5" r="2.6"><title>Vilar 2002: 2.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="487.8" cy="410.5" r="2.6"><title>Faeder 2003: 3.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="495.9" cy="410.5" r="2.6"><title>McKane 2005: 4.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="500.8" cy="410.5" r="2.6"><title>Hlavacek 2001: 5.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="507.6" cy="410.5" r="2.6"><title>Munsky 2012: 7.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="526.4" cy="410.5" r="2.6"><title>Dushek 2011: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="537.5" cy="410.5" r="2.6"><title>Shahrezaei 2008: 31×</title></circle>
+<circle class="dot" fill="#52514e" cx="538.4" cy="410.5" r="2.6"><title>Lin 2016: 32×</title></circle>
+<path class="fast" fill="#2a78d6" d="M498.3 405l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs run_network, repeat runs: median 5.0× over 10 models, lowest 0.96×, highest 32×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="414.5">5.0×</text>
+<line class="range" stroke="#898781" x1="851.5" x2="876.1" y1="410.5" y2="410.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="851.5" cy="410.5" r="2.6"><title>Faeder 2003: 0.92×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.9" cy="410.5" r="2.6"><title>Lipniacki 2008: 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="857" cy="410.5" r="2.6"><title>Dushek 2011: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="858.1" cy="410.5" r="2.6"><title>Rubenstein 2007: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.3" cy="410.5" r="2.6"><title>McKane 2005: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.5" cy="410.5" r="2.6"><title>Vilar 2002: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="867.8" cy="410.5" r="2.6"><title>Shahrezaei 2008: 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.7" cy="410.5" r="2.6"><title>Hlavacek 2001: 2.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="875.6" cy="410.5" r="2.6"><title>Munsky 2012: 2.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="876.1" cy="410.5" r="2.6"><title>Lin 2016: 2.9×</title></circle>
+<path class="fast" fill="#2a78d6" d="M863.4 405l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs run_network, one run from scratch: median 1.6× over 10 models, lowest 0.92×, highest 2.9×; BNGsim faster on 8 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="414.5">1.6×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="418" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="429.5" text-anchor="end">ssa-net · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="429.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="458.6" x2="525.8" y1="425.5" y2="425.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="458.6" cy="425.5" r="2.6"><title>Munsky 2012: 0.81×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.5" cy="425.5" r="2.6"><title>Lin 2016: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="474" cy="425.5" r="2.6"><title>McKane 2005: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.1" cy="425.5" r="2.6"><title>Shahrezaei 2008: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="480.3" cy="425.5" r="2.6"><title>Hlavacek 2001: 2.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="482" cy="425.5" r="2.6"><title>Vilar 2002: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="482.1" cy="425.5" r="2.6"><title>Rubenstein 2007: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="489.4" cy="425.5" r="2.6"><title>Lipniacki 2008: 3.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="506.5" cy="425.5" r="2.6"><title>Dushek 2011: 7.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="525.8" cy="425.5" r="2.6"><title>Faeder 2003: 18×</title></circle>
+<path class="fast" fill="#2a78d6" d="M481.1 420l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs libRoadRunner, repeat runs: median 2.3× over 10 models, lowest 0.81×, highest 18×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="429.5">2.3×</text>
+<line class="range" stroke="#898781" x1="849.3" x2="885.5" y1="425.5" y2="425.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="849.3" cy="425.5" r="2.6"><title>Shahrezaei 2008: 0.83×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.6" cy="425.5" r="2.6"><title>McKane 2005: 0.85×</title></circle>
+<circle class="dot" fill="#52514e" cx="853" cy="425.5" r="2.6"><title>Munsky 2012: 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.5" cy="425.5" r="2.6"><title>Lin 2016: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="855" cy="425.5" r="2.6"><title>Dushek 2011: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.8" cy="425.5" r="2.6"><title>Hlavacek 2001: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="859.8" cy="425.5" r="2.6"><title>Vilar 2002: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.4" cy="425.5" r="2.6"><title>Rubenstein 2007: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="878.6" cy="425.5" r="2.6"><title>Lipniacki 2008: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="885.5" cy="425.5" r="2.6"><title>Faeder 2003: 4.4×</title></circle>
+<path class="fast" fill="#2a78d6" d="M855.9 420l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs libRoadRunner, one run from scratch: median 1.1× over 10 models, lowest 0.83×, highest 4.4×; BNGsim faster on 7 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="429.5">1.1×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="433" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="444.5" text-anchor="end">ssa-net · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="444.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="452.8" x2="570.9" y1="440.5" y2="440.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="452.8" cy="440.5" r="2.6"><title>Lipniacki 2008: 0.62×</title></circle>
+<circle class="dot" fill="#52514e" cx="473.9" cy="440.5" r="2.6"><title>Rubenstein 2007: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="476.3" cy="440.5" r="2.6"><title>Vilar 2002: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="477.9" cy="440.5" r="2.6"><title>McKane 2005: 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.2" cy="440.5" r="2.6"><title>Hlavacek 2001: 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="489.9" cy="440.5" r="2.6"><title>Lin 2016: 3.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="494.9" cy="440.5" r="2.6"><title>Shahrezaei 2008: 4.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="505.9" cy="440.5" r="2.6"><title>Munsky 2012: 7.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="518.3" cy="440.5" r="2.6"><title>Faeder 2003: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="570.9" cy="440.5" r="2.6"><title>Dushek 2011: 142×</title></circle>
+<path class="fast" fill="#2a78d6" d="M484.1 435l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs COPASI, repeat runs: median 2.6× over 10 models, lowest 0.62×, highest 142×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="444.5">2.6×</text>
+<line class="range" stroke="#898781" x1="843.2" x2="879.8" y1="440.5" y2="440.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="843.2" cy="440.5" r="2.6"><title>Lipniacki 2008: 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.7" cy="440.5" r="2.6"><title>Shahrezaei 2008: 0.93×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.1" cy="440.5" r="2.6"><title>McKane 2005: 0.95×</title></circle>
+<circle class="dot" fill="#52514e" cx="855.6" cy="440.5" r="2.6"><title>Hlavacek 2001: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="855.9" cy="440.5" r="2.6"><title>Vilar 2002: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="856" cy="440.5" r="2.6"><title>Lin 2016: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="858.8" cy="440.5" r="2.6"><title>Rubenstein 2007: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="872.4" cy="440.5" r="2.6"><title>Munsky 2012: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="877.4" cy="440.5" r="2.6"><title>Dushek 2011: 3.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="879.8" cy="440.5" r="2.6"><title>Faeder 2003: 3.4×</title></circle>
+<path class="fast" fill="#2a78d6" d="M856 435l4 5.5l-4 5.5l-4 -5.5z"><title>ssa-net vs COPASI, one run from scratch: median 1.1× over 10 models, lowest 0.63×, highest 3.4×; BNGsim faster on 7 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="444.5">1.1×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="459.5" text-anchor="end">psa-net · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="459.5" text-anchor="end"><title>models compared, of those both simulators ran</title>50</text>
+<line class="range" stroke="#898781" x1="447.5" x2="501.7" y1="455.5" y2="455.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="447.5" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 10): 0.49×</title></circle>
+<circle class="dot" fill="#52514e" cx="449.8" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 30): 0.54×</title></circle>
+<circle class="dot" fill="#52514e" cx="452.6" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 30): 0.61×</title></circle>
+<circle class="dot" fill="#52514e" cx="452.7" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 100): 0.62×</title></circle>
+<circle class="dot" fill="#52514e" cx="452.8" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 300): 0.62×</title></circle>
+<circle class="dot" fill="#52514e" cx="453.1" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 1000): 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="453.2" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 1000): 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="454.7" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 300): 0.68×</title></circle>
+<circle class="dot" fill="#52514e" cx="455" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 10): 0.68×</title></circle>
+<circle class="dot" fill="#52514e" cx="456" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 100): 0.72×</title></circle>
+<circle class="dot" fill="#52514e" cx="457.4" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 100): 0.77×</title></circle>
+<circle class="dot" fill="#52514e" cx="458.3" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 10): 0.80×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.8" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 100): 0.86×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.4" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 300): 0.88×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.5" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 1000): 0.88×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.5" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 30): 0.88×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.7" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 100): 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.3" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 300): 0.92×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.5" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 1000): 0.93×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.6" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 30): 0.93×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.8" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 10): 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.9" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 30): 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.9" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 100): 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="462.1" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 30): 0.95×</title></circle>
+<circle class="dot" fill="#52514e" cx="462.7" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 1000): 0.98×</title></circle>
+<circle class="dot" fill="#52514e" cx="463" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 300): 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="463.5" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 100): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="463.5" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 300): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="464" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 30): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="464.1" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 10): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="464.6" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 1000): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="464.8" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 300): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.3" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 10): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.8" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 1000): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="467.3" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 10): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="468.2" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 10): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="468.8" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 300): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="469.1" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 1000): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="469.3" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 30): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="469.6" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 100): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="470" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 100): 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.1" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 30): 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.3" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 1000): 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.3" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 300): 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.4" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 10): 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="496.2" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 1000): 4.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="496.9" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 300): 4.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="499.3" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 100): 5.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="501.2" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 10): 5.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="501.7" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 30): 5.9×</title></circle>
+<path class="same" fill="#52514e" d="M462.9 450l4 5.5l-4 5.5l-4 -5.5z"><title>psa-net vs run_network, repeat runs: median 0.99× over 50 models, lowest 0.49×, highest 5.9×; BNGsim faster on 24 of 50</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="459.5">0.99×</text>
+<line class="range" stroke="#898781" x1="842.1" x2="873.9" y1="455.5" y2="455.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="842.1" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 100): 0.60×</title></circle>
+<circle class="dot" fill="#52514e" cx="842.4" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 30): 0.61×</title></circle>
+<circle class="dot" fill="#52514e" cx="842.8" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 300): 0.62×</title></circle>
+<circle class="dot" fill="#52514e" cx="843.2" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 10): 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="843.4" cy="455.5" r="2.6"><title>Kocieniewski 2012 (N_c = 1000): 0.64×</title></circle>
+<circle class="dot" fill="#52514e" cx="844.1" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 1000): 0.66×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.9" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 300): 0.71×</title></circle>
+<circle class="dot" fill="#52514e" cx="848.7" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 100): 0.81×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.6" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 10): 0.85×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.6" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 100): 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.8" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 100): 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.8" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 1000): 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.9" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 30): 0.90×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.4" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 30): 0.92×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.4" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 10): 0.92×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.7" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 1000): 0.93×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.8" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 30): 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.6" cy="455.5" r="2.6"><title>Samoilov 2005 (N_c = 300): 0.97×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.6" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 100): 0.97×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.8" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 300): 0.98×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.9" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 30): 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.9" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 10): 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="853" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 1000): 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.1" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 100): 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.1" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 300): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.1" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 300): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.2" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 100): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.2" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 30): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.3" cy="455.5" r="2.6"><title>Rubenstein 2007 (N_c = 1000): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.6" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 30): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.8" cy="455.5" r="2.6"><title>Vilar 2002 (N_c = 10): 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="854.3" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 300): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="854.4" cy="455.5" r="2.6"><title>Kochanczyk 2017 (N_c = 1000): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="854.9" cy="455.5" r="2.6"><title>Lipniacki 2008 (N_c = 10): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="855" cy="455.5" r="2.6"><title>Blinov 2006 (N_c = 10): 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.3" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 300): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.4" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 10): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.4" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 100): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.4" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 30): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.4" cy="455.5" r="2.6"><title>Faeder 2003 (N_c = 1000): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="858.2" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 100): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="859" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 1000): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="859" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 300): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="859.1" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 30): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.6" cy="455.5" r="2.6"><title>Rohrs 2018 (N_c = 10): 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="872.4" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 30): 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="872.6" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 100): 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="872.9" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 10): 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.5" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 300): 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.9" cy="455.5" r="2.6"><title>Lin 2016 (N_c = 1000): 2.6×</title></circle>
+<path class="same" fill="#52514e" d="M853.1 450l4 5.5l-4 5.5l-4 -5.5z"><title>psa-net vs run_network, one run from scratch: median 1.0× over 50 models, lowest 0.60×, highest 2.6×; BNGsim faster on 23 of 50</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="459.5">1.0×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="463" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="474.5" text-anchor="end">sens-net · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="474.5" text-anchor="end"><title>models compared, of those both simulators ran</title>15</text>
+<line class="range" stroke="#898781" x1="515.8" x2="543.5" y1="470.5" y2="470.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="515.8" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 11×</title></circle>
+<circle class="dot" fill="#52514e" cx="518.7" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="519" cy="470.5" r="2.6"><title>Lang 2024: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="519.8" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 14×</title></circle>
+<circle class="dot" fill="#52514e" cx="521.3" cy="470.5" r="2.6"><title>Kirsch 2020: 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="522.8" cy="470.5" r="2.6"><title>Salazar-Cavazos 2020: 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="523.9" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="525.8" cy="470.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="527.6" cy="470.5" r="2.6"><title>Salazar-Cavazos 2020: 19×</title></circle>
+<circle class="dot" fill="#52514e" cx="530.6" cy="470.5" r="2.6"><title>Kirsch 2020: 22×</title></circle>
+<circle class="dot" fill="#52514e" cx="530.7" cy="470.5" r="2.6"><title>Erickson 2019: 22×</title></circle>
+<circle class="dot" fill="#52514e" cx="531.9" cy="470.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 24×</title></circle>
+<circle class="dot" fill="#52514e" cx="534.3" cy="470.5" r="2.6"><title>Erickson 2019: 26×</title></circle>
+<circle class="dot" fill="#52514e" cx="535.7" cy="470.5" r="2.6"><title>Blinov 2006: 28×</title></circle>
+<circle class="dot" fill="#52514e" cx="543.5" cy="470.5" r="2.6"><title>Barua 2007: 40×</title></circle>
+<path class="fast" fill="#2a78d6" d="M525.8 465l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs run_network, repeat runs: median 18× over 15 models, lowest 11×, highest 40×; BNGsim faster on 15 of 15</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="474.5">18×</text>
+<line class="range" stroke="#898781" x1="816.3" x2="895.9" y1="470.5" y2="470.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="816.3" cy="470.5" r="2.6"><title>Salazar-Cavazos 2020: 0.18×</title></circle>
+<circle class="dot" fill="#52514e" cx="828.9" cy="470.5" r="2.6"><title>Erickson 2019: 0.33×</title></circle>
+<circle class="dot" fill="#52514e" cx="830.1" cy="470.5" r="2.6"><title>Erickson 2019: 0.34×</title></circle>
+<circle class="dot" fill="#52514e" cx="831.1" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 0.36×</title></circle>
+<circle class="dot" fill="#52514e" cx="832.2" cy="470.5" r="2.6"><title>Salazar-Cavazos 2020: 0.38×</title></circle>
+<circle class="dot" fill="#52514e" cx="833.9" cy="470.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 0.41×</title></circle>
+<circle class="dot" fill="#52514e" cx="835.1" cy="470.5" r="2.6"><title>Kirsch 2020: 0.43×</title></circle>
+<circle class="dot" fill="#52514e" cx="836.6" cy="470.5" r="2.6"><title>Barua 2007: 0.46×</title></circle>
+<circle class="dot" fill="#52514e" cx="846.2" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 0.72×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.1" cy="470.5" r="2.6"><title>Kirsch 2020: 0.83×</title></circle>
+<circle class="dot" fill="#52514e" cx="859.4" cy="470.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="869.4" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="879.7" cy="470.5" r="2.6"><title>Blinov 2006: 3.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="887.6" cy="470.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 4.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="895.9" cy="470.5" r="2.6"><title>Lang 2024: 7.2×</title></circle>
+<path class="slow" fill="#e34948" d="M836.6 465l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs run_network, one run from scratch: median 0.46× over 15 models, lowest 0.18×, highest 7.2×; BNGsim faster on 5 of 15</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="474.5">0.46×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="478" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="489.5" text-anchor="end">sens-net · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="489.5" text-anchor="end"><title>models compared, of those both simulators ran</title>14/15</text>
+<line class="range" stroke="#898781" x1="466.7" x2="497.1" y1="485.5" y2="485.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="466.7" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="467.3" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="472.7" cy="485.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.5" cy="485.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.6" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 2.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="479.4" cy="485.5" r="2.6"><title>Kirsch 2020: 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="479.7" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="482.5" cy="485.5" r="2.6"><title>Barua 2007: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="484.5" cy="485.5" r="2.6"><title>Erickson 2019: 2.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="486.4" cy="485.5" r="2.6"><title>Kirsch 2020: 2.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="488.8" cy="485.5" r="2.6"><title>Blinov 2006: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="490.3" cy="485.5" r="2.6"><title>Salazar-Cavazos 2020: 3.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="490.8" cy="485.5" r="2.6"><title>Erickson 2019: 3.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="497.1" cy="485.5" r="2.6"><title>Salazar-Cavazos 2020: 4.8×</title></circle>
+<path class="fast" fill="#2a78d6" d="M481.1 480l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, repeat runs: median 2.3× over 14 models, lowest 1.2×, highest 4.8×; BNGsim faster on 14 of 14; 1 crash</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="489.5">2.3×</text>
+<line class="range" stroke="#898781" x1="875.4" x2="906.9" y1="485.5" y2="485.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="875.4" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 2.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="878.1" cy="485.5" r="2.6"><title>Salazar-Cavazos 2020: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="878.2" cy="485.5" r="2.6"><title>Salazar-Cavazos 2020: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="878.4" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkA): 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="881.1" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 3.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="881.3" cy="485.5" r="2.6"><title>Barua 2007: 3.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="887.4" cy="485.5" r="2.6"><title>Rukhlenko 2022 (TrkB): 4.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="892.6" cy="485.5" r="2.6"><title>Blinov 2006: 6.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="893.8" cy="485.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 6.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="895.7" cy="485.5" r="2.6"><title>Erickson 2019: 7.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="896.8" cy="485.5" r="2.6"><title>Erickson 2019: 7.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="898.5" cy="485.5" r="2.6"><title>Kirsch 2020: 8.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="899.3" cy="485.5" r="2.6"><title>Kirsch 2020: 8.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="906.9" cy="485.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 12×</title></circle>
+<path class="fast" fill="#2a78d6" d="M890 480l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, one run from scratch: median 5.4× over 14 models, lowest 2.8×, highest 12×; BNGsim faster on 14 of 14; 1 crash</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="489.5">5.4×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="493" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="504.5" text-anchor="end">sens-net (gradient) · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="504.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="463.1" x2="530.8" y1="500.5" y2="500.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="463.1" cy="500.5" r="2.6"><title>Blinov 2006: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.3" cy="500.5" r="2.6"><title>Kirsch 2020: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="482.4" cy="500.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="495.8" cy="500.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 4.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="496.2" cy="500.5" r="2.6"><title>Kirsch 2020: 4.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="500.4" cy="500.5" r="2.6"><title>Salazar-Cavazos 2020: 5.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="500.7" cy="500.5" r="2.6"><title>Erickson 2019: 5.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="515.3" cy="500.5" r="2.6"><title>Erickson 2019: 11×</title></circle>
+<circle class="dot" fill="#52514e" cx="526.1" cy="500.5" r="2.6"><title>Salazar-Cavazos 2020: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="530.8" cy="500.5" r="2.6"><title>Barua 2007: 22×</title></circle>
+<path class="fast" fill="#2a78d6" d="M498.3 495l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, repeat runs: median 5.0× over 10 models, lowest 1.0×, highest 22×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="504.5">5.0×</text>
+<line class="range" stroke="#898781" x1="878.3" x2="907" y1="500.5" y2="500.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="878.3" cy="500.5" r="2.6"><title>Salazar-Cavazos 2020: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="878.5" cy="500.5" r="2.6"><title>Salazar-Cavazos 2020: 3.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="882" cy="500.5" r="2.6"><title>Barua 2007: 3.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="891.6" cy="500.5" r="2.6"><title>Blinov 2006: 5.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="894.3" cy="500.5" r="2.6"><title>Rukhlenko 2022 (SKMEL-133): 6.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="896.3" cy="500.5" r="2.6"><title>Erickson 2019: 7.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="897.5" cy="500.5" r="2.6"><title>Erickson 2019: 7.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="898.4" cy="500.5" r="2.6"><title>Kirsch 2020: 8.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="898.8" cy="500.5" r="2.6"><title>Kirsch 2020: 8.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="907" cy="500.5" r="2.6"><title>Jaruszewicz-Blonska 2023: 12×</title></circle>
+<path class="fast" fill="#2a78d6" d="M895.3 495l4 5.5l-4 5.5l-4 -5.5z"><title>sens-net vs AMICI, one run from scratch: median 6.9× over 10 models, lowest 3.2×, highest 12×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="504.5">6.9×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="519.5" text-anchor="end">ode-antimony · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="519.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="456.1" x2="520.5" y1="515.5" y2="515.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="456.1" cy="515.5" r="2.6"><title>Hat 2016: 0.72×</title></circle>
+<circle class="dot" fill="#52514e" cx="457.7" cy="515.5" r="2.6"><title>Gianì 2019: 0.78×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.4" cy="515.5" r="2.6"><title>Nishio 2008: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.5" cy="515.5" r="2.6"><title>Lang 2024: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.8" cy="515.5" r="2.6"><title>Pappalardo 2016: 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="471.5" cy="515.5" r="2.6"><title>Kocieniewski 2012: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.1" cy="515.5" r="2.6"><title>Barua 2007: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="479.8" cy="515.5" r="2.6"><title>Ouzounoglou 2014: 2.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="482.6" cy="515.5" r="2.6"><title>Blinov 2006: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="520.5" cy="515.5" r="2.6"><title>Fröhlich 2023: 14×</title></circle>
+<path class="fast" fill="#2a78d6" d="M466.7 510l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs libRoadRunner, repeat runs: median 1.2× over 10 models, lowest 0.72×, highest 14×; BNGsim faster on 5 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="519.5">1.2×</text>
+<line class="range" stroke="#898781" x1="816.5" x2="866.8" y1="515.5" y2="515.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="816.5" cy="515.5" r="2.6"><title>Nishio 2008: 0.18×</title></circle>
+<circle class="dot" fill="#52514e" cx="819.3" cy="515.5" r="2.6"><title>Hat 2016: 0.21×</title></circle>
+<circle class="dot" fill="#52514e" cx="827.7" cy="515.5" r="2.6"><title>Pappalardo 2016: 0.31×</title></circle>
+<circle class="dot" fill="#52514e" cx="827.7" cy="515.5" r="2.6"><title>Gianì 2019: 0.31×</title></circle>
+<circle class="dot" fill="#52514e" cx="830" cy="515.5" r="2.6"><title>Ouzounoglou 2014: 0.34×</title></circle>
+<circle class="dot" fill="#52514e" cx="839.8" cy="515.5" r="2.6"><title>Barua 2007: 0.54×</title></circle>
+<circle class="dot" fill="#52514e" cx="841.1" cy="515.5" r="2.6"><title>Kocieniewski 2012: 0.57×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.3" cy="515.5" r="2.6"><title>Lang 2024: 0.69×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.6" cy="515.5" r="2.6"><title>Blinov 2006: 0.85×</title></circle>
+<circle class="dot" fill="#52514e" cx="866.8" cy="515.5" r="2.6"><title>Fröhlich 2023: 1.9×</title></circle>
+<path class="slow" fill="#e34948" d="M834.9 510l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs libRoadRunner, one run from scratch: median 0.43× over 10 models, lowest 0.18×, highest 1.9×; BNGsim faster on 1 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="519.5">0.43×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="534.5" text-anchor="end">ode-antimony · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="534.5" text-anchor="end"><title>models compared, of those both simulators ran</title>8/10</text>
+<line class="range" stroke="#898781" x1="506.5" x2="552.7" y1="530.5" y2="530.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="506.5" cy="530.5" r="2.6"><title>Hat 2016: 7.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="510.7" cy="530.5" r="2.6"><title>Gianì 2019: 8.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="511.5" cy="530.5" r="2.6"><title>Lang 2024: 9.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="519" cy="530.5" r="2.6"><title>Nishio 2008: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="522.2" cy="530.5" r="2.6"><title>Blinov 2006: 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="541.2" cy="530.5" r="2.6"><title>Kocieniewski 2012: 36×</title></circle>
+<circle class="dot" fill="#52514e" cx="543.7" cy="530.5" r="2.6"><title>Ouzounoglou 2014: 41×</title></circle>
+<circle class="dot" fill="#52514e" cx="552.7" cy="530.5" r="2.6"><title>Barua 2007: 62×</title></circle>
+<path class="fast" fill="#2a78d6" d="M520.6 525l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs COPASI, repeat runs: median 14× over 8 models, lowest 7.3×, highest 62×; BNGsim faster on 8 of 8; 1 too slow, 1 crash</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="534.5">14×</text>
+<line class="range" stroke="#898781" x1="827.1" x2="850.5" y1="530.5" y2="530.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="827.1" cy="530.5" r="2.6"><title>Nishio 2008: 0.30×</title></circle>
+<circle class="dot" fill="#52514e" cx="834.8" cy="530.5" r="2.6"><title>Hat 2016: 0.43×</title></circle>
+<circle class="dot" fill="#52514e" cx="838.1" cy="530.5" r="2.6"><title>Gianì 2019: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="840.3" cy="530.5" r="2.6"><title>Ouzounoglou 2014: 0.55×</title></circle>
+<circle class="dot" fill="#52514e" cx="842.5" cy="530.5" r="2.6"><title>Barua 2007: 0.61×</title></circle>
+<circle class="dot" fill="#52514e" cx="844.2" cy="530.5" r="2.6"><title>Kocieniewski 2012: 0.66×</title></circle>
+<circle class="dot" fill="#52514e" cx="849.4" cy="530.5" r="2.6"><title>Lang 2024: 0.84×</title></circle>
+<circle class="dot" fill="#52514e" cx="850.5" cy="530.5" r="2.6"><title>Blinov 2006: 0.88×</title></circle>
+<path class="slow" fill="#e34948" d="M841.4 525l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs COPASI, one run from scratch: median 0.58× over 8 models, lowest 0.30×, highest 0.88×; BNGsim faster on 0 of 8; 1 too slow, 1 crash</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="534.5">0.58×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="549.5" text-anchor="end">ode-antimony · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="549.5" text-anchor="end"><title>models compared, of those both simulators ran</title>9/10</text>
+<line class="range" stroke="#898781" x1="467" x2="510.4" y1="545.5" y2="545.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="467" cy="545.5" r="2.6"><title>Gianì 2019: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="469" cy="545.5" r="2.6"><title>Hat 2016: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="472" cy="545.5" r="2.6"><title>Nishio 2008: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="472.9" cy="545.5" r="2.6"><title>Barua 2007: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.8" cy="545.5" r="2.6"><title>Lang 2024: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="477.5" cy="545.5" r="2.6"><title>Pappalardo 2016: 1.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="485" cy="545.5" r="2.6"><title>Kocieniewski 2012: 2.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="498.3" cy="545.5" r="2.6"><title>Blinov 2006: 5.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="510.4" cy="545.5" r="2.6"><title>Ouzounoglou 2014: 8.8×</title></circle>
+<path class="fast" fill="#2a78d6" d="M475.8 540l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs AMICI, repeat runs: median 1.8× over 9 models, lowest 1.2×, highest 8.8×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="549.5">1.8×</text>
+<line class="range" stroke="#898781" x1="891.3" x2="927.8" y1="545.5" y2="545.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="891.3" cy="545.5" r="2.6"><title>Barua 2007: 5.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="896.1" cy="545.5" r="2.6"><title>Kocieniewski 2012: 7.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="897.4" cy="545.5" r="2.6"><title>Blinov 2006: 7.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="910.5" cy="545.5" r="2.6"><title>Nishio 2008: 14×</title></circle>
+<circle class="dot" fill="#52514e" cx="916.4" cy="545.5" r="2.6"><title>Hat 2016: 18×</title></circle>
+<circle class="dot" fill="#52514e" cx="918.6" cy="545.5" r="2.6"><title>Gianì 2019: 20×</title></circle>
+<circle class="dot" fill="#52514e" cx="919.3" cy="545.5" r="2.6"><title>Ouzounoglou 2014: 21×</title></circle>
+<circle class="dot" fill="#52514e" cx="921.3" cy="545.5" r="2.6"><title>Lang 2024: 23×</title></circle>
+<circle class="dot" fill="#52514e" cx="927.8" cy="545.5" r="2.6"><title>Pappalardo 2016: 31×</title></circle>
+<path class="fast" fill="#2a78d6" d="M916.4 540l4 5.5l-4 5.5l-4 -5.5z"><title>ode-antimony vs AMICI, one run from scratch: median 18× over 9 models, lowest 5.8×, highest 31×; BNGsim faster on 9 of 9; 1 too slow</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="549.5">18×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="553" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="564.5" text-anchor="end">sens-sbml · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="564.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="458.3" x2="492.4" y1="560.5" y2="560.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="458.3" cy="560.5" r="2.6"><title>Smith 2013: 0.80×</title></circle>
+<circle class="dot" fill="#52514e" cx="473.1" cy="560.5" r="2.6"><title>Bachmann 2011: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="478.9" cy="560.5" r="2.6"><title>Boehm 2014: 2.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="480.6" cy="560.5" r="2.6"><title>Fujita 2010: 2.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="483.4" cy="560.5" r="2.6"><title>Raia 2011: 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="485.5" cy="560.5" r="2.6"><title>Lucarelli 2018: 2.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="485.7" cy="560.5" r="2.6"><title>Zheng 2012: 2.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="485.8" cy="560.5" r="2.6"><title>Sneyd 2002: 2.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="492.1" cy="560.5" r="2.6"><title>Giordano 2020: 3.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="492.4" cy="560.5" r="2.6"><title>Armistead 2024: 3.8×</title></circle>
+<path class="fast" fill="#2a78d6" d="M484.4 555l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs libRoadRunner, repeat runs: median 2.7× over 10 models, lowest 0.80×, highest 3.8×; BNGsim faster on 9 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="564.5">2.7×</text>
+<line class="range" stroke="#898781" x1="803" x2="862.6" y1="560.5" y2="560.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="803" cy="560.5" r="2.6"><title>Boehm 2014: 0.099×</title></circle>
+<circle class="dot" fill="#52514e" cx="805.8" cy="560.5" r="2.6"><title>Giordano 2020: 0.11×</title></circle>
+<circle class="dot" fill="#52514e" cx="812.9" cy="560.5" r="2.6"><title>Armistead 2024: 0.16×</title></circle>
+<circle class="dot" fill="#52514e" cx="812.9" cy="560.5" r="2.6"><title>Zheng 2012: 0.16×</title></circle>
+<circle class="dot" fill="#52514e" cx="819.6" cy="560.5" r="2.6"><title>Sneyd 2002: 0.21×</title></circle>
+<circle class="dot" fill="#52514e" cx="834" cy="560.5" r="2.6"><title>Smith 2013: 0.41×</title></circle>
+<circle class="dot" fill="#52514e" cx="837.1" cy="560.5" r="2.6"><title>Raia 2011: 0.48×</title></circle>
+<circle class="dot" fill="#52514e" cx="841.2" cy="560.5" r="2.6"><title>Fujita 2010: 0.57×</title></circle>
+<circle class="dot" fill="#52514e" cx="846" cy="560.5" r="2.6"><title>Bachmann 2011: 0.72×</title></circle>
+<circle class="dot" fill="#52514e" cx="862.6" cy="560.5" r="2.6"><title>Lucarelli 2018: 1.5×</title></circle>
+<path class="slow" fill="#e34948" d="M826.8 555l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs libRoadRunner, one run from scratch: median 0.30× over 10 models, lowest 0.099×, highest 1.5×; BNGsim faster on 1 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="564.5">0.30×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="568" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="579.5" text-anchor="end">sens-sbml · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="579.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="447.2" x2="483" y1="575.5" y2="575.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="447.2" cy="575.5" r="2.6"><title>Smith 2013: 0.48×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.3" cy="575.5" r="2.6"><title>Giordano 2020: 0.87×</title></circle>
+<circle class="dot" fill="#52514e" cx="466.6" cy="575.5" r="2.6"><title>Bachmann 2011: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="467" cy="575.5" r="2.6"><title>Zheng 2012: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="472.5" cy="575.5" r="2.6"><title>Lucarelli 2018: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="475.5" cy="575.5" r="2.6"><title>Sneyd 2002: 1.8×</title></circle>
+<circle class="dot" fill="#52514e" cx="480.6" cy="575.5" r="2.6"><title>Raia 2011: 2.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="481.1" cy="575.5" r="2.6"><title>Fujita 2010: 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="481.8" cy="575.5" r="2.6"><title>Armistead 2024: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="483" cy="575.5" r="2.6"><title>Boehm 2014: 2.5×</title></circle>
+<path class="fast" fill="#2a78d6" d="M474 570l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs AMICI, repeat runs: median 1.6× over 10 models, lowest 0.48×, highest 2.5×; BNGsim faster on 8 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="579.5">1.6×</text>
+<line class="range" stroke="#898781" x1="867.3" x2="933.9" y1="575.5" y2="575.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="867.3" cy="575.5" r="2.6"><title>Smith 2013: 1.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="906.5" cy="575.5" r="2.6"><title>Bachmann 2011: 12×</title></circle>
+<circle class="dot" fill="#52514e" cx="908.8" cy="575.5" r="2.6"><title>Giordano 2020: 13×</title></circle>
+<circle class="dot" fill="#52514e" cx="910.8" cy="575.5" r="2.6"><title>Lucarelli 2018: 14×</title></circle>
+<circle class="dot" fill="#52514e" cx="911.4" cy="575.5" r="2.6"><title>Zheng 2012: 15×</title></circle>
+<circle class="dot" fill="#52514e" cx="912.8" cy="575.5" r="2.6"><title>Sneyd 2002: 16×</title></circle>
+<circle class="dot" fill="#52514e" cx="930.9" cy="575.5" r="2.6"><title>Raia 2011: 36×</title></circle>
+<circle class="dot" fill="#52514e" cx="932.2" cy="575.5" r="2.6"><title>Boehm 2014: 38×</title></circle>
+<circle class="dot" fill="#52514e" cx="933.6" cy="575.5" r="2.6"><title>Fujita 2010: 40×</title></circle>
+<circle class="dot" fill="#52514e" cx="933.9" cy="575.5" r="2.6"><title>Armistead 2024: 41×</title></circle>
+<path class="fast" fill="#2a78d6" d="M912.1 570l4 5.5l-4 5.5l-4 -5.5z"><title>sens-sbml vs AMICI, one run from scratch: median 15× over 10 models, lowest 1.9×, highest 41×; BNGsim faster on 10 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="579.5">15×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="594.5" text-anchor="end">nf-xml-aggregation (RuleMonkey method) · NFsim</text>
+<text class="mute" fill="#898781" x="355.2" y="594.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="450.7" x2="495.4" y1="590.5" y2="590.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="450.7" cy="590.5" r="2.6"><title>Rubenstein 2007: 0.56×</title></circle>
+<circle class="dot" fill="#52514e" cx="453" cy="590.5" r="2.6"><title>Mitra 2019: 0.62×</title></circle>
+<circle class="dot" fill="#52514e" cx="455.9" cy="590.5" r="2.6"><title>McMillan 2021: 0.72×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.3" cy="590.5" r="2.6"><title>Posner 2004: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.9" cy="590.5" r="2.6"><title>Posner 1995: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="470.4" cy="590.5" r="2.6"><title>Dembo 1978: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="481.3" cy="590.5" r="2.6"><title>Goldstein 1980: 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="490" cy="590.5" r="2.6"><title>Yang 2008: 3.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="490.3" cy="590.5" r="2.6"><title>Monine 2010: 3.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="495.4" cy="590.5" r="2.6"><title>Macken 1982: 4.4×</title></circle>
+<path class="fast" fill="#2a78d6" d="M468.1 585l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, repeat runs: median 1.3× over 10 models, lowest 0.56×, highest 4.4×; BNGsim faster on 7 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="594.5">1.3×</text>
+<line class="range" stroke="#898781" x1="840.3" x2="877.5" y1="590.5" y2="590.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="840.3" cy="590.5" r="2.6"><title>Rubenstein 2007: 0.55×</title></circle>
+<circle class="dot" fill="#52514e" cx="841.5" cy="590.5" r="2.6"><title>Mitra 2019: 0.58×</title></circle>
+<circle class="dot" fill="#52514e" cx="843.2" cy="590.5" r="2.6"><title>McMillan 2021: 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="852.9" cy="590.5" r="2.6"><title>Posner 2004: 0.99×</title></circle>
+<circle class="dot" fill="#52514e" cx="855.1" cy="590.5" r="2.6"><title>Posner 1995: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="859.2" cy="590.5" r="2.6"><title>Dembo 1978: 1.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.4" cy="590.5" r="2.6"><title>Goldstein 1980: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="874" cy="590.5" r="2.6"><title>Yang 2008: 2.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="874.7" cy="590.5" r="2.6"><title>Macken 1982: 2.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="877.5" cy="590.5" r="2.6"><title>Monine 2010: 3.1×</title></circle>
+<path class="fast" fill="#2a78d6" d="M857.2 585l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, one run from scratch: median 1.2× over 10 models, lowest 0.55×, highest 3.1×; BNGsim faster on 6 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="594.5">1.2×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="609.5" text-anchor="end">nf-xml-aggregation (built-in NFsim method) · NFsim</text>
+<text class="mute" fill="#898781" x="355.2" y="609.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="457.5" x2="488.9" y1="605.5" y2="605.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="457.5" cy="605.5" r="2.6"><title>Mitra 2019: 0.77×</title></circle>
+<circle class="dot" fill="#52514e" cx="458.8" cy="605.5" r="2.6"><title>Posner 1995: 0.82×</title></circle>
+<circle class="dot" fill="#52514e" cx="460.6" cy="605.5" r="2.6"><title>Monine 2010: 0.89×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.3" cy="605.5" r="2.6"><title>Rubenstein 2007: 0.92×</title></circle>
+<circle class="dot" fill="#52514e" cx="461.8" cy="605.5" r="2.6"><title>Dembo 1978: 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.6" cy="605.5" r="2.6"><title>Posner 2004: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="467.3" cy="605.5" r="2.6"><title>McMillan 2021: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="476.8" cy="605.5" r="2.6"><title>Goldstein 1980: 1.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="480.4" cy="605.5" r="2.6"><title>Yang 2008: 2.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="488.9" cy="605.5" r="2.6"><title>Macken 1982: 3.3×</title></circle>
+<path class="same" fill="#52514e" d="M463.7 600l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, repeat runs: median 1.0× over 10 models, lowest 0.77×, highest 3.3×; BNGsim faster on 5 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="609.5">1.0×</text>
+<line class="range" stroke="#898781" x1="846.6" x2="873.3" y1="605.5" y2="605.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="846.6" cy="605.5" r="2.6"><title>Mitra 2019: 0.74×</title></circle>
+<circle class="dot" fill="#52514e" cx="846.9" cy="605.5" r="2.6"><title>Posner 1995: 0.75×</title></circle>
+<circle class="dot" fill="#52514e" cx="848.3" cy="605.5" r="2.6"><title>Rubenstein 2007: 0.80×</title></circle>
+<circle class="dot" fill="#52514e" cx="848.9" cy="605.5" r="2.6"><title>Monine 2010: 0.82×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.9" cy="605.5" r="2.6"><title>Dembo 1978: 0.94×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.9" cy="605.5" r="2.6"><title>Posner 2004: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="857.1" cy="605.5" r="2.6"><title>McMillan 2021: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="863.2" cy="605.5" r="2.6"><title>Goldstein 1980: 1.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="871.8" cy="605.5" r="2.6"><title>Macken 1982: 2.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.3" cy="605.5" r="2.6"><title>Yang 2008: 2.5×</title></circle>
+<path class="same" fill="#52514e" d="M852.9 600l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-aggregation vs NFsim, one run from scratch: median 0.99× over 10 models, lowest 0.74×, highest 2.5×; BNGsim faster on 5 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="609.5">0.99×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="613" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="624.5" text-anchor="end">nf-xml-signaling (RuleMonkey method) · NFsim</text>
+<text class="mute" fill="#898781" x="355.2" y="624.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="448.7" x2="527" y1="620.5" y2="620.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="448.7" cy="620.5" r="2.6"><title>Faeder 2003: 0.51×</title></circle>
+<circle class="dot" fill="#52514e" cx="448.8" cy="620.5" r="2.6"><title>Lipniacki 2008: 0.52×</title></circle>
+<circle class="dot" fill="#52514e" cx="451.8" cy="620.5" r="2.6"><title>Creamer 2012: 0.59×</title></circle>
+<circle class="dot" fill="#52514e" cx="453.2" cy="620.5" r="2.6"><title>Chylek 2014: 0.63×</title></circle>
+<circle class="dot" fill="#52514e" cx="459.6" cy="620.5" r="2.6"><title>Arkin 1998: 0.85×</title></circle>
+<circle class="dot" fill="#52514e" cx="460" cy="620.5" r="2.6"><title>Cortes 2017: 0.86×</title></circle>
+<circle class="dot" fill="#52514e" cx="469.8" cy="620.5" r="2.6"><title>Rohrs 2018: 1.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="481.5" cy="620.5" r="2.6"><title>Dolan 2015: 2.3×</title></circle>
+<circle class="dot" fill="#52514e" cx="495.6" cy="620.5" r="2.6"><title>Michalski 2012: 4.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="527" cy="620.5" r="2.6"><title>Dushek 2011: 19×</title></circle>
+<path class="slow" fill="#e34948" d="M459.8 615l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, repeat runs: median 0.85× over 10 models, lowest 0.51×, highest 19×; BNGsim faster on 4 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="624.5">0.85×</text>
+<line class="range" stroke="#898781" x1="837.7" x2="913.5" y1="620.5" y2="620.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="837.7" cy="620.5" r="2.6"><title>Lipniacki 2008: 0.49×</title></circle>
+<circle class="dot" fill="#52514e" cx="837.9" cy="620.5" r="2.6"><title>Faeder 2003: 0.50×</title></circle>
+<circle class="dot" fill="#52514e" cx="838.9" cy="620.5" r="2.6"><title>Creamer 2012: 0.52×</title></circle>
+<circle class="dot" fill="#52514e" cx="841.6" cy="620.5" r="2.6"><title>Chylek 2014: 0.59×</title></circle>
+<circle class="dot" fill="#52514e" cx="846.6" cy="620.5" r="2.6"><title>Arkin 1998: 0.74×</title></circle>
+<circle class="dot" fill="#52514e" cx="848.3" cy="620.5" r="2.6"><title>Cortes 2017: 0.80×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.3" cy="620.5" r="2.6"><title>Rohrs 2018: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="861.3" cy="620.5" r="2.6"><title>Dolan 2015: 1.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.4" cy="620.5" r="2.6"><title>Michalski 2012: 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="913.5" cy="620.5" r="2.6"><title>Dushek 2011: 16×</title></circle>
+<path class="slow" fill="#e34948" d="M847.4 615l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, one run from scratch: median 0.77× over 10 models, lowest 0.49×, highest 16×; BNGsim faster on 4 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="624.5">0.77×</text>
+<rect class="band" fill="#f3f2ee" x="0" y="628" width="1107.2" height="15"/>
+<text class="ink" fill="#0b0b0b" x="323.2" y="639.5" text-anchor="end">nf-xml-signaling (built-in NFsim method) · NFsim</text>
+<text class="mute" fill="#898781" x="355.2" y="639.5" text-anchor="end"><title>models compared, of those both simulators ran</title>10</text>
+<line class="range" stroke="#898781" x1="456.5" x2="517.7" y1="635.5" y2="635.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="456.5" cy="635.5" r="2.6"><title>Faeder 2003: 0.73×</title></circle>
+<circle class="dot" fill="#52514e" cx="457.5" cy="635.5" r="2.6"><title>Lipniacki 2008: 0.77×</title></circle>
+<circle class="dot" fill="#52514e" cx="457.6" cy="635.5" r="2.6"><title>Chylek 2014: 0.77×</title></circle>
+<circle class="dot" fill="#52514e" cx="462.8" cy="635.5" r="2.6"><title>Creamer 2012: 0.98×</title></circle>
+<circle class="dot" fill="#52514e" cx="463.7" cy="635.5" r="2.6"><title>Arkin 1998: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="465.4" cy="635.5" r="2.6"><title>Cortes 2017: 1.1×</title></circle>
+<circle class="dot" fill="#52514e" cx="474.9" cy="635.5" r="2.6"><title>Rohrs 2018: 1.7×</title></circle>
+<circle class="dot" fill="#52514e" cx="483.5" cy="635.5" r="2.6"><title>Michalski 2012: 2.5×</title></circle>
+<circle class="dot" fill="#52514e" cx="503.5" cy="635.5" r="2.6"><title>Dushek 2011: 6.4×</title></circle>
+<circle class="dot" fill="#52514e" cx="517.7" cy="635.5" r="2.6"><title>Dolan 2015: 12×</title></circle>
+<path class="same" fill="#52514e" d="M464.6 630l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, repeat runs: median 1.1× over 10 models, lowest 0.73×, highest 12×; BNGsim faster on 6 of 10</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="639.5">1.1×</text>
+<line class="range" stroke="#898781" x1="844.5" x2="884.2" y1="635.5" y2="635.5" stroke-width="1.5"/>
+<circle class="dot" fill="#52514e" cx="844.5" cy="635.5" r="2.6"><title>Faeder 2003: 0.67×</title></circle>
+<circle class="dot" fill="#52514e" cx="845.7" cy="635.5" r="2.6"><title>Chylek 2014: 0.71×</title></circle>
+<circle class="dot" fill="#52514e" cx="847.4" cy="635.5" r="2.6"><title>Lipniacki 2008: 0.76×</title></circle>
+<circle class="dot" fill="#52514e" cx="847.8" cy="635.5" r="2.6"><title>Creamer 2012: 0.78×</title></circle>
+<circle class="dot" fill="#52514e" cx="851.1" cy="635.5" r="2.6"><title>Arkin 1998: 0.91×</title></circle>
+<circle class="dot" fill="#52514e" cx="853.9" cy="635.5" r="2.6"><title>Cortes 2017: 1.0×</title></circle>
+<circle class="dot" fill="#52514e" cx="856.8" cy="635.5" r="2.6"><title>Rohrs 2018: 1.2×</title></circle>
+<circle class="dot" fill="#52514e" cx="866.8" cy="635.5" r="2.6"><title>Michalski 2012: 1.9×</title></circle>
+<circle class="dot" fill="#52514e" cx="873.6" cy="635.5" r="2.6"><title>Dolan 2015: 2.6×</title></circle>
+<circle class="dot" fill="#52514e" cx="884.2" cy="635.5" r="2.6"><title>Dushek 2011: 4.2×</title></circle>
+<path class="same" fill="#52514e" d="M852.5 630l4 5.5l-4 5.5l-4 -5.5z"><title>nf-xml-signaling vs NFsim, one run from scratch: median 0.97× over 10 models, lowest 0.67×, highest 4.2×; BNGsim faster on 5 of 10</title></path>
+<text class="ink2" fill="#52514e" x="1059.2" y="639.5">0.97×</text>
+<text class="ink" fill="#0b0b0b" x="8" y="658" font-weight="600">Sweeps: hundreds of models each; the line spans the 10th to 90th percentile</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="676.5" text-anchor="end">bngsim-run_network · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="676.5" text-anchor="end">560</text>
+<line class="range" stroke="#898781" x1="494" x2="523.2" y1="672.5" y2="672.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M505.9 667l4 5.5l-4 5.5l-4 -5.5z"><title>bngsim-run_network, ODE: median 7.2× over 560 models; 10th percentile 4.1×, 90th 16×; BNGsim faster on 559 of 560</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="676.5">7.2×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="691.5" text-anchor="end">bngsim-run_network-ssa · run_network</text>
+<text class="mute" fill="#898781" x="355.2" y="691.5" text-anchor="end">416</text>
+<line class="range" stroke="#898781" x1="470.3" x2="527.6" y1="687.5" y2="687.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M508.8 682l4 5.5l-4 5.5l-4 -5.5z"><title>bngsim-run_network-ssa, exact stochastic simulation: median 8.2× over 416 models; 10th percentile 1.4×, 90th 19×; BNGsim faster on 408 of 416</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="691.5">8.2×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="706.5" text-anchor="end">bngsim-nfsim · NFsim</text>
+<text class="mute" fill="#898781" x="355.2" y="706.5" text-anchor="end">211</text>
+<line class="range" stroke="#898781" x1="461.1" x2="576.6" y1="702.5" y2="702.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M527.7 697l4 5.5l-4 5.5l-4 -5.5z"><title>bngsim-nfsim, network-free, BNGsim&#x27;s NFsim method: median 20× over 211 models; 10th percentile 0.91×, 90th 185×; BNGsim faster on 180 of 211</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="706.5">20×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="721.5" text-anchor="end">rm-nfsim · NFsim</text>
+<text class="mute" fill="#898781" x="355.2" y="721.5" text-anchor="end">208</text>
+<line class="range" stroke="#898781" x1="456.6" x2="595.2" y1="717.5" y2="717.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M532 712l4 5.5l-4 5.5l-4 -5.5z"><title>rm-nfsim, network-free, BNGsim&#x27;s RuleMonkey method: median 24× over 208 models; 10th percentile 0.74×, 90th 437×; BNGsim faster on 174 of 208</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="721.5">24×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="736.5" text-anchor="end">rr-net · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="736.5" text-anchor="end">560</text>
+<line class="range" stroke="#898781" x1="458.1" x2="475.1" y1="732.5" y2="732.5" stroke-width="3"/>
+<path class="same" fill="#52514e" d="M463.9 727l4 5.5l-4 5.5l-4 -5.5z"><title>rr-net, ODE: median 1.0× over 560 models; 10th percentile 0.79×, 90th 1.7×; BNGsim faster on 313 of 560</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="736.5">1.0×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="751.5" text-anchor="end">rr-sbml · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="751.5" text-anchor="end">926</text>
+<line class="range" stroke="#898781" x1="453.5" x2="472.1" y1="747.5" y2="747.5" stroke-width="3"/>
+<path class="same" fill="#52514e" d="M463.8 742l4 5.5l-4 5.5l-4 -5.5z"><title>rr-sbml, ODE: median 1.0× over 926 models; 10th percentile 0.64×, 90th 1.5×; BNGsim faster on 488 of 926</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="751.5">1.0×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="766.5" text-anchor="end">rr-antimony · libRoadRunner</text>
+<text class="mute" fill="#898781" x="355.2" y="766.5" text-anchor="end">109</text>
+<line class="range" stroke="#898781" x1="463.2" x2="466.7" y1="762.5" y2="762.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M465.4 757l4 5.5l-4 5.5l-4 -5.5z"><title>rr-antimony, ODE: median 1.1× over 109 models; 10th percentile 1.0×, 90th 1.2×; BNGsim faster on 99 of 109</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="766.5">1.1×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="781.5" text-anchor="end">copasi-sbml · COPASI</text>
+<text class="mute" fill="#898781" x="355.2" y="781.5" text-anchor="end">939</text>
+<line class="range" stroke="#898781" x1="476.4" x2="525.1" y1="777.5" y2="777.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M506.4 772l4 5.5l-4 5.5l-4 -5.5z"><title>copasi-sbml, ODE: median 7.3× over 939 models; 10th percentile 1.8×, 90th 17×; BNGsim faster on 925 of 939</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="781.5">7.3×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="796.5" text-anchor="end">amici-ode-sbml · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="796.5" text-anchor="end">861</text>
+<line class="range" stroke="#898781" x1="469.9" x2="501.9" y1="792.5" y2="792.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M488 787l4 5.5l-4 5.5l-4 -5.5z"><title>amici-ode-sbml, ODE: median 3.1× over 861 models; 10th percentile 1.4×, 90th 5.9×; BNGsim faster on 831 of 861</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="796.5">3.1×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="811.5" text-anchor="end">amici-sens-net · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="811.5" text-anchor="end">456</text>
+<line class="range" stroke="#898781" x1="478.1" x2="506.4" y1="807.5" y2="807.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M490.9 802l4 5.5l-4 5.5l-4 -5.5z"><title>amici-sens-net, forward sensitivities: median 3.6× over 456 models; 10th percentile 2.0×, 90th 7.3×; BNGsim faster on 450 of 456</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="811.5">3.6×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="826.5" text-anchor="end">amici-sens-sbml · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="826.5" text-anchor="end">713</text>
+<line class="range" stroke="#898781" x1="474.1" x2="515.2" y1="822.5" y2="822.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M496.7 817l4 5.5l-4 5.5l-4 -5.5z"><title>amici-sens-sbml, forward sensitivities: median 4.7× over 713 models; 10th percentile 1.7×, 90th 11×; BNGsim faster on 680 of 713</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="826.5">4.7×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="841.5" text-anchor="end">amici-sens-antimony · AMICI</text>
+<text class="mute" fill="#898781" x="355.2" y="841.5" text-anchor="end">72</text>
+<line class="range" stroke="#898781" x1="479.8" x2="497" y1="837.5" y2="837.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M488.5 832l4 5.5l-4 5.5l-4 -5.5z"><title>amici-sens-antimony, forward sensitivities: median 3.2× over 72 models; 10th percentile 2.2×, 90th 4.7×; BNGsim faster on 71 of 72</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="841.5">3.2×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="856.5" text-anchor="end">bngsim-bng3-net · BNG3</text>
+<text class="mute" fill="#898781" x="355.2" y="856.5" text-anchor="end">551</text>
+<line class="range" stroke="#898781" x1="496.4" x2="531.4" y1="852.5" y2="852.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M512 847l4 5.5l-4 5.5l-4 -5.5z"><title>bngsim-bng3-net, ODE: median 9.5× over 551 models; 10th percentile 4.6×, 90th 23×; BNGsim faster on 550 of 551</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="856.5">9.5×</text>
+<text class="ink" fill="#0b0b0b" x="323.2" y="871.5" text-anchor="end">bngsim-bng3-sbml · BNG3</text>
+<text class="mute" fill="#898781" x="355.2" y="871.5" text-anchor="end">778</text>
+<line class="range" stroke="#898781" x1="524.9" x2="579.3" y1="867.5" y2="867.5" stroke-width="3"/>
+<path class="fast" fill="#2a78d6" d="M550 862l4 5.5l-4 5.5l-4 -5.5z"><title>bngsim-bng3-sbml, ODE: median 55× over 778 models; 10th percentile 17×, 90th 210×; BNGsim faster on 778 of 778</title></path>
+<text class="ink2" fill="#52514e" x="669.2" y="871.5">55×</text>
+</svg>

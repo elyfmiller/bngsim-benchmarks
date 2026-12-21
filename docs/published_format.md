@@ -6,8 +6,14 @@ SUITE`, or `bench submit SUITE` on a Slurm cluster) and compare what they get wi
 is here.
 
 ```
-published/README.md      the results page: the newest release's results, every
-                         suite's status (generated)
+published/README.md      the front page: the newest release's correctness and speed in
+                         four tables and one figure, status in a sentence (generated)
+published/correctness.md every suite's verdicts, model by model; standards (generated)
+published/timing.md      every suite's times, model by model; sweeps; sharding (generated)
+published/status.md      every suite's snapshot and why one is out of date (generated)
+published/glossary.md    the words the pages use (generated)
+published/results.html   all of the above in one self-contained file (generated)
+published/figures/speedups.svg  the front page's figure (generated)
 published/index.json     the same, machine-readable (generated)
 published/reference-failures.md   every reference-engine failure, by engine, each with
                                   its upstream issue or "not filed yet" (generated)
@@ -335,7 +341,7 @@ changes a verdict: a row keeps its `status` and a job its `outcome`.
 
 ## Summaries and staleness
 
-Six kinds of file under `published/` are generated, so that what people read cannot
+Several kinds of file under `published/` are generated, so that what people read cannot
 drift from the data:
 
 - `published/<suite>/<label>/correctness.csv` and `timing.csv`, written by `bench
@@ -396,46 +402,57 @@ drift from the data:
   or `NOT PUBLISHED`, and whether the results page shows it (`shown`: its release is
   `shown_release`'s `version`).
 
-  The README shows one release (`shown_release`: its `version`, the `builds` and the
-  `node_types` of the suites shown). It leads with **Correctness**: BNGsim's result
-  totalled over the suites shown, then every simulator's result on the same jobs
-  (`simulators`, from `summary.simulator_tally`: per simulator, its `versions`, the
-  `jobs` it ran in and how many were `correct`, a `wrong answer`, `did not converge`,
-  a `crash`, `too slow`, `unsupported` or `not judged`, each simulator counted once
-  per job, at the worst result of its modes). Only an engine's default or
-  suite-required configurations count toward these headline totals; extra modes are
-  reported apart. Then
-  **Suites**: one compact table per suite, one row per model (and setting), the model
-  named by its short label (`labels`, from a problem's `label`, else its first
-  publication's first author and year, unique within a suite, else its id) linking to
-  its file with the id as the link's title; BNGsim's verdict (*ok*); BNGsim's time in
-  seconds and each reference's, its time divided by BNGsim's in parentheses; and, in
-  place of a time, why there is none (a reference's wrong answer, crash, timeout or
-  unsupported model, or a withheld BNGsim timing). In the simulation suites each cell
-  also gives the one-shot *cold* cost below the warm solve, with its ratio to
-  BNGsim's, and a per-suite table gives each engine's coverage, median pre-sim, cold
-  and warm costs over the models paired with BNGsim, its per-model cold and warm
-  ratios, and its break-even (above). A timing is published only where BNGsim's
-  correctness job passed, or its references failed. For `fit-net`, the
-  end-to-end rows also show each backend's final/best objective; fixed-point rows
-  compare the shared parameter vectors and have no single objective. A `psa` suite's
-  table shows BNGsim's time at each N_c beside its exact SSA, with whether the scaled
-  means agree with the exact ones. A `psa` suite's table gives BNGsim's and
-  run_network's warm cost per trajectory at each N_c and at exact (∞), with BNGsim's
-  speed-up over run_network where the cross-engine check passed, its one-shot cost per
-  timed ensemble, and whether the scaled means agree with the exact ones. Then **Sweeps** (the figures first, the table of the
-  sweeps behind them folded), **Parameter sharding**, **Standards conformance**,
-  **Showcases** (a pointer to `showcases/`, when it holds a study), and last
-  **Status**, every suite's snapshot, whether it is shown and why it is out of date.
-  Each suite's heading links to its full results. The page calls a correctness job a
-  test. `index.json` records those tracks in their own `standards`, `sweeps` and
-  `sharding` arrays (below), so none enters the core `suites` totals, and the
-  showcases' snapshots in a `showcases` array (the entries of `showcases/index.json`).
-  Its `schema` is 2. `index.json` also records the newest bngsim release seen on PyPI
-  (`bngsim_release`: the newest `version`, every final release in `releases`, and the
-  day it was `checked`), the releases skipped on purpose (`skipped_releases`) and those
-  whose results are provisional (`provisional_releases`, each with why, also said at the
-  top of the README and in each such snapshot's README header).
+  The pages show one release (`shown_release`: its `version`, the `builds` and the
+  `node_types` of the suites shown), and follow the rules in "How results are
+  presented" below. `README.md`, the front page, has **Correctness** (BNGsim's result
+  totalled over the suites shown, how an answer is judged, and every simulator's
+  result on the same jobs: `simulators`, from `summary.simulator_tally`, each
+  simulator counted once per job at the worst result of its default or
+  suite-required modes, extra modes reported apart; *failed to finish* sums `did not
+  converge`, `crash` and `too slow`), **Speed** (the figure, then one table for
+  repeat runs and one for a run from scratch: a row per comparison, a column per
+  reference simulator, a summary per cell; then one table of the sweeps), any
+  **Showcases**, and **Status** in a sentence. A comparison (`present.Group`) is one
+  suite, or one setting of it where the settings are different calculations
+  (fit-net's fixed points and whole fits; the two network-free methods), or one
+  quantity (sens-net's log-likelihood gradient beside its sensitivities). Settings
+  that repeat BNGsim's calculation only to add a reference's modes (ss-*'s
+  `amici-direct`) are left out, and so are extra modes (`EXTRA_ENGINES`: AMICI's
+  Newton modes, BNGsim's Newton, simultaneous and finite-difference alternatives) and
+  `plain_solve`; the snapshot pages report them. A reference is a column by its
+  family; PyBioNetFit's BioNetGen backend is the run_network column. psa-net compares
+  BNGsim and run_network at each N_c, one line per model and N_c.
+
+  `correctness.md` has, per suite, a table of BNGsim's result and each simulator's on
+  every model (✓, or what went wrong), fit-net's best objectives, the **Standards
+  conformance** results and the outcome codes. `timing.md` has, per comparison, a
+  table of times for repeat runs and, folded, one for a run from scratch: one time per
+  cell in µs, ms, s, min or h, the fastest of a row in bold, a ✗ after a wrong
+  answer's time, a word where there is none, and BNGsim's speedup over each column at
+  the foot; notes on how the simulators are run; then **Sweeps** (their figures and
+  table) and **Parameter sharding**. `status.md` has every suite's snapshot, whether
+  it is shown, why it is out of date, and the outcome codes. `glossary.md` defines the
+  words (`present.GLOSSARY`). `results.html` (`bench.report_html`) has the front page
+  and the per-suite tables in one file with no external resource, its links to the
+  repository on GitHub, sortable tables, a switch between the two costs, and the
+  numbers behind a cell on hover. `figures/speedups.svg` (`bench.figures`) is the
+  forest plot of every comparison: each model a dot at its ratio, the range as a
+  line, the median as a mark, one panel per cost, then each sweep's median and 10th
+  to 90th percentile; it carries a tooltip on each mark.
+
+  Each model is named by its short label (`labels`, from a problem's `label`, else
+  its first publication's first author and year, unique within a suite, else its id)
+  linking to its file. A timing is published only where BNGsim's correctness job
+  passed, or its references failed. The pages call a correctness job a test.
+  `index.json` records the standards, sweeps and sharding in their own `standards`,
+  `sweeps` and `sharding` arrays (below), so none enters the core `suites` totals, and
+  the showcases' snapshots in a `showcases` array (the entries of
+  `showcases/index.json`). Its `schema` is 2. `index.json` also records the newest
+  bngsim release seen on PyPI (`bngsim_release`: the newest `version`, every final
+  release in `releases`, and the day it was `checked`), the releases skipped on
+  purpose (`skipped_releases`) and those whose results are provisional
+  (`provisional_releases`, each with why, also said at the top of the README and in
+  each such snapshot's README header).
 - `published/reference-failures.md` and `.json` (`bench.ledger`): every failure of a
   reference engine on its own in the snapshot of each suite the results page shows (the rows
   of each snapshot's "What the reference engines got wrong", one per engine version,
@@ -477,7 +494,7 @@ withheld timing has no record, so only its correctness job's definition is compa
 
 Three guards keep this honest:
 
-- `tests/test_summary.py` regenerates every README and `index.json` from the committed
+- `tests/test_summary.py` regenerates every page and `index.json` from the committed
   data (with the release `index.json` records) and fails on any difference, in CI's
   unit tests. A change to a spec, a snapshot or the code that would change a status
   fails there until `bench publish --index` is run and its output committed.
@@ -501,6 +518,42 @@ process; to be replaced by the next release's run"}`. It changes no status and n
 it marks the release's snapshots `provisional` in `index.json` and says so in the
 READMEs. Remove the entry when the results it qualifies are replaced or confirmed.
 
+
+## How results are presented
+
+The generated pages (`bench.present`) follow six rules, so that a reader cannot take
+a wrong conclusion from a table. Tests in `tests/test_present.py` hold them.
+
+1. **Paired.** Speed is compared model by model, on the models where both simulators
+   gave a checked, correct answer. No statistic of one simulator's times is set beside
+   a statistic of another's over other models: a simulator timed only on the easy
+   models must not look faster because BNGsim's figure includes the hard ones.
+2. **One direction.** Every ratio is the other simulator's time divided by BNGsim's,
+   so above 1× means BNGsim was faster, on every page and in the figure.
+3. **Median and range.** Over a suite's models, a comparison is the median of the
+   per-model ratios, with the lowest and highest in brackets and on how many of the
+   compared models BNGsim was faster: `2.9× [1.2×, 5.0×]`, *faster on 7 of 7*. The
+   median is taken on a log scale (`present.log_median`): with an even count, the
+   geometric mean of the middle two, so that inverting every ratio inverts the median.
+   The models are a chosen set, not a random sample, so no confidence interval is
+   given for the median. Over a sweep's hundreds of models, the brackets give the 10th
+   and 90th percentiles instead (`present.percentile`, in log), and the share faster
+   is never rounded up to 100%.
+4. **Nothing dropped silently.** Where the other simulator gave no usable time (too
+   slow, a crash, did not converge, a wrong answer, unsupported), the count is given
+   beside the ratio (*3 too slow*). Those models are not in the median, which is the
+   conservative choice for BNGsim. A wrong answer's time is shown, marked ✗, and never
+   compared. A model on which BNGsim has no usable time is not compared, and the
+   timing page says so.
+5. **Two costs apart.** A repeat run (the model already loaded and, where the
+   simulator compiles it, compiled: `sim_median_seconds`, per trajectory for a
+   stochastic suite) and one run from scratch (load, compile, first run, and the shared
+   BNG2.pl step where the simulator reads it: `summary._cold_value`, per ensemble) are
+   separate tables, never one cell. A one-shot comparison of two ensembles of
+   different sizes is not made.
+6. **One number per cell**, in units people read (`present.duration`: `3.14 ms`,
+   `23.0 min`); the snapshot pages keep the full record (pre-sim, first solve,
+   intervals, rounds), and the HTML gives it on hover.
 
 ## Sweep snapshots
 

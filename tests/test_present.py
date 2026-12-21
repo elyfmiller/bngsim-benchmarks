@@ -1,0 +1,171 @@
+"""The presentation rules of the published pages (bench.present, bench.report_html,
+bench.figures): paired comparisons only, one direction for every ratio, the median and
+range of the per-model ratios with how many models, every failure counted beside the
+number and never dropped, and a self-contained HTML report."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from collections import Counter
+
+import pytest
+from conftest import REPO
+
+from bench import present as P
+from bench import specs, summary
+
+PUBLISHED = REPO / "published"
+
+
+@pytest.fixture(scope="module")
+def pages():
+    idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
+    return idx, summary.pages(idx, PUBLISHED)
+
+
+def _line(name, bngsim, other, state="", bngsim_state=""):
+    return P.Line(1, name, "auto", name, None, summary.CORRECT,
+                  bngsim={P.REPEAT: P.Time(bngsim, bngsim_state)},
+                  refs={"amici": {P.REPEAT: P.Time(other, state)}})
+
+
+def _group(lines):
+    return P.Group("g", "ode-net", "ode-net/x", "ode-net", "ODE", "per run", "ode",
+                   ["amici"], lines, [P.REPEAT])
+
+
+def test_the_median_of_ratios_is_taken_on_a_log_scale():
+    assert P.log_median([1.0, 4.0, 2.0]) == 2.0
+    # An even count: the geometric mean of the middle two, not their mean.
+    assert P.log_median([1.0, 4.0]) == pytest.approx(2.0)
+    values = [0.5, 3.0, 8.0, 11.0]
+    # Inverting every ratio inverts the median: "BNGsim 3x faster" and "the other 3x
+    # slower" are the same statement.
+    assert P.log_median([1 / v for v in values]) == pytest.approx(1 / P.log_median(values))
+    assert P.log_median([]) is None
+
+
+def test_every_ratio_is_the_other_simulators_time_over_bngsims():
+    s = _group([_line("a", 1.0, 3.0), _line("b", 2.0, 1.0)]).summary(P.REPEAT, "amici")
+    assert s.ratios == [0.5, 3.0]
+    assert s.faster == 1 and s.n == 2
+    assert P.cell(s) == "**1.2×** [0.50×, 3.0×]<br><sub>faster on 1 of 2</sub>"
+
+
+def test_a_reference_without_a_usable_time_is_counted_beside_the_median_not_in_it():
+    g = _group([_line("a", 1.0, 2.0), _line("b", 1.0, None, "too slow"),
+                _line("c", 1.0, None, "too slow"), _line("d", 1.0, 9.0, "wrong answer"),
+                _line("e", 1.0, None, "–")])
+    s = g.summary(P.REPEAT, "amici")
+    # Only the paired, correct model is in the ratios; the wrong answer's time is
+    # never compared; a simulator that does not apply is neither.
+    assert s.ratios == [2.0]
+    assert s.missing == Counter({"too slow": 2, "wrong answer": 1})
+    assert P.cell(s) == "**2.0×**<br><sub>faster on 1 of 1; 2 too slow, 1 wrong answer</sub>"
+
+
+def test_a_model_without_a_usable_bngsim_time_is_not_compared():
+    g = _group([_line("a", 1.0, 2.0), _line("b", 3.0, 1.0, bngsim_state="wrong answer")])
+    assert g.summary(P.REPEAT, "amici").ratios == [2.0]
+    assert g.bngsim_missing(P.REPEAT) == Counter({"wrong answer": 1})
+
+
+@pytest.mark.parametrize("seconds,text", [
+    (0.00314, "3.14 ms"), (0.0009996, "1.00 ms"), (1.12, "1.12 s"), (59.97, "1.00 min"),
+    (1375.0, "22.9 min"), (12727.0, "3.54 h"), (4.2e-5, "42.0 µs"), (None, "–")])
+def test_times_are_in_the_unit_people_read(seconds, text):
+    assert P.duration(seconds) == text
+
+
+def test_a_share_that_is_not_all_is_never_rounded_up_to_all():
+    assert P.share(559, 560) == "559 of 560 (99.8%)"
+    assert P.share(560, 560) == "560 of 560 (100%)"
+    assert P.share(313, 560) == "313 of 560 (56%)"
+
+
+def test_every_suite_has_a_short_description():
+    assert set(P.SHORT) == set(specs.SUITES)
+
+
+def test_the_front_page_is_short_and_every_speed_cell_is_paired(pages):
+    _, files = pages
+    text = files[summary.README]
+    assert len(text) < 30_000
+    tables = re.findall(r"\n\|[^\n]*\n\|[-:|]+\|\n", text)
+    assert len(tables) <= 5
+    # Every speed cell is a median, a range where there is more than one model, and
+    # the count it covers; never a time beside another simulator's time.
+    cells = [c for row in text.splitlines() if row.startswith("| [")
+             for c in row.split(" | ") if "<br><sub>" in c and "×" in c]
+    assert cells
+    for cell in cells:
+        assert "faster on " in cell and " s<br>" not in cell, cell
+    # ode-net: AMICI finished 7 of 10 models in time. The 3 it did not are said beside
+    # the median of the 7, so its number cannot read as covering every model.
+    assert "**2.9×** [1.2×, 5.0×]<br><sub>faster on 7 of 7; 3 too slow</sub>" in text
+    assert "Above 1× means BNGsim was faster" in text
+    # The figure, the HTML report and the detail pages are linked from the front page.
+    for target in (f"{P.FIGURE_DIR}/{P.FOREST}", P.HTML_PAGE, P.TIMING_PAGE,
+                   P.CORRECTNESS_PAGE, P.STATUS_PAGE, P.GLOSSARY_PAGE):
+        assert f"]({target})" in text
+
+
+def test_the_timing_page_has_one_number_per_cell(pages):
+    _, files = pages
+    text = files[P.TIMING_PAGE]
+    suites = text.split("\n## Sweeps", 1)[0]
+    rows = [r for r in suites.splitlines() if r.startswith("| [")]
+    assert rows
+    for row in rows:
+        for cell in row.split(" | ")[1:]:
+            cell = cell.strip(" |")
+            # A time, a time marked wrong, or a word saying why there is none: no
+            # ratio, no second time.
+            assert "×" not in cell and "<br>" not in cell, row
+    assert "| [Lang 2024](" in text and "| **3.14 ms** | 27.7 ms | 4.78 ms |" in text
+
+
+def test_the_html_report_is_self_contained(pages):
+    _, files = pages
+    html = files[P.HTML_PAGE]
+    assert html.startswith("<!doctype html>")
+    assert "<script src" not in html and "<link" not in html
+    assert "@import" not in html and "url(" not in html
+    # Every link is to the repository or a model's source, never a resource to load.
+    for src in re.findall(r'\bsrc="([^"]+)"', html):
+        pytest.fail(f"external resource {src}")
+    assert html.count("<svg") >= 1
+    assert "Above 1× means BNGsim was faster" in html
+
+
+def test_the_figure_is_a_function_of_the_comparisons(pages):
+    _, files = pages
+    svg = files[f"{P.FIGURE_DIR}/{P.FOREST}"]
+    assert svg.startswith("<svg") and svg.rstrip().endswith("</svg>")
+    assert "BNGsim faster →" in svg and "← BNGsim slower" in svg
+    # One dot per model and comparison, each with its model and ratio on hover.
+    assert re.search(r"<title>Lang 2024: [0-9.]+×</title>", svg)
+
+
+def test_the_status_is_a_sentence_on_the_front_page_and_a_table_on_its_own(pages):
+    idx, files = pages
+    front = files[summary.README]
+    assert "## Status" in front and "| suite | models | tests |" not in front
+    assert "| suite | models | tests |" in files[P.STATUS_PAGE]
+
+
+def test_the_judging_rule_is_stated_as_agreement_not_as_bngsims_verdict(pages):
+    _, files = pages
+    for name in (summary.README, P.CORRECTNESS_PAGE):
+        text = files[name]
+        assert "agreed with BNGsim's checked answer" not in text
+        assert "counts against BNGsim" in text
+
+
+def test_a_sweep_summary_uses_its_middle_80_percent():
+    c = P.SweepComparison("rr-sbml", "s", "roadrunner", "ODE", "BioModels", 10,
+                          [float(v) for v in range(1, 11)], [])
+    assert c.median == pytest.approx(math.sqrt(30))
+    assert c.p10 < c.median < c.p90

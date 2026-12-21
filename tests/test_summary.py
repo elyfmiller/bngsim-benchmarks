@@ -19,6 +19,14 @@ from bench import jobs as jobs_mod
 PUBLISHED = REPO / "published"
 
 
+def pages_text(idx, published=None) -> str:
+    """Every generated Markdown page of an index as one text: the sections of the old
+    results page are now spread over README.md, correctness.md, timing.md and
+    status.md (``summary.pages``)."""
+    return "\n".join(text for name, text in summary.pages(idx, published).items()
+                     if name.endswith(".md"))
+
+
 def test_every_committed_summary_is_what_the_committed_data_generates():
     """The guard: each snapshot's CSVs from its job records and its README.md from its
     manifest and CSVs, and the index from the snapshots, problems/, the code and the
@@ -38,7 +46,9 @@ def test_every_committed_summary_is_what_the_committed_data_generates():
     idx = json.loads(files[PUBLISHED / summary.INDEX_JSON])
     n_figures = len(plots.available(PUBLISHED, summary.page_release(idx)))
     n_figures += 2 if list((PUBLISHED / "sharding").glob("*/sharding.csv")) else 0
-    assert len(files) == 3 * len(snaps) + extra + 4 + n_figures
+    # The pages beside the front page (correctness, timing, status, glossary, the
+    # HTML report and the summary figure).
+    assert len(files) == 3 * len(snaps) + extra + 4 + n_figures + len(summary.PAGES)
     stale = [str(p.relative_to(REPO)) for p in summary.differing(files)]
     assert not stale, ("these generated files do not match the committed data; run "
                        "`pixi run bench publish --index --offline` and commit them: "
@@ -95,46 +105,33 @@ def test_targeted_partial_sweeps_do_not_replace_the_full_snapshot(tmp_path):
     assert entries[1]["figure"] == "lapack-routing.svg"
 
 
-def test_the_landing_page_has_a_compact_table_for_every_shown_suite():
+def test_every_shown_suite_has_its_tables_on_the_correctness_and_timing_pages():
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
-    text = summary.index_readme(idx, PUBLISHED)
-    assert "## Suites" in text
+    files = summary.pages(idx, PUBLISHED)
+    timing, correctness = files["timing.md"], files["correctness.md"]
     for e in idx["suites"]:
         if not e.get("shown"):
             continue
-        assert f"\n### [{e['suite']}]({e['snapshot']}/README.md)\n" in text
-    # Every simulator's own time in seconds, its ratio to BNGsim's in parentheses; a
-    # short model label, the id in the link's title.
-    assert "| model | ok | BNGsim (s) | run_network | RoadRunner | COPASI | AMICI |" in text
-    assert ("| model | setting | ok | PyBNF with BNGsim (s) | PyBNF with BioNetGen | "
-            "objective with BNGsim | objective with BioNetGen |") in text
-    assert "|  | end-to-end |  | 38.8 | 151 (3.9×) | 17.1718 | 14.2364 |" in text
-    # Simulation cells carry the one-shot cost below the warm solve, and each
-    # simulation suite has a paired cost/break-even table.
-    assert "0.00280<br>cold 0.258" in text
-    assert "One-shot cost and break-even" in text
-    assert ("| AMICI | 10 | 31.6 | 31.6 | 66× | 0.0117 | 2.2× | never |"
-            ) in text
-    # ode-net: AMICI was timed on 7 of 10 models. Comparing its median with
-    # BNGsim's all-model median would give a spurious 0.24x; the paired ratio
-    # over the same seven models is 2.5x (AMICI slower).
-    assert ("| AMICI | 7 | 46.9 | 49.2 | 11× | 0.0228 | 2.5× | never |"
-            ) in text
-    assert ("`warm time ÷ BNGsim` are geometric means of the per-model engine/BNGsim "
-            "ratios, not ratios of the medians: above 1× means the engine was slower") in text
-    assert "[Kirsch 2020 (binding)](https://github.com/" in text
-    assert '"fit_p38atf2_binding_kirsch2020") | fixed-points | ✓ | 0.0385 | 0.740 (19×) |' in text
-    assert ("In the fixed-points setting, the objective function is evaluated once at each "
-            "of 21 shared parameter sets.") in text
+        assert f"\n### {e['suite']}\n" in correctness
+        assert f"({e['snapshot']}/README.md)" in timing
+    # One time per cell, in readable units, the fastest in bold; a short model label
+    # linking to its file, the id the link's title.
+    assert "| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |" in timing
+    assert "| **3.14 ms** | 27.7 ms | 4.78 ms | 53.4 ms | 10.2 ms | 203 ms |" in timing
+    assert "[Kirsch 2020 (binding)](https://github.com/" in correctness
+    # A whole fit that BioNetGen did not finish within the job's limit says so.
+    assert "| 13.4 min | too slow |" in timing
+    # fit-net's best objectives are on the correctness page.
+    assert "| Kirsch 2020 (binding) | 17.1718 | 14.2364 |" in correctness
     # A reference with no time says why: here, how it failed.
-    assert ("| integration | ✓ | 0.157<br>cold 1.28 | 1.36 (8.6×)<br>cold 2.10 (1.6×) | "
-            "wrong answer | wrong answer |") in text
+    assert "| ✓ | ✓ | wrong answer | wrong answer |" in correctness
     # The model's id does not take a column of its own.
-    assert "| fit_p38atf2_binding_kirsch2020 |" not in text
+    assert "| fit_p38atf2_binding_kirsch2020 |" not in timing + correctness
     # A synthetic index has no snapshots to read and stays self-contained.
-    assert "## Suites" not in summary.index_readme(
+    assert "## Suites" not in pages_text(
         {"bngsim_release": {}, "skipped_releases": {}, "provisional_releases": {},
          "suites": [], "standards": [], "sweeps": []})
+
 
 def test_the_amici_figure_distinguishes_plain_ode_from_sensitivity_sweeps():
     files = plots.generated(PUBLISHED)
@@ -158,7 +155,7 @@ def test_the_sweep_figures_say_where_a_time_includes_start_up():
     assert legacy.count("start-up included") == 3
     assert free.count("start-up included") == 1
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
-    readme = summary.index_readme(idx)
+    readme = pages_text(idx)
     assert ("Where an axis label says start-up included, the simulator was started as a new "
             "process for each run, and its time includes that start-up.") in readme
     # A settings sweep can time more models than agree, and the table says why.
@@ -178,13 +175,14 @@ def test_the_structure_figure_plots_bngsims_species_count_for_every_corpus():
 
 def test_a_suite_table_has_no_column_for_a_simulator_that_never_applies():
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
-    readme = summary.index_readme(idx, PUBLISHED)
-    sens_sbml = readme[readme.index("\n### [sens-sbml]"):]
+    timing = summary.pages(idx, PUBLISHED)["timing.md"]
+    sens_sbml = timing[timing.index("\n### sens-sbml:"):]
     sens_sbml = sens_sbml[:sens_sbml.index("\n### ", 1)]
     # COPASI does not apply to any sens-sbml model.
-    assert "| model | ok | BNGsim (s) | AMICI | RoadRunner (central FD) |" in sens_sbml
+    assert "| model | BNGsim | libRoadRunner | AMICI |" in sens_sbml
     # A simulator that applies to some members keeps its column.
-    assert "| model | setting | ok | BNGsim (s) | AMICI | COPASI |" in readme
+    sens_net = timing[timing.index("\n### sens-net:"):]
+    assert "| model | BNGsim | run_network | COPASI | AMICI |" in sens_net
 
 
 def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]], *,
@@ -289,7 +287,7 @@ def test_the_sweep_figures_are_generated_and_embedded():
     assert "AMICI warm solve (s)" in files[amici]
     assert "reference warm solve (s)" not in files[rr] + files[amici]
     idx = json.loads((PUBLISHED / summary.INDEX_JSON).read_text())
-    readme = summary.index_readme(idx)
+    readme = pages_text(idx)
     # The sweeps section leads with the figures, then the table they plot.
     shown = {e["figure"] for e in idx["sweeps"] if e.get("figure") and not e.get("partial")}
     assert shown
@@ -405,7 +403,7 @@ def test_the_index_says_why_a_snapshot_is_out_of_date(spec_data, write_spec, tmp
     assert entry["correctness"] == {"jobs": 10, "outcomes": {"PASS": 10}}
     others = [e for e in idx["suites"] if e["suite"] != "ode-net"]
     assert {e["status"] for e in others} == {staleness.NOT_PUBLISHED}
-    text = summary.index_readme(idx)
+    text = pages_text(idx)
     assert (f"The newest bngsim release on PyPI is {NEXT} (checked on 2026-11-25)."
             in text)
     readme = f"ode-net/{BNGSIM.snapshot}/README.md"
@@ -429,7 +427,7 @@ def test_the_landing_page_distinguishes_suite_models_from_correctness_jobs(
     entry["correctness"]["jobs"] = 20
     entry["job_recipe"] = "20 tests (10 auto, 10 fitted)"
     entry["bngsim_result"].update(jobs=20, correct=19, wrong=1)
-    text = summary.index_readme(idx)
+    text = pages_text(idx)
     assert "We checked BNGsim's answers in 20 tests of 10 models in 1 suite." in text
     assert "- BNGsim was wrong in 1 test." in text
     assert "| 10 | 20 (10 auto, 10 fitted) |" in text
@@ -452,8 +450,8 @@ def test_the_landing_page_has_a_separate_sweeps_table():
              "outcomes": {"PASS": 585}},
         ],
     }
-    text = summary.index_readme(idx)
-    assert "## Sweeps" in text and "This page reports results for bngsim 0.19.0." in text
+    text = pages_text(idx)
+    assert "## Sweeps" in text and "Results for **bngsim 0.19.0**" in text
     assert f"![{plots.FIGURES['rr-parity.svg']}](sweeps/figures/rr-parity.svg)" in text
     assert ("| [rr-sbml](sweeps/rr-sbml/bngsim-x/summary.md) | biomodels (992) | "
             "923 of 992 | 923 of 992 | [rows.csv](sweeps/rr-sbml/bngsim-x/rows.csv) | "
@@ -500,12 +498,14 @@ def test_the_landing_page_shows_one_release_and_names_suites_not_yet_run_on_it(
     assert hidden["snapshot"] == f"ss-net/{old.name}" and hidden["shown"] is False
 
     landing = files[out / summary.README]
-    assert f"This page reports results for bngsim {PIN}" in landing
+    timing, status = files[out / "timing.md"], files[out / "status.md"]
+    assert f"Results for **bngsim {PIN}**" in landing
     assert (f"We have not yet run ss-net with bngsim {PIN}, so its results are not shown."
             in landing)
-    assert "### [ode-net](" in landing and "### [ss-net](" not in landing
-    assert f"| 0.0.1, 2026-11-22 | not yet run with {PIN} | out of date |" in landing
-    assert f"](ss-net/{old.name}" not in landing
+    assert "### ode-net:" in timing and "### ss-net" not in timing
+    assert f"| 0.0.1, 2026-11-22 | not yet run with {PIN} | out of date |" in status
+    for name in ("README.md", "correctness.md", "timing.md", "status.md"):
+        assert f"](ss-net/{old.name}" not in files[out / name]
     assert "archive" not in landing.lower()
     assert not any("archive" in str(path) for path in files)
 
@@ -520,7 +520,7 @@ def test_a_skipped_release_leaves_the_snapshot_current_and_says_so(spec_data, wr
     assert (entry["status"], entry["reasons"]) == (staleness.CURRENT, [])
     assert entry["notes"] == [f"bngsim {NEXT} skipped: {why}"]
     assert idx["skipped_releases"] == {NEXT: why}
-    text = summary.index_readme(idx)
+    text = pages_text(idx)
     assert f"| current (bngsim {NEXT} skipped: {why}) |" in text
     assert (f"We skipped {NEXT} on purpose ([{staleness.SKIPPED_FILE}]"
             f"({staleness.SKIPPED_FILE})), so no results are out of date because of it."
@@ -561,7 +561,7 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
     assert entry["correctness"] == {"jobs": 10, "outcomes": {"PASS": 9, "PENDING": 1}}
     t = entry["bngsim_result"]
     assert (t["jobs"], t["correct"], t["wrong"], t["not_judged"], t["pending"]) == (9, 9, 0, 0, 1)
-    text = summary.index_readme(idx)
+    text = pages_text(idx)
     assert (f"| 10 | 10 | {PIN}, 2026-11-23, partial (2 tests pending) | 9 of 9 correct, "
             "0 wrong, 1 pending | out of date |") in text
     assert "partial: no result yet for model_07" in text
@@ -584,7 +584,7 @@ def test_a_partial_snapshot_with_only_a_timing_pending_is_counted_too(spec_data,
     text = (dest / "README.md").read_text()
     assert "1 test (0 of correctness, 1 of timing) had no result" in text
     assert "- Pending:" not in text
-    assert "partial (1 test pending)" in summary.index_readme(idx)
+    assert "partial (1 test pending)" in pages_text(idx)
 
 
 def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data, write_spec,
@@ -602,7 +602,8 @@ def test_a_provisional_release_is_marked_in_the_index_and_its_readmes(spec_data,
     readme = files[out / summary.README]
     assert (f"The results for bngsim {PIN} are provisional: {why} "
             f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE})).") in readme
-    assert f"| 10 | 10 | {PIN}, 2026-11-23, provisional | 10 of 10 correct," in readme
+    assert (f"| 10 | 10 | {PIN}, 2026-11-23, provisional | 10 of 10 correct,"
+            in files[out / "status.md"])
     assert f"- Provisional: {why}." in files[dest / summary.README].splitlines()
     # Another release's results being provisional marks nothing here.
     (out / staleness.PROVISIONAL_FILE).write_text(json.dumps({NEXT: why}))
@@ -1042,7 +1043,7 @@ def test_the_simulator_tally_adds_up_over_the_shown_suites():
         assert s["jobs"] == sum(s[k] for k in summary.SIM_RESULTS), s["simulator"]
         assert s["jobs"] <= bngsim["jobs"]
     assert not any(s["simulator"] == "rulemonkey" for s in idx["simulators"])
-    text = summary.index_readme(idx, PUBLISHED)
+    text = pages_text(idx, PUBLISHED)
     assert f"| **BNGsim** | {bngsim['versions'][0]} | {bngsim['jobs']} | {bngsim['correct']} |" \
         in text
     assert "rm_driver" not in text and "†" not in text

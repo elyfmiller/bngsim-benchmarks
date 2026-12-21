@@ -2416,7 +2416,7 @@ def _correctness_section(entries: list[dict[str, Any]],
              f"We checked BNGsim's answers in {total['jobs']} tests of {n_members} models "
              f"in {n_suites} suite{'s' if n_suites != 1 else ''}. Each test runs one model "
              "with BNGsim and with every reference simulator that can run it. Every time "
-             "on this page is for an answer that passed this check.", "",
+             "in these results is for an answer that passed this check.", "",
              f"- BNGsim was correct in {total[CORRECT]} of {total['jobs']} tests."
              + "".join(f" {w}" for w in why),
              (f"- BNGsim was wrong in {_tests(total[WRONG])}. " if total[WRONG]
@@ -2451,11 +2451,12 @@ def _correctness_section(entries: list[dict[str, Any]],
                           rows),
                   "",
                   "A simulator is run only in the tests to which it applies; for example, "
-                  "an SBML simulator is not run on a BioNetGen XML file. For BNGsim, "
-                  "correct means that the test judged its answer correct. For a reference "
-                  "simulator, correct means that it ran and agreed with BNGsim's checked "
-                  "answer. Wrong answer means that it disagreed with BNGsim while two other "
-                  "simulators agreed with BNGsim, that a review traced a disagreement to it, "
+                  "an SBML simulator is not run on a BioNetGen XML file. Each reference "
+                  "simulator's answer is compared with BNGsim's. Correct means that the two "
+                  "agreed and the test's answer stands: every simulator that gave an answer "
+                  "agreed, or the one that disagreed was outvoted by two that agreed. Wrong "
+                  "answer means that the simulator was the one outvoted, that a review traced "
+                  "a disagreement to it, "
                   "that it returned no value for a compared species or time, or that its "
                   "steady state failed our direct check of the model's rates of change. "
                   "Did not converge means the solver ran and reported that it could not "
@@ -2814,9 +2815,25 @@ def page_release(idx: dict[str, Any]) -> str | None:
 
 def index_readme(idx: dict[str, Any], published: Path | None = None,
                  snaps: dict[Path, Snapshot] | None = None) -> str:
-    """The results page: one bngsim release's results (``shown_release``), its
-    correctness first, then each suite's table, the sweeps' figures, parameter
-    sharding and the standards; every snapshot's status last."""
+    """The results page (``published/README.md``): the front page of ``pages``."""
+    return pages(idx, published, snaps)[README]
+
+
+# The pages ``pages`` writes beside the front page, relative to published/.
+PAGES = ("correctness.md", "timing.md", "status.md", "glossary.md", "results.html",
+         "figures/speedups.svg")
+
+
+def pages(idx: dict[str, Any], published: Path | None = None,
+          snaps: dict[Path, Snapshot] | None = None) -> dict[str, str]:
+    """Every top-level page of one bngsim release's results (``shown_release``), by
+    its path under published/: the front page (README.md), correctness and timing
+    model by model, the status of every snapshot, the glossary, the summary figure and
+    the self-contained HTML report (``bench.present``, ``bench.report_html``). The
+    figure is left out where there is nothing to compare."""
+    from . import figures, plots, present, report_html
+
+    snaps = snaps or {}
     rel = idx.get("bngsim_release") or {}
     seen = (f"The newest bngsim release on PyPI is {rel['version']} (checked on "
             f"{rel['checked']})." if rel.get("version")
@@ -2826,7 +2843,6 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
         seen += (f" We skipped {_join(skipped)} on purpose "
                  f"([{staleness.SKIPPED_FILE}]({staleness.SKIPPED_FILE})), so no results "
                  f"are out of date because of {'it' if len(skipped) == 1 else 'them'}.")
-    shown_release = idx.get("shown_release") or {}
     version = page_release(idx)
     suites = [e for e in idx["suites"] if e.get("shown")]
     standards = _shown(idx.get("standards") or [], version)
@@ -2839,55 +2855,31 @@ def index_readme(idx: dict[str, Any], published: Path | None = None,
                      - {e["sweep"] for e in sweeps})
     if idx.get("sharding") and not sharding:
         hidden.append("the parameter-sharding study")
-    from . import plots
-
     # A figure with a full sweep behind it has data (``plots.available``).
-    figures = [name for name in plots.FIGURES if any(e.get("figure") == name for e in sweeps)]
+    sweep_figures = [name for name in plots.FIGURES
+                     if any(e.get("figure") == name for e in sweeps)]
     labels = idx.get("labels") or {}
-    provisional = [f"The results for bngsim {v} are provisional: {why.rstrip('.')} "
-                   f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE}))."
-                   for v, why in sorted((idx.get("provisional_releases") or {}).items(),
-                                        key=lambda kv: staleness.release_key(kv[0]) or ())
-                   if v == version]
-    builds = ", ".join(f"`{b}`" for b in shown_release.get("builds") or [])
-    nodes = "; ".join(n.replace(" | ", ", ") for n in shown_release.get("node_types") or [])
-    contents = [(title, anchor) for title, anchor, on in (
-        ("Correctness", "correctness", suites), ("Suites", "suites", suites),
-        ("Sweeps", "sweeps", sweeps), ("Parameter sharding", "parameter-sharding", sharding),
-        ("Standards conformance", "standards-conformance", standards),
-        ("Showcases", "showcases", idx.get("showcases")),
-        ("Status", "status", True)) if on]
-    lines = ["# Benchmark results", ""]
-    if version:
-        lines += [f"This page reports results for bngsim {version}"
-                  + (f" (build {builds})" if builds else "") + "."
-                  + (" We ran each model with BNGsim and with every other simulator able to "
-                     "run it (the reference simulators), and we compared their answers. We "
-                     "timed only answers that passed this check." if suites else "")
-                  + (f" All times were measured on one type of computer: {nodes}."
-                     if nodes else "")
-                  + (f" We have not yet run {_join(hidden)} with bngsim {version}, so "
-                     f"{'its results are' if len(hidden) == 1 else 'their results are'} "
-                     "not shown." if hidden else ""), ""]
-    else:
-        lines += ["No results are published yet.", ""]
-    lines += [
-        "This page is generated by `bench publish --index` from the published results, "
-        f"`problems/`, [{attribution.FILE}]({attribution.FILE}) and the code, so it should "
-        f"not be edited by hand. The same results are in [{INDEX_JSON}]({INDEX_JSON}) in "
-        f"machine-readable form, and [{FORMAT_DOC}](../{FORMAT_DOC}) describes the files.",
-        "",
-        *(x for line in provisional for x in (line, "")),
-        "Contents: " + " · ".join(f"[{t}](#{a})" for t, a in contents),
-        *_correctness_section(suites, idx.get("simulators") or []),
-        *_suites_section(suites, labels, published, snaps or {}),
-        *_sweeps_section(sweeps, figures),
-        *_sharding_section(sharding[0] if sharding else None, published),
-        *_standards_section(standards),
-        *_showcases_section(idx.get("showcases") or []),
-        *_status_section(idx, seen, version),
-    ]
-    return "\n".join(lines) + "\n"
+    groups = present.all_groups(suites, snaps, published, labels)
+    comparisons = present.sweep_comparisons(sweeps, published)
+    forest = figures.forest(groups, comparisons) if groups or comparisons else ""
+    sweeps_lines = _sweeps_section(sweeps, sweep_figures)
+    sharding_lines = _sharding_section(sharding[0] if sharding else None, published)
+    standards_lines = _standards_section(standards)
+    showcases_lines = _showcases_section(idx.get("showcases") or [])
+    out = {
+        README: present.landing(idx, groups, comparisons, version, hidden, bool(forest),
+                                showcases_lines),
+        "correctness.md": present.correctness_page(idx, published, snaps, version,
+                                                   standards_lines),
+        "timing.md": present.timing_page(groups, version, sweeps_lines, sharding_lines),
+        "status.md": present.status_page(idx, seen, version),
+        "glossary.md": present.glossary_page(),
+    }
+    if forest:
+        out[f"{present.FIGURE_DIR}/{present.FOREST}"] = forest
+    out[present.HTML_PAGE] = report_html.report(idx, published, snaps, groups, comparisons,
+                                                version, hidden, forest, out)
+    return out
 
 
 def status_of(idx: dict[str, Any] | None) -> list[tuple[Any, ...]] | None:
@@ -2984,7 +2976,7 @@ def generated(published: Path, problems: list[specs.Problem], jobs: list, *,
                 snap, provisional.get((snap.manifest.get("bngsim") or {}).get("version")))
     idx = index(published, problems, jobs, release=release, root=root, snaps=snaps)
     files[published / INDEX_JSON] = json.dumps(idx, indent=1) + "\n"
-    files[published / README] = index_readme(idx, published, snaps)
+    files.update({published / name: text for name, text in pages(idx, published, snaps).items()})
     # Every reference-engine failure, by engine, across the suites the page shows and
     # screening.
     from . import ledger
