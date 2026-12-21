@@ -87,10 +87,10 @@ from ..petab_problem import Condition, read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import amici_budget_key, amici_failure, correctness_timeouts, engine_role, \
+from ._common import amici_budget_key, amici_failure, \
+    bngsim_refused as _bngsim_refused, correctness_timeouts, engine_role, \
     first_solves, pair_outcome, prepare_network, progress, reproducibility, run_isolated, \
     set_amici_max_steps, threads
-from ._common import bngsim_refused as _bngsim_refused
 
 # 2: AMICI's sensitivity disagreement refuted by the finite differences
 #    (REFERENCE_FAILED); the timing records each engine's first solve and runs only

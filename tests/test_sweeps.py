@@ -1118,6 +1118,29 @@ def test_a_record_labelled_before_the_current_rule_is_flagged_and_not_current(tm
     assert not (tmp_path / "rep" / "relabel.txt").exists()
 
 
+def test_the_report_reads_a_construct_refusal_as_the_ode_capability_does(tmp_path):
+    # The report says what the current rule gives a record's stored errors, so it must
+    # ask the same refusal test the capability asked: an ODE sweep's refusal recorded
+    # before pair_ode had one belongs in relabel.txt, and one recorded as UNSUPPORTED
+    # since is current, not a record to re-run forever (#264).
+    from bench import sweep_report
+
+    sw = sweeps.SWEEPS["rr-sbml"]
+    root = _corpus(tmp_path, "biomodels", [_sbml_entry(1)])
+    probs, js = sweeps.jobs(sw, root)
+    c = next(j for j in js if j.kind == "correctness")
+    results, fps, jobs = tmp_path / "r", _fps(), {j.id: j for j in js}
+    refusal = ('ModelError: Model contains fast="true" reaction(s) [reaction:R12], a '
+               "fast-equilibrium constraint bngsim cannot honor under ODE")
+    errors = {"bngsim_error": refusal, "roadrunner_error": "RuntimeError: refused too"}
+    _write(results, c, "BAD_TEST", fps, **errors)
+    r = sweep_report.row(sw, c, None, results, fps, jobs, probs[0])
+    assert r["outcome_now"] == "UNSUPPORTED" and not r["current"]
+    _write(results, c, "UNSUPPORTED", fps, **errors)
+    r = sweep_report.row(sw, c, None, results, fps, jobs, probs[0])
+    assert r["outcome_now"] is None and r["current"]
+
+
 def test_bngsims_refusal_subclasses_are_refusals():
     from bench.capabilities.pair_sens import bngsim_refused
 
