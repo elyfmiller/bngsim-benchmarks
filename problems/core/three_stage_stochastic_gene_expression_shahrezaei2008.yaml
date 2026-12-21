@@ -7,6 +7,7 @@
 # (promoter inactive, no mRNA or protein) over ten protein lifetimes (1/d1 = 2000 s), where the
 # record samples its stationary distribution from one long trajectory (2.1e8 s).
 id: three_stage_stochastic_gene_expression_shahrezaei2008
+catalog_id: B09
 layer: core
 title: "Three-stage stochastic gene expression"
 source:

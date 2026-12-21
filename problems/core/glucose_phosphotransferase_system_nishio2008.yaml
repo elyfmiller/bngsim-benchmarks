@@ -13,6 +13,8 @@
 # (run_network the worst, AMICI 1.1e-5). Like every protocol setting, it applies to all engines.
 # One SBML event depletes glucose at t=500.
 id: glucose_phosphotransferase_system_nishio2008
+catalog_id: S22
+accession: BIOMD0000000571
 layer: core
 title: "Phosphotransferase system for glucose uptake in E. coli"
 source:

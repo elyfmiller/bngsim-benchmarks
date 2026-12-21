@@ -6,6 +6,8 @@
 # COPASI's adjustment factor), so atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses for
 # it. uses for it.
 id: alpha_synuclein_neuronal_homeostasis_ouzounoglou2014
+catalog_id: S03
+accession: BIOMD0000000559
 layer: core
 title: "Alpha-synuclein oligomerization and dopaminergic neuronal homeostasis"
 source:

@@ -4,6 +4,7 @@
 # are that member's (bench checks that they stay equal); the .ant is converted from it at job time,
 # and its sha256 is recorded in every result.
 id: shp2_regulation_and_function_barua2007_antimony
+catalog_id: B03
 layer: core
 title: Shp2 regulation and function (Antimony)
 source:

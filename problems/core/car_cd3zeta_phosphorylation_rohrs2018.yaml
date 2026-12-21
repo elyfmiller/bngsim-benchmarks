@@ -17,6 +17,7 @@
 # protocol: the psa one as a network-free run: per trajectory BNG2.pl's NFsim 4.9 s, nf_reject
 # 3.4 s, nf_exact 1.7 s (scaling node, 2026-11-25).
 id: car_cd3zeta_phosphorylation_rohrs2018
+catalog_id: B44
 layer: core
 title: "CAR CD3zeta site-specific phosphorylation by LCK"
 source:

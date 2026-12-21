@@ -12,6 +12,8 @@
 # reactions, the same ODE with other jumps); the harness derives the network and records the
 # reason in every result. size.ssa_ms_run_network is 0 for planning only.
 id: ras_camp_pka_oscillations_besozzi2012
+catalog_id: S11
+accession: BIOMD0000000478
 layer: core
 title: Oscillatory regimes in the yeast Ras/cAMP/PKA pathway
 source:

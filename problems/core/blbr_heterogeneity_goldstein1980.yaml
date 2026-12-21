@@ -9,6 +9,7 @@
 # free ligand as a constant bath (pseudo-first-order capture): the particles are the 50
 # antibodies and the ligands they hold.
 id: blbr_heterogeneity_goldstein1980
+catalog_id: B18
 layer: core
 title: "Bivalent ligand on heterogeneous cell-surface antibody"
 source:

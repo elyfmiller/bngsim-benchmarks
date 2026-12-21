@@ -7,6 +7,8 @@
 # ranking every reference runs cleanly on (docs/core_suites.md). By the curators' note the model is
 # unstable for small times, so their plot starts at 70 s; every engine agrees from t = 0.
 id: pi3k_akt_mapk_melanoma_pappalardo2016
+catalog_id: S34
+accession: BIOMD0000000666
 layer: core
 title: "PI3K/AKT and MAPK signalling pathways in melanoma"
 source:

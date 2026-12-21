@@ -9,6 +9,8 @@
 # The scan is the constant kinase MAPKK over the curation's range, from the file's M = 500
 # nM (the curation's M + Mpp = 500 with Mpp = 0).
 id: mapk_double_phosphorylation_ordered_markevich2004
+catalog_id: S26
+accession: BIOMD0000000027
 layer: core
 title: "Bistability from multisite phosphorylation: MAPK double phosphorylation, ordered Michaelis-Menten form"
 label: "Markevich 2004 (ordered)"

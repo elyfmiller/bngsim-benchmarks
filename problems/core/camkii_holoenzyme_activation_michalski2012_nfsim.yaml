@@ -10,6 +10,7 @@
 # 0.13436, FC = 0.25945 at 6 s); this file is N_sub = 12, where FP is size independent only to
 # within 1-2% (the record's data check).
 id: camkii_holoenzyme_activation_michalski2012_nfsim
+catalog_id: B42
 layer: core
 title: "CaMKII dodecamer holoenzyme activation, network free"
 source:

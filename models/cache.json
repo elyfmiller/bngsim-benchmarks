@@ -1,0 +1,1740 @@
+{
+ "extractor": "catalog-features/2",
+ "models": {
+  "0050d1729c11a81a5ebf24ebc4d9460af956e84899429f30115d47b0620d26be": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 1,
+    "events": 2,
+    "format": "sbml",
+    "function_definitions": 11,
+    "initial_assignments": 0,
+    "parameters": 11,
+    "rate_rules": 0,
+    "reactions": 11,
+    "species": 9
+   },
+   "source_sha256": "0050d1729c11a81a5ebf24ebc4d9460af956e84899429f30115d47b0620d26be"
+  },
+  "0358ed485c75f3b98777d6febe0c1e738daccb6012d49ff8f746a25cf0b93cd5": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 7,
+    "molecule_types": 11,
+    "network_free": true,
+    "observables": 13,
+    "parameters": 34,
+    "reaction_rules": 28,
+    "seed_species": 11
+   },
+   "source_sha256": "0358ed485c75f3b98777d6febe0c1e738daccb6012d49ff8f746a25cf0b93cd5"
+  },
+  "0495750da101490549b9bed83b4d70f2e829d46244466a87e418f7f3882273d9": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 6,
+    "network_free": false,
+    "observables": 8,
+    "parameters": 19,
+    "reaction_rules": 14,
+    "seed_species": 2
+   },
+   "source_sha256": "0495750da101490549b9bed83b4d70f2e829d46244466a87e418f7f3882273d9"
+  },
+  "067378ad7b63bcaf6a05e05e2d78d02a20b6f5e2b19b40503dcb2165d21255ba": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 3,
+    "parameters": 27,
+    "reaction_rules": 71,
+    "seed_species": 2
+   },
+   "source_sha256": "067378ad7b63bcaf6a05e05e2d78d02a20b6f5e2b19b40503dcb2165d21255ba"
+  },
+  "09244b803220aa9f717b46815b1056b01e7df306cbd02b614989565b91a40ae4": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 4,
+    "energy_patterns": 33,
+    "format": "bngl",
+    "functions": 28,
+    "molecule_types": 18,
+    "network_free": false,
+    "observables": 30,
+    "parameters": 146,
+    "reaction_rules": 61,
+    "seed_species": 333
+   },
+   "source_sha256": "09244b803220aa9f717b46815b1056b01e7df306cbd02b614989565b91a40ae4"
+  },
+  "09ee7897c13f94de0fb0c9fa5c9e3ebce88f04b86076abe325eb4c63c474e734": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 11,
+    "rate_rules": 0,
+    "reactions": 8,
+    "species": 4
+   },
+   "source_sha256": "09ee7897c13f94de0fb0c9fa5c9e3ebce88f04b86076abe325eb4c63c474e734"
+  },
+  "11a14341872f0b91218358cafd824f72486b7070261a52a36e968aa1f92dc4b2": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 58,
+    "molecule_types": 17,
+    "network_free": true,
+    "observables": 12,
+    "parameters": 74,
+    "reaction_rules": 72,
+    "seed_species": 16
+   },
+   "source_sha256": "11a14341872f0b91218358cafd824f72486b7070261a52a36e968aa1f92dc4b2"
+  },
+  "14f5668d43b031d4ef3e05e6b362c6ad643c617d8a74e4966a815480d3af3f4f": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 5,
+    "network_free": false,
+    "observables": 12,
+    "parameters": 50,
+    "reaction_rules": 47,
+    "seed_species": 6
+   },
+   "source_sha256": "14f5668d43b031d4ef3e05e6b362c6ad643c617d8a74e4966a815480d3af3f4f"
+  },
+  "1531abbe31a8a2ce96039007cb0d1de5ca6126f5ce34f08ecc8bf48943d59dcc": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 13,
+    "boundary_species": 19,
+    "compartments": 2,
+    "events": 2,
+    "format": "sbml",
+    "function_definitions": 15,
+    "initial_assignments": 4,
+    "parameters": 101,
+    "rate_rules": 0,
+    "reactions": 83,
+    "species": 52
+   },
+   "source_sha256": "1531abbe31a8a2ce96039007cb0d1de5ca6126f5ce34f08ecc8bf48943d59dcc"
+  },
+  "15f14b493f94c012cbf4addb16c2a3065661d4180420a4fa0b0354941a09b30b": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 4,
+    "parameters": 13,
+    "reaction_rules": 5,
+    "seed_species": 3
+   },
+   "source_sha256": "15f14b493f94c012cbf4addb16c2a3065661d4180420a4fa0b0354941a09b30b"
+  },
+  "1855fb5673300b7b1fc0890d5d5d810deb7731101dc227b6cb16042b0c615675": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 17,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 1,
+    "parameters": 72,
+    "rate_rules": 0,
+    "reactions": 13,
+    "species": 13
+   },
+   "source_sha256": "1855fb5673300b7b1fc0890d5d5d810deb7731101dc227b6cb16042b0c615675"
+  },
+  "1f5d6fbbba78a165a6068f3b2e0f1fa8066697856fd8be7f71fd1c550ef59def": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 39,
+    "molecule_types": 17,
+    "network_free": false,
+    "observables": 36,
+    "parameters": 141,
+    "reaction_rules": 53,
+    "seed_species": 17
+   },
+   "source_sha256": "1f5d6fbbba78a165a6068f3b2e0f1fa8066697856fd8be7f71fd1c550ef59def"
+  },
+  "23a778bfefef1cc5b8c54a0fb16cab6c55171d374fd3ab905d13e8dff2fb884d": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 19,
+    "network_free": true,
+    "observables": 75,
+    "parameters": 544,
+    "reaction_rules": 544,
+    "seed_species": 19
+   },
+   "source_sha256": "23a778bfefef1cc5b8c54a0fb16cab6c55171d374fd3ab905d13e8dff2fb884d"
+  },
+  "23ed0c39e61f9bcdb56277ccbb41c4e55cf08b770ccc713580f2e952e75e7df6": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 7,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 24,
+    "parameters": 44,
+    "reaction_rules": 31,
+    "seed_species": 3
+   },
+   "source_sha256": "23ed0c39e61f9bcdb56277ccbb41c4e55cf08b770ccc713580f2e952e75e7df6"
+  },
+  "249d919a20eb71e64af3d208dd746cba135571f1d363009f262e302a57c50340": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 3,
+    "boundary_species": 23,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 4,
+    "rate_rules": 0,
+    "reactions": 18,
+    "species": 31
+   },
+   "source_sha256": "249d919a20eb71e64af3d208dd746cba135571f1d363009f262e302a57c50340"
+  },
+  "285584a6f99b90419f3bfd68b74778252427013f8aee7b9b0ef59800f5a734dc": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 1,
+    "network_free": true,
+    "observables": 4,
+    "parameters": 13,
+    "reaction_rules": 11,
+    "seed_species": 7
+   },
+   "source_sha256": "285584a6f99b90419f3bfd68b74778252427013f8aee7b9b0ef59800f5a734dc"
+  },
+  "28ec3a680a51e96bbe943e33271530b031b17bf372f7914c4003c87f0994d4db": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 2,
+    "initial_assignments": 0,
+    "parameters": 83,
+    "rate_rules": 0,
+    "reactions": 148,
+    "species": 103
+   },
+   "source_sha256": "28ec3a680a51e96bbe943e33271530b031b17bf372f7914c4003c87f0994d4db"
+  },
+  "29d8319281da29c49386b9b74770578a1ef0375b9c342bdc98521d1dab400641": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 10,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 16,
+    "species": 10
+   },
+   "source_sha256": "29d8319281da29c49386b9b74770578a1ef0375b9c342bdc98521d1dab400641"
+  },
+  "2b0a292e348f5ce6af21e812e0228b97e447fc29161b0441af78715b7d430023": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 34,
+    "boundary_species": 16,
+    "compartments": 4,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 6,
+    "initial_assignments": 0,
+    "parameters": 71,
+    "rate_rules": 0,
+    "reactions": 480,
+    "species": 148
+   },
+   "source_sha256": "2b0a292e348f5ce6af21e812e0228b97e447fc29161b0441af78715b7d430023"
+  },
+  "2bb81ccb90acf4a9f226f0c3563d10b531d78c541d4ee3a49e070b3c5b84d7ae": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 6,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 8,
+    "species": 6
+   },
+   "source_sha256": "2bb81ccb90acf4a9f226f0c3563d10b531d78c541d4ee3a49e070b3c5b84d7ae"
+  },
+  "2c3b5e5ffe2f62c19a28bf3261d5aa0582f862ce6b64532737c87a070f7ca592": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 3,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 19,
+    "rate_rules": 0,
+    "reactions": 10,
+    "species": 6
+   },
+   "source_sha256": "2c3b5e5ffe2f62c19a28bf3261d5aa0582f862ce6b64532737c87a070f7ca592"
+  },
+  "3017cdddfddf0594cd8cc3d1f2ee00a64e95327f7c65d7d9258196987d90ef2d": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 30,
+    "events": 1,
+    "format": "sbml",
+    "function_definitions": 105,
+    "initial_assignments": 0,
+    "parameters": 29,
+    "rate_rules": 0,
+    "reactions": 134,
+    "species": 75
+   },
+   "source_sha256": "3017cdddfddf0594cd8cc3d1f2ee00a64e95327f7c65d7d9258196987d90ef2d"
+  },
+  "387d5ab1cb9b9bbc35176f620c7919695e0212d0b32533e1fed58f55f34f4857": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 10,
+    "parameters": 12,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "source_sha256": "387d5ab1cb9b9bbc35176f620c7919695e0212d0b32533e1fed58f55f34f4857"
+  },
+  "3a32ecfc5730193c0c6c1526cc1899acc5490aaab35fc90d423d27116e63bb82": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 39,
+    "assignment_rules": 0,
+    "boundary_species": 4,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 17,
+    "rate_rules": 0,
+    "reactions": 94,
+    "species": 39
+   },
+   "source_sha256": "3a32ecfc5730193c0c6c1526cc1899acc5490aaab35fc90d423d27116e63bb82"
+  },
+  "3be2a9a8a5aed197c110f27ee3b991609c7f0aae342cb64915ccfffbffebcdd7": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 18,
+    "molecule_types": 7,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 27,
+    "reaction_rules": 14,
+    "seed_species": 7
+   },
+   "source_sha256": "3be2a9a8a5aed197c110f27ee3b991609c7f0aae342cb64915ccfffbffebcdd7"
+  },
+  "4098c494a4ee0661455b7b66113695de829198cec3d8ca99d2a90b7aa6f0ae35": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 75,
+    "molecule_types": 25,
+    "network_free": false,
+    "observables": 42,
+    "parameters": 147,
+    "reaction_rules": 32,
+    "seed_species": 25
+   },
+   "source_sha256": "4098c494a4ee0661455b7b66113695de829198cec3d8ca99d2a90b7aa6f0ae35"
+  },
+  "420d61909ec5f6addf12c5bc0472e5a75edf6ed6b7b484bd6bf66e70b5d30a35": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 5,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 3,
+    "parameters": 13,
+    "reaction_rules": 5,
+    "seed_species": 3
+   },
+   "source_sha256": "420d61909ec5f6addf12c5bc0472e5a75edf6ed6b7b484bd6bf66e70b5d30a35"
+  },
+  "498b2c5f826214e6c9944eba1a2511792b8a927dc653c205201547acd5ad4d4c": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 5,
+    "rate_rules": 2,
+    "reactions": 0,
+    "species": 2
+   },
+   "source_sha256": "498b2c5f826214e6c9944eba1a2511792b8a927dc653c205201547acd5ad4d4c"
+  },
+  "4b043fc91b4c688e4caf779ba736eb4a8a0b9e5acdbdce7278433750b5ec8e0b": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 27,
+    "rate_rules": 0,
+    "reactions": 17,
+    "species": 16
+   },
+   "source_sha256": "4b043fc91b4c688e4caf779ba736eb4a8a0b9e5acdbdce7278433750b5ec8e0b"
+  },
+  "4b9370bd3643dd07e46eec75e1f48ec04e4f34bed00ede84ee1e1ad789158447": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 23,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 3,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 36,
+    "rate_rules": 0,
+    "reactions": 37,
+    "species": 23
+   },
+   "source_sha256": "4b9370bd3643dd07e46eec75e1f48ec04e4f34bed00ede84ee1e1ad789158447"
+  },
+  "4ca87089fcbf3dcfd655af8d7413651f4f51ab00f1604ca8c14553886732bb49": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 4,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 4
+   },
+   "source_sha256": "4ca87089fcbf3dcfd655af8d7413651f4f51ab00f1604ca8c14553886732bb49"
+  },
+  "4f7c4f16dd55a89a7a7f27e168d99abb9782f34a524292c18a2ce967ffd697b6": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 13,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "source_sha256": "4f7c4f16dd55a89a7a7f27e168d99abb9782f34a524292c18a2ce967ffd697b6"
+  },
+  "50f0ed2754c925bdfa8cae677190f433da97547083b94449ee4f870f0636e2d7": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 1,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 2,
+    "parameters": 12,
+    "reaction_rules": 4,
+    "seed_species": 2
+   },
+   "source_sha256": "50f0ed2754c925bdfa8cae677190f433da97547083b94449ee4f870f0636e2d7"
+  },
+  "5199f2dbedbc5282ca2b24bd1f4276d6622a2ec7e3a693ce4e77d6e509adb1e2": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 4,
+    "network_free": false,
+    "observables": 8,
+    "parameters": 12,
+    "reaction_rules": 36,
+    "seed_species": 4
+   },
+   "source_sha256": "5199f2dbedbc5282ca2b24bd1f4276d6622a2ec7e3a693ce4e77d6e509adb1e2"
+  },
+  "52219407f142e7e051cad25b3af2c57c0dbcec1ec285fc9954ceda53b59b23bf": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 11,
+    "network_free": false,
+    "observables": 6,
+    "parameters": 45,
+    "reaction_rules": 58,
+    "seed_species": 9
+   },
+   "source_sha256": "52219407f142e7e051cad25b3af2c57c0dbcec1ec285fc9954ceda53b59b23bf"
+  },
+  "555373de7ab7fee7ca5891998403c8c53fbba5a906d274306e7e5e91d551bf2b": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 5
+   },
+   "source_sha256": "555373de7ab7fee7ca5891998403c8c53fbba5a906d274306e7e5e91d551bf2b"
+  },
+  "5d9680d4cf829783cff525f859b6a9da80b412db80402a73a26ab690fbb9a6db": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 2,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 0,
+    "parameters": 8,
+    "rate_rules": 0,
+    "reactions": 5,
+    "species": 4
+   },
+   "source_sha256": "5d9680d4cf829783cff525f859b6a9da80b412db80402a73a26ab690fbb9a6db"
+  },
+  "5dde783b3dd52c60528c9a8aafec10e94cdf821a44a9337b0d211043f59a59c9": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 20,
+    "network_free": true,
+    "observables": 20,
+    "parameters": 99,
+    "reaction_rules": 157,
+    "seed_species": 20
+   },
+   "source_sha256": "5dde783b3dd52c60528c9a8aafec10e94cdf821a44a9337b0d211043f59a59c9"
+  },
+  "5f49583aa91f681dcd5958cffe3f830bc6b745c14a20e04d71e6286feb7f569a": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 6,
+    "parameters": 13,
+    "reaction_rules": 14,
+    "seed_species": 6
+   },
+   "source_sha256": "5f49583aa91f681dcd5958cffe3f830bc6b745c14a20e04d71e6286feb7f569a"
+  },
+  "5fe2850742b261bca0e4595d3acf59b70b334cd072f6c77f8b9efa7c5522e621": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 4,
+    "network_free": false,
+    "observables": 8,
+    "parameters": 17,
+    "reaction_rules": 7,
+    "seed_species": 5
+   },
+   "source_sha256": "5fe2850742b261bca0e4595d3acf59b70b334cd072f6c77f8b9efa7c5522e621"
+  },
+  "601ac6f8637456f7017e8a585946f988964557269be91519f153b370b50c7c7d": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 9,
+    "molecule_types": 74,
+    "network_free": true,
+    "observables": 176,
+    "parameters": 75,
+    "reaction_rules": 2355,
+    "seed_species": 230
+   },
+   "source_sha256": "601ac6f8637456f7017e8a585946f988964557269be91519f153b370b50c7c7d"
+  },
+  "60d38e2e4376ded83abb2ea697daf4e0661442d6ff14e1d7e5468df93e93c0f7": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 4,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 0,
+    "parameters": 11,
+    "rate_rules": 0,
+    "reactions": 6,
+    "species": 4
+   },
+   "source_sha256": "60d38e2e4376ded83abb2ea697daf4e0661442d6ff14e1d7e5468df93e93c0f7"
+  },
+  "629bd88d72b09fee4bb395d5bb817df7d227020d9f4c657abb473e08113e4228": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 5,
+    "molecule_types": 6,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 14,
+    "reaction_rules": 15,
+    "seed_species": 7
+   },
+   "source_sha256": "629bd88d72b09fee4bb395d5bb817df7d227020d9f4c657abb473e08113e4228"
+  },
+  "62c639dd80abbd243a5f2ce9aa804226d436cd65c1561a05e27e6cfd6eb0f8ef": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 1,
+    "parameters": 19,
+    "rate_rules": 0,
+    "reactions": 16,
+    "species": 14
+   },
+   "source_sha256": "62c639dd80abbd243a5f2ce9aa804226d436cd65c1561a05e27e6cfd6eb0f8ef"
+  },
+  "64020c9b7f7cc6c0ff584b45fedaf34777fe2ff4062ed12545d381264afa6072": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 1,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 8,
+    "molecule_types": 30,
+    "network_free": false,
+    "observables": 9,
+    "parameters": 205,
+    "reaction_rules": 136,
+    "seed_species": 73
+   },
+   "source_sha256": "64020c9b7f7cc6c0ff584b45fedaf34777fe2ff4062ed12545d381264afa6072"
+  },
+  "66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 13,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 39,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 48,
+    "species": 48
+   },
+   "source_sha256": "66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6"
+  },
+  "68e26bf1ac80f59241f43e1c8072649f2369140b4499b80393f8869d45cbb2cb": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 60,
+    "initial_assignments": 0,
+    "parameters": 47,
+    "rate_rules": 0,
+    "reactions": 60,
+    "species": 15
+   },
+   "source_sha256": "68e26bf1ac80f59241f43e1c8072649f2369140b4499b80393f8869d45cbb2cb"
+  },
+  "718e5aa67bfc2f7481374275e5212febb6fcdae2d4c60b75eab62d4200d78982": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 5,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "source_sha256": "718e5aa67bfc2f7481374275e5212febb6fcdae2d4c60b75eab62d4200d78982"
+  },
+  "726bfe4c34967a756d2ed715077666b229ed838f35075a21c9453e1885ec2173": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 4,
+    "network_free": true,
+    "observables": 10,
+    "parameters": 29,
+    "reaction_rules": 41,
+    "seed_species": 4
+   },
+   "source_sha256": "726bfe4c34967a756d2ed715077666b229ed838f35075a21c9453e1885ec2173"
+  },
+  "75e5dc671e271d749387e7066e16a5692e0c575519b057b55e6eb0a53a799586": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 7,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 32,
+    "rate_rules": 0,
+    "reactions": 10,
+    "species": 12
+   },
+   "source_sha256": "75e5dc671e271d749387e7066e16a5692e0c575519b057b55e6eb0a53a799586"
+  },
+  "7c98367f2210b1d10b3e3edbb9d80153f8f010b7f222c6899b5d94bbf44cc6b8": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 3,
+    "parameters": 20,
+    "rate_rules": 0,
+    "reactions": 11,
+    "species": 9
+   },
+   "source_sha256": "7c98367f2210b1d10b3e3edbb9d80153f8f010b7f222c6899b5d94bbf44cc6b8"
+  },
+  "7d178c1f9f1b1052ac732bc21fc766a53a962f5ffb76a5bf846681f2a62a5b78": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 15,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 16,
+    "parameters": 22,
+    "reaction_rules": 12,
+    "seed_species": 2
+   },
+   "source_sha256": "7d178c1f9f1b1052ac732bc21fc766a53a962f5ffb76a5bf846681f2a62a5b78"
+  },
+  "7d65a6c78b4189d2df5a7973a842b51f45b4675eee41349d6cd44fb638997685": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 6
+   },
+   "source_sha256": "7d65a6c78b4189d2df5a7973a842b51f45b4675eee41349d6cd44fb638997685"
+  },
+  "81d11fc2095ed4f3f2e39c8997334fb772d2b81e8add9463cb0b603ae0e3698c": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 4,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 10,
+    "parameters": 8,
+    "reaction_rules": 13,
+    "seed_species": 2
+   },
+   "source_sha256": "81d11fc2095ed4f3f2e39c8997334fb772d2b81e8add9463cb0b603ae0e3698c"
+  },
+  "82c8d6184c995b38ec82ad19c0ae1e25189b12d3a1dddeeca5b8a7e178436c6d": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 1,
+    "molecule_types": 7,
+    "network_free": true,
+    "observables": 7,
+    "parameters": 32,
+    "reaction_rules": 50,
+    "seed_species": 15
+   },
+   "source_sha256": "82c8d6184c995b38ec82ad19c0ae1e25189b12d3a1dddeeca5b8a7e178436c6d"
+  },
+  "883e3d8bf03ceeba5c0eb052aedef52318e025e035fb2e8a3c5bc7015ef94c97": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 90,
+    "assignment_rules": 3,
+    "boundary_species": 1,
+    "compartments": 3,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 14,
+    "rate_rules": 0,
+    "reactions": 136,
+    "species": 90
+   },
+   "source_sha256": "883e3d8bf03ceeba5c0eb052aedef52318e025e035fb2e8a3c5bc7015ef94c97"
+  },
+  "88acf773d57518e377932ea0ac9967166a0bab305eb149639e363caa3ba94c2e": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 1,
+    "network_free": false,
+    "observables": 5,
+    "parameters": 11,
+    "reaction_rules": 10,
+    "seed_species": 2
+   },
+   "source_sha256": "88acf773d57518e377932ea0ac9967166a0bab305eb149639e363caa3ba94c2e"
+  },
+  "8b09d978facc8b4b98b2e0e39ba838678264a6c5fe59f16303779ba6ee59a3de": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 12,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 3,
+    "parameters": 18,
+    "reaction_rules": 8,
+    "seed_species": 3
+   },
+   "source_sha256": "8b09d978facc8b4b98b2e0e39ba838678264a6c5fe59f16303779ba6ee59a3de"
+  },
+  "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 12,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 2,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 85,
+    "species": 75
+   },
+   "source_sha256": "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3"
+  },
+  "8fe652885e49f42149aa8f163544cabb5b0d0264f18f315f929ea0d36a333f8c": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 39,
+    "rate_rules": 0,
+    "reactions": 39,
+    "species": 33
+   },
+   "source_sha256": "8fe652885e49f42149aa8f163544cabb5b0d0264f18f315f929ea0d36a333f8c"
+  },
+  "90672c73670a408a01cb4e660cfde9b43d827c2896171f71a8781b7b9cf13fb3": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 5,
+    "parameters": 19,
+    "reaction_rules": 12,
+    "seed_species": 3
+   },
+   "source_sha256": "90672c73670a408a01cb4e660cfde9b43d827c2896171f71a8781b7b9cf13fb3"
+  },
+  "90fc7f262efd9a2878e8ae0321cfdd66339b18e9573f4aba1469b6268d572ea2": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 2,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 9,
+    "species": 8
+   },
+   "source_sha256": "90fc7f262efd9a2878e8ae0321cfdd66339b18e9573f4aba1469b6268d572ea2"
+  },
+  "9410de3b8aff1ec7826b0fd9ff5cbc16647d9709aa5097ddc3a5b14ebeaf5cf5": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 17,
+    "boundary_species": 18,
+    "compartments": 1,
+    "events": 1,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 18,
+    "rate_rules": 0,
+    "reactions": 92,
+    "species": 76
+   },
+   "source_sha256": "9410de3b8aff1ec7826b0fd9ff5cbc16647d9709aa5097ddc3a5b14ebeaf5cf5"
+  },
+  "97597fe0d586e237947843c08622e4cfc2382fa39c5952946f62380c87e2eac1": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 12,
+    "boundary_species": 28,
+    "compartments": 5,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 7,
+    "initial_assignments": 0,
+    "parameters": 245,
+    "rate_rules": 1,
+    "reactions": 58,
+    "species": 76
+   },
+   "source_sha256": "97597fe0d586e237947843c08622e4cfc2382fa39c5952946f62380c87e2eac1"
+  },
+  "986d6bb603525a80c37ea2c4fa6b1e753b9f94e861906c1cc556b9118f44a2e7": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 167,
+    "compartments": 4,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 4702,
+    "rate_rules": 0,
+    "reactions": 2686,
+    "species": 1396
+   },
+   "source_sha256": "986d6bb603525a80c37ea2c4fa6b1e753b9f94e861906c1cc556b9118f44a2e7"
+  },
+  "9a050d4d0dd24152600b7520cb7ee9ff0f5bfe2cfaaebb5e2809d29e9dbf6908": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 15,
+    "rate_rules": 0,
+    "reactions": 10,
+    "species": 6
+   },
+   "source_sha256": "9a050d4d0dd24152600b7520cb7ee9ff0f5bfe2cfaaebb5e2809d29e9dbf6908"
+  },
+  "9a2dec25f8d16f7f8912c514bc7baa2871138f8bcb9f11d740e4c63b84b6a57e": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 2,
+    "parameters": 5,
+    "reaction_rules": 4,
+    "seed_species": 2
+   },
+   "source_sha256": "9a2dec25f8d16f7f8912c514bc7baa2871138f8bcb9f11d740e4c63b84b6a57e"
+  },
+  "9b0822b831f3082b4a7196a4a24481191b56b5cc8ca00e5b50fd2f23b2602f7f": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 1,
+    "energy_patterns": 60,
+    "format": "bngl",
+    "functions": 15,
+    "molecule_types": 11,
+    "network_free": false,
+    "observables": 51,
+    "parameters": 164,
+    "reaction_rules": 120,
+    "seed_species": 11
+   },
+   "source_sha256": "9b0822b831f3082b4a7196a4a24481191b56b5cc8ca00e5b50fd2f23b2602f7f"
+  },
+  "9cce849ff3e56bc8042ac04ad820deacc0d10359230cfb7954c905bb1e1f4e25": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 8,
+    "boundary_species": 0,
+    "compartments": 3,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 69,
+    "rate_rules": 0,
+    "reactions": 43,
+    "species": 25
+   },
+   "source_sha256": "9cce849ff3e56bc8042ac04ad820deacc0d10359230cfb7954c905bb1e1f4e25"
+  },
+  "9dac883b7f245dfdc92a4df37ae54f464a33addfd9fe8a10684370f044983004": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 9,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 48,
+    "reaction_rules": 66,
+    "seed_species": 10
+   },
+   "source_sha256": "9dac883b7f245dfdc92a4df37ae54f464a33addfd9fe8a10684370f044983004"
+  },
+  "9de16ea7c047be5b6ced0670e8a96e0f90606a98b0bad76afe3d93c903053903": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 1,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 2,
+    "rate_rules": 0,
+    "reactions": 2,
+    "species": 1
+   },
+   "source_sha256": "9de16ea7c047be5b6ced0670e8a96e0f90606a98b0bad76afe3d93c903053903"
+  },
+  "9f1e5e655540d7d3fde9d023235478ef85f351a3490e2d678d60edb3d9b0fa57": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 7,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 4,
+    "rate_rules": 0,
+    "reactions": 25,
+    "species": 31
+   },
+   "source_sha256": "9f1e5e655540d7d3fde9d023235478ef85f351a3490e2d678d60edb3d9b0fa57"
+  },
+  "a12dc63cabbabc4929f7bf3844a696bc320f4b0bab39c2a82bad053c98f91a26": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 38,
+    "molecule_types": 38,
+    "network_free": false,
+    "observables": 130,
+    "parameters": 183,
+    "reaction_rules": 453,
+    "seed_species": 34
+   },
+   "source_sha256": "a12dc63cabbabc4929f7bf3844a696bc320f4b0bab39c2a82bad053c98f91a26"
+  },
+  "a14987b1192e1af361fc2c772b73c4b599233fd55c3fb4af7de3b305e6690742": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 5,
+    "parameters": 106,
+    "rate_rules": 0,
+    "reactions": 57,
+    "species": 33
+   },
+   "source_sha256": "a14987b1192e1af361fc2c772b73c4b599233fd55c3fb4af7de3b305e6690742"
+  },
+  "a21f1453e81ceb8595a072cccb57ccb3c5ae1437074044640fdce1b45bced069": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 133,
+    "assignment_rules": 29,
+    "boundary_species": 5,
+    "compartments": 5,
+    "events": 3,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 391,
+    "rate_rules": 0,
+    "reactions": 367,
+    "species": 133
+   },
+   "source_sha256": "a21f1453e81ceb8595a072cccb57ccb3c5ae1437074044640fdce1b45bced069"
+  },
+  "a3daf10b388a1ab40fb10d05845c02417c0e8b8a2d983589be40e61bb4d5314a": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 1,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 4,
+    "parameters": 16,
+    "reaction_rules": 16,
+    "seed_species": 2
+   },
+   "source_sha256": "a3daf10b388a1ab40fb10d05845c02417c0e8b8a2d983589be40e61bb4d5314a"
+  },
+  "a74bfd839f5feed3ede90bbbdf34a4553140e0969d25c52424a3d81367f6d645": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 136,
+    "assignment_rules": 9,
+    "boundary_species": 5,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 92,
+    "rate_rules": 0,
+    "reactions": 316,
+    "species": 136
+   },
+   "source_sha256": "a74bfd839f5feed3ede90bbbdf34a4553140e0969d25c52424a3d81367f6d645"
+  },
+  "a7ae14839044fac6cf2862d9c9d1ce4280a0207efe0a87879f8a34b4bce44126": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 22,
+    "reaction_rules": 10,
+    "seed_species": 2
+   },
+   "source_sha256": "a7ae14839044fac6cf2862d9c9d1ce4280a0207efe0a87879f8a34b4bce44126"
+  },
+  "adb72aa478283ccc0f5027bb5a582e52e8b00b3ce98c25893f3d3cc6e1c9ad34": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 1,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 11,
+    "reaction_rules": 10,
+    "seed_species": 2
+   },
+   "source_sha256": "adb72aa478283ccc0f5027bb5a582e52e8b00b3ce98c25893f3d3cc6e1c9ad34"
+  },
+  "b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 39,
+    "molecule_types": 17,
+    "network_free": false,
+    "observables": 39,
+    "parameters": 153,
+    "reaction_rules": 71,
+    "seed_species": 17
+   },
+   "source_sha256": "b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5"
+  },
+  "b7c09584ab0e619c7fe70374be947b0af7fa4edf4432417c693913eb505ecc97": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 6,
+    "boundary_species": 6,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 12,
+    "initial_assignments": 0,
+    "parameters": 138,
+    "rate_rules": 0,
+    "reactions": 126,
+    "species": 60
+   },
+   "source_sha256": "b7c09584ab0e619c7fe70374be947b0af7fa4edf4432417c693913eb505ecc97"
+  },
+  "b9cb35d09bf07515e7e6bf453346f1eaeba53ccc2b5d08f7b8570d761a3a3a51": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 29,
+    "boundary_species": 29,
+    "compartments": 5,
+    "events": 4,
+    "format": "sbml",
+    "function_definitions": 366,
+    "initial_assignments": 0,
+    "parameters": 81,
+    "rate_rules": 0,
+    "reactions": 367,
+    "species": 133
+   },
+   "source_sha256": "b9cb35d09bf07515e7e6bf453346f1eaeba53ccc2b5d08f7b8570d761a3a3a51"
+  },
+  "ba4c9be0f03ae1d6939ad3d5090922775c88e0028c9f12e281dd25813ca05ac5": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 65,
+    "assignment_rules": 22,
+    "boundary_species": 5,
+    "compartments": 6,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 20,
+    "initial_assignments": 18,
+    "parameters": 103,
+    "rate_rules": 1,
+    "reactions": 64,
+    "species": 65
+   },
+   "source_sha256": "ba4c9be0f03ae1d6939ad3d5090922775c88e0028c9f12e281dd25813ca05ac5"
+  },
+  "be2477299a88449edb23bb55e4f951e43032b625e1f9506193ee78231629a730": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 6,
+    "parameters": 15,
+    "reaction_rules": 7,
+    "seed_species": 2
+   },
+   "source_sha256": "be2477299a88449edb23bb55e4f951e43032b625e1f9506193ee78231629a730"
+  },
+  "bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 4,
+    "parameters": 22,
+    "reaction_rules": 24,
+    "seed_species": 3
+   },
+   "source_sha256": "bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0"
+  },
+  "cd7c0cead0b4b7d368b08c6b43e45d84042f799415dd47133e192ef364d18553": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 6,
+    "parameters": 37,
+    "rate_rules": 0,
+    "reactions": 36,
+    "species": 25
+   },
+   "source_sha256": "cd7c0cead0b4b7d368b08c6b43e45d84042f799415dd47133e192ef364d18553"
+  },
+  "cf61ed161abb4efddb5cccd423b278f984aa63777996095f1f041005ec8deb97": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 6,
+    "network_free": false,
+    "observables": 5,
+    "parameters": 27,
+    "reaction_rules": 60,
+    "seed_species": 6
+   },
+   "source_sha256": "cf61ed161abb4efddb5cccd423b278f984aa63777996095f1f041005ec8deb97"
+  },
+  "d0b42d03a855566a434b218a5c9e575677a255e627fda63e7908f8207b02c323": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 6,
+    "assignment_rules": 9,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 16,
+    "rate_rules": 0,
+    "reactions": 12,
+    "species": 6
+   },
+   "source_sha256": "d0b42d03a855566a434b218a5c9e575677a255e627fda63e7908f8207b02c323"
+  },
+  "d1709ebb3c7adf23793ed4143e40f9c4bfc12b6a29050218300abe0e2f7332c0": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 7,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 14,
+    "reaction_rules": 14,
+    "seed_species": 7
+   },
+   "source_sha256": "d1709ebb3c7adf23793ed4143e40f9c4bfc12b6a29050218300abe0e2f7332c0"
+  },
+  "d58c5de8868b988e65efd2325cc70ea523bc97126c65de10780e476e457bc7f0": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 13,
+    "molecule_types": 4,
+    "network_free": false,
+    "observables": 23,
+    "parameters": 58,
+    "reaction_rules": 16,
+    "seed_species": 4
+   },
+   "source_sha256": "d58c5de8868b988e65efd2325cc70ea523bc97126c65de10780e476e457bc7f0"
+  },
+  "d6a9d36e417a7a1f299a2fad81dbf6b55702c107e25400048e398034fbbd378c": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 3,
+    "parameters": 15,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "source_sha256": "d6a9d36e417a7a1f299a2fad81dbf6b55702c107e25400048e398034fbbd378c"
+  },
+  "db96e47fdd29c3d867e42f1ef0ce738e973dd1059bdbf473996b3cd48b5acd93": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 55,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 2,
+    "events": 9,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 1,
+    "rate_rules": 0,
+    "reactions": 43,
+    "species": 55
+   },
+   "source_sha256": "db96e47fdd29c3d867e42f1ef0ce738e973dd1059bdbf473996b3cd48b5acd93"
+  },
+  "dcca78cd2447fd268837641b641213d03857ef3120b4cd0261b4b97a99885d67": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 8,
+    "boundary_species": 52,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 14,
+    "rate_rules": 50,
+    "reactions": 0,
+    "species": 52
+   },
+   "source_sha256": "dcca78cd2447fd268837641b641213d03857ef3120b4cd0261b4b97a99885d67"
+  },
+  "df529c3fe4036ba71cb9dd9eeed207d8af51aed19f6cf08721d7c2eeba6d0634": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 4,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 6,
+    "initial_assignments": 0,
+    "parameters": 93,
+    "rate_rules": 4,
+    "reactions": 84,
+    "species": 45
+   },
+   "source_sha256": "df529c3fe4036ba71cb9dd9eeed207d8af51aed19f6cf08721d7c2eeba6d0634"
+  },
+  "e1d8e43b2cd8f373ff3646acf852c0cb59adbdf75c6bbe705ff3eac4734d0028": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 79,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 4,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 47,
+    "rate_rules": 0,
+    "reactions": 74,
+    "species": 79
+   },
+   "source_sha256": "e1d8e43b2cd8f373ff3646acf852c0cb59adbdf75c6bbe705ff3eac4734d0028"
+  },
+  "e5f293a8cddbca5d42e83972bad4c8a00f5950326769efa8c48a68bd07b71b95": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 3,
+    "network_free": true,
+    "observables": 21,
+    "parameters": 31,
+    "reaction_rules": 25,
+    "seed_species": 3
+   },
+   "source_sha256": "e5f293a8cddbca5d42e83972bad4c8a00f5950326769efa8c48a68bd07b71b95"
+  },
+  "ef698f56d31c8d5a6020dae8fb08b16d670862dba2b34b5116a6c924ce56fcf6": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 4
+   },
+   "source_sha256": "ef698f56d31c8d5a6020dae8fb08b16d670862dba2b34b5116a6c924ce56fcf6"
+  },
+  "f7dde8619150ce100ffd73b099a0e93eb0d2c07cf3e0c40c3cdbacaedcf1ddb2": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 4,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 6,
+    "parameters": 13,
+    "reaction_rules": 24,
+    "seed_species": 2
+   },
+   "source_sha256": "f7dde8619150ce100ffd73b099a0e93eb0d2c07cf3e0c40c3cdbacaedcf1ddb2"
+  },
+  "f9469a2b49524f5f7d3ab0fbe43f7d8cd89c30a15915e9cc99a7be32918ee9df": {
+   "extractor": "catalog-features/2",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 1,
+    "assignment_rules": 25,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 34,
+    "rate_rules": 0,
+    "reactions": 32,
+    "species": 16
+   },
+   "source_sha256": "f9469a2b49524f5f7d3ab0fbe43f7d8cd89c30a15915e9cc99a7be32918ee9df"
+  }
+ },
+ "schema": 1
+}

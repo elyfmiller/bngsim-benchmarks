@@ -4,6 +4,8 @@
 # its ODE protocol are that member's (bench checks that they stay equal); the .ant is converted
 # from it at job time, and its sha256 is recorded in every result.
 id: p53_cell_fate_irradiation_hat2016_antimony
+catalog_id: S33
+accession: BIOMD0000000943
 layer: core
 title: p53 system response to irradiation in cell-fate decisions (Antimony)
 source:

@@ -13,6 +13,8 @@
 # reactions, the same ODE with other jumps); the harness derives the network and records the
 # reason in every result. size.ssa_ms_run_network is 0 for planning only.
 id: abeta_dimer_aggregation_proctor2012
+catalog_id: S13
+accession: BIOMD0000000462
 layer: core
 title: Amyloid-beta dimers in aggregation (stochastic)
 source:

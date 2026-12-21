@@ -14,6 +14,7 @@
 # 16 observation-model parameters reach no species). Three fitted rate constants sit at 0 at the
 # optimum (kDpApc_1, kDpE2f1, kPhC25A) and are left out, as a zero has no relative step: 158.
 id: cell_cycle_oscillator_lang2024
+catalog_id: B46
 layer: core
 title: "RPE-1 cell-cycle oscillator (fitted)"
 source:

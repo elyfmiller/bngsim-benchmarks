@@ -7,6 +7,8 @@
 # sbml takes members every reference runs cleanly on (docs/core_suites.md, ode-sbml membership
 # decisions). The spec stays, so the result stays reproducible.
 id: mapk_signalling_control_hornberg2005
+catalog_id: S04
+accession: BIOMD0000000667
 layer: core
 title: "Control of MAPK signalling"
 source:

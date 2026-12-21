@@ -5,6 +5,8 @@
 # the 69 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: S2tot, S3tot, S4tot, sd_Bmp4_nExpID100, sd_Cxcl15_nExpID100, sd_Dnmt3a_nExpID100 and 9 more.
 id: smad_complex_gene_expression_lucarelli2018
+catalog_id: P14
+accession: PEtab:Lucarelli_CellSystems2018
 layer: core
 title: Combinatorial complexity of Smad complex formation and its link to gene expression
 source:

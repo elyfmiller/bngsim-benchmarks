@@ -12,6 +12,7 @@
 # from N_c = 10 to 1000 and run_network's 12-66 s (one-trajectory probe of each ensemble on the
 # bench node, 2026-11-25), so each ensemble of 100 is at most about 3 h, a part of its own.
 id: combinatorial_egfr_signaling_blinov2006
+catalog_id: B04
 layer: core
 title: "Combinatorial EGFR signaling"
 source:

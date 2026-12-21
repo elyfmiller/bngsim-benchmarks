@@ -8,6 +8,7 @@
 # from the record's seed state over 20 transcript lifetimes (6000 s), the record's own burn-in,
 # output every 30 s. Zeroth-order creation rules: run_network's PSA cannot run it (not in psa-net).
 id: two_state_gene_expression_noise_munsky2012
+catalog_id: B11
 layer: core
 title: "Two-state gene expression noise"
 source:

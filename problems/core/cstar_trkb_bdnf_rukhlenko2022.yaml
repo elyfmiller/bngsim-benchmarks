@@ -17,6 +17,7 @@
 # against 1e-12 (upstream check), so the engines run at 1e-10 / 1e-12 and the finite differences
 # at 1e-12 / 1e-14.
 id: cstar_trkb_bdnf_rukhlenko2022
+catalog_id: B40
 layer: core
 title: "cSTAR core signalling network, TrkB (BDNF), DMSO arm"
 label: "Rukhlenko 2022 (TrkB)"

@@ -5,6 +5,8 @@
 # the 32 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: b_Calpha_global, b_pRII_global, rel_open, s_Calpha_global, s_pRII_JI09_150302_Drg345_343_CycNuc, s_pRII_JI09_150330_Drg350_348_CycNuc and 8 more.
 id: pka_rii_phosphorylation_camp_isensee2018
+catalog_id: P13
+accession: PEtab:Isensee_JCB2018
 layer: core
 title: PKA-RII subunit phosphorylation precedes activation by cAMP
 source:

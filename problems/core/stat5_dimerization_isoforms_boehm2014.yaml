@@ -5,6 +5,8 @@
 # the 6 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: sd_pSTAT5A_rel, sd_pSTAT5B_rel, sd_rSTAT5A_rel.
 id: stat5_dimerization_isoforms_boehm2014
+catalog_id: P01
+accession: PEtab:Boehm_JProteomeRes2014
 layer: core
 title: Isoform-specific dynamics of phosphorylation-dependent STAT5 dimerization
 source:

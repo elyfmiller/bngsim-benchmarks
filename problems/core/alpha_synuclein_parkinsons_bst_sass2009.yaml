@@ -6,6 +6,8 @@
 # adjustment factor), so atol is the 1e-9 lanl/bngsim's rr_parity job manifest uses for it. uses
 # for it.
 id: alpha_synuclein_parkinsons_bst_sass2009
+catalog_id: S14
+accession: BIOMD0000000575
 layer: core
 title: "Alpha-synuclein-based biochemical systems model of Parkinson's disease"
 source:

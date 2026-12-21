@@ -18,6 +18,8 @@
                                      commit), beside published/ (docs/showcases.md)
     bench showcase index             regenerate showcases/README.md, index.json and every
                                      study's tables, README.md and figures
+    bench models index               regenerate models/ (the catalog) from the specs and
+                                     the pinned model files' computed features
     bench staleness                  which published snapshots are out of date, and why
     bench fetch-bionetgen            download and check BioNetGen
     bench fetch-models [PATTERN...]  download and check the pinned model files
@@ -1064,6 +1066,32 @@ def cmd_showcase(args) -> int:
     raise AssertionError(args.showcase_cmd)
 
 
+def cmd_models(args) -> int:
+    from . import catalog
+
+    if args.models_cmd == "index":
+        problems = specs.load_all(args.problems)
+        try:
+            files = catalog.generated(args.out, problems=problems, cache_dir=args.cache,
+                                      refresh=args.refresh, offline=args.offline)
+        except catalog.CatalogError as exc:
+            print(f"bench models index: {exc}", file=sys.stderr)
+            return 1
+        if args.check:
+            stale = catalog.differing(files)
+            for path in stale:
+                print(f"stale {path}", file=sys.stderr)
+            if stale:
+                return 1
+            print("every generated model-catalog file is up to date")
+            return 0
+        written = catalog.write(files)
+        for path in written:
+            print(f"wrote {path}")
+        return 0
+    raise AssertionError(args.models_cmd)
+
+
 def cmd_doctor(args) -> int:
     import locale
 
@@ -1471,6 +1499,25 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--out", type=Path, default=ROOT / "showcases",
                    help="the showcases' results (default: ./showcases)")
     q.set_defaults(fn=cmd_showcase)
+
+    p = sub.add_parser("models", help="the model catalog in models/ "
+                       "(docs/models.md)")
+    ss = p.add_subparsers(dest="models_cmd", required=True)
+    q = ss.add_parser("index", help="regenerate models/ from the specs and the pinned "
+                      "model files (or the committed feature cache)")
+    q.add_argument("--problems", type=Path, default=ROOT / "problems",
+                   help="problem specs (default: ./problems)")
+    q.add_argument("--out", type=Path, default=ROOT / "models",
+                   help="the catalog (default: ./models)")
+    q.add_argument("--cache", type=Path, default=ROOT / ".cache",
+                   help="downloaded model files (default: ./.cache)")
+    q.add_argument("--refresh", action="store_true",
+                   help="recompute every feature from the pinned model files")
+    q.add_argument("--offline", action="store_true",
+                   help="use only the committed feature cache; never download")
+    q.add_argument("--check", action="store_true",
+                   help="report stale files and exit 1 instead of writing")
+    q.set_defaults(fn=cmd_models)
 
     from . import sweep_cli
     from .discontinuity import add_parser as add_discontinuity

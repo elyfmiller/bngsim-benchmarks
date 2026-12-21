@@ -14,6 +14,7 @@
 # reactions ran 1/f times too slow, and it failed the Fig. 4 check (max z 25.3). Results from
 # before the re-pin (sha256 6672c0a8...) compare the engines on the pre-fix rules only.
 id: erbb_receptor_signaling_creamer2012
+catalog_id: B32
 layer: core
 title: "ERBB receptor signaling network"
 source:

@@ -9,6 +9,7 @@
 # at 60 min. The source study was ODE plus fitted Langevin noise; this file is a reformulation
 # whose noise is the chain's own.
 id: lambda_switch_cortes2017_pergenome
+catalog_id: B52
 layer: core
 title: "Phage-lambda lysis-lysogeny decision, per-genome operator states"
 source:

@@ -13,6 +13,8 @@
 # (docs/core_suites.md, ss-sbml membership decisions). The spec stays, so the result stays
 # reproducible.
 id: tunable_reversible_receptor_switch_palani2011
+catalog_id: S39
+accession: BIOMD0000000325
 layer: core
 title: "Synthetic conversion of a graded receptor signal into a tunable, reversible switch (minimal two-feedback model)"
 source:

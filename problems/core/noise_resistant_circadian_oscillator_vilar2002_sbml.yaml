@@ -11,6 +11,8 @@
 # amount; the record names the imported unit). Compared: every species a reaction, rule or
 # event changes, by SBML id.
 id: noise_resistant_circadian_oscillator_vilar2002_sbml
+catalog_id: S10
+accession: BIOMD0000000035
 layer: core
 title: Noise-resistant circadian oscillator (SBML)
 source:

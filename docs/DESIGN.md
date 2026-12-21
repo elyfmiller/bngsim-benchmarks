@@ -372,6 +372,14 @@ first publication's first author and year (`Dushek 2011`); a label is needed onl
 two members of one suite would otherwise share a name. Labels must be unique within a
 suite, or the table falls back to the problem's id.
 
+A core problem also has a `catalog_id` (`B01`/`S01`/`P01`, ...), its stable entry
+in the generated model catalog (`models/`, [docs/models.md](models.md)). Specs
+that read the same pinned source file share one, including a derived-format
+conversion of it; no other source may use it. `accession` records the model's
+external identifier where it has one (BioModels or a PEtab problem). The
+catalog's counts and features are computed from the pinned file, not from these
+fields.
+
 ### 5.2 Jobs
 
 A job is the unit of work:

@@ -6,6 +6,7 @@
 # ~1,800 antibodies in a 0.003 subvolume), with the scan's options (complex=>1, gml=>1000000) as a
 # time course to 10 s (equilibrium ~0.1 s at kr = 10/s) in 50 steps.
 id: blbr_cooperativity_posner2004
+catalog_id: B20
 layer: core
 title: "Negatively cooperative anti-IgE binding to cell-surface IgE-FceRI"
 source:

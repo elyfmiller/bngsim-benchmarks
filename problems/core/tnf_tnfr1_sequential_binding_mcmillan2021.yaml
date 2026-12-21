@@ -13,6 +13,7 @@
 # equilibrium receptor titration from the file's own parameter_scan. Every dose starts from free
 # TNF and receptor, so it is a bounded steady-state job, not a long showcase run.
 id: tnf_tnfr1_sequential_binding_mcmillan2021
+catalog_id: B60
 layer: core
 title: "Sequential binding of trivalent TNF to monovalent TNFR1"
 source:

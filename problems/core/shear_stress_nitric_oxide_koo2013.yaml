@@ -10,6 +10,8 @@
 # (docs/core_suites.md, ode-sbml membership decisions). The spec stays, so the result stays
 # reproducible.
 id: shear_stress_nitric_oxide_koo2013
+catalog_id: S02
+accession: BIOMD0000000468
 layer: core
 title: "Shear-stress-induced nitric oxide production in endothelial cells"
 source:

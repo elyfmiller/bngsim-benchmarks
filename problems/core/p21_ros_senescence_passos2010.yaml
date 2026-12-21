@@ -17,6 +17,8 @@
 # probe, Slurm job 17413393)); the harness derives the network and records the reason in every
 # result. size.ssa_ms_run_network is 0 for planning only.
 id: p21_ros_senescence_passos2010
+catalog_id: S32
+accession: BIOMD0000000287
 layer: core
 title: p21-ROS feedback in DNA-damage senescence
 source:

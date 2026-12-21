@@ -14,6 +14,8 @@
 # the harness derives the network and records the reason in every result.
 # size.ssa_ms_run_network is 0 for planning only.
 id: telomere_uncapping_checkpoint_proctor2007
+catalog_id: S38
+accession: BIOMD0000000087
 layer: core
 title: Checkpoint response to telomere uncapping in budding yeast
 label: "Proctor 2007 (telomere)"

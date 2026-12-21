@@ -23,6 +23,8 @@
 # 30 min a condition: some 1,100 h over all 9,169 if as many are refused. The conditions outside
 # the sample are solved without them.
 id: pan_cancer_drug_response_froehlich2018
+catalog_id: P12
+accession: PEtab:Froehlich_CellSystems2018
 layer: core
 title: Prediction of drug response with a mechanistic pan-cancer pathway model
 source:

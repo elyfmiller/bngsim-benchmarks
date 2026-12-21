@@ -21,6 +21,7 @@
 # substrate's own sites; every network-free engine accepts that (cost probe, 2026-11-24). nf
 # protocol: the ssa one as a network-free run.
 id: membrane_anchored_multisite_phosphorylation_dushek2011
+catalog_id: B55
 layer: core
 title: "Membrane-anchored multisite phosphorylation"
 source:

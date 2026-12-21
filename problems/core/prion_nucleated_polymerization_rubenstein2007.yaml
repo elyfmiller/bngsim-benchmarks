@@ -17,6 +17,7 @@
 # 6 s, run_network 6 s (one-trajectory probe on a scaling node, 2026-11-25), so 100 trajectories
 # are under 2 h a job.
 id: prion_nucleated_polymerization_rubenstein2007
+catalog_id: B59
 layer: core
 title: "Prion nucleated polymerization"
 source:

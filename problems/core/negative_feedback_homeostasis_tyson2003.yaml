@@ -12,6 +12,8 @@
 # Entered the suite on 2026-11-25, the next of the suite's criterion every reference runs cleanly
 # on (docs/core_suites.md).
 id: negative_feedback_homeostasis_tyson2003
+catalog_id: S31
+accession: BIOMD0000000309
 layer: core
 title: "Negative feedback: homeostasis (sniffers, buzzers, toggles and blinkers)"
 label: "Tyson 2003 (negative feedback)"

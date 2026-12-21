@@ -7,6 +7,7 @@
 # reference runs cleanly on. (cell_cycle_oscillator_lang2024 is the 73-species _fitted file of the
 # same record, member 9 of sens-net.)
 id: cell_cycle_mitotic_oscillator_lang2024
+catalog_id: B45
 layer: core
 title: "Mitotic oscillator (Lang et al. 2024, G2/M + metaphase/anaphase)"
 source:

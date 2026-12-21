@@ -20,6 +20,7 @@
 # run_network: applicable. The derived network has the SBML's jumps (0 -> P2 and P2 -> 0, the
 # law as a function rate), so run_network runs it, one process per trajectory.
 id: dimerisation_dsmts_003_06
+catalog_id: S20
 layer: core
 title: 'Dimerisation in the dimer alone (DSMTS 003-06): exact CME moments'
 source:

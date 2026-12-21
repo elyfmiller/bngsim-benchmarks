@@ -5,6 +5,7 @@
 # (docs/core_suites.md). The protocol is the model's own ODE simulate action, at the same
 # commit: the 100 ng/mL EGF pulse (time in hours).
 id: mapk_adaptive_resistance_frohlich2023
+catalog_id: B53
 layer: core
 title: "Adaptive MAPK signaling under vemurafenib (pre-equilibrated)"
 source:

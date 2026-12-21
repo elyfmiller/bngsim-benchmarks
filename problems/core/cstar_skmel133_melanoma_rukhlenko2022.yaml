@@ -16,6 +16,7 @@
 # tolerances, as the upstream check advises for the cSTAR models (BNG's defaults err up to 4.4e-6
 # here, 1.45e-2 on TrkB), and finite differences tighter still.
 id: cstar_skmel133_melanoma_rukhlenko2022
+catalog_id: B41
 layer: core
 title: "cSTAR SKMEL-133 melanoma signalling network (ERK inhibitor)"
 label: "Rukhlenko 2022 (SKMEL-133)"

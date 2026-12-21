@@ -26,6 +26,7 @@
 # 600 s, output every 60 s, rtol = atol = 1e-8). Its ODE evidence: the record's independent SciPy
 # integration of the generated network under that action, and Fig. 3 of the same model block.
 id: early_fceri_signaling_faeder2003
+catalog_id: B47
 layer: core
 title: "Early FceRI signaling"
 source:

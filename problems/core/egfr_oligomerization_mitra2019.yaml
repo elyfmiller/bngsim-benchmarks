@@ -8,6 +8,7 @@
 # so 100 trajectories, the fewest a job takes, are about 5.5 h a job.
 # The file's other protocol, a 6-dose parameter_scan, no engine but BNG2.pl can replay.
 id: egfr_oligomerization_mitra2019
+catalog_id: B31
 layer: core
 title: "EGFR higher-order oligomerization coupled to phosphorylation"
 source:

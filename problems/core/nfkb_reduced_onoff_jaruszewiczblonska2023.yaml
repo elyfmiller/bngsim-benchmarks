@@ -9,6 +9,7 @@
 # differentiated (the fitted set is above 10, D3c); the switch time t_tnf_off is the protocol's,
 # not fitted, and not differentiated. Wild type only (the A20-knockout arm is c_deg = 0).
 id: nfkb_reduced_onoff_jaruszewiczblonska2023
+catalog_id: B22
 layer: core
 title: "Reduced canonical NF-kB pathway, TNF on-off protocol"
 source:

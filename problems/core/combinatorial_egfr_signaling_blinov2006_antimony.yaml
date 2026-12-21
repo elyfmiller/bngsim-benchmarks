@@ -4,6 +4,7 @@
 # are that member's (bench checks that they stay equal); the .ant is converted from it at job time,
 # and its sha256 is recorded in every result.
 id: combinatorial_egfr_signaling_blinov2006_antimony
+catalog_id: B04
 layer: core
 title: Combinatorial EGFR signaling (Antimony)
 source:

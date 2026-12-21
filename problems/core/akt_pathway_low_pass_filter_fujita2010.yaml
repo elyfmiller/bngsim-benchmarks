@@ -5,6 +5,8 @@
 # the 16 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: scaling_pAkt_tot, scaling_pEGFR_tot, scaling_pS6_tot.
 id: akt_pathway_low_pass_filter_fujita2010
+catalog_id: P07
+accession: PEtab:Fujita_SciSignal2010
 layer: core
 title: Decoupling of receptor and downstream signals in the Akt pathway by its low-pass filter characteristics
 source:

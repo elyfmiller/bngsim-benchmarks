@@ -13,6 +13,7 @@
 # its RuleMonkeySession refuses set_param on a live session ("Cannot set_param during active
 # session", probe 2026-11-24), so the nf_exact job records that refusal.
 id: tcr_signaling_chylek2014
+catalog_id: B34
 layer: core
 title: "Early TCR signaling: phosphorylation-site dynamics"
 source:

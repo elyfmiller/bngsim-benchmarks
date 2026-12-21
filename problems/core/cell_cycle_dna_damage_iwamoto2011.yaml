@@ -7,6 +7,8 @@
 # ranking every reference runs cleanly on (docs/core_suites.md). 2 of its compared species never
 # rise past 10 atol.
 id: cell_cycle_dna_damage_iwamoto2011
+catalog_id: S19
+accession: BIOMD0000000939
 layer: core
 title: "Cell cycle regulation in response to DNA damage"
 source:

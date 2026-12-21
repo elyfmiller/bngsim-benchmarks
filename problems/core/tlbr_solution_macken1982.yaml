@@ -6,6 +6,7 @@
 # its seed replaced per trajectory. The record's theory is the strongest aggregate-size theory
 # in the suite (branching process, Theorem 1).
 id: tlbr_solution_macken1982
+catalog_id: B16
 layer: core
 title: "Trivalent ligand aggregating bivalent receptors in solution"
 source:

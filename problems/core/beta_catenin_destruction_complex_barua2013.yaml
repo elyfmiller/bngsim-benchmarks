@@ -9,6 +9,7 @@
 # state: they are left out of every comparison and check (BNGsim's mask). The horizon is ours, 1e6 s,
 # four times the file's 2.5e5 s nominal relaxation, so the integration references settle.
 id: beta_catenin_destruction_complex_barua2013
+catalog_id: B05
 layer: core
 title: "Beta-catenin destruction complex"
 source:

@@ -15,6 +15,8 @@
 # reactions, the same ODE with other jumps); the harness derives the network and records the
 # reason in every result. size.ssa_ms_run_network is 0 for planning only.
 id: mirna_positive_feedback_osteoarthritis_proctor2017
+catalog_id: S09
+accession: BIOMD0000000862
 layer: core
 title: MicroRNA positive feedback in osteoarthritis
 source:

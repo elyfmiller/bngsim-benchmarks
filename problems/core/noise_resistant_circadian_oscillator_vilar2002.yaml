@@ -11,6 +11,7 @@
 # The stochastic evidence is the record's at BNGL-Models 7d6d366 (wshlavacek/BNGL-Models#73); the
 # file is byte-identical to the pinned commit's.
 id: noise_resistant_circadian_oscillator_vilar2002
+catalog_id: B58
 layer: core
 title: "Noise-resistant circadian oscillator"
 source:

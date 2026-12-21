@@ -18,6 +18,7 @@
 # 20 is about 9 h, and the timing protocol needs at least 8 rounds. The correctness job still
 # solves and judges all 20.
 id: ksr1_raf_mek_inhibitor_response_imoto2026
+catalog_id: B50
 layer: core
 title: "KSR1-RAF-MEK inhibitor response"
 source:
