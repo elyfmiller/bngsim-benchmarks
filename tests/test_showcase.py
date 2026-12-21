@@ -34,6 +34,14 @@ OF_CONDITIONS = 9169
 SKIPPED = 2
 MEASURED = 3
 
+def pages_text(idx, published=None) -> str:
+    """Every generated Markdown page of an index as one text: the sections of the old
+    results page are now spread over README.md, correctness.md, timing.md and
+    status.md (``summary.pages``)."""
+    return "\n".join(text for name, text in summary.pages(idx, published).items()
+                     if name.endswith(".md"))
+
+
 
 def _environment(host: str = "cn123", node: str = NODE, version: str | None = None) -> dict:
     bngsim = dict(BNGSIM.fingerprint)
@@ -501,12 +509,11 @@ def test_the_results_page_points_to_the_showcases(tmp_path):
     _publish(tmp_path)
     entries = showcase.index(tmp_path / "showcases")
     idx = {"suites": [], "bngsim_release": {}, "showcases": entries}
-    text = summary.index_readme(idx)
-    assert "[Showcases](#showcases)" in text
+    text = pages_text(idx)
     assert "## Showcases" in text
     assert (f"[Fröhlich 2018: {showcase_gradient.TITLE}](../showcases/{entries[0]['readme']})"
             in text)
-    assert "## Showcases" not in summary.index_readme({**idx, "showcases": []})
+    assert "## Showcases" not in pages_text({**idx, "showcases": []})
 
 
 def test_the_results_page_index_lists_the_showcases_beside_published(tmp_path):

@@ -23,6 +23,14 @@ NOW = dt.datetime(2026, 12, 13, 12, 0, tzinfo=dt.UTC)
 FPS = {CORRECTNESS: {"bngsim": BNGSIM.fingerprint},
        TIMING: {"bngsim": BNGSIM.fingerprint, "node_type": NODE}}
 
+def pages_text(idx, published=None) -> str:
+    """Every generated Markdown page of an index as one text: the sections of the old
+    results page are now spread over README.md, correctness.md, timing.md and
+    status.md (``summary.pages``)."""
+    return "\n".join(text for name, text in summary.pages(idx, published).items()
+                     if name.endswith(".md"))
+
+
 
 def _environment(host: str = "cn123", job: str = "4242") -> dict:
     return {
@@ -268,15 +276,15 @@ def test_the_index_and_landing_page_have_a_separate_sharding_track(tmp_path):
     assert summary.snapshots(out) == {}
 
     # With no suite published, the page shows the sharding snapshot's release.
-    text = summary.index_readme(idx, out)
+    text = pages_text(idx, out)
     assert "## Parameter sharding" in text
-    assert f"This page reports results for bngsim {BNGSIM.version}." in text
+    assert f"Results for **bngsim {BNGSIM.version}**" in text
     assert f"[full results](sharding/{BNGSIM.snapshot}/README.md)" in text
     assert f"[sharding.csv](sharding/{BNGSIM.snapshot}/sharding.csv)" in text
     # Another release's sharding is named as not yet run, not shown.
     other = dict(idx, shown_release={"version": "9.9.9"},
                  suites=[dict(e, shown=False) for e in idx["suites"]])
-    other_text = summary.index_readme(other, out)
+    other_text = pages_text(other, out)
     assert "## Parameter sharding" not in other_text
     assert ("We have not yet run the parameter-sharding study with bngsim 9.9.9, so its "
             "results are not shown.") in other_text
@@ -290,7 +298,7 @@ def test_the_landing_page_embeds_the_sharding_figure(tmp_path):
     problems, _jobs, _dest = _publish(tmp_path)
     out = tmp_path / "published"
     idx = summary.index(out, problems, jobs_mod.jobs_for(problems), release=None, root=REPO)
-    text = summary.index_readme(idx, out)
+    text = pages_text(idx, out)
     # The members sharding helps first, then every member.
     assert text.index("](sharding/figures/benefit.svg)") \
         < text.index("](sharding/figures/speedup.svg)")
@@ -358,7 +366,7 @@ def test_publish_index_command_writes_the_sharding_section(tmp_path):
     idx = json.loads((out / "index.json").read_text())
     assert [e["snapshot"] for e in idx["sharding"]] == [
         f"sharding/{BNGSIM.snapshot}"]
-    assert "## Parameter sharding" in (out / "README.md").read_text()
+    assert "## Parameter sharding" in (out / "timing.md").read_text()
     assert (out / "sharding" / "figures" / "speedup.svg").is_file()
     assert (out / "sharding" / "figures" / "benefit.svg").is_file()
 
@@ -382,4 +390,4 @@ def test_no_sharding_results_leave_the_index_without_a_section(tmp_path):
     jobs = jobs_mod.jobs_for(problems)
     idx = summary.index(tmp_path, problems, jobs, release=None, root=REPO)
     assert idx["sharding"] == []
-    assert "## Parameter sharding" not in summary.index_readme(idx, tmp_path)
+    assert "## Parameter sharding" not in pages_text(idx, tmp_path)
