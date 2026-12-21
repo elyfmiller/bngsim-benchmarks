@@ -318,6 +318,17 @@ def pinned_bngsim(pixi_toml: str) -> str | None:
 _PIN_LINE = re.compile(r'^(bngsim\s*=\s*")==([^"]+)(")', re.M)
 
 
+PYBNF_REQUIREMENTS = Path("fitting") / "pybnf-requirements.txt"
+_REQ_PIN = re.compile(r"^(bngsim\s*==\s*)([^\s#]+)", re.M)
+
+
+def set_requirement_pin(text: str, version: str) -> str:
+    """A requirements file with its bngsim pin, and only that line, set to ``==version``."""
+    if len(_REQ_PIN.findall(text)) != 1:
+        raise DriverError(f"{PYBNF_REQUIREMENTS} does not pin bngsim on exactly one line")
+    return _REQ_PIN.sub(rf"\g<1>{version}", text)
+
+
 def set_pin(pixi_toml: str, version: str) -> str:
     """pixi.toml with its bngsim pin, and only that line, set to ``==version``."""
     found = _PIN_LINE.findall(pixi_toml)
@@ -1513,6 +1524,13 @@ def cmd_bump(args: argparse.Namespace, releases=None) -> int:
     old_lock = (wt / "pixi.lock").read_text(encoding="utf-8")
     (wt / "pixi.toml").write_text(set_pin(old_toml, version), encoding="utf-8")
     say(f"pinned bngsim {version} in {wt / 'pixi.toml'} (was {pin})")
+    # fit-net's PyBNF interpreter pins its own bngsim, which must be the environment's:
+    # launch refuses a PyBNF on another bngsim.
+    reqs = wt / PYBNF_REQUIREMENTS
+    if reqs.is_file():
+        reqs.write_text(set_requirement_pin(reqs.read_text(encoding="utf-8"), version),
+                        encoding="utf-8")
+        say(f"pinned bngsim {version} in {reqs}")
 
     vendored = None
     if not args.no_vendor:
@@ -1565,7 +1583,8 @@ def cmd_bump(args: argparse.Namespace, releases=None) -> int:
                 "Only bngsim's entries change." if not others else
                 f"Besides bngsim, {len(others)} package files change: "
                 + ", ".join(others[:8]) + (" ..." if len(others) > 8 else "") + "."), ""]
-    paths = ["pixi.toml", "pixi.lock"]
+    paths = ["pixi.toml", "pixi.lock",
+             *([str(PYBNF_REQUIREMENTS)] if (wt / PYBNF_REQUIREMENTS).is_file() else [])]
     if vendored is not None:
         changed = git(wt, "status", "--porcelain", "--", "src/bench/_vendor").splitlines()
         names = sorted({Path(ln[3:]).name for ln in changed} - {"VENDOR.json"})

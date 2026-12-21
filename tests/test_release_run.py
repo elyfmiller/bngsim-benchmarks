@@ -3222,3 +3222,18 @@ def test_the_bump_regenerates_the_published_index_before_its_unit_tests():
     # pages; the guard test must see them as the bump commits them.
     script = rr._bump_script("scaling")
     assert script.index("bench publish --index") < script.index("pixi run --frozen test")
+
+
+def test_the_bump_pins_pybnfs_bngsim_too():
+    text = "pybnf==1.8.2\nbngsim==0.20.0\nlibroadrunner==2.12.0\n"
+    assert rr.set_requirement_pin(text, "0.21.0") == \
+        "pybnf==1.8.2\nbngsim==0.21.0\nlibroadrunner==2.12.0\n"
+    with pytest.raises(rr.DriverError):
+        rr.set_requirement_pin("pybnf==1.8.2\n", "0.21.0")
+
+
+def test_pybnfs_bngsim_is_the_environments():
+    # Launch refuses a PyBNF interpreter on another bngsim than the environment's.
+    reqs = (REPO / "fitting" / "pybnf-requirements.txt").read_text()
+    pin = re.search(r"^bngsim==(\S+)", reqs, re.M).group(1)
+    assert pin == rr.pinned_bngsim((REPO / "pixi.toml").read_text())
