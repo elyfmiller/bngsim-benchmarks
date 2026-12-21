@@ -111,6 +111,52 @@ def toy(tmp_path):
                         files["observables.tsv"], files["parameters.tsv"])
 
 
+RATE_RULE_SBML = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core" level="3" version="1">
+  <model id="rate_rules">
+    <listOfCompartments>
+      <compartment id="c" size="1" constant="true"/>
+    </listOfCompartments>
+    <listOfSpecies>
+      <species id="A" compartment="c" initialConcentration="1" hasOnlySubstanceUnits="false"
+               boundaryCondition="false" constant="false"/>
+      <species id="u" compartment="c" initialConcentration="0" hasOnlySubstanceUnits="false"
+               boundaryCondition="true" constant="false"/>
+      <species id="z" compartment="c" initialConcentration="0" hasOnlySubstanceUnits="false"
+               boundaryCondition="true" constant="false"/>
+      <species id="held" compartment="c" initialConcentration="2" hasOnlySubstanceUnits="false"
+               boundaryCondition="true" constant="true"/>
+    </listOfSpecies>
+    <listOfRules>
+      <rateRule variable="u">
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><cn> 1 </cn></math>
+      </rateRule>
+      <assignmentRule variable="z">
+        <math xmlns="http://www.w3.org/1998/Math/MathML"><ci> u </ci></math>
+      </assignmentRule>
+    </listOfRules>
+  </model>
+</sbml>
+"""
+
+
+def test_a_species_a_rate_rule_integrates_is_state(tmp_path):
+    # BIOMD6's shape: every species is boundaryCondition="true", two of them driven by
+    # rate rules. Those are integrated state -- the ODE sweeps compare them and PASS --
+    # but this path dropped every rule target, so 101 models had "no state species to
+    # compare" and came out BAD_TEST (#269).
+    from bench.petab_problem import read_sbml
+
+    sbml = tmp_path / "rates.xml"
+    sbml.write_text(RATE_RULE_SBML, encoding="utf-8")
+    info = read_sbml(sbml)
+    assert info["rate_rule_targets"] == {"u"}
+    assert info["rule_targets"] == {"u", "z"}
+    # A: a plain species. u: boundary, but a rate rule integrates it.
+    # z: an assignment rule determines it. held: constant.
+    assert state_species(info) == ["A", "u"]
+
+
 def test_the_sensitivity_set_is_the_estimated_sbml_parameters_that_reach_the_state(toy):
     params, excluded = toy.sensitivity_parameters()
     assert params == ["k1", "k2"]

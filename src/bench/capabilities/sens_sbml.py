@@ -192,7 +192,9 @@ from ._common import (amici_solver_settings, amici_solver_stats, amici_steady_st
 
 CAPABILITY = sens.CAPABILITY
 # The SBML path's own version, a key only SBML jobs carry.
-SBML_HARNESS_VERSION = "1"
+# 2: a species a rate rule integrates is compared (petab_problem.state_species): the
+#    compared set changes, so a stored record measured another set of columns.
+SBML_HARNESS_VERSION = "2"
 REFERENCES = ("amici", "fd_roadrunner")
 NOT_WIRED = {"copasi": "COPASI is not wired for PEtab conditions on the SBML path"}
 CONFIGURATIONS = sens.CONFIGURATIONS

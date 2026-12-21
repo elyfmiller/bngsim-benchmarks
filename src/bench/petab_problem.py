@@ -362,11 +362,13 @@ def read_sbml(sbml: Path) -> dict[str, Any]:
                            "constant": bool(s.getConstant()),
                            "boundary": bool(s.getBoundaryCondition())}
                for s in model.getListOfSpecies()}
-    assignment, targets = {}, set()
+    assignment, targets, rate_targets = {}, set(), set()
     for r in model.getListOfRules():
         targets.add(r.getVariable())
         if r.isAssignment():
             assignment[r.getVariable()] = libsbml.formulaToL3String(r.getMath())
+        elif r.isRate():
+            rate_targets.add(r.getVariable())
     functions = {}
     for f in model.getListOfFunctionDefinitions():
         math_ = f.getMath()
@@ -375,15 +377,26 @@ def read_sbml(sbml: Path) -> dict[str, Any]:
             math_.getNumChildren() - 1)))
     initial = {a.getSymbol() for a in model.getListOfInitialAssignments()}
     return {"parameters": params, "species": species, "compartments": comps,
-            "assignment_rules": assignment, "rule_targets": targets, "functions": functions,
+            "assignment_rules": assignment, "rule_targets": targets,
+            "rate_rule_targets": rate_targets, "functions": functions,
             "initial_assignment_targets": initial, "events": model.getNumEvents()}
 
 
 def state_species(model_info: dict[str, Any]) -> list[str]:
-    """The species every engine integrates and the verdict compares: neither
-    constant, nor a boundary species, nor set by a rule; SBML order."""
+    """The species every engine integrates and the verdict compares, in SBML order.
+
+    A species a **rate rule** integrates is state, whatever else it is declared: that
+    is what ``boundaryCondition="true"`` with a rate rule means -- no reaction changes
+    it, the rule does (BIOMD6's ``u`` and ``v``). Otherwise a species is state when it
+    is neither constant, nor a boundary species, nor set by a rule; a species an
+    assignment or algebraic rule determines is never state. ``ode.sbml_species``, which
+    the ODE sweeps compare by, has always read the SBML this way -- this path left out
+    every rate-rule species and so found nothing to compare in 101 models (#269).
+    """
+    rate = model_info.get("rate_rule_targets") or set()
     return [s for s, d in model_info["species"].items()
-            if not d["constant"] and not d["boundary"] and s not in model_info["rule_targets"]]
+            if not d["constant"] and (s in rate or (not d["boundary"]
+                                                    and s not in model_info["rule_targets"]))]
 
 
 def _sympify(text: str, names: set[str]):
