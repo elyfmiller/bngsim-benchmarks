@@ -2701,6 +2701,34 @@ def _standards_section(entries: list[dict[str, Any]]) -> list[str]:
                   "every test case.", "",
                   *note,
                   *_table(["test set", "version", "match", "pass"], "llrr", rows)]
+    # A set that ran more than one engine also reports each engine's declared
+    # support and its supported pass rate, the official database's metric.
+    from .standards import ENGINE_LABELS
+    for e in scored:
+        support = ((e.get("counts") or {}).get("fair") or {}).get("support") or {}
+        core = support.get("core") or {}
+        if not core:
+            continue
+        rows = []
+        for engine, s in core.items():
+            pct = (f"{100 * s['supported_pass']:.1f}%"
+                   if s.get("supported_pass") is not None else "–")
+            rows.append([ENGINE_LABELS.get(engine, engine), str(s.get("supported", 0)),
+                         str(s.get("unsupported", 0)), str(s.get("pass", 0)),
+                         str(s.get("fail", 0)), pct])
+        lines += ["", f"### {e['name']}: support and supported pass", "",
+                  "Pass and fail are measured here over the supported cases. "
+                  "Unsupported is the engine's public SBML Test Suite Database "
+                  "declaration plus any clean measured refusal. BNGsim runs twice: "
+                  "in the suite's conventions (its submission's configuration) and "
+                  "at its own defaults; the defaults run is classified from its own "
+                  "refusals because an empty AlgebraicRule is a supported no-op "
+                  "there. The hierarchical comp cases are excluded (the other "
+                  "submissions do not cover them); the table uses this checkout's "
+                  "1,666 core cases, not the official database's 1,664.",
+                  "",
+                  *_table(["engine", "supported", "unsupported", "pass", "fail",
+                           "supported pass"], "lrrrrr", rows)]
     for e in head_to_head:
         lines += _head_to_head_section(e)
     return lines

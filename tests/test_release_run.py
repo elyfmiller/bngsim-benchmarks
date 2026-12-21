@@ -521,6 +521,7 @@ def test_extra_results_are_complete_only_with_every_payload(tmp_path):
 
 def test_extra_standard_commands_must_write_their_payloads(tmp_path, monkeypatch):
     """A zero exit is not enough: the publish step needs every result file."""
+    monkeypatch.setattr(rr, "SBML_SHARDS", 1)
     run = rr.Run(tmp_path, manifest={"bench": "fakebench"})
     calls = []
 
@@ -532,8 +533,10 @@ def test_extra_standard_commands_must_write_their_payloads(tmp_path, monkeypatch
     ok, info = rr._run_extra_standard(run, "sbml-semantic")
     assert not ok and "incomplete" in info
     assert [c[:2] for c in calls] == [
-        ["standards", "fetch"], ["standards", "run"], ["standards", "score"]]
-    assert all("--cache" in c and "--results" in c for c in calls[1:])
+        ["standards", "fetch"], ["standards", "run"], ["standards", "merge"],
+        ["standards", "score"]]
+    assert all("--cache" in c and "--results" in c for c in calls
+               if c[1] in ("run", "score"))
 
     calls.clear()
     run.results = tmp_path / "results"
@@ -551,7 +554,8 @@ def test_extra_standard_commands_must_write_their_payloads(tmp_path, monkeypatch
     assert rr._run_extra_standard(run, "sbml-semantic") == (
         True, "commands finished; results written")
     assert [c[:2] for c in calls] == [
-        ["standards", "fetch"], ["standards", "run"], ["standards", "score"]]
+        ["standards", "fetch"], ["standards", "run"], ["standards", "merge"],
+        ["standards", "score"]]
 
 
 def test_extra_standard_states_are_missing_stale_or_fresh(tmp_path, monkeypatch):
@@ -570,6 +574,7 @@ def test_extra_standard_states_are_missing_stale_or_fresh(tmp_path, monkeypatch)
     fair, official = dest / "sbml_test_suite_results.json", dest / "score_results.json"
     record = {
         "name": standards.NAME, "conventions": standards.CONVENTIONS,
+        "engines": list(standards.ALL_RUN_ENGINES),
         "selection": rr.SBML_SELECTION,
         "files": {"fair": {"sha256": standards.sha256_file(fair)},
                   "official": {"sha256": standards.sha256_file(official)}},

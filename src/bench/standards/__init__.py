@@ -24,9 +24,11 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +37,20 @@ from ..jobs import canonical_json, digest
 
 NAME = "sbml-semantic"
 TITLE = "SBML Test Suite semantic cases (TimeCourse), in the suite's conventions"
+# The engines in the standard all-engine run, in report order. BNG3 is an
+# explicit probe adapter (below), not part of `all`. The official-equivalent
+# score is BNGsim's; the fair runner grades every engine with the same kernel.
+ENGINES = ("bngsim", "rr", "amici", "copasi")
+# The same BNGsim run twice: once in the suite's conventions (the engine key
+# ``bngsim``, also the official-score subject) and once at its own defaults.
+BNGSIM_DEFAULT = "bngsim_default"
+# BNG3 is an optional probe adapter, not part of the published all-engine run:
+# its native reader does not complete the suite (see docs/standards.md).
+ALL_RUN_ENGINES = ("bngsim", BNGSIM_DEFAULT, "rr", "amici", "copasi")
+ENGINE_LABELS = {"bngsim": "BNGsim (suite conventions)",
+                 BNGSIM_DEFAULT: "BNGsim (defaults)",
+                 "rr": "libRoadRunner", "amici": "AMICI", "copasi": "COPASI",
+                 "bng3": "BioNetGen 3 (native SBML)"}
 SOURCE = "sbmlteam/sbml-test-suite"
 URL = "https://github.com/sbmlteam/sbml-test-suite"
 SUITE_COMMIT = "473e119dd57226c3a7a729d598f9007f06f781c3"
@@ -294,7 +310,7 @@ def payload_conventions(payload: dict[str, Any]) -> str:
 
 
 def _key(suite: dict[str, Any], manifest: dict[str, Any], selection: dict[str, Any],
-         conventions: str) -> str:
+         conventions: str, engines: list[str] | tuple[str, ...] | None = None) -> str:
     bng = env.bngsim_identity()
     return digest({
         "standard": NAME, "suite_commit": suite["expected_commit"],
@@ -303,7 +319,8 @@ def _key(suite: dict[str, Any], manifest: dict[str, Any], selection: dict[str, A
         "harness": {"source": HARNESS_SOURCE, "ref": HARNESS_REF,
                     "commit": HARNESS_COMMIT},
         "bngsim": {"version": bng.get("version"), "build_commit": bng.get("build_commit")},
-        "conventions": conventions, "selection": selection,
+        "conventions": conventions, "engines": list(engines or []),
+        "selection": selection,
     })
 
 
@@ -311,13 +328,19 @@ def _record(path: Path, *, suite: dict[str, Any], manifest: dict[str, Any],
             selection: dict[str, Any], conventions: str,
             fair: dict[str, Any] | None = None,
             official: dict[str, Any] | None = None,
-            files: dict[str, Any] | None = None) -> dict[str, Any]:
+            files: dict[str, Any] | None = None,
+            extra: dict[str, Any] | None = None) -> dict[str, Any]:
     old = {}
     if path.exists():
         try:
             old = json.loads(path.read_text(encoding="utf-8"))
         except ValueError:
             old = {}
+    engines = (fair or {}).get("engines") or old.get("engines") or []
+    support = (fair or {}).get("support") or old.get("support") or {}
+    # The per-tag matrix is in the fair payload (and tag_support.csv); the
+    # record/manifest carry the core/comp summary only.
+    support = {k: v for k, v in support.items() if k != "tag_support"}
     rec = {
         "schema": 1, "kind": "standard", "name": NAME,
         "standard": {k: suite[k] for k in ("source", "expected_commit", "describe",
@@ -329,15 +352,23 @@ def _record(path: Path, *, suite: dict[str, Any], manifest: dict[str, Any],
         "environment": env.environment(),
         "selection": selection,
         "manifest": manifest,
-        "key": _key(suite, manifest, selection, conventions),
+        "engines": engines,
+        "engine_conventions": ((fair or {}).get("engine_conventions")
+                               or old.get("engine_conventions") or {}),
+        "support": support,
+        "key": _key(suite, manifest, selection, conventions, engines),
         "files": {**(old.get("files") or {}), **(files or {})},
         "summary": {**(old.get("summary") or {})},
     }
+    if extra:
+        rec.update(extra)
     rec["standard"]["commit"] = rec["standard"].pop("expected_commit")
     rec["standard"]["actual_commit"] = suite.get("commit")
     if fair is not None:
         rec["summary"]["fair"] = {k: fair.get(k) for k in
-                                  ("n_cases", "n_in_scope", "n_out_of_scope", "summary")}
+                                  ("n_cases", "n_in_scope", "n_out_of_scope", "summary",
+                                   "support")}
+        rec["summary"]["fair"]["support"] = support
     if official is not None:
         rec["summary"]["official"] = {k: official.get(k) for k in
                                       ("counts", "attempted", "match", "timecourse_total",
@@ -359,41 +390,161 @@ def _verified_manifest(suite_path: Path, args) -> dict[str, Any]:
     return manifest
 
 
+def _parse_shard(value) -> tuple[int, int] | None:
+    """``i/n`` (1-based) as a pair, or None. Shards partition the case list."""
+    if value in (None, ""):
+        return None
+    if isinstance(value, (tuple, list)):
+        i, n = int(value[0]), int(value[1])
+    else:
+        m = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", str(value))
+        if not m:
+            raise ValueError(f"shard must be i/n (1-based), not {value!r}")
+        i, n = int(m.group(1)), int(m.group(2))
+    if n < 1 or not 1 <= i <= n:
+        raise ValueError(f"shard {i}/{n}: need 1 <= i <= n")
+    return i, n
+
+
+def _fair_argv(args, engines: str, out: Path, suite_mode: bool) -> list[str]:
+    argv = ["run.py", "--engines", engines, "--mode", args.mode,
+            "--effort", args.effort, "--results-dir", str(out)]
+    if suite_mode:
+        argv.append("--sbml-test-suite")
+    if getattr(args, "quick", 0):
+        argv += ["--quick", str(args.quick)]
+    if getattr(args, "case", ""):
+        argv += ["--case", args.case]
+    if getattr(args, "tag_prefix", ""):
+        argv += ["--tag-prefix", args.tag_prefix]
+    return argv
+
+
+def _call_fair(fair, argv: list[str], *, force_bngsim_defaults: bool = False) -> None:
+    """Run the vendored fair runner with an explicit BNGsim convention.
+
+    The runner's ``--sbml-test-suite`` flag can only turn its mode on; without
+    the flag the environment can turn it on. For the defaults comparison, force
+    the environment off so ``bngsim_default`` really is BNGsim's default.
+    """
+    old_argv = sys.argv
+    missing = object()
+    old_env = os.environ.get("BNGSIM_SBML_TEST_SUITE", missing)
+    try:
+        if force_bngsim_defaults:
+            os.environ["BNGSIM_SBML_TEST_SUITE"] = "0"
+        sys.argv = argv
+        fair.main()
+    finally:
+        sys.argv = old_argv
+        if old_env is missing:
+            os.environ.pop("BNGSIM_SBML_TEST_SUITE", None)
+        else:
+            os.environ["BNGSIM_SBML_TEST_SUITE"] = old_env
+
+
+def _add_bngsim_defaults(payload: dict[str, Any], default: dict[str, Any],
+                         fair) -> None:
+    """Add the same BNGsim cases at its own defaults to a suite-conventions run.
+
+    ``bngsim`` stays the suite-conventions subject (and the official score's
+    subject); the default run is a separate per-case column, ``bngsim_default``.
+    The two differ where BNGsim's defaults deliberately differ from the suite:
+    the Avogadro csymbol and an empty AlgebraicRule.
+    """
+    if payload_conventions(default) != "bngsim":
+        raise RuntimeError("the second BNGsim run did not record BNGsim's own "
+                           "conventions")
+    default_cases = {c.get("case"): c for c in default.get("cases") or []}
+    cases = payload.get("cases") or []
+    if set(default_cases) != {c.get("case") for c in cases}:
+        raise RuntimeError("the two BNGsim runs did not cover the same cases")
+    for case in cases:
+        other = default_cases[case["case"]]
+        for suffix in ("status", "error", "max_err", "wall_s"):
+            case[f"{BNGSIM_DEFAULT}_{suffix}"] = other.get(f"bngsim_{suffix}")
+        if "bngsim_traceback" in other:
+            case[f"{BNGSIM_DEFAULT}_traceback"] = other["bngsim_traceback"]
+    engines = list(payload.get("engines") or [])
+    if BNGSIM_DEFAULT not in engines:
+        engines.insert(engines.index("bngsim") + 1, BNGSIM_DEFAULT)
+    payload["engines"] = engines
+    payload["summary"][BNGSIM_DEFAULT] = fair.summarize_engine(cases, BNGSIM_DEFAULT)
+    payload["engine_conventions"] = {
+        **(payload.get("engine_conventions") or {}),
+        "bngsim": CONVENTIONS, BNGSIM_DEFAULT: "bngsim",
+    }
+
+
 def run(args) -> int:
-    """Run the fair harness (BNGsim by default) and write its record."""
+    """Run the fair harness, with BNGsim in both conventions, and write its record."""
     suite_path = suite_dir(args.cache, getattr(args, "suite_dir", None))
     suite = verify_pin(suite_path, allow_unpinned=getattr(args, "allow_unpinned", False))
     manifest = _verified_manifest(suite_path, args)
     out = Path(args.results)
     out.mkdir(parents=True, exist_ok=True)
+    shard = _parse_shard(getattr(args, "shard", None))
+    if shard and (getattr(args, "quick", 0) or getattr(args, "case", "")
+                  or getattr(args, "tag_prefix", "")):
+        raise ValueError("--shard cannot be combined with --quick, --case or --tag-prefix")
     os.environ["SBML_TEST_SUITE_DIR"] = str(suite_path)
     os.environ.setdefault("BENCH_SBML_AMICI_CACHE", str(Path(args.cache) / "sbml-amici"))
     fair = _load_fair()
-    fair.SUITE_DIR = suite_path
-    argv = ["run.py", "--engines", args.engines, "--mode", args.mode,
-            "--effort", args.effort, "--results-dir", str(out), "--sbml-test-suite"]
-    if args.quick:
-        argv += ["--quick", str(args.quick)]
-    if args.case:
-        argv += ["--case", args.case]
-    if args.tag_prefix:
-        argv += ["--tag-prefix", args.tag_prefix]
-    old = sys.argv
+    old_all_engines = list(fair.ALL_ENGINES)
+    requested = (set(ENGINES) if args.engines == "all" else
+                 {e.strip() for e in str(args.engines).split(",") if e.strip()})
+    if "bng3" in requested:
+        from .bng3 import register as register_bng3
+        register_bng3(fair)
+    shard_dir = None
+    old_suite_dir = fair.SUITE_DIR
+    if shard:
+        i, n = shard
+        case_dirs = [d for d in sorted(suite_path.iterdir())
+                     if d.is_dir() and d.name.isdigit()
+                     and fair.effort_allows(args.effort, fair.effort_tier(d.name))]
+        shard_dir = Path(tempfile.mkdtemp(prefix=f"sbml-shard-{i}-of-{n}-",
+                                          dir=out.parent))
+        for case in case_dirs[i - 1::n]:
+            (shard_dir / case.name).symlink_to(case, target_is_directory=True)
+        fair.SUITE_DIR = shard_dir
+    else:
+        fair.SUITE_DIR = suite_path
     try:
-        sys.argv = argv
-        fair.main()
+        _call_fair(fair, _fair_argv(args, args.engines, out, suite_mode=True))
+        payload_path = out / "sbml_test_suite_results.json"
+        payload = json.loads(payload_path.read_text(encoding="utf-8"))
+        if "bngsim" in (payload.get("engines") or []) and \
+                payload_conventions(payload) != CONVENTIONS:
+            raise RuntimeError(f"{payload_path}: the fair runner did not record the "
+                               f"{CONVENTIONS} conventions")
+        if "bngsim" in (payload.get("engines") or []) and \
+                getattr(args, "bngsim_defaults", True):
+            default_out = Path(tempfile.mkdtemp(
+                prefix=f".{out.name}-bngsim-defaults-", dir=out.parent))
+            try:
+                _call_fair(fair, _fair_argv(args, "bngsim", default_out,
+                                            suite_mode=False),
+                           force_bngsim_defaults=True)
+                default = json.loads(
+                    (default_out / "sbml_test_suite_results.json").read_text(
+                        encoding="utf-8"))
+                _add_bngsim_defaults(payload, default, fair)
+            finally:
+                shutil.rmtree(default_out, ignore_errors=True)
     finally:
-        sys.argv = old
-    payload_path = out / "sbml_test_suite_results.json"
-    payload = json.loads(payload_path.read_text(encoding="utf-8"))
-    if "bngsim" in (payload.get("engines") or []) and \
-            payload_conventions(payload) != CONVENTIONS:
-        raise RuntimeError(f"{payload_path}: the fair runner did not record the "
-                           f"{CONVENTIONS} conventions")
+        fair.SUITE_DIR = old_suite_dir
+        fair.ALL_ENGINES[:] = old_all_engines
+        if shard_dir is not None:
+            shutil.rmtree(shard_dir, ignore_errors=True)
+    from . import support as support_mod
+    payload["support"] = support_mod.support_summary(payload)
+    payload_path.write_text(json.dumps(payload, indent=2, default=str) + "\n",
+                            encoding="utf-8")
     files = {"fair": {"path": payload_path.name, "sha256": sha256_file(payload_path)}}
     rec = _record(out / "record.json", suite=suite, manifest=manifest,
                   selection=_selection(args), conventions=CONVENTIONS, fair=payload,
-                  files=files)
+                  files=files, extra={"shard": list(shard)} if shard else None)
     print(f"record: {out / 'record.json'} (key {rec['key'][:12]})")
     return 0
 
@@ -445,6 +596,97 @@ def score(args) -> int:
     return 0
 
 
+def merge(args) -> int:
+    """Merge shard payloads from ``run --shard`` into one full result and record.
+
+    The shards must be the same run (suite pin, manifest, engines, mode and
+    conventions) and partition the cases. The merged record is what a full
+    ``bench standards run`` would have written, so ``score`` and ``publish`` see
+    one artifact.
+    """
+    fair = _load_fair()
+    shards = [Path(p) for p in args.shards]
+    payloads, records = [], []
+    for directory in shards:
+        payloads.append(json.loads(
+            (directory / "sbml_test_suite_results.json").read_text(encoding="utf-8")))
+        records.append(json.loads((directory / "record.json").read_text(encoding="utf-8")))
+    first, base = payloads[0], records[0]
+    engines = first.get("engines") or []
+    for directory, payload, record in zip(shards[1:], payloads[1:], records[1:]):
+        for key in ("engines", "mode", "effort", "sbml_test_suite", "switches"):
+            if payload.get(key) != first.get(key):
+                raise ValueError(f"{directory}: {key} differs from {shards[0]}")
+        if record.get("key") != base.get("key"):
+            raise ValueError(f"{directory}: a different run (bngsim, suite, harness, "
+                             "conventions, engines or selection)")
+        if record.get("conventions") != base.get("conventions"):
+            raise ValueError(f"{directory}: different SBML conventions")
+    cases: dict[str, dict[str, Any]] = {}
+    for directory, payload in zip(shards, payloads):
+        for case in payload.get("cases") or []:
+            cid = case.get("case")
+            if cid in cases:
+                raise ValueError(f"{directory}: case {cid} is in more than one shard")
+            cases[cid] = case
+    ordered = [cases[cid] for cid in sorted(cases)]
+    if not getattr(args, "allow_partial", False):
+        expected = {f"{i:05d}" for i in range(1, N_CASE_DIRS + 1)}
+        if set(cases) != expected:
+            missing = sorted(expected - set(cases))[:5]
+            extra = sorted(set(cases) - expected)[:5]
+            raise ValueError(f"the shards hold {len(cases)} of {N_CASE_DIRS} cases"
+                             + (f"; missing {', '.join(missing)}" if missing else "")
+                             + (f"; unknown {', '.join(extra)}" if extra else ""))
+    summary = {eng: fair.summarize_engine(ordered, eng) for eng in engines}
+    n_scope = next((s["tested"] for s in summary.values() if s["available"]), 0)
+    tag_pass: dict[str, int] = {}
+    tag_fail: dict[str, int] = {}
+    tag_total: dict[str, int] = {}
+    for case in ordered:
+        for tag in case.get("tags") or []:
+            tag_total[tag] = tag_total.get(tag, 0) + 1
+            if case.get("status") == "pass":
+                tag_pass[tag] = tag_pass.get(tag, 0) + 1
+            elif case.get("status") in fair.FAIL_STATUSES:
+                tag_fail[tag] = tag_fail.get(tag, 0) + 1
+    payload = {
+        "mode": first.get("mode"), "effort": first.get("effort"),
+        "engines": engines, "sbml_test_suite": first.get("sbml_test_suite"),
+        "switches": first.get("switches"), "n_cases": len(ordered),
+        "n_in_scope": n_scope, "n_out_of_scope": len(ordered) - n_scope,
+        "summary": summary,
+        "engine_conventions": first.get("engine_conventions") or {},
+        "tags": {tag: {"total": tag_total[tag], "pass": tag_pass.get(tag, 0),
+                        "fail": tag_fail.get(tag, 0)} for tag in sorted(tag_total)},
+        "cases": ordered,
+    }
+    from . import support as support_mod
+    payload["support"] = support_mod.support_summary(payload)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    payload_path = out / "sbml_test_suite_results.json"
+    payload_path.write_text(json.dumps(payload, indent=2, default=str) + "\n",
+                            encoding="utf-8")
+    fair.generate_markdown(payload, out / "sbml_test_suite_results.md")
+    standard = base.get("standard") or {}
+    suite = {"source": standard.get("source"),
+             "expected_commit": standard.get("commit"),
+             "describe": standard.get("describe"),
+             "license": standard.get("license"),
+             "commit": standard.get("actual_commit", standard.get("commit"))}
+    files = {"fair": {"path": payload_path.name, "sha256": sha256_file(payload_path)}}
+    rec = _record(out / "record.json", suite=suite,
+                  manifest=base.get("manifest") or {},
+                  selection=base.get("selection") or {},
+                  conventions=base.get("conventions") or CONVENTIONS,
+                  fair=payload, files=files)
+    print(f"merged {len(shards)} shards: {len(ordered)} cases, engines "
+          f"{', '.join(engines)} -> {payload_path}")
+    print(f"record: {out / 'record.json'} (key {rec['key'][:12]})")
+    return 0
+
+
 def index(published: Path | str) -> list[dict[str, Any]]:
     """Every published standards snapshot, for ``published/index.json``."""
     root = Path(published) / "standards" / NAME
@@ -458,6 +700,9 @@ def index(published: Path | str) -> list[dict[str, Any]]:
             out.append({"name": NAME, "snapshot": path.relative_to(published).as_posix(),
                         "bngsim": man.get("bngsim"), "standard": man.get("standard"),
                         "conventions": man.get("conventions"),
+                        "engine_conventions": man.get("engine_conventions") or {},
+                        "engine_versions": man.get("engine_versions") or {},
+                        "engines": man.get("engines") or [],
                         "counts": man.get("counts") or {},
                         "published": man.get("published")})
     # The AMICI sensitivity edge set is a standards artifact too.
@@ -483,14 +728,21 @@ OFFICIAL_OUTCOME = {
 
 
 def conformance_rows(fair: dict[str, Any], official: dict[str, Any]) -> list[dict[str, Any]]:
-    """One row per case, in both the fair and official vocabularies."""
+    """One row per case, in both the fair and official vocabularies.
+
+    The legacy ``status``/``error``/``max_err``/``wall_s`` columns stay BNGsim's.
+    Every engine the fair runner ran also gets its own ``<engine>_*`` columns, so a
+    multi-engine run is readable without decoding the JSON.
+    """
     score = {c["case"]: c for c in (official.get("cases") or [])}
+    engines = fair.get("engines") or ["bngsim"]
+    from . import support as support_mod
     rows = []
     for case in fair.get("cases") or []:
         cid = case["case"]
         off = score.get(cid) or {}
         outcome = off.get("outcome")
-        rows.append({
+        row = {
             "suite": NAME, "case": cid, "test_type": case.get("test_type"),
             "tags": " ".join(case.get("tags") or []),
             "status": case.get("bngsim_status", case.get("status")),
@@ -501,7 +753,14 @@ def conformance_rows(fair: dict[str, Any], official: dict[str, Any]) -> list[dic
             "official_max_err": off.get("max_err"),
             "official_detail": off.get("detail"),
             "bench_outcome": OFFICIAL_OUTCOME.get(outcome),
-        })
+        }
+        for engine in engines:
+            row[f"{engine}_support"] = support_mod.case_support(case, engine)
+            row[f"{engine}_status"] = case.get(f"{engine}_status", "not_run")
+            row[f"{engine}_error"] = case.get(f"{engine}_error", "")
+            row[f"{engine}_max_err"] = case.get(f"{engine}_max_err")
+            row[f"{engine}_wall_s"] = case.get(f"{engine}_wall_s")
+        rows.append(row)
     return rows
 
 
@@ -541,6 +800,14 @@ def publish(args) -> Path:
     official["suite_dir"] = "$SBML_TEST_SUITE"
     official["manifest"] = "bngsim-unsupported-tags.txt"
     bng = record.get("bngsim") or {}
+    env = record.get("environment") or {}
+    engine_versions = {
+        "bngsim": bng.get("version"),
+        BNGSIM_DEFAULT: bng.get("version"),
+        "rr": (env.get("roadrunner") or {}).get("version"),
+        "amici": (env.get("amici") or {}).get("version"),
+        "copasi": (env.get("copasi") or {}).get("version"),
+    }
     label = (f"bngsim-{bng.get('version')}-{str(bng.get('build_commit'))[:12]}"
              f"-sbml-{SUITE_COMMIT[:8]}")
     dest = Path(args.out) / "standards" / NAME / label
@@ -557,22 +824,36 @@ def publish(args) -> Path:
         (dest / name).write_text(json.dumps(clean, indent=1, default=str) + "\n",
                                 encoding="utf-8")
     rows = conformance_rows(fair, official)
+    engines = fair.get("engines") or ["bngsim"]
+    # Recompute the support split from the per-case statuses, so a payload
+    # written by an older classifier cannot publish a stale denominator.
+    from . import support as support_mod
+    support = support_mod.support_summary(fair)
+    compact_support = {k: v for k, v in support.items() if k != "tag_support"}
+    record["support"] = compact_support
+    if isinstance((record.get("summary") or {}).get("fair"), dict):
+        record["summary"]["fair"]["support"] = compact_support
     counts = {"fair": (record.get("summary") or {}).get("fair"),
               "official": (record.get("summary") or {}).get("official")}
     manifest = {
         "schema": 1, "kind": "standard", "name": NAME,
         "published": dt.datetime.now(dt.UTC).isoformat(),
         "bngsim": bng, "standard": record.get("standard"),
-        "conventions": record.get("conventions"), "counts": counts,
+        "conventions": record.get("conventions"),
+        "engine_conventions": record.get("engine_conventions") or {},
+        "engine_versions": engine_versions,
+        "counts": counts, "engines": engines,
         "harness": record.get("harness"), "selection": record.get("selection"),
         "manifest": record.get("manifest"),
-        "files": {p.name: {"sha256": sha256_file(p)} for p in dest.iterdir()
-                  if p.is_file()},
     }
+    _write_csv(dest / "conformance.csv", rows, engines)
+    _write_tag_csv(dest / "tag_support.csv", support)
+    (dest / "README.md").write_text(_readme(manifest, rows), encoding="utf-8")
+    manifest["files"] = {p.name: {"sha256": sha256_file(p)}
+                         for p in dest.iterdir()
+                         if p.is_file() and p.name != "manifest.json"}
     (dest / "manifest.json").write_text(json.dumps(manifest, indent=1, default=str) + "\n",
                                         encoding="utf-8")
-    _write_csv(dest / "conformance.csv", rows)
-    (dest / "README.md").write_text(_readme(manifest, rows), encoding="utf-8")
     from ..publish import replace_older
 
     replace_older(dest)
@@ -580,17 +861,39 @@ def publish(args) -> Path:
     return dest
 
 
-def _write_csv(path: Path, rows: list[dict[str, Any]]) -> None:
+def _write_csv(path: Path, rows: list[dict[str, Any]],
+               engines: list[str] | None = None) -> None:
     import csv
 
     columns = ["suite", "case", "test_type", "tags", "status", "error", "max_err",
-               "wall_s", "official_outcome", "official_max_err", "official_detail",
-               "bench_outcome"]
+               "wall_s"]
+    for engine in engines or ["bngsim"]:
+        columns += [f"{engine}_support", f"{engine}_status", f"{engine}_error",
+                    f"{engine}_max_err", f"{engine}_wall_s"]
+    columns += ["official_outcome", "official_max_err", "official_detail",
+                "bench_outcome"]
     with path.open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore")
+        w = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore",
+                           lineterminator="\n")
         w.writeheader()
         for row in rows:
             w.writerow(row)
+
+
+def _write_tag_csv(path: Path, support: dict[str, Any]) -> None:
+    """One row per (suite tag, engine), with the same support accounting."""
+    import csv
+
+    columns = ["tag", "engine", "supported", "unsupported",
+               "declared_unsupported", "refusal_unsupported", "pass", "fail",
+               "other", "supported_pass"]
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=columns, extrasaction="ignore",
+                           lineterminator="\n")
+        w.writeheader()
+        for tag, engines in (support.get("tag_support") or {}).items():
+            for engine, counts in engines.items():
+                w.writerow({"tag": tag, "engine": engine, **counts})
 
 
 def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
@@ -601,6 +904,16 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
     bng = manifest.get("bngsim") or {}
     standard = manifest.get("standard") or {}
     conventions = manifest.get("conventions") or "bngsim"
+    engines = manifest.get("engines") or ["bngsim"]
+    fair_counts = (manifest.get("counts") or {}).get("fair") or {}
+    support = fair_counts.get("support") or {}
+    core_support = support.get("core") or {}
+    comp = support.get("comp") or {}
+    sources = support.get("sources") or {}
+    version_text = ", ".join(
+        f"{ENGINE_LABELS.get(engine, engine)} {version}"
+        for engine, version in (manifest.get("engine_versions") or {}).items()
+        if version)
     lines = [
         f"# {NAME}",
         "",
@@ -611,41 +924,110 @@ def _readme(manifest: dict[str, Any], rows: list[dict[str, Any]]) -> str:
         "used whole at its pinned commit; the per-case rows are in "
         "`conformance.csv`.",
         "",
+        ("Measured versions: " + version_text + ".") if version_text else
+        "Measured versions: not recorded.",
+        "",
         f"## Conventions: `{conventions}`",
         "",
         CONVENTIONS_TEXT.get(conventions, f"BNGsim ran in the `{conventions}` conventions."),
         "",
-        "## Official-equivalent score",
+        "## Engines (fair shared grading)",
         "",
-        "| outcome | cases |", "|---|---:",
+        "Every engine is graded through the same kernel, with the same tolerances "
+        "and variable resolution. *Pass* and *fail* are measured here on the versions "
+        "this benchmark runs, over the supported core cases; `supported pass` is "
+        "pass / (pass + fail), the official table's metric.",
+        "",
+        "BNGsim runs twice. **BNGsim (suite conventions)** is the configuration of "
+        "its public submission: the SBML spec's Avogadro constant and refusal of an "
+        "empty `AlgebraicRule`. **BNGsim (defaults)** uses the SI-exact constant and "
+        "treats an empty rule as a no-op. The suite row takes *unsupported* from the "
+        "public tag declaration plus clean measured refusals. The defaults row is "
+        "classified from its own clean refusals, because a tag-level "
+        "`AlgebraicRule` declaration cannot distinguish an empty rule (supported "
+        "at defaults) from a non-empty one (refused). For the other engines, "
+        "*unsupported* is their public declaration plus clean measured refusals. "
+        "The official-equivalent score below is BNGsim's suite-conventions run "
+        "alone; the other engines have no official-runner wrapper here.",
+        "",
+        "| engine | supported | unsupported | pass | fail | supported pass |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
+    for engine in engines:
+        s = core_support.get(engine) or {}
+        label = ENGINE_LABELS.get(engine, engine)
+        if not s:
+            lines.append(f"| {label} | – | – | – | – | – |")
+            continue
+        pct = (f"{100 * s['supported_pass']:.1f}%"
+               if s.get("supported_pass") is not None else "–")
+        extra = f" ({s['other']} not run)" if s.get("other") else ""
+        lines.append(
+            f"| {label} | {s.get('supported', 0)} | {s.get('unsupported', 0)} | "
+            f"{s.get('pass', 0)} | {s.get('fail', 0)} | {pct}{extra} |")
+    lines += ["", "The core denominator is this checkout's 1,666 cases (1,789 in-scope "
+              "TimeCourse cases less 123 hierarchical comp cases). The official "
+              "database uses 1,664 core cases from its own 1,821-case selection; "
+              "the two are not mixed."]
+    if comp.get("cases"):
+        bng_comp = comp.get("bngsim") or {}
+        default_comp = comp.get(BNGSIM_DEFAULT) or {}
+        lines += ["", f"Hierarchical `comp` cases are outside the shared core "
+                  f"comparison: BNGsim's suite-conventions run passed "
+                  f"{bng_comp.get('pass', 0)} and failed {bng_comp.get('fail', 0)} "
+                  f"of {bng_comp.get('supported', 0)} supported; its defaults run "
+                  f"passed {default_comp.get('pass', 0)} and failed "
+                  f"{default_comp.get('fail', 0)} of "
+                  f"{default_comp.get('supported', 0)} supported. The other public "
+                  "submissions do not cover comp."]
+    if sources:
+        lines += ["", "Support declarations: " + "; ".join(
+            (f"{ENGINE_LABELS.get(engine, engine)}: {src['basis']} "
+             f"(suite submission {src.get('version')}, {src.get('url')})"
+             if engine == BNGSIM_DEFAULT else
+             f"{ENGINE_LABELS.get(engine, engine)}: {src['basis']}"
+             if not src.get("url") else
+             f"{ENGINE_LABELS.get(engine, engine)} {src.get('version')} "
+             f"({src.get('submitted')}, {src.get('url')})")
+            for engine, src in sources.items()) + "."]
+    lines += ["", "## Official-equivalent score (BNGsim)", "",
+              "| outcome | cases |", "|---|---:",
+              ]
     lines += [f"| {k} | {official.get(k, 0)} |" for k in
               ("Match", "NoMatch", "CannotSolve", "Unsupported", "Error",
                "Unavailable", "Skipped")]
-    lines += ["", "## Fair harness (shared grading)", "",
+    lines += ["", "## BNGsim's fair status", "",
               "| status | cases |", "|---|---:"]
     lines += [f"| {k} | {v} |" for k, v in sorted(fair.items())]
-    lines += ["", "Files: `sbml_test_suite_results.json` (fair), "
-              "`score_results.json` (official-equivalent, with `_meta`), "
-              "`record.json` (bench provenance/freshness), `conformance.csv`.",
+    lines += ["", "Files: `sbml_test_suite_results.json` (fair, with per-engine "
+              "summaries and tag support), `score_results.json` "
+              "(official-equivalent, with `_meta`), `record.json` (bench "
+              "provenance/freshness), `conformance.csv` (per-case, per-engine), "
+              "`tag_support.csv` (per-tag, per-engine).",
               "",
-              "Re-run: `bench standards fetch && bench standards run && "
-              "bench standards score && bench standards publish`.",
+              "Re-run: `bench standards fetch && bench standards run --engines all "
+              "&& bench standards score && bench standards publish`.",
               ""]
     return "\n".join(lines)
 
 
 __all__ = ["NAME", "STANDARDS", "SUITE_COMMIT", "SUITE_DESCRIBE", "N_CASE_DIRS",
            "N_IN_SCOPE", "N_OUT_OF_SCOPE", "HARNESS_COMMIT", "CONVENTIONS",
+           "ENGINES", "BNGSIM_DEFAULT", "ALL_RUN_ENGINES", "ENGINE_LABELS",
            "payload_conventions", "MANIFEST", "suite_dir",
            "verify_pin", "fetch", "case_files", "manifest_digest", "write_manifest",
-           "verify_manifest", "run", "score", "publish", "index",
+           "verify_manifest", "run", "score", "merge", "publish", "index",
            "conformance_rows", "OFFICIAL_OUTCOME"]
 
 
 def _current(record: dict[str, Any]) -> bool:
     """Whether ``record`` is what this environment and the pinned corpus would
-    produce now (its key is recomputed from the record's own selection)."""
+    produce now (its key is recomputed from the record's own selection).
+
+    A shard is a piece of a run, never the full published set.
+    """
+    if record.get("shard"):
+        return False
     standard = record.get("standard") or {}
     suite = {"source": standard.get("source"), "expected_commit": standard.get("commit"),
              "describe": standard.get("describe"), "license": standard.get("license"),
@@ -653,7 +1035,8 @@ def _current(record: dict[str, Any]) -> bool:
     try:
         return record.get("key") == _key(suite, record.get("manifest") or {},
                                          record.get("selection") or {},
-                                         record.get("conventions") or "bngsim")
+                                         record.get("conventions") or "bngsim",
+                                         record.get("engines") or [])
     except Exception:  # noqa: BLE001 - an unreadable record is not current
         return False
 

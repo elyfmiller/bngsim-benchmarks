@@ -29,40 +29,79 @@ The vendored files keep their upstream names and are recorded in
 each). They use package-relative imports and write only to the bench's
 cache/results directories.
 
-### Conventions: the SBML Test Suite's, not BNGsim's defaults
+### Conventions: the SBML Test Suite's and BNGsim's defaults
 
-This track runs BNGsim in its SBML Test Suite conventions mode. It is a
-deliberate non-default BNGsim mode, and the one exception to the bench's rule
-that every engine runs at its own defaults: this track tests conformance to the
-SBML specification, and the suite's expected values follow the spec's constants.
-`bench standards run` and `bench standards score` pass the vendored runners'
-`--sbml-test-suite` flag, so every case loads with
-`bngsim.Model.from_sbml(..., sbml_test_suite=True)` whatever
-`BNGSIM_SBML_TEST_SUITE` says. In this mode (bngsim 0.20.0, lanl/bngsim#2177
-and lanl/bngsim#2196):
+BNGsim is run twice, because it deliberately departs from the SBML Test Suite's
+conventions in two places:
 
-- the `avogadro` csymbol reads as the spec's 6.02214179e23 instead of BNGsim's
-  default, the SI-exact 6.02214076e23 (the suite's references bake in the
-  pre-2019 value; cases 00960, 00961 and 01323 resolve it to full precision);
-- an empty `AlgebraicRule` is refused rather than treated as a no-op, so the
-  manifest's tag-level `AlgebraicRule` declaration is exact (case 01244).
+- **Suite conventions** (`bngsim`, the official-score subject). The
+  `--sbml-test-suite` flag makes every case load with
+  `bngsim.Model.from_sbml(..., sbml_test_suite=True)` whatever
+  `BNGSIM_SBML_TEST_SUITE` says. The `avogadro` csymbol reads as the spec's
+  6.02214179e23 instead of BNGsim's SI-exact 6.02214076e23 (cases 00960, 00961
+  and 01323), and an empty `AlgebraicRule` is refused rather than treated as a
+  no-op (case 01244), so the manifest's tag-level `AlgebraicRule` declaration is
+  exact.
+- **BNGsim defaults** (`bngsim_default`). The same engine with the flag off and
+  `BNGSIM_SBML_TEST_SUITE=0`: the SI-exact constant, and an empty
+  `AlgebraicRule` is a supported no-op. Its unsupported cases are classified
+  from its own clean refusals, not the suite tag list, because that list cannot
+  distinguish an empty rule from a non-empty one.
 
-Nothing else changes. The fair payload and the official score each record
+`bench standards run --engines all` runs both. The fair payload records
+`bngsim_status`/`bngsim_default_status`, their errors and timings, the
+`engine_conventions` map, and per-engine support. The official score is the
+suite-conventions subject: the fair payload and `score_results.json` each record
 `sbml_test_suite: true`; `record.json`, `score_results.json`'s `_meta` and the
-published `manifest.json` record `conventions: sbml-test-suite`; the snapshot
-README says so. `bench standards publish` refuses results whose record and
-payloads disagree on the conventions.
+published `manifest.json` record `conventions: sbml-test-suite`. `bench
+standards publish` refuses results whose record and payloads disagree on the
+conventions. `--no-bngsim-defaults` is available for a suite-mode-only run.
 
 ### Commands
 
 ```sh
 bench standards list
 bench standards fetch                 # sparse checkout of cases/semantic at the pin
-bench standards run                   # fair harness, BNGsim
-bench standards score                 # official-equivalent score + _meta
+bench standards run --engines all     # fair harness: BNGsim, RoadRunner, AMICI, COPASI
+bench standards score                 # BNGsim's official-equivalent score + _meta
 bench standards publish               # scrubbed snapshot under published/standards/
 bench gather                          # reports/standards.{json,md} when records exist
 ```
+
+`--engines` takes a comma list of `bngsim,rr,amici,copasi`, or `all`. The fair
+runner grades every engine through the same kernel; the official-equivalent
+score is BNGsim's alone, since the other engines have no official-runner wrapper
+here. `conformance.csv` has one row per case with each engine's support, status,
+error, max error and wall time beside BNGsim's official outcome. BNG3 is an
+explicit probe only (`--engines bng3`), not part of `all`.
+
+**BNG3 is not in the published all-engine run.** Its native reader (BNG3
+3.0.0a1) was probed separately (issue #221), through the same grading kernel,
+rather than through BNG2's derived `.net`. The adapter
+(`src/bench/standards/bng3.py`, registered in memory so the pinned vendor files
+stay byte-identical) passed the first 20 cases 20/20. A full probe did not hold
+up: BNG3 reports some constructs as `Unsupported or lossy SBML construct(s)`,
+and case 01592 (a stochastic, delayed-event case) did not finish in two
+independent attempts, blocking the probe for minutes at that case. It is
+therefore excluded rather than allowed to stall an unattended full-suite run. `--engines bng3` runs the probe adapter on
+a selected case or shard (`--case`, `--quick`, `--shard`).
+
+AMICI compiles a model per case, so a full all-engine run is sharded:
+
+```sh
+bench standards run --engines all --shard 1/4 --results results/shards/sbml-semantic-1
+# ... shards 2/4, 3/4 and 4/4, in parallel, then:
+bench standards merge --shards results/shards/sbml-semantic-{1,2,3,4} \
+  --out results/standards/sbml-semantic
+bench standards score --results results/standards/sbml-semantic
+```
+
+`--shard I/N` runs a deterministic 1-based slice of the case list (it cannot be
+combined with `--quick`, `--case` or `--tag-prefix`). `merge` requires the shards
+to be the same run and to cover all 1,823 cases; `--allow-partial` is for a
+pilot. The merged payload and record are what one full run would have written.
+A release run uses the same four shards in parallel, then merges, scores and
+publishes them.
 
 `bench standards fetch` writes a per-file SHA-256 manifest beside the checkout
 (`.bench-manifest.json`); `run` and `score` recompute it and refuse a changed
@@ -82,38 +121,87 @@ Published snapshots are `published/standards/sbml-semantic/<build>/` with
 `README.md`, and the scrubbed payloads. `published/index.json` gains a
 `standards` array; the core `suites` array is unchanged.
 
+### Support is not pass/fail
+
+The official database shows green/red only for the tests an engine declares it
+supports. Counting a declared-unsupported case as a failure would make a cautious
+engine look worse than one that attempts everything, so this track reports the
+two apart:
+
+- **Supported / unsupported** comes from each engine's public submission to the
+  SBML Test Suite Database (the tags it declares unsupported), recorded in
+  `support.py` with version, date and URL, plus any clean measured refusal
+  (`cannot faithfully simulate`, `Unable to support`, ...). A crash or wrong
+  answer is not reclassified as unsupported. BNGsim's installed runtime SSOT is
+  recorded beside the declarations. BNGsim's defaults run is the exception: it
+  uses only its own clean refusals, so an empty `AlgebraicRule` (supported
+  no-op) is not hidden by the suite-mode tag declaration. BNG3 has no public
+  submission, so its unsupported cases are its own clean refusals too.
+- **Pass / fail** is measured here on the versions the bench runs, over the
+  supported cases. `supported pass` is `pass / (pass + fail)`, the official
+  table's metric.
+- The hierarchical `comp` cases are outside the shared core table: the other
+  three submissions do not cover `comp`, so including them would compare BNGsim's
+  extra coverage against engines that never declared it. BNGsim's comp result is
+  reported separately.
+
+The support table's denominator is the pinned checkout's: 1,789 in-scope
+`TimeCourse` cases, less 123 `comp` cases, gives 1,666 core cases. The official
+database table uses 1,664 core cases (its 1,821-case suite, not this 1,823-case
+checkout), and its submissions are different engine versions. The two are
+reported separately; a count here need not equal a public submission's count.
+
+`conformance.csv` gives each engine's `support` (`supported`, `unsupported` or
+`comp`), status, error, max error and wall time per case, so the support split can
+be audited case by case. `tag_support.csv` repeats the support/pass/fail
+accounting for each suite tag and engine. The `bngsim_*` columns are the
+suite-conventions run; `bngsim_default_*` is the same engine at its defaults.
+
 A release run includes the set: `tools/release_run.py publish` checks the record
 and its payloads against the frozen run and, on a compute node, runs `bench
-standards fetch`, `bench standards run` and `bench standards score` when they are
-missing or stale, then publishes the snapshot with the suites.
+standards fetch`, four parallel `bench standards run --engines all --shard i/4`
+jobs, `bench standards merge` and `bench standards score` when they are missing
+or stale, then publishes the snapshot with the suites.
 
 ### Measured result
 
-On the pinned bngsim 0.20.0 build `ffa0ddc5ec43` and suite `473e119d`, in the
-SBML Test Suite's conventions, run here on 2026-12-15:
+On the pinned bngsim 0.20.0 build `ffa0ddc5ec43` and suite `473e119d`, run here
+on 2026-12-20 as 16 case shards (BNGsim 0.20.0, libRoadRunner 2.12.0, AMICI
+1.3.0, COPASI 4.49.313):
 
-| fair status | cases | official outcome | cases |
-|---|---:|---|---:|
-| pass | 1580 | Match | 1580 |
-| load_fail | 176 | NoMatch | 0 |
-| sim_fail | 33 | CannotSolve | 0 |
-| value_mismatch | 0 | Unsupported | 243 |
-| harness_error | 0 | Error | 0 |
+| engine | supported | unsupported | pass | fail | supported pass |
+|---|---:|---:|---:|---:|---:|
+| BNGsim (suite conventions) | 1466 | 200 | 1466 | 0 | 100.0% |
+| BNGsim (defaults) | 1467 | 199 | 1464 | 3 | 99.8% |
+| libRoadRunner | 1383 | 283 | 1380 | 3 | 99.8% |
+| AMICI | 1195 | 471 | 1145 | 50 | 95.8% |
+| COPASI | 1308 | 358 | 1270 | 38 | 97.1% |
 
-1,789 cases are in scope; 34 are out of scope. Official Match/attempted is
-1580/1580; Match over in-scope TimeCourse is 1580/1789 (88.3%). This is the
-result bngsim 0.20.0 reports for its conventions mode.
+These are measured on the versions the bench pins, not restatements of the
+public submissions, which are older. AMICI's 471 unsupported cases are 379 from
+its public tag declaration plus 92 clean refusals measured on 1.3.0; BNGsim's
+defaults run has 199 clean refusals, not the suite-mode tag list. The remaining
+AMICI and COPASI failures are attempted cases (wrong values, or a crash/load
+failure), not unsupported ones.
+
+The 123 hierarchical `comp` cases are reported apart: BNGsim passes 114 and
+fails 0 in each mode; libRoadRunner passes 114, AMICI 106 and COPASI 114.
+
+BNGsim's official-equivalent score is the suite-conventions run, unchanged from
+the earlier snapshot: 1580 Match, 0 NoMatch, 0 CannotSolve, 243 Unsupported, 0
+Error. Match/attempted is 1580/1580; Match over the 1,789 in-scope TimeCourse
+cases is 88.3%. The defaults run differs in exactly four cases:
+
+| case | BNGsim defaults | BNGsim suite conventions | why |
+|---|---|---|---|
+| 00960 | value_mismatch | pass | spec `avogadro` |
+| 00961 | value_mismatch | pass | spec `avogadro` |
+| 01323 | value_mismatch | pass | spec `avogadro` |
+| 01244 | pass (supported empty rule) | load_fail (unsupported) | empty `AlgebraicRule` refused in suite mode |
 
 The previous snapshot, bngsim 0.19.0 (`a8bc81b4e217`) at BNGsim's own defaults,
 was 1577 Match, 3 NoMatch, 1 CannotSolve and 242 Unsupported (fair: 1578 pass,
-3 value_mismatch). Exactly four cases differ, all from the conventions:
-
-| case | 0.19.0, BNGsim defaults | 0.20.0, suite conventions | why |
-|---|---|---|---|
-| 00960 | NoMatch (value_mismatch) | Match (pass) | spec `avogadro` |
-| 00961 | NoMatch (value_mismatch) | Match (pass) | spec `avogadro` |
-| 01323 | NoMatch (value_mismatch) | Match (pass) | spec `avogadro` |
-| 01244 | CannotSolve (pass) | Unsupported (load_fail) | empty `AlgebraicRule` refused |
+3 value_mismatch).
 
 ## DSMTS stochastic cases (`dsmts`)
 

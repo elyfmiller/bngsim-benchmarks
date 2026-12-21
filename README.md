@@ -146,6 +146,13 @@ Four published test sets are run in full, apart from the suites
 - `discontinuity`, bngsim's 102 switch/event cases, each judged against its exact
   answer on bngsim and AMICI.
 
+`sbml-semantic` runs BNGsim, libRoadRunner, AMICI and COPASI through one shared
+grading kernel. BNGsim is measured both in the suite's conventions and at its own
+defaults, since its Avogadro constant and empty-`AlgebraicRule` handling differ;
+unsupported cases are reported apart from attempted failures for each engine.
+BNG3's native reader was probed and is documented as excluded because it does not
+complete the full suite.
+
 Their results are under [`published/standards/`](published/standards/).
 
 ### Parameter sharding

@@ -579,9 +579,13 @@ have no positions 1–10 and no per-member job table:
 
 ```
 published/standards/sbml-semantic/bngsim-<version>-<build>-sbml-<suite commit>/
-    manifest.json        standard, bngsim, conventions, counts, harness, files
-    conformance.csv      one row per case, fair and official-equivalent outcomes
-    sbml_test_suite_results.json  the fair harness payload
+    manifest.json        standard, bngsim, conventions, engine_conventions,
+                         engines, counts, harness, files
+    conformance.csv      one row per case: each engine's support/status/error/
+                         max error/wall time, and BNGsim's official outcome
+    tag_support.csv      one row per (suite tag, engine): support and pass/fail
+    sbml_test_suite_results.json  fair payload, including per-engine summaries,
+                         the BNGsim defaults run and per-tag support
     score_results.json   the official-equivalent payload, with `_meta`
     record.json          bench provenance and freshness key
     README.md
