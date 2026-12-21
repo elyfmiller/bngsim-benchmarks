@@ -87,7 +87,8 @@ from ..petab_problem import Condition, read_sbml, state_species
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode, sens, sens_sbml
-from ._common import amici_budget_key, amici_failure, correctness_timeouts, engine_role, \
+from ._common import amici_budget_key, amici_failure, \
+    bngsim_refused as _bngsim_refused, correctness_timeouts, engine_role, \
     first_solves, pair_outcome, prepare_network, progress, reproducibility, run_isolated, \
     set_amici_max_steps, threads
 
@@ -684,9 +685,8 @@ BNGSIM_REFUSALS = ("SensitivityUnsupportedError", "SensitivityRefused")
 
 
 def bngsim_refused(error: str | None) -> bool:
-    text = str(error or "")
-    return (any(part.strip() == "UNSUPPORTED" for part in text.split(":")[:2])
-            or any(s in text for s in BNGSIM_REFUSALS))
+    """``_common.bngsim_refused`` with this capability's own refusals."""
+    return _bngsim_refused(error, BNGSIM_REFUSALS)
 
 
 # A model without a sensitivity set is compared on its trajectories alone, by the

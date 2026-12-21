@@ -506,7 +506,7 @@ def outcome_now(sweep, crec: dict[str, Any] | None) -> str | None:
     if crec is None or sweep.kind not in ("ode", "sens", "nf", "ssa") or "error" in crec:
         return None
     from .capabilities import nf, pair_sens
-    from .capabilities._common import pair_outcome
+    from .capabilities._common import bngsim_refused, pair_outcome
     from .capabilities.pair_nf import BNGSIM_METHODS
 
     system = sweep.system if sweep.kind == "nf" else "bngsim"
@@ -514,10 +514,15 @@ def outcome_now(sweep, crec: dict[str, Any] | None) -> str | None:
     both = sweep.kind == "nf" and sweep.pair in BNGSIM_METHODS
     if not bn and not (both and other):
         return None
-    # A model compared on its trajectories alone ran pair_ode's correctness.
+    # The refusal test of the capability that wrote the record, or this says a current
+    # record is stale: pair_sens's own beside the shared refusals, nf's, the shared ones
+    # alone for pair_ode (an ODE sweep, and a sens model compared on its trajectories
+    # alone, which ran pair_ode's correctness), and none for pair_ssa, which gives
+    # pair_outcome none.
     traj = (crec.get("sensitivity") or {}).get("applicable") is False
     refused = (pair_sens.bngsim_refused if sweep.kind == "sens" and not traj
-               else nf.bngsim_refused if sweep.kind == "nf" else None)
+               else nf.bngsim_refused if sweep.kind == "nf"
+               else None if sweep.kind == "ssa" else bngsim_refused)
     return pair_outcome(bn, other, None, refused=refused, other_is_bngsim=both)
 
 

@@ -51,7 +51,7 @@ import numpy as np
 
 from ..jobs import CORRECTNESS, Job
 from ..specs import Problem
-from ._common import prepare_network, progress, run_isolated
+from ._common import bngsim_refused, prepare_network, progress, run_isolated
 
 HARNESS_VERSION = "1"
 # Dense eigenvalues past this many species cost more than the job is worth.
@@ -197,8 +197,12 @@ def run(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> dict[str, Any
         _tag(f"{problem.id}: start (budget {budget:g} s)")
         out = run_isolated(fn, budget, workdir / "isolated" / "structure")
         if "error" in out:
-            return {"outcome": "EXCEPTION" if not str(out["error"]).startswith("TIMEOUT")
-                    else "TIMEOUT", "bngsim_error": str(out["error"])[:1000],
+            # BNGsim refusing the model in its own words is UNSUPPORTED, as in every
+            # other capability: it declined and said why (_common.bngsim_refused).
+            err = str(out["error"])
+            return {"outcome": "TIMEOUT" if err.startswith("TIMEOUT")
+                    else "UNSUPPORTED" if bngsim_refused(err) else "EXCEPTION",
+                    "bngsim_error": err[:1000],
                     "measurements": {**info, "structure": structure}}
         structure.update(out["config"])
     structure["horizon"] = {"t_start": t0, "span": span}

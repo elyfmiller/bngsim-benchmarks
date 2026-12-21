@@ -551,6 +551,34 @@ def test_a_network_free_models_structure_counts_its_xml(tmp_path):
                                             "seed_species": 1}
 
 
+def test_a_structure_job_reads_bngsims_construct_refusal_as_unsupported(monkeypatch, tmp_path):
+    # The structure job wrote EXCEPTION for any error from its child, including
+    # bngsim refusing a construct it will not simulate faithfully (#264).
+    from types import SimpleNamespace
+
+    from bench.capabilities import pair_ode, structure
+
+    monkeypatch.setattr(pair_ode, "prepare",
+                        lambda p, ctx: {"sbml": tmp_path / "m.xml", "info": {}})
+    refusal = ("ModelError: Failed to load SBML file /tmp/m.xml: Model contains "
+               "constructs bngsim cannot faithfully simulate under ODE "
+               "(no DDE/DAE solver):\n  - delay [reaction:R4]")
+    monkeypatch.setattr(structure, "run_isolated", lambda fn, budget, w: {"error": refusal})
+    job = SimpleNamespace(kind="correctness",
+                          definition={"protocol": {"t_start": 0.0, "t_end": 10.0}})
+    problem = SimpleNamespace(id="biomd0000000154", source={"format": "sbml"})
+    rec = structure.run(job, problem, {"workdir": str(tmp_path)},
+                        sweeps.SWEEPS["structure-biomodels"])
+    assert rec["outcome"] == "UNSUPPORTED" and rec["bngsim_error"] == refusal
+
+    # A crash in the same place is still a failure.
+    monkeypatch.setattr(structure, "run_isolated",
+                        lambda fn, budget, w: {"error": "LinAlgError: infs or NaNs"})
+    rec = structure.run(job, problem, {"workdir": str(tmp_path)},
+                        sweeps.SWEEPS["structure-biomodels"])
+    assert rec["outcome"] == "EXCEPTION"
+
+
 def test_a_settings_timing_that_is_not_current_is_shown_and_not_counted(tmp_path):
     # As in the pairwise sweeps: a timing measured under another key (an older harness,
     # another node type) is shown with its times, says what moved, and is not counted.
