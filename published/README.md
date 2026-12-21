@@ -128,6 +128,12 @@ A sweep runs BNGsim and one other simulator on every model of a large collection
 | [bngsim-bng3-net](sweeps/bngsim-bng3-net/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | BioNetGen 3<br><sub>ODE</sub> | 551 of 585<br><sub>BNGL models (.net)</sub> | **9.5×** [4.6×, 23×] | 550 of 551 (99.8%) | 1 BNGsim error, 2 disagreed, 14 other simulator failed, 17 could not be prepared |
 | [bngsim-bng3-sbml](sweeps/bngsim-bng3-sbml/bngsim-0.20.0-ffa0ddc5ec43/summary.md) | BioNetGen 3<br><sub>ODE</sub> | 778 of 992<br><sub>BioModels (SBML)</sub> | **55×** [17×, 210×] | 778 of 778 (100%) | 7 BNGsim error, 11 disagreed, 8 other simulator failed, 26 could not be prepared, 162 does not apply |
 
+## Showcases
+
+We also ran a few large applications in full. They are too costly to repeat for every bngsim release, so we report them separately, in [showcases](../showcases/README.md), each with the bngsim build, the other simulators and the computer it was measured with. They are not counted in the totals above.
+
+- [Fröhlich 2018: Cost of a gradient over a time course](../showcases/pan_cancer_drug_response_froehlich2018/gradient-time-course/bngsim-0.20.0-ffa0ddc5ec43/README.md), measured with bngsim 0.20.0 on Intel(R) Xeon(R) Gold 6132 CPU @ 2.60GHz, x86_64, Linux.
+
 ## Status
 
 These are the results for bngsim 0.20.0, published 2026-12-16. bngsim 0.21.0 is on PyPI (checked 2026-12-21); its results will replace these when they are published. 13 suites are out of date: something they depend on has changed since they were run, such as a newer version of a simulator; [status.md](status.md) says what for each.
