@@ -62,8 +62,8 @@ FIGURE_DIR, FOREST = "figures", "speedups.svg"
 # The reference simulators as the speed tables' columns, in this order. A reference
 # engine is a column by its family (``attribution.family``); PyBioNetFit's legacy
 # backend runs BioNetGen's run_network, so fit-net's comparison is in that column.
-COLUMNS = {"run_network": "run_network", "roadrunner": "libRoadRunner", "copasi": "COPASI",
-           "amici": "AMICI", "nfsim": "NFsim", "bng3": "BNG3"}
+COLUMNS = {c: S.SIMULATORS[c] for c in ("run_network", "roadrunner", "copasi", "amici",
+                                          "nfsim", "bng3")}
 COLUMN_OF = {"bionetgen": "run_network"}
 # Any simulator can be the one compared against (the HTML report's "compare against"):
 # BNGsim, or a reference by its column.
@@ -83,7 +83,8 @@ SPLIT_SETTINGS = frozenset({"fit", "nf"})
 
 # What each suite compares, in a few words (the full sentence is summary.DESCRIPTIONS).
 SHORT = {
-    "fit-net": "parameter fitting with PyBioNetFit",
+    "fit-net": "parameter fitting: PyBioNetFit with BNGsim against PyBioNetFit with "
+               "BioNetGen 2",
     "ode-net": "ODE simulation of BioNetGen networks (.net)",
     "ode-sbml": "ODE simulation of SBML models",
     "ode-antimony": "ODE simulation of Antimony models",
@@ -100,10 +101,15 @@ SHORT = {
 SETTING_WORDS = {
     ("fit", "fixed-points"): "objective at 21 fixed points",
     ("fit", "end-to-end"): "one whole fit",
-    ("nf", "nf_exact"): "RuleMonkey method",
-    ("nf", "nf_reject"): "built-in NFsim method",
+    ("nf", "nf_exact"): "RuleMonkey in BNGsim",
+    ("nf", "nf_reject"): "NFsim built into BNGsim",
 }
 QUANTITY_WORDS = {"llh_gradient": "gradient of a log-likelihood"}
+# BNGsim's side of a comparison, where it is one method of BNGsim's or BNGsim inside
+# another program; and a column's name where the program there is not the column's own.
+OWN = {("nf", "nf_exact"): "BNGsim (RuleMonkey)", ("nf", "nf_reject"): "BNGsim (NFsim)",
+       ("fit", ""): "PyBioNetFit + BNGsim"}
+LABELS = {"fit": {"run_network": "PyBioNetFit + BioNetGen 2"}}
 FIT_UNITS = {"fixed-points": "per evaluation of the objective", "end-to-end": "per fit"}
 # How close to 1× a median must be to read "about the same".
 SAME = 1.1
@@ -208,6 +214,16 @@ class Group:
     measures: list[str]
     notes: list[str] = field(default_factory=list)
     part: str = ""
+    own: str = "BNGsim"                                  # BNGsim's side, as its column says
+    labels: dict[str, str] = field(default_factory=dict)  # a column's name here, if not its own
+
+    def label(self, who: str) -> str:
+        """``who``'s name in this comparison: BNGsim's own method or wrapper where it
+        has one (``BNGsim (RuleMonkey)``, ``PyBioNetFit + BNGsim``), else the
+        simulator's name."""
+        if who == BNGSIM:
+            return self.own
+        return self.labels.get(who) or NAMES.get(who, who)
 
     def unit_for(self, measure: str) -> str:
         """What one time of ``measure`` covers: a run, a trajectory, an ensemble."""
@@ -590,9 +606,12 @@ def groups(snap: S.Snapshot, entry: dict[str, Any], labels: dict[str, str]) -> l
             measures = [REPEAT, ONCE] if capability != "fit" else \
                 [ONCE] if part == ["end-to-end"] else [REPEAT]
             unit_here = FIT_UNITS.get(part[0], unit) if capability == "fit" else unit
+            own = OWN.get((capability, part[0]), OWN.get((capability, ""), "BNGsim")) \
+                if len(part) == 1 else OWN.get((capability, ""), "BNGsim")
             grp = Group(key, snap.suite, entry.get("snapshot") or "", snap.suite, what,
                         unit_here, capability, columns, lines, measures,
-                        part=setting_words or "")
+                        part=setting_words or "", own=own,
+                        labels=dict(LABELS.get(capability) or {}))
             grp.notes = _notes(snap, grp, rows)
             out.append(grp)
     return out
@@ -620,9 +639,10 @@ def _notes(snap: S.Snapshot, grp: Group, rows: list[dict[str, str]]) -> list[str
                      "starts the program again or reads the model file again, as its "
                      "users run it, and its repeat-run time includes that.")
     if grp.capability == "nf":
-        notes.append("Standalone NFsim is run the way its users run it: BNG2.pl starts "
-                     "it as a new process for each trajectory, so its time includes "
-                     "that start-up. BNGsim runs in the same process throughout.")
+        notes.append("BioNetGen 2 (NFsim) is the standalone NFsim program, run the way its "
+                     "users run it: BNG2.pl starts it as a new process for each trajectory, "
+                     "so its time includes that start-up. BNGsim's two methods run in the "
+                     "same process throughout.")
     if any("_central_fd" in (r.get("engine") or "") for r in rows):
         fd = sorted({COLUMNS.get(attribution.family(r["engine"]), r["engine"])
                      for r in rows if "_central_fd" in r["engine"]
@@ -668,9 +688,9 @@ SWEEP_PAIRS = (
     ("bngsim-run_network-ssa", "run_network", "other_solve_s", "bngsim_solve_s",
      "exact stochastic simulation"),
     ("bngsim-nfsim", "nfsim", "nfsim_solve_s", "nf_reject_solve_s",
-     "network-free, BNGsim's NFsim method"),
+     "network-free: BNGsim (NFsim)"),
     ("rm-nfsim", "nfsim", "nfsim_solve_s", "nf_exact_solve_s",
-     "network-free, BNGsim's RuleMonkey method"),
+     "network-free: BNGsim (RuleMonkey)"),
     ("rr-net", "roadrunner", "other_solve_s", "bngsim_solve_s", "ODE"),
     ("rr-sbml", "roadrunner", "other_solve_s", "bngsim_solve_s", "ODE"),
     ("rr-antimony", "roadrunner", "other_solve_s", "bngsim_solve_s", "ODE"),
@@ -822,6 +842,64 @@ def how_to_read(base: str = BNGSIM) -> str:
 
 HOW_TO_READ = how_to_read()
 
+# What each name on the pages is, and how its times are taken (the timing rows' role:
+# tests/test_present.py checks these against timing.csv). By name: (the family whose
+# version it has, what it is, how it is timed).
+IN_PROCESS = "in the same process, the model kept loaded between runs"
+KEY = {
+    "BNGsim": (BNGSIM, "the simulator these benchmarks test (bngsim on PyPI)", IN_PROCESS),
+    "BNGsim (RuleMonkey)": (BNGSIM, "BNGsim's network-free method nf_exact: the RuleMonkey "
+                                    "algorithm, built into BNGsim", IN_PROCESS),
+    "BNGsim (NFsim)": (BNGSIM, "BNGsim's network-free method nf_reject: NFsim's code, "
+                               "built into BNGsim", IN_PROCESS),
+    "BioNetGen 2 (run_network)": ("run_network", "the network simulator (ODE, SSA and PSA) "
+                                                 "of the BioNetGen 2 distribution",
+                                  "started as a new process for every run (it cannot "
+                                  "keep a model loaded)"),
+    "BioNetGen 2 (NFsim)": ("nfsim", "the standalone NFsim program of the BioNetGen 2 "
+                                     "distribution",
+                            "started by BNG2.pl as a new process for every trajectory"),
+    "BioNetGen 3": ("bng3", "BioNetGen 3 (the bionetgen 3 package) with its own ODE solver "
+                            "(CVODE), on the same .net file",
+                    "in the same process, reading the .net file again for every run"),
+    "libRoadRunner": ("roadrunner", "an SBML simulator (ODE, SSA, steady state)", IN_PROCESS),
+    "COPASI": ("copasi", "an SBML simulator (ODE, SSA, steady state), run through BASICO",
+               IN_PROCESS),
+    "AMICI": ("amici", "an SBML simulator that compiles each model to C++ (ODE, "
+                       "sensitivities, steady state)", IN_PROCESS),
+    "PyBioNetFit + BNGsim": (BNGSIM, "the PyBioNetFit fitting program, with BNGsim "
+                                     "simulating the model", "PyBioNetFit's own runs"),
+    "PyBioNetFit + BioNetGen 2": ("bionetgen", "the PyBioNetFit fitting program, with "
+                                               "BioNetGen 2 (run_network) simulating the model",
+                                  "PyBioNetFit's own runs"),
+}
+NOT_RUN = ("Not run in these benchmarks: BioNetGen 3's stochastic methods (SSA, PSA) and "
+           "NFsim run from BioNetGen 3.")
+
+
+def key_rows(idx: dict[str, Any], groups_: list[Group]) -> list[list[str]]:
+    """The key's rows: every name the pages use, its version, what it is, how it is
+    timed."""
+    versions = {s["simulator"]: ", ".join(s.get("versions") or []) or "–"
+                for s in idx.get("simulators") or []}
+    shown = {"BNGsim", *(S.SIMULATORS.get(s["simulator"], "") for s in
+                         idx.get("simulators") or [])}
+    for g in groups_:
+        shown |= {g.label(w) for w in g.participants}
+    rows = []
+    for name, (family, what, how) in KEY.items():
+        if name in shown:
+            rows.append([name, versions.get(family, "–"), what, how])
+    return rows
+
+
+def key_table(idx: dict[str, Any], groups_: list[Group]) -> list[str]:
+    rows = key_rows(idx, groups_)
+    if not rows:
+        return []
+    return [*S._table(["name on these pages", "version", "what it is", "how it is timed"],
+                      "llll", rows), "", NOT_RUN]
+
 
 def tally_sentence(groups_: list[Group], measure: str, *, limit: int = 8,
                    base: str = BNGSIM) -> str:
@@ -838,7 +916,7 @@ def tally_sentence(groups_: list[Group], measure: str, *, limit: int = 8,
             s = g.summary(measure, c, base)
             if s.n:
                 words[direction(s.median)].append(f"{g.title}{_qualifier(g)} against "
-                                                  f"{NAMES[c]}")
+                                                  f"{g.label(c)}")
     n = sum(len(v) for v in words.values())
     if not n:
         return ""
@@ -993,6 +1071,11 @@ def landing(idx: dict[str, Any], groups_: list[Group], sweeps: list[SweepCompari
                   ("What the other simulators got wrong", S.REFERENCE_FAILURES),
                   ("Status", STATUS_PAGE), ("Glossary", GLOSSARY_PAGE),
                   ("All results as JSON", S.INDEX_JSON))), ""]
+    key = key_table(idx, groups_)
+    if key:
+        lines += ["## The simulators", "", "BioNetGen comes in several programs, and BNGsim "
+                  "has two network-free methods, so every page names each one the same "
+                  "way:", "", *key, ""]
     if suites:
         lines += ["## Correctness", "", _correctness_lead(suites), "", JUDGING, "",
                   *S._table(SIMULATOR_HEADER, "llrrrrr",
@@ -1064,7 +1147,7 @@ def landing(idx: dict[str, Any], groups_: list[Group], sweeps: list[SweepCompari
 def _detail_table(g: Group, measure: str) -> list[str]:
     """One comparison's times, model by model: one number per cell, the fastest in
     bold, a wrong answer marked; BNGsim's speedup over each column at the foot."""
-    header = ["model", "BNGsim", *(COLUMNS[c] for c in g.columns)]
+    header = ["model", g.label(BNGSIM), *(g.label(c) for c in g.columns)]
     rows = []
     for line in g.lines:
         times = [line.bngsim.get(measure) or Time(state="–"),
@@ -1263,9 +1346,10 @@ def status_page(idx: dict[str, Any], seen: str, version: str | None) -> str:
 
 GLOSSARY = (
     ("BNGsim", "The simulator these benchmarks test (the Python package `bngsim`)."),
-    ("Reference simulator", "Any other simulator that runs the same model: BioNetGen's "
-                            "run_network and NFsim, BioNetGen 3 (BNG3), libRoadRunner, "
-                            "COPASI, AMICI; for fitting, PyBioNetFit with BioNetGen."),
+    ("Reference simulator", "Any other simulator that runs the same model: BioNetGen 2 "
+                            "(run_network), BioNetGen 2 (NFsim), BioNetGen 3, libRoadRunner, "
+                            "COPASI, AMICI; for fitting, PyBioNetFit + BioNetGen 2. The "
+                            "front page's key says what each is and how it is timed."),
     ("Suite", "A set of about 10 published models tested one way, for example ODE "
               "simulation of SBML files (ode-sbml)."),
     ("Test", "One model run with BNGsim and every reference simulator that can run it, "
@@ -1290,8 +1374,8 @@ GLOSSARY = (
     ("Repeat run", "One run of a model that is already loaded and, where the simulator "
                    "compiles models, compiled: what a fit or a parameter scan repeats. "
                    "The time is the median of repeated runs after one untimed run. A "
-                   "simulator that cannot keep a model loaded (run_network, BNG3, "
-                   "standalone NFsim) pays its start-up in every run."),
+                   "simulator that cannot keep a model loaded (BioNetGen 2 (run_network), "
+                   "BioNetGen 3, BioNetGen 2 (NFsim)) pays its start-up in every run."),
     ("One run from scratch", "Loading the model, compiling it where the simulator does, "
                              "and running it once; for a BioNetGen model, the network "
                              "generation by BNG2.pl that every simulator reading it needs "

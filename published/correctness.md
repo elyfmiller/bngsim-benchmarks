@@ -15,13 +15,13 @@ The table below gives the results of every simulator in the same tests. A simula
 | simulator | version | tests | correct | wrong answer | did not converge | crash | too slow | unsupported |
 |---|---|--:|--:|--:|--:|--:|--:|--:|
 | **BNGsim** | 0.20.0 | 185 | 185 | 0 | 0 | 0 | 0 | 0 |
-| BioNetGen run_network | 2.9.5 | 110 | 110 | 0 | 0 | 0 | 0 | 0 |
+| BioNetGen 2 (run_network) | 2.9.5 | 110 | 110 | 0 | 0 | 0 | 0 | 0 |
 | libRoadRunner | 2.12.0 | 100 | 88 | 10 | 2 | 0 | 0 | 0 |
 | COPASI | 4.49.313 | 98 | 76 | 6 | 8 | 2 | 6 | 0 |
 | AMICI | 1.3.0 | 95 | 88 | 2 | 1 | 0 | 4 | 0 |
-| NFsim | 2.0.1 | 40 | 40 | 0 | 0 | 0 | 0 | 0 |
-| BioNetGen 3 (BNG3) | 3.0.0a1 | 19 | 17 | 0 | 1 | 1 | 0 | 0 |
-| PyBioNetFit + BioNetGen | 2.9.5 | 10 | 10 | 0 | 0 | 0 | 0 | 0 |
+| BioNetGen 2 (NFsim) | 2.0.1 | 40 | 40 | 0 | 0 | 0 | 0 | 0 |
+| BioNetGen 3 | 3.0.0a1 | 19 | 17 | 0 | 1 | 1 | 0 | 0 |
+| PyBioNetFit + BioNetGen 2 | 2.9.5 | 10 | 10 | 0 | 0 | 0 | 0 | 0 |
 
 A simulator is run only in the tests to which it applies; for example, an SBML simulator is not run on a BioNetGen XML file. Each reference simulator's answer is compared with BNGsim's. Correct means that the two agreed and the test's answer stands: every simulator that gave an answer agreed, or the one that disagreed was outvoted by two that agreed. Wrong answer means that the simulator was the one outvoted, that a review traced a disagreement to it, that it returned no value for a compared species or time, or that its steady state failed our direct check of the model's rates of change. Did not converge means the solver ran and reported that it could not reach a result; crash means it died or raised an unexpected error; too slow means it returned nothing within its time budget. Unsupported means that the simulator, or our code for running it, cannot run the model or protocol faithfully. Each failure of a reference simulator is listed, with its report to the simulator's developers, in [reference-failures.md](reference-failures.md).
 
@@ -31,7 +31,7 @@ A simulator is run only in the tests to which it applies; for example, an SBML s
 
 This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or BioNetGen simulating the model, on curated fitting problems from BNGL-Models. 10 models, 10 tests. BNGsim was correct in 10 of 10. Full record: [bngsim-0.20.0-ffa0ddc5ec43](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | BNGsim | PyBioNetFit + BioNetGen |
+| model | BNGsim | PyBioNetFit + BioNetGen 2 |
 |---|:-:|:-:|
 | [Erickson 2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Erickson-2019/igf1r/igf1r.bngl) | ✓ | ✓ |
 | [Jaruszewicz-Blonska 2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | ✓ | ✓ |
@@ -63,7 +63,7 @@ The best objective value each whole fit found, with the same number of iteration
 
 This suite tests simulation with ordinary differential equations (ODEs) of reaction networks (.net files) that BioNetGen generates from published BNGL models. 10 models, 10 tests. BNGsim was correct in 10 of 10. Full record: [bngsim-0.20.0-ffa0ddc5ec43](ode-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | BNGsim | BioNetGen run_network | libRoadRunner | COPASI | AMICI | BioNetGen 3 (BNG3) |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | BioNetGen 3 |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | [Lang 2024](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Lipniacki 2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -80,7 +80,7 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 
 This suite tests ODE simulation of published SBML models, read as they are. 10 models, 10 tests. BNGsim was correct in 10 of 10. Full record: [bngsim-0.20.0-ffa0ddc5ec43](ode-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | BNGsim | BioNetGen run_network | libRoadRunner | COPASI | AMICI | BioNetGen 3 (BNG3) |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | BioNetGen 3 |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | [Yuraszeck 2010](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | [Pappalardo 2016](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -97,7 +97,7 @@ This suite tests ODE simulation of published SBML models, read as they are. 10 m
 
 This suite tests exact stochastic simulation (Gillespie's algorithm) of published SBML models, with amounts taken as molecule counts. 10 models, 10 tests. BNGsim was correct in 10 of 10. Full record: [bngsim-0.20.0-ffa0ddc5ec43](ssa-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | BNGsim | BioNetGen run_network | libRoadRunner | COPASI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI |
 |---|:-:|:-:|:-:|:-:|
 | [Evans 2008](https://raw.githubusercontent.com/sbmlteam/sbml-test-suite/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml) | ✓ | ✓ | ✓ | ✓ |
 | [Proctor 2012](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml) | ✓ | – | ✓ | ✓ |
@@ -114,7 +114,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of publishe
 
 This suite tests steady-state calculation for reaction networks (.net files) that BioNetGen generates from published BNGL models. Each model has two tests of the same BNGsim calculation. The amici-direct test adds AMICI's two Newton-solver modes to the reference simulators of the other test. 10 models, 20 tests (10 amici-direct, 10 integration). BNGsim was correct in 20 of 20. Full record: [bngsim-0.20.0-ffa0ddc5ec43](ss-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | setting | BNGsim | BioNetGen run_network | libRoadRunner | COPASI | AMICI |
+| model | setting | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | [Gardner 2000](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | amici-direct | ✓ | ✓ | wrong answer | wrong answer | ✓ |
 |  | integration | ✓ | ✓ | wrong answer | wrong answer | ✓ |
@@ -141,7 +141,7 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 
 This suite tests steady-state calculation for published SBML models, read as they are. Each model has two tests of the same BNGsim calculation. The amici-direct test adds AMICI's two Newton-solver modes to the reference simulators of the other test. 10 models, 20 tests (10 amici-direct, 10 integration). BNGsim was correct in 20 of 20. Full record: [bngsim-0.20.0-ffa0ddc5ec43](ss-sbml/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | setting | BNGsim | BioNetGen run_network | libRoadRunner | COPASI | AMICI |
+| model | setting | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI |
 |---|---|:-:|:-:|:-:|:-:|:-:|
 | [Baker 2013](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml) | amici-direct | ✓ | ✓ | ✓ | ✓ | ✓ |
 |  | integration | ✓ | ✓ | ✓ | ✓ | ✓ |
@@ -168,7 +168,7 @@ This suite tests steady-state calculation for published SBML models, read as the
 
 This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction networks (.net files) that BioNetGen generates from published BNGL models. 10 models, 10 tests. BNGsim was correct in 10 of 10. Full record: [bngsim-0.20.0-ffa0ddc5ec43](ssa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | BNGsim | BioNetGen run_network | libRoadRunner | COPASI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI |
 |---|:-:|:-:|:-:|:-:|
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl) | ✓ | ✓ | ✓ | ✓ |
 | [McKane 2005](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/demographic_noise_predator_prey_cycles_mckane2005/demographic_noise_predator_prey_cycles_mckane2005.bngl) | ✓ | ✓ | ✓ | ✓ |
@@ -185,7 +185,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction
 
 This suite tests partial scaling (PSA), an approximate stochastic method, on reaction networks (.net files) that BioNetGen generates from published BNGL models. 10 models, 10 tests. BNGsim was correct in 10 of 10. Full record: [bngsim-0.20.0-ffa0ddc5ec43](psa-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | BNGsim | BioNetGen run_network |
+| model | BNGsim | BioNetGen 2 (run_network) |
 |---|:-:|:-:|
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl) | ✓ | ✓ |
 | [Samoilov 2005](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/noise_induced_bistable_futile_cycle_samoilov2005/noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair.bngl) | ✓ | ✓ |
@@ -202,7 +202,7 @@ This suite tests partial scaling (PSA), an approximate stochastic method, on rea
 
 This suite tests forward sensitivity analysis of reaction networks (.net files) that BioNetGen generates from published BNGL models. This method computes the derivatives of a model's solution with respect to its parameters by solving extra equations along with the model. Sensitivities are computed for every independent parameter (auto) and, where the original study fitted fewer than 10 parameters, separately for those (fitted). 10 models, 15 tests (10 auto, 5 fitted). BNGsim was correct in 15 of 15. Full record: [bngsim-0.20.0-ffa0ddc5ec43](sens-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | setting | BNGsim | BioNetGen run_network | COPASI | AMICI |
+| model | setting | BNGsim | BioNetGen 2 (run_network) | COPASI | AMICI |
 |---|---|:-:|:-:|:-:|:-:|
 | [Jaruszewicz-Blonska 2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | auto | ✓ | ✓ | wrong answer | ✓ |
 | [Erickson 2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | auto | ✓ | ✓ | crash | ✓ |
@@ -258,7 +258,7 @@ This suite tests forward sensitivity analysis of SBML models from the PEtab benc
 
 This suite tests network-free simulation of multivalent aggregation models, read from the BioNetGen XML files generated from published BNGL models. Network-free simulation applies the rules of a model directly, without generating its reaction network. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. 10 models, 20 tests (10 nf_exact, 10 nf_reject). BNGsim was correct in 20 of 20. Full record: [bngsim-0.20.0-ffa0ddc5ec43](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | setting | BNGsim | BioNetGen run_network | NFsim |
+| model | setting | BNGsim | BioNetGen 2 (run_network) | BioNetGen 2 (NFsim) |
 |---|---|:-:|:-:|:-:|
 | [Goldstein 1980](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | nf_exact | ✓ | – | ✓ |
 |  | nf_reject | ✓ | – | ✓ |
@@ -285,7 +285,7 @@ This suite tests network-free simulation of multivalent aggregation models, read
 
 This suite tests network-free simulation of signaling and gene circuit models, read from the BioNetGen XML files generated from published BNGL models. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. 10 models, 20 tests (10 nf_exact, 10 nf_reject). BNGsim was correct in 20 of 20. Full record: [bngsim-0.20.0-ffa0ddc5ec43](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
-| model | setting | BNGsim | BioNetGen run_network | NFsim |
+| model | setting | BNGsim | BioNetGen 2 (run_network) | BioNetGen 2 (NFsim) |
 |---|---|:-:|:-:|:-:|
 | [Dushek 2011](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | nf_exact | ✓ | ✓ | ✓ |
 |  | nf_reject | ✓ | ✓ | ✓ |

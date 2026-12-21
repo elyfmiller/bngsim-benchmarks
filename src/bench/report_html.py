@@ -227,7 +227,8 @@ def _detail_tables(g: P.Group) -> str:
                 else f"({escape(meaning)}, {escape(g.unit_for(m))})")
         out.append(f"<h4>{'Time' if g.capability == 'fit' else escape(title)} "
                    f"<span class=\"mute\">{what}</span></h4>"
-                   + _table(["model", "BNGsim", *(P.COLUMNS[c] for c in g.columns)], rows,
+                   + _table(["model", g.label(P.BNGSIM), *(g.label(c) for c in g.columns)],
+                            rows,
                             align="l" + "r" * (1 + len(g.columns)), foot=foot))
     return "".join(out)
 
@@ -276,6 +277,13 @@ def report(idx: dict[str, Any], published: Path | None, snaps: dict[Path, S.Snap
         b.append(_p(f"We have not yet run {S._join(hidden)} with bngsim {version}, so "
                     f"{'its results are' if len(hidden) == 1 else 'their results are'} not "
                     "shown.", "ink2"))
+    key = P.key_rows(idx, groups)
+    if key:
+        b.append(_p("BioNetGen comes in several programs, and BNGsim has two network-free "
+                    "methods, so every table names each one the same way:")
+                 + _table(["name on these pages", "version", "what it is", "how it is timed"],
+                          [[escape(c) for c in r] for r in key], sortable=False)
+                 + _p(P.NOT_RUN, "note"))
     nav = [("correctness", "Correctness"), ("speed", "Speed"),
            *([("sweeps", "Sweeps")] if comps else []), ("suites", "Suites, model by model"),
            ("glossary", "Glossary")]

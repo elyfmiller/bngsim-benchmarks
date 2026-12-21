@@ -6,17 +6,17 @@ How to read the speedup at the foot of each table: each number is how many times
 
 A cell without a time says why: too slow (the simulator did not finish within its time limit), crash, did not converge, unsupported (the simulator, or our code for running it, cannot run the model faithfully), withheld (BNGsim's answer had not passed its check when the timing ran), or – (the simulator does not apply to the model). A ✗ marks the time of a wrong answer, which is never compared.
 
-Contents: [fit-net (objective at 21 fixed points)](#fit-net-parameter-fitting-with-pybionetfit-objective-at-21-fixed-points) · [fit-net (one whole fit)](#fit-net-parameter-fitting-with-pybionetfit-one-whole-fit) · [ode-net](#ode-net-ode-simulation-of-bionetgen-networks-net) · [ode-sbml](#ode-sbml-ode-simulation-of-sbml-models) · [ssa-sbml](#ssa-sbml-exact-stochastic-simulation-ssa-of-sbml-models) · [ss-net](#ss-net-steady-states-of-net-networks) · [ss-sbml](#ss-sbml-steady-states-of-sbml-models) · [ssa-net](#ssa-net-exact-stochastic-simulation-ssa-of-net-networks) · [psa-net](#psa-net-partial-scaling-stochastic-simulation-psa-of-net-networks) · [sens-net](#sens-net-forward-sensitivities-of-net-networks) · [sens-net (gradient)](#sens-net-gradient-of-a-log-likelihood-net-networks) · [ode-antimony](#ode-antimony-ode-simulation-of-antimony-models) · [sens-sbml](#sens-sbml-forward-sensitivities-of-sbml-models) · [nf-xml-aggregation (RuleMonkey method)](#nf-xml-aggregation-network-free-simulation-of-aggregation-models-rulemonkey-method) · [nf-xml-aggregation (built-in NFsim method)](#nf-xml-aggregation-network-free-simulation-of-aggregation-models-built-in-nfsim-method) · [nf-xml-signaling (RuleMonkey method)](#nf-xml-signaling-network-free-simulation-of-signaling-models-rulemonkey-method) · [nf-xml-signaling (built-in NFsim method)](#nf-xml-signaling-network-free-simulation-of-signaling-models-built-in-nfsim-method) · [Sweeps](#sweeps) · [Parameter sharding](#parameter-sharding)
+Contents: [fit-net (objective at 21 fixed points)](#fit-net-parameter-fitting-pybionetfit-with-bngsim-against-pybionetfit-with-bionetgen-2-objective-at-21-fixed-points) · [fit-net (one whole fit)](#fit-net-parameter-fitting-pybionetfit-with-bngsim-against-pybionetfit-with-bionetgen-2-one-whole-fit) · [ode-net](#ode-net-ode-simulation-of-bionetgen-networks-net) · [ode-sbml](#ode-sbml-ode-simulation-of-sbml-models) · [ssa-sbml](#ssa-sbml-exact-stochastic-simulation-ssa-of-sbml-models) · [ss-net](#ss-net-steady-states-of-net-networks) · [ss-sbml](#ss-sbml-steady-states-of-sbml-models) · [ssa-net](#ssa-net-exact-stochastic-simulation-ssa-of-net-networks) · [psa-net](#psa-net-partial-scaling-stochastic-simulation-psa-of-net-networks) · [sens-net](#sens-net-forward-sensitivities-of-net-networks) · [sens-net (gradient)](#sens-net-gradient-of-a-log-likelihood-net-networks) · [ode-antimony](#ode-antimony-ode-simulation-of-antimony-models) · [sens-sbml](#sens-sbml-forward-sensitivities-of-sbml-models) · [nf-xml-aggregation (RuleMonkey in BNGsim)](#nf-xml-aggregation-network-free-simulation-of-aggregation-models-rulemonkey-in-bngsim) · [nf-xml-aggregation (NFsim built into BNGsim)](#nf-xml-aggregation-network-free-simulation-of-aggregation-models-nfsim-built-into-bngsim) · [nf-xml-signaling (RuleMonkey in BNGsim)](#nf-xml-signaling-network-free-simulation-of-signaling-models-rulemonkey-in-bngsim) · [nf-xml-signaling (NFsim built into BNGsim)](#nf-xml-signaling-network-free-simulation-of-signaling-models-nfsim-built-into-bngsim) · [Sweeps](#sweeps) · [Parameter sharding](#parameter-sharding)
 
 ## Suites
 
-### fit-net: parameter fitting with PyBioNetFit (objective at 21 fixed points)
+### fit-net: parameter fitting: PyBioNetFit with BNGsim against PyBioNetFit with BioNetGen 2 (objective at 21 fixed points)
 
 This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or BioNetGen simulating the model, on curated fitting problems from BNGL-Models. Full record: [bngsim-0.20.0-ffa0ddc5ec43](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
 **Time** per evaluation of the objective:
 
-| model | BNGsim | run_network |
+| model | PyBioNetFit + BNGsim | PyBioNetFit + BioNetGen 2 |
 |---|--:|--:|
 | [Erickson 2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Erickson-2019/igf1r/igf1r.bngl) | **146 ms** | 2.62 s |
 | [Jaruszewicz-Blonska 2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | **74.9 ms** | 1.37 s |
@@ -33,13 +33,13 @@ This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or BioN
 Both columns run PyBioNetFit, the same fitting program: with BNGsim, or with BioNetGen (run_network) simulating the model.
 
 
-### fit-net: parameter fitting with PyBioNetFit (one whole fit)
+### fit-net: parameter fitting: PyBioNetFit with BNGsim against PyBioNetFit with BioNetGen 2 (one whole fit)
 
 This suite tests parameter fitting with PyBioNetFit (PyBNF), with BNGsim or BioNetGen simulating the model, on curated fitting problems from BNGL-Models. Full record: [bngsim-0.20.0-ffa0ddc5ec43](fit-net/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
 **Time** per fit:
 
-| model | BNGsim | run_network |
+| model | PyBioNetFit + BNGsim | PyBioNetFit + BioNetGen 2 |
 |---|--:|--:|
 | [Erickson 2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Erickson-2019/igf1r/igf1r.bngl) | **19.2 min** | 3.54 h |
 | [Jaruszewicz-Blonska 2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | **20.3 min** | 2.53 h |
@@ -62,7 +62,7 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per run:
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | BioNetGen 3 |
 |---|--:|--:|--:|--:|--:|--:|
 | [Lang 2024](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl) | **3.14 ms** | 27.7 ms | 4.78 ms | 53.4 ms | 10.2 ms | 203 ms |
 | [Lipniacki 2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | 4.64 ms | 36.8 ms | **4.51 ms** | 38.1 ms | 7.59 ms | 39.4 ms |
@@ -79,7 +79,7 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | BioNetGen 3 |
 |---|--:|--:|--:|--:|--:|--:|
 | [Lang 2024](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl) | 1.12 s | 784 ms | **784 ms** | 946 ms | 28.7 s | 1.10 s |
 | [Lipniacki 2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | 1.85 s | **1.33 s** | 1.45 s | 1.56 s | 31.6 s | 1.34 s |
@@ -95,7 +95,7 @@ This suite tests simulation with ordinary differential equations (ODEs) of react
 
 </details>
 
-BNG3 and run_network cannot keep a model loaded between runs: each of their runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) and BioNetGen 3 cannot keep a model loaded between runs: each of their runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 
 ### ode-sbml: ODE simulation of SBML models
@@ -104,7 +104,7 @@ This suite tests ODE simulation of published SBML models, read as they are. Full
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per run:
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | BioNetGen 3 |
 |---|--:|--:|--:|--:|--:|--:|
 | [Yuraszeck 2010](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml) | **2.80 ms** | 126 ms | 4.55 ms | 57.2 ms | 7.34 ms | 794 ms |
 | [Pappalardo 2016](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | 6.22 ms | 172 ms | **5.53 ms** | 48.2 ms | 11.2 ms | 947 ms |
@@ -121,7 +121,7 @@ This suite tests ODE simulation of published SBML models, read as they are. Full
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | BioNetGen 3 |
 |---|--:|--:|--:|--:|--:|--:|
 | [Yuraszeck 2010](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000542/BIOMD0000000542_url.xml) | 258 ms | **129 ms** | 130 ms | 396 ms | 30.1 s | 860 ms |
 | [Pappalardo 2016](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | 213 ms | 264 ms | **139 ms** | 304 ms | 27.9 s | 1.03 s |
@@ -137,7 +137,7 @@ This suite tests ODE simulation of published SBML models, read as they are. Full
 
 </details>
 
-BNG3 and run_network cannot keep a model loaded between runs: each of their runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) and BioNetGen 3 cannot keep a model loaded between runs: each of their runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 
 ### ssa-sbml: exact stochastic simulation (SSA) of SBML models
@@ -146,7 +146,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of publishe
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | run_network | libRoadRunner | COPASI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI |
 |---|--:|--:|--:|--:|
 | [Evans 2008](https://raw.githubusercontent.com/sbmlteam/sbml-test-suite/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml) | 391 µs | 12.2 ms | **327 µs** | 394 µs |
 | [Proctor 2012](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml) | 748 ms | – | **393 ms** | 1.19 s |
@@ -163,7 +163,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of publishe
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | run_network | libRoadRunner | COPASI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI |
 |---|--:|--:|--:|--:|
 | [Evans 2008](https://raw.githubusercontent.com/sbmlteam/sbml-test-suite/473e119dd57226c3a7a729d598f9007f06f781c3/cases/stochastic/00035/00035-sbml-l3v2.xml) | **52.7 ms** | 1.29 s | 63.3 ms | 74.5 ms |
 | [Proctor 2012](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000462/BIOMD0000000462_url.xml) | 15.9 s | – | **7.82 s** | 23.9 s |
@@ -179,7 +179,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of publishe
 
 </details>
 
-run_network cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 
 ### ss-net: steady states of .net networks
@@ -188,7 +188,7 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per run:
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI |
 |---|--:|--:|--:|--:|--:|
 | [Gardner 2000](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | **157 ms** | 1.36 s | wrong answer | wrong answer | 283 ms |
 | [Dreisigmeyer 2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl) | 111 ms | 1.64 s | **79.0 ms** | 190 ms | 135 ms |
@@ -205,7 +205,7 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI |
 |---|--:|--:|--:|--:|--:|
 | [Gardner 2000](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl) | **1.28 s** | 2.10 s | wrong answer | wrong answer | 28.9 s |
 | [Dreisigmeyer 2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl) | 1.14 s | 2.27 s | **805 ms** | 891 ms | 28.4 s |
@@ -221,7 +221,7 @@ This suite tests steady-state calculation for reaction networks (.net files) tha
 
 </details>
 
-run_network cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 AMICI is run in its default mode, which integrates to the steady state; its Newton-solver modes are on the suite's own page.
 
@@ -232,7 +232,7 @@ This suite tests steady-state calculation for published SBML models, read as the
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per run:
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI |
 |---|--:|--:|--:|--:|--:|
 | [Baker 2013](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml) | 26.5 ms | 265 ms | **16.9 ms** | 28.5 ms | 26.8 ms |
 | [Tyson 2003 (negative feedback)](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000309/BIOMD0000000309_url.xml) | 13.6 ms | 216 ms | 208 ms | 18.9 ms | **12.0 ms** |
@@ -249,7 +249,7 @@ This suite tests steady-state calculation for published SBML models, read as the
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
-| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI |
 |---|--:|--:|--:|--:|--:|
 | [Baker 2013](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml) | **76.0 ms** | 260 ms | 82.1 ms | 79.3 ms | 24.3 s |
 | [Tyson 2003 (negative feedback)](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000309/BIOMD0000000309_url.xml) | **101 ms** | 288 ms | 598 ms | 103 ms | 31.1 s |
@@ -265,7 +265,7 @@ This suite tests steady-state calculation for published SBML models, read as the
 
 </details>
 
-run_network cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 AMICI is run in its default mode, which integrates to the steady state; its Newton-solver modes are on the suite's own page.
 
@@ -276,7 +276,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | run_network | libRoadRunner | COPASI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI |
 |---|--:|--:|--:|--:|
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl) | **401 µs** | 12.8 ms | 561 µs | 1.37 ms |
 | [McKane 2005](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/demographic_noise_predator_prey_cycles_mckane2005/demographic_noise_predator_prey_cycles_mckane2005.bngl) | **25.9 ms** | 117 ms | 42.4 ms | 50.9 ms |
@@ -293,7 +293,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | run_network | libRoadRunner | COPASI |
+| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI |
 |---|--:|--:|--:|--:|
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl) | **686 ms** | 1.97 s | 696 ms | 780 ms |
 | [McKane 2005](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/demographic_noise_predator_prey_cycles_mckane2005/demographic_noise_predator_prey_cycles_mckane2005.bngl) | 1.21 s | 1.93 s | **1.03 s** | 1.15 s |
@@ -309,7 +309,7 @@ This suite tests exact stochastic simulation (Gillespie's algorithm) of reaction
 
 </details>
 
-run_network cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 
 ### psa-net: partial-scaling stochastic simulation (PSA) of .net networks
@@ -318,7 +318,7 @@ This suite tests partial scaling (PSA), an approximate stochastic method, on rea
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | run_network |
+| model | BNGsim | BioNetGen 2 (run_network) |
 |---|--:|--:|
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl), N_c = 10 | **2.84 ms** | 16.4 ms |
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl), N_c = 30 | **2.91 ms** | 17.1 ms |
@@ -375,7 +375,7 @@ This suite tests partial scaling (PSA), an approximate stochastic method, on rea
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | run_network |
+| model | BNGsim | BioNetGen 2 (run_network) |
 |---|--:|--:|
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl), N_c = 10 | **960 ms** | 2.38 s |
 | [Lin 2016](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl), N_c = 30 | **966 ms** | 2.33 s |
@@ -431,7 +431,7 @@ This suite tests partial scaling (PSA), an approximate stochastic method, on rea
 
 </details>
 
-run_network cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
 Each line is one model at one population level N_c, both simulators running PSA at that level; a time is compared only where the two simulators' answers agreed.
 
@@ -442,7 +442,7 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per run:
 
-| model | BNGsim | run_network | COPASI | AMICI |
+| model | BNGsim | BioNetGen 2 (run_network) | COPASI | AMICI |
 |---|--:|--:|--:|--:|
 | [Jaruszewicz-Blonska 2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | **15.5 ms** | 277 ms | wrong answer | 31.3 ms |
 | [Erickson 2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | **10.5 ms** | 235 ms | crash | 28.0 ms |
@@ -464,7 +464,7 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one run</summary>
 
-| model | BNGsim | run_network | COPASI | AMICI |
+| model | BNGsim | BioNetGen 2 (run_network) | COPASI | AMICI |
 |---|--:|--:|--:|--:|
 | [Jaruszewicz-Blonska 2023](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl) | 2.71 s | **1.11 s** | wrong answer | 32.1 s |
 | [Erickson 2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl) | 4.26 s | **1.47 s** | crash | 30.1 s |
@@ -485,9 +485,9 @@ This suite tests forward sensitivity analysis of reaction networks (.net files) 
 
 </details>
 
-run_network cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
+BioNetGen 2 (run_network) cannot keep a model loaded between runs: each of its runs starts the program again or reads the model file again, as its users run it, and its repeat-run time includes that.
 
-run_network has no forward sensitivities of its own here, so its time is that of central finite differences: 2N of its plain runs for N parameters, which is how its users get the same derivatives.
+BioNetGen 2 (run_network) has no forward sensitivities of its own here, so its time is that of central finite differences: 2N of its plain runs for N parameters, which is how its users get the same derivatives.
 
 
 ### sens-net: gradient of a log-likelihood, .net networks
@@ -622,13 +622,13 @@ This suite tests forward sensitivity analysis of SBML models from the PEtab benc
 libRoadRunner has no forward sensitivities of its own here, so its time is that of central finite differences: 2N of its plain runs for N parameters, which is how its users get the same derivatives.
 
 
-### nf-xml-aggregation: network-free simulation of aggregation models (RuleMonkey method)
+### nf-xml-aggregation: network-free simulation of aggregation models (RuleMonkey in BNGsim)
 
 This suite tests network-free simulation of multivalent aggregation models, read from the BioNetGen XML files generated from published BNGL models. Network-free simulation applies the rules of a model directly, without generating its reaction network. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. Full record: [bngsim-0.20.0-ffa0ddc5ec43](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | NFsim |
+| model | BNGsim (RuleMonkey) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Goldstein 1980](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | **275 ms** | 633 ms |
 | [Rubenstein 2007](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl) | 14.1 s | **7.91 s** |
@@ -645,7 +645,7 @@ This suite tests network-free simulation of multivalent aggregation models, read
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | NFsim |
+| model | BNGsim (RuleMonkey) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Goldstein 1980](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | **6.40 s** | 10.2 s |
 | [Rubenstein 2007](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl) | 28.7 s | **15.8 s** |
@@ -661,16 +661,16 @@ This suite tests network-free simulation of multivalent aggregation models, read
 
 </details>
 
-Standalone NFsim is run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim runs in the same process throughout.
+BioNetGen 2 (NFsim) is the standalone NFsim program, run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim's two methods run in the same process throughout.
 
 
-### nf-xml-aggregation: network-free simulation of aggregation models (built-in NFsim method)
+### nf-xml-aggregation: network-free simulation of aggregation models (NFsim built into BNGsim)
 
 This suite tests network-free simulation of multivalent aggregation models, read from the BioNetGen XML files generated from published BNGL models. Network-free simulation applies the rules of a model directly, without generating its reaction network. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. Full record: [bngsim-0.20.0-ffa0ddc5ec43](nf-xml-aggregation/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | NFsim |
+| model | BNGsim (NFsim) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Goldstein 1980](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | **273 ms** | 511 ms |
 | [Rubenstein 2007](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl) | 8.56 s | **7.84 s** |
@@ -687,7 +687,7 @@ This suite tests network-free simulation of multivalent aggregation models, read
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | NFsim |
+| model | BNGsim (NFsim) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Goldstein 1980](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | **6.41 s** | 10.1 s |
 | [Rubenstein 2007](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl) | 19.7 s | **15.7 s** |
@@ -703,16 +703,16 @@ This suite tests network-free simulation of multivalent aggregation models, read
 
 </details>
 
-Standalone NFsim is run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim runs in the same process throughout.
+BioNetGen 2 (NFsim) is the standalone NFsim program, run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim's two methods run in the same process throughout.
 
 
-### nf-xml-signaling: network-free simulation of signaling models (RuleMonkey method)
+### nf-xml-signaling: network-free simulation of signaling models (RuleMonkey in BNGsim)
 
 This suite tests network-free simulation of signaling and gene circuit models, read from the BioNetGen XML files generated from published BNGL models. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. Full record: [bngsim-0.20.0-ffa0ddc5ec43](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | NFsim |
+| model | BNGsim (RuleMonkey) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Dushek 2011](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | **28.4 ms** | 535 ms |
 | [Cortes 2017](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl) | 1.01 s | **876 ms** |
@@ -729,7 +729,7 @@ This suite tests network-free simulation of signaling and gene circuit models, r
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | NFsim |
+| model | BNGsim (RuleMonkey) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Dushek 2011](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | **3.72 s** | 59.7 s |
 | [Cortes 2017](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl) | 22.0 s | **17.6 s** |
@@ -745,16 +745,16 @@ This suite tests network-free simulation of signaling and gene circuit models, r
 
 </details>
 
-Standalone NFsim is run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim runs in the same process throughout.
+BioNetGen 2 (NFsim) is the standalone NFsim program, run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim's two methods run in the same process throughout.
 
 
-### nf-xml-signaling: network-free simulation of signaling models (built-in NFsim method)
+### nf-xml-signaling: network-free simulation of signaling models (NFsim built into BNGsim)
 
 This suite tests network-free simulation of signaling and gene circuit models, read from the BioNetGen XML files generated from published BNGL models. Each model is tested with both of BNGsim's network-free methods: nf_reject, which uses the NFsim code built into BNGsim, and nf_exact, which uses the built-in RuleMonkey code. Full record: [bngsim-0.20.0-ffa0ddc5ec43](nf-xml-signaling/bngsim-0.20.0-ffa0ddc5ec43/README.md).
 
 **Repeat runs** (the model already loaded and, where the simulator compiles it, compiled), per trajectory:
 
-| model | BNGsim | NFsim |
+| model | BNGsim (NFsim) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Dushek 2011](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | **75.2 ms** | 481 ms |
 | [Cortes 2017](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl) | **796 ms** | 883 ms |
@@ -771,7 +771,7 @@ This suite tests network-free simulation of signaling and gene circuit models, r
 <details>
 <summary>One run from scratch (load the model, compile it where the simulator does, and run it once), for one ensemble of trajectories</summary>
 
-| model | BNGsim | NFsim |
+| model | BNGsim (NFsim) | BioNetGen 2 (NFsim) |
 |---|--:|--:|
 | [Dushek 2011](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | **8.56 s** | 35.7 s |
 | [Cortes 2017](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl) | **16.9 s** | 17.4 s |
@@ -787,20 +787,20 @@ This suite tests network-free simulation of signaling and gene circuit models, r
 
 </details>
 
-Standalone NFsim is run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim runs in the same process throughout.
+BioNetGen 2 (NFsim) is the standalone NFsim program, run the way its users run it: BNG2.pl starts it as a new process for each trajectory, so its time includes that start-up. BNGsim's two methods run in the same process throughout.
 
 
 ## Sweeps
 
 A sweep compares BNGsim with another simulator, or compares two settings of BNGsim, on every model in a large collection (a corpus), such as BioModels. Sweeps are not counted in the totals above. In each timing figure, a point is one model on which the two answers agreed, and the axes are logarithmic. Where an axis label says start-up included, the simulator was started as a new process for each run, and its time includes that start-up. The table below the figures lists the sweeps.
 
-**BNGsim compared with BioNetGen 2 (run_network and NFsim).** Sweeps: bngsim-nfsim, bngsim-run_network and bngsim-run_network-ssa.
+**BNGsim compared with BioNetGen 2 (run_network, and NFsim).** Sweeps: bngsim-nfsim, bngsim-run_network and bngsim-run_network-ssa.
 
-![BNGsim compared with BioNetGen 2 (run_network and NFsim)](sweeps/figures/legacy-parity.svg)
+![BNGsim compared with BioNetGen 2 (run_network, and NFsim)](sweeps/figures/legacy-parity.svg)
 
-**BNGsim compared with BioNetGen 3 (BNG3).** Sweeps: bngsim-bng3-net and bngsim-bng3-sbml.
+**BNGsim compared with BioNetGen 3.** Sweeps: bngsim-bng3-net and bngsim-bng3-sbml.
 
-![BNGsim compared with BioNetGen 3 (BNG3)](sweeps/figures/bng3-parity.svg)
+![BNGsim compared with BioNetGen 3](sweeps/figures/bng3-parity.svg)
 
 **BNGsim compared with libRoadRunner.** Sweeps: rr-antimony, rr-net and rr-sbml.
 
@@ -814,9 +814,9 @@ A sweep compares BNGsim with another simulator, or compares two settings of BNGs
 
 ![BNGsim compared with AMICI](sweeps/figures/amici-parity.svg)
 
-**BNGsim's network-free methods compared with each other and with NFsim.** Sweep: rm-nfsim.
+**BNGsim (RuleMonkey) compared with BNGsim (NFsim) and BioNetGen 2 (NFsim).** Sweep: rm-nfsim.
 
-![BNGsim's network-free methods compared with each other and with NFsim](sweeps/figures/network-free.svg)
+![BNGsim (RuleMonkey) compared with BNGsim (NFsim) and BioNetGen 2 (NFsim)](sweeps/figures/network-free.svg)
 
 **BNGsim's default settings compared with the alternatives.** Sweeps: settings-ode-net, settings-ode-sbml, settings-sens-net and settings-sens-sbml.
 
