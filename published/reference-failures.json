@@ -2,7 +2,7 @@
  "schema": 1,
  "generated_by": "bench publish --index",
  "pins": {
-  "bngsim": "0.20.0",
+  "bngsim": "0.21.0",
   "roadrunner": "2.12.0",
   "copasi": "4.49.313",
   "amici": "1.3.0",
@@ -18,8 +18,8 @@
   },
   "pybnf": {
    "pybnf": "1.8.2",
-   "bngsim": "0.20.0",
-   "bngsim_build": "ffa0ddc5ec43",
+   "bngsim": "0.21.0",
+   "bngsim_build": "9396728b2e36",
    "roadrunner": "2.12.0"
   }
  },
