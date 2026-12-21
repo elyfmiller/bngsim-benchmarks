@@ -1462,11 +1462,14 @@ def _bump_script(partition: str) -> str:
         'echo "== fetch-bionetgen"; pixi run --frozen bench fetch-bionetgen || exit 5',
         f'echo "== doctor ({partition})"',
         f"pixi run --frozen bench doctor > $S/doctor-{partition}.txt 2>&1",
-        'echo "== unit tests"',
-        "pixi run --frozen test > $S/tests.txt 2>&1; echo $? > $S/tests.rc",
+        # The published index first: the new pin makes every published suite out of
+        # date, so the pages the guard test checks (index.json, status.md) change with
+        # the bump, and the tests must see them as the bump commits them.
         'echo "== published index"',
         "pixi run --frozen bench publish --index > $S/publish-index.txt 2>&1 || "
         "pixi run --frozen bench publish --index --offline >> $S/publish-index.txt 2>&1",
+        'echo "== unit tests"',
+        "pixi run --frozen test > $S/tests.txt 2>&1; echo $? > $S/tests.rc",
         "exit 0", ""])
 
 
