@@ -237,3 +237,26 @@ def test_the_html_report_switches_the_simulator_compared_against(pages):
     # BNGsim's view shows without JavaScript; each other view waits for the selector.
     assert '<div data-base="bngsim">' in html and '<div data-base="amici" hidden>' in html
     assert "AMICI faster →" in html and "Above 1× means AMICI was faster" in html
+
+
+def test_every_simulator_has_one_name_and_its_key_says_how_it_is_timed(pages):
+    import csv
+    _, files = pages
+    front = files[summary.README]
+    # The BioNetGen programs and BNGsim's two network-free methods are told apart.
+    for name in ("BioNetGen 2 (run_network)", "BioNetGen 2 (NFsim)", "BioNetGen 3",
+                 "BNGsim (RuleMonkey)", "BNGsim (NFsim)"):
+        assert f"| {name} |" in front
+    assert P.NOT_RUN in front
+    # The key's "how it is timed" agrees with every timing row's role.
+    roles = {"run_network": "fresh subprocess", "nfsim": "fresh subprocess",
+             "bng3": "in-process, reads the .net in every run", "roadrunner": "warm, in-process",
+             "copasi": "warm, in-process", "amici": "warm, in-process"}
+    key = {fam: how for name, (fam, _, how) in P.KEY.items()}
+    assert "new process" in key["run_network"] and "new process" in key["nfsim"]
+    assert "reading the .net file again" in key["bng3"]
+    for path in PUBLISHED.glob("*/bngsim-*/timing.csv"):
+        for r in csv.DictReader(path.open()):
+            want = roles.get(r.get("engine") or "")
+            if want and r.get("role"):
+                assert r["role"].startswith(want), (path, r["engine"], r["role"])

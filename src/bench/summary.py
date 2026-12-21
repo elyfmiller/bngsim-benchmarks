@@ -524,9 +524,12 @@ SIM_RANK = ("wrong answer", "crash", "did not converge", "too slow", "not judged
 # References that are exact answers, not simulators: in no simulator's tally.
 ORACLES = ("analytic",)
 # Each reference simulator as the results page names it, by its family.
-SIMULATORS = {"run_network": "BioNetGen run_network", "roadrunner": "libRoadRunner",
-              "copasi": "COPASI", "amici": "AMICI", "nfsim": "NFsim",
-              "bng3": "BioNetGen 3 (BNG3)", "bionetgen": "PyBioNetFit + BioNetGen"}
+# One name for each, on every page: the toolkit, then the program where the toolkit has
+# more than one, so that BioNetGen 2's NFsim is never mistaken for the NFsim inside
+# BNGsim (present.KEY says what each is and how it is run).
+SIMULATORS = {"run_network": "BioNetGen 2 (run_network)", "roadrunner": "libRoadRunner",
+              "copasi": "COPASI", "amici": "AMICI", "nfsim": "BioNetGen 2 (NFsim)",
+              "bng3": "BioNetGen 3", "bionetgen": "PyBioNetFit + BioNetGen 2"}
 SIMULATOR_ORDER = ("run_network", "roadrunner", "copasi", "amici", "nfsim", "bng3",
                    "bionetgen")
 

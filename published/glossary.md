@@ -4,7 +4,7 @@ The words the pages in this directory use.
 
 **BNGsim**: The simulator these benchmarks test (the Python package `bngsim`).
 
-**Reference simulator**: Any other simulator that runs the same model: BioNetGen's run_network and NFsim, BioNetGen 3 (BNG3), libRoadRunner, COPASI, AMICI; for fitting, PyBioNetFit with BioNetGen.
+**Reference simulator**: Any other simulator that runs the same model: BioNetGen 2 (run_network), BioNetGen 2 (NFsim), BioNetGen 3, libRoadRunner, COPASI, AMICI; for fitting, PyBioNetFit + BioNetGen 2. The front page's key says what each is and how it is timed.
 
 **Suite**: A set of about 10 published models tested one way, for example ODE simulation of SBML files (ode-sbml).
 
@@ -24,7 +24,7 @@ The words the pages in this directory use.
 
 **Withheld**: A time not shown because BNGsim's answer had not yet passed its check when the timing ran.
 
-**Repeat run**: One run of a model that is already loaded and, where the simulator compiles models, compiled: what a fit or a parameter scan repeats. The time is the median of repeated runs after one untimed run. A simulator that cannot keep a model loaded (run_network, BNG3, standalone NFsim) pays its start-up in every run.
+**Repeat run**: One run of a model that is already loaded and, where the simulator compiles models, compiled: what a fit or a parameter scan repeats. The time is the median of repeated runs after one untimed run. A simulator that cannot keep a model loaded (BioNetGen 2 (run_network), BioNetGen 3, BioNetGen 2 (NFsim)) pays its start-up in every run.
 
 **One run from scratch**: Loading the model, compiling it where the simulator does, and running it once; for a BioNetGen model, the network generation by BNG2.pl that every simulator reading it needs is included too. What a single simulation costs.
 

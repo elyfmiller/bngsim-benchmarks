@@ -25,12 +25,12 @@ from .summary import _read_csv  # noqa: E402
 
 FIGURE_DIR = "figures"
 FIGURES = {
-    "legacy-parity.svg": "BNGsim compared with BioNetGen 2 (run_network and NFsim)",
-    "bng3-parity.svg": "BNGsim compared with BioNetGen 3 (BNG3)",
+    "legacy-parity.svg": "BNGsim compared with BioNetGen 2 (run_network, and NFsim)",
+    "bng3-parity.svg": "BNGsim compared with BioNetGen 3",
     "rr-parity.svg": "BNGsim compared with libRoadRunner",
     "copasi-parity.svg": "BNGsim compared with COPASI",
     "amici-parity.svg": "BNGsim compared with AMICI",
-    "network-free.svg": "BNGsim's network-free methods compared with each other and with NFsim",
+    "network-free.svg": "BNGsim (RuleMonkey) compared with BNGsim (NFsim) and BioNetGen 2 (NFsim)",
     "settings.svg": "BNGsim's default settings compared with the alternatives",
     "lapack-routing.svg": "The KLU sparse solver compared with dense solvers",
     "structure.svg": "Size and structure of the models in each corpus",
@@ -195,13 +195,13 @@ def _legacy(published: Path, version: str | None = None) -> str:
     panels = [
         ("bngsim-run_network", "other_solve_s", "bngsim_solve_s",
          "(a) bngsim-run_network: ODE",
-         "run_network time / solve, start-up included (s)", "BNGsim warm solve (s)"),
+         "BioNetGen 2 (run_network) time / solve, start-up included (s)", "BNGsim warm solve (s)"),
         ("bngsim-run_network-ssa", "other_solve_s", "bngsim_solve_s",
          "(b) bngsim-run_network-ssa: SSA",
-         "run_network time / replicate, start-up included (s)", "BNGsim time / replicate (s)"),
+         "BioNetGen 2 (run_network) time / replicate, start-up included (s)", "BNGsim time / replicate (s)"),
         ("bngsim-nfsim", "nfsim_solve_s", "nf_reject_solve_s",
          "(c) bngsim-nfsim: network-free",
-         "NFsim time / replicate, start-up included (s)", "BNGsim nf_reject time / replicate (s)"),
+         "BioNetGen 2 (NFsim) time / replicate, start-up included (s)", "BNGsim (NFsim) time / replicate (s)"),
     ]
     with plt.rc_context(RC):
         fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.6), constrained_layout=True)
@@ -224,7 +224,7 @@ def _bng3(published: Path, version: str | None = None) -> str:
             _scatter(ax, _points(_rows(published, sweep, version), "other_solve_s",
                                  "bngsim_solve_s"),
                      title=title,
-                     xlabel="BNG3 solve, reading the .net each run (s)",
+                     xlabel="BioNetGen 3 solve, reading the .net each run (s)",
                      ylabel="BNGsim warm solve (s)")
     return _svg(fig)
 
@@ -321,11 +321,11 @@ def _network_free(published: Path, version: str | None = None) -> str:
     panels = [
         (_points(rows, "nf_reject_solve_s", "nf_exact_solve_s"),
          "(a) rm-nfsim: BNGsim network-free engines",
-         "nf_reject time / replicate (s)", "nf_exact (RuleMonkey) time / replicate (s)"),
+         "BNGsim (NFsim) time / replicate (s)", "BNGsim (RuleMonkey) time / replicate (s)"),
         (_points(rows, "nfsim_solve_s", "nf_exact_solve_s"),
          "(b) rm-nfsim: standalone NFsim vs RuleMonkey",
-         "NFsim time / replicate, start-up included (s)",
-         "nf_exact (RuleMonkey) time / replicate (s)"),
+         "BioNetGen 2 (NFsim) time / replicate, start-up included (s)",
+         "BNGsim (RuleMonkey) time / replicate (s)"),
     ]
     limits = _limits([v for points in panels for pair in points[0] for v in pair])
     with plt.rc_context(RC):

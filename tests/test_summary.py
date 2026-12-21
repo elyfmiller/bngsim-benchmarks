@@ -116,7 +116,8 @@ def test_every_shown_suite_has_its_tables_on_the_correctness_and_timing_pages():
         assert f"({e['snapshot']}/README.md)" in timing
     # One time per cell, in readable units, the fastest in bold; a short model label
     # linking to its file, the id the link's title.
-    assert "| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |" in timing
+    assert ("| model | BNGsim | BioNetGen 2 (run_network) | libRoadRunner | COPASI | AMICI | "
+            "BioNetGen 3 |") in timing
     assert "| **3.14 ms** | 27.7 ms | 4.78 ms | 53.4 ms | 10.2 ms | 203 ms |" in timing
     assert "[Kirsch 2020 (binding)](https://raw.githubusercontent.com/" in correctness
     # A whole fit that BioNetGen did not finish within the job's limit says so.
@@ -182,7 +183,7 @@ def test_a_suite_table_has_no_column_for_a_simulator_that_never_applies():
     assert "| model | BNGsim | libRoadRunner | AMICI |" in sens_sbml
     # A simulator that applies to some members keeps its column.
     sens_net = timing[timing.index("\n### sens-net:"):]
-    assert "| model | BNGsim | run_network | COPASI | AMICI |" in sens_net
+    assert "| model | BNGsim | BioNetGen 2 (run_network) | COPASI | AMICI |" in sens_net
 
 
 def _sweep_rows(published: Path, sweep: str, rows: list[dict[str, str]], *,

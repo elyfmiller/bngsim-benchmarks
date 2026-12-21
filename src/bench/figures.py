@@ -74,7 +74,7 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison],
             if any(s.n for s in per.values()):
                 s = next(x for x in per.values() if x.n)
                 total = s.n + sum(s.missing.values()) + sum(s.bngsim_missing.values())
-                rows.append((f"{g.title}{P._qualifier(g)} · {P.NAMES[c]}",
+                rows.append((f"{g.title}{P._qualifier(g)} · {g.label(c)}",
                              f"{s.n}/{total}" if total != s.n else f"{s.n}", per, g, c))
     if not rows and not sweeps:
         return ""
@@ -154,7 +154,8 @@ def forest(groups: list[P.Group], sweeps: list[P.SweepComparison],
                 out.append(f'<circle class="dot" fill="#52514e" cx="{_f(x_of(p, r))}" cy="{_f(cy)}" r="2.6">'
                            f"<title>{escape(name)}: {P.ratio(r)}</title></circle>")
             xm = x_of(p, s.median)
-            tip = (f"{g.title}, {P.NAMES[c]} against {who}, {P.MEASURES[m][0].lower()}: "
+            tip = (f"{g.title}, {g.label(c)} against {g.label(base)}, "
+                   f"{P.MEASURES[m][0].lower()}: "
                    f"median "
                    f"{P.ratio(s.median)} over {s.n} cases, lowest {P.ratio(s.low)}, highest "
                    f"{P.ratio(s.high)}; {who} faster on {s.faster} of {s.n}"
