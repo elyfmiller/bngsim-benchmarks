@@ -1004,6 +1004,37 @@ def copasi_settings(dm, task: str = "Time-Course") -> dict[str, Any]:
 #    REFERENCE_FAILED, so a wrong answer could be timed).
 OUTCOME_RULE = 2
 
+# BNGsim refusing a model or a protocol in its own words is its result,
+# UNSUPPORTED, never EXCEPTION: it declined and said why, which is not a failure
+# (docs/DESIGN.md §5.2). These are the refusals every capability shares -- the
+# constructs bngsim will not simulate faithfully under ODE (``delay``,
+# ``AlgebraicRule``, ``fast="true"``: a hard ModelError with
+# ``BNGSIM_ALLOW_UNSUPPORTED_CONSTRUCTS=1`` to get the old silent approximation
+# back, which RoadRunner refuses too). A capability adds its own beside them
+# (``nf.BNGSIM_REFUSALS``, ``pair_sens.BNGSIM_REFUSALS``).
+#
+# Matched on the message's opening words, not on the env var it names or on
+# bngsim's ``code="model.unsupported_construct"``: ``run_isolated`` reports a
+# child's exception as a 400-character string, which drops both (#264).
+BNGSIM_CONSTRUCT_REFUSALS = (
+    'Model contains fast="true" reaction(s)',
+    "Model contains constructs bngsim cannot faithfully simulate under ODE",
+    "Model contains an empty AlgebraicRule",
+)
+
+
+def bngsim_refused(error: str | None, extra: tuple[str, ...] = ()) -> bool:
+    """Whether BNGsim's error is its own refusal of the model or the protocol --
+    a construct it will not simulate (``BNGSIM_CONSTRUCT_REFUSALS``), one of
+    ``extra`` (the capability's own), or an error its adapter marked
+    UNSUPPORTED -- rather than a failure."""
+    text = str(error or "")
+    if not text:
+        return False
+    return (any(part.strip() == "UNSUPPORTED" for part in text.split(":")[:2])
+            or any(s in text for s in BNGSIM_CONSTRUCT_REFUSALS)
+            or any(s in text for s in extra))
+
 
 def all_passed(verdicts: dict[str, Any]) -> bool | None:
     """Whether BNGsim agrees with every reference it was compared with: None when

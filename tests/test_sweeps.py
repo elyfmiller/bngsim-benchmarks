@@ -704,6 +704,70 @@ def test_bngsims_refusal_to_differentiate_is_unsupported():
     assert not bngsim_refused(None)
 
 
+def test_a_construct_bngsim_will_not_simulate_is_a_refusal_in_every_capability():
+    # bngsim refuses delay, AlgebraicRule and fast="true" under ODE with a hard
+    # ModelError: its result, UNSUPPORTED, not a failure (#264).
+    from bench.capabilities import nf
+    from bench.capabilities import pair_sens
+    from bench.capabilities._common import bngsim_refused
+
+    refusals = (
+        'ModelError: Model contains fast="true" reaction(s) [reaction:R12], a '
+        "fast-equilibrium constraint bngsim cannot honor under ODE - the kinetic law "
+        "would integrate as an ordinary reaction, silently ignoring the constraint "
+        "(RoadRunner refuses the same model). To restore the legacy "
+        "silent-approximation behavior, set BNGSIM_ALLOW_UNSUPPORTED_CONSTRUCTS=1.",
+        "ModelError: Failed to load SBML file /tmp/m.xml: Model contains constructs "
+        "bngsim cannot faithfully simulate under ODE (no DDE/DAE solver):\n"
+        "  - delay [reaction:R4]\nPreviously these were dropped silently, integrating "
+        "a different mathematical system with no warning (RoadRunner refuses the same "
+        "models).",
+        "ModelError: Model contains an empty AlgebraicRule. bngsim can simulate it as "
+        "a no-op, but the SBML Test Suite's conventions refuse every AlgebraicRule.",
+    )
+    for msg in refusals:
+        assert bngsim_refused(msg), msg
+        # Every capability's own test knows them too, beside its own refusals.
+        assert nf.bngsim_refused(msg) and pair_sens.bngsim_refused(msg), msg
+        # run_isolated reports a child's exception as a 400-character string, which
+        # cuts the env var and the code off the end: the match cannot depend on them.
+        assert bngsim_refused(msg[:400]), msg
+    # What stays a failure.
+    assert not bngsim_refused("LinAlgError: Array must not contain infs or NaNs")
+    assert not bngsim_refused("RuntimeError: CVODE failed")
+    assert not bngsim_refused("")
+    assert not bngsim_refused(None)
+    # Each capability keeps its own refusals.
+    assert nf.bngsim_refused("RuntimeError: Cannot set_param during active session")
+    assert pair_sens.bngsim_refused("SensitivityUnsupportedError: uses max()")
+    assert not nf.bngsim_refused("SensitivityUnsupportedError: uses max()")
+
+
+def test_an_ode_sweep_reads_bngsims_construct_refusal_as_unsupported(monkeypatch, tmp_path):
+    # pair_ode gave pair_outcome no refusal test at all, so every refusal in an ODE
+    # sweep came out EXCEPTION -- a BNGsim failure -- or BAD_TEST beside a reference
+    # that failed on the same model (#264).
+    from types import SimpleNamespace
+
+    from bench.capabilities import ode, pair_ode
+
+    monkeypatch.setattr(pair_ode, "prepare", lambda p, ctx: {"proto": {}, "info": {}})
+    monkeypatch.setattr(ode, "_cold_bngsim", lambda prep: "bngsim")
+    monkeypatch.setattr(ode, "_cold_reference", lambda name, prep, w, t: name)
+    errors = {"bngsim": 'ModelError: Model contains fast="true" reaction(s) '
+                        "[reaction:R12], a fast-equilibrium constraint bngsim cannot "
+                        "honor under ODE",
+              "roadrunner": "RuntimeError: roadrunner refuses the same model"}
+    monkeypatch.setattr(pair_ode, "run_isolated",
+                        lambda fn, budget, w: {"error": errors[fn], "seconds": 0.0})
+    monkeypatch.setattr(pair_ode, "_Judge", lambda prep: None)
+    monkeypatch.setattr(pair_ode, "_stored", lambda prep, arrays: {})
+    rec = pair_ode.run_correctness(SimpleNamespace(kind="correctness"), None,
+                                   {"workdir": str(tmp_path), "subprocess_timeout": 10.0},
+                                   sweeps.SWEEPS["rr-sbml"])
+    assert rec["outcome"] == "UNSUPPORTED"
+
+
 def test_a_shifted_clock_is_the_harnesss_limit_not_bngsims():
     from bench.capabilities.pair_sens import HARNESS_T0, bngsim_refused
 

@@ -93,6 +93,7 @@ from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
     COUNT_ROUNDING,
     all_passed,
+    bngsim_refused as _bngsim_refused,
     correctness_timeouts,
     engine_role,
     first_solves,
@@ -845,13 +846,10 @@ def _same_seed(bn: np.ndarray, ref: np.ndarray) -> dict[str, Any]:
 
 
 def bngsim_refused(bn_error: str | None) -> bool:
-    """Whether BNGsim's error is its own refusal of the protocol (``BNGSIM_REFUSALS``,
+    """Whether BNGsim's error is its own refusal of the model or the protocol
+    (``BNGSIM_REFUSALS`` beside the shared ``_common.BNGSIM_CONSTRUCT_REFUSALS``,
     or an error the adapter marked UNSUPPORTED), not a failure."""
-    if not bn_error:
-        return False
-    if any(part.strip() == "UNSUPPORTED" for part in bn_error.split(":")[:2]):
-        return True
-    return any(s in bn_error for s in BNGSIM_REFUSALS)
+    return _bngsim_refused(bn_error, BNGSIM_REFUSALS)
 
 
 def verdict_outcome(bn_error: str | None, ref_errors: dict[str, str], applicable: list[str],

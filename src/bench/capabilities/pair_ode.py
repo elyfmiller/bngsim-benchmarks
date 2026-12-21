@@ -32,7 +32,9 @@ deterministic verdict AND the per-species check, ``ode._verdict``). The outcome
 follows ``_common.pair_outcome``: PASS, DIFF, EXCEPTION (BNGsim failed),
 REFERENCE_FAILED (the other engine failed), BAD_TEST (BNGsim failed beside the other
 engine, not out of time, or the model could not be prepared), TIMEOUT (BNGsim ran out
-of its budget, whatever the other engine did).
+of its budget, whatever the other engine did), UNSUPPORTED (BNGsim refused the model
+in its own words -- a construct it will not simulate faithfully under ODE --
+whatever the other engine did, ``_common.bngsim_refused``).
 
 **Arbitration.** A DIFF is followed, in the same job, by the checks of
 ``bench.arbitration``: each arbiter engine of the sweep at the protocol's settings
@@ -80,9 +82,9 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ode
-from ._common import READS_INPUT_EACH_RUN, amici_budget_key, correctness_failures, \
-    engine_role, first_solves, isolated_trial, pair_outcome, prepare_network, progress, \
-    reproducibility, run_isolated, threads
+from ._common import READS_INPUT_EACH_RUN, amici_budget_key, bngsim_refused, \
+    correctness_failures, engine_role, first_solves, isolated_trial, pair_outcome, \
+    prepare_network, progress, reproducibility, run_isolated, threads
 
 # Bump when this module's computation changes; every result it wrote goes stale.
 # 2: refutation of the other engine by two arbiters (``ode.refute``); the timing
@@ -480,7 +482,8 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any], sweep) -> d
         # reference failure. Timing is withheld, as for any outcome but PASS.
         result = "NOT_APPLICABLE"
     else:
-        result = pair_outcome(rec.get("bngsim_error"), rec.get(f"{pair}_error"), passed)
+        result = pair_outcome(rec.get("bngsim_error"), rec.get(f"{pair}_error"), passed,
+                              refused=bngsim_refused)
     rec.update({"outcome": result, "measurements": info})
     if not_applicable:
         rec["not_applicable"] = not_applicable
