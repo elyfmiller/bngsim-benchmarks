@@ -873,7 +873,9 @@ def landing(idx: dict[str, Any], groups_: list[Group], sweeps: list[SweepCompari
                       f"([{staleness.PROVISIONAL_FILE}]({staleness.PROVISIONAL_FILE})).", ""]
     lines += [f"**Easier to read:** [{HTML_PAGE}]({HTML_PAGE}) has the same results in one "
               "file, with tables you can sort and details when you point at a number. "
-              "Download it and open it in a web browser.", "",
+              "GitHub shows that file as source code, so download it (open it on GitHub "
+              "and use the download button, *Download raw file*) and open the downloaded "
+              "file in a web browser. It needs no network connection.", "",
               "More: " + " · ".join(f"[{t}]({p})" for t, p in (
                   ("Correctness, model by model", CORRECTNESS_PAGE),
                   ("Times, model by model", TIMING_PAGE),

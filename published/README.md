@@ -2,7 +2,7 @@
 
 Results for **bngsim 0.20.0** (build `ffa0ddc5ec43`), compared with the other simulators that can run the same models: BioNetGen (run_network, NFsim and BioNetGen 3), libRoadRunner, COPASI and AMICI. Every time was measured on the same type of computer: Intel(R) Xeon(R) CPU E5-2695 v4 @ 2.10GHz, x86_64, Linux.
 
-**Easier to read:** [results.html](results.html) has the same results in one file, with tables you can sort and details when you point at a number. Download it and open it in a web browser.
+**Easier to read:** [results.html](results.html) has the same results in one file, with tables you can sort and details when you point at a number. GitHub shows that file as source code, so download it (open it on GitHub and use the download button, *Download raw file*) and open the downloaded file in a web browser. It needs no network connection.
 
 More: [Correctness, model by model](correctness.md) · [Times, model by model](timing.md) · [What the other simulators got wrong](reference-failures.md) · [Status](status.md) · [Glossary](glossary.md) · [All results as JSON](index.json)
 
