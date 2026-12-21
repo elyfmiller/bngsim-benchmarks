@@ -45,17 +45,24 @@ and SWEEPS.json, Slurm's accounting and the run's report.
 |---|---|---|
 | `RUN: <step>` | 0 | runs it: `go VERSION --merge-on-green` (bump, pull request, merge on green CI, launch, sweeps), `collect`, `launch --resume` and the sweeps' `--resume` (up to 4 rounds), `publish`, push and open the results pull request, merge it on green CI |
 | `WAIT: <why>` | 10 | nothing: jobs or CI are still running |
-| `PERSON: <what>` | 20 | mails you once, then looks again every 2 hours, so it goes on by itself once you have settled it |
+| `PERSON: <what>` | 20 | mails you once, then looks again every 2 hours; it goes on once what the line names is settled (for a finding in a core suite: attribute or file it, then `tools/release_run.py report --run <run>`) |
 | `DONE: <what>` | 30 | mails you the sweeps' report and stops ticking |
 
 It stops for a person only for what a person must decide: a bump that is not clean, CI
 that fails, a pull request closed by hand, a disagreement that stands in a core suite
-(`needs_human` in the run report), BNGsim wrong there otherwise, units that fit no
-allocation, jobs still without a result after 4 rounds, and a step that exits with an
-error. A sweep's findings do not stop it: each sweep is published with them (its row on
-the results page says how many models were left out, and why), and the mail at DONE
-lists them. New reference failures do not stop it either; they are results
+(`needs_human` in the run report), BNGsim wrong there otherwise, jobs still without a
+result after 4 rounds, a launch that keeps submitting nothing, and any step or check that
+errs (each mailed once). A sweep's findings do not stop it: each sweep is published with
+them (its row on the results page says how many models were left out, and why), and the
+mail at DONE lists them, with any units that fit no allocation and what publish left
+out. New reference failures do not stop it either; they are results
 (published/reference-failures.md).
+
+The tick job is small (2 CPUs, never requeued, one at a time by a lock in its
+directory). A step that installs an environment or imports the engines runs without the
+tick's Slurm variables, so the driver puts it on a compute node of its own size, as it
+does from a login node. `autopilot --stop` cancels the queued tick and lets a running one
+finish its step.
 
 Its files are in `<home>/autopilot-bngsim-VERSION/`: `log.jsonl` (every decision and
 step, with its exit code), `steps/` (each step's full output), `tick-<job>.log` (each

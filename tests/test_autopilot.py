@@ -22,14 +22,18 @@ sys.path.insert(0, str(REPO / "tools"))
 import autopilot as ap  # noqa: E402
 
 V = "0.21.0"
-CMDS = {name: [name] for name in ("go", "go-sweeps", "collect", "sweeps-collect", "resume",
-                                  "sweeps-resume", "publish")}
+CMDS = {name: ap.Step([name]) for name in ("go", "go-sweeps", "collect", "sweeps-collect",
+                                           "resume", "sweeps-resume", "publish")}
 
 
 def decide(**kw):
     e = ap.Evidence(V, **kw)
     return ap.decide(e, report_md=Path("REPORT.md"), sweeps_report=Path("SWEEPS.md"),
                      cmds=CMDS)
+
+
+def argvs(a):
+    return [s.argv for s in a.steps]
 
 
 def report(open_=(), **kw):
@@ -43,7 +47,7 @@ LAUNCHED = dict(pinned=True, launched=True, run_round=1, report_current=True,
 
 def test_a_new_release_starts_with_go_which_bumps_merges_on_green_and_launches():
     a = decide()
-    assert (a.kind, a.steps) == (ap.RUN, [["go"]])
+    assert (a.kind, argvs(a)) == (ap.RUN, [["go"]])
     assert "bump" in a.text
     # Once main pins it, go launches.
     assert "launch the run" in decide(pinned=True).text
@@ -61,20 +65,20 @@ def test_running_jobs_are_waited_for():
 
 def test_ended_jobs_without_a_report_are_collected():
     a = decide(**{**LAUNCHED, "report_current": False, "report": report()})
-    assert a.steps == [["collect"]]
+    assert argvs(a) == [["collect"]]
     a = decide(**{**LAUNCHED, "report": report(), "sweeps_collected": False})
-    assert a.steps == [["sweeps-collect"]]
+    assert argvs(a) == [["sweeps-collect"]]
 
 
 def test_unlaunched_sweeps_are_launched_by_go():
     a = decide(**{**LAUNCHED, "sweeps_launched": False, "report": report()})
-    assert a.steps == [["go-sweeps"]]
+    assert argvs(a) == [["go-sweeps"]]
 
 
 def test_jobs_without_a_result_get_another_round_up_to_the_cap():
     rep = report([{"job": "ode/x", "state": "missing", "reason": ""}])
     a = decide(**{**LAUNCHED, "report": rep, "sweeps_open": {"rr-sbml": 3}})
-    assert a.kind == ap.RUN and a.steps == [["resume"], ["sweeps-resume"]]
+    assert a.kind == ap.RUN and argvs(a) == [["resume"], ["sweeps-resume"]]
     a = decide(**{**LAUNCHED, "run_round": ap.MAX_ROUNDS, "report": rep})
     assert a.kind == ap.PERSON and "rounds" in a.text
 
@@ -94,24 +98,24 @@ def test_bngsim_wrong_in_a_core_suite_stops_before_publishing():
 def test_new_reference_failures_and_sweep_findings_do_not_stop_publishing():
     rep = report(new_reference_failures=[{"where": "w", "engine": "copasi"}])
     a = decide(**{**LAUNCHED, "report": rep})
-    assert a.kind == ap.RUN and a.steps == [["publish"]]
+    assert a.kind == ap.RUN and argvs(a) == [["publish"]]
 
 
 def test_sweeps_still_open_after_the_cap_are_published_without_and_named():
     a = decide(**{**LAUNCHED, "report": report(), "sweeps_round": ap.MAX_ROUNDS,
                   "sweeps_open": {"rr-sbml": 2}})
-    assert a.steps == [["publish"]] and "rr-sbml" in a.text
+    assert argvs(a) == [["publish"]] and "rr-sbml" in a.text
 
 
 def test_the_results_pull_request_is_pushed_then_merged_on_green():
-    assert decide(**{**LAUNCHED, "publish_branch": True}).steps == [["push-publish", V]]
+    assert argvs(decide(**{**LAUNCHED, "publish_branch": True})) == [["push-publish", V]]
     pr = {"state": "OPEN", "url": "u", "number": 7}
     assert decide(publish_pr=pr, publish_ci=None).kind == ap.WAIT
     assert decide(publish_pr=pr, publish_ci="timeout").kind == ap.WAIT
     assert decide(publish_pr=pr, publish_ci="fail").kind == ap.PERSON
     a = decide(publish_pr=pr, publish_ci="pass", publish_head="abc123")
     assert a.kind == ap.RUN
-    assert a.steps[0][:4] == ["gh", "pr", "merge", "7"] and a.steps[0][-1] == "abc123"
+    assert argvs(a)[0][:4] == ["gh", "pr", "merge", "7"] and argvs(a)[0][-1] == "abc123"
     assert decide(publish_pr={**pr, "state": "MERGED"}).kind == ap.DONE
 
 
@@ -130,10 +134,16 @@ def test_the_tick_job_queues_its_successor_before_it_ticks(tmp_path):
                                     "qos": "normal", "setup": ["export X=1"],
                                     "cpus_per_task": 36, "exclusive": True})
     assert "#SBATCH --partition=scaling" in text and "#SBATCH --account=acct" in text
-    assert "#SBATCH --cpus-per-task=36" in text and "#SBATCH --exclusive" in text
+    # The tick stays small: the heavy steps place themselves on nodes of their own.
+    assert f"#SBATCH --cpus-per-task={ap.TICK_CPUS}" in text and "--exclusive" not in text
+    # Never requeued (a requeued tick would queue a second successor), one at a time
+    # (a second chain's tick takes no lock and ends), and a successor that cannot be
+    # queued is retried, then mailed.
+    assert "#SBATCH --no-requeue" in text and "flock -n 9 ||" in text
+    assert "for try in 1 2 3" in text and "could not queue the next tick" in text
     lines = text.splitlines()
-    queue = next(i for i, ln in enumerate(lines) if ln.startswith("next=$(sbatch"))
-    tick = next(i for i, ln in enumerate(lines) if " tick " in ln)
+    queue = next(i for i, ln in enumerate(lines) if "next=$(sbatch" in ln)
+    tick = next(i for i, ln in enumerate(lines) if "release_run.py tick" in ln)
     # Queued first, to start after this job ends whatever becomes of it, so a tick that
     # is killed does not end the chain.
     assert queue < tick and "--dependency=afterany:$SLURM_JOB_ID" in lines[queue]
@@ -141,6 +151,8 @@ def test_the_tick_job_queues_its_successor_before_it_ticks(tmp_path):
     assert f"$rc -eq {ap.EXIT['DONE']}" in text and 'scancel "$next"' in text
     assert f"StartTime=now+{ap.PERSON_TICK_MINUTES}minutes" in text
     assert "--mail-user me@example.org" in text
+    lock, tick = text.index("flock -n 9"), text.index("release_run.py tick")
+    assert lock < text.index("next=$(sbatch") < tick
 
 
 def test_the_driver_offers_next_tick_and_autopilot(capsys):
@@ -150,3 +162,56 @@ def test_the_driver_offers_next_tick_and_autopilot(capsys):
     out = capsys.readouterr().out
     for name in ("next", "tick", "autopilot"):
         assert name in out
+
+
+def test_a_closed_results_pull_request_is_not_published_again():
+    a = decide(**{**LAUNCHED, "publish_pr": {"state": "CLOSED", "url": "u"},
+                  "publish_branch": True})
+    assert a.kind == ap.PERSON and "closed" in a.text
+
+
+def test_a_run_go_would_not_launch_is_a_persons():
+    assert decide(run_given=True).kind == ap.PERSON
+    assert decide(run_exists=True, run_dry=True).kind == ap.PERSON
+    # A launch that keeps submitting nothing is not retried forever.
+    assert decide(run_exists=True, run_round=1).kind == ap.RUN
+    assert decide(run_exists=True, run_round=ap.MAX_ROUNDS).kind == ap.PERSON
+
+
+def test_units_that_fit_no_allocation_are_not_resumed_and_do_not_stop_publishing():
+    rep = report([{"job": "ode/x", "state": "missing", "reason": ""}],
+                 cannot_fit=[{"role": "timing", "round": 1, "units": [["ode/x"]],
+                              "why": "longer than one allocation"}])
+    a = decide(**{**LAUNCHED, "report": rep})
+    assert argvs(a) == [["publish"]]
+    # Another round's entry does not exempt this round's job.
+    rep["cannot_fit"][0]["round"] = 0
+    assert argvs(decide(**{**LAUNCHED, "report": rep})) == [["resume"]]
+
+
+def test_sweeps_not_judged_yet_are_waited_for_not_published_without():
+    a = decide(**{**LAUNCHED, "report": report(), "sweeps_open": None})
+    assert a.kind == ap.WAIT
+
+
+def test_a_mail_that_could_not_be_sent_is_tried_again(tmp_path, monkeypatch):
+    args = argparse.Namespace(repo=str(tmp_path), home=str(tmp_path / "home"),
+                              mail_user="me@example.org", no_mail=False)
+    sent = []
+    monkeypatch.setattr(ap, "mail", lambda *a, **k: bool(sent.append(a)) and False)
+    ap.mail_once(args, V, "k", "s", "b")
+    assert not (ap.state_dir(args, V) / "mailed.json").exists()
+    monkeypatch.setattr(ap, "mail", lambda *a, **k: True)
+    ap.mail_once(args, V, "k", "s", "b")
+    ap.mail_once(args, V, "k", "s", "b")
+    assert "k" in (ap.state_dir(args, V) / "mailed.json").read_text()
+
+
+def test_a_tick_that_errs_reports_and_keeps_the_chain(tmp_path, monkeypatch):
+    args = argparse.Namespace(repo=str(tmp_path), home=str(tmp_path / "home"), version=V,
+                              mail_user="me@example.org", no_mail=True)
+    def boom(*a, **k):
+        raise sys.modules["release_run"].DriverError("gh: not logged in")
+    monkeypatch.setattr(ap, "next_action", boom)
+    assert ap.cmd_tick(args) == ap.EXIT["PERSON"]
+    assert "gh: not logged in" in (ap.state_dir(args, V) / "log.jsonl").read_text()
