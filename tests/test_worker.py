@@ -68,6 +68,33 @@ def test_result_records_the_forced_settings(one_job, monkeypatch):
     assert record["environment"]["harness"]["forced_env"] == env.HARNESS_ENV
 
 
+def test_usable_cpus_counts_the_cpus_from_before_the_pin(one_job, monkeypatch):
+    # A job given 28 CPUs, which the worker pins to CPU 5: its record says it could
+    # use 28 (a sharded job runs its shards on the other 27) and was pinned to 5. Read
+    # after the pin, the affinity is {5}, and usable_cpus would wrongly be 1.
+    job, args, _, results = one_job
+    affinity = set(range(28))
+
+    def pin(_pid, cpus):
+        affinity.clear()
+        affinity.update(cpus)
+
+    monkeypatch.setattr(os, "sched_getaffinity", lambda _pid: set(affinity), raising=False)
+    monkeypatch.setattr(os, "sched_setaffinity", pin, raising=False)
+    monkeypatch.setenv("BENCH_CPU", "5")
+    monkeypatch.setattr(env, "_JOB_CPUS", None)
+    monkeypatch.setattr(env, "environment", lambda: {"host": env.host_identity()})
+    env.host_identity.cache_clear()
+    try:
+        assert worker.main(args) == 0
+    finally:
+        env.host_identity.cache_clear()
+    record = json.loads(result_path(results, job).read_text())
+    assert affinity == {5}
+    assert record["pinned_cpu"] == 5
+    assert record["environment"]["host"]["usable_cpus"] == 28
+
+
 @pytest.mark.parametrize("timing", [False, True])
 def test_forced_settings_are_part_of_the_freshness_key(timing):
     # Changing a forced setting must make every old result stale.

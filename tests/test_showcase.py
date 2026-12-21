@@ -361,6 +361,26 @@ def test_the_readme_reports_the_crossovers_and_both_tables(tmp_path):
     assert "## Files" in text
 
 
+@pytest.mark.parametrize(("usable", "noted"), [(None, False), ([1], True),
+                                               ([1, 28], False), ([28], False)])
+def test_the_readme_says_what_usable_cpus_counts_in_records_read_after_the_pin(
+        tmp_path, usable, noted):
+    # Records made before the worker noted its CPUs before the pin give usable_cpus 1
+    # on every host (the pinned CPU); the page says so, and where a sharded job's
+    # CPUs are. A host that counts more CPUs, or none, is not such a record.
+    _, dest = _publish(tmp_path)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    host = {k: v for k, v in manifest["host"].items() if k != "usable_cpus"}
+    manifest["hosts"] = ([host] if usable is None
+                         else [{**host, "usable_cpus": n} for n in usable])
+    (dest / "manifest.json").write_text(json.dumps(manifest))
+    text = showcase.snapshot_files(dest)[dest / "README.md"]
+    note = ("In these records, `environment.host.usable_cpus` is 1: it was read after "
+            "each job's worker had pinned itself to one CPU (`pinned_cpu`)")
+    assert (note in text) is noted
+    assert ("`measurements.sweep.shards.cpus_available`" in text) is noted
+
+
 def test_the_showcases_index_lists_the_study(tmp_path):
     _, dest = _publish(tmp_path)
     out = tmp_path / "showcases"
