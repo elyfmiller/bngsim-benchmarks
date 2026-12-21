@@ -8,7 +8,10 @@ from __future__ import annotations
 import csv
 import dataclasses
 import datetime as dt
+import getpass
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -43,6 +46,62 @@ def pages_text(idx, published=None) -> str:
 
 
 
+# The repository the records' harness commits must be on: a bare repository standing
+# for lanl/bngsim-benchmarks (``showcase.UPSTREAM``) and a clone of it standing for the
+# publishing checkout (``showcase.REPO``), so that no test reaches the network, made
+# afresh for each test. Its main has two commits; the records name the first, an
+# ancestor of main's tip.
+_GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.org",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.org",
+            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True,
+                          text=True, env={**os.environ, **_GIT_ENV}).stdout.strip()
+
+
+def _commit(repo: Path, name: str) -> str:
+    (repo / name).write_text(name + "\n", encoding="utf-8")
+    _git(repo, "add", name)
+    _git(repo, "commit", "-q", "-m", name)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@dataclasses.dataclass(frozen=True)
+class Upstream:
+    url: str      # the bare repository, as a file URL
+    bare: Path
+    repo: Path    # the publishing checkout, a clone of it
+    base: str     # main's first commit, which the records name
+    tip: str      # main's tip
+
+
+@pytest.fixture
+def upstream(tmp_path_factory) -> Upstream:
+    root = tmp_path_factory.mktemp("upstream")
+    repo, bare = root / "checkout", root / "remote.git"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    _git(repo, "checkout", "-q", "-b", "main")
+    base = _commit(repo, "a")
+    tip = _commit(repo, "b")
+    _git(root, "clone", "-q", "--bare", str(repo), str(bare))
+    _git(repo, "remote", "add", "origin", bare.as_uri())
+    _git(repo, "fetch", "-q", "origin")
+    return Upstream(bare.as_uri(), bare, repo, base, tip)
+
+
+HARNESS = {"commit": "0" * 40}
+
+
+@pytest.fixture(autouse=True)
+def _pushed_harness(upstream, monkeypatch):
+    monkeypatch.setattr(showcase, "UPSTREAM", upstream.url)
+    monkeypatch.setattr(showcase, "REPO", upstream.repo)
+    monkeypatch.setitem(HARNESS, "commit", upstream.base)
+
+
 def _environment(host: str = "cn123", node: str = NODE, version: str | None = None) -> dict:
     bngsim = dict(BNGSIM.fingerprint)
     if version:
@@ -55,7 +114,7 @@ def _environment(host: str = "cn123", node: str = NODE, version: str | None = No
         "copasi": {"version": "4.48.311"},
         "amici": {"version": "1.3.0"},
         "harness": {"bench": "0.1.0"},
-        "harness_source": {"commit": "c" * 40, "dirty": False},
+        "harness_source": {"commit": HARNESS["commit"], "dirty": False},
         "host": {"hostname": host, "slurm_job_id": "4242", "cpu_model": "Some CPU",
                  "machine": "x86_64", "system": "Linux"},
         "node_type": node,
@@ -622,7 +681,8 @@ def test_the_smaller_points_are_optional(tmp_path, capsys):
         if job not in smaller:
             write_result(tmp_path / "results", job, _record(job))
     assert cli.main(["showcase", "publish", PROBLEM, "--results", str(tmp_path / "results"),
-                     "--out", str(tmp_path / "showcases"), "--root", str(tmp_path)]) == 0
+                     "--out", str(tmp_path / "showcases"), "--root", str(tmp_path),
+                     "--remote", showcase.UPSTREAM, "--repo", str(showcase.REPO)]) == 0
     err = capsys.readouterr().err
     assert f"left out (optional): {smaller[0].id}: no result" in err
     dest = showcase.snapshots(tmp_path / "showcases")[0]
@@ -681,3 +741,349 @@ def test_a_job_the_study_needs_is_not_optional(tmp_path):
     with pytest.raises(PublishError, match="not complete"):
         showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
                          tmp_path / "showcases", root=tmp_path, now=NOW)
+
+
+# --------------------------------------------------------------------------- #
+# Where the records were made: the checkouts (--made-in), the harness commits
+# (on a branch or tag of the repository) and the README's environment paragraph.
+def _with_source(job, **source) -> dict:
+    rec = _record(job)
+    rec["environment"]["harness_source"] = source
+    return rec
+
+
+def _refused(tmp_path, match: str, **kw):
+    problems, jobs = _problems_and_jobs()
+    with pytest.raises(PublishError, match=match) as exc:
+        showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
+                         tmp_path / "showcases", root=tmp_path, now=NOW, **kw)
+    assert not (tmp_path / "showcases").exists()
+    return str(exc.value)
+
+
+def _publishes(tmp_path, **kw) -> Path:
+    problems, jobs = _problems_and_jobs()
+    return showcase.publish(problems, jobs, PROBLEM, tmp_path / "results",
+                            tmp_path / "showcases", root=tmp_path, now=NOW, **kw)
+
+
+def test_made_in_names_another_checkout_the_records_were_made_in(tmp_path):
+    # Two sibling checkouts whose names extend one another, as a cluster's worktrees
+    # are named. Until the longer one is named, a path under it reads ${CHECKOUT}-c4/...,
+    # not ./... as if it were under the shorter one; named, it reads ./... too.
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    shared = Path("/projects/shared/bench/bngsim-benchmarks")
+    sibling = Path(f"{shared}-c4")
+    rec = _record(mine[0])
+    rec["environment"]["nfsim"] = {"path": f"{sibling}/.cache/bin/NFsim"}
+    write_result(tmp_path / "results", mine[0], rec)
+
+    def published(made_in):
+        dest = _publishes(tmp_path, made_in=made_in)
+        assert not [p for p in dest.rglob("*") if p.is_file()
+                    and b"/projects/shared" in p.read_bytes()]
+        rec = json.loads((dest / f"jobs/{mine[0].id}.json").read_text())
+        return rec["environment"]["nfsim"]["path"]
+
+    assert published([shared]) == "${CHECKOUT}-c4/.cache/bin/NFsim"
+    assert published([shared, sibling]) == "./.cache/bin/NFsim"
+
+
+def test_the_made_in_option_is_repeatable(tmp_path):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    user = getpass.getuser()
+    one, two = Path(f"/scratch/{user}/one"), Path(f"/scratch/{user}/two")
+    for job, where in ((mine[0], one), (mine[1], two)):
+        rec = _record(job)
+        rec["environment"]["rulemonkey"] = {"path": f"{where}/bin/RM"}
+        write_result(tmp_path / "results", job, rec)
+    assert cli.main(["showcase", "publish", PROBLEM, "--results", str(tmp_path / "results"),
+                     "--out", str(tmp_path / "showcases"), "--root", str(tmp_path),
+                     "--made-in", str(one), "--made-in", str(two)]) == 0
+    dest = showcase.snapshots(tmp_path / "showcases")[0]
+    for job in mine[:2]:
+        rec = json.loads((dest / f"jobs/{job.id}.json").read_text())
+        assert rec["environment"]["rulemonkey"]["path"] == "./bin/RM"
+
+
+def test_a_commit_on_a_branch_or_a_tag_of_the_repository_publishes(tmp_path, upstream):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")          # main's first commit: an ancestor
+    write_result(tmp_path / "results", mine[1],      # main's tip
+                 _with_source(mine[1], commit=upstream.tip, dirty=False))
+    # A commit on no branch, under an annotated tag only.
+    _git(upstream.repo, "checkout", "-q", "--detach", upstream.base)
+    tagged = _commit(upstream.repo, "tagged")
+    _git(upstream.repo, "tag", "-a", "-m", "t", "showcase/t", tagged)
+    _git(upstream.repo, "push", "-q", "origin", "refs/tags/showcase/t")
+    _git(upstream.repo, "checkout", "-q", "main")
+    write_result(tmp_path / "results", mine[2], _with_source(mine[2], commit=tagged,
+                                                             dirty=False))
+    dest = _publishes(tmp_path)
+    assert (dest / "manifest.json").exists()
+
+
+def test_a_commit_only_under_a_pull_request_ref_is_refused(tmp_path, upstream):
+    # A remote lists pull requests' heads too; those are not branches or tags.
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    _git(upstream.repo, "checkout", "-q", "--detach", upstream.base)
+    pr = _commit(upstream.repo, "pr")
+    _git(upstream.repo, "push", "-q", "origin", f"{pr}:refs/pull/1/head")
+    _git(upstream.repo, "checkout", "-q", "main")
+    write_result(tmp_path / "results", mine[3], _with_source(mine[3], commit=pr, dirty=False))
+    text = _refused(tmp_path, "on no branch or tag")
+    assert pr[:12] in text and mine[3].id in text and upstream.url in text
+
+
+def test_a_commit_only_in_the_publishing_checkout_is_refused(tmp_path, upstream):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    _git(upstream.repo, "checkout", "-q", "--detach", upstream.base)
+    local = _commit(upstream.repo, "local")
+    _git(upstream.repo, "checkout", "-q", "main")
+    for job in mine[:2]:
+        write_result(tmp_path / "results", job, _with_source(job, commit=local, dirty=False))
+    text = _refused(tmp_path, "on no branch or tag")
+    assert f"harness commit {local[:12]} (2 records, e.g. {mine[0].id})" in text
+    assert "push each to a branch or tag there" in text
+
+
+def test_a_commit_the_checkout_does_not_have_is_refused_without_an_error(tmp_path):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    write_result(tmp_path / "results", mine[0],
+                 _with_source(mine[0], commit="a" * 40, dirty=False))
+    _refused(tmp_path, "on no branch or tag")
+
+
+def test_a_branch_the_checkout_has_not_fetched_is_named_with_how_to_fetch_it(
+        tmp_path, upstream):
+    # Another clone pushes a branch the publishing checkout has not fetched; a record
+    # made at a commit behind its tip is on that branch, which can only be shown once
+    # the checkout has it.
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", "-q", upstream.url, str(other))
+    _git(other, "checkout", "-q", "-b", "side")
+    behind = _commit(other, "behind")
+    _commit(other, "side-tip")
+    _git(other, "push", "-q", "origin", "side")
+    write_result(tmp_path / "results", mine[0],
+                 _with_source(mine[0], commit=behind, dirty=False))
+    text = _refused(tmp_path, "on no branch or tag")
+    assert "1 of the 2 branch and tag tips" in text
+    advice = f"git fetch --tags {upstream.url} '+refs/heads/*:refs/remotes/upstream-check/*'"
+    assert advice in text
+    subprocess.run(advice, shell=True, cwd=upstream.repo, check=True, capture_output=True,
+                   env={**os.environ, **_GIT_ENV})
+    assert (_publishes(tmp_path) / "manifest.json").exists()
+
+
+@pytest.mark.parametrize("source", [
+    {"commit": "HEAD", "dirty": False},
+    {"commit": "main", "dirty": False},
+    {"commit": "c4cdd27d", "dirty": False},
+    {"commit": "a" * 41, "dirty": False},
+    {"commit": "A" * 40, "dirty": False},
+    {"dirty": False},
+    {},
+])
+def test_a_record_that_names_no_full_harness_commit_is_refused(tmp_path, source):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    write_result(tmp_path / "results", mine[0], _with_source(mine[0], **source))
+    text = _refused(tmp_path, "name no harness commit")
+    assert mine[0].id in text
+
+
+@pytest.mark.parametrize(("dirty", "why"), [
+    (True, "made with uncommitted changes"),
+    # null: git status could not be read when the job started, which says nothing of
+    # changes; the refusal says so rather than that there were changes.
+    (None, "do not say whether the harness had uncommitted changes"),
+    ("missing", "do not say whether the harness had uncommitted changes"),
+    ("false", "do not say whether the harness had uncommitted changes"),
+])
+def test_a_record_not_known_to_be_clean_is_refused(tmp_path, upstream, dirty, why):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    source = {"commit": upstream.base}
+    if dirty != "missing":
+        source["dirty"] = dirty
+    write_result(tmp_path / "results", mine[0], _with_source(mine[0], **source))
+    text = _refused(tmp_path, why)
+    assert mine[0].id in text
+    if dirty is not True:
+        assert "made with uncommitted changes" not in text
+
+
+def test_a_shallow_checkout_is_told_to_fetch_its_history(tmp_path, upstream):
+    # main is base - tip; the records name base, behind the tip. A clone of depth 1
+    # has the tip but not base, so it cannot show base is on main: the refusal says
+    # the checkout is shallow, not that the commit is on no branch or tag.
+    problems, jobs = _problems_and_jobs()
+    _write_all(_study(problems, jobs), tmp_path / "results")
+    shallow = tmp_path / "shallow"
+    _git(tmp_path, "clone", "-q", "--depth", "1", upstream.url, str(shallow))
+    assert _git(shallow, "rev-parse", "--is-shallow-repository") == "true"
+    text = _refused(tmp_path, "it is a shallow clone", repo=shallow)
+    assert "fetch --unshallow" in text and "on no branch or tag" not in text
+    _git(shallow, "fetch", "-q", "--unshallow")
+    assert (_publishes(tmp_path, repo=shallow) / "manifest.json").exists()
+
+
+def test_a_shallow_checkout_still_refuses_a_commit_on_no_branch(tmp_path, upstream):
+    # A commit pushed only under a pull request's ref, checked from a shallow clone:
+    # refused either way (the advice is to fetch the history first).
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    _git(upstream.repo, "checkout", "-q", "-b", "pr")
+    pr = _commit(upstream.repo, "pr")
+    _git(upstream.repo, "push", "-q", "origin", f"{pr}:refs/pull/1/head")
+    shallow = tmp_path / "shallow"
+    _git(tmp_path, "clone", "-q", "--depth", "1", upstream.url, str(shallow))
+    write_result(tmp_path / "results", mine[0], _with_source(mine[0], commit=pr, dirty=False))
+    _refused(tmp_path, "shallow clone", repo=shallow)
+    _git(shallow, "fetch", "-q", "--unshallow")
+    _refused(tmp_path, "on no branch or tag", repo=shallow)
+
+
+def test_the_publishing_checkout_defaults_to_the_directory_at_publish_time(
+        tmp_path, upstream, monkeypatch):
+    # Not the directory the module was imported in.
+    problems, jobs = _problems_and_jobs()
+    _write_all(_study(problems, jobs), tmp_path / "results")
+    monkeypatch.setattr(showcase, "REPO", None)
+    monkeypatch.chdir(tmp_path)                       # not a git repository
+    _refused(tmp_path, "not in")
+    monkeypatch.chdir(upstream.repo)
+    assert (_publishes(tmp_path) / "manifest.json").exists()
+
+
+def test_a_record_without_a_kind_is_counted_not_a_crash(tmp_path, upstream):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    recs = [_record(job) for job in mine]
+    del recs[0]["kind"]
+    assert showcase._sources(recs)[0]["kinds"]["unknown"] == 1
+
+
+def test_a_repository_that_cannot_be_listed_is_refused(tmp_path):
+    problems, jobs = _problems_and_jobs()
+    _write_all(_study(problems, jobs), tmp_path / "results")
+    gone = (tmp_path / "no-such-remote.git").as_uri()
+    _refused(tmp_path, "could not list the branches and tags of", remote=gone)
+
+
+def test_the_checked_url_is_printed_without_credentials():
+    assert showcase.shown_url("https://user:tok@github.com/o/r.git", Path(".")) == \
+        "https://github.com/o/r.git"
+    assert showcase.shown_url("https://github.com/o/r.git", Path(".")) == \
+        "https://github.com/o/r.git"
+
+
+def test_a_remote_named_by_its_name_is_shown_by_its_url(upstream):
+    assert showcase.shown_url("origin", upstream.repo) == upstream.url
+
+
+def test_the_readme_names_the_commit_and_its_environment(tmp_path, upstream):
+    _, dest = _publish(tmp_path)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["harness"]["sources"] == [
+        {"commit": upstream.base, "jobs": 88, "kinds": {"correctness": 1, "timing": 87}}]
+    text = (dest / "README.md").read_text()
+    c = upstream.base[:12]
+    assert (f"We made the records with this repository at commit `{c}` (1 correctness "
+            "and 87 timing records). Its `pixi.lock` is the environment they were run in: "
+            f"`git checkout {c}` and `pixi install` rebuild it.") in text
+
+
+def test_the_readme_names_each_commit_the_records_were_made_at(tmp_path, upstream):
+    problems, jobs = _problems_and_jobs()
+    mine = _study(problems, jobs)
+    _write_all(mine, tmp_path / "results")
+    for job in mine:
+        if job.kind == TIMING:
+            write_result(tmp_path / "results", job,
+                         _with_source(job, commit=upstream.tip, dirty=False))
+    dest = _publishes(tmp_path)
+    manifest = json.loads((dest / "manifest.json").read_text())
+    assert manifest["harness"]["sources"] == [
+        {"commit": upstream.base, "jobs": 1, "kinds": {"correctness": 1}},
+        {"commit": upstream.tip, "jobs": 87, "kinds": {"timing": 87}}]
+    assert manifest["harness"]["source_commits"] == [upstream.base, upstream.tip]
+    text = (dest / "README.md").read_text()
+    a, b = upstream.base[:12], upstream.tip[:12]
+    assert (f"We made the records with this repository at two commits: `{a}` "
+            f"(1 correctness record) and `{b}` (87 timing records). Each commit's "
+            "`pixi.lock` is the environment its records were run in: `git checkout` the "
+            "commit and `pixi install` rebuild it.") in text
+
+
+# --------------------------------------------------------------------------- #
+# The records' text: each list of values on one line. Expected text written by hand;
+# the standard writer (indent=1) is the oracle for what a record holds.
+def test_compact_json_writes_a_list_of_values_on_one_line():
+    obj = {"b": [1, 2.5, "x", None, True], "a": {"c": [], "d": {}},
+           "e": [{"f": [0.123456789012, -1e-300]}, [1, 2]], "g": "h"}
+    assert showcase.compact_json(obj) == (
+        '{\n'
+        ' "a": {\n'
+        '  "c": [],\n'
+        '  "d": {}\n'
+        ' },\n'
+        ' "b": [1, 2.5, "x", null, true],\n'
+        ' "e": [\n'
+        '  {\n'
+        '   "f": [0.123456789012, -1e-300]\n'
+        '  },\n'
+        '  [1, 2]\n'
+        ' ],\n'
+        ' "g": "h"\n'
+        '}')
+
+
+@pytest.mark.parametrize("obj", [
+    {"x": [float("nan"), float("inf"), 1.0]},
+    {"x": [0.1234567890123456789, 1e-320, 123456789012345678901234567890]},
+    {"u": ["é", "☃", "a\"b\\c\n"], "n": {"m": [[1, [2]], {"k": []}]}},
+    [], {}, [[]], 3, "s", None,
+])
+def test_compact_json_holds_what_the_standard_writer_holds(obj):
+    def std(o):
+        return json.dumps(o, indent=1, sort_keys=True)
+    assert std(json.loads(showcase.compact_json(obj))) == std(obj)
+
+
+def test_compact_json_writes_keys_that_are_not_strings_as_the_standard_writer():
+    # Expected text written by hand: json.dumps writes 1 as "1", True as "true".
+    assert showcase.compact_json({1: "a", 2: [1, 2]}) == '{\n "1": "a",\n "2": [1, 2]\n}'
+    assert showcase.compact_json({True: 1}) == '{\n "true": 1\n}'
+    with pytest.raises(TypeError):
+        showcase.compact_json({(1, 2): "a"})
+
+
+def test_the_published_records_write_each_list_on_one_line(tmp_path):
+    mine, dest = _publish(tmp_path)
+    job = next(j for j in mine if sens_np_shard.is_shard_setting(j.setting))
+    path = dest / f"jobs/{job.id}.json"
+    text = path.read_text()
+    rec = json.loads(text)
+    assert text == showcase.compact_json(rec) + "\n"
+    sizes = rec["measurements"]["sweep"]["shards"]["all_sizes"]
+    assert len(sizes) > 1 and json.dumps(sizes) in text
+    assert len(text) < len(json.dumps(rec, indent=1, sort_keys=True) + "\n")

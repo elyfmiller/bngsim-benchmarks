@@ -1041,7 +1041,9 @@ def cmd_showcase(args) -> int:
         try:
             dest = showcase.publish(problems, jobs, args.problem, args.results, args.out,
                                     root=args.root, study=args.study,
-                                    slurm_config=default_slurm_config(args.root))
+                                    slurm_config=default_slurm_config(args.root),
+                                    made_in=args.made_in, remote=args.remote,
+                                    repo=args.repo)
         except PublishError as exc:
             print(f"bench showcase publish: {exc}", file=sys.stderr)
             return 1
@@ -1493,6 +1495,15 @@ def main(argv: list[str] | None = None) -> int:
                    help="the showcases' results (default: ./showcases)")
     q.add_argument("--root", type=Path, default=ROOT,
                    help="the checkout the results were made in (for scrubbing)")
+    q.add_argument("--made-in", type=Path, action="append", default=[], metavar="PATH",
+                   help="another checkout the records were made in, whose paths are "
+                   "scrubbed as --root's are (repeatable)")
+    q.add_argument("--remote", default=None, metavar="URL_OR_NAME",
+                   help="the repository each record's harness commit must be on, on a "
+                   "branch or tag (default: lanl/bngsim-benchmarks on GitHub)")
+    q.add_argument("--repo", type=Path, default=None,
+                   help="the checkout that shows a commit is behind a branch's or tag's "
+                   "tip (default: the current directory)")
     q.set_defaults(fn=cmd_showcase)
     q = ss.add_parser("index", help="regenerate the showcases' index and every study's "
                       "tables, README.md and figures from the committed job records")
