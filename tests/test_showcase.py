@@ -376,8 +376,9 @@ def test_the_readme_says_what_usable_cpus_counts_in_records_read_after_the_pin(
                          else [{**host, "usable_cpus": n} for n in usable])
     (dest / "manifest.json").write_text(json.dumps(manifest))
     text = showcase.snapshot_files(dest)[dest / "README.md"]
-    note = ("Where a record gives `environment.host.usable_cpus` as 1, it was read "
-            "after the job's worker had pinned itself to one CPU (`pinned_cpu`)")
+    note = ("A record that gives `environment.host.usable_cpus` as 1 may have been made "
+            "before the harness read it ahead of the pin: there it was read after the "
+            "job's worker had pinned itself to one CPU (`pinned_cpu`)")
     assert (note in text) is noted
     assert ("`measurements.sweep.shards.cpus_available`" in text) is noted
 

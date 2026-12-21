@@ -609,9 +609,10 @@ def _cpus_note(m: dict[str, Any]) -> list[str]:
     hosts = [h for h in m.get("hosts") or [] if isinstance(h, dict)]
     if not any(h.get("usable_cpus") == 1 for h in hosts):
         return []
-    return ["", "Where a record gives `environment.host.usable_cpus` as 1, it was read "
-            "after the job's worker had pinned itself to one CPU (`pinned_cpu`), so it "
-            "counts that CPU, not the CPUs the job could use. A sharded job's shards ran "
+    return ["", "A record that gives `environment.host.usable_cpus` as 1 may have been made "
+            "before the harness read it ahead of the pin: there it was read after the "
+            "job's worker had pinned itself to one CPU (`pinned_cpu`), so it counts that "
+            "CPU, not the CPUs the job could use. A sharded job's shards ran "
             "on the node's other CPUs, and `measurements.sweep.shards.cpus_available` in "
             "its record gives how many they had."]
 
