@@ -74,7 +74,7 @@
    "suite": "ss-net",
    "position": 1,
    "problem": "genetic_switch_gardner2000",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
    "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
@@ -101,7 +101,7 @@
    "suite": "ss-net",
    "position": 5,
    "problem": "tcr_signaling_bistability_lipniacki2008",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
    "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
@@ -128,7 +128,7 @@
    "suite": "ss-net",
    "position": 7,
    "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
    "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
@@ -155,7 +155,7 @@
    "suite": "ss-net",
    "position": 8,
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
    "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
@@ -182,7 +182,7 @@
    "suite": "ss-net",
    "position": 10,
    "problem": "beta_catenin_destruction_complex_barua2013",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
    "setting": "amici-direct, integration",
    "engine": "roadrunner",
    "variants": [
@@ -209,7 +209,7 @@
    "suite": "ssa-sbml",
    "position": 4,
    "problem": "mirna_positive_feedback_osteoarthritis_proctor2017",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000862/Proctor2017_model0.xml",
    "setting": "auto",
    "engine": "roadrunner",
    "variants": [
@@ -236,7 +236,7 @@
    "suite": "ssa-sbml",
    "position": 9,
    "problem": "telomere_uncapping_checkpoint_proctor2007",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
    "setting": "auto",
    "engine": "roadrunner",
    "variants": [
@@ -263,7 +263,7 @@
    "suite": "ode-antimony",
    "position": 2,
    "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -289,7 +289,7 @@
    "suite": "ode-antimony",
    "position": 9,
    "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -315,7 +315,7 @@
    "suite": "ode-net",
    "position": 10,
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -341,7 +341,7 @@
    "suite": "sens-net",
    "position": 1,
    "problem": "nfkb_reduced_onoff_jaruszewiczblonska2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -367,7 +367,7 @@
    "suite": "sens-net",
    "position": 2,
    "problem": "igf1r_ligand_binding_erickson2019",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -393,7 +393,7 @@
    "suite": "sens-net",
    "position": 2,
    "problem": "igf1r_ligand_binding_erickson2019",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
    "setting": "fitted",
    "engine": "copasi",
    "variants": [
@@ -419,7 +419,7 @@
    "suite": "sens-net",
    "position": 4,
    "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -445,7 +445,7 @@
    "suite": "sens-net",
    "position": 4,
    "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
    "setting": "fitted",
    "engine": "copasi",
    "variants": [
@@ -471,7 +471,7 @@
    "suite": "sens-net",
    "position": 6,
    "problem": "shp2_regulation_and_function_barua2007",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -497,7 +497,7 @@
    "suite": "sens-net",
    "position": 9,
    "problem": "cell_cycle_oscillator_lang2024",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -523,7 +523,7 @@
    "suite": "sens-net",
    "position": 10,
    "problem": "combinatorial_egfr_signaling_blinov2006",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -549,7 +549,7 @@
    "suite": "ss-net",
    "position": 1,
    "problem": "genetic_switch_gardner2000",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
    "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
@@ -576,7 +576,7 @@
    "suite": "ss-net",
    "position": 5,
    "problem": "tcr_signaling_bistability_lipniacki2008",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
    "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
@@ -603,7 +603,7 @@
    "suite": "ss-net",
    "position": 6,
    "problem": "scaffolded_mapk_cascade_kocieniewski2012",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
    "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
@@ -630,7 +630,7 @@
    "suite": "ss-net",
    "position": 8,
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
    "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
@@ -657,7 +657,7 @@
    "suite": "ss-net",
    "position": 10,
    "problem": "beta_catenin_destruction_complex_barua2013",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
    "setting": "amici-direct, integration",
    "engine": "copasi",
    "variants": [
@@ -684,7 +684,7 @@
    "suite": "ssa-sbml",
    "position": 9,
    "problem": "telomere_uncapping_checkpoint_proctor2007",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000087/BIOMD0000000087_url.xml",
    "setting": "auto",
    "engine": "copasi",
    "variants": [
@@ -711,7 +711,7 @@
    "suite": "ode-antimony",
    "position": 9,
    "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
@@ -737,7 +737,7 @@
    "suite": "ode-net",
    "position": 8,
    "problem": "endothelial_vegfr2_and_cd47_signaling_zhang2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
@@ -763,7 +763,7 @@
    "suite": "ode-net",
    "position": 9,
    "problem": "mapk_adaptive_resistance_frohlich2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
@@ -789,7 +789,7 @@
    "suite": "ode-net",
    "position": 10,
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
@@ -815,7 +815,7 @@
    "suite": "sens-net",
    "position": 9,
    "problem": "cell_cycle_oscillator_lang2024",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
    "setting": "auto",
    "engine": "amici",
    "variants": [
@@ -841,7 +841,7 @@
    "suite": "ss-net",
    "position": 9,
    "problem": "shp2_regulation_and_function_barua2007",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
    "setting": "amici-direct, integration",
    "engine": "amici",
    "variants": [
@@ -869,7 +869,7 @@
    "suite": "ode-net",
    "position": 9,
    "problem": "mapk_adaptive_resistance_frohlich2023",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
    "setting": "auto",
    "engine": "bng3",
    "variants": [
@@ -895,7 +895,7 @@
    "suite": "ode-net",
    "position": 10,
    "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
    "setting": "auto",
    "engine": "bng3",
    "variants": [
@@ -1155,7 +1155,7 @@
    "suite": "ss-net",
    "position": 1,
    "problem": "genetic_switch_gardner2000",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1181,7 +1181,7 @@
    "suite": "ss-net",
    "position": 2,
    "problem": "lac_operon_dreisigmeyer2008",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1207,7 +1207,7 @@
    "suite": "ss-net",
    "position": 3,
    "problem": "kinetic_proofreading_hlavacek2001",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1233,7 +1233,7 @@
    "suite": "ss-net",
    "position": 3,
    "problem": "kinetic_proofreading_hlavacek2001",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1259,7 +1259,7 @@
    "suite": "ss-net",
    "position": 4,
    "problem": "tnf_tnfr1_sequential_binding_mcmillan2021",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1285,7 +1285,7 @@
    "suite": "ss-net",
    "position": 5,
    "problem": "tcr_signaling_bistability_lipniacki2008",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1311,7 +1311,7 @@
    "suite": "ss-net",
    "position": 6,
    "problem": "scaffolded_mapk_cascade_kocieniewski2012",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1337,7 +1337,7 @@
    "suite": "ss-net",
    "position": 7,
    "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1363,7 +1363,7 @@
    "suite": "ss-net",
    "position": 7,
    "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1389,7 +1389,7 @@
    "suite": "ss-net",
    "position": 8,
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1415,7 +1415,7 @@
    "suite": "ss-net",
    "position": 8,
    "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1441,7 +1441,7 @@
    "suite": "ss-net",
    "position": 9,
    "problem": "shp2_regulation_and_function_barua2007",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1467,7 +1467,7 @@
    "suite": "ss-net",
    "position": 10,
    "problem": "beta_catenin_destruction_complex_barua2013",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1493,7 +1493,7 @@
    "suite": "ss-net",
    "position": 10,
    "problem": "beta_catenin_destruction_complex_barua2013",
-   "model": "https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+   "model": "https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1519,7 +1519,7 @@
    "suite": "ss-sbml",
    "position": 1,
    "problem": "inflammation_rheumatoid_arthritis_baker2013",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000550/BIOMD0000000550_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1545,7 +1545,7 @@
    "suite": "ss-sbml",
    "position": 3,
    "problem": "mutual_activation_switch_tyson2003",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000311/BIOMD0000000311_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1571,7 +1571,7 @@
    "suite": "ss-sbml",
    "position": 4,
    "problem": "mutual_inhibition_toggle_switch_tyson2003",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000310/BIOMD0000000310_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1597,7 +1597,7 @@
    "suite": "ss-sbml",
    "position": 5,
    "problem": "mapk_double_phosphorylation_ordered_markevich2004",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1623,7 +1623,7 @@
    "suite": "ss-sbml",
    "position": 5,
    "problem": "mapk_double_phosphorylation_ordered_markevich2004",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000027/BIOMD0000000027_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1649,7 +1649,7 @@
    "suite": "ss-sbml",
    "position": 6,
    "problem": "mapk_double_phosphorylation_two_kinases_markevich2004",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000031/BIOMD0000000031_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1675,7 +1675,7 @@
    "suite": "ss-sbml",
    "position": 7,
    "problem": "embryonic_stem_cell_switch_chickarmane2006",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000204/BIOMD0000000204_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1701,7 +1701,7 @@
    "suite": "ss-sbml",
    "position": 8,
    "problem": "mapk_double_phosphorylation_random_markevich2004",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000028/BIOMD0000000028_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1727,7 +1727,7 @@
    "suite": "ss-sbml",
    "position": 9,
    "problem": "histone_h4_acetylation_motifs_blasi2016",
-   "model": "https://github.com/Benchmarking-Initiative/Benchmark-Models-PEtab/blob/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml",
+   "model": "https://raw.githubusercontent.com/Benchmarking-Initiative/Benchmark-Models-PEtab/4d2085084b289f6215a95475b1ee639fd7d42283/Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [
@@ -1754,7 +1754,7 @@
    "suite": "ss-sbml",
    "position": 10,
    "problem": "carbohydrate_flux_oxidative_stress_ralser2007",
-   "model": "https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml",
+   "model": "https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000247/BIOMD0000000247_url.xml",
    "setting": "amici-direct",
    "engine": "amici",
    "variants": [

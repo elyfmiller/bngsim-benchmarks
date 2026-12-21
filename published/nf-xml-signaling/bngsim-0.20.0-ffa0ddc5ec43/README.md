@@ -22,25 +22,25 @@ BNGsim's result on each job (20 correctness jobs), then each reference's check o
 
 | # | model | setting | species / reactions | BNGsim | bngsim_ssa | nfsim | run_network |
 |--:|---|---|--:|---|---|---|---|
-| 1 | [membrane_anchored_multisite_phosphorylation_dushek2011](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | nf_exact | 143 / 284 | correct | ok | ok | ok |
+| 1 | [membrane_anchored_multisite_phosphorylation_dushek2011](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl) | nf_exact | 143 / 284 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
-| 2 | [lambda_switch_cortes2017_pergenome](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl) | nf_exact | 22 / 82 | correct | ok | ok | ok |
+| 2 | [lambda_switch_cortes2017_pergenome](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl) | nf_exact | 22 / 82 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
-| 3 | [lambda_switch_arkin1998_fullcircuit_exact](https://github.com/wshlavacek/BNGL-Models/blob/e511c4acb367898758dc7794ed89157428d73cb9/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl) | nf_exact |  | correct |  | ok |  |
+| 3 | [lambda_switch_arkin1998_fullcircuit_exact](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e511c4acb367898758dc7794ed89157428d73cb9/models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 4 | [p53_nhej_dolan2015](https://github.com/wshlavacek/BNGL-Models/blob/dc5c8a028485c8fcd206d26a667f166a40cccd92/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl) | nf_exact |  | correct |  | ok |  |
+| 4 | [p53_nhej_dolan2015](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/dc5c8a028485c8fcd206d26a667f166a40cccd92/models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 5 | [early_fceri_signaling_faeder2003](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl) | nf_exact | 354 / 3680 | correct | ok | ok | ok |
+| 5 | [early_fceri_signaling_faeder2003](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl) | nf_exact | 354 / 3680 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
-| 6 | [car_cd3zeta_phosphorylation_rohrs2018](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl) | nf_exact | 65 / 192 | correct | ok | ok | ok |
+| 6 | [car_cd3zeta_phosphorylation_rohrs2018](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl) | nf_exact | 65 / 192 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
-| 7 | [camkii_holoenzyme_activation_michalski2012_nfsim](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl) | nf_exact |  | correct |  | ok |  |
+| 7 | [camkii_holoenzyme_activation_michalski2012_nfsim](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 8 | [tcr_signaling_chylek2014](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl) | nf_exact |  | correct |  | ok |  |
+| 8 | [tcr_signaling_chylek2014](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 9 | [erbb_receptor_signaling_creamer2012](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl) | nf_exact |  | correct |  | ok |  |
+| 9 | [erbb_receptor_signaling_creamer2012](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 10 | [tcr_signaling_bistability_lipniacki2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | nf_exact | 37 / 97 | correct | ok | ok | ok |
+| 10 | [tcr_signaling_bistability_lipniacki2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl) | nf_exact | 37 / 97 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
 
 ## What the reference engines got wrong

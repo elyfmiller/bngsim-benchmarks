@@ -22,25 +22,25 @@ BNGsim's result on each job (20 correctness jobs), then each reference's check o
 
 | # | model | species / reactions | BNGsim | bngsim_net | bngsim_sbml | roadrunner | copasi | amici |
 |--:|---|--:|---|---|---|---|---|---|
-| 1 | [cell_cycle_mitotic_oscillator_lang2024_antimony](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl) | 7 / 14 | correct | ok |  |  |  |  |
+| 1 | [cell_cycle_mitotic_oscillator_lang2024_antimony](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl) | 7 / 14 | correct | ok |  |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 2 | [pi3k_akt_mapk_melanoma_pappalardo2016_antimony](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | 48 / 48 | correct |  | ok |  |  |  |
+| 2 | [pi3k_akt_mapk_melanoma_pappalardo2016_antimony](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000666/BIOMD0000000666_url.xml) | 48 / 48 | correct |  | ok |  |  |  |
 |  |  |  | correct |  |  | ok | crash | ok |
-| 3 | [scaffolded_mapk_cascade_kocieniewski2012_antimony](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl) | 85 / 487 | correct | ok |  |  |  |  |
+| 3 | [scaffolded_mapk_cascade_kocieniewski2012_antimony](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl) | 85 / 487 | correct | ok |  |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 4 | [p53_cell_fate_irradiation_hat2016_antimony](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml) | 52 / 83 | correct |  | ok |  |  |  |
+| 4 | [p53_cell_fate_irradiation_hat2016_antimony](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000943/Hat2016.xml) | 52 / 83 | correct |  | ok |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 5 | [shp2_regulation_and_function_barua2007_antimony](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 149 / 1032 | correct | ok |  |  |  |  |
+| 5 | [shp2_regulation_and_function_barua2007_antimony](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl) | 149 / 1032 | correct | ok |  |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 6 | [map3k8_vemurafenib_resistance_giani2019_antimony](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml) | 75 / 85 | correct |  | ok |  |  |  |
+| 6 | [map3k8_vemurafenib_resistance_giani2019_antimony](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000883/Giani2019.xml) | 75 / 85 | correct |  | ok |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 7 | [combinatorial_egfr_signaling_blinov2006_antimony](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | 356 / 3749 | correct | ok |  |  |  |  |
+| 7 | [combinatorial_egfr_signaling_blinov2006_antimony](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl) | 356 / 3749 | correct | ok |  |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 8 | [glucose_phosphotransferase_system_nishio2008_antimony](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml) | 76 / 92 | correct |  | ok |  |  |  |
+| 8 | [glucose_phosphotransferase_system_nishio2008_antimony](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000571/BIOMD0000000571_url.xml) | 76 / 92 | correct |  | ok |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
-| 9 | [mapk_adaptive_resistance_frohlich2023_antimony](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl) | 1612 / 17516 | correct | ok |  |  |  |  |
+| 9 | [mapk_adaptive_resistance_frohlich2023_antimony](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl) | 1612 / 17516 | correct | ok |  |  |  |  |
 |  |  |  | correct |  |  | ok | too slow | too slow |
-| 10 | [alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony](https://github.com/sys-bio/temp-biomodels/blob/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml) | 90 / 136 | correct |  | ok |  |  |  |
+| 10 | [alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony](https://raw.githubusercontent.com/sys-bio/temp-biomodels/6a09daf46af1bb89e4857436b623a7b8720863ad/final/BIOMD0000000559/BIOMD0000000559_url.xml) | 90 / 136 | correct |  | ok |  |  |  |
 |  |  |  | correct |  |  | ok | ok | ok |
 
 ## What the reference engines got wrong

@@ -118,7 +118,7 @@ def test_every_shown_suite_has_its_tables_on_the_correctness_and_timing_pages():
     # linking to its file, the id the link's title.
     assert "| model | BNGsim | run_network | libRoadRunner | COPASI | AMICI | BNG3 |" in timing
     assert "| **3.14 ms** | 27.7 ms | 4.78 ms | 53.4 ms | 10.2 ms | 203 ms |" in timing
-    assert "[Kirsch 2020 (binding)](https://github.com/" in correctness
+    assert "[Kirsch 2020 (binding)](https://raw.githubusercontent.com/" in correctness
     # A whole fit that BioNetGen did not finish within the job's limit says so.
     assert "| 13.4 min | too slow |" in timing
     # fit-net's best objectives are on the correctness page.
@@ -365,7 +365,7 @@ def test_a_diff_a_withheld_timing_and_a_reference_that_does_not_apply(spec_data,
     text = (dest / "README.md").read_text()
     assert "- **BNGsim correct: 9 of 10**" in text and "- **BNGsim wrong: 1**:" in text
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 DIFF." in text
-    assert ("| 2 | [model_02](https://github.com/owner/models/blob/" + "a" * 40
+    assert ("| 2 | [model_02](https://raw.githubusercontent.com/owner/models/" + "a" * 40
             + "/models/m2/m2.bngl) | 9 / 14 | wrong (DIFF) |  | DIFF (species) | too slow |"
             ) in text
     # The one BNGsim got wrong is named, with how far off, and linked to its record.
@@ -547,7 +547,7 @@ def test_a_partial_snapshot_counts_its_pending_jobs_apart(spec_data, write_spec,
             "results were published. They are marked pending in the tables below and left "
             "out of every total.") in text
     assert "The outcome codes are in correctness.csv: 9 PASS, 1 PENDING." in text
-    assert ("| 7 | [model_07](https://github.com/owner/models/blob/" + "a" * 40
+    assert ("| 7 | [model_07](https://raw.githubusercontent.com/owner/models/" + "a" * 40
             + "/models/m7/m7.bngl) | 9 / 14 | pending |  |  |") in text
     assert f"| 7 | model_07 |  |  | – |  |  |  | pending: {NO_RESULT_YET} |  |" in text
     assert "timing failed" not in text and "Timing jobs that failed" not in text

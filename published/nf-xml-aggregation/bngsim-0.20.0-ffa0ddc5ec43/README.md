@@ -22,25 +22,25 @@ BNGsim's result on each job (20 correctness jobs), then each reference's check o
 
 | # | model | setting | species / reactions | BNGsim | bngsim_ssa | nfsim | run_network |
 |--:|---|---|--:|---|---|---|---|
-| 1 | [blbr_heterogeneity_goldstein1980](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | nf_exact |  | correct |  | ok |  |
+| 1 | [blbr_heterogeneity_goldstein1980](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 2 | [prion_nucleated_polymerization_rubenstein2007](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl) | nf_exact | 41 / 483 | correct | ok | ok | ok |
+| 2 | [prion_nucleated_polymerization_rubenstein2007](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl) | nf_exact | 41 / 483 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
-| 3 | [tnf_tnfr1_sequential_binding_mcmillan2021](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl) | nf_exact | 9 / 24 | correct | ok | ok | ok |
+| 3 | [tnf_tnfr1_sequential_binding_mcmillan2021](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl) | nf_exact | 9 / 24 | correct | ok | ok | ok |
 |  |  | nf_reject |  | correct | ok | ok | ok |
-| 4 | [tlbr_solution_macken1982](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl) | nf_exact |  | correct |  | ok |  |
+| 4 | [tlbr_solution_macken1982](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 5 | [tlbr_yang2008](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_yang2008/tlbr_yang2008.bngl) | nf_exact |  | correct |  | ok |  |
+| 5 | [tlbr_yang2008](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_yang2008/tlbr_yang2008.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 6 | [blbr_dembo1978](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_dembo1978/blbr_dembo1978.bngl) | nf_exact |  | correct |  | ok |  |
+| 6 | [blbr_dembo1978](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_dembo1978/blbr_dembo1978.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 7 | [blbr_rings_posner1995](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_rings_posner1995/blbr_rings_posner1995.bngl) | nf_exact |  | correct |  | ok |  |
+| 7 | [blbr_rings_posner1995](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_rings_posner1995/blbr_rings_posner1995.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 8 | [tlbr_steric_monine2010](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl) | nf_exact |  | correct |  | ok |  |
+| 8 | [tlbr_steric_monine2010](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 9 | [blbr_cooperativity_posner2004](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl) | nf_exact |  | correct |  | ok |  |
+| 9 | [blbr_cooperativity_posner2004](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
-| 10 | [egfr_oligomerization_mitra2019](https://github.com/wshlavacek/BNGL-Models/blob/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl) | nf_exact |  | correct |  | ok |  |
+| 10 | [egfr_oligomerization_mitra2019](https://raw.githubusercontent.com/wshlavacek/BNGL-Models/e1ea38cf2f14aad7d770188a142118ab61c02ace/models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl) | nf_exact |  | correct |  | ok |  |
 |  |  | nf_reject |  | correct |  | ok |  |
 
 ## What the reference engines got wrong
