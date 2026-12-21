@@ -212,6 +212,86 @@ def test_the_checkout_the_results_were_made_in_is_scrubbed_as_the_repository(sui
     assert publish_mod.results_checkout(tmp_path / "elsewhere" / "results") == []
 
 
+# A checkout's path is rewritten to ``.`` where its name ends. Where the name goes on
+# (``repo-c4``, as a release worktree is named), the path is another directory's: it
+# reads ``${CHECKOUT}-c4``, not ``.-c4``. Expected strings written by hand.
+@pytest.mark.parametrize(("text", "expected"), [
+    ("/w/repo/f", "./f"),
+    ("/w/repo", "."),
+    ("cwd /w/repo.", "cwd .."),
+    ("/w/repo:/x", ".:/x"),
+    ('"/w/repo"', '"."'),
+    ("/w/repo /w/repo/g", ". ./g"),
+    ("/w/repo-c4/f", "${CHECKOUT}-c4/f"),
+    ("/w/repo@c4/f", "${CHECKOUT}@c4/f"),
+    ("/w/repo+np/f", "${CHECKOUT}+np/f"),
+    ("/w/repo.bak/f", "${CHECKOUT}.bak/f"),
+    ("/w/repo~/f", "${CHECKOUT}~/f"),
+    ("/w/repo_x/f", "${CHECKOUT}_x/f"),
+    ("/w/repo2/f", "${CHECKOUT}2/f"),
+    ("/w/repo-c4/f /w/repo/g", "${CHECKOUT}-c4/f ./g"),
+    # Whatever comes before the path: an option, an escape, a colour code.
+    ("cc -I/w/repo-c4/include -isystem/w/repo/inc", "cc -I${CHECKOUT}-c4/include -isystem./inc"),
+    ("a\\n/w/repo-c4/x", "a\\n${CHECKOUT}-c4/x"),
+    ("\x1b[K/w/repo-c4/m.c:1:1: error", "\x1b[K${CHECKOUT}-c4/m.c:1:1: error"),
+    # A path that is not under a checkout's name is left as it is.
+    ("/w/rep/f /w/other/g", "/w/rep/f /w/other/g"),
+])
+def test_scrub_rewrites_a_checkout_by_where_its_name_ends(text, expected):
+    assert scrub({"s": text}, Path("/w/repo"))["s"] == expected
+
+
+def test_scrub_rewrites_a_sibling_checkout_named_beside_the_root():
+    rec = {"a": "/w/repo/x/NFsim", "b": "/w/repo-c4/x/NFsim", "c": "/w/repo-c4-np/x",
+           "d": "/w/repo-c5/x"}
+    expected = {"a": "./x/NFsim", "b": "./x/NFsim", "c": "${CHECKOUT}-np/x",
+                "d": "${CHECKOUT}-c5/x"}
+    # In either order: the longer name is rewritten first.
+    assert scrub(rec, Path("/w/repo"), Path("/w/repo-c4")) == expected
+    assert scrub(rec, Path("/w/repo-c4"), Path("/w/repo")) == expected
+
+
+def test_scrub_leaves_what_it_wrote_as_it_is():
+    # A record scrubbed again (a manifest that holds one) reads the same, for a
+    # checkout directly under / too.
+    for root in (Path("/w/repo"), Path("/app")):
+        once = scrub({"s": f"{root}/f {root}-c4/x"}, root)
+        assert once == {"s": "./f ${CHECKOUT}-c4/x"}
+        assert scrub(once, root) == once
+
+
+def test_what_follows_a_checkouts_name_is_still_checked():
+    # A sibling named as the checkout plus a job id, a host, a user or "~", with nothing
+    # between: what the scrub writes before it must not hide it from the checks.
+    root = Path("/w/repo")
+    for tail in ("4567890", "node123", "someone"):
+        out = scrub({"p": f"/w/repo{tail}/x"}, root)
+        assert leaks(out, ["4567890", "node123", "someone"]) == [f".p: {tail!r}"]
+    assert len(publish_mod.home_paths(scrub({"p": "/w/repo~/x"}, root))) == 1
+
+
+def test_scrub_rewrites_a_checkout_as_named_and_as_it_resolves(tmp_path):
+    # The records may hold the path as it was named, a symlink here, or as it resolves.
+    real, link = tmp_path / "real", tmp_path / "link"
+    real.mkdir()
+    link.symlink_to(real)
+    rec = {"a": f"{link}/x", "b": f"{real.resolve()}/x", "c": f"{link}-c4/x"}
+    expected = {"a": "./x", "b": "./x", "c": "${CHECKOUT}-c4/x"}
+    assert scrub(rec, link) == expected
+    assert scrub(rec, Path("/w/repo"), link) == expected
+
+
+def test_scrub_refuses_no_less_under_home(tmp_path, monkeypatch):
+    # A sibling's path under home holds no home path once rewritten; any other path
+    # under home still reads ~/..., which publishing refuses.
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    out = scrub({"p": f"{home}/repo-c4/x", "q": f"{home}/other/x"}, home / "repo")
+    assert out == {"p": "${CHECKOUT}-c4/x", "q": "~/other/x"}
+    assert publish_mod.home_paths(out, "j") == ["j.q: home-relative path '~/other/x'"]
+
+
 def test_scrub_rewrites_local_paths_and_leaks_finds_whole_words_only(tmp_path):
     rec = {"environment": _env(), "note": f"read {tmp_path}/problems/x.yaml",
            "home": str(Path.home() / "wt/scratch")}

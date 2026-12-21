@@ -148,14 +148,29 @@ class PublishError(RuntimeError):
 # --------------------------------------------------------------------------- #
 # Scrubbing
 # --------------------------------------------------------------------------- #
+# Where a checkout's path ends: not before a character a directory name goes on
+# with (a word character, ``@``, ``+``, ``~`` or ``-``), nor before a ``.`` that
+# does (``repo.bak``); a ``.`` that ends a sentence ends it.
+_CHECKOUT_END = r"(?![\w@+~-]|\.[\w.-])"
+
+
 def _replacements(root: Path, *more: Path) -> list[tuple[re.Pattern[str], str]]:
     """Local path prefixes and what each becomes, longest first: the repository
     (``root``) and any other checkout the results were made in (``more``) become
-    ``.``, home ``~``, the job's scratch directory ``$TMPDIR``."""
+    ``.``, home ``~``, the job's scratch directory ``$TMPDIR``. Where a checkout's name
+    goes on (``repo-c4`` beside ``repo``), the path is another directory's, so what
+    is rewritten there reads ``${CHECKOUT}`` (``${CHECKOUT}-c4/...``), not ``.``: no
+    occurrence of a checkout's path is left. It ends in no word character, so ``leaks``
+    and ``home_paths`` still see what follows it. A checkout is looked for as it is
+    named and as it resolves here, where a symlink may lead elsewhere than on the
+    machine the records were made on."""
     user = re.escape(getpass.getuser())
-    checkouts = sorted({str(p.resolve()) for p in (root, *more)}, key=len, reverse=True)
+    checkouts = sorted({s for p in (root, *more) for s in (os.path.abspath(p), str(p.resolve()))},
+                       key=len, reverse=True)
     subs = [
-        *((re.compile(re.escape(c)), ".") for c in checkouts),
+        *(sub for c in checkouts for sub in (
+            (re.compile(re.escape(c) + _CHECKOUT_END), "."),
+            (re.compile(re.escape(c)), "${CHECKOUT}"))),
         (re.compile(re.escape(str(Path.home().resolve()))), "~"),
         (re.compile(re.escape(str(Path.home()))), "~"),
         (re.compile(rf"(?:/ram)?/tmp/{user}(?=/|$)"), "$TMPDIR"),

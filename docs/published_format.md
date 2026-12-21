@@ -86,8 +86,9 @@ in no count of BNGsim's result. A timing beside a pending correctness job is pen
 too, whatever an earlier run left. A stale result still refuses a partial snapshot.
 Records are scrubbed of where they ran (host names, scheduler job ids, local paths;
 paths are rewritten to `.` for the repository, and for another checkout whose `results/`
-is published (`--results`, a release run's worktree), `~` for home and `$TMPDIR` for a
-job's scratch directory), and `bench publish` refuses if anything of that kind survives,
+is published (`--results`, a release run's worktree), `${CHECKOUT}` where such a checkout's
+name goes on into another directory's (`${CHECKOUT}-c4/...`), `~` for home and `$TMPDIR`
+for a job's scratch directory), and `bench publish` refuses if anything of that kind survives,
 a home-relative path (`~/...`) included.
 
 ## manifest.json
