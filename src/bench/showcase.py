@@ -58,7 +58,10 @@ import datetime as dt
 import hashlib
 import io
 import json
+import os
+import re
 import shutil
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -90,6 +93,15 @@ SCHEMA = 1
 KIND = "showcase"
 # How many lines a refusal lists before it counts the rest.
 LISTED = 40
+# The repository a published record's harness commit must be on, on a branch or a
+# tag, so that anyone can check it out and rebuild the environment from its
+# pixi.lock; ``--remote`` names another. ``REPO`` is the checkout that shows a commit
+# behind a branch's tip is on that branch (``None``: the current directory when
+# publishing, as the CLI's).
+UPSTREAM = "https://github.com/lanl/bngsim-benchmarks.git"
+REPO: Path | None = None
+_COMMIT = re.compile(r"[0-9a-f]{40}")
+_GIT_TIMEOUT = 60
 
 
 @dataclass(frozen=True)
@@ -288,14 +300,20 @@ def _read_back(text: str) -> list[dict[str, str]]:
 
 def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
             results_dir: Path, out_dir: Path, *, root: Path, study: str | None = None,
-            slurm_config: Path | None = None, now: dt.datetime | None = None) -> Path:
+            slurm_config: Path | None = None, now: dt.datetime | None = None,
+            made_in: list[Path] | None = None, remote: str | None = None,
+            repo: Path | None = None) -> Path:
     """Write ``showcases/<problem>/<study>/<label>/`` and the showcases' index; return
     the snapshot's directory. The study keeps the environment it was run in, whatever
     this checkout's is (``_of_this_job``). A missing result of a job the study needs
     refuses it, as do a record of another definition of its job, more than one BNGsim
     build, version of a reference engine or timing node type, a timing its correctness
     result does not let run, and a timing that did not pass. An optional job joins only
-    if its result is part of the same run (``_left_out``)."""
+    if its result is part of the same run (``_left_out``). ``made_in``: other checkouts
+    the records were made in, whose paths are rewritten to ``.`` as ``root``'s are. A
+    record must name the full harness commit it was made at, with no uncommitted
+    changes, on a branch or tag of ``remote`` (default ``UPSTREAM``), as ``repo``
+    (default ``REPO``) shows (``_check_harness``)."""
     results_dir, out_dir, root = Path(results_dir), Path(out_dir), Path(root)
     problem, chosen = choose(problems, problem_id, study)
     every = chosen.jobs(problem, jobs)
@@ -389,7 +407,7 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
     label = f"bngsim-{version}-{str(build_commit)[:12]}"
     dest = out_dir / problem.id / chosen.name / label
 
-    made_in = results_checkout(results_dir)
+    made_in = [*results_checkout(results_dir), *(Path(p) for p in made_in or ())]
     scrubbed = {jid: scrub(rec, root, *made_in) for jid, rec in raw.items()}
     tokens = forbidden_tokens(records, slurm_config)
     found: list[str] = []
@@ -419,6 +437,7 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
             "bench": _distinct(records, "environment", "harness", "bench"),
             "parity_core": _distinct(records, "environment", "harness", "parity_core"),
             "source_commits": _distinct(records, "environment", "harness_source", "commit"),
+            "sources": _sources(records),
         },
         "protocol": chosen.protocol(problem),
         "jobs": entries,
@@ -431,12 +450,16 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
     if found:
         raise PublishError("refusing to publish: local details survived the scrub:\n  "
                            + _listed(found))
+    if repo is None:
+        repo = REPO if REPO is not None else Path.cwd()
+    _check_harness(chosen.name, [(j.id, raw[j.id]) for j in mine],
+                   UPSTREAM if remote is None else remote, Path(repo))
 
     # Every file is made before any is written, so a refusal or an error leaves no
     # partial snapshot behind.
     files: dict[Path, str] = {}
     for job in mine:
-        text = json.dumps(scrubbed[job.id], indent=1, sort_keys=True) + "\n"
+        text = compact_json(scrubbed[job.id]) + "\n"
         files[result_path(dest / "jobs", job)] = text
         data = text.encode("utf-8")
         manifest["records"][f"jobs/{job.id}.json"] = {
@@ -450,6 +473,163 @@ def publish(problems: list[specs.Problem], jobs: list[Job], problem_id: str,
     replace_older(dest)
     write(index_files(out_dir))
     return dest
+
+
+def _source(rec: dict[str, Any]) -> dict[str, Any]:
+    source = (rec.get("environment") or {}).get("harness_source")
+    return source if isinstance(source, dict) else {}
+
+
+def _sources(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each harness commit the records were made at, in the order the records first
+    name it, with how many records of each kind it made."""
+    out: dict[str, dict[str, int]] = {}
+    for rec in records:
+        commit = _source(rec).get("commit")
+        if commit is not None:
+            kind = rec.get("kind") if isinstance(rec.get("kind"), str) else "unknown"
+            kinds = out.setdefault(commit, {})
+            kinds[kind] = kinds.get(kind, 0) + 1
+    return [{"commit": c, "jobs": sum(k.values()), "kinds": dict(sorted(k.items()))}
+            for c, k in out.items()]
+
+
+def _check_harness(name: str, records: list[tuple[str, dict[str, Any]]], remote: str,
+                   repo: Path) -> None:
+    """Refuse a study whose records cannot be rebuilt from a pushed commit: a record
+    that names no full harness commit, one made with uncommitted changes (``dirty``
+    anything but false), and one whose commit is on no branch or tag of ``remote``."""
+    unnamed = [f"{jid}: {_source(rec).get('commit')!r}" for jid, rec in records
+               if not (isinstance(_source(rec).get("commit"), str)
+                       and _COMMIT.fullmatch(_source(rec)["commit"]))]
+    if unnamed:
+        raise PublishError(f"the {name} study has records that name no harness commit "
+                           "(harness_source.commit, a full 40-character hash):\n  "
+                           + _listed(unnamed))
+    dirty = [f"{jid}: dirty=True" for jid, rec in records
+             if _source(rec).get("dirty") is True]
+    if dirty:
+        raise PublishError(f"the {name} study has records made with uncommitted changes "
+                           "to the harness (harness_source.dirty is true); run them "
+                           "again from a clean checkout:\n  " + _listed(dirty))
+    unread = [f"{jid}: dirty={_source(rec).get('dirty')!r}" for jid, rec in records
+              if _source(rec).get("dirty") is not False]
+    if unread:
+        raise PublishError(f"the {name} study has records that do not say whether the "
+                           "harness had uncommitted changes (harness_source.dirty is not "
+                           "true or false: git status could not be read when the job "
+                           "started); run them again:\n  " + _listed(unread))
+    by_commit: dict[str, list[str]] = {}
+    for jid, rec in records:
+        by_commit.setdefault(_source(rec)["commit"], []).append(jid)
+    url = shown_url(remote, repo)
+    tips = _tips(remote, repo, url)
+    absent = {ref for ref, sha in tips.items() if not _has_commit(repo, sha)}
+    shas = {sha for ref, sha in tips.items() if ref not in absent}
+    off = []
+    for commit, jids in by_commit.items():
+        if commit in tips.values() or any(_is_ancestor(repo, commit, t) for t in shas):
+            continue
+        n = len(jids)
+        off.append(f"harness commit {commit[:12]} ({n} record{'s' if n != 1 else ''}, "
+                   f"e.g. {jids[0]})")
+    if off and _is_shallow(repo):
+        raise PublishError(
+            f"the {name} study's records were made at commits that {repo} cannot show "
+            f"are on a branch or tag of {url}: it is a shallow clone, which lacks the "
+            f"history behind each tip; fetch it (git -C {repo} fetch --unshallow) and "
+            "publish again:\n  " + _listed(off))
+    if off:
+        text = (f"the {name} study's records were made at commits on no branch or tag of "
+                f"{url}; push each to a branch or tag there (or name another repository "
+                "with --remote) and publish again:\n  " + _listed(off))
+        if absent:
+            text += (f"\n{len(absent)} of the {len(tips)} branch and tag tips of {url} "
+                     f"are not in {repo}, so a commit behind one cannot be shown on it; "
+                     f"fetch them (git fetch --tags {url} "
+                     "'+refs/heads/*:refs/remotes/upstream-check/*') and publish again")
+        raise PublishError(text)
+
+
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                          timeout=_GIT_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+
+
+def shown_url(remote: str, repo: Path) -> str:
+    """``remote``'s URL (a remote's name is looked up in ``repo``), without any user
+    name or password in it."""
+    url = remote
+    try:
+        got = _git(repo, "ls-remote", "--get-url", remote)
+        if got.returncode == 0 and got.stdout.strip():
+            url = got.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    return re.sub(r"^([A-Za-z][A-Za-z0-9+.-]*://)[^/@]*@", r"\1", url)
+
+
+def _tips(remote: str, repo: Path, url: str) -> dict[str, str]:
+    """Each branch and tag of ``remote`` and the commit at its tip (a tag peeled to
+    its commit). A pull request's head is neither."""
+    try:
+        got = _git(repo, "ls-remote", "--heads", "--tags", remote)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise PublishError(f"could not list the branches and tags of {url}: {exc}") from None
+    if got.returncode != 0:
+        raise PublishError(f"could not list the branches and tags of {url}: "
+                           f"{got.stderr.strip()}")
+    tips: dict[str, str] = {}
+    for line in got.stdout.splitlines():
+        sha, _, ref = line.partition("\t")
+        if ref.endswith("^{}"):
+            tips[ref[:-3]] = sha
+        else:
+            tips.setdefault(ref, sha)
+    return tips
+
+
+def _has_commit(repo: Path, sha: str) -> bool:
+    return _git(repo, "cat-file", "-e", f"{sha}^{{commit}}").returncode == 0
+
+
+def _is_shallow(repo: Path) -> bool:
+    got = _git(repo, "rev-parse", "--is-shallow-repository")
+    return got.returncode == 0 and got.stdout.strip() == "true"
+
+
+def _is_ancestor(repo: Path, commit: str, tip: str) -> bool:
+    # Exit 0: an ancestor; 1: not; 128: a commit the checkout does not have. Only 0
+    # shows it.
+    return _git(repo, "merge-base", "--is-ancestor", commit, tip).returncode == 0
+
+
+def compact_json(obj: Any, _depth: int = 0) -> str:
+    """``obj`` as ``json.dumps(obj, indent=1, sort_keys=True)`` writes it, except that
+    a list of values (no list or object in it) is on one line: a record's time series
+    and per-round seconds are read as rows, not one number to a line. A key that is
+    not a string is written as ``json.dumps`` writes it (``1`` as ``"1"``)."""
+    pad, inner = " " * _depth, " " * (_depth + 1)
+    if isinstance(obj, dict) and obj:
+        items = [f"{inner}{json.dumps(_key(k))}: {compact_json(obj[k], _depth + 1)}"
+                 for k in sorted(obj)]
+        return "{\n" + ",\n".join(items) + f"\n{pad}}}"
+    if isinstance(obj, (list, tuple)) and obj \
+            and any(isinstance(v, (dict, list, tuple)) for v in obj):
+        items = [f"{inner}{compact_json(v, _depth + 1)}" for v in obj]
+        return "[\n" + ",\n".join(items) + f"\n{pad}]"
+    return json.dumps(obj)
+
+
+def _key(k: Any) -> str:
+    """A dict key as JSON writes it: a string as it is; a number, ``True``,
+    ``False`` or ``None`` as its JSON text; anything else is refused, as by
+    ``json.dumps``."""
+    if isinstance(k, str):
+        return k
+    if k is None or isinstance(k, (bool, int, float)):
+        return json.dumps(k)
+    raise TypeError(f"keys must be str, int, float, bool or None, not {type(k).__name__}")
 
 
 # --------------------------------------------------------------------------- #

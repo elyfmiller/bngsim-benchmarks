@@ -130,8 +130,23 @@ result passed and is part of the same run (one build, the same reference version
 node type); otherwise publishing leaves it out, prints it, and the manifest's
 `left_out` says why.
 Records are scrubbed by the suite publisher's rules, and publishing refuses if a host
-name, scheduler job id or local path survives. A study keeps one snapshot: a later one,
-if its author publishes one, replaces it, and the old one stays in git history.
+name, scheduler job id or local path survives. Records made in more than one checkout
+(a worktree per run, say) name each with `--made-in PATH`, so that its paths are
+rewritten to `.` as the publishing checkout's are; until its checkout is named, a path
+under a directory whose name extends a checkout's (`bngsim-benchmarks-c4` beside
+`bngsim-benchmarks`) reads `${CHECKOUT}-c4/...`. A study keeps one snapshot: a later
+one, if its author publishes one, replaces it, and the old one stays in git history.
+
+A snapshot names the commits of this repository its records were made at
+(`harness.sources` in the manifest, and a paragraph of the page), each with its
+`pixi.lock` as the environment they were run in. So publishing refuses a record that
+names no full harness commit, one made with uncommitted changes or that does not say
+whether it was (`harness_source.dirty` not `false`), and one whose commit is
+on no branch or tag of lanl/bngsim-benchmarks (`--remote URL_OR_NAME` names another
+repository). A commit behind a branch's or tag's tip counts, as the checkout that
+publishes shows it (`--repo`, the current directory by default; a shallow clone is told
+to fetch its history first); one only under a pull request's ref does not. The records are written whole, with each list of values on one
+line.
 
 Then `bench publish --index` regenerates the results page, whose **Showcases** section
 points to each study (and `published/index.json`, whose `showcases` array lists them).

@@ -669,7 +669,44 @@ def readme(m: dict[str, Any], tables: dict[str, list[dict[str, str]]]) -> str:
               "protocol and the jobs, with each record's SHA-256 checksum. "
               "[docs/showcases.md](../../../../docs/showcases.md) describes the showcases "
               "and how to run them."]
+    lines += _environment_lines(m)
     return "\n".join(lines) + "\n"
+
+
+_WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight",
+          9: "nine"}
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _environment_lines(m: dict[str, Any]) -> list[str]:
+    """Which commits of this repository the records were made at, each with its
+    pixi.lock as the environment (the manifest's ``harness.sources``)."""
+    sources = (m.get("harness") or {}).get("sources") or []
+    if not sources:
+        return []
+
+    def made(source: dict[str, Any]) -> str:
+        kinds = source.get("kinds") or {}
+        total = sum(kinds.values())
+        return (_and([f"{_n(n)} {kind}" for kind, n in kinds.items()])
+                + (" record" if total == 1 else " records"))
+
+    if len(sources) == 1:
+        c = str(sources[0]["commit"])[:12]
+        text = (f"We made the records with this repository at commit `{c}` "
+                f"({made(sources[0])}). Its `pixi.lock` is the environment they were run "
+                f"in: `git checkout {c}` and `pixi install` rebuild it.")
+    else:
+        n = len(sources)
+        listed = _and([f"`{str(s['commit'])[:12]}` ({made(s)})" for s in sources])
+        text = (f"We made the records with this repository at {_WORDS.get(n, _n(n))} "
+                f"commits: {listed}. Each commit's `pixi.lock` is the environment its "
+                "records were run in: `git checkout` the commit and `pixi install` "
+                "rebuild it.")
+    return ["", text]
 
 
 def _parameters_sentence(points: list[int], of: Any) -> str:
