@@ -575,7 +575,11 @@ def cold_fd(prep: dict[str, Any], workdir: Path, timeout: float):
                    "files": {"sbml": prep.get("sbml_promoted") or prep["sbml"]}}
         eng = sens_sbml.FdRoadRunner(fd_prep)
         stage("perturbed solves")
-        X, fine, coarse = eng.run()
+        # Named, not left to ``run``'s default: it would solve ``prep["verdict"]``, the
+        # conditions sens_sbml's PEtab problem puts in the verdict, and a sweep's prep
+        # has no such key (one condition, ``prepare``'s ``petab.conditions``). The
+        # arbiter died on that KeyError in every ODE sweep that called it (#268).
+        X, fine, coarse = eng.run(conditions=[0])
         return sens.pack(fine[0], X[0], coarse[0]), {
             **eng.config(), "covered": [True] * len(prep["params"]),
             "cold_seconds": time.perf_counter() - t0}
