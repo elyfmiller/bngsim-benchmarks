@@ -1,7 +1,7 @@
 {
  "schema": 2,
  "bngsim_release": {
-  "version": "0.20.0",
+  "version": "0.21.0",
   "releases": [
    "0.11.32",
    "0.11.33",
@@ -21,9 +21,10 @@
    "0.17.3",
    "0.18.0",
    "0.19.0",
-   "0.20.0"
+   "0.20.0",
+   "0.21.0"
   ],
-  "checked": "2026-12-16"
+  "checked": "2026-12-21"
  },
  "shown_release": {
   "version": "0.20.0",
@@ -115,7 +116,11 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "PyBNF interpreter changed: all 10 members",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -194,7 +199,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -272,7 +280,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -351,7 +362,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -431,7 +445,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -511,7 +528,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -589,7 +609,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -667,7 +690,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -746,7 +772,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -825,7 +854,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -903,7 +935,10 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
-    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)"
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
+    "BioNetGen is now 2.9.6 (snapshot: 2.9.5)",
+    "vendored verdict code is now v0.21.0 (9396728b2e36) (snapshot: v0.20.0 (ffa0ddc5ec43))"
    ],
    "notes": []
   },
@@ -981,6 +1016,8 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
     "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
    ],
    "notes": []
@@ -1060,6 +1097,8 @@
    },
    "status": "OUT OF DATE",
    "reasons": [
+    "bngsim 0.21.0 is on PyPI (snapshot: 0.20.0)",
+    "the environment pins bngsim 0.21.0 (snapshot: 0.20.0)",
     "jobs changed (engines or settings): new jobs for all 10 members; jobs no longer defined for all 10 members"
    ],
    "notes": []
