@@ -9,6 +9,8 @@
 # function). The scan is the signal S, read as its initial concentration (a boundary
 # species nothing changes).
 id: mutual_activation_switch_tyson2003
+catalog_id: S29
+accession: BIOMD0000000311
 layer: core
 title: "Mutual activation: a one-way switch (sniffers, buzzers, toggles and blinkers)"
 label: "Tyson 2003 (activation)"

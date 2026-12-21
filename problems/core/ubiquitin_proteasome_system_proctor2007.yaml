@@ -11,6 +11,8 @@
 # reactions, the same ODE with other jumps); the harness derives the network and records the
 # reason in every result. size.ssa_ms_run_network is 0 for planning only.
 id: ubiquitin_proteasome_system_proctor2007
+catalog_id: S40
+accession: BIOMD0000000105
 layer: core
 title: Ubiquitin-proteasome system and age-related decline
 label: "Proctor 2007 (proteasome)"

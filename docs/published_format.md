@@ -42,7 +42,10 @@ published/sharding/figures/benefit.svg   the members sharding helps: wall and CP
 
 Showcase demonstrations are published apart, in `showcases/` beside `published/`, with
 a format of their own ([docs/showcases.md](showcases.md#publishing-a-showcase)). The
-results page points to them.
+results page points to them. The model catalog is apart too, in `models/` beside
+`published/`: one generated page per pinned source model, with its stable B/S/P ID,
+bibliography, accession, verification, computed size/features and suite protocols
+([docs/models.md](models.md)).
 
 Publishing a snapshot replaces the one before it (`publish.replace_older`), in every
 track: a suite, a full sweep, a standards set, parameter sharding. `published/` holds

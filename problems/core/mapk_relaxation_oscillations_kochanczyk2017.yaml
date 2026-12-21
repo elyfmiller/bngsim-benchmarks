@@ -9,6 +9,7 @@
 # file's verification is deterministic (Fig. 4B); its stochastic behaviour is checked in the job
 # (Q1).
 id: mapk_relaxation_oscillations_kochanczyk2017
+catalog_id: B12
 layer: core
 title: "MAPK relaxation oscillations"
 source:

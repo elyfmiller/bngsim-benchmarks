@@ -15,6 +15,8 @@
 # DIFF and AMICI 1.1.0's failed import were read as the references'. The spec stays, so the
 # result stays reproducible.
 id: brain_energy_metabolism_winter2017
+catalog_id: S17
+accession: BIOMD0000000627
 layer: core
 title: "Brain energy metabolism with the pentose phosphate pathway"
 source:

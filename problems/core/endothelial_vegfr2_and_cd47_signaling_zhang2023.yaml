@@ -2,6 +2,7 @@
 # The protocol is the model's own ODE simulate action, at the same commit (time in seconds).
 # The file's parameter scan, which the data check rests on, is not part of the protocol.
 id: endothelial_vegfr2_and_cd47_signaling_zhang2023
+catalog_id: B48
 layer: core
 title: "Endothelial VEGFR2 and CD47 signaling"
 source:

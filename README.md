@@ -155,6 +155,16 @@ complete the full suite.
 
 Their results are under [`published/standards/`](published/standards/).
 
+### Model catalog
+
+[`models/`](models/README.md) is a generated catalog of the 99 source models in
+`problems/core/`: stable B/S/P IDs, bibliography and accession, the pinned source,
+verification, computed size and features, and each suite's protocol. A derived
+format (the Antimony conversions) shares its source model's page. `bench models
+index` regenerates it from the specs and the pinned model files; the computed
+features are cached by source hash so the pages can be checked without
+downloading anything. See [docs/models.md](docs/models.md).
+
 ### Parameter sharding
 
 BNGsim can split a sensitivity calculation into groups of parameters and solve the

@@ -18,6 +18,7 @@
 # (COPASI p 0.27, libRoadRunner p 0.012, run_network p 0.12); per trajectory BNGsim 0.011 s,
 # COPASI 0.018 s, libRoadRunner 0.049 s, run_network 0.072 s.
 id: kinetic_proofreading_hlavacek2001
+catalog_id: B28
 layer: core
 title: "Kinetic proofreading in receptor signaling"
 source:

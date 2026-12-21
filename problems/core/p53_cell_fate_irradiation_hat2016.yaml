@@ -8,6 +8,8 @@
 # t=2592000 (30 days); two events. run_network is not applicable: bngsim.convert.sbml_to_bngl
 # refuses the file.
 id: p53_cell_fate_irradiation_hat2016
+catalog_id: S33
+accession: BIOMD0000000943
 layer: core
 title: "p53 system response to irradiation in cell-fate decisions"
 source:

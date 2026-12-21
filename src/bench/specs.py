@@ -109,6 +109,12 @@ class Problem:
     showcase: tuple[str, ...] = ()
     # A short name for the results tables, where "Author Year" is ambiguous.
     label: str = ""
+    # The model catalog's stable short ID (B01/S01/P01, ...), shared by every
+    # spec that reads the same pinned source file (a derived format included).
+    # Empty for a problem outside the catalog's core.
+    catalog_id: str = ""
+    # The model's external accession where it has one (BioModels, PEtab).
+    accession: str = ""
 
     def protocol_for(self, capability: str) -> dict[str, Any]:
         return self.protocol[capability]
@@ -1067,7 +1073,7 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
     allowed = {
         "id", "layer", "title", "source", "publications", "verification",
         "capabilities", "protocol", "size", "suites", "petab", "derived",
-        "showcase", "label",
+        "showcase", "label", "catalog_id", "accession",
     }
     for k in sorted(set(data) - allowed):
         errs.append(f"unknown key {k!r}")
@@ -1094,6 +1100,20 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
             or len(label) > LABEL_MAX:
         errs.append(f"label: a short name, at most {LABEL_MAX} characters")
         label = ""
+
+    catalog_id = data.get("catalog_id", "")
+    if not isinstance(catalog_id, str) or (catalog_id and not re.fullmatch(
+            r"[BSP][0-9]{2,3}", catalog_id)):
+        errs.append("catalog_id: B01/S01/P01-style, or empty outside the core catalog")
+        catalog_id = ""
+    if (layer == "core" and Path(path).parent.name == "core"
+            and not catalog_id):
+        errs.append("catalog_id: required for a core model")
+    accession = data.get("accession", "")
+    if not isinstance(accession, str) or (accession and not re.fullmatch(
+            r"[A-Za-z0-9_.:-]+", accession)):
+        errs.append("accession: letters, digits and _.:- only, or empty")
+        accession = ""
 
     source = data.get("source")
     if not isinstance(source, dict):
@@ -1251,6 +1271,8 @@ def validate(data: Any, path: Path | str = "<spec>") -> Problem:
         derived=dict(derived) if isinstance(derived, dict) else {},
         showcase=tuple(showcase),
         label=label.strip(),
+        catalog_id=catalog_id.strip(),
+        accession=accession.strip(),
     )
 
 
@@ -1307,7 +1329,8 @@ def load_all(root: str | Path) -> list[Problem]:
         seen[p.id] = p.path
     if dups:
         raise SpecError(root, dups)
-    suite_errs = check_suites(problems) + check_derived(problems)
+    suite_errs = (check_suites(problems) + check_derived(problems)
+                  + check_catalog_ids(problems))
     if suite_errs:
         raise SpecError(root, suite_errs)
     return sorted(problems, key=lambda p: p.id)
@@ -1320,6 +1343,24 @@ def suite_members(problems: list[Problem]) -> dict[str, list[Problem]]:
         for name in p.suites:
             out.setdefault(name, []).append(p)
     return {name: sorted(ms, key=lambda p: p.suites[name]) for name, ms in sorted(out.items())}
+
+
+def check_catalog_ids(problems: list[Problem]) -> list[str]:
+    """A catalog ID names one pinned source model, so every spec that reads the
+    same file (a derived format included) shares it, and no other model uses it."""
+    errs: list[str] = []
+    seen: dict[str, tuple[str, str, str, str]] = {}
+    for p in problems:
+        if not p.catalog_id:
+            continue
+        src = p.source
+        model_key = (src.get("repo", ""), src.get("commit", ""),
+                     src.get("path", ""), src.get("sha256", ""))
+        if p.catalog_id in seen and seen[p.catalog_id] != model_key:
+            errs.append(f"catalog_id {p.catalog_id!r} is used by two different sources: "
+                        f"{seen[p.catalog_id][2]} and {src.get('path')}")
+        seen[p.catalog_id] = model_key
+    return errs
 
 
 def check_suites(problems: list[Problem]) -> list[str]:

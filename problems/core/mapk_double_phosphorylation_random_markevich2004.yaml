@@ -10,6 +10,8 @@
 # (all unphosphorylated, M = 1000) and MKP3 180 nM, set at every point; the file's own
 # initial values are M = 800, MKP3 = 100.
 id: mapk_double_phosphorylation_random_markevich2004
+catalog_id: S27
+accession: BIOMD0000000028
 layer: core
 title: "Bistability from multisite phosphorylation: MAPK double phosphorylation, random elementary-step form"
 label: "Markevich 2004 (random)"

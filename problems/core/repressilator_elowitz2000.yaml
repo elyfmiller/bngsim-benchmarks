@@ -12,6 +12,8 @@
 # reactions, the same ODE with other jumps); the harness derives the network and records the
 # reason in every result. size.ssa_ms_run_network is 0 for planning only.
 id: repressilator_elowitz2000
+catalog_id: S35
+accession: BIOMD0000000012
 layer: core
 title: Repressilator
 source:

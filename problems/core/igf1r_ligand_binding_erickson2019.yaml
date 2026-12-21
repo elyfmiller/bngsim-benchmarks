@@ -10,6 +10,7 @@
 # independent parameter (11; D3c), the fitted seven kept as a setting; the competitor dose, zero
 # here, is differentiated on the labelled dose's 7 pM scale (an absolute FD step).
 id: igf1r_ligand_binding_erickson2019
+catalog_id: B49
 layer: core
 title: "IGF1 binding to the IGF1 receptor dimer"
 source:

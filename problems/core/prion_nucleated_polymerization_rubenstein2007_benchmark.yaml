@@ -11,6 +11,7 @@
 # UNVERIFIED: the parameterization matches the copy of the model this suite was seeded from, but
 # was never checked against Lin et al. (2019) itself.
 id: prion_nucleated_polymerization_rubenstein2007_benchmark
+catalog_id: B14
 layer: core
 title: "Prion nucleated polymerization (Lin et al. 2019 parameterization)"
 source:

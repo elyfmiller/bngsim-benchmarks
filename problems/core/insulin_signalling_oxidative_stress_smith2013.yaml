@@ -11,6 +11,8 @@
 # reference runs cleanly on (docs/core_suites.md, ode-sbml membership decisions). The spec stays,
 # so the result stays reproducible.
 id: insulin_signalling_oxidative_stress_smith2013
+catalog_id: S05
+accession: BIOMD0000000474
 layer: core
 title: "Regulation of insulin signalling by oxidative stress (with the Fig. 3A events)"
 source:

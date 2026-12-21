@@ -28,6 +28,7 @@
 # engine: per trajectory BNGsim's nf_exact 70 s, nf_reject 37 s, BNG2.pl's NFsim
 # 31 s, run_network 7 s (one-trajectory probe on a scaling node, 2026-11-25), about 6 h a job.
 id: tcr_signaling_bistability_lipniacki2008
+catalog_id: B13
 layer: core
 title: "TCR signaling bistability"
 source:

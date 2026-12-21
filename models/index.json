@@ -1,0 +1,6736 @@
+{
+ "models": [
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 4,
+    "network_free": false,
+    "observables": 8,
+    "parameters": 12,
+    "reaction_rules": 36,
+    "seed_species": 4
+   },
+   "formats": [
+    "antimony",
+    "bngl"
+   ],
+   "id": "B02",
+   "problems": [
+    "scaffolded_mapk_cascade_kocieniewski2012",
+    "scaffolded_mapk_cascade_kocieniewski2012_antimony"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/scaffolded_mapk_cascade_kocieniewski2012/scaffolded_mapk_cascade_kocieniewski2012.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "5199f2dbedbc5282ca2b24bd1f4276d6622a2ec7e3a693ce4e77d6e509adb1e2"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "scaffolded_mapk_cascade_kocieniewski2012",
+     "protocol": {
+      "ode": {
+       "atol": 1e-06,
+       "n_steps": 500,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": false,
+       "t_end": 500,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 500,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-06,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "scan": {
+        "log": true,
+        "max": 1000000.0,
+        "min": 10,
+        "parameter": "Stot",
+        "points": 61
+       },
+       "t_end": 2000
+      }
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 7,
+     "problem": "scaffolded_mapk_cascade_kocieniewski2012",
+     "protocol": {
+      "ode": {
+       "atol": 1e-06,
+       "n_steps": 500,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": false,
+       "t_end": 500,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 500,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-06,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "scan": {
+        "log": true,
+        "max": 1000000.0,
+        "min": 10,
+        "parameter": "Stot",
+        "points": 61
+       },
+       "t_end": 2000
+      }
+     },
+     "suite": "psa-net"
+    },
+    {
+     "position": 6,
+     "problem": "scaffolded_mapk_cascade_kocieniewski2012",
+     "protocol": {
+      "ode": {
+       "atol": 1e-06,
+       "n_steps": 500,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": false,
+       "t_end": 500,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 500,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-06,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "scan": {
+        "log": true,
+        "max": 1000000.0,
+        "min": 10,
+        "parameter": "Stot",
+        "points": 61
+       },
+       "t_end": 2000
+      }
+     },
+     "suite": "ss-net"
+    },
+    {
+     "position": 3,
+     "problem": "scaffolded_mapk_cascade_kocieniewski2012_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-06,
+       "n_steps": 500,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": false,
+       "t_end": 500,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Scaffolded MAPK cascade"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 3,
+    "parameters": 27,
+    "reaction_rules": 71,
+    "seed_species": 2
+   },
+   "formats": [
+    "antimony",
+    "bngl"
+   ],
+   "id": "B03",
+   "problems": [
+    "shp2_regulation_and_function_barua2007",
+    "shp2_regulation_and_function_barua2007_antimony"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/shp2_regulation_and_function_barua2007/shp2_regulation_and_function_barua2007.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "067378ad7b63bcaf6a05e05e2d78d02a20b6f5e2b19b40503dcb2165d21255ba"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "shp2_regulation_and_function_barua2007",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": true,
+       "t_end": 1000,
+       "t_start": 0
+      },
+      "sens": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-08,
+       "t_end": 1000
+      },
+      "sens_shard": {},
+      "steady_state": {
+       "atol": 1e-08,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "scan": {
+        "max": 0.5,
+        "min": 0.05,
+        "parameter": "Rtot",
+        "points": 10
+       },
+       "t_end": 10000.0
+      }
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 6,
+     "problem": "shp2_regulation_and_function_barua2007",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": true,
+       "t_end": 1000,
+       "t_start": 0
+      },
+      "sens": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-08,
+       "t_end": 1000
+      },
+      "sens_shard": {},
+      "steady_state": {
+       "atol": 1e-08,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "scan": {
+        "max": 0.5,
+        "min": 0.05,
+        "parameter": "Rtot",
+        "points": 10
+       },
+       "t_end": 10000.0
+      }
+     },
+     "suite": "sens-net"
+    },
+    {
+     "position": 9,
+     "problem": "shp2_regulation_and_function_barua2007",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": true,
+       "t_end": 1000,
+       "t_start": 0
+      },
+      "sens": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-08,
+       "t_end": 1000
+      },
+      "sens_shard": {},
+      "steady_state": {
+       "atol": 1e-08,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "scan": {
+        "max": 0.5,
+        "min": 0.05,
+        "parameter": "Rtot",
+        "points": 10
+       },
+       "t_end": 10000.0
+      }
+     },
+     "suite": "ss-net"
+    },
+    {
+     "position": 5,
+     "problem": "shp2_regulation_and_function_barua2007_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": true,
+       "t_end": 1000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Shp2 regulation and function"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 5,
+    "network_free": false,
+    "observables": 12,
+    "parameters": 50,
+    "reaction_rules": 47,
+    "seed_species": 6
+   },
+   "formats": [
+    "antimony",
+    "bngl"
+   ],
+   "id": "B04",
+   "problems": [
+    "combinatorial_egfr_signaling_blinov2006",
+    "combinatorial_egfr_signaling_blinov2006_antimony"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/combinatorial_egfr_signaling_blinov2006/combinatorial_egfr_signaling_blinov2006.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "14f5668d43b031d4ef3e05e6b362c6ad643c617d8a74e4966a815480d3af3f4f"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "combinatorial_egfr_signaling_blinov2006",
+     "protocol": {
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "sparse": true,
+       "t_end": 120,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 120,
+       "timing_replicates": 1
+      },
+      "sens": {
+       "atol": 1e-10,
+       "fd_atol": 1e-12,
+       "fd_rtol": 1e-12,
+       "n_steps": 120,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-10,
+       "t_end": 120
+      },
+      "sens_shard": {}
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 10,
+     "problem": "combinatorial_egfr_signaling_blinov2006",
+     "protocol": {
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "sparse": true,
+       "t_end": 120,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 120,
+       "timing_replicates": 1
+      },
+      "sens": {
+       "atol": 1e-10,
+       "fd_atol": 1e-12,
+       "fd_rtol": 1e-12,
+       "n_steps": 120,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-10,
+       "t_end": 120
+      },
+      "sens_shard": {}
+     },
+     "suite": "psa-net"
+    },
+    {
+     "position": 10,
+     "problem": "combinatorial_egfr_signaling_blinov2006",
+     "protocol": {
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "sparse": true,
+       "t_end": 120,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 120,
+       "timing_replicates": 1
+      },
+      "sens": {
+       "atol": 1e-10,
+       "fd_atol": 1e-12,
+       "fd_rtol": 1e-12,
+       "n_steps": 120,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-10,
+       "t_end": 120
+      },
+      "sens_shard": {}
+     },
+     "suite": "sens-net"
+    },
+    {
+     "position": 7,
+     "problem": "combinatorial_egfr_signaling_blinov2006_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "sparse": true,
+       "t_end": 120,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Combinatorial EGFR signaling"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 6,
+    "network_free": false,
+    "observables": 5,
+    "parameters": 27,
+    "reaction_rules": 60,
+    "seed_species": 6
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B05",
+   "problems": [
+    "beta_catenin_destruction_complex_barua2013"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/beta_catenin_destruction_complex_barua2013/beta_catenin_destruction_complex_barua2013.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "cf61ed161abb4efddb5cccd423b278f984aa63777996095f1f041005ec8deb97"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "beta_catenin_destruction_complex_barua2013",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 1000,
+       "netgen": "generate_network({overwrite=>1,max_stoich=>{APC=>1,AXIN=>1,bCat=>1}})",
+       "rtol": 1e-08,
+       "sparse": true,
+       "t_end": 250000,
+       "t_start": 0
+      },
+      "steady_state": {
+       "atol": 1e-06,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1,max_stoich=>{APC=>1,AXIN=>1,bCat=>1}})",
+       "rtol": 1e-08,
+       "scan": {
+        "log": true,
+        "max": 3185540,
+        "min": 31855,
+        "parameter": "APCtot",
+        "points": 11
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-net"
+    }
+   ],
+   "title": "Beta-catenin destruction complex"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 1,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 2,
+    "parameters": 12,
+    "reaction_rules": 4,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B07",
+   "problems": [
+    "bursty_autoregulated_gene_expression_lin2016"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/bursty_autoregulated_gene_expression_lin2016/bursty_autoregulated_gene_expression_lin2016.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "50f0ed2754c925bdfa8cae677190f433da97547083b94449ee4f870f0636e2d7"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "bursty_autoregulated_gene_expression_lin2016",
+     "protocol": {
+      "psa": {
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 36000,
+       "timing_replicates": 100
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 3600,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "psa-net"
+    },
+    {
+     "position": 1,
+     "problem": "bursty_autoregulated_gene_expression_lin2016",
+     "protocol": {
+      "psa": {
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 36000,
+       "timing_replicates": 100
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 3600,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Bursty autoregulated gene expression"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 5,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 3,
+    "parameters": 13,
+    "reaction_rules": 5,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B08",
+   "problems": [
+    "demographic_noise_predator_prey_cycles_mckane2005"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/demographic_noise_predator_prey_cycles_mckane2005/demographic_noise_predator_prey_cycles_mckane2005.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "420d61909ec5f6addf12c5bc0472e5a75edf6ed6b7b484bd6bf66e70b5d30a35"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "demographic_noise_predator_prey_cycles_mckane2005",
+     "protocol": {
+      "ssa": {
+       "n_steps": 1200,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 1000,
+       "seed": 1,
+       "t_end": 1200,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Demographic-noise predator-prey cycles"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 4,
+    "parameters": 13,
+    "reaction_rules": 5,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B09",
+   "problems": [
+    "three_stage_stochastic_gene_expression_shahrezaei2008"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/three_stage_stochastic_gene_expression_shahrezaei2008/three_stage_stochastic_gene_expression_shahrezaei2008.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "15f14b493f94c012cbf4addb16c2a3065661d4180420a4fa0b0354941a09b30b"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "three_stage_stochastic_gene_expression_shahrezaei2008",
+     "protocol": {
+      "ssa": {
+       "moments": "linear",
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 20000,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Three-stage stochastic gene expression"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 7,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 14,
+    "reaction_rules": 14,
+    "seed_species": 7
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B11",
+   "problems": [
+    "two_state_gene_expression_noise_munsky2012"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/two_state_gene_expression_noise_munsky2012/two_state_gene_expression_noise_munsky2012.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "d1709ebb3c7adf23793ed4143e40f9c4bfc12b6a29050218300abe0e2f7332c0"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "two_state_gene_expression_noise_munsky2012",
+     "protocol": {
+      "ssa": {
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 6000,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Two-state gene expression noise"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 9,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 48,
+    "reaction_rules": 66,
+    "seed_species": 10
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B12",
+   "problems": [
+    "mapk_relaxation_oscillations_kochanczyk2017"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/mapk_relaxation_oscillations_kochanczyk2017/mapk_relaxation_oscillations_kochanczyk2017.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "9dac883b7f245dfdc92a4df37ae54f464a33addfd9fe8a10684370f044983004"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "mapk_relaxation_oscillations_kochanczyk2017",
+     "protocol": {
+      "psa": {
+       "exact_replicates": 40,
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 3600,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "psa-net"
+    }
+   ],
+   "title": "MAPK relaxation oscillations"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 1,
+    "molecule_types": 7,
+    "network_free": true,
+    "observables": 7,
+    "parameters": 32,
+    "reaction_rules": 50,
+    "seed_species": 15
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B13",
+   "problems": [
+    "tcr_signaling_bistability_lipniacki2008"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/tcr_signaling_bistability_lipniacki2008/tcr_signaling_bistability_lipniacki2008.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "82c8d6184c995b38ec82ad19c0ae1e25189b12d3a1dddeeca5b8a7e178436c6d"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "tcr_signaling_bistability_lipniacki2008",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 10800,
+       "t_start": 0
+      },
+      "psa": {
+       "exact_replicates": 100,
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1000,
+        "min": 1,
+        "parameter": "N_agonist",
+        "points": 20
+       },
+       "t_end": 2000000.0
+      }
+     },
+     "suite": "nf-xml-signaling"
+    },
+    {
+     "position": 2,
+     "problem": "tcr_signaling_bistability_lipniacki2008",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 10800,
+       "t_start": 0
+      },
+      "psa": {
+       "exact_replicates": 100,
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1000,
+        "min": 1,
+        "parameter": "N_agonist",
+        "points": 20
+       },
+       "t_end": 2000000.0
+      }
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 5,
+     "problem": "tcr_signaling_bistability_lipniacki2008",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 10800,
+       "t_start": 0
+      },
+      "psa": {
+       "exact_replicates": 100,
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1000,
+        "min": 1,
+        "parameter": "N_agonist",
+        "points": 20
+       },
+       "t_end": 2000000.0
+      }
+     },
+     "suite": "psa-net"
+    },
+    {
+     "position": 5,
+     "problem": "tcr_signaling_bistability_lipniacki2008",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 10800,
+       "t_start": 0
+      },
+      "psa": {
+       "exact_replicates": 100,
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1000,
+        "min": 1,
+        "parameter": "N_agonist",
+        "points": 20
+       },
+       "t_end": 2000000.0
+      }
+     },
+     "suite": "ss-net"
+    },
+    {
+     "position": 7,
+     "problem": "tcr_signaling_bistability_lipniacki2008",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 600,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 10800,
+       "t_start": 0
+      },
+      "psa": {
+       "exact_replicates": 100,
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 180,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 10800,
+       "timing_replicates": 1
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1000,
+        "min": 1,
+        "parameter": "N_agonist",
+        "points": 20
+       },
+       "t_end": 2000000.0
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "TCR signaling bistability"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 1,
+    "network_free": false,
+    "observables": 5,
+    "parameters": 11,
+    "reaction_rules": 10,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B14",
+   "problems": [
+    "prion_nucleated_polymerization_rubenstein2007_benchmark"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007_benchmark.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "88acf773d57518e377932ea0ac9967166a0bab305eb149639e363caa3ba94c2e"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "prion_nucleated_polymerization_rubenstein2007_benchmark",
+     "protocol": {
+      "psa": {
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1,check_iso=>1,max_iter=>150,max_stoich=>{PrP=>120}})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 10,
+       "timing_replicates": 2
+      }
+     },
+     "suite": "psa-net"
+    }
+   ],
+   "title": "Prion nucleated polymerization (Lin et al. 2019 parameterization)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 5,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B15",
+   "problems": [
+    "tlbr_yang2008"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/tlbr_yang2008/tlbr_yang2008.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "718e5aa67bfc2f7481374275e5212febb6fcdae2d4c60b75eab62d4200d78982"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "tlbr_yang2008",
+     "protocol": {
+      "nf": {
+       "actions": "own",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "TLBR aggregation kinetics (Yang et al. 2008)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 10,
+    "parameters": 12,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B16",
+   "problems": [
+    "tlbr_solution_macken1982"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/tlbr_solution_macken1982/tlbr_solution_macken1982.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "387d5ab1cb9b9bbc35176f620c7919695e0212d0b32533e1fed58f55f34f4857"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "tlbr_solution_macken1982",
+     "protocol": {
+      "nf": {
+       "actions": "own",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "Trivalent ligand aggregating bivalent receptors in solution"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 13,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B17",
+   "problems": [
+    "blbr_dembo1978"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/blbr_dembo1978/blbr_dembo1978.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "4f7c4f16dd55a89a7a7f27e168d99abb9782f34a524292c18a2ce967ffd697b6"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "blbr_dembo1978",
+     "protocol": {
+      "nf": {
+       "actions": "own",
+       "replicates": 500,
+       "seed": 1,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "Bivalent hapten cross-linking cell-surface antibody into chains"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 3,
+    "network_free": true,
+    "observables": 21,
+    "parameters": 31,
+    "reaction_rules": 25,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B18",
+   "problems": [
+    "blbr_heterogeneity_goldstein1980"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/blbr_heterogeneity_goldstein1980/blbr_heterogeneity_goldstein1980.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "e5f293a8cddbca5d42e83972bad4c8a00f5950326769efa8c48a68bd07b71b95"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "blbr_heterogeneity_goldstein1980",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>10,n_steps=>50,gml=>2147483647,print_functions=>1,param=>\"-bscb\"})\n",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "Bivalent ligand on heterogeneous cell-surface antibody"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 6,
+    "parameters": 15,
+    "reaction_rules": 7,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B19",
+   "problems": [
+    "blbr_rings_posner1995"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/blbr_rings_posner1995/blbr_rings_posner1995.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "be2477299a88449edb23bb55e4f951e43032b625e1f9506193ee78231629a730"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "blbr_rings_posner1995",
+     "protocol": {
+      "nf": {
+       "actions": "own",
+       "replicates": 250,
+       "seed": 1,
+       "timing_replicates": 5
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "Bivalent ligand and bivalent receptor with cyclic dimers"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 1,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 4,
+    "parameters": 16,
+    "reaction_rules": 16,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B20",
+   "problems": [
+    "blbr_cooperativity_posner2004"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/blbr_cooperativity_posner2004/blbr_cooperativity_posner2004.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "a3daf10b388a1ab40fb10d05845c02417c0e8b8a2d983589be40e61bb4d5314a"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "blbr_cooperativity_posner2004",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>10,n_steps=>50,complex=>1,gml=>1000000})\n",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "Negatively cooperative anti-IgE binding to cell-surface IgE-FceRI"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 5,
+    "molecule_types": 6,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 14,
+    "reaction_rules": 15,
+    "seed_species": 7
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B22",
+   "problems": [
+    "nfkb_reduced_onoff_jaruszewiczblonska2023"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "pybnf-jobs/Jaruszewicz-Blonska-2023/reduced_onoff/reduced_onoff.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "629bd88d72b09fee4bb395d5bb817df7d227020d9f4c657abb473e08113e4228"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "nfkb_reduced_onoff_jaruszewiczblonska2023",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "fitted": [
+        "k_deg",
+        "k_1",
+        "k_3",
+        "k_2",
+        "a_3",
+        "delta",
+        "epsilon",
+        "c_deg",
+        "c_4a",
+        "a_2",
+        "c_5a",
+        "i_1a",
+        "c_3a"
+       ],
+       "n_steps": 144,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "fitted",
+       "rtol": 1e-08,
+       "t_end": 43200
+      },
+      "sens_shard": {}
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "Reduced canonical NF-kB pathway, TNF on-off protocol"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 4,
+    "parameters": 22,
+    "reaction_rules": 24,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B23",
+   "problems": [
+    "atf2_phosphoswitch_kirsch2020"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "pybnf-jobs/Kirsch-2020/p38atf2_binding/p38atf2_binding.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "bedf1d8994fadb26652d56050a0bdd98c3fbdec675bc422a3b4f7e9676e35df0"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "atf2_phosphoswitch_kirsch2020",
+     "protocol": {
+      "sens": {
+       "atol": 1e-08,
+       "fitted": [
+        "keq6",
+        "kstim6",
+        "dp2",
+        "dp4"
+       ],
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "phases": [
+        {
+         "duration": 20000,
+         "set": {
+          "Stim": 0
+         }
+        },
+        {
+         "duration": 2466,
+         "n_steps": 18,
+         "set": {
+          "Stim": 1
+         }
+        }
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "JNK/p38/ATF2 phosphoswitch: p38-ATF2 binding after anisomycin"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 4,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 10,
+    "parameters": 8,
+    "reaction_rules": 13,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B28",
+   "problems": [
+    "kinetic_proofreading_hlavacek2001"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/kinetic_proofreading_hlavacek2001/kinetic_proofreading_hlavacek2001.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "81d11fc2095ed4f3f2e39c8997334fb772d2b81e8add9463cb0b603ae0e3698c"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "kinetic_proofreading_hlavacek2001",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 300,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": false,
+       "t_end": 600,
+       "t_start": 0
+      },
+      "ssa": {
+       "n_steps": 300,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 100
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1,
+        "min": 0.001,
+        "parameter": "koff",
+        "points": 20
+       },
+       "t_end": 20000
+      }
+     },
+     "suite": "ss-net"
+    },
+    {
+     "position": 4,
+     "problem": "kinetic_proofreading_hlavacek2001",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 300,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "sparse": false,
+       "t_end": 600,
+       "t_start": 0
+      },
+      "ssa": {
+       "n_steps": 300,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 100
+      },
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1,
+        "min": 0.001,
+        "parameter": "koff",
+        "points": 20
+       },
+       "t_end": 20000
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Kinetic proofreading in receptor signaling"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 2,
+    "parameters": 5,
+    "reaction_rules": 4,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B29",
+   "problems": [
+    "genetic_switch_gardner2000"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/genetic_switch_gardner2000/genetic_switch_gardner2000.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "9a2dec25f8d16f7f8912c514bc7baa2871138f8bcb9f11d740e4c63b84b6a57e"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "genetic_switch_gardner2000",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "max": 500,
+        "min": 1,
+        "parameter": "alpha_2",
+        "points": 100
+       },
+       "t_end": 1000
+      }
+     },
+     "suite": "ss-net"
+    }
+   ],
+   "title": "Genetic toggle switch"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 12,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 3,
+    "parameters": 18,
+    "reaction_rules": 8,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B30",
+   "problems": [
+    "lac_operon_dreisigmeyer2008"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/lac_operon_dreisigmeyer2008/lac_operon_dreisigmeyer2008.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "8b09d978facc8b4b98b2e0e39ba838678264a6c5fe59f16303779ba6ee59a3de"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "lac_operon_dreisigmeyer2008",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1000000.0,
+        "min": 0.01,
+        "parameter": "l_ext",
+        "points": 100
+       },
+       "t_end": 5000
+      }
+     },
+     "suite": "ss-net"
+    }
+   ],
+   "title": "Lac operon lactose induction"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 7,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 24,
+    "parameters": 44,
+    "reaction_rules": 31,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B31",
+   "problems": [
+    "egfr_oligomerization_mitra2019"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/egfr_oligomerization_mitra2019/egfr_oligomerization_mitra2019.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "23ed0c39e61f9bcdb56277ccbb41c4e55cf08b770ccc713580f2e952e75e7df6"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "egfr_oligomerization_mitra2019",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647,print_functions=>1,param=>\"-bscb -utl 5\"})\n",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 2
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "EGFR higher-order oligomerization coupled to phosphorylation"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 19,
+    "network_free": true,
+    "observables": 75,
+    "parameters": 544,
+    "reaction_rules": 544,
+    "seed_species": 19
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B32",
+   "problems": [
+    "erbb_receptor_signaling_creamer2012"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/erbb_receptor_signaling_creamer2012/erbb_receptor_signaling_creamer2012.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "23a778bfefef1cc5b8c54a0fb16cab6c55171d374fd3ab905d13e8dff2fb884d"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "erbb_receptor_signaling_creamer2012",
+     "protocol": {
+      "nf": {
+       "actions": "setParameter(\"f\",0.001)\nsimulate({suffix=>\"equil\",method=>\"nf\",t_start=>0,t_end=>500,n_steps=>5,gml=>2147483647,get_final_state=>1})\nsetParameter(\"lig\",1)\nsimulate({suffix=>\"erbb\",method=>\"nf\",t_start=>0,t_end=>10800,n_steps=>180,gml=>2147483647,get_final_state=>0})\n",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "nf-xml-signaling"
+    }
+   ],
+   "title": "ERBB receptor signaling network"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 9,
+    "molecule_types": 74,
+    "network_free": true,
+    "observables": 176,
+    "parameters": 75,
+    "reaction_rules": 2355,
+    "seed_species": 230
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B33",
+   "problems": [
+    "p53_nhej_dolan2015"
+   ],
+   "source": {
+    "commit": "dc5c8a028485c8fcd206d26a667f166a40cccd92",
+    "format": "bngl",
+    "path": "models/p53_nhej_dolan2015/p53_nhej_dolan2015.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "601ac6f8637456f7017e8a585946f988964557269be91519f153b370b50c7c7d"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "p53_nhej_dolan2015",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>240,n_steps=>24,gml=>2147483647})\n",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "nf-xml-signaling"
+    }
+   ],
+   "title": "DNA damage repair (NHEJ) and p53/p21 early senescence signaling"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 20,
+    "network_free": true,
+    "observables": 20,
+    "parameters": 99,
+    "reaction_rules": 157,
+    "seed_species": 20
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B34",
+   "problems": [
+    "tcr_signaling_chylek2014"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/tcr_signaling_chylek2014/tcr_signaling_chylek2014.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "5dde783b3dd52c60528c9a8aafec10e94cdf821a44a9337b0d211043f59a59c9"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "tcr_signaling_chylek2014",
+     "protocol": {
+      "nf": {
+       "actions": "setParameter(\"Fx\",0.0025)\nsimulate({suffix=>\"equil\",method=>\"nf\",t_start=>0,t_end=>500,n_steps=>5,get_final_state=>1})\nsetParameter(\"kfl\",4.8e-5)\nsetParameter(\"kfl_m\",4.8e-3)\nsimulate({suffix=>\"tcr\",method=>\"nf\",t_start=>0,t_end=>60,n_steps=>60,get_final_state=>0})\n",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "nf-xml-signaling"
+    }
+   ],
+   "title": "Early TCR signaling: phosphorylation-site dynamics"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 3,
+    "parameters": 15,
+    "reaction_rules": 3,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B35",
+   "problems": [
+    "tlbr_steric_monine2010"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/tlbr_steric_monine2010/tlbr_steric_monine2010.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "d6a9d36e417a7a1f299a2fad81dbf6b55702c107e25400048e398034fbbd378c"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "tlbr_steric_monine2010",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>5000,n_steps=>250,gml=>2147483647,print_functions=>1,param=>\"-bscb\"})\n",
+       "replicates": 500,
+       "seed": 1,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    }
+   ],
+   "title": "Trivalent antigen aggregating IgE-FceRI on mast cells"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 39,
+    "molecule_types": 17,
+    "network_free": false,
+    "observables": 36,
+    "parameters": 141,
+    "reaction_rules": 53,
+    "seed_species": 17
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B39",
+   "problems": [
+    "cstar_trka_ngf_rukhlenko2022"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "pybnf-jobs/Rukhlenko-2022/cstar_trka/cstar_trka.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "1f5d6fbbba78a165a6068f3b2e0f1fa8066697856fd8be7f71fd1c550ef59def"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "cstar_trka_ngf_rukhlenko2022",
+     "protocol": {
+      "sens": {
+       "atol": 1e-12,
+       "fd_atol": 1e-14,
+       "fd_rtol": 1e-12,
+       "fitted": [
+        "vpTRK",
+        "vpRTK",
+        "g_A_TRKERK",
+        "vpERK",
+        "g_A_TRKAKT",
+        "vpAKT",
+        "kpRSKA",
+        "g_A_AKTS6K"
+       ],
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "phases": [
+        {
+         "duration": 50000,
+         "set": {
+          "Lig_on": 0
+         }
+        },
+        {
+         "duration": 50000,
+         "reset": {
+          "S()": "2*S0"
+         }
+        },
+        {
+         "duration": 2700,
+         "n_steps": 270,
+         "set": {
+          "Lig_on": 1
+         }
+        }
+       ],
+       "rtol": 1e-10
+      }
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "cSTAR core signalling network, TrkA (NGF), DMSO arm"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 39,
+    "molecule_types": 17,
+    "network_free": false,
+    "observables": 39,
+    "parameters": 153,
+    "reaction_rules": 71,
+    "seed_species": 17
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B40",
+   "problems": [
+    "cstar_trkb_bdnf_rukhlenko2022"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "pybnf-jobs/Rukhlenko-2022/cstar_trkb/cstar_trkb.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "b2483eea6b958393d8df7916981e768e7d633e776e8de61e7e82ab479a51c8c5"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "cstar_trkb_bdnf_rukhlenko2022",
+     "protocol": {
+      "sens": {
+       "atol": 1e-12,
+       "fd_atol": 1e-14,
+       "fd_rtol": 1e-12,
+       "fitted": [
+        "vpTRK",
+        "vpRTK",
+        "g_B_TRKERK",
+        "vpERK",
+        "g_B_TRKAKT",
+        "vpAKT",
+        "kpRSKB",
+        "g_B_AKTS6K"
+       ],
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "phases": [
+        {
+         "duration": 50000,
+         "set": {
+          "Lig_on": 0
+         }
+        },
+        {
+         "duration": 50000,
+         "reset": {
+          "S()": "2*S0"
+         }
+        },
+        {
+         "duration": 2700,
+         "n_steps": 270,
+         "set": {
+          "Lig_on": 1
+         }
+        }
+       ],
+       "rtol": 1e-10
+      }
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "cSTAR core signalling network, TrkB (BDNF), DMSO arm"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 75,
+    "molecule_types": 25,
+    "network_free": false,
+    "observables": 42,
+    "parameters": 147,
+    "reaction_rules": 32,
+    "seed_species": 25
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B41",
+   "problems": [
+    "cstar_skmel133_melanoma_rukhlenko2022"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "pybnf-jobs/Rukhlenko-2022/cstar_skmel133_bmra_exact/cstar_skmel133_bmra_exact.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "4098c494a4ee0661455b7b66113695de829198cec3d8ca99d2a90b7aa6f0ae35"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "cstar_skmel133_melanoma_rukhlenko2022",
+     "protocol": {
+      "sens": {
+       "atol": 1e-12,
+       "fd_atol": 1e-14,
+       "fd_rtol": 1e-12,
+       "fitted": [
+        "g_IRSERK",
+        "K_IRSERK",
+        "g_mTORERK",
+        "K_mTORERK",
+        "g_SRCERK",
+        "K_SRCERK",
+        "g_CDKERK",
+        "K_CDKERK",
+        "g_ERKAKT",
+        "K_ERKAKT",
+        "g_PKCAKT",
+        "K_PKCAKT",
+        "g_CDKAKT",
+        "K_CDKAKT",
+        "g_IRSAKT",
+        "K_IRSAKT",
+        "g_MYCAKT",
+        "K_MYCAKT",
+        "g_ERKSRC",
+        "K_ERKSRC",
+        "g_PKCSRC",
+        "K_PKCSRC",
+        "g_MYCSRC",
+        "K_MYCSRC",
+        "g_ERKCDK",
+        "K_ERKCDK",
+        "g_mTORCDK",
+        "K_mTORCDK",
+        "g_MYCCDK",
+        "K_MYCCDK",
+        "g_AKTmTOR",
+        "K_AKTmTOR",
+        "g_SRCmTOR",
+        "K_SRCmTOR",
+        "g_PKCmTOR",
+        "K_PKCmTOR",
+        "g_CDKmTOR",
+        "K_CDKmTOR",
+        "g_CDKMYC",
+        "K_CDKMYC"
+       ],
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "fitted",
+       "phases": [
+        {
+         "duration": 86400,
+         "set": {
+          "I_ERK_conc": 0
+         }
+        },
+        {
+         "duration": 86400,
+         "n_steps": 864,
+         "set": {
+          "I_ERK_conc": 1.3122028733013222
+         }
+        }
+       ],
+       "rtol": 1e-10
+      }
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "cSTAR SKMEL-133 melanoma signalling network (ERK inhibitor)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 1,
+    "network_free": true,
+    "observables": 4,
+    "parameters": 13,
+    "reaction_rules": 11,
+    "seed_species": 7
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B42",
+   "problems": [
+    "camkii_holoenzyme_activation_michalski2012_nfsim"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_nfsim.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "285584a6f99b90419f3bfd68b74778252427013f8aee7b9b0ef59800f5a734dc"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "camkii_holoenzyme_activation_michalski2012_nfsim",
+     "protocol": {
+      "nf": {
+       "actions": "own",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "nf-xml-signaling"
+    }
+   ],
+   "title": "CaMKII dodecamer holoenzyme activation, network free"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 3,
+    "network_free": false,
+    "observables": 6,
+    "parameters": 13,
+    "reaction_rules": 14,
+    "seed_species": 6
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B43",
+   "problems": [
+    "camkii_holoenzyme_activation_michalski2012_pp1"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/camkii_holoenzyme_activation_michalski2012/camkii_holoenzyme_activation_michalski2012_pp1.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "5f49583aa91f681dcd5958cffe3f830bc6b745c14a20e04d71e6286feb7f569a"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "camkii_holoenzyme_activation_michalski2012_pp1",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-14,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 1,
+        "min": 0.0001,
+        "parameter": "CaM4_tot",
+        "points": 25
+       },
+       "t_end": 20000
+      }
+     },
+     "suite": "ss-net"
+    }
+   ],
+   "title": "CaMKII holoenzyme activation with PP1"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 15,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 16,
+    "parameters": 22,
+    "reaction_rules": 12,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B44",
+   "problems": [
+    "car_cd3zeta_phosphorylation_rohrs2018"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/car_cd3zeta_phosphorylation_rohrs2018/car_cd3zeta_phosphorylation_rohrs2018.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "7d178c1f9f1b1052ac732bc21fc766a53a962f5ffb76a5bf846681f2a62a5b78"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "car_cd3zeta_phosphorylation_rohrs2018",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>1000,n_steps=>100,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 800,
+       "seed": 1,
+       "timing_replicates": 5
+      },
+      "psa": {
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 1000,
+       "seed": 1,
+       "t_end": 1000,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "nf-xml-signaling"
+    },
+    {
+     "position": 6,
+     "problem": "car_cd3zeta_phosphorylation_rohrs2018",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>1000,n_steps=>100,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 800,
+       "seed": 1,
+       "timing_replicates": 5
+      },
+      "psa": {
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 1000,
+       "seed": 1,
+       "t_end": 1000,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "psa-net"
+    }
+   ],
+   "title": "CAR CD3zeta site-specific phosphorylation by LCK"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 18,
+    "molecule_types": 7,
+    "network_free": false,
+    "observables": 7,
+    "parameters": 27,
+    "reaction_rules": 14,
+    "seed_species": 7
+   },
+   "formats": [
+    "antimony",
+    "bngl"
+   ],
+   "id": "B45",
+   "problems": [
+    "cell_cycle_mitotic_oscillator_lang2024",
+    "cell_cycle_mitotic_oscillator_lang2024_antimony"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "3be2a9a8a5aed197c110f27ee3b991609c7f0aae342cb64915ccfffbffebcdd7"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "cell_cycle_mitotic_oscillator_lang2024",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 2000,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 1000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 1,
+     "problem": "cell_cycle_mitotic_oscillator_lang2024_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 2000,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 1000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Mitotic oscillator (Lang et al. 2024, G2/M + metaphase/anaphase)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 1,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 8,
+    "molecule_types": 30,
+    "network_free": false,
+    "observables": 9,
+    "parameters": 205,
+    "reaction_rules": 136,
+    "seed_species": 73
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B46",
+   "problems": [
+    "cell_cycle_oscillator_lang2024"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/cell_cycle_oscillator_lang2024/cell_cycle_oscillator_lang2024_fitted.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "64020c9b7f7cc6c0ff584b45fedaf34777fe2ff4062ed12545d381264afa6072"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "cell_cycle_oscillator_lang2024",
+     "protocol": {
+      "ode": {
+       "atol": 1e-12,
+       "n_steps": 1200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 136471.6126,
+       "t_start": 0
+      },
+      "sens": {
+       "atol": 1e-12,
+       "fd_atol": 1e-14,
+       "fd_rtol": 1e-12,
+       "fitted": [
+        "kPhRbD",
+        "kPhRbE",
+        "kDpRb",
+        "kPhRb",
+        "kSyCe1",
+        "kSyCe2",
+        "kDeCe",
+        "kDiE2fRb",
+        "kAsE2fRb",
+        "kSyE2f1",
+        "kSyE2f2",
+        "kDeE2f1",
+        "kDeE2f2",
+        "kPhE2f",
+        "kDpE2f2",
+        "kSyEmi1",
+        "kSyEmi2",
+        "kDeEmi1",
+        "kDeEmi2",
+        "kDeEmi3",
+        "kPhEmiA",
+        "kPhEmiB",
+        "kDpEmi",
+        "kSyCa1",
+        "kSyCa2",
+        "kDeCa1",
+        "kDeCa2",
+        "kDeCa3",
+        "kDpCdh",
+        "kPhCdhA",
+        "kPhCdhE",
+        "kPhCdhB",
+        "kDiACE",
+        "kAsACE",
+        "kDiACdh",
+        "kAsACdh",
+        "kPhCeA",
+        "kPhCeE",
+        "kPhFoxE",
+        "kPhFoxA",
+        "kPhFoxB",
+        "kDpFox",
+        "kSyCb1",
+        "kSyCb2",
+        "kDeCb1",
+        "kDeCb2",
+        "kDeCb3",
+        "kPhEnsa",
+        "kDpEnsa",
+        "kPhGw",
+        "kDpGw1",
+        "kDpGw2",
+        "kWee1",
+        "kWee2",
+        "kPhWeeA",
+        "kPhWeeB",
+        "kDpWee",
+        "kCdc25_1",
+        "kCdc25_2",
+        "kDpCdc25",
+        "kDipEB55",
+        "kAspEB55",
+        "kSyCdc_1",
+        "kSyCdc_2",
+        "kDeCdc_1",
+        "kDeCdc_2",
+        "kDipACdc",
+        "kAspACdc",
+        "kPhApcA",
+        "kDpApc_1",
+        "kDpApc_2",
+        "kSyFox1",
+        "kSyFox2",
+        "kDeFox1",
+        "kDeFox2",
+        "kAsEPx",
+        "kDiEPx",
+        "kAsFPcb",
+        "kDiFPcb",
+        "kAsFPcdc",
+        "kDiFPcdc",
+        "kPhC25B",
+        "kPhCAEE",
+        "kPhCAEA",
+        "kPhCAEB",
+        "kDpE2f1",
+        "kPhC25A",
+        "kSySkp2",
+        "kDeSkp2_1",
+        "kDeSkp2_2",
+        "kAsTP53PCDKN1A",
+        "kDiTP53PCDKN1A",
+        "kSyCDKN1A_1",
+        "kSyCDKN1A_2",
+        "kDeCDKN1A_1",
+        "kDeCDKN1A_2",
+        "kAsCdkn1aC",
+        "kDiCdkn1aC",
+        "kPhCDKN1AByCe",
+        "kPhCDKN1AByCa",
+        "kPhCDKN1AByCb",
+        "kDpCDKN1A",
+        "kAsFOXOPCDKN1B",
+        "kDiFOXOPCDKN1B",
+        "kSyCDKN1B_1",
+        "kSyCDKN1B_2",
+        "kDeCDKN1B_1",
+        "kDeCDKN1B_2",
+        "kAsCdkn1bC",
+        "kDiCdkn1bC",
+        "kPhCDKN1BByCe",
+        "kPhCDKN1BByCa",
+        "kPhCDKN1BByCb",
+        "kDpCDKN1B",
+        "ic_wt_cell__CCND",
+        "ic_wt_cell__CCNE_CDKN1A_B_",
+        "ic_wt_cell__E2F_DBD_RB1_Ser332u_",
+        "ic_wt_cell__E2F_DBD_RB1_Ser332p_",
+        "ic_wt_cell__CCNA_CDKN1A_B_",
+        "ic_wt_cell__CCNB_CDK1_Thr14_Tyr15u_CDKN1A_",
+        "ic_wt_cell__E2F_DBD_RB1_1_Ser332u__RB1_E2F_1_Ser807_Ser811u_",
+        "ic_wt_cell__E2F_DBD_RB1_1_Ser332p__RB1_E2F_1_Ser807_Ser811u_",
+        "ic_wt_cell__RB1_E2F_Ser807_Ser811u_",
+        "ic_wt_cell__RB1_E2F_Ser807_Ser811p_",
+        "ic_wt_cell__PPP2R2B_ENSA_ARPP19_",
+        "ic_wt_cell__APC_FBXO5_FZR1_CDC20_Ser355u_",
+        "ic_wt_cell__CDC20_APC_",
+        "ic_wt_cell__APC_FBXO5_FZR1_CDC20_1_Ser355p__CDC20_APC_1_",
+        "ic_wt_cell__APC_FBXO5_FZR1_CDC20_Ser355p_",
+        "ic_wt_cell__APC_FBXO5_FZR1_CDC20_1_Ser355u__FZR1_APC_1_FBXO5_nTermu_",
+        "ic_wt_cell__FZR1_APC_FBXO5_nTermu_",
+        "ic_wt_cell__FZR1_APC_FBXO5_nTermp_",
+        "ic_wt_cell__APC_FBXO5_1_FZR1_CDC20_2_Ser355u__FBXO5_APC_1_FZR1_3_Ser182u__FZR1_APC_2_FBXO5_3_nTermu_",
+        "ic_wt_cell__FBXO5_APC_FZR1_Ser182u_",
+        "ic_wt_cell__APC_FBXO5_1_FZR1_CDC20_2_Ser355p__FBXO5_APC_1_FZR1_3_Ser182u__FZR1_APC_2_FBXO5_3_nTermu_",
+        "ic_wt_cell__APC_FBXO5_FZR1_CDC20_1_Ser355p__FZR1_APC_1_FBXO5_nTermu_",
+        "ic_wt_cell__FBXO5_APC_FZR1_Ser182p_",
+        "ic_wt_cell__FOXM1_DBD_Thr600u_",
+        "ic_wt_cell__FOXM1_DBD_Thr600p_",
+        "ic_wt_cell__WEE1_Ser123u_",
+        "ic_wt_cell__CCNB_CDK1_Thr14_Tyr15p_CDKN1A_",
+        "ic_wt_cell__WEE1_Ser123p_",
+        "ic_wt_cell__CDC25_pSitesp_",
+        "ic_wt_cell__CDC25_pSitesu_",
+        "ic_wt_cell__MASTL_Thr198u_",
+        "ic_wt_cell__MASTL_Thr198p_",
+        "ic_wt_cell__ENSA_ARPP19_PPP2R2B_Ser62_Ser67u_",
+        "ic_wt_cell__ENSA_ARPP19_PPP2R2B_Ser62_Ser67p_",
+        "ic_wt_cell__ENSA_ARPP19_PPP2R2B_1_Ser62_Ser67p__PPP2R2B_ENSA_ARPP19_1_",
+        "ic_wt_cell__CDKN1A_CCNE_A_B_Ser130u_",
+        "ic_wt_cell__CDKN1B_CCNE_A_Thr187u_",
+        "ic_wt_cell__CCNA_CDKN1A_B_1__CDKN1A_CCNE_A_B_1_Ser130u_",
+        "ic_wt_cell__CCNE_CDKN1A_B_1__CDKN1A_CCNE_A_B_1_Ser130u_",
+        "ic_wt_cell__CCNB_CDK1_Thr14_Tyr15u_CDKN1A_1__CDKN1A_CCNE_A_B_1_Ser130u_",
+        "ic_wt_cell__CCNB_CDK1_Thr14_Tyr15p_CDKN1A_1__CDKN1A_CCNE_A_B_1_Ser130u_",
+        "ic_wt_cell__CDKN1A_CCNE_A_B_Ser130p_",
+        "ic_wt_cell__CCNA_CDKN1A_B_1__CDKN1B_CCNE_A_1_Thr187u_",
+        "ic_wt_cell__CCNE_CDKN1A_B_1__CDKN1B_CCNE_A_1_Thr187u_",
+        "ic_wt_cell__CDKN1B_CCNE_A_Thr187p_",
+        "ic_wt_cell__CCNA_CDKN1A_B_1__CDKN1B_CCNE_A_1_Thr187p_",
+        "ic_wt_cell__CCNE_CDKN1A_B_1__CDKN1B_CCNE_A_1_Thr187p_"
+       ],
+       "n_steps": 300,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "fitted",
+       "rtol": 1e-10,
+       "t_end": 136471.6126
+      },
+      "sens_shard": {}
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "RPE-1 cell-cycle oscillator (fitted)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 4,
+    "network_free": true,
+    "observables": 10,
+    "parameters": 29,
+    "reaction_rules": 41,
+    "seed_species": 4
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B47",
+   "problems": [
+    "early_fceri_signaling_faeder2003"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/early_fceri_signaling_faeder2003/early_fceri_signaling_faeder2003.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "726bfe4c34967a756d2ed715077666b229ed838f35075a21c9453e1885ec2173"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "early_fceri_signaling_faeder2003",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 10,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "t_end": 600,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "nf-xml-signaling"
+    },
+    {
+     "position": 6,
+     "problem": "early_fceri_signaling_faeder2003",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 10,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "t_end": 600,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 9,
+     "problem": "early_fceri_signaling_faeder2003",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 10,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "t_end": 600,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "psa-net"
+    },
+    {
+     "position": 10,
+     "problem": "early_fceri_signaling_faeder2003",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>600,n_steps=>60,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "timing_replicates": 1
+      },
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 10,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "t_end": 600,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      },
+      "ssa": {
+       "n_steps": 60,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 600,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Early FceRI signaling"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 38,
+    "molecule_types": 38,
+    "network_free": false,
+    "observables": 130,
+    "parameters": 183,
+    "reaction_rules": 453,
+    "seed_species": 34
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B48",
+   "problems": [
+    "endothelial_vegfr2_and_cd47_signaling_zhang2023"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/endothelial_vegfr2_and_cd47_signaling_zhang2023/endothelial_vegfr2_and_cd47_signaling_zhang2023.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "a12dc63cabbabc4929f7bf3844a696bc320f4b0bab39c2a82bad053c98f91a26"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "endothelial_vegfr2_and_cd47_signaling_zhang2023",
+     "protocol": {
+      "ode": {
+       "atol": 1e-12,
+       "n_steps": 360,
+       "netgen": "generate_network({overwrite=>1,max_agg=>10})",
+       "rtol": 1e-10,
+       "sparse": true,
+       "t_end": 1800,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-net"
+    }
+   ],
+   "title": "Endothelial VEGFR2 and CD47 signaling"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": false,
+    "observables": 5,
+    "parameters": 19,
+    "reaction_rules": 12,
+    "seed_species": 3
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B49",
+   "problems": [
+    "igf1r_ligand_binding_erickson2019"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/igf1r_ligand_binding_erickson2019/igf1r_ligand_binding_erickson2019.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "90672c73670a408a01cb4e660cfde9b43d827c2896171f71a8781b7b9cf13fb3"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "igf1r_ligand_binding_erickson2019",
+     "protocol": {
+      "sens": {
+       "atol": 1e-08,
+       "fitted": [
+        "a1_perMpers",
+        "a2_perMpers",
+        "d1",
+        "d2",
+        "kcr",
+        "d1prime",
+        "d2prime"
+       ],
+       "n_steps": 48,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameter_scales": {
+        "IGF1_cold_conc": 7e-12
+       },
+       "parameters": "independent",
+       "rtol": 1e-08,
+       "t_end": 14400
+      },
+      "sens_shard": {}
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "IGF1 binding to the IGF1 receptor dimer"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 1,
+    "energy_patterns": 60,
+    "format": "bngl",
+    "functions": 15,
+    "molecule_types": 11,
+    "network_free": false,
+    "observables": 51,
+    "parameters": 164,
+    "reaction_rules": 120,
+    "seed_species": 11
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B50",
+   "problems": [
+    "ksr1_raf_mek_inhibitor_response_imoto2026"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/ksr1_raf_mek_inhibitor_response_imoto2026/ksr1_raf_mek_inhibitor_response_imoto2026.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "9b0822b831f3082b4a7196a4a24481191b56b5cc8ca00e5b50fd2f23b2602f7f"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "ksr1_raf_mek_inhibitor_response_imoto2026",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "t_end": 20000,
+       "t_start": 0
+      },
+      "steady_state": {
+       "atol": 1e-08,
+       "engine_budget_seconds": 21600,
+       "n_steps": 20,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": {
+        "fKa": 0.025,
+        "fa": 0.005,
+        "g1a": 0.044,
+        "g2a": 4.346,
+        "g3a": 1.0
+       },
+       "rtol": 1e-08,
+       "scan": {
+        "parameter": "RAFi1_0",
+        "values": [
+         0.0,
+         0.2,
+         0.4,
+         0.6,
+         0.8,
+         1.0,
+         1.2,
+         1.4,
+         1.6,
+         1.8,
+         2.0,
+         3.0,
+         4.0,
+         5.0,
+         8.0,
+         10.0,
+         15.0,
+         20.0,
+         30.0,
+         50.0
+        ]
+       },
+       "t_end": 20000,
+       "timing_points": [
+        0,
+        6,
+        13,
+        19
+       ]
+      }
+     },
+     "suite": "ode-net"
+    }
+   ],
+   "title": "KSR1-RAF-MEK inhibitor response"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 58,
+    "molecule_types": 17,
+    "network_free": true,
+    "observables": 12,
+    "parameters": 74,
+    "reaction_rules": 72,
+    "seed_species": 16
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B51",
+   "problems": [
+    "lambda_switch_arkin1998_fullcircuit_exact"
+   ],
+   "source": {
+    "commit": "e511c4acb367898758dc7794ed89157428d73cb9",
+    "format": "bngl",
+    "path": "models/lambda_switch_arkin1998/lambda_switch_arkin1998_fullcircuit_exact.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "11a14341872f0b91218358cafd824f72486b7070261a52a36e968aa1f92dc4b2"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "lambda_switch_arkin1998_fullcircuit_exact",
+     "protocol": {
+      "nf": {
+       "actions": "simulate_nf({suffix=>\"nf\",t_start=>0,t_end=>2100,n_steps=>210,gml=>2147483647})\n",
+       "replicates": 300,
+       "seed": 1,
+       "timing_replicates": 3
+      }
+     },
+     "suite": "nf-xml-signaling"
+    }
+   ],
+   "title": "Phage-lambda lysis-lysogeny decision, full circuit (paper-exact variant)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 7,
+    "molecule_types": 11,
+    "network_free": true,
+    "observables": 13,
+    "parameters": 34,
+    "reaction_rules": 28,
+    "seed_species": 11
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B52",
+   "problems": [
+    "lambda_switch_cortes2017_pergenome"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/lambda_switch_cortes2017/lambda_switch_cortes2017_pergenome.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "0358ed485c75f3b98777d6febe0c1e738daccb6012d49ff8f746a25cf0b93cd5"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "lambda_switch_cortes2017_pergenome",
+     "protocol": {
+      "nf": {
+       "actions": "setParameter(\"MOI\",3)\nsimulate_nf({suffix=>\"nf\",t_start=>0,t_end=>60,n_steps=>120,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "nf-xml-signaling"
+    }
+   ],
+   "title": "Phage-lambda lysis-lysogeny decision, per-genome operator states"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 4,
+    "energy_patterns": 33,
+    "format": "bngl",
+    "functions": 28,
+    "molecule_types": 18,
+    "network_free": false,
+    "observables": 30,
+    "parameters": 146,
+    "reaction_rules": 61,
+    "seed_species": 333
+   },
+   "formats": [
+    "antimony",
+    "bngl"
+   ],
+   "id": "B53",
+   "problems": [
+    "mapk_adaptive_resistance_frohlich2023",
+    "mapk_adaptive_resistance_frohlich2023_antimony"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/mapk_adaptive_resistance_frohlich2023/mapk_adaptive_resistance_frohlich2023_preeq.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "09244b803220aa9f717b46815b1056b01e7df306cbd02b614989565b91a40ae4"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "mapk_adaptive_resistance_frohlich2023",
+     "protocol": {
+      "ode": {
+       "atol": 1e-11,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-09,
+       "t_end": 2,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-net"
+    },
+    {
+     "position": 9,
+     "problem": "mapk_adaptive_resistance_frohlich2023_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-11,
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-09,
+       "t_end": 2,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Adaptive MAPK signaling under vemurafenib (pre-equilibrated)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 3,
+    "molecule_types": 11,
+    "network_free": false,
+    "observables": 6,
+    "parameters": 45,
+    "reaction_rules": 58,
+    "seed_species": 9
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B54",
+   "problems": [
+    "mek_isoform_erk_feedback_miller2026_kocieniewski2013"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/mek_isoform_erk_feedback_miller2026/mek_isoform_erk_feedback_miller2026_kocieniewski2013.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "52219407f142e7e051cad25b3af2c57c0dbcec1ec285fc9954ceda53b59b23bf"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "mek_isoform_erk_feedback_miller2026_kocieniewski2013",
+     "protocol": {
+      "ode": {
+       "atol": 1e-08,
+       "n_steps": 360,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-08,
+       "t_end": 3600,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-net"
+    }
+   ],
+   "title": "MEK1/MEK2 ERK cascade (Kocieniewski and Lipniacki 2013 parameters)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 22,
+    "reaction_rules": 10,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B55",
+   "problems": [
+    "membrane_anchored_multisite_phosphorylation_dushek2011"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/membrane_anchored_multisite_phosphorylation_dushek2011/membrane_anchored_multisite_phosphorylation_dushek2011.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "a7ae14839044fac6cf2862d9c9d1ce4280a0207efe0a87879f8a34b4bce44126"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>1000,n_steps=>50,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 2000,
+       "seed": 1,
+       "timing_replicates": 100
+      },
+      "ssa": {
+       "n_steps": 50,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 2000,
+       "seed": 1,
+       "t_end": 1000,
+       "timing_replicates": 100
+      },
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 100,
+        "min": 0.01,
+        "parameter": "r",
+        "points": 41
+       },
+       "t_end": 100000.0
+      }
+     },
+     "suite": "nf-xml-signaling"
+    },
+    {
+     "position": 8,
+     "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>1000,n_steps=>50,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 2000,
+       "seed": 1,
+       "timing_replicates": 100
+      },
+      "ssa": {
+       "n_steps": 50,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 2000,
+       "seed": 1,
+       "t_end": 1000,
+       "timing_replicates": 100
+      },
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 100,
+        "min": 0.01,
+        "parameter": "r",
+        "points": 41
+       },
+       "t_end": 100000.0
+      }
+     },
+     "suite": "ss-net"
+    },
+    {
+     "position": 9,
+     "problem": "membrane_anchored_multisite_phosphorylation_dushek2011",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>1000,n_steps=>50,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 2000,
+       "seed": 1,
+       "timing_replicates": 100
+      },
+      "ssa": {
+       "n_steps": 50,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 2000,
+       "seed": 1,
+       "t_end": 1000,
+       "timing_replicates": 100
+      },
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "log": true,
+        "max": 100,
+        "min": 0.01,
+        "parameter": "r",
+        "points": 41
+       },
+       "t_end": 100000.0
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Membrane-anchored multisite phosphorylation"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 13,
+    "molecule_types": 4,
+    "network_free": false,
+    "observables": 23,
+    "parameters": 58,
+    "reaction_rules": 16,
+    "seed_species": 4
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B56",
+   "problems": [
+    "multisite_egfr_phosphorylation_salazarcavazos2020"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/multisite_egfr_phosphorylation_salazarcavazos2020/multisite_egfr_phosphorylation_salazarcavazos2020.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "d58c5de8868b988e65efd2325cc70ea523bc97126c65de10780e476e457bc7f0"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "multisite_egfr_phosphorylation_salazarcavazos2020",
+     "protocol": {
+      "sens": {
+       "atol": 1e-08,
+       "fitted": [
+        "GRB2_total_0",
+        "SHC1_total_0",
+        "kdephosY1068_0",
+        "kdephosYN_0",
+        "ratio_kpkd_Y1068",
+        "ratio_kpkd_YN"
+       ],
+       "n_steps": 300,
+       "netgen": "generate_network({overwrite=>1})",
+       "parameters": "independent",
+       "rtol": 1e-08,
+       "t_end": 300
+      },
+      "sens_shard": {}
+     },
+     "suite": "sens-net"
+    }
+   ],
+   "title": "Multisite EGFR phosphorylation (25 nM EGF time course)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 4,
+    "network_free": false,
+    "observables": 8,
+    "parameters": 17,
+    "reaction_rules": 7,
+    "seed_species": 5
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B57",
+   "problems": [
+    "noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/noise_induced_bistable_futile_cycle_samoilov2005/noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "5fe2850742b261bca0e4595d3acf59b70b334cd072f6c77f8b9efa7c5522e621"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair",
+     "protocol": {
+      "psa": {
+       "n_steps": 200,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 10,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "psa-net"
+    }
+   ],
+   "title": "Noise-induced bistable futile cycle (unordered-pair driver)"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 0,
+    "molecule_types": 6,
+    "network_free": false,
+    "observables": 8,
+    "parameters": 19,
+    "reaction_rules": 14,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B58",
+   "problems": [
+    "noise_resistant_circadian_oscillator_vilar2002"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/noise_resistant_circadian_oscillator_vilar2002/noise_resistant_circadian_oscillator_vilar2002.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "0495750da101490549b9bed83b4d70f2e829d46244466a87e418f7f3882273d9"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "noise_resistant_circadian_oscillator_vilar2002",
+     "protocol": {
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 4000,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 400,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 800,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 500,
+       "seed": 1,
+       "t_end": 400,
+       "timing_replicates": 5
+      },
+      "ssa": {
+       "n_steps": 800,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 1000,
+       "seed": 1,
+       "t_end": 400,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "psa-net"
+    },
+    {
+     "position": 5,
+     "problem": "noise_resistant_circadian_oscillator_vilar2002",
+     "protocol": {
+      "ode": {
+       "atol": 1e-10,
+       "n_steps": 4000,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "t_end": 400,
+       "t_start": 0
+      },
+      "psa": {
+       "n_steps": 800,
+       "netgen": "generate_network({overwrite=>1})",
+       "poplevels": [
+        10,
+        30,
+        100,
+        300,
+        1000
+       ],
+       "replicates": 500,
+       "seed": 1,
+       "t_end": 400,
+       "timing_replicates": 5
+      },
+      "ssa": {
+       "n_steps": 800,
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 1000,
+       "seed": 1,
+       "t_end": 400,
+       "timing_replicates": 10
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Noise-resistant circadian oscillator"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 2,
+    "molecule_types": 1,
+    "network_free": true,
+    "observables": 5,
+    "parameters": 11,
+    "reaction_rules": 10,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B59",
+   "problems": [
+    "prion_nucleated_polymerization_rubenstein2007"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/prion_nucleated_polymerization_rubenstein2007/prion_nucleated_polymerization_rubenstein2007.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "adb72aa478283ccc0f5027bb5a582e52e8b00b3ce98c25893f3d3cc6e1c9ad34"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "prion_nucleated_polymerization_rubenstein2007",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>365,n_steps=>73,gml=>2147483647,print_functions=>1})\n",
+       "netgen": "generate_network({overwrite=>1,max_stoich=>{PrP=>40}})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 2
+      },
+      "ssa": {
+       "n_steps": 365,
+       "netgen": "generate_network({overwrite=>1,max_stoich=>{PrP=>40}})",
+       "replicates": 150,
+       "seed": 1,
+       "t_end": 365,
+       "timing_replicates": 2
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    },
+    {
+     "position": 8,
+     "problem": "prion_nucleated_polymerization_rubenstein2007",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nf\",t_start=>0,t_end=>365,n_steps=>73,gml=>2147483647,print_functions=>1})\n",
+       "netgen": "generate_network({overwrite=>1,max_stoich=>{PrP=>40}})",
+       "replicates": 100,
+       "seed": 1,
+       "timing_replicates": 2
+      },
+      "ssa": {
+       "n_steps": 365,
+       "netgen": "generate_network({overwrite=>1,max_stoich=>{PrP=>40}})",
+       "replicates": 150,
+       "seed": 1,
+       "t_end": 365,
+       "timing_replicates": 2
+      }
+     },
+     "suite": "ssa-net"
+    }
+   ],
+   "title": "Prion nucleated polymerization"
+  },
+  {
+   "accession": "",
+   "features": {
+    "compartments": 0,
+    "energy_patterns": 0,
+    "format": "bngl",
+    "functions": 4,
+    "molecule_types": 2,
+    "network_free": true,
+    "observables": 6,
+    "parameters": 13,
+    "reaction_rules": 24,
+    "seed_species": 2
+   },
+   "formats": [
+    "bngl"
+   ],
+   "id": "B60",
+   "problems": [
+    "tnf_tnfr1_sequential_binding_mcmillan2021"
+   ],
+   "source": {
+    "commit": "e1ea38cf2f14aad7d770188a142118ab61c02ace",
+    "format": "bngl",
+    "path": "models/tnf_tnfr1_sequential_binding_mcmillan2021/tnf_tnfr1_sequential_binding_mcmillan2021.bngl",
+    "repo": "wshlavacek/BNGL-Models",
+    "sha256": "f7dde8619150ce100ffd73b099a0e93eb0d2c07cf3e0c40c3cdbacaedcf1ddb2"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "tnf_tnfr1_sequential_binding_mcmillan2021",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>10000,n_steps=>100,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      },
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "parameter": "TNFR1_conc",
+        "values": [
+         1000,
+         2000,
+         4000,
+         6000,
+         8000,
+         10000,
+         23000
+        ]
+       },
+       "t_end": 10000
+      }
+     },
+     "suite": "nf-xml-aggregation"
+    },
+    {
+     "position": 4,
+     "problem": "tnf_tnfr1_sequential_binding_mcmillan2021",
+     "protocol": {
+      "nf": {
+       "actions": "simulate({method=>\"nf\",suffix=>\"nfr\",t_start=>0,t_end=>10000,n_steps=>100,gml=>2147483647})\n",
+       "netgen": "generate_network({overwrite=>1})",
+       "replicates": 1000,
+       "seed": 1,
+       "timing_replicates": 20
+      },
+      "steady_state": {
+       "atol": 1e-12,
+       "n_steps": 100,
+       "netgen": "generate_network({overwrite=>1})",
+       "rtol": 1e-10,
+       "scan": {
+        "parameter": "TNFR1_conc",
+        "values": [
+         1000,
+         2000,
+         4000,
+         6000,
+         8000,
+         10000,
+         23000
+        ]
+       },
+       "t_end": 10000
+      }
+     },
+     "suite": "ss-net"
+    }
+   ],
+   "title": "Sequential binding of trivalent TNF to monovalent TNFR1"
+  },
+  {
+   "accession": "PEtab:Boehm_JProteomeRes2014",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 2,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 9,
+    "species": 8
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P01",
+   "problems": [
+    "stat5_dimerization_isoforms_boehm2014"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Boehm_JProteomeRes2014/model_Boehm_JProteomeRes2014.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "90fc7f262efd9a2878e8ae0321cfdd66339b18e9573f4aba1469b6268d572ea2"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "stat5_dimerization_isoforms_boehm2014",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": -138.22199693517703,
+       "parameters": [
+        "Epo_degradation_BaF3",
+        "k_exp_hetero",
+        "k_exp_homo",
+        "k_imp_hetero",
+        "k_imp_homo",
+        "k_phos"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Isoform-specific dynamics of phosphorylation-dependent STAT5 dimerization"
+  },
+  {
+   "accession": "PEtab:Sneyd_PNAS2002",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 3,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 19,
+    "rate_rules": 0,
+    "reactions": 10,
+    "species": 6
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P02",
+   "problems": [
+    "ip3_receptor_type2_dynamics_sneyd2002"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Sneyd_PNAS2002/model_Sneyd_PNAS2002.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "2c3b5e5ffe2f62c19a28bf3261d5aa0582f862ce6b64532737c87a070f7ca592"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "ip3_receptor_type2_dynamics_sneyd2002",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": 319.79177818768756,
+       "parameters": [
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k_1",
+        "k_2",
+        "k_3",
+        "k_4",
+        "l2",
+        "l4",
+        "l6",
+        "l_2",
+        "l_4",
+        "l_6"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "A dynamic model of the type-2 inositol trisphosphate receptor"
+  },
+  {
+   "accession": "PEtab:Armistead_CellDeathDis2024",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 11,
+    "rate_rules": 0,
+    "reactions": 8,
+    "species": 4
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P04",
+   "problems": [
+    "sphingolipid_rheostat_apoptosis_armistead2024"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Armistead_CellDeathDis2024/model_Armistead_CellDeathDis2024.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "09ee7897c13f94de0fb0c9fa5c9e3ebce88f04b86076abe325eb4c63c474e734"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "sphingolipid_rheostat_apoptosis_armistead2024",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "parameters": [
+        "k00",
+        "k0",
+        "k_d",
+        "k1",
+        "k2",
+        "k3",
+        "k4",
+        "k5",
+        "alpha_hai1a",
+        "alpha_cer"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "A sphingolipid rheostat controls apoptosis versus apical cell extrusion"
+  },
+  {
+   "accession": "PEtab:Raia_CancerResearch2011",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 1,
+    "parameters": 19,
+    "rate_rules": 0,
+    "reactions": 16,
+    "species": 14
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P05",
+   "problems": [
+    "il13_signaling_lymphoma_raia2011"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Raia_CancerResearch2011/model_Raia_CancerResearch2011.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "62c639dd80abbd243a5f2ce9aa804226d436cd65c1561a05e27e6cfd6eb0f8ef"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "il13_signaling_lymphoma_raia2011",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "parameters": [
+        "CD274mRNA_production",
+        "DecoyR_binding",
+        "JAK2_p_inhibition",
+        "JAK2_phosphorylation",
+        "Kon_IL13Rec",
+        "Rec_intern",
+        "Rec_phosphorylation",
+        "Rec_recycle",
+        "SOCS3_accumulation",
+        "SOCS3_degradation",
+        "SOCS3_translation",
+        "SOCS3mRNA_production",
+        "STAT5_phosphorylation",
+        "init_Rec_i",
+        "pJAK2_dephosphorylation",
+        "pRec_degradation",
+        "pRec_intern",
+        "pSTAT5_dephosphorylation"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "IL13-induced signaling in Hodgkin and primary mediastinal B-cell lymphoma"
+  },
+  {
+   "accession": "PEtab:Fujita_SciSignal2010",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 3,
+    "parameters": 20,
+    "rate_rules": 0,
+    "reactions": 11,
+    "species": 9
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P07",
+   "problems": [
+    "akt_pathway_low_pass_filter_fujita2010"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Fujita_SciSignal2010/model_Fujita_SciSignal2010.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "7c98367f2210b1d10b3e3edbb9d80153f8f010b7f222c6899b5d94bbf44cc6b8"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "akt_pathway_low_pass_filter_fujita2010",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": 53.08377736998929,
+       "parameters": [
+        "EGFR_turnover",
+        "init_AKT",
+        "init_EGFR",
+        "init_S6",
+        "reaction_1_k1",
+        "reaction_1_k2",
+        "reaction_2_k1",
+        "reaction_2_k2",
+        "reaction_3_k1",
+        "reaction_4_k1",
+        "reaction_5_k1",
+        "reaction_5_k2",
+        "reaction_6_k1",
+        "reaction_7_k1",
+        "reaction_8_k1",
+        "reaction_9_k1"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Decoupling of receptor and downstream signals in the Akt pathway by its low-pass filter characteristics"
+  },
+  {
+   "accession": "PEtab:Giordano_Nature2020",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 17,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 1,
+    "parameters": 72,
+    "rate_rules": 0,
+    "reactions": 13,
+    "species": 13
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P08",
+   "problems": [
+    "covid19_italy_interventions_giordano2020"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Giordano_Nature2020/model_Giordano_Nature2020.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "1855fb5673300b7b1fc0890d5d5d810deb7731101dc227b6cb16042b0c615675"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "covid19_italy_interventions_giordano2020",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "parameters": [
+        "alpha_0",
+        "beta_0",
+        "delta_0",
+        "epsilon_0",
+        "eta_0",
+        "gamma_0",
+        "kappa_0",
+        "lam_0",
+        "mu_0",
+        "nu_0",
+        "rho_0",
+        "sigma_0",
+        "tau",
+        "theta",
+        "xi_0",
+        "zeta_0",
+        "alpha_4",
+        "alpha_22",
+        "alpha_28",
+        "beta_4",
+        "beta_22",
+        "delta_4",
+        "delta_22",
+        "epsilon_12",
+        "epsilon_38",
+        "eta_22",
+        "eta_38",
+        "gamma_4",
+        "gamma_22",
+        "gamma_28",
+        "kappa_22",
+        "kappa_38",
+        "lam_22",
+        "mu_22",
+        "nu_22",
+        "rho_22",
+        "rho_38",
+        "sigma_22",
+        "sigma_38",
+        "xi_22",
+        "xi_38",
+        "zeta_22",
+        "zeta_38"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Modelling the COVID-19 epidemic and population-wide interventions in Italy (SIDARTHE)"
+  },
+  {
+   "accession": "PEtab:Zheng_PNAS2012",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 60,
+    "initial_assignments": 0,
+    "parameters": 47,
+    "rate_rules": 0,
+    "reactions": 60,
+    "species": 15
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P09",
+   "problems": [
+    "histone_h3_k27_k36_methylation_zheng2012"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Zheng_PNAS2012/model_Zheng_PNAS2012.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "68e26bf1ac80f59241f43e1c8072649f2369140b4499b80393f8869d45cbb2cb"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "histone_h3_k27_k36_methylation_zheng2012",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": 278.33353271001477,
+       "parameters": [
+        "inflowp",
+        "k00_01",
+        "k00_10",
+        "k01_00",
+        "k01_02",
+        "k01_11",
+        "k02_01",
+        "k02_03",
+        "k02_12",
+        "k03_02",
+        "k03_13",
+        "k10_00",
+        "k10_11",
+        "k10_20",
+        "k11_01",
+        "k11_10",
+        "k11_12",
+        "k11_21",
+        "k12_02",
+        "k12_11",
+        "k12_13",
+        "k12_22",
+        "k13_03",
+        "k13_12",
+        "k13_23",
+        "k20_10",
+        "k20_21",
+        "k20_30",
+        "k21_11",
+        "k21_20",
+        "k21_22",
+        "k21_31",
+        "k22_12",
+        "k22_21",
+        "k22_23",
+        "k22_32",
+        "k23_13",
+        "k23_22",
+        "k30_20",
+        "k30_31",
+        "k31_21",
+        "k31_30",
+        "k31_32",
+        "k32_22",
+        "k32_31"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Combinatorial methylation of histone H3 lysines 27 and 36"
+  },
+  {
+   "accession": "PEtab:Smith_BMCSystBiol2013",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 133,
+    "assignment_rules": 29,
+    "boundary_species": 5,
+    "compartments": 5,
+    "events": 3,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 391,
+    "rate_rules": 0,
+    "reactions": 367,
+    "species": 133
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P10",
+   "problems": [
+    "insulin_signalling_oxidative_stress_smith2013_petab"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Smith_BMCSystBiol2013/model_Smith_BMCSystBiol2013.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "a21f1453e81ceb8595a072cccb57ccb3c5ae1437074044640fdce1b45bced069"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "insulin_signalling_oxidative_stress_smith2013_petab",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": -888198.436541014,
+       "parameters": [
+        "k1",
+        "kminus1",
+        "k30f",
+        "k30r",
+        "k35f",
+        "k7",
+        "kminus7a",
+        "kminus7b",
+        "k8",
+        "kminus8",
+        "k42f",
+        "k42r",
+        "k43f",
+        "k43r",
+        "k32f",
+        "k32r"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Regulation of insulin signalling by oxidative stress (PEtab problem)"
+  },
+  {
+   "accession": "PEtab:Bachmann_MSB2011",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 6,
+    "parameters": 37,
+    "rate_rules": 0,
+    "reactions": 36,
+    "species": 25
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P11",
+   "problems": [
+    "jak2_stat5_dual_feedback_bachmann2011"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Bachmann_MSB2011/model_Bachmann_MSB2011.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "cd7c0cead0b4b7d368b08c6b43e45d84042f799415dd47133e192ef364d18553"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "jak2_stat5_dual_feedback_bachmann2011",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": 418.40573341425295,
+       "parameters": [
+        "CISEqc",
+        "CISEqcOE",
+        "CISInh",
+        "CISRNADelay",
+        "CISRNATurn",
+        "CISTurn",
+        "EpoRActJAK2",
+        "EpoRCISInh",
+        "EpoRCISRemove",
+        "JAK2ActEpo",
+        "JAK2EpoRDeaSHP1",
+        "SHP1ActEpoR",
+        "SHP1Dea",
+        "SHP1ProOE",
+        "SOCS3Eqc",
+        "SOCS3EqcOE",
+        "SOCS3Inh",
+        "SOCS3RNADelay",
+        "SOCS3RNATurn",
+        "SOCS3Turn",
+        "STAT5ActEpoR",
+        "STAT5ActJAK2",
+        "STAT5Exp",
+        "STAT5Imp",
+        "init_EpoRJAK2",
+        "init_SHP1",
+        "init_STAT5"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Dual feedback regulators of JAK2/STAT5 signaling over a broad ligand range"
+  },
+  {
+   "accession": "PEtab:Froehlich_CellSystems2018",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 167,
+    "compartments": 4,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 4702,
+    "rate_rules": 0,
+    "reactions": 2686,
+    "species": 1396
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P12",
+   "problems": [
+    "pan_cancer_drug_response_froehlich2018"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Froehlich_CellSystems2018/model_Froehlich_CellSystems2018.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "986d6bb603525a80c37ea2c4fa6b1e753b9f94e861906c1cc556b9118f44a2e7"
+   },
+   "suites": [],
+   "title": "Prediction of drug response with a mechanistic pan-cancer pathway model"
+  },
+  {
+   "accession": "PEtab:Isensee_JCB2018",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 8,
+    "boundary_species": 0,
+    "compartments": 3,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 69,
+    "rate_rules": 0,
+    "reactions": 43,
+    "species": 25
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P13",
+   "problems": [
+    "pka_rii_phosphorylation_camp_isensee2018"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Isensee_JCB2018/model_Isensee_JCB2018.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "9cce849ff3e56bc8042ac04ad820deacc0d10359230cfb7954c905bb1e1f4e25"
+   },
+   "suites": [],
+   "title": "PKA-RII subunit phosphorylation precedes activation by cAMP"
+  },
+  {
+   "accession": "PEtab:Lucarelli_CellSystems2018",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 5,
+    "parameters": 106,
+    "rate_rules": 0,
+    "reactions": 57,
+    "species": 33
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "P14",
+   "problems": [
+    "smad_complex_gene_expression_lucarelli2018"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Lucarelli_CellSystems2018/model_Lucarelli_CellSystems2018.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "a14987b1192e1af361fc2c772b73c4b599233fd55c3fb4af7de3b305e6690742"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "smad_complex_gene_expression_lucarelli2018",
+     "protocol": {
+      "sens": {
+       "atol": 1e-10,
+       "llh_reference": -1681.6059879426584,
+       "parameters": [
+        "Rec_act",
+        "S_dephos",
+        "S_dephosphos",
+        "S_phos",
+        "geneA_act1",
+        "geneA_act2",
+        "geneA_inh2",
+        "geneA_inh3",
+        "geneA_turn",
+        "geneB_act1",
+        "geneB_act2",
+        "geneB_act3",
+        "geneB_inh2",
+        "geneB_inh3",
+        "geneB_turn",
+        "geneC_act1",
+        "geneC_inh2",
+        "geneC_inh3",
+        "geneC_turn",
+        "geneD_act1",
+        "geneD_act2",
+        "geneD_inh2",
+        "geneD_inh3",
+        "geneD_turn",
+        "geneE_act2",
+        "geneE_act3",
+        "geneE_inh1",
+        "geneE_inh2",
+        "geneE_inh3",
+        "geneE_turn",
+        "geneF_act1",
+        "geneF_act2",
+        "geneF_act3",
+        "geneF_inh1",
+        "geneF_turn",
+        "geneG_act1",
+        "geneG_act2",
+        "geneG_inh2",
+        "geneG_inh3",
+        "geneG_turn",
+        "geneH_act2",
+        "geneH_act3",
+        "geneH_inh1",
+        "geneH_inh2",
+        "geneH_inh3",
+        "geneH_turn",
+        "geneI_act1",
+        "geneI_inh2",
+        "geneI_inh3",
+        "geneI_turn",
+        "geneJ_inh1",
+        "geneJ_inh2",
+        "geneJ_inh3",
+        "geneJ_turn",
+        "geneK_act1",
+        "geneK_act2",
+        "geneK_inh2",
+        "geneK_inh3",
+        "geneK_turn",
+        "geneL_act2",
+        "geneL_inh1",
+        "geneL_inh2",
+        "geneL_inh3",
+        "geneL_turn",
+        "init_Rec",
+        "k_233",
+        "k_234",
+        "k_244",
+        "pRec_degind"
+       ],
+       "rtol": 1e-08
+      }
+     },
+     "suite": "sens-sbml"
+    }
+   ],
+   "title": "Combinatorial complexity of Smad complex formation and its link to gene expression"
+  },
+  {
+   "accession": "BIOMD0000000834",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 30,
+    "events": 1,
+    "format": "sbml",
+    "function_definitions": 105,
+    "initial_assignments": 0,
+    "parameters": 29,
+    "rate_rules": 0,
+    "reactions": 134,
+    "species": 75
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S01",
+   "problems": [
+    "hepatocyte_calcium_propagation_verma2016"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000834/Verma2016.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "3017cdddfddf0594cd8cc3d1f2ee00a64e95327f7c65d7d9258196987d90ef2d"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "hepatocyte_calcium_propagation_verma2016",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 43,
+       "output_start": 400,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 700,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    }
+   ],
+   "title": "Ca2+ signal propagation along hepatocyte cords"
+  },
+  {
+   "accession": "BIOMD0000000468",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 79,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 4,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 47,
+    "rate_rules": 0,
+    "reactions": 74,
+    "species": 79
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S02",
+   "problems": [
+    "shear_stress_nitric_oxide_koo2013"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000468/BIOMD0000000468_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "e1d8e43b2cd8f373ff3646acf852c0cb59adbdf75c6bbe705ff3eac4734d0028"
+   },
+   "suites": [],
+   "title": "Shear-stress-induced nitric oxide production in endothelial cells"
+  },
+  {
+   "accession": "BIOMD0000000559",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 90,
+    "assignment_rules": 3,
+    "boundary_species": 1,
+    "compartments": 3,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 14,
+    "rate_rules": 0,
+    "reactions": 136,
+    "species": 90
+   },
+   "formats": [
+    "antimony",
+    "sbml"
+   ],
+   "id": "S03",
+   "problems": [
+    "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014",
+    "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000559/BIOMD0000000559_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "883e3d8bf03ceeba5c0eb052aedef52318e025e035fb2e8a3c5bc7015ef94c97"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 600000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    },
+    {
+     "position": 10,
+     "problem": "alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 600000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Alpha-synuclein oligomerization and dopaminergic neuronal homeostasis"
+  },
+  {
+   "accession": "BIOMD0000000667",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 2,
+    "initial_assignments": 0,
+    "parameters": 83,
+    "rate_rules": 0,
+    "reactions": 148,
+    "species": 103
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S04",
+   "problems": [
+    "mapk_signalling_control_hornberg2005"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000667/BIOMD0000000667_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "28ec3a680a51e96bbe943e33271530b031b17bf372f7914c4003c87f0994d4db"
+   },
+   "suites": [],
+   "title": "Control of MAPK signalling"
+  },
+  {
+   "accession": "BIOMD0000000474",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 29,
+    "boundary_species": 29,
+    "compartments": 5,
+    "events": 4,
+    "format": "sbml",
+    "function_definitions": 366,
+    "initial_assignments": 0,
+    "parameters": 81,
+    "rate_rules": 0,
+    "reactions": 367,
+    "species": 133
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S05",
+   "problems": [
+    "insulin_signalling_oxidative_stress_smith2013"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000474/MODEL1212210000_eventsForFigure3A.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "b9cb35d09bf07515e7e6bf453346f1eaeba53ccc2b5d08f7b8570d761a3a3a51"
+   },
+   "suites": [],
+   "title": "Regulation of insulin signalling by oxidative stress (with the Fig. 3A events)"
+  },
+  {
+   "accession": "BIOMD0000001065",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 34,
+    "boundary_species": 16,
+    "compartments": 4,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 6,
+    "initial_assignments": 0,
+    "parameters": 71,
+    "rate_rules": 0,
+    "reactions": 480,
+    "species": 148
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S06",
+   "problems": [
+    "segment_polarity_network_vondassow2000"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000001065/vonDassow2000_1x4.timecourse1.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "2b0a292e348f5ce6af21e812e0228b97e447fc29161b0441af78715b7d430023"
+   },
+   "suites": [],
+   "title": "Segment polarity network on a 1x4 grid of cells"
+  },
+  {
+   "accession": "BIOMD0000000862",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 1,
+    "events": 2,
+    "format": "sbml",
+    "function_definitions": 11,
+    "initial_assignments": 0,
+    "parameters": 11,
+    "rate_rules": 0,
+    "reactions": 11,
+    "species": 9
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S09",
+   "problems": [
+    "mirna_positive_feedback_osteoarthritis_proctor2017"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000862/Proctor2017_model0.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "0050d1729c11a81a5ebf24ebc4d9460af956e84899429f30115d47b0620d26be"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "mirna_positive_feedback_osteoarthritis_proctor2017",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 28800,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "MicroRNA positive feedback in osteoarthritis"
+  },
+  {
+   "accession": "BIOMD0000000035",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 10,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 16,
+    "species": 10
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S10",
+   "problems": [
+    "noise_resistant_circadian_oscillator_vilar2002_sbml"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000035/BIOMD0000000035_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "29d8319281da29c49386b9b74770578a1ef0375b9c342bdc98521d1dab400641"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "noise_resistant_circadian_oscillator_vilar2002_sbml",
+     "protocol": {
+      "ssa": {
+       "n_steps": 200,
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 400,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Noise-resistant circadian oscillator (SBML)"
+  },
+  {
+   "accession": "BIOMD0000000478",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 39,
+    "rate_rules": 0,
+    "reactions": 39,
+    "species": 33
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S11",
+   "problems": [
+    "ras_camp_pka_oscillations_besozzi2012"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000478/BIOMD0000000478_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "8fe652885e49f42149aa8f163544cabb5b0d0264f18f315f929ea0d36a333f8c"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "ras_camp_pka_oscillations_besozzi2012",
+     "protocol": {
+      "ssa": {
+       "n_steps": 140,
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 1400,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Oscillatory regimes in the yeast Ras/cAMP/PKA pathway"
+  },
+  {
+   "accession": "BIOMD0000000462",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 6,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 8,
+    "species": 6
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S13",
+   "problems": [
+    "abeta_dimer_aggregation_proctor2012"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000462/BIOMD0000000462_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "2bb81ccb90acf4a9f226f0c3563d10b531d78c541d4ee3a49e070b3c5b84d7ae"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "abeta_dimer_aggregation_proctor2012",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 5000,
+       "seed": 1,
+       "t_end": 3156000000.0,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Amyloid-beta dimers in aggregation (stochastic)"
+  },
+  {
+   "accession": "BIOMD0000000575",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 12,
+    "boundary_species": 28,
+    "compartments": 5,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 7,
+    "initial_assignments": 0,
+    "parameters": 245,
+    "rate_rules": 1,
+    "reactions": 58,
+    "species": 76
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S14",
+   "problems": [
+    "alpha_synuclein_parkinsons_bst_sass2009"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000575/BIOMD0000000575_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "97597fe0d586e237947843c08622e4cfc2382fa39c5952946f62380c87e2eac1"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "alpha_synuclein_parkinsons_bst_sass2009",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 100,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    }
+   ],
+   "title": "Alpha-synuclein-based biochemical systems model of Parkinson's disease"
+  },
+  {
+   "accession": "BIOMD0000000618",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 8,
+    "boundary_species": 52,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 14,
+    "rate_rules": 50,
+    "reactions": 0,
+    "species": 52
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S15",
+   "problems": [
+    "amyloid_beta_proteostasis_abcc1_krohn2011"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000618/BIOMD0000000618_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "dcca78cd2447fd268837641b641213d03857ef3120b4cd0261b4b97a99885d67"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "amyloid_beta_proteostasis_abcc1_krohn2011",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "n_steps": 1000,
+       "rtol": 1e-06,
+       "t_end": 150,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    }
+   ],
+   "title": "Cerebral amyloid-beta proteostasis regulated by ABCC1"
+  },
+  {
+   "accession": "BIOMD0000000212",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 3,
+    "boundary_species": 23,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 4,
+    "rate_rules": 0,
+    "reactions": 18,
+    "species": 31
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S16",
+   "problems": [
+    "aspartate_metabolism_curien2009"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000212/BIOMD0000000212_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "249d919a20eb71e64af3d208dd746cba135571f1d363009f262e302a57c50340"
+   },
+   "suites": [],
+   "title": "Aspartate metabolism in Arabidopsis from measured kinetic parameters"
+  },
+  {
+   "accession": "BIOMD0000000627",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 65,
+    "assignment_rules": 22,
+    "boundary_species": 5,
+    "compartments": 6,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 20,
+    "initial_assignments": 18,
+    "parameters": 103,
+    "rate_rules": 1,
+    "reactions": 64,
+    "species": 65
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S17",
+   "problems": [
+    "brain_energy_metabolism_winter2017"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000627/BIOMD0000000627_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "ba4c9be0f03ae1d6939ad3d5090922775c88e0028c9f12e281dd25813ca05ac5"
+   },
+   "suites": [],
+   "title": "Brain energy metabolism with the pentose phosphate pathway"
+  },
+  {
+   "accession": "BIOMD0000000247",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 1,
+    "boundary_species": 7,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 4,
+    "rate_rules": 0,
+    "reactions": 25,
+    "species": 31
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S18",
+   "problems": [
+    "carbohydrate_flux_oxidative_stress_ralser2007"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000247/BIOMD0000000247_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "9f1e5e655540d7d3fde9d023235478ef85f351a3490e2d678d60edb3d9b0fa57"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "carbohydrate_flux_oxidative_stress_ralser2007",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 1,
+        "min": 0.25,
+        "parameter": "k_rel_TPI",
+        "points": 20
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Dynamic rerouting of the carbohydrate flux under oxidative stress (glycolysis and pentose phosphate pathway)"
+  },
+  {
+   "accession": "BIOMD0000000939",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 6,
+    "boundary_species": 6,
+    "compartments": 2,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 12,
+    "initial_assignments": 0,
+    "parameters": 138,
+    "rate_rules": 0,
+    "reactions": 126,
+    "species": 60
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S19",
+   "problems": [
+    "cell_cycle_dna_damage_iwamoto2011"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000939/Iwamoto2010.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "b7c09584ab0e619c7fe70374be947b0af7fa4edf4432417c693913eb505ecc97"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "cell_cycle_dna_damage_iwamoto2011",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 6000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    }
+   ],
+   "title": "Cell cycle regulation in response to DNA damage"
+  },
+  {
+   "accession": "",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 1,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 2,
+    "rate_rules": 0,
+    "reactions": 2,
+    "species": 1
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S20",
+   "problems": [
+    "dimerisation_dsmts_003_06"
+   ],
+   "source": {
+    "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+    "format": "sbml",
+    "path": "cases/stochastic/00035/00035-sbml-l3v2.xml",
+    "repo": "sbmlteam/sbml-test-suite",
+    "sha256": "9de16ea7c047be5b6ced0670e8a96e0f90606a98b0bad76afe3d93c903053903"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "dimerisation_dsmts_003_06",
+     "protocol": {
+      "ssa": {
+       "moments": {
+        "commit": "473e119dd57226c3a7a729d598f9007f06f781c3",
+        "kind": "table",
+        "mean": {
+         "path": "cases/stochastic/00035/dsmts-003-06-mean.csv",
+         "sha256": "deaf39c95d11e2f2c217d1b9f2df8d324be235b860ad32175b89ce0d6f99f0be"
+        },
+        "repo": "sbmlteam/sbml-test-suite",
+        "sd": {
+         "path": "cases/stochastic/00035/dsmts-003-06-sd.csv",
+         "sha256": "f60e3499dc0c521c323a7a4c630ce6b455c02d58400f5b0aad0f306327850cc2"
+        }
+       },
+       "n_steps": 50,
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 50,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Dimerisation in the dimer alone (DSMTS 003-06): exact CME moments"
+  },
+  {
+   "accession": "BIOMD0000000204",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 7,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 32,
+    "rate_rules": 0,
+    "reactions": 10,
+    "species": 12
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S21",
+   "problems": [
+    "embryonic_stem_cell_switch_chickarmane2006"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000204/BIOMD0000000204_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "75e5dc671e271d749387e7066e16a5692e0c575519b057b55e6eb0a53a799586"
+   },
+   "suites": [
+    {
+     "position": 7,
+     "problem": "embryonic_stem_cell_switch_chickarmane2006",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 100,
+        "min": 0,
+        "points": 20,
+        "species": "A"
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Transcriptional dynamics of the embryonic stem cell switch (irreversible switch)"
+  },
+  {
+   "accession": "BIOMD0000000571",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 17,
+    "boundary_species": 18,
+    "compartments": 1,
+    "events": 1,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 18,
+    "rate_rules": 0,
+    "reactions": 92,
+    "species": 76
+   },
+   "formats": [
+    "antimony",
+    "sbml"
+   ],
+   "id": "S22",
+   "problems": [
+    "glucose_phosphotransferase_system_nishio2008",
+    "glucose_phosphotransferase_system_nishio2008_antimony"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000571/BIOMD0000000571_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "9410de3b8aff1ec7826b0fd9ff5cbc16647d9709aa5097ddc3a5b14ebeaf5cf5"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "glucose_phosphotransferase_system_nishio2008",
+     "protocol": {
+      "ode": {
+       "atol": 1e-15,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 1000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    },
+    {
+     "position": 8,
+     "problem": "glucose_phosphotransferase_system_nishio2008_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-15,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 1000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "Phosphotransferase system for glucose uptake in E. coli"
+  },
+  {
+   "accession": "",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 1,
+    "assignment_rules": 25,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 34,
+    "rate_rules": 0,
+    "reactions": 32,
+    "species": 16
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S23",
+   "problems": [
+    "histone_h4_acetylation_motifs_blasi2016"
+   ],
+   "source": {
+    "commit": "4d2085084b289f6215a95475b1ee639fd7d42283",
+    "format": "sbml",
+    "path": "Benchmark-Models/Blasi_CellSystems2016/model_Blasi_CellSystems2016.xml",
+    "repo": "Benchmarking-Initiative/Benchmark-Models-PEtab",
+    "sha256": "f9469a2b49524f5f7d3ab0fbe43f7d8cd89c30a15915e9cc99a7be32918ee9df"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "histone_h4_acetylation_motifs_blasi2016",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "parameters": {
+        "a_basal": 0.066799999926855,
+        "a_k12_k5k12": 0.551899999917063,
+        "a_k12k16_k8k12k16": 2.2054999994189,
+        "a_k16_k12k16": 0.695899999206803,
+        "a_k5_k5k12": 2.06200000024928,
+        "a_k5k12_k5k8k12": 0.325299999788883,
+        "a_k8": 0.027299999997438,
+        "a_k8k12k16_4ac": 3.59170000273213
+       },
+       "rtol": 1e-08,
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Combinatorial histone H4 acetylation patterns generated by motif-specific reactions"
+  },
+  {
+   "accession": "BIOMD0000000550",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 5,
+    "rate_rules": 2,
+    "reactions": 0,
+    "species": 2
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S24",
+   "problems": [
+    "inflammation_rheumatoid_arthritis_baker2013"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000550/BIOMD0000000550_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "498b2c5f826214e6c9944eba1a2511792b8a927dc653c205201547acd5ad4d4c"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "inflammation_rheumatoid_arthritis_baker2013",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 25,
+        "min": 1,
+        "parameter": "parameter_2",
+        "points": 20
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Cytokine-mediated inflammation in rheumatoid arthritis"
+  },
+  {
+   "accession": "BIOMD0000000883",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 12,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 2,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 85,
+    "species": 75
+   },
+   "formats": [
+    "antimony",
+    "sbml"
+   ],
+   "id": "S25",
+   "problems": [
+    "map3k8_vemurafenib_resistance_giani2019",
+    "map3k8_vemurafenib_resistance_giani2019_antimony"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000883/Giani2019.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "8e4ece4a7396d0ca55804c958fb16fae7edaf66198e12ed63449c984fc7ee4b3"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "map3k8_vemurafenib_resistance_giani2019",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 14400,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    },
+    {
+     "position": 6,
+     "problem": "map3k8_vemurafenib_resistance_giani2019_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 14400,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "MAP3K8 as mediator of vemurafenib resistance in thyroid cancer stem cells"
+  },
+  {
+   "accession": "BIOMD0000000027",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 5
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S26",
+   "problems": [
+    "mapk_double_phosphorylation_ordered_markevich2004"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000027/BIOMD0000000027_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "555373de7ab7fee7ca5891998403c8c53fbba5a906d274306e7e5e91d551bf2b"
+   },
+   "suites": [
+    {
+     "position": 5,
+     "problem": "mapk_double_phosphorylation_ordered_markevich2004",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 100,
+        "min": 5,
+        "points": 20,
+        "species": "MAPKK"
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Bistability from multisite phosphorylation: MAPK double phosphorylation, ordered Michaelis-Menten form"
+  },
+  {
+   "accession": "BIOMD0000000028",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 27,
+    "rate_rules": 0,
+    "reactions": 17,
+    "species": 16
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S27",
+   "problems": [
+    "mapk_double_phosphorylation_random_markevich2004"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000028/BIOMD0000000028_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "4b043fc91b4c688e4caf779ba736eb4a8a0b9e5acdbdce7278433750b5ec8e0b"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "mapk_double_phosphorylation_random_markevich2004",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 400,
+        "min": 300,
+        "points": 20,
+        "species": "MEK"
+       },
+       "species": {
+        "M": 1000,
+        "MKP3": 180
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Bistability from multisite phosphorylation: MAPK double phosphorylation, random elementary-step form"
+  },
+  {
+   "accession": "BIOMD0000000031",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 6
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S28",
+   "problems": [
+    "mapk_double_phosphorylation_two_kinases_markevich2004"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000031/BIOMD0000000031_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "7d65a6c78b4189d2df5a7973a842b51f45b4675eee41349d6cd44fb638997685"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "mapk_double_phosphorylation_two_kinases_markevich2004",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 5,
+        "min": 0,
+        "points": 20,
+        "species": "MAPKK2"
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Bistability from multisite phosphorylation: MAPK double phosphorylation by two MAPKKs, ordered Michaelis-Menten form"
+  },
+  {
+   "accession": "BIOMD0000000311",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 2,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 0,
+    "parameters": 8,
+    "rate_rules": 0,
+    "reactions": 5,
+    "species": 4
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S29",
+   "problems": [
+    "mutual_activation_switch_tyson2003"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000311/BIOMD0000000311_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "5d9680d4cf829783cff525f859b6a9da80b412db80402a73a26ab690fbb9a6db"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "mutual_activation_switch_tyson2003",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 20,
+        "min": 0,
+        "points": 20,
+        "species": "S"
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Mutual activation: a one-way switch (sniffers, buzzers, toggles and blinkers)"
+  },
+  {
+   "accession": "BIOMD0000000310",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 4,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 0,
+    "parameters": 11,
+    "rate_rules": 0,
+    "reactions": 6,
+    "species": 4
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S30",
+   "problems": [
+    "mutual_inhibition_toggle_switch_tyson2003"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000310/BIOMD0000000310_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "60d38e2e4376ded83abb2ea697daf4e0661442d6ff14e1d7e5468df93e93c0f7"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "mutual_inhibition_toggle_switch_tyson2003",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 2,
+        "min": 0,
+        "points": 20,
+        "species": "S"
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Mutual inhibition: a toggle switch (sniffers, buzzers, toggles and blinkers)"
+  },
+  {
+   "accession": "BIOMD0000000309",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 4,
+    "boundary_species": 3,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 1,
+    "initial_assignments": 0,
+    "parameters": 9,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 4
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S31",
+   "problems": [
+    "negative_feedback_homeostasis_tyson2003"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000309/BIOMD0000000309_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "4ca87089fcbf3dcfd655af8d7413651f4f51ab00f1604ca8c14553886732bb49"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "negative_feedback_homeostasis_tyson2003",
+     "protocol": {
+      "steady_state": {
+       "atol": 1e-10,
+       "n_steps": 20,
+       "rtol": 1e-08,
+       "scan": {
+        "log": false,
+        "max": 2,
+        "min": 0.1,
+        "points": 20,
+        "species": "S"
+       },
+       "t_end": 1000000.0
+      }
+     },
+     "suite": "ss-sbml"
+    }
+   ],
+   "title": "Negative feedback: homeostasis (sniffers, buzzers, toggles and blinkers)"
+  },
+  {
+   "accession": "BIOMD0000000287",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 23,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 3,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 36,
+    "rate_rules": 0,
+    "reactions": 37,
+    "species": 23
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S32",
+   "problems": [
+    "p21_ros_senescence_passos2010"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000287/BIOMD0000000287_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "4b9370bd3643dd07e46eec75e1f48ec04e4f34bed00ede84ee1e1ad789158447"
+   },
+   "suites": [
+    {
+     "position": 6,
+     "problem": "p21_ros_senescence_passos2010",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 100,
+       "seed": 1,
+       "t_end": 864000,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "p21-ROS feedback in DNA-damage senescence"
+  },
+  {
+   "accession": "BIOMD0000000943",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 13,
+    "boundary_species": 19,
+    "compartments": 2,
+    "events": 2,
+    "format": "sbml",
+    "function_definitions": 15,
+    "initial_assignments": 4,
+    "parameters": 101,
+    "rate_rules": 0,
+    "reactions": 83,
+    "species": 52
+   },
+   "formats": [
+    "antimony",
+    "sbml"
+   ],
+   "id": "S33",
+   "problems": [
+    "p53_cell_fate_irradiation_hat2016",
+    "p53_cell_fate_irradiation_hat2016_antimony"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000943/Hat2016.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "1531abbe31a8a2ce96039007cb0d1de5ca6126f5ce34f08ecc8bf48943d59dcc"
+   },
+   "suites": [
+    {
+     "position": 4,
+     "problem": "p53_cell_fate_irradiation_hat2016",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "output_start": 2592000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 2851800,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    },
+    {
+     "position": 4,
+     "problem": "p53_cell_fate_irradiation_hat2016_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "output_start": 2592000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 2851800,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "p53 system response to irradiation in cell-fate decisions"
+  },
+  {
+   "accession": "BIOMD0000000666",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 13,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 39,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 48,
+    "species": 48
+   },
+   "formats": [
+    "antimony",
+    "sbml"
+   ],
+   "id": "S34",
+   "problems": [
+    "pi3k_akt_mapk_melanoma_pappalardo2016",
+    "pi3k_akt_mapk_melanoma_pappalardo2016_antimony"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000666/BIOMD0000000666_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "66b48f943523ee1f02d1695309df3769dd898a2217af3c41b7b0820d9d99d6e6"
+   },
+   "suites": [
+    {
+     "position": 2,
+     "problem": "pi3k_akt_mapk_melanoma_pappalardo2016",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 180000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    },
+    {
+     "position": 2,
+     "problem": "pi3k_akt_mapk_melanoma_pappalardo2016_antimony",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 180000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-antimony"
+    }
+   ],
+   "title": "PI3K/AKT and MAPK signalling pathways in melanoma"
+  },
+  {
+   "accession": "BIOMD0000000012",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 6,
+    "assignment_rules": 9,
+    "boundary_species": 0,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 16,
+    "rate_rules": 0,
+    "reactions": 12,
+    "species": 6
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S35",
+   "problems": [
+    "repressilator_elowitz2000"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000012/BIOMD0000000012_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "d0b42d03a855566a434b218a5c9e575677a255e627fda63e7908f8207b02c323"
+   },
+   "suites": [
+    {
+     "position": 3,
+     "problem": "repressilator_elowitz2000",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 1000,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Repressilator"
+  },
+  {
+   "accession": "BIOMD0000000233",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 2,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 0,
+    "rate_rules": 0,
+    "reactions": 4,
+    "species": 4
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S36",
+   "problems": [
+    "smallest_bistable_reaction_wilhelm2009"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000233/BIOMD0000000233_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "ef698f56d31c8d5a6020dae8fb08b16d670862dba2b34b5116a6c924ce56fcf6"
+   },
+   "suites": [],
+   "title": "The smallest chemical reaction system with bistability"
+  },
+  {
+   "accession": "BIOMD0000000542",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 4,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 6,
+    "initial_assignments": 0,
+    "parameters": 93,
+    "rate_rules": 4,
+    "reactions": 84,
+    "species": 45
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S37",
+   "problems": [
+    "tau_network_ultrasensitivity_yuraszeck2010"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000542/BIOMD0000000542_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "df529c3fe4036ba71cb9dd9eeed207d8af51aed19f6cf08721d7c2eeba6d0634"
+   },
+   "suites": [
+    {
+     "position": 1,
+     "problem": "tau_network_ultrasensitivity_yuraszeck2010",
+     "protocol": {
+      "ode": {
+       "atol": 1e-09,
+       "max_steps": 10000,
+       "n_steps": 1000,
+       "reduced_model": false,
+       "rtol": 1e-06,
+       "t_end": 5000,
+       "t_start": 0
+      }
+     },
+     "suite": "ode-sbml"
+    }
+   ],
+   "title": "Vulnerabilities in the tau network"
+  },
+  {
+   "accession": "BIOMD0000000087",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 55,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 2,
+    "events": 9,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 1,
+    "rate_rules": 0,
+    "reactions": 43,
+    "species": 55
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S38",
+   "problems": [
+    "telomere_uncapping_checkpoint_proctor2007"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000087/BIOMD0000000087_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "db96e47fdd29c3d867e42f1ef0ce738e973dd1059bdbf473996b3cd48b5acd93"
+   },
+   "suites": [
+    {
+     "position": 9,
+     "problem": "telomere_uncapping_checkpoint_proctor2007",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 4000,
+       "seed": 1,
+       "t_end": 43200,
+       "timing_replicates": 20
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Checkpoint response to telomere uncapping in budding yeast"
+  },
+  {
+   "accession": "BIOMD0000000325",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 0,
+    "assignment_rules": 0,
+    "boundary_species": 1,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 15,
+    "rate_rules": 0,
+    "reactions": 10,
+    "species": 6
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S39",
+   "problems": [
+    "tunable_reversible_receptor_switch_palani2011"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000325/BIOMD0000000325_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "9a050d4d0dd24152600b7520cb7ee9ff0f5bfe2cfaaebb5e2809d29e9dbf6908"
+   },
+   "suites": [],
+   "title": "Synthetic conversion of a graded receptor signal into a tunable, reversible switch (minimal two-feedback model)"
+  },
+  {
+   "accession": "BIOMD0000000105",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 39,
+    "assignment_rules": 0,
+    "boundary_species": 4,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 17,
+    "rate_rules": 0,
+    "reactions": 94,
+    "species": 39
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S40",
+   "problems": [
+    "ubiquitin_proteasome_system_proctor2007"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000105/BIOMD0000000105_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "3a32ecfc5730193c0c6c1526cc1899acc5490aaab35fc90d423d27116e63bb82"
+   },
+   "suites": [
+    {
+     "position": 8,
+     "problem": "ubiquitin_proteasome_system_proctor2007",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 10000,
+       "seed": 1,
+       "t_end": 72000,
+       "timing_replicates": 100
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "Ubiquitin-proteasome system and age-related decline"
+  },
+  {
+   "accession": "BIOMD0000000293",
+   "features": {
+    "algebraic_rules": 0,
+    "amount_species": 136,
+    "assignment_rules": 9,
+    "boundary_species": 5,
+    "compartments": 1,
+    "events": 0,
+    "format": "sbml",
+    "function_definitions": 0,
+    "initial_assignments": 0,
+    "parameters": 92,
+    "rate_rules": 0,
+    "reactions": 316,
+    "species": 136
+   },
+   "formats": [
+    "sbml"
+   ],
+   "id": "S41",
+   "problems": [
+    "uchl1_protein_aggregation_proctor2010"
+   ],
+   "source": {
+    "commit": "6a09daf46af1bb89e4857436b623a7b8720863ad",
+    "format": "sbml",
+    "path": "final/BIOMD0000000293/BIOMD0000000293_url.xml",
+    "repo": "sys-bio/temp-biomodels",
+    "sha256": "a74bfd839f5feed3ede90bbbdf34a4553140e0969d25c52424a3d81367f6d645"
+   },
+   "suites": [
+    {
+     "position": 10,
+     "problem": "uchl1_protein_aggregation_proctor2010",
+     "protocol": {
+      "ssa": {
+       "n_steps": 100,
+       "replicates": 200,
+       "seed": 1,
+       "t_end": 72000,
+       "timing_replicates": 1
+      }
+     },
+     "suite": "ssa-sbml"
+    }
+   ],
+   "title": "UCH-L1 and protein aggregation in neurodegeneration"
+  }
+ ],
+ "schema": 1
+}

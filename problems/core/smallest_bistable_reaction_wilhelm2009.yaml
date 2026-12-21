@@ -13,6 +13,8 @@
 # cleanly on (docs/core_suites.md, ss-sbml membership decisions). The spec stays, so the result
 # stays reproducible.
 id: smallest_bistable_reaction_wilhelm2009
+catalog_id: S36
+accession: BIOMD0000000233
 layer: core
 title: "The smallest chemical reaction system with bistability"
 source:

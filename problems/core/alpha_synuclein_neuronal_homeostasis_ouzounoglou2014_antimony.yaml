@@ -4,6 +4,8 @@
 # pin, its evidence and its ODE protocol are that member's (bench checks that they stay equal); the
 # .ant is converted from it at job time, and its sha256 is recorded in every result.
 id: alpha_synuclein_neuronal_homeostasis_ouzounoglou2014_antimony
+catalog_id: S03
+accession: BIOMD0000000559
 layer: core
 title: Alpha-synuclein oligomerization and dopaminergic neuronal homeostasis (Antimony)
 source:

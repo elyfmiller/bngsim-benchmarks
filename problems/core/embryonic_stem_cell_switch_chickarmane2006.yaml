@@ -9,6 +9,8 @@
 # signal A as boundary species. The scan is the signal A (A+, Fig. 10), read as its initial
 # concentration; the switch from the file's initial state lies between A = 80 and 90.
 id: embryonic_stem_cell_switch_chickarmane2006
+catalog_id: S21
+accession: BIOMD0000000204
 layer: core
 title: "Transcriptional dynamics of the embryonic stem cell switch (irreversible switch)"
 source:

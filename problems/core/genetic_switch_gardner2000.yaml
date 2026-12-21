@@ -9,6 +9,7 @@
 # the folds. The verification covers both stable branches at every bistable point, so either branch
 # a solve reaches from (0, 0) is checked; the suite runs the one the seed reaches.
 id: genetic_switch_gardner2000
+catalog_id: B29
 layer: core
 title: "Genetic toggle switch"
 source:

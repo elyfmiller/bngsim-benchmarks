@@ -6,6 +6,7 @@
 # 2026-11-25, in place of Lang 2024 _fitted (AMICI status -1; COPASI has no column for its constant
 # CCND): a verified mid-size network every reference runs cleanly on.
 id: mek_isoform_erk_feedback_miller2026_kocieniewski2013
+catalog_id: B54
 layer: core
 title: "MEK1/MEK2 ERK cascade (Kocieniewski and Lipniacki 2013 parameters)"
 source:

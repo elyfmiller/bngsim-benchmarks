@@ -11,6 +11,8 @@
 # Entered the suite on 2026-11-25, the next of the suite's criterion every reference runs cleanly
 # on (docs/core_suites.md).
 id: mutual_inhibition_toggle_switch_tyson2003
+catalog_id: S30
+accession: BIOMD0000000310
 layer: core
 title: "Mutual inhibition: a toggle switch (sniffers, buzzers, toggles and blinkers)"
 label: "Tyson 2003 (inhibition)"

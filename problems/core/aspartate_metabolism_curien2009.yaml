@@ -13,6 +13,8 @@
 # reference runs cleanly on (docs/core_suites.md, ss-sbml membership decisions). The spec stays, so
 # the result stays reproducible.
 id: aspartate_metabolism_curien2009
+catalog_id: S16
+accession: BIOMD0000000212
 layer: core
 title: "Aspartate metabolism in Arabidopsis from measured kinetic parameters"
 source:

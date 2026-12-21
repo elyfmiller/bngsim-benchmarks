@@ -11,6 +11,8 @@
 # Entered the suite on 2026-11-25, the next of the suite's criterion every reference runs cleanly
 # on (docs/core_suites.md).
 id: mapk_double_phosphorylation_two_kinases_markevich2004
+catalog_id: S28
+accession: BIOMD0000000031
 layer: core
 title: "Bistability from multisite phosphorylation: MAPK double phosphorylation by two MAPKKs, ordered Michaelis-Menten form"
 label: "Markevich 2004 (two kinases)"

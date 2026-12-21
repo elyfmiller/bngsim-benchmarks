@@ -6,6 +6,7 @@
 # commented out: the default LT_conc = 7 nM (300 receptors and ~4,200 ligands in a 0.001
 # subvolume), network-free to 5000 s (equilibrium) in 250 steps, -bscb.
 id: tlbr_steric_monine2010
+catalog_id: B35
 layer: core
 title: "Trivalent antigen aggregating IgE-FceRI on mast cells"
 source:

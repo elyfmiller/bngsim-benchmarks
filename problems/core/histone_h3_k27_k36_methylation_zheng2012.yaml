@@ -5,6 +5,8 @@
 # the 45 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: sigma.
 id: histone_h3_k27_k36_methylation_zheng2012
+catalog_id: P09
+accession: PEtab:Zheng_PNAS2012
 layer: core
 title: Combinatorial methylation of histone H3 lysines 27 and 36
 source:

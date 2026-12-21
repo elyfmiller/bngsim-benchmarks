@@ -11,6 +11,7 @@
 # of Fig. 2 that the verification checks; the dose sets a conserved total. The horizon is the scan's
 # 2000 s.
 id: scaffolded_mapk_cascade_kocieniewski2012
+catalog_id: B02
 layer: core
 title: "Scaffolded MAPK cascade"
 source:

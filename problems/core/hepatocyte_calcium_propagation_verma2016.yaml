@@ -7,6 +7,8 @@
 # The SED-ML integrates from t=0 and outputs from t=400; one SBML event sets the parameter H at
 # t=200. 75 SBML species; bngsim counts 76, H among them (the suite's ranking count).
 id: hepatocyte_calcium_propagation_verma2016
+catalog_id: S01
+accession: BIOMD0000000834
 layer: core
 title: "Ca2+ signal propagation along hepatocyte cords"
 source:

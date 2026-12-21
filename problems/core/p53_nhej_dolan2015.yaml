@@ -13,6 +13,7 @@
 # BNG2.pl run of the file reproduces reference/ (BNGL-Models#90; the model block is unchanged).
 # The protocol here names no seed: every engine's trajectories draw their own seeds, as always.
 id: p53_nhej_dolan2015
+catalog_id: B33
 layer: core
 title: "DNA damage repair (NHEJ) and p53/p21 early senescence signaling"
 source:

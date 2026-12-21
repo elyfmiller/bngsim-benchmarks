@@ -9,6 +9,7 @@
 # independent parameter (24, including the record's scan multipliers, all at 1; D3c), with the
 # fitted six kept as a setting. Species are molecule counts per cell (1e5-1e6).
 id: multisite_egfr_phosphorylation_salazarcavazos2020
+catalog_id: B56
 layer: core
 title: "Multisite EGFR phosphorylation (25 nM EGF time course)"
 source:

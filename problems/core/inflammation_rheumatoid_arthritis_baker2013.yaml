@@ -9,6 +9,8 @@
 # across the curated bistable window; every point starts from the file's initial (healthy)
 # state, so the dose-response follows the lower branch until it ends near alpha2 = 15.5.
 id: inflammation_rheumatoid_arthritis_baker2013
+catalog_id: S24
+accession: BIOMD0000000550
 layer: core
 title: "Cytokine-mediated inflammation in rheumatoid arthritis"
 source:

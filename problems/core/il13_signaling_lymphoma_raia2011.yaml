@@ -5,6 +5,8 @@
 # the 18 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: scaling_CD274mRNA, scaling_IL13_cell, scaling_SOCS3mRNA, scaling_pIL4Ra, scaling_pJAK2, sd_SOCS3mRNA_abs and 15 more.
 id: il13_signaling_lymphoma_raia2011
+catalog_id: P05
+accession: PEtab:Raia_CancerResearch2011
 layer: core
 title: IL13-induced signaling in Hodgkin and primary mediastinal B-cell lymphoma
 source:

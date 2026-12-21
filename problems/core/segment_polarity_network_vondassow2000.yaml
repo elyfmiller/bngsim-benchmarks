@@ -11,6 +11,8 @@
 # (docs/core_suites.md, ode-sbml membership decisions). The spec stays, so the result stays
 # reproducible.
 id: segment_polarity_network_vondassow2000
+catalog_id: S06
+accession: BIOMD0000001065
 layer: core
 title: "Segment polarity network on a 1x4 grid of cells"
 source:

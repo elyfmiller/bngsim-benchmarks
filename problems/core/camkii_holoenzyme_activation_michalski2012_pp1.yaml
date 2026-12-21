@@ -4,6 +4,7 @@
 # CaM4_tot. The scan, horizon and tolerances are the file's own parameter_scan (CaM4_tot 1e-4 to 1 uM,
 # 25 points, log, to 20000 s at rtol 1e-10, atol 1e-14): the middle curve of Fig. 5a, at 1 uM PP1.
 id: camkii_holoenzyme_activation_michalski2012_pp1
+catalog_id: B43
 layer: core
 title: "CaMKII holoenzyme activation with PP1"
 source:

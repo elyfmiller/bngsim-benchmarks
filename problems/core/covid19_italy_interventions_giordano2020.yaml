@@ -5,6 +5,8 @@
 # the 43 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: sd_TotalCases, sd_Deaths, sd_Recovered, sd_CurrentCases, sd_DiagHome, sd_Hospit and 1 more.
 id: covid19_italy_interventions_giordano2020
+catalog_id: P08
+accession: PEtab:Giordano_Nature2020
 layer: core
 title: Modelling the COVID-19 epidemic and population-wide interventions in Italy (SIDARTHE)
 source:

@@ -12,6 +12,7 @@
 # part in most reactions, so scaling barely engages: noise-induced bimodality is what
 # over-aggressive scaling would erase.
 id: noise_induced_bistable_futile_cycle_samoilov2005_unordered_pair
+catalog_id: B57
 layer: core
 title: "Noise-induced bistable futile cycle (unordered-pair driver)"
 source:

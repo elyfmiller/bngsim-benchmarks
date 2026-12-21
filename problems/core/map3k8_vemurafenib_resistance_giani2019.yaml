@@ -7,6 +7,8 @@
 # lanl/bngsim's temp-biomodels manifest has no entry for this file; its sha256 was checked against
 # the file at the pinned commit.
 id: map3k8_vemurafenib_resistance_giani2019
+catalog_id: S25
+accession: BIOMD0000000883
 layer: core
 title: "MAP3K8 as mediator of vemurafenib resistance in thyroid cancer stem cells"
 source:

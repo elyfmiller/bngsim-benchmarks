@@ -5,6 +5,7 @@
 # 3000 s in 300 steps, its seed replaced, with -bscb and -utl 5 (NFsim's automatic traversal limit
 # of 4 is too shallow for the ring patterns: RuleWorld/nfsim#52).
 id: blbr_rings_posner1995
+catalog_id: B19
 layer: core
 title: "Bivalent ligand and bivalent receptor with cyclic dimers"
 source:

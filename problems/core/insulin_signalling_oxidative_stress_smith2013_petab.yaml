@@ -5,6 +5,8 @@
 # the 16 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: sc_PI3K, sc_GLUT_2B, sc_BINS, sc_PIRS, sc_PTP, sc_GLUT_3B_120 and 3 more.
 id: insulin_signalling_oxidative_stress_smith2013_petab
+catalog_id: P10
+accession: PEtab:Smith_BMCSystBiol2013
 layer: core
 title: Regulation of insulin signalling by oxidative stress (PEtab problem)
 source:

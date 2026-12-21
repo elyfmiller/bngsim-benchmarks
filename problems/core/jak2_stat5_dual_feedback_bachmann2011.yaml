@@ -5,6 +5,8 @@
 # the 27 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: offset_CIS_actd, offset_CIS_cisoe, offset_CIS_long, offset_CIS_shp1oe, offset_CIS_socs3oe, offset_SOCS3_cisoe and 80 more.
 id: jak2_stat5_dual_feedback_bachmann2011
+catalog_id: P11
+accession: PEtab:Bachmann_MSB2011
 layer: core
 title: Dual feedback regulators of JAK2/STAT5 signaling over a broad ligand range
 source:

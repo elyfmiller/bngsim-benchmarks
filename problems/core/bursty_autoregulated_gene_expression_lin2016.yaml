@@ -16,6 +16,7 @@
 # SSA at N_c = 1000, where nothing scaled, p 0.77); 10^4 trajectories in 17-27 s for BNGsim and
 # 150-170 s for run_network per ensemble.
 id: bursty_autoregulated_gene_expression_lin2016
+catalog_id: B07
 layer: core
 title: "Bursty autoregulated gene expression"
 source:

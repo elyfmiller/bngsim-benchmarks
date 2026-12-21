@@ -5,6 +5,8 @@
 # the 10 below are SBML parameters that reach the state (the sensitivity set, re-derived from the tables by
 # the harness and by tests/test_sens_sbml.py); left out: sd_Sphinga_obs, sd_Cer_obs, sd_Sphingo_obs, sd_S1P_obs.
 id: sphingolipid_rheostat_apoptosis_armistead2024
+catalog_id: P04
+accession: PEtab:Armistead_CellDeathDis2024
 layer: core
 title: A sphingolipid rheostat controls apoptosis versus apical cell extrusion
 source:

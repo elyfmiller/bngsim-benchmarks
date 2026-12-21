@@ -8,6 +8,8 @@
 # the SED-ML also runs a second model with c_T changed, and the protocol is the file's own
 # (model1).
 id: amyloid_beta_proteostasis_abcc1_krohn2011
+catalog_id: S15
+accession: BIOMD0000000618
 layer: core
 title: "Cerebral amyloid-beta proteostasis regulated by ABCC1"
 source:

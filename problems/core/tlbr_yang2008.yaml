@@ -7,6 +7,7 @@
 # same as -bscb (one seed, one trajectory under either; bench.nfactions), so every engine blocks
 # same-complex binding.
 id: tlbr_yang2008
+catalog_id: B15
 layer: core
 title: "TLBR aggregation kinetics (Yang et al. 2008)"
 source:

@@ -6,6 +6,7 @@
 # engines. The protocol is the record's own exact-SSA action (t = 0..1200, one output per time
 # unit), run as an ensemble from the record's seed state rather than as one seeded trajectory.
 id: demographic_noise_predator_prey_cycles_mckane2005
+catalog_id: B08
 layer: core
 title: "Demographic-noise predator-prey cycles"
 source:

@@ -10,6 +10,7 @@
 # three protein totals; D3c), with the fitted four kept as a setting. Two rates are functions of
 # the parameters through the Stim gate, which the protocol sets and so is not differentiated.
 id: atf2_phosphoswitch_kirsch2020
+catalog_id: B23
 layer: core
 title: "JNK/p38/ATF2 phosphoswitch: p38-ATF2 binding after anisomycin"
 source:
