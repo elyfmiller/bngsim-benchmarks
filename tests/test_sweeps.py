@@ -800,8 +800,20 @@ def test_a_state_bngsim_will_not_answer_at_is_a_refusal_too(monkeypatch, tmp_pat
         "ModelError: RuleMonkey cannot honor this BNG XML: RateLaw@totalrate: Rule 'RR1' "
         "(_R1) uses the TotalRate keyword, and its reactant pattern A(s) can match one "
         "species more than once.",
+        # Model.jacobian() raises two of these, and the other one reads differently
+        # after the colon: matched by the sentence it opens with, not by that tail.
+        "SimulationError: Model.jacobian() has no value at this state: a rate law "
+        "changes branch here (a comparison, if(), a step of floor() or rint()) and its "
+        "value jumps, so the right-hand side has no derivative across it. A state "
+        "beside the branch point has one.",
+        # The third refusal the same method raises: the step itself decides the
+        # difference quotient, so bngsim will not call it the Jacobian.
+        "SimulationError: Model.jacobian() does not return this difference quotient: "
+        "the entry d(rate of A)/dB is 1.5 with B stepped by 1.5e-08 of the state's "
+        "largest concentration, and 2.5 stepped by 1e-06, more than 1e-4 of itself "
+        "apart.",
     )
-    for msg in refusals[:2]:
+    for msg in refusals[:2] + refusals[3:]:
         assert bngsim_refused(msg), msg
         assert bngsim_refused(msg[:400]), msg
     # RuleMonkey is BNGsim's own network-free engine: its refusal is nf's (#260).

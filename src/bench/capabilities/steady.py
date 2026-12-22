@@ -108,6 +108,7 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
     AFTER_BUILD,
+    OUTCOME_RULE,
     amici_budget_note,
     budget_expired,
     engine_role,
@@ -191,6 +192,10 @@ VERDICT = {
     # zero and a clamped species' total, free and bound, is no law (Imoto 2026's clamped
     # drugs failed conservation before).
     "fixed_species": netfile.FIXED_SPECIES,
+    # How an error becomes an outcome (``_common.OUTCOME_RULE``), as in ssa.VERDICT:
+    # it decides how a stored record scores, so it restales correctness the way a
+    # change to the check itself does.
+    "outcome_rule": OUTCOME_RULE,
 }
 # A law's coefficient below this is round-off of the SVD, not part of the law.
 LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]

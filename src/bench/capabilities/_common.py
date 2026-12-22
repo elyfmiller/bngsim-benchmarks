@@ -1032,11 +1032,18 @@ BNGSIM_CONSTRUCT_REFUSALS = (
 # The same refusal about a *state* rather than a construct: the model loaded, and at
 # this point of the trajectory bngsim says it has no faithful answer -- a rate law at
 # a branch point, where the Jacobian has no value (a comparison, ``if()``, ``abs()``,
-# ``min()`` or ``max()``), or a state that came to rest on such a switch's surface.
-# Kept apart from the constructs because what is refused is where the model is, not
-# what is in it; both are UNSUPPORTED, never EXCEPTION (#267).
+# ``min()`` or ``max()``), a difference quotient the step itself decides, or a state
+# that came to rest on such a switch's surface. Kept apart from the constructs because
+# what is refused is where the model is, not what is in it; both are UNSUPPORTED,
+# never EXCEPTION (#267).
+#
+# Matched by the sentence bngsim opens the refusal with, not by the branch it names
+# after it: ``Model.jacobian()`` raises two of these ("a rate law changes branch here"
+# on a one-sided evaluation, "it sits where a rate law changes branch" on a tie), and
+# a tail match would read one of them as a crash.
 BNGSIM_STATE_REFUSALS = (
-    "has no value at this state: it sits where a rate law changes branch",
+    "Model.jacobian() has no value at this state",
+    "Model.jacobian() does not return this difference quotient",
     "come to rest on the surface of a state-dependent rate-law switch",
 )
 

@@ -95,8 +95,6 @@ def test_a_run_that_was_cut_short_measured_a_lower_bound(tmp_path):
                 {"outcome": "EXCEPTION", "bngsim_error":
                  "CodegenBuildError: Codegen compilation timed out after 600 s "
                  "(56.2 MB C source at -O0)"},
-                {"outcome": "REFERENCE_FAILED", "amici_error":
-                 "TIMEOUT: no result within the 1200 s per-engine budget"},
                 {"outcome": "EXCEPTION", "error": "g++: virtual memory exhausted: "
                  "Cannot allocate memory"}):
         rec = {**whole, **cut}
@@ -105,6 +103,23 @@ def test_a_run_that_was_cut_short_measured_a_lower_bound(tmp_path):
     # And never below the default, however little the cut-short run had reached.
     small = {"outcome": "TIMEOUT", "peak_rss_bytes": 1000, "memory": {}}
     assert memory.expected_peak(small) == memory.DEFAULT_PEAK_BYTES
+
+
+def test_a_reference_that_ran_out_of_its_budget_does_not_cut_the_job_short():
+    # Only the job's own work counts: a reference killed at the same budget next time
+    # holds the same memory again, and a timing job carries its correctness job's
+    # reference timeouts forward (ode.run_timing), so reading those as "cut short"
+    # planned a job that ran to completion at TRUNCATED_FACTOR times its true peak.
+    big = 8 << 30
+    whole = {"outcome": "PASS", "peak_rss_bytes": big, "memory": {"rss_children_bytes": big}}
+    for ran in ({"outcome": "REFERENCE_FAILED", "amici_error":
+                 "TIMEOUT: no result within the 1200 s per-engine budget"},
+                {"amici_error": "TIMEOUT in the correctness job, so not timed "
+                 "(TIMEOUT: no result within the 1200 s per-engine budget)"},
+                {"copasi_error": "CodegenBuildError: compilation timed out after 600 s"}):
+        rec = {**whole, **ran}
+        assert not memory.truncated(rec), ran
+        assert memory.expected_peak(rec) == float(big), ran
 
 
 def test_meminfo_and_the_node_budget(tmp_path, monkeypatch):

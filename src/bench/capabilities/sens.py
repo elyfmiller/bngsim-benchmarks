@@ -114,6 +114,7 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import SENS_PARAMETER_CLASSES, Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
+    OUTCOME_RULE,
     amici_failure,
     amici_solver_settings,
     amici_solver_stats,
@@ -178,6 +179,11 @@ VERDICT = {
     "floor_rel": 1e-3,
     "floor_atol": 100.0,
     "fd_resolved": 0.1,
+    # How an error becomes an outcome (``_common.OUTCOME_RULE``), as in ssa.VERDICT:
+    # it decides how a stored record scores, so it restales correctness the way a
+    # change to the check itself does. The SBML path and the shards carry it too
+    # (sens_sbml.VERDICT, sens_shard.VERDICT).
+    "outcome_rule": OUTCOME_RULE,
 }
 
 # The conventions a protocol may name instead of a list (specs.py validates the same).

@@ -134,7 +134,9 @@ REPRO_TOL = 1e-9
 # verdicts combine into the outcome (``verdict_outcome``): in the correctness
 # definition, so a change restales every correctness result (re-scored by
 # ``bench rescore`` from its stored ensembles).
-VERDICT = {**SSA_VERDICT, "bngsim_refusal_rule": 1}
+# Refusal rule 2: RuleMonkey's own refusal of a BNG XML joins the set below (#267),
+# so a record written under rule 1 scores differently and goes stale with it.
+VERDICT = {**SSA_VERDICT, "bngsim_refusal_rule": 2}
 # BNGsim refusing a protocol in its own words (a feature it does not have) is its
 # result, UNSUPPORTED, as in the sens capability -- never EXCEPTION, and never worked
 # around. RuleMonkeySession takes set_param before initialize only (RuleMonkey's own
