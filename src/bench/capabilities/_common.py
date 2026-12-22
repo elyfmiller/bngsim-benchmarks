@@ -1002,7 +1002,11 @@ def copasi_settings(dm, task: str = "Time-Course") -> dict[str, Any]:
 # before they call ``outcome``, so it does not change how they score.
 # 2: a disagreement is DIFF even when another reference failed (it was
 #    REFERENCE_FAILED, so a wrong answer could be timed).
-OUTCOME_RULE = 2
+# 3: a budget running out is TIMEOUT wherever the budget is (``budget_expired``):
+#    an engine's own build wall counts as one, not as a crash. A state BNGsim
+#    declines (``BNGSIM_STATE_REFUSALS``) is UNSUPPORTED, as a construct it
+#    declines already was (#267).
+OUTCOME_RULE = 3
 
 # BNGsim refusing a model or a protocol in its own words is its result,
 # UNSUPPORTED, never EXCEPTION: it declined and said why, which is not a failure
@@ -1022,18 +1026,50 @@ BNGSIM_CONSTRUCT_REFUSALS = (
     "Model contains an empty AlgebraicRule",
 )
 
+# The same refusal about a *state* rather than a construct: the model loaded, and at
+# this point of the trajectory bngsim says it has no faithful answer -- a rate law at
+# a branch point, where the Jacobian has no value (a comparison, ``if()``, ``abs()``,
+# ``min()`` or ``max()``), or a state that came to rest on such a switch's surface.
+# Kept apart from the constructs because what is refused is where the model is, not
+# what is in it; both are UNSUPPORTED, never EXCEPTION (#267).
+BNGSIM_STATE_REFUSALS = (
+    "has no value at this state: it sits where a rate law changes branch",
+    "come to rest on the surface of a state-dependent rate-law switch",
+)
+
 
 def bngsim_refused(error: str | None, extra: tuple[str, ...] = ()) -> bool:
     """Whether BNGsim's error is its own refusal of the model or the protocol --
-    a construct it will not simulate (``BNGSIM_CONSTRUCT_REFUSALS``), one of
-    ``extra`` (the capability's own), or an error its adapter marked
-    UNSUPPORTED -- rather than a failure."""
+    a construct it will not simulate (``BNGSIM_CONSTRUCT_REFUSALS``), a state it
+    will not answer at (``BNGSIM_STATE_REFUSALS``), one of ``extra`` (the
+    capability's own), or an error its adapter marked UNSUPPORTED -- rather than a
+    failure."""
     text = str(error or "")
     if not text:
         return False
     return (any(part.strip() == "UNSUPPORTED" for part in text.split(":")[:2])
             or any(s in text for s in BNGSIM_CONSTRUCT_REFUSALS)
+            or any(s in text for s in BNGSIM_STATE_REFUSALS)
             or any(s in text for s in extra))
+
+
+# A budget running out, in the words of whoever ran out of it. Two write it: the
+# harness's own per-engine budget, which ``run_isolated`` reports as ``TIMEOUT: no
+# result within the 1200 s per-engine budget (stopped in: ...)``, and a build wall
+# inside an engine -- bngsim's codegen compile wall, which raises
+# ``CodegenBuildError: ... (CodegenBuildError: Codegen compilation timed out after
+# 600 s (56.2 MB C source at -O0) ...)``, nested, so neither its opening words nor
+# its type says "timeout". Both mean the same thing: it did not finish in the time
+# allowed, which is TIMEOUT -- "too slow" -- and never EXCEPTION, a crash (#267).
+# ``TIMEOUT`` opening the message or a part of it (an adapter that re-raises one says
+# ``RuntimeError: TIMEOUT: ...``), and the compile wall's words wherever they are
+# nested.
+_BUDGET_EXPIRED = re.compile(r"(?:\A|:\s*)TIMEOUT\b|\bcompilation timed out after\b")
+
+
+def budget_expired(error: str | None) -> bool:
+    """Whether ``error`` is a budget running out rather than a failure."""
+    return bool(_BUDGET_EXPIRED.search(str(error or "")))
 
 
 def all_passed(verdicts: dict[str, Any]) -> bool | None:
@@ -1089,7 +1125,7 @@ def pair_outcome(bn_error: str | None, other_error: str | None, passed: bool | N
     if errors:
         if refused is not None and any(refused(e) for e in errors):
             return "UNSUPPORTED"
-        if any(str(e).startswith("TIMEOUT") for e in errors):
+        if any(budget_expired(e) for e in errors):
             return "TIMEOUT"
         if other_is_bngsim:
             return "EXCEPTION"
@@ -1109,7 +1145,7 @@ def correctness_timeouts(job: Job, ctx: dict[str, Any], names) -> dict[str, str]
     except (OSError, ValueError):
         return {}
     return {name: str(rec[f"{name}_error"]) for name in names
-            if str(rec.get(f"{name}_error") or "").startswith("TIMEOUT")}
+            if budget_expired(rec.get(f"{name}_error"))}
 
 
 def correctness_failures(job: Job, ctx: dict[str, Any], names) -> dict[str, str]:

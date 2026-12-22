@@ -117,6 +117,7 @@ from ._common import (
     amici_failure,
     amici_solver_settings,
     amici_solver_stats,
+    budget_expired,
     correctness_failures,
     correctness_timeouts,
     engine_role,
@@ -1784,8 +1785,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     unjudged = info.get("coverage", {}).get("unjudged", [])
     result = sens_outcome(bn_error, ref_errors, len(REFERENCE_ENGINES) - len(skipped),
                           verdict_json, consistent, unjudged)
-    if bn_error and result == "EXCEPTION" and \
-            any(part.strip() == "TIMEOUT" for part in bn_error.split(":")[:2]):
+    if bn_error and result == "EXCEPTION" and budget_expired(bn_error):
         result = "TIMEOUT"
     if bn_error and result in ("EXCEPTION", "BAD_TEST") and \
             any(part.strip() == "UNSUPPORTED" for part in bn_error.split(":")[:2]):

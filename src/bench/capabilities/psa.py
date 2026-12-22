@@ -93,6 +93,7 @@ from ..timing import absolute_time_stats, round_robin_interleaved
 from . import ssa
 from ._common import (
     COUNT_ROUNDING,
+    budget_expired,
     engine_role,
     first_solves,
     outcome,
@@ -639,7 +640,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     if bn_errors:
         bn_error = "; ".join(f"{name}: {err}" for name, err in bn_errors.items())[:2000]
         result = outcome(bn_error, ref_errors, n_refs, False)
-        if result == "EXCEPTION" and all(e.startswith("TIMEOUT") for e in bn_errors.values()):
+        if result == "EXCEPTION" and all(budget_expired(e) for e in bn_errors.values()):
             result = "TIMEOUT"
     elif failed:
         result = "DIFF"  # a wrong answer, whatever else failed
@@ -814,7 +815,7 @@ def _why(row: dict[str, Any], name: str) -> str:
     err = str(row.get(f"{name}_error") or "")
     if not err:
         return ""
-    return "timeout" if err.startswith("TIMEOUT") else "crash"
+    return "timeout" if budget_expired(err) else "crash"
 
 
 def report_lines(kind: str, rows: list[dict[str, Any]]) -> list[str]:

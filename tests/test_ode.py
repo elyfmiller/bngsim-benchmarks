@@ -1285,7 +1285,7 @@ def test_a_verdict_scored_before_refutation_is_rescored_to_reference_failed(monk
            "verdicts": {n: {k: x for k, x in v.items() if k not in ("refuted_by", "vs_refuters")}
                         for n, v in rec["verdicts"].items()}}
     assert _rescored(old)["outcome"] == "REFERENCE_FAILED"
-    assert ode.VERDICT_VERSION == 3
+    assert ode.VERDICT_VERSION == 4
 
 
 def test_correctness_records_a_reference_timeout_and_scores_the_rest(monkeypatch, tmp_path):

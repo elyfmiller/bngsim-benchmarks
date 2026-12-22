@@ -94,6 +94,7 @@ from ._common import (
     COUNT_ROUNDING,
     all_passed,
     bngsim_refused as _bngsim_refused,
+    budget_expired,
     correctness_timeouts,
     engine_role,
     first_solves,
@@ -141,7 +142,13 @@ VERDICT = {**SSA_VERDICT, "bngsim_refusal_rule": 1}
 # protocol that sets a parameter between network-free steps. The message is matched
 # as well as the adapter's UNSUPPORTED prefix, so ``bench rescore`` reclassifies a
 # record written before the rule (``bngsim_refusal_rule``).
-BNGSIM_REFUSALS = ("Cannot set_param during active session",)
+#
+# RuleMonkey -- BNGsim's own network-free engine -- declines a BNG XML it cannot
+# honor faithfully the same way, naming the construct (``RateLaw@totalrate``: a
+# TotalRate rule whose reactant pattern can match a species more than once). Its
+# result, UNSUPPORTED, in nf and in rm-nfsim alike (#260, #267).
+BNGSIM_REFUSALS = ("Cannot set_param during active session",
+                   "RuleMonkey cannot honor this BNG XML")
 
 DEFAULT_SEED = 1
 DEFAULT_TIMING_REPLICATES = 20
@@ -868,7 +875,7 @@ def verdict_outcome(bn_error: str | None, ref_errors: dict[str, str], applicable
         result = outcome(bn_error, ref_errors, len(applicable), False)
         if result in ("EXCEPTION", "BAD_TEST") and bngsim_refused(bn_error):
             return "UNSUPPORTED"
-        return "TIMEOUT" if bn_error.startswith("TIMEOUT") and result == "EXCEPTION" else result
+        return "TIMEOUT" if budget_expired(bn_error) and result == "EXCEPTION" else result
     judges = [name for name in applicable if name in verdicts]
     if any(not verdicts[name].get("passed") for name in judges):
         return "DIFF"

@@ -36,7 +36,10 @@ from .specs import Problem
 
 # Bump when what a sweep computes changes in a way its modules' own versions do not
 # capture; part of every sweep job's definition.
-SWEEP_HARNESS_VERSION = "1"
+# 2: outcome rule 3 (``_common.OUTCOME_RULE``) -- a budget running out is TIMEOUT
+#    wherever the budget is, a state BNGsim declines is UNSUPPORTED, and a settings
+#    sweep with no sensitivity to compare is NOT_APPLICABLE (#267).
+SWEEP_HARNESS_VERSION = "2"
 CORPORA_DIR = "corpora"
 LAYER = "breadth"
 
