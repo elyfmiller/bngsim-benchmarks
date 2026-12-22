@@ -269,7 +269,13 @@ unchanged:
   reference: a BNGsim that ran out of its budget is TIMEOUT whatever the other engine
   did (one other engine failing beside it is no evidence that the model is at fault;
   BAD_TEST is left for a BNGsim error beside the other engine's, and for a model the
-  harness cannot prepare). In the AMICI sensitivity and network-free sweeps BNGsim's
+  harness cannot prepare). A budget is a budget wherever it is: bngsim's own codegen
+  compile wall (`Codegen compilation timed out after 600 s (56.2 MB C source at -O0)`,
+  raised as a `CodegenBuildError`) is a TIMEOUT too, not an EXCEPTION
+  (`_common.budget_expired`, DESIGN §6.1). A settings sweep that has no sensitivity to
+  compare -- a model with no parameter to differentiate, where the AMICI sweeps fall
+  back to comparing trajectories against AMICI but two settings of BNGsim have nothing
+  to fall back to -- is `NOT_APPLICABLE`, not BAD_TEST. In the AMICI sensitivity and network-free sweeps BNGsim's
   refusal of a protocol in its own words is UNSUPPORTED, also whatever the other
   engine did, as in the nf suites (a model an AMICI sensitivity sweep compares on its
   trajectories alone takes the ODE sweeps' rule, which has no such refusal). In

@@ -1651,19 +1651,22 @@ def history_dirs(args: argparse.Namespace, own_results: Path, repo: Path) -> lis
 
 
 def record_peak(rec: dict[str, Any]) -> float | None:
-    """A record's peak memory in bytes (``bench.memory.expected_peak``): the worker's
-    peak resident set and its largest child's together, and what its scratch directory
-    held; ``peak_rss_bytes`` and the scratch where the parts are not recorded. None for
-    a record without it."""
-    def num(v: Any) -> float:
-        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) \
-            and v > 0 else 0.0
+    """A record's peak memory in bytes, by the one rule the runner plans with
+    (``bench.memory.expected_peak``): the worker's peak resident set and its largest
+    child's together, and what its scratch directory held, with a run that was cut
+    short read as the lower bound it is. None for a record without a peak."""
+    from bench import memory
 
-    if not num(rec.get("peak_rss_bytes")):
-        return None
-    m = rec.get("memory") if isinstance(rec.get("memory"), dict) else {}
-    both = num(m.get("rss_self_bytes")) + num(m.get("rss_children_bytes"))
-    return (both or num(rec.get("peak_rss_bytes"))) + num(m.get("scratch_bytes"))
+    return memory.expected_peak(rec)
+
+
+def record_peak_measured(rec: dict[str, Any]) -> float | None:
+    """What the record's run actually held, with nothing read into it
+    (``bench.memory.measured_peak``). A run that was cut short is reported by this and
+    planned by ``record_peak``, so ``measured_peak_bytes`` stays a measurement."""
+    from bench import memory
+
+    return memory.measured_peak(rec)
 
 
 def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
@@ -1673,7 +1676,7 @@ def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
     record that measured it, where one did. Synthetic records (``estimate
     --assume-pass``) and records without a wall time are left out."""
     best: dict[str, dict[str, Any]] = {}
-    peaks: dict[str, tuple[str, float]] = {}
+    peaks: dict[str, tuple[str, float, float | None]] = {}
     for d in dirs:
         if not d.is_dir():
             continue
@@ -1696,22 +1699,29 @@ def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
                                  "record": str(path)}
                 peak = record_peak(rec)
                 if peak is not None and (jid not in peaks or str(when) > peaks[jid][0]):
-                    peaks[jid] = (str(when), peak)
-    for jid, (_, peak) in peaks.items():
+                    peaks[jid] = (str(when), peak, record_peak_measured(rec))
+    for jid, (_, peak, held) in peaks.items():
         best[jid]["peak_bytes"] = peak
+        # What that record measured, where it is not what the job is planned at: a run
+        # that was cut short is planned at a multiple of it (``memory.truncated``).
+        if held is not None and held != peak:
+            best[jid]["measured_peak_bytes"] = held
     return best
 
 
 def planning_estimates(measured: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """What ``bench submit --estimates`` reads: each measured job at HISTORY_FACTOR times
     its newest wall time (bench plans the larger of that and its spec's estimate), and
-    at HISTORY_FACTOR times its peak memory where a record measured it (each array
-    task's ``bench run`` bounds its workers by it, ``bench.memory``)."""
+    at HISTORY_FACTOR times the memory its record expects it to hold (each array task's
+    ``bench run`` bounds its workers by it, ``bench.memory``). ``measured_peak_bytes``
+    is what that record measured, which for a run that was cut short is less than what
+    the job is planned at (``memory.truncated``)."""
     return {jid: {"seconds": round(HISTORY_FACTOR * m["seconds"], 1),
                   "measured_seconds": round(m["seconds"], 1), "started": m["started"],
                   "record": m["record"],
                   **({"peak_bytes": round(HISTORY_FACTOR * m["peak_bytes"]),
-                      "measured_peak_bytes": round(m["peak_bytes"])}
+                      "measured_peak_bytes": round(m.get("measured_peak_bytes")
+                                                   or m["peak_bytes"])}
                      if m.get("peak_bytes") else {})}
             for jid, m in sorted(measured.items())}
 

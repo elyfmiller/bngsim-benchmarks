@@ -45,7 +45,7 @@ from ..jobs import CORRECTNESS, TIMING, Job
 from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
-from ._common import engine_role, progress, run_isolated
+from ._common import budget_expired, engine_role, progress, run_isolated
 from .pair_sens import bngsim_refused
 
 CAPABILITY = "sens_shard"
@@ -292,7 +292,7 @@ def _verdict(prep: dict[str, Any], got: np.ndarray, ref: np.ndarray) -> dict[str
 def _classify(error: str | None) -> str:
     if not error:
         return "EXCEPTION"
-    if error.startswith("TIMEOUT"):
+    if budget_expired(error):
         return "TIMEOUT"
     if bngsim_refused(error) or "UNSUPPORTED" in error.split(":")[:2]:
         return "UNSUPPORTED"

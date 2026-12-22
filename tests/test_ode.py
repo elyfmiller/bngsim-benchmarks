@@ -1097,6 +1097,20 @@ def test_run_isolated_returns_the_childs_trajectory_and_config(tmp_path):
     assert out["config"] == {"engine": "x", "cold_seconds": 0.1}
 
 
+def test_run_isolated_gives_the_child_its_budget_as_the_compile_wall(tmp_path,
+                                                                     monkeypatch):
+    # bngsim's codegen wall of its own stopped a build this budget allows (#278): the
+    # child compiles under the budget it is being held to, and the caller's is untouched.
+    monkeypatch.setenv("BNGSIM_CODEGEN_TIMEOUT", "600")
+
+    def fn(stage):
+        return _decay(), {"wall": os.environ.get("BNGSIM_CODEGEN_TIMEOUT")}
+
+    out = ode.run_isolated(fn, 1200.0, tmp_path / "child", poll=0.01)
+    assert out["config"]["wall"] == "1200.0"
+    assert os.environ["BNGSIM_CODEGEN_TIMEOUT"] == "600"
+
+
 def test_run_isolated_reports_the_childs_exception(tmp_path):
     def fn(stage):
         raise KeyError("['I'] not in index")
@@ -1285,7 +1299,7 @@ def test_a_verdict_scored_before_refutation_is_rescored_to_reference_failed(monk
            "verdicts": {n: {k: x for k, x in v.items() if k not in ("refuted_by", "vs_refuters")}
                         for n, v in rec["verdicts"].items()}}
     assert _rescored(old)["outcome"] == "REFERENCE_FAILED"
-    assert ode.VERDICT_VERSION == 3
+    assert ode.VERDICT_VERSION == 4
 
 
 def test_correctness_records_a_reference_timeout_and_scores_the_rest(monkeypatch, tmp_path):

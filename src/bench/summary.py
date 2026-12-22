@@ -106,7 +106,8 @@ OUTCOME_MEANINGS = {
                    "declined.",
     "EXCEPTION": "BNGsim failed on a model that a reference simulator ran. Counted as "
                  "wrong.",
-    "TIMEOUT": "BNGsim did not finish in the time allowed. Counted as wrong.",
+    "TIMEOUT": "BNGsim did not finish in the time allowed -- its run, or a build its "
+               "run needs. Counted as wrong.",
     "BAD_TEST": "The model could not be prepared, or every simulator failed. Not judged.",
     "NOT_APPLICABLE": "No reference simulator can run the model (for example, BNG3 on an "
                       "SBML model with no faithful BNGL form), so there is nothing to "
