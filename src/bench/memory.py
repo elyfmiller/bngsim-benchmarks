@@ -39,8 +39,12 @@ DEFAULT_PEAK_BYTES = float(1 << 30)
 # The share of the node's memory the expected peaks of the jobs running at once may
 # take (resident sets count shared pages once per process, so a sum of them is high).
 MEMORY_FRACTION = 0.8
-# The share of the node's memory left available when a job starts beside others.
-FLOOR_FRACTION = 0.1
+# The share of the node's memory left available when a job starts beside others. The
+# expected peaks are what a job's last run measured, and a job that grows past them
+# takes the room from whatever starts next: in the 0.21.0 run 18 jobs met the node's
+# limit at 12-14 GiB of 125 GiB still available, which a tenth let a new job start into
+# (bench #279). A fifth leaves 25 GiB, which binds only while the node is filling up.
+FLOOR_FRACTION = 0.2
 
 # What a worker or an engine says when the node ran out of memory under it.
 SIGNATURES = re.compile(
@@ -121,16 +125,42 @@ def _bytes(v: Any) -> float:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else 0.0
 
 
+# A run stopped before it finished its work measured only the part that ran, so its
+# peak is a lower bound on the job's, not the job's. A sensitivity build killed by
+# bngsim's 600 s compile wall recorded 1.4 GiB; left to finish, the same kind of build
+# peaks at 17 GiB, and dozens of them were packed onto one node by that 1.4 GiB and
+# ran it out of memory. Such a record is read as this many times what it measured,
+# and never below the default (bench #279).
+TRUNCATED_FACTOR = 4.0
+
+
+def truncated(record: dict[str, Any]) -> bool:
+    """Whether the run a record describes was stopped before it finished its work: a
+    budget ran out (its outcome, or a budget expiry in any error it recorded), or the
+    node ran out of memory under it."""
+    from .capabilities._common import budget_expired
+
+    if str(record.get("outcome") or "") == "TIMEOUT":
+        return True
+    if any(budget_expired(v) for k, v in record.items()
+           if k.endswith("error") and isinstance(v, str)):
+        return True
+    return harness_failure(record) is not None
+
+
 def expected_peak(record: dict[str, Any] | None) -> float | None:
     """The memory a job's record says it may hold at once, or None: the worker's peak
     and its largest child's together (a compiler or an engine's child can run while the
     worker holds its own), and its scratch; ``peak_rss_bytes`` and the scratch where
-    the parts are not recorded."""
+    the parts are not recorded. Where the run was cut short (``truncated``) that figure
+    is a lower bound, and the job is expected at ``TRUNCATED_FACTOR`` times it, or the
+    default where that is more."""
     if not isinstance(record, dict) or not _bytes(record.get("peak_rss_bytes")):
         return None
     m = record.get("memory") if isinstance(record.get("memory"), dict) else {}
     both = _bytes(m.get("rss_self_bytes")) + _bytes(m.get("rss_children_bytes"))
-    return (both or _bytes(record.get("peak_rss_bytes"))) + _bytes(m.get("scratch_bytes"))
+    peak = (both or _bytes(record.get("peak_rss_bytes"))) + _bytes(m.get("scratch_bytes"))
+    return max(TRUNCATED_FACTOR * peak, DEFAULT_PEAK_BYTES) if truncated(record) else peak
 
 
 def meminfo(path: str = "/proc/meminfo") -> dict[str, int]:

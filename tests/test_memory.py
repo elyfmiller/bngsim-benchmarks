@@ -82,6 +82,31 @@ def test_peak_memory_counts_the_largest_child():
     assert memory.expected_peak({"wall_seconds": 3.0}) is None
 
 
+def test_a_run_that_was_cut_short_measured_a_lower_bound(tmp_path):
+    # A build killed by its wall, or a job the node ran out of memory under, measured
+    # only the part that ran: planning the job at that figure packs it the same way
+    # again (bench #279).
+    big = 8 << 30
+    whole = {"outcome": "PASS", "peak_rss_bytes": big, "memory": {"rss_children_bytes": big}}
+    assert memory.expected_peak(whole) == float(big)
+    assert not memory.truncated(whole)
+
+    for cut in ({"outcome": "TIMEOUT"},
+                {"outcome": "EXCEPTION", "bngsim_error":
+                 "CodegenBuildError: Codegen compilation timed out after 600 s "
+                 "(56.2 MB C source at -O0)"},
+                {"outcome": "REFERENCE_FAILED", "amici_error":
+                 "TIMEOUT: no result within the 1200 s per-engine budget"},
+                {"outcome": "EXCEPTION", "error": "g++: virtual memory exhausted: "
+                 "Cannot allocate memory"}):
+        rec = {**whole, **cut}
+        assert memory.truncated(rec), cut
+        assert memory.expected_peak(rec) == memory.TRUNCATED_FACTOR * big, cut
+    # And never below the default, however little the cut-short run had reached.
+    small = {"outcome": "TIMEOUT", "peak_rss_bytes": 1000, "memory": {}}
+    assert memory.expected_peak(small) == memory.DEFAULT_PEAK_BYTES
+
+
 def test_meminfo_and_the_node_budget(tmp_path, monkeypatch):
     f = tmp_path / "meminfo"
     f.write_text("MemTotal:       131869132 kB\nMemFree: 1 kB\nMemAvailable:    1000 kB\n")

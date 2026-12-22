@@ -1651,19 +1651,13 @@ def history_dirs(args: argparse.Namespace, own_results: Path, repo: Path) -> lis
 
 
 def record_peak(rec: dict[str, Any]) -> float | None:
-    """A record's peak memory in bytes (``bench.memory.expected_peak``): the worker's
-    peak resident set and its largest child's together, and what its scratch directory
-    held; ``peak_rss_bytes`` and the scratch where the parts are not recorded. None for
-    a record without it."""
-    def num(v: Any) -> float:
-        return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) \
-            and v > 0 else 0.0
+    """A record's peak memory in bytes, by the one rule the runner plans with
+    (``bench.memory.expected_peak``): the worker's peak resident set and its largest
+    child's together, and what its scratch directory held, with a run that was cut
+    short read as the lower bound it is. None for a record without a peak."""
+    from bench import memory
 
-    if not num(rec.get("peak_rss_bytes")):
-        return None
-    m = rec.get("memory") if isinstance(rec.get("memory"), dict) else {}
-    both = num(m.get("rss_self_bytes")) + num(m.get("rss_children_bytes"))
-    return (both or num(rec.get("peak_rss_bytes"))) + num(m.get("scratch_bytes"))
+    return memory.expected_peak(rec)
 
 
 def measured_seconds(dirs: list[Path]) -> dict[str, dict[str, Any]]:
