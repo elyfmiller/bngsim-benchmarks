@@ -388,6 +388,9 @@ def run_isolated(fn, budget: float, workdir: Path, *, poll: float = 0.2) -> dict
             from .. import amici_cache
 
             os.environ[amici_cache.STAGE_ENV_VAR] = str(stage_file)
+            # This budget is the wall now: an engine's own compile wall inside it
+            # would stop a build this one allows (env.codegen_timeout_env, #278).
+            os.environ.update(env.codegen_timeout_env(budget))
 
             trajectory, config = fn(stage)
             np.save(traj_file, np.asarray(trajectory))
