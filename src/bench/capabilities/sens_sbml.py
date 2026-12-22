@@ -185,7 +185,8 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from . import sens
 from ._common import (amici_solver_settings, amici_solver_stats, amici_steady_stats,
-                      bngsim_names, correctness_failures, correctness_timeouts, engine_role,
+                      bngsim_names, budget_expired, correctness_failures,
+                      correctness_timeouts, engine_role,
                       first_solves, isolated_trial, merge_solver_stats, reproducibility,
                       require_finite_amici, roadrunner_settings, run_isolated, solver_stats,
                       threads)
@@ -2417,8 +2418,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
                                unjudged)
     if result == "PASS" and llh_am.get("refuted_by"):
         result = "REFERENCE_FAILED"
-    if bn_error and result == "EXCEPTION" and \
-            any(part.strip() == "TIMEOUT" for part in bn_error.split(":")[:2]):
+    if bn_error and result == "EXCEPTION" and budget_expired(bn_error):
         result = "TIMEOUT"
     if bn_error and result in ("EXCEPTION", "BAD_TEST") and \
             any(part.strip() == "UNSUPPORTED" for part in bn_error.split(":")[:2]):

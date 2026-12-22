@@ -448,7 +448,9 @@ def test_a_reference_that_ran_and_disagrees_refutes_and_all_agreeing_passes(pass
 
 
 def test_the_rule_is_in_the_verdict_so_a_change_restales_and_rescores():
-    assert nf.VERDICT["bngsim_refusal_rule"] == 1
+    # Rule 2 adds RuleMonkey's own refusal of a BNG XML to the set (#267).
+    assert nf.VERDICT["bngsim_refusal_rule"] == 2
+    assert "RuleMonkey cannot honor this BNG XML" in nf.BNGSIM_REFUSALS
     assert {k: v for k, v in nf.VERDICT.items() if k != "bngsim_refusal_rule"} == nf.SSA_VERDICT
 
 

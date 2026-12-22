@@ -782,6 +782,76 @@ def test_a_construct_bngsim_will_not_simulate_is_a_refusal_in_every_capability()
     assert not nf.bngsim_refused("SensitivityUnsupportedError: uses max()")
 
 
+def test_a_state_bngsim_will_not_answer_at_is_a_refusal_too(monkeypatch, tmp_path):
+    # Not a construct in the model but a point of its trajectory: bngsim declines and
+    # says why, which is UNSUPPORTED, and the structure census wrote EXCEPTION (#267).
+    from types import SimpleNamespace
+
+    from bench.capabilities import structure
+    from bench.capabilities._common import bngsim_refused
+
+    refusals = (
+        "SimulationError: Model.jacobian() has no value at this state: it sits where a "
+        "rate law changes branch (a comparison, if(), abs(), min() or max() at a point "
+        "where its arguments are equal), so the derivative is not defined there.",
+        "SimulationError: Simulation failed: At t=3.6e+02 the state has come to rest on "
+        "the surface of a state-dependent rate-law switch (residual 'sw' = -1.2e-09, "
+        "tolerance 1e-12).",
+        "ModelError: RuleMonkey cannot honor this BNG XML: RateLaw@totalrate: Rule 'RR1' "
+        "(_R1) uses the TotalRate keyword, and its reactant pattern A(s) can match one "
+        "species more than once.",
+        # Model.jacobian() raises two of these, and the other one reads differently
+        # after the colon: matched by the sentence it opens with, not by that tail.
+        "SimulationError: Model.jacobian() has no value at this state: a rate law "
+        "changes branch here (a comparison, if(), a step of floor() or rint()) and its "
+        "value jumps, so the right-hand side has no derivative across it. A state "
+        "beside the branch point has one.",
+        # The third refusal the same method raises: the step itself decides the
+        # difference quotient, so bngsim will not call it the Jacobian.
+        "SimulationError: Model.jacobian() does not return this difference quotient: "
+        "the entry d(rate of A)/dB is 1.5 with B stepped by 1.5e-08 of the state's "
+        "largest concentration, and 2.5 stepped by 1e-06, more than 1e-4 of itself "
+        "apart.",
+    )
+    for msg in refusals[:2] + refusals[3:]:
+        assert bngsim_refused(msg), msg
+        assert bngsim_refused(msg[:400]), msg
+    # RuleMonkey is BNGsim's own network-free engine: its refusal is nf's (#260).
+    from bench.capabilities import nf
+
+    assert nf.bngsim_refused(refusals[2]) and not bngsim_refused(refusals[2])
+    # What stays a failure: a solver that gave up says nothing about a state it declines.
+    assert not bngsim_refused("SimulationError: Simulation failed: CVODE made no progress")
+
+    # And the structure census says so for the record it writes.
+    monkeypatch.setattr(structure, "prepare_network",
+                        lambda problem, ctx, netgen: {"net": tmp_path / "m.net",
+                                                      "info": {"netgen_seconds": 0.0}})
+    monkeypatch.setattr(structure, "run_isolated",
+                        lambda fn, budget, w: {"error": refusals[0], "seconds": 1.0})
+    job = SimpleNamespace(definition={"protocol": {"t_end": 10.0}})
+    rec = structure.run(job, SimpleNamespace(id="m", source={"format": "net"}, size={}),
+                        {"workdir": str(tmp_path)}, sweeps.SWEEPS["structure-bngl-ode"])
+    assert rec["outcome"] == "UNSUPPORTED"
+
+
+def test_a_jacobian_that_is_not_finite_is_the_censuss_own_limit(monkeypatch, tmp_path):
+    # numpy's eigenvalue call raises LinAlgError on an inf or a NaN rather than
+    # returning one, and that exception was recorded as BNGsim failing on the model.
+    # The census records what the Jacobian held instead (#267).
+    import numpy as np
+
+    from bench.capabilities import structure
+
+    out = structure.stiffness(np.array([[1.0, np.inf], [np.nan, -2.0]]), 1.0)
+    assert out["stiffness_span"] is None and out["stiffness_ratio"] is None
+    assert "2 of 4 Jacobian entries are not finite at t0" in out["stiffness_note"]
+    assert "1 NaN, 1 inf" in out["stiffness_note"]
+    # A finite Jacobian is still measured.
+    finite = structure.stiffness(np.array([[-1.0, 0.0], [0.0, -10.0]]), 1.0)
+    assert finite["stiffness_ratio"] == 10.0
+
+
 def test_an_ode_sweep_reads_bngsims_construct_refusal_as_unsupported(monkeypatch, tmp_path):
     # pair_ode gave pair_outcome no refusal test at all, so every refusal in an ODE
     # sweep came out EXCEPTION -- a BNGsim failure -- or BAD_TEST beside a reference
@@ -841,6 +911,17 @@ def test_one_other_engine_failing_beside_bngsim_never_puts_bngsims_failure_on_th
     refusal = "SensitivityUnsupportedError: uses unsupported construct: max()"
     assert pair_outcome(refusal, "AMICI simulation failed with status -1", None,
                         refused=bngsim_refused) == "UNSUPPORTED"
+    # A build wall inside bngsim is a budget running out too, not a crash (#267).
+    built_too_slowly = (
+        "CodegenBuildError: Failed to build the compiled right-hand side forward "
+        "sensitivity requires (CodegenBuildError: Codegen compilation timed out after "
+        "600 s (56.2 MB C source at -O0). The RHS, the analytical Jacobian, and the "
+        "output evaluator are all sharded; raise the budget with BNGSIM_CODEGEN_TIMEOUT.)")
+    assert pair_outcome(built_too_slowly, None, None) == "TIMEOUT"
+    # Including beside the other engine's own failure, where it was BAD_TEST: our
+    # budget is not evidence that the model is at fault.
+    assert pair_outcome(built_too_slowly, "SBMLException: features not supported",
+                        None) == "TIMEOUT"
     # A BNGsim error beside the other engine's is still BAD_TEST; alone, EXCEPTION.
     assert pair_outcome("RuntimeError: CVODE failed", "SBMLException: delay", None) == "BAD_TEST"
     assert pair_outcome("RuntimeError: CVODE failed", None, None) == "EXCEPTION"

@@ -55,6 +55,21 @@ HARNESS_ENV = {
 }
 
 
+def codegen_timeout_env(budget: float) -> dict[str, str]:
+    """``BNGSIM_CODEGEN_TIMEOUT`` for a run under a wall of ``budget`` seconds.
+
+    bngsim's codegen has a compile wall of its own (600 s by default), and the
+    harness has one around the whole run: the per-engine budget of a correctness
+    job, the worker's own timeout otherwise. Two nested walls stopped a build that
+    the outer one would have allowed -- a 15.6 MB generated source compiles in about
+    950 s on the one core a worker is pinned to, well inside the 1200 s per-engine
+    budget, and bngsim stopped it at 600 s (#278). So the inner wall is set to the
+    outer one: whoever is enforcing the budget stops the work, and a build that is
+    genuinely too slow is reported as that budget running out, naming the stage.
+    """
+    return {"BNGSIM_CODEGEN_TIMEOUT": repr(float(budget))} if budget > 0 else {}
+
+
 def _read(path: str) -> str | None:
     try:
         return Path(path).read_text(encoding="utf-8").strip()

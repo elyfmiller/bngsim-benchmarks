@@ -1358,6 +1358,28 @@ def test_the_newest_measured_peak_memory_plans_a_jobs_neighbors(tmp_path):
     assert rr.measured_seconds([new])[C.format(4)]["peak_bytes"] == 5.1e9
     # The run report names the jobs a node out of memory broke.
     assert rr.LOG_MARKERS.search("[3/9] HARNESS-FAILED x: harness failure, again when run alone")
+
+
+def test_a_run_that_was_cut_short_plans_high_and_still_reports_what_it_measured(tmp_path):
+    # The bound belongs to the plan; ``measured_peak_bytes`` is the measurement, or the
+    # field published beside a plan would not be one (#279).
+    from bench import memory
+
+    res = tmp_path / "run-0.21.0" / "results"
+    write_record(res, C.format(1), 300.0, "2026-12-01T00:00:00+00:00",
+                 peak_rss_bytes=2e9, outcome="TIMEOUT")
+    got = rr.measured_seconds([res])
+    assert got[C.format(1)]["peak_bytes"] == memory.TRUNCATED_FACTOR * 2e9
+    assert got[C.format(1)]["measured_peak_bytes"] == 2e9
+    est = rr.planning_estimates(got)
+    assert est[C.format(1)]["measured_peak_bytes"] == 2e9
+    assert est[C.format(1)]["peak_bytes"] == round(1.25 * memory.TRUNCATED_FACTOR * 2e9)
+    # A reference engine that ran out of its budget does not make the job's own run
+    # one that was cut short.
+    write_record(res, C.format(2), 300.0, "2026-12-01T00:00:00+00:00", peak_rss_bytes=2e9,
+                 outcome="REFERENCE_FAILED",
+                 copasi_error="TIMEOUT: no result within the 1200 s per-engine budget")
+    assert rr.measured_seconds([res])[C.format(2)]["peak_bytes"] == 2e9
     assert rr.LOG_MARKERS.search("[3/9] HARNESS-FAILURE x (2.0s): MemoryError; it runs again")
 
 

@@ -108,7 +108,9 @@ from ..specs import Problem
 from ..timing import absolute_time_stats, round_robin_interleaved
 from ._common import (
     AFTER_BUILD,
+    OUTCOME_RULE,
     amici_budget_note,
+    budget_expired,
     engine_role,
     first_solves,
     isolated_trial,
@@ -190,6 +192,10 @@ VERDICT = {
     # zero and a clamped species' total, free and bound, is no law (Imoto 2026's clamped
     # drugs failed conservation before).
     "fixed_species": netfile.FIXED_SPECIES,
+    # How an error becomes an outcome (``_common.OUTCOME_RULE``), as in ssa.VERDICT:
+    # it decides how a stored record scores, so it restales correctness the way a
+    # change to the check itself does.
+    "outcome_rule": OUTCOME_RULE,
 }
 # A law's coefficient below this is round-off of the SVD, not part of the law.
 LAW_COEFF_FLOOR = VERDICT["law_coeff_floor"]
@@ -1618,7 +1624,7 @@ def run_correctness(job: Job, problem: Problem, ctx: dict[str, Any]) -> dict[str
     n_refs = len(registry) - len(not_applicable)
     if bn_error:
         result = outcome(bn_error, ref_errors, n_refs, False)
-        if bn_error.startswith("TIMEOUT") and result == "EXCEPTION":
+        if budget_expired(bn_error) and result == "EXCEPTION":
             result = "TIMEOUT"
     elif not passed:
         result = "DIFF"  # a wrong answer, whatever else failed

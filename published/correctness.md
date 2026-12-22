@@ -352,7 +352,7 @@ Each test's outcome is recorded as one of these codes in the suite's correctness
 - DIFF: BNGsim disagreed with a reference simulator that no other simulator contradicts. Counted as wrong, unless a review traced every such disagreement to the reference simulator (published/attributions.yaml); then counted as correct.
 - UNSUPPORTED: BNGsim declined the model or protocol and said why. Counted as declined.
 - EXCEPTION: BNGsim failed on a model that a reference simulator ran. Counted as wrong.
-- TIMEOUT: BNGsim did not finish in the time allowed. Counted as wrong.
+- TIMEOUT: BNGsim did not finish in the time allowed -- its run, or a build its run needs. Counted as wrong.
 - BAD_TEST: The model could not be prepared, or every simulator failed. Not judged.
 - NOT_APPLICABLE: No reference simulator can run the model (for example, BNG3 on an SBML model with no faithful BNGL form), so there is nothing to compare. Not judged.
 - PENDING: The test had no result yet when the suite's results were published, and the results are marked partial. Counted only as pending.

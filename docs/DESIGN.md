@@ -911,6 +911,19 @@ file holds:
   reference failed where BNGsim ran, and every reference that ran agrees; one that
   disagrees makes it DIFF, §5.2), BAD_TEST (both failed, or the model could not be
   prepared), TIMEOUT, UNSUPPORTED, SKIP;
+
+  Two of those are decided on what the failure says, so the words matter.
+  **TIMEOUT** is a budget running out, wherever the budget is: the harness's
+  per-engine wall (`TIMEOUT: no result within the 1200 s per-engine budget`) and a
+  build wall inside an engine (bngsim's codegen reports `Codegen compilation timed
+  out after 600 s (56.2 MB C source at -O0)` as a `CodegenBuildError`, so neither its
+  type nor its opening words say "timeout"). A budget we set is not a crash:
+  `_common.budget_expired` is the one test, and every capability asks it.
+  **UNSUPPORTED** is BNGsim declining in its own words -- a construct it will not
+  simulate faithfully (`_common.BNGSIM_CONSTRUCT_REFUSALS`) or a state it will not
+  answer at, such as a rate law at a branch point where the Jacobian has no value
+  (`BNGSIM_STATE_REFUSALS`) -- beside each capability's own refusals. What is left for
+  **EXCEPTION** is BNGsim failing: a crash, or a solver that gave up.
 - the measured values, and every timing repetition rather than only the summary;
 - provenance:
   - the BNGsim version and compiled build commit;
